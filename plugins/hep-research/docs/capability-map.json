@@ -797,6 +797,16 @@
    ]
   },
   {
+   "id": "trigger-system-tools",
+   "capability": "Trigger design tools: OR, unique and per-path rates and bandwidth with prescales and budgets, sizing of efficiency reference samples, coincidence efficiency and accidentals under two window conventions, veto, dead time and burst triggers, checks of an emulation and its inputs",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "TRIGSEL-T1"
+   ]
+  },
+  {
    "id": "silicon-hit-reconstruction",
    "capability": "Silicon strip and pixel clustering, hit positions and cluster charge, f(eta) closure, Lorentz-angle and pull checks, hits for acts-tracking",
    "owner": "hep-detector",

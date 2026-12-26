@@ -722,6 +722,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/coincidence_logic.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/design_estimates.py",
    "depth": 3,
    "skills": [
@@ -835,6 +842,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/reference_sizing.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/silicon_hits.py",
    "depth": 3,
    "skills": [
@@ -909,6 +923,20 @@
   },
   {
    "path": "skills/hep-detector/scripts/transition_radiation.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/trigger_emulation_check.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/trigger_rate.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -2246,7 +2274,7 @@
   {
    "skill": "hep-detector",
    "name": "efficiency.py",
-   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:67",
+   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:68",
    "matches": []
   },
   {
@@ -2426,13 +2454,13 @@
   {
    "skill": "hep-statistics",
    "name": "anisotropy.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1204",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1219",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1467",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1482",
    "matches": []
   },
   {
@@ -2468,7 +2496,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1518",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1533",
    "matches": []
   },
   {
@@ -2480,7 +2508,7 @@
   {
    "skill": "hep-statistics",
    "name": "dm_direct_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2216",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2231",
    "matches": []
   },
   {
@@ -2509,7 +2537,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1519",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1534",
    "matches": []
   },
   {
@@ -2545,7 +2573,7 @@
   {
    "skill": "hep-statistics",
    "name": "neutrino_oscillation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2048",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2063",
    "matches": []
   },
   {
@@ -2730,7 +2758,7 @@
   }
  ],
  "counts": {
-  "scripts": 278,
+  "scripts": 282,
   "unresolved": 108,
   "named_without_main": 51
  }

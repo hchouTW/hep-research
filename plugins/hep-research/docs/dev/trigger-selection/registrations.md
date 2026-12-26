@@ -152,7 +152,7 @@ Open: `trigger_rate.py` must be run with exactly the registered generators.
 
 | Wrong implementation | Caught by | Pulse-overlap | First hit (reset) |
 |---|---|---|---|
-| no C(n,k) | grid, every point with n > k (at least 28) | 136 | 133 |
+| no C(n,k) | grid, every point with n > k (23; corrected in T1, 28 was a miscount, no limit depends on it) | 136 | 133 |
 | ordered subsets, n!/(n-k)! | grid, every point | 97 | 93 |
 | no factor k | grid, every point | 72 | 68 |
 | other window convention | 3-of-4 unequal, 3 points | 58 | 29 |

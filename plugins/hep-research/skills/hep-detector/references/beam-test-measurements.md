@@ -106,8 +106,8 @@ every correlation while each system alone still looks healthy.
   distribution. Propagate it to the measured quantity; a purity alone is not a systematic uncertainty.
 - Taggers separate species only over part of the momentum range. Time of flight loses power as `beta` approaches 1; a
   threshold counter gives nothing when all species, or none, are above threshold.
-- **Accidentals**: a particle from another bunch gives a wrong flight time. In a bunched beam they
-  form structures at the bunch spacing, if the timing resolves it; in a debunched beam they are flat (derived here).
+- **Accidentals**: a particle from another bunch gives a wrong flight time. They peak at the bunch spacing, if the
+  timing resolves it; flat in a debunched beam (derived here). Rate between counters: `coincidence_logic.py`.
 
 <!-- example: tagged low-momentum hadron beams for liquid-argon and scintillator neutrino detectors -->
 - ProtoDUNE-SP: time of flight over 28.575 m with a resolution of about 900 ps, and two Cherenkov counters at different
@@ -242,7 +242,7 @@ reason, or is listed as open.
 
 - **The residual width quoted as the resolution.** It contains `sigma_point` (B1), or is reduced by the fit (B2).
 - **Quadrature subtraction of nearly equal numbers.** The result is noise; quote the limit.
-- **Equal numbers of events taken as proof of synchronization.** One lost and one extra trigger give equal counts.
+- **Equal numbers of events taken as proof of synchronization.** A lost and an extra trigger cancel.
 - **A window chosen where the raw efficiency is highest.** That adds random coincidences.
 - **An efficiency of 100% with zero uncertainty.** The binomial interval has a finite lower end.
 - **The nominal beam energy used as exact,** or its scale error treated as independent between points.

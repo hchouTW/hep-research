@@ -1,0 +1,495 @@
+#!/usr/bin/env python3
+"""Validate a trigger emulation: path decisions event by event, and the online inputs it is fed with.
+
+bits: --recorded FILE --emulation FILE --key run --key event [--path NAME ...] [--confidence-level 0.95] [--max-listed 1000]
+  recorded: the data taken by the experiment. Both files hold one row per event: the key columns (integers or text,
+  together unique) and one column of 0/1 (or JSON true/false) per trigger path. Rows are matched by key, never by
+  order. Without --path, every column that is not a key is a path, and both files must have the same ones. Compare
+  decisions of the same kind: the emulated decision knows no prescale, so the recorded one must be the decision before
+  prescales. An event in one file only makes the comparison incomplete: it is refused, unless --unmatched report
+  leaves such events out and counts them.
+  Per path: agreeing and disagreeing events, the disagreement rate with its central Clopper-Pearson interval, and a
+  one-sided upper limit at the same level. No disagreement gives an upper limit (result "upper-limit", rate null). The same numbers
+  are given for the events in which either decision fired: a rare path agrees trivially in all the others.
+online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --data-source S --samples independent
+               [--bin-by VARIABLE=e0,e1,... ...]
+  Two-sample Kolmogorov-Smirnov comparison of each online input, in every bin of the declared variables (product of the
+  bins, low edge included, high edge not). The two samples must be independent sets of events: emulating the very events
+  of the data makes the test blind, compare those with 'bits' or event by event. The data must be unbiased (zero-bias or
+  an unbiased stream); weighted events are not supported (hep-statistics two_sample.py takes weights, for small samples).
+  Statistic from core/stats/distribution_tests.py; p-value: exact up to 10000 events in the larger sample, above that the
+  Kolmogorov distribution at n m/(n + m) events. With ties (digitized inputs) the p-value is an upper bound: such a
+  test flags too rarely. flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the
+  run. critical_distance is the smallest distance that is flagged (large-sample law): an unflagged test excludes nothing
+  smaller.
+
+Files: JSON (an object of equally long columns), CSV with a header, NumPy .npz, or ROOT with --tree (needs uproot). A JSON
+file may carry "status_label", which is passed on.
+Output: one JSON report. ok is true when the comparison was made; it is no verdict on the emulation: read
+disagreeing_events, flagged and not_tested. The block contract holds the entries for online_inputs of a trigger-design.
+Exit codes: 0 ok; 1 refused; 2 bad input; 3 missing dependency (uproot). Needs NumPy and SciPy.
+"""
+from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import csv
+import functools
+import hashlib
+import itertools
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy import stats
+
+PLUGIN = Path(__file__).resolve().parents[3]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(PLUGIN))
+from core.stats.distribution_tests import Pooled, Statistic  # noqa: E402
+from core.stats.tail_estimation import clopper_pearson, one_sided_upper  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, exit_code  # noqa: E402
+
+LABEL = "[General method]"
+EXACT_LIMIT = 10_000  # events in the larger sample up to which the exact Kolmogorov-Smirnov p-value is computed
+UNBIASED_SOURCES = ("zero-bias", "unbiased-stream")
+
+
+class InputError(ValueError):
+    """unusable input: exit 2"""
+
+
+class Refusal(ValueError):
+    """readable input for which the comparison would not be valid: exit 1"""
+
+
+class MissingDependency(RuntimeError):
+    """an optional package is needed: exit 3"""
+
+
+class JsonArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        print(json.dumps({"ok": False, "status": "rejected", "error": message}, indent=1))
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: {message}\n")
+
+
+# ------------------------------------------------------------------------------------------------------- files
+def _unique_keys(pairs):
+    names = [name for name, _ in pairs]
+    if len(set(names)) != len(names):
+        raise InputError(f"JSON object with a repeated name: {sorted({n for n in names if names.count(n) > 1})}")
+    return dict(pairs)
+
+
+def _no_constant(text):
+    raise InputError(f"{text} is not a number")
+
+
+def _text_column(texts):
+    """CSV column as integers when every entry is one, else as numbers, else as text."""
+    values = np.array(texts)
+    for kind in (np.int64, float):
+        try:
+            return values.astype(kind)
+        except (ValueError, OverflowError):
+            continue
+    return values
+
+
+def _read_csv(path):
+    with open(path, newline="", encoding="utf-8-sig") as stream:
+        rows = csv.reader(stream)
+        header = [name.strip() for name in next(rows, [])]
+        if not header or "" in header or len(set(header)) != len(header):
+            raise InputError(f"{path}: the header needs distinct, non-empty column names")
+        body = [row for row in rows if row]
+    if any(len(row) != len(header) for row in body):
+        raise InputError(f"{path}: a row has another number of fields than the header")
+    columns = list(zip(*body)) if body else [()] * len(header)
+    return {name: _text_column([v.strip() for v in column]) for name, column in zip(header, columns)}
+
+
+def _read_root(path, tree):
+    try:
+        import uproot
+    except ImportError:
+        raise MissingDependency("reading ROOT files needs the optional package uproot; install it, or convert the tree to "
+                                "CSV, JSON or .npz") from None
+    if tree is None:
+        raise InputError(f"{path}: name the tree with --tree")
+    with uproot.open(path) as handle:
+        if tree not in handle:
+            raise InputError(f"{path}: no tree '{tree}'")
+        return dict(handle[tree].arrays(library="np"))
+
+
+def read_input(path: Path, tree: str | None = None):
+    """(contents by name, sha256) of a JSON, CSV, .npz or ROOT file. JSON values are returned as they are."""
+    try:
+        with open(path, "rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        kind = path.suffix.lower()
+        if kind == ".json":
+            doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys, parse_constant=_no_constant)
+            if not isinstance(doc, dict):
+                raise InputError(f"{path}: the JSON document must be an object")
+        elif kind == ".csv":
+            doc = _read_csv(path)
+        elif kind == ".npz":
+            with np.load(path, allow_pickle=False) as archive:
+                doc = {name: archive[name] for name in archive.files}
+        elif kind == ".root":
+            doc = _read_root(path, tree)
+        else:
+            raise InputError(f"{path}: unknown file type '{path.suffix}'; use .json, .csv, .npz or .root")
+    except (InputError, MissingDependency):
+        raise
+    except Exception as exc:  # the readers raise many types on damaged files; each means an unreadable input
+        raise InputError(f"cannot read {path}: {exc}") from None
+    return doc, digest
+
+
+def status_labels(given: str | None, documents) -> tuple[str, list]:
+    """(status_label, all labels): the label of --status, else the one the files carry; every label is passed on."""
+    labels = [given] if given else []
+    for doc in documents:
+        carried = doc.get("status_label", [])
+        for label in [carried] if isinstance(carried, str) else carried:
+            if label not in ARTIFACT_LABELS:
+                raise InputError(f"unknown status_label {label!r}; known: {', '.join(ARTIFACT_LABELS)}")
+            if label not in labels:
+                labels.append(label)
+    labels = labels or [DEFAULT_LABEL]
+    if given is None and len(labels) > 1:
+        raise InputError(f"the files carry different status labels {labels}: name the label of the result with --status")
+    return labels[0], labels
+
+
+def _columns(doc, names, path):
+    missing = [name for name in names if name not in doc]
+    if missing:
+        raise InputError(f"{path}: no column {missing}")
+    columns = {}
+    for name in names:
+        try:
+            column = np.asarray(doc[name])
+        except ValueError:
+            column = np.empty(0, dtype=object)
+        if column.ndim != 1 or column.dtype.kind not in "biufU":
+            if isinstance(doc[name], (list, np.ndarray)) and len(doc[name]) == 0:
+                column = np.empty(0)
+            else:
+                raise InputError(f"{path}: column '{name}' must be a list of numbers or texts of one type")
+        if isinstance(doc[name], list) and column.dtype.kind != "b" and any(isinstance(v, bool) for v in doc[name]):
+            if column.dtype.kind not in "iu" or not all(type(v) in (bool, int) for v in doc[name]):
+                raise InputError(f"{path}: column '{name}' mixes types")
+        if isinstance(doc[name], list) and column.dtype.kind == "U" and not all(isinstance(v, str) for v in doc[name]):
+            raise InputError(f"{path}: column '{name}' mixes types")
+        columns[name] = column
+    sizes = {column.size for column in columns.values()}
+    if len(sizes) > 1:
+        raise InputError(f"{path}: the columns have different lengths")
+    if sizes == {0}:
+        raise InputError(f"{path}: no events")
+    return columns
+
+
+def _numbers(column, name, path):
+    if column.dtype.kind not in "iuf" or not np.all(np.isfinite(column)):
+        raise InputError(f"{path}: column '{name}' must hold finite numbers")
+    return column.astype(float)
+
+
+def _decisions(column, name, path):
+    if column.dtype.kind not in "biuf" or not np.all((column == 0) | (column == 1)):
+        raise InputError(f"{path}: path '{name}' must hold 0 or 1 in every event")
+    return column.astype(bool)
+
+
+# -------------------------------------------------------------------------------------------------------- bits
+def match_events(data_keys: list, emulation_keys: list):
+    """Row numbers (data, emulation) of the events in both samples, ordered by key, and the rows without a partner."""
+    size = data_keys[0].size
+    code = np.zeros(size + emulation_keys[0].size, dtype=np.int64)
+    for ours, theirs in zip(data_keys, emulation_keys):
+        if (ours.dtype.kind == "U") != (theirs.dtype.kind == "U"):
+            raise InputError("a key column holds text in one file and numbers in the other")
+        if {ours.dtype.kind, theirs.dtype.kind} & {"f", "b"}:
+            raise InputError("a key column holds decimal numbers or true/false: a stable key is an integer or a text")
+        if ours.dtype.kind != "U" and ours.dtype != theirs.dtype:  # int64 with uint64 would be compared as float
+            ours, theirs = ours.astype(object), theirs.astype(object)
+        inverse = np.unique(np.concatenate([ours, theirs]), return_inverse=True)[1]
+        code = np.unique(code * (inverse.max() + 1) + inverse, return_inverse=True)[1]
+    for name, codes, keys in (("recorded", code[:size], data_keys), ("emulation", code[size:], emulation_keys)):
+        order = np.argsort(codes, kind="stable")
+        repeated = order[1:][np.diff(codes[order]) == 0]
+        if repeated.size:
+            raise InputError(f"the {name} file holds {repeated.size} rows with a repeated event key, for example "
+                             f"{[column[repeated[0]].item() for column in keys]}")
+    _, rows, partners = np.intersect1d(code[:size], code[size:], assume_unique=True, return_indices=True)
+    return (rows, partners, np.setdiff1d(np.arange(size), rows, assume_unique=True),
+            np.setdiff1d(np.arange(code.size - size), partners, assume_unique=True))
+
+
+def disagreement(disagreeing: int, events: int, level: float) -> dict:
+    """Rate with a Clopper-Pearson interval; with no disagreement only an upper limit, no rate."""
+    if events == 0:
+        return {"events": 0, "disagreeing_events": 0, "result": "no-events", "disagreement_rate": None, "interval": None, "upper_limit": None}
+    return {"events": events, "disagreeing_events": disagreeing, "result": "measured" if disagreeing else "upper-limit",
+            "disagreement_rate": disagreeing / events if disagreeing else None,
+            "interval": list(clopper_pearson(disagreeing, events, level)),
+            "upper_limit": one_sided_upper(disagreeing, events, level)}
+
+
+def compare_bits(data_bits: dict, emulation_bits: dict, level: float) -> tuple[list, np.ndarray]:
+    """Per path the agreement of two boolean arrays over the same events, and the events with any disagreement."""
+    rows, differs_anywhere = [], None
+    for name, recorded in data_bits.items():
+        emulated = emulation_bits[name]
+        differs = recorded != emulated
+        differs_anywhere = differs if differs_anywhere is None else differs_anywhere | differs
+        fired = int(np.count_nonzero(recorded | emulated))
+        count = int(np.count_nonzero(differs))
+        rows.append({"path": name, **disagreement(count, differs.size, level), "agreeing_events": differs.size - count,
+                     "fired_in_data_only": int(np.count_nonzero(recorded & ~emulated)),
+                     "fired_in_emulation_only": int(np.count_nonzero(emulated & ~recorded)),
+                     "among_events_fired_in_either": disagreement(count, fired, level)})
+    return rows, np.flatnonzero(differs_anywhere)
+
+
+def run_bits(args, recorded, emulation):
+    if len(set(args.key)) != len(args.key):
+        raise InputError("--key names a column twice")
+    paths = args.path
+    if paths is None:
+        found = [[name for name in doc if name not in (*args.key, "status_label", "note")] for doc in (recorded, emulation)]
+        if set(found[0]) != set(found[1]):
+            raise InputError(f"the files hold different path columns: {sorted(set(found[0]) ^ set(found[1]))}; choose with --path")
+        paths = found[0]
+    if not paths or len(set(paths)) != len(paths) or set(paths) & set(args.key):
+        raise InputError("name at least one path column, each once and none of them a key")
+    ours, theirs = _columns(recorded, [*args.key, *paths], args.recorded), _columns(emulation, [*args.key, *paths], args.emulation)
+    rows, partners, data_only, emulation_only = match_events([ours[k] for k in args.key], [theirs[k] for k in args.key])
+
+    def key_of(columns, row):
+        return {name: np.asarray(columns[name])[row].item() for name in args.key}
+    unmatched = {"data_only": int(data_only.size), "emulation_only": int(emulation_only.size),
+                 "examples": {"data_only": [key_of(ours, i) for i in data_only[:5]],
+                              "emulation_only": [key_of(theirs, i) for i in emulation_only[:5]]}}
+    if (data_only.size or emulation_only.size) and args.unmatched == "refuse":
+        raise Refusal(f"{data_only.size} events are only in the data and {emulation_only.size} only in the emulation, for example "
+                      f"{json.dumps(unmatched['examples'])}; --unmatched report leaves them out and counts them")
+    if not rows.size:
+        raise Refusal("no event is in both files")
+    fired = {name: _decisions(ours[name], name, args.recorded)[rows] for name in paths}
+    emulated = {name: _decisions(theirs[name], name, args.emulation)[partners] for name in paths}
+    table, events = compare_bits(fired, emulated, args.confidence_level)
+    listed = [{"key": key_of(ours, rows[i]), "paths": {name: {"recorded": int(fired[name][i]), "emulation": int(emulated[name][i])}
+                                                       for name in paths if fired[name][i] != emulated[name][i]}}
+              for i in events[:args.max_listed]]
+    warnings = []
+    if data_only.size or emulation_only.size:
+        warnings.append("events without a partner are left out: the rates hold only if the loss does not depend on the decision")
+    never = [row["path"] for row in table if not row["among_events_fired_in_either"]["events"]]
+    if never:
+        warnings.append(f"no event fired {never} in either file: their agreement says nothing about accepted events")
+    if len(events) > len(listed):
+        warnings.append(f"{len(events)} events disagree, {len(listed)} are listed (--max-listed)")
+    return {"key_columns": args.key, "confidence_level": args.confidence_level,
+            "interval_method": "Clopper-Pearson, central; upper_limit one-sided at the same level", "events_compared": int(rows.size),
+            "unmatched_events": unmatched, "paths": table,
+            "any_path": disagreement(len(events), int(rows.size), args.confidence_level),
+            "disagreeing_events": listed, "disagreeing_events_total": len(events),
+            "contract": {"online_inputs": {"emulator_agreement": [
+                {"path": row["path"], "agreeing_events": row["agreeing_events"], "events": row["events"]} for row in table]}}}, warnings
+
+
+# ----------------------------------------------------------------------------------------------- online inputs
+@functools.lru_cache(maxsize=256)
+def _critical_distance(effective: int, alpha: float) -> float:
+    return float(stats.kstwo.isf(alpha, effective))
+
+
+def kolmogorov_smirnov(first: np.ndarray, second: np.ndarray, alpha: float) -> dict:
+    """Two-sample statistic (core), p-value, and the smallest distance with p < alpha in the large-sample law."""
+    distance = Statistic("ks", Pooled([first, second])).observed()
+    effective = max(1, round(first.size * second.size / (first.size + second.size)))
+    exact = max(first.size, second.size) <= EXACT_LIMIT
+    if exact:
+        p_value = float(stats.ks_2samp(first, second, method="exact").pvalue)
+    else:
+        p_value = float(stats.kstwo.sf(distance, effective))
+    return {"distance": float(distance), "p_value": min(1.0, max(0.0, p_value)), "p_value_method": "exact" if exact else "large-sample",
+            "critical_distance": _critical_distance(effective, alpha), "flagged": bool(p_value < alpha)}
+
+
+def _holm(p_values, alpha):
+    order = np.argsort(p_values, kind="stable")
+    rejected = np.zeros(len(p_values), dtype=bool)
+    for rank, index in enumerate(order):
+        if p_values[index] >= alpha / (len(p_values) - rank):
+            break
+        rejected[index] = True
+    return rejected
+
+
+def _bin_declarations(texts):
+    bins = {}
+    for text in texts or []:
+        name, _, edges = text.partition("=")
+        try:
+            values = [float(v) for v in edges.split(",")]
+        except ValueError:
+            values = []
+        if not name or name in bins or len(values) < 2 or not all(map(math.isfinite, values)) or any(b <= a for a, b in itertools.pairwise(values)):
+            raise InputError(f"--bin-by {text!r}: give VARIABLE=e0,e1,... once per variable, with increasing finite edges")
+        bins[name] = values
+    return bins
+
+
+def run_online_inputs(args, recorded, emulation):
+    if args.samples == "same-events":
+        raise Refusal("data and emulation of the same events are not independent samples, and the two-sample test would hardly "
+                      "ever flag: compare them event by event ('bits' for decisions), or emulate another sample")
+    if args.data_source == "enhanced-bias-weighted":
+        raise Refusal("enhanced-bias data need their weights, which this unweighted test does not use: take a zero-bias or "
+                      "unbiased-stream sample, or hep-statistics two_sample.py with weights")
+    bins = _bin_declarations(args.bin_by)
+    if len(set(args.input)) != len(args.input):
+        raise InputError("--input names a column twice")
+    samples = []
+    for doc, path in ((recorded, args.recorded), (emulation, args.emulation)):
+        names = list(dict.fromkeys([*args.input, *bins]))
+        samples.append({name: _numbers(column, name, path) for name, column in _columns(doc, names, path).items()})
+    # bin number of every event in the product of the declared bins, -1 outside
+    shape = [len(edges) - 1 for edges in bins.values()]
+    cells = []
+    for sample in samples:
+        cell = np.zeros(sample[args.input[0]].size, dtype=np.int64)
+        for (name, edges), size in zip(bins.items(), shape):
+            index = np.searchsorted(edges, sample[name], side="right") - 1
+            cell = np.where((cell < 0) | (index < 0) | (index >= size), -1, cell * size + index)
+        cells.append(cell)
+    tests, not_tested, warnings = [], [], []
+    for number, position in enumerate(itertools.product(*map(range, shape))):
+        where = {name: [edges[i], edges[i + 1]] for (name, edges), i in zip(bins.items(), position)}
+        chosen = [cell == number for cell in cells]
+        sizes = [int(np.count_nonzero(c)) for c in chosen]
+        for name in args.input:
+            row = {"input": name, "bin": where, "data_events": sizes[0], "emulation_events": sizes[1]}
+            if min(sizes) < 2:
+                not_tested.append({**row, "reason": "fewer than 2 events in one sample"})
+                continue
+            first, second = (sample[name][c] for sample, c in zip(samples, chosen))
+            result = kolmogorov_smirnov(first, second, args.alpha)
+            ties = 1.0 - np.unique(np.concatenate([first, second])).size / sum(sizes)
+            tests.append({**row, **result, "tied_fraction": ties})
+    if not tests:
+        raise Refusal("no bin has 2 events in both samples: nothing was tested")
+    for row, rejected in zip(tests, _holm(np.array([t["p_value"] for t in tests]), args.alpha)):
+        row["flagged_family"] = bool(rejected)
+    outside = [int(np.count_nonzero(cell < 0)) for cell in cells]
+    if not_tested:
+        warnings.append(f"{len(not_tested)} tests were not possible (not_tested): the agreement there is unknown")
+    if sum(outside):
+        warnings.append(f"outside the declared bins, not tested: {outside[0]} data and {outside[1]} emulated events")
+    if not bins:
+        warnings.append("no --bin-by: only the inclusive distributions are compared; opposite shifts in two conditions can cancel")
+    if any(t["tied_fraction"] > 0.01 for t in tests):
+        warnings.append("tied values (digitized inputs): the p-values are upper bounds, and the test flags less often than alpha")
+    if args.data_source == "unknown":
+        warnings.append("the source of the data is unknown: a trigger bias in the data would look like, or hide, a mismatch")
+    return {"alpha": args.alpha, "data_source": args.data_source, "samples": args.samples, "statistic": "two-sample Kolmogorov-Smirnov distance",
+            "bins": bins, "tests": tests, "not_tested": not_tested, "tests_flagged": sum(t["flagged"] for t in tests),
+            "tests_flagged_family": sum(t["flagged_family"] for t in tests),
+            "events_outside_bins": {"recorded": outside[0], "emulation": outside[1]},
+            "contract": {"online_inputs": {"data_model_agreement": [
+                {"input": t["input"], "statistic": "two-sample Kolmogorov-Smirnov distance" + "".join(
+                    f", {name} in [{low:g}, {high:g})" for name, (low, high) in t["bin"].items()),
+                 "value": t["distance"], "notes": f"p = {t['p_value']:.3g}, {t['data_events']} data and {t['emulation_events']} emulated events"}
+                for t in tests]}}}, warnings
+
+
+# ------------------------------------------------------------------------------------------------ command line
+def plain(value):
+    """value with NumPy types and tuples replaced by those of JSON."""
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return [plain(v) for v in value]
+    return value.item() if isinstance(value, np.generic) else value
+
+
+def fraction(text):
+    value = float(text)
+    if not 0.0 < value < 1.0:
+        raise argparse.ArgumentTypeError("must lie strictly between 0 and 1")
+    return value
+
+
+def natural(text):
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("must not be negative")
+    return value
+
+
+def main(argv=None) -> int:
+    ap = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = ap.add_subparsers(dest="command", required=True)
+    bits = commands.add_parser("bits", allow_abbrev=False, help="agreement of the path decisions, event by event")
+    inputs = commands.add_parser("online-inputs", allow_abbrev=False, help="agreement of the distributions of the online inputs")
+    for sub in (bits, inputs):
+        sub.add_argument("--recorded", type=Path, required=True, help="file of the recorded data")
+        sub.add_argument("--emulation", type=Path, required=True)
+        sub.add_argument("--tree", help="name of the tree in ROOT files")
+        sub.add_argument("--status", choices=ARTIFACT_LABELS, help="status label of the result (default: that of the files, else unvalidated)")
+    bits.add_argument("--key", action="append", required=True, help="key column; repeat for a key of several columns")
+    bits.add_argument("--path", action="append", help="path column; repeatable (default: every other column)")
+    bits.add_argument("--confidence-level", type=fraction, default=0.95)
+    bits.add_argument("--max-listed", type=natural, default=1000, help="disagreeing events listed (default 1000)")
+    bits.add_argument("--unmatched", choices=("refuse", "report"), default="refuse")
+    inputs.add_argument("--input", action="append", required=True, help="column of an online input; repeatable")
+    inputs.add_argument("--bin-by", action="append", metavar="VARIABLE=e0,e1,...")
+    inputs.add_argument("--alpha", type=fraction, required=True, help="false-alarm probability of one test")
+    inputs.add_argument("--data-source", required=True, choices=(*UNBIASED_SOURCES, "enhanced-bias-weighted", "unknown"))
+    inputs.add_argument("--samples", required=True, choices=("independent", "same-events"))
+    args = ap.parse_args(argv)
+    head = {"ok": True, "status": "ok", "label": LABEL, "command": args.command}
+    try:
+        recorded, recorded_digest = read_input(args.recorded, args.tree)
+        emulation, emulation_digest = read_input(args.emulation, args.tree)
+        head["status_label"], head["status_labels"] = status_labels(args.status, (recorded, emulation))
+        head["inputs"] = {"recorded": {"file": str(args.recorded), "sha256": recorded_digest},
+                          "emulation": {"file": str(args.emulation), "sha256": emulation_digest}}
+        run = run_bits if args.command == "bits" else run_online_inputs
+        result, warnings = run(args, recorded, emulation)
+        given = {token.split("=")[0] for token in (sys.argv[1:] if argv is None else argv)}
+        options = ("confidence_level", "max_listed", "unmatched") if args.command == "bits" else ()
+        head["defaults_used"] = {name: getattr(args, name) for name in options if "--" + name.replace("_", "-") not in given}
+        text = json.dumps(plain({**head, "warnings": warnings, **result}), indent=1, allow_nan=False)
+    except (InputError, Refusal, MissingDependency) as exc:
+        kind = {Refusal: "refused", MissingDependency: "missing-dependency"}.get(type(exc), "rejected")
+        head.update(ok=False, status=kind, error=str(exc))
+        text = json.dumps(plain(head), indent=1)
+    print(text)
+    return exit_code(head["status"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

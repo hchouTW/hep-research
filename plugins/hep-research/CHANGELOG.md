@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, tools and reference page (phase T1). hep-detector:
+  `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
+  budgets with headroom and extrapolation in one condition; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin), `coincidence_logic.py` (k-of-n efficiency,
+  accidental rates under two window conventions with validity flag, bound and simulation, veto losses, live fraction, burst triggers) and
+  `trigger_emulation_check.py` (decisions matched by event key with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
+  in declared bins), each tested against independent references on synthetic data only. New reference
+  `trigger-system-design.md`, linked from the Resources table and four neighbouring references.
+  hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
+  `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged.
+  hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
   Contracts 3.38.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint
   trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
