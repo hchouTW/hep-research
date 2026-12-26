@@ -8512,3 +8512,26 @@ nuisance: data 40, 10, 0, templates a = 3, 7, 8 and b = 0, 1, 4 gave a = 50, b =
 
 Not tested: real data; templates with signed weights; the false-warning rate of the new sky checks. The maintainer signed
 off the four entries on 2026-12-26. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE (2026-12-26, Slurm and login node, E6): coverage of weighted efficiency intervals
+
+Parent `eaffbe616`, fix `fe56eddab`. Plan `docs/dev/hep-measurement/tasks/weighted-efficiency-coverage.md`, frozen in the fix
+commit before the first toy; result `docs/dev/hep-measurement/studies/weighted-efficiency/coverage_result.json`. 144 points,
+10,000 toys each, seed 20261226, 25.5 core-hours.
+
+| Criterion | Result |
+|---|---|
+| S1: `weighted` not below level - 0.03 at 96 points without rare large weights | passed; lowest 0.687 (0.6827) and 0.952 (0.95) |
+| S2: at the large-weight points, warned in at least 50% of the toys wherever `weighted` is low | passed; 2 and 3 of 21 points low, warned in 64% to 100% |
+| S3: `weighted-bootstrap` not low where at most 10% of the toys warn | passed at 67 points |
+| S4: unit weights give the exact binomial coverage | passed |
+
+| Evidence | Result |
+|---|---|
+| exact coverage over all outcomes of 20 events, nominal 0.6827 | default 0.92, 0.93, 0.80; Wilson form 0.47, 0.46, 0.66 |
+| 4 new tests on the parent | all fail by assertion |
+| mutants, by hand | 7 of 7 killed |
+
+Known limits: where a rare class of events carries very large weights, coverage fell to 0.55 (0.6827) and 0.63 (0.95), with
+no warning in up to 36% of the toys. `weighted-bootstrap` still covers too little with few events of the rarer outcome.
+Synthetic data only. The entry waits for the maintainer's sign-off.

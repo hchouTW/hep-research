@@ -18396,6 +18396,205 @@
     "date": "2026-12-26",
     "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "WEIGHTED-EFFICIENCY-COVERAGE",
+   "title": "efficiency.py weighted gave by default a Wilson interval at the variance-matched effective count, which covers too little with few events of the rarer outcome and spread weights (below 0.6527 at a nominal 0.6827 in 22 of the 78 points of the WP-D study; exactly 0.47 for 20 events, efficiency 0.1 and weights 1 and 5), and below 10 effective events it went to the bootstrap, which covers less there; nothing warned. The default is now the Clopper-Pearson form at the smaller of Kish's count and the variance-matched one, only signed or zero weights go to the bootstrap, and weighted and weighted-bootstrap warn when Kish's count of the passing or failing events is below 10",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics leftovers: WP-D follow-up"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations",
+    "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count",
+    "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights",
+    "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_unit_weights_reduce_to_clopper_pearson"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights",
+     "basis": "exhaustive",
+     "detail": "all 1771 outcomes of 20 events of two weights that pass or fail, with their multinomial probabilities, at three efficiencies; the exact coverage must be at least the level. The Wilson form, the default before, is the negative control and must fail",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_unit_weights_reduce_to_clopper_pearson",
+     "basis": "third-party",
+     "detail": "scipy.stats.binomtest proportion_ci (exact) for 0, 1, 30 and 100 of 100 events of equal weight",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "eaffbe616d3c7b69ac210596a53a346841856873",
+    "fix": "fe56eddab9e874a41f42e54410ea87714f932e8a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_unit_weights_reduce_to_clopper_pearson",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::weighted",
+     "mutation": "revert",
+     "detail": "the Wilson form is the default",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count",
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights",
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations",
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_unit_weights_reduce_to_clopper_pearson"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::weighted",
+     "mutation": "other",
+     "detail": "only the variance-matched count",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count",
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::weighted",
+     "mutation": "other",
+     "detail": "only Kish's count",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::weighted",
+     "mutation": "other",
+     "detail": "the upper end at twice the tail",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_default_uses_the_smaller_effective_count",
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_exact_coverage_with_two_weights",
+      "tests/skills/hep_statistics/test_efficiency.py::Oracles::test_unit_weights_reduce_to_clopper_pearson"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::run_weighted_bootstrap",
+     "mutation": "other",
+     "detail": "no warning",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::_check_rarer_outcome",
+     "mutation": "other",
+     "detail": "the larger of the two counts is judged",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::run_weighted",
+     "mutation": "other",
+     "detail": "no warning",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_few_events_of_the_rarer_outcome_warn_in_both_operations"
+     ]
+    }
+   ],
+   "gaps": [
+    "when a rare class of events carries very large weights and the sample misses it, no interval shows it: coverage down to 0.55 at a nominal 0.6827 and 0.63 at 0.95 in the study; at the low points 0 to 36% of the toys carry no warning",
+    "the new default is conservative: mean coverage 0.79 at a nominal 0.6827 over the 78 WP-D points, and wider intervals",
+    "weighted-bootstrap still covers too little with few events of the rarer outcome; it only warns",
+    "the limit 10 of the warning is a proposal; the study supports it for the points it covers",
+    "the invariance under a common factor and the order of the events is tested by test_weights_scale_and_permutation_invariance, which passes on the parent too, so it is not listed as evidence",
+    "synthetic inputs only",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "Registered study docs/dev/hep-measurement/tasks/weighted-efficiency-coverage.md: frozen before its first toy, 144 points, 10,000 toys, levels 0.6827 and 0.95; criteria S1 to S4 passed. turn-on is not changed. VALIDATION HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE. Advisory SFA-2026-107."
   }
  ],
  "documentation_fixes": [

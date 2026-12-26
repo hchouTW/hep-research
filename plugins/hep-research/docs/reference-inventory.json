@@ -4198,7 +4198,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "a2edc881e 2026-12-24"
+   "last_commit": "8cfd31152 2026-12-26"
   },
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
@@ -5817,7 +5817,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "0ca070e90 2026-12-26"
+   "last_commit": "91f0746f5 2026-12-26"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
