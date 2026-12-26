@@ -181,7 +181,7 @@ out of scope (other cause). T2-F3's branch is not edited (coordination below).
 - Correction (2026-12-14): the commit messages of 28fbb40b0 and 58f306094 say check_naming exited 0; that was the exit
   of a `tail` pipe. The real run found `tmp` (forbidden name) in tests/core/test_shape_factor_overflow.py:60, renamed
   `scratch_dir` in the next commit (test bodies unchanged).
-- Not fixed here (recorded, other cause): `core/stats/template_fit.py` `wbb-toys` with nuisances raises OverflowError
+- Not fixed here (recorded, other cause; **done 2026-12-26**, sci-fix TEMPLATE-FIT-YIELD-AT-ZERO): `core/stats/template_fit.py` `wbb-toys` with nuisances raises OverflowError
   in `_bb_bin_w` (`a[j] ** 2` at a huge BFGS line-search yield; MOD-1 record :303, :402; at FORK the line is :590). Options: (a) a separate fix
   package that makes `_ll_w` / `fneg` return the existing 1e300 penalty when the per-bin solver overflows (S4, with
   template_fit byte-identity evidence); (b) leave it recorded. Recommendation: (a).

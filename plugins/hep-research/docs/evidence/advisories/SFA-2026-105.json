@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-105",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "ROLKE-BINOMIAL-EFFICIENCY-COORDINATE"
+ ],
+ "summary": "rare_event_limits.py rolke with a binomial efficiency k of m close to 1 (k < m): fits stopped at the bound e = 1 - 1e-9 instead of the minimum near k / m. Without toys the run failed when n <= b; with toys such toys counted as failed, the run ended incomplete and its interval could shift. SFA-2026-089 was a partial fix of the same region.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "fixed_commit": "0216540456d8928fbad05e034db8f4b1fee3ca56",
+    "introduced_basis": "rolke was added in this commit with the efficiency fitted in e; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval, status and failed toys of rolke with a binomial efficiency"
+  ],
+  "bias": "rows of the Feldman-Cousins construction use fewer toys, so signals can be accepted that should be rejected (n 3, b 1, 49 of 50, CL 90%: [0, 6] instead of [2, 6])",
+  "trigger": "rolke with --eff-trials M --eff-passed K, K < M, and K / M of about 0.98 or more"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke output with efficiency.kind binomial, value / width_or_trials of 0.98 or more, and status failed (boundary_not_a_minimum) or incomplete with failed toys"
+  }
+ },
+ "remedy": "Run rolke again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0216540456d8928fbad05e034db8f4b1fee3ca56"
+ ]
+}

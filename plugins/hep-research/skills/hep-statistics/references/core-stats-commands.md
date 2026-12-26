@@ -253,7 +253,8 @@ Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hes
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
   scaled-Poisson constraint), shape nuisances (vertical interpolation between down, nominal and up per-bin weight sums)
   and normalization nuisances (a linear factor on a yield), all with a unit Gaussian constraint and fitted jointly
-  with the yields by BFGS.
+  with the yields by BFGS. The likelihood can have several maxima: the fit keeps the highest of several starts, which
+  is no proof with nuisances. A yield at 0 has `at_boundary` true and error null.
 - `wbb-toys --input FILE [--toys --seed]`: toys for the weighted fit (effective counts redrawn at the nominal scale;
   data at the true yields with every nuisance at zero).
 - `eff-fit --input FILE [--mc-bootstrap R --seed S] [--applicability FILE]` (MOD-1): weighted MC with the
