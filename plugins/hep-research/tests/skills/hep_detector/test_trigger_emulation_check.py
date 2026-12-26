@@ -3,6 +3,7 @@ contract entries, hostile input, and smoke versions of gate C4 with the wrong im
 test_trigger_emulation_check_gate_*.py (slow tier; design in docs/dev/trigger-selection/registrations.md, C4). All inputs are SYNTHETIC."""
 import contextlib
 import io
+import itertools
 import json
 import math
 import subprocess
@@ -43,10 +44,18 @@ def covered_toys(toys, seed):
     return covered
 
 
-def flagged_toys(toys, seed, shift, data_events=registered.DATA_EVENTS, emulated_events=registered.EMULATED_EVENTS, first=0):
+def sorted_distance(first, second):
+    """Kolmogorov-Smirnov distance of two sorted samples without ties: it is reached just before or at an event of the first one."""
+    below = np.searchsorted(second, first) / second.size
+    steps = np.arange(first.size + 1) / first.size
+    return max(np.max(steps[1:] - below), np.max(below - steps[:-1]))
+
+
+def flagged_toys(toys, seed, shift, data_events=registered.DATA_EVENTS, emulated_events=registered.EMULATED_EVENTS, first=0, by_distance=False):
     """Toys flagged by the online-input test for a log-normal input (log-width 1) whose scale is shifted in the data. The samples are drawn
     in increasing order, which leaves the statistic unchanged and saves the sorting of 1.1e6 random numbers per toy.
-    The toys before number `first` of the same random stream are drawn and left out, so that two modules can share one gate run."""
+    The toys before number `first` of the same random stream are drawn and left out, so that two modules can share one gate run.
+    by_distance: the same decision in a fifth of the time, from distance >= critical_distance of the tool, with sorted_distance."""
     generator = np.random.default_rng(seed)
     flagged = 0
     for toy in range(first + toys):
@@ -54,18 +63,22 @@ def flagged_toys(toys, seed, shift, data_events=registered.DATA_EVENTS, emulated
         if toy < first:
             continue
         emulated, measured = (np.exp(special.ndtri(u)) for u in uniforms)
-        flagged += tool.kolmogorov_smirnov(measured * (1 + shift), emulated, registered.ALPHA)["flagged"]
+        if by_distance:
+            flagged += sorted_distance(measured * (1 + shift), emulated) >= tool._critical_distance(measured.size, emulated.size, registered.ALPHA)[0]
+        else:
+            flagged += tool.kolmogorov_smirnov(measured * (1 + shift), emulated, registered.ALPHA)["flagged"]
     return flagged
 
 
 def missed_or_total(missed_in, half, toys, allowed):
     """The registered clause, at most `allowed` missed of `toys`, for a run in two halves: (number judged, its limit). A half with at most half of
     the allowed misses is judged alone, because two such halves fulfil the clause; one with more misses runs the other half too, and
-    the sum is judged. missed_in(first) counts the misses among the toys/2 toys from number `first` on."""
-    missed = missed_in(half * (toys // 2))
+    the sum is judged. missed_in(first, by_distance) counts the misses among the toys/2 toys from number `first` on. The other half is counted by
+    distance, for the time limit of a module; its own module judges it by the p-value."""
+    missed = missed_in(half * (toys // 2), False)
     if missed <= allowed // 2:
         return missed, allowed // 2
-    return missed + missed_in((1 - half) * (toys // 2)), allowed
+    return missed + missed_in((1 - half) * (toys // 2), True), allowed
 
 
 def run(*arguments):
@@ -193,6 +206,82 @@ class Bits(Folder):
         for values in ([2**64, 1], [-1, big]):
             code, out = self.bits({"id": values, "A": [1, 0]}, {"id": values, "A": [1, 0]}, key=("id",))
             self.assertEqual((code, "outside 64 bits" in out["error"]), (2, True), out)
+
+    def test_keys_match_only_if_they_are_the_same(self):
+        """found in review: Python reads 355100_1_23 and 355100_12_3 as one integer. Whatever a number parser takes for equal stays distinct"""
+        def compare(first, second, kinds):
+            files = []
+            for name, (labels, kind) in zip("ab", zip((first, second), kinds)):
+                bits = [1] + [0] * (len(labels) - 1)
+                if kind == "csv":
+                    files.append(self.write(f"{name}.csv", "event,A\n" + "".join(f"{label},{bit}\n" for label, bit in zip(labels, bits))))
+                else:
+                    files.append(self.write(f"{name}.{kind}", {"event": np.array(labels) if kind == "npz" else labels, "A": np.array(bits)}))
+            return run("bits", "--recorded", files[0], "--emulation", files[1], "--key", "event")
+        same_kind = [("csv", "csv"), ("json", "json"), ("npz", "npz"), ("csv", "json"), ("npz", "csv")]
+        for first, second in (("355100_1_23", "355100_12_3"), ("+5", "5"), ("-0", "0"), ("007", "7"), ("１２", "12"), ("1 2", "12"), ("36893488147419103233", "36893488147419103232"),
+                              ("9007199254740993", "9007199254740992"), ("1_5.5", "15.5"), ("A", "a"), ("1e5x", "100000x"), ("0x10", "16")):
+            for kinds in same_kind:
+                with self.subTest(first=first, second=second, kinds=kinds):
+                    code, out = compare([first, "x1"], [second, "x1"], kinds)
+                    self.assertEqual((code, out["status"]), (1, "refused"), out)  # each file has an event that the other has not
+                    code, out = compare([first, second], [first, second], kinds)  # distinct labels in one file, and the same file again
+                    if all(tool.NUMBER.fullmatch(x) for x in (first, second)) and not all(tool.INTEGER.fullmatch(x) for x in (first, second)):
+                        self.assertEqual(code, 2)
+                    else:
+                        self.assertEqual((code, out["events_compared"], out["disagreeing_events_total"]), (0, 2, 0), out)
+        for labels in (["1e5", "100000"], ["1.5", "2"], ["nan", "3"], ["inf", "3"], ["1.", "2"], ["0.10", "0.1"], ["", "3"], ["", "a"], [" a", "b"], ["a\u00a0", "b"]):
+            code, out = compare(labels, labels, ("csv", "csv"))
+            self.assertEqual((code, "repeated" in out["error"]), (2, False), out)
+            self.assertRegex(out["error"], "decimal numbers|empty entry|blanks")
+        self.assertRegex(compare(["a\0", "b"], ["a", "b"], ("json", "json"))[1]["error"], "null character")
+        for numbers in ([1.0, 2.0], [1, 2.5], [2**53, 2**53 + 1, 0.5]):
+            for kind in ("json", "npz"):
+                self.assertRegex(compare(numbers, numbers, (kind, kind))[1]["error"], "decimal numbers")
+
+    def test_one_file_of_numbers_and_one_of_texts(self):
+        for text, listed, events in (("event,A\n5,1\n 6,0\n", [5, 6], 2), ("event,A\n5,1\n6,0\n", ["5", "6"], 2), ("event,A\n05,1\n6,0\n", ["05", "6"], 2),
+                                     ("event,A\n+5,1\n6,0\n", [5, 6], None), ("event,A\n05,1\n6,0\n", [5, 6], None)):
+            for name in ("e.json", "e.npz"):
+                for turned in (False, True):
+                    files = [self.write("d.csv", text), self.write(name, {"event": np.array(listed), "A": np.array([1, 0])})]
+                    code, out = run("bits", *itertools.chain(*zip(("--recorded", "--emulation"), files[::-1] if turned else files)), "--key", "event")
+                    if events:
+                        self.assertEqual((code, out["events_compared"]), (0, events), out)
+                    else:
+                        self.assertEqual(code, 2)
+                        self.assertIn("integers in one file and texts in the other", out["error"])
+        code, out = self.bits({"event": ["5"], "A": [1]}, {"event": [5], "A": [1]}, key=("event",))
+        self.assertEqual((code, "integers in one file" in out["error"]), (2, True))
+
+    def test_random_labels_against_a_dictionary(self):
+        """labels made of the characters that numbers are made of: either refused, or matched exactly as the texts are equal"""
+        generator = np.random.default_rng(89)
+        compared = 0
+        for _ in range(400):
+            letters = list(["0123_", "12+-", "019.e", "0123456789", "a1_ "][int(generator.integers(5))])
+            pool = sorted({"".join(generator.choice(letters, int(generator.integers(1, 5)))) for _ in range(12)})
+            first, second = (generator.permutation(pool)[:int(generator.integers(2, len(pool) + 1))].tolist() if len(pool) > 2 else pool for _ in range(2))
+            bits = [dict(zip(labels, generator.integers(0, 2, len(labels)).tolist())) for labels in (first, second)]
+            files = [self.write(name, "event,A\n" + "".join(f"{k},{v}\n" for k, v in rows.items())) for name, rows in zip(("a.csv", "b.csv"), bits)]
+            code, out = run("bits", "--recorded", files[0], "--emulation", files[1], "--key", "event", "--unmatched", "report")
+            if code == 0:
+                common = set(first) & set(second)
+                compared += 1
+                self.assertEqual(out["events_compared"], len(common))
+                self.assertEqual({str(e["key"]["event"]) for e in out["disagreeing_events"]}, {k for k in common if bits[0][k] != bits[1][k]})
+            else:
+                self.assertRegex(out["error"], "decimal numbers|blanks|empty entry|no event is in both|integers in one file")
+        self.assertGreater(compared, 150)
+
+    def test_decisions_in_a_csv_file(self):
+        for good in ("1", "1.0", "1.", "+1", "1e0"):
+            path = self.write("a.csv", f"event,A\n1,{good}\n2,0\n3,-0\n")
+            self.assertEqual(run("bits", "--recorded", path, "--emulation", path, "--key", "event")[1]["paths"][0]["among_events_fired_in_either"]["events"], 1, good)
+        for bad in ("0_1", "1e-400", "0.99999999999999999999", "01", "１", "true", "nan", "", "2"):
+            path = self.write("a.csv", f"event,A\n1,{bad}\n2,0\n")
+            code, out = run("bits", "--recorded", path, "--emulation", path, "--key", "event")
+            self.assertEqual((code, "must hold 0 or 1" in out["error"]), (2, True), bad)
 
     def test_status_label_types(self):
         for name, label in (("a.npz", np.array("synthetic")), ("b.npz", np.array(["synthetic"])), ("c.json", ["synthetic"])):
@@ -413,17 +502,31 @@ class GateSmoke(unittest.TestCase):
         self.assertEqual(whole, flagged_toys(12, 7305, 0.1, 2000, 20000) + flagged_toys(18, 7305, 0.1, 2000, 20000, first=12))
         self.assertTrue(0 < whole < 30, whole)
 
+    def test_decision_by_distance_is_the_decision_by_p_value(self):
+        """same toys, at the sample sizes of the gate near the critical distance, and at sizes with exact p-values"""
+        for toys, shift, sizes in ((16, 0.009, ()), (60, 0.1, (900, 5000))):
+            counts = [[flagged_toys(1, seed, shift, *sizes, by_distance=quick) for seed in range(7310, 7310 + toys)] for quick in (False, True)]
+            self.assertEqual(*counts)
+            self.assertTrue(0 < sum(counts[0]) < toys, counts[0])
+        generator = np.random.default_rng(7340)
+        for sizes in ((100_000, 1_000_000), (50, 7), (7, 50), (300, 300)):
+            first, second = (np.sort(generator.normal(size=n)) for n in sizes)
+            self.assertAlmostEqual(sorted_distance(first, second), tool.kolmogorov_smirnov(first, second, 0.01)["distance"], places=10)
+
     def test_two_halves_equal_the_registered_clause(self):
         """both modules pass exactly if the sum is within the limit, for every pair of numbers"""
         for allowed in (4, 5):
             for pair in ((a, b) for a in range(8) for b in range(8)):
-                calls = []
+                calls, judged = [], []
 
-                def missed_in(first):
+                def missed_in(first, by_distance):
+                    if not by_distance:
+                        judged.append(first)
                     calls.append(first)
                     return pair[first // 50]
                 passes = [missed <= limit for missed, limit in (missed_or_total(missed_in, half, 100, allowed) for half in (0, 1))]
                 self.assertEqual(all(passes), sum(pair) <= allowed, (pair, allowed))
+                self.assertEqual(judged, [0, 50])  # each half once by the p-value
                 self.assertEqual(calls.count(0), 1 + (pair[1] > allowed // 2))
                 self.assertEqual(calls.count(50), 1 + (pair[0] > allowed // 2))
 

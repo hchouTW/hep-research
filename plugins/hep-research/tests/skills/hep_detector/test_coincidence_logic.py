@@ -391,11 +391,31 @@ class Simulation(unittest.TestCase):
     def test_no_coincidence_gives_an_upper_limit(self):
         code, out = accidental_report([1.0] * 3, [1e-9] * 3, 3, FIRST, "--simulate", "--hits", "1e5")
         self.assertEqual((code, out["ok"], out["rate_hz"], out["status"]), (3, False, None, "incomplete"))
-        self.assertAlmostEqual(out["simulation"]["upper_limit_95_hz"] * out["simulation"]["live_time_s"], -math.log(0.05), places=12)
+        self.assertAlmostEqual(out["simulation"]["mean_hits"], 1e5)
+        self.assertAlmostEqual(out["simulation"]["live_time_s"], 1e5 / 3, places=6)  # hits over the sum of the rates
+        self.assertAlmostEqual(out["simulation"]["upper_limit_95_hz"], -math.log(0.05) * 3 / 1e5, places=12)
         self.assertEqual(out["contract"]["accidentals"]["rate_hz"], "unknown")
         code, out = accidental_report([1.0] * 3, [1e-9] * 3, 3, PULSE, "--simulate", "--hits", "1e5")
         self.assertEqual((code, out["treatment"], out["simulation"]["agrees_with_exact"]), (0, "exact", None))
         self.assertAlmostEqual(out["rate_hz"] / 3e-18, 1, places=8)
+
+    def test_live_time_of_a_run_in_chunks(self):
+        rates, widths = np.array([2.0, 3.0, 0.0]), np.full(3, 1e-3)
+        for convention in tool.CONVENTIONS:
+            out = tool.simulate_accidentals(rates, widths, 2, convention, seed=8, hits=2_300_000)
+            self.assertAlmostEqual(out["live_time_s"] / (2_300_000 / 5.0), 1, places=12)
+            self.assertAlmostEqual(out["rate_hz"] * out["live_time_s"] / out["coincidences"], 1, places=12)
+
+    def test_chunks_start_before_their_counting_time(self):
+        """windows as long as a chunk: without the lead-in every chunk starts with no gate up and an unused search"""
+        for convention, name in REFERENCE_NAME.items():
+            rates, widths = np.array([1.0, 1.0, 1.0]), np.array([0.3, 0.3, 0.3])
+            exact = reference.exact_rate(rates, widths, 2, name)
+            with mock.patch.object(tool, "CHUNK_HITS", 1), mock.patch.object(tool, "BLOCKS", 400):
+                counts, block = tool._run_hits(rates, widths, 2, convention, np.random.default_rng(88), 40_000)
+            found = counts.sum() / (counts.size * block) * 3.0
+            self.assertEqual(counts.size, 40_000)  # one block per chunk of one mean spacing of the hits
+            self.assertLess(abs(found / exact - 1), 5 * counts.std() * math.sqrt(counts.size) / counts.sum(), convention)
 
     def test_more_than_64_channels_and_windows_full_of_hits(self):
         rates, widths = reference.equal_channels(100, 0.1)
@@ -480,6 +500,29 @@ class ExactOverlapRate(unittest.TestCase):
         self.assertEqual(answers[False], 0)
         self.assertGreater(answers[True], 8)
 
+    def test_a_rare_long_gate_gives_no_answer_whether_it_came_up_or_not(self):
+        """found in review: 0.12 gates expected in the run. If one came up, the scatter was large, the channel counted as sampled, and the
+        right exact rate was declared wrong (or confirmed)"""
+        rates, widths = np.array([1000.0, 1.0, 1.2e-4]), np.array([1.1e-5, 1e-6, 0.1])
+        exact, found = tool.exact_overlap_rate(rates, widths, 2), []
+        for seed in range(30):
+            run = tool.simulate_accidentals(rates, widths, 2, PULSE, seed=seed, hits=1_000_000)
+            tool.compare_with_exact(run, exact)
+            self.assertEqual((run["agrees_with_exact"], run["undersampled_channels"]), (None, [2]))
+            found.append(run["rate_hz"] / exact)
+        self.assertGreater(np.count_nonzero(np.array(found) > 3), 0)  # runs in which the gate came up
+
+    def test_the_answer_is_right_where_every_gate_is_sampled(self):
+        """from 20 expected long gates on: the runs confirm the exact rate, and a rate twice as high is not confirmed at 200 gates"""
+        for rare, factor, answer in ((0.021, 1.0, True), (0.2, 1.0, True), (0.2, 2.0, False)):
+            rates, widths = np.array([1000.0, 1.0, rare]), np.array([1.1e-5, 1e-6, 0.03])
+            exact, answers = tool.exact_overlap_rate(rates, widths, 2), []
+            for seed in range(15 if factor == 1 else 5):
+                run = tool.simulate_accidentals(rates, widths, 2, PULSE, seed=seed, hits=1_000_000)
+                tool.compare_with_exact(run, factor * exact)
+                answers.append(run["agrees_with_exact"])
+            self.assertEqual(answers, [answer] * len(answers), (rare, factor))
+
     def test_disagreement_is_flagged(self):
         exact = tool.exact_overlap_rate
         rates, widths = reference.equal_channels(8, 0.1)
@@ -560,6 +603,20 @@ class VetoAndDeadTime(unittest.TestCase):
         code, out = report("veto", {**keys, "self_veto_probability": "unknown"})
         self.assertEqual((code, out["ok"], out["signal_kept"], out["unresolved_inputs"]), (3, False, "unknown", ["self_veto_probability"]))
         self.assertAlmostEqual(out["contract"]["random_veto_loss"], -math.expm1(-0.1), places=14)
+
+    def test_one_self_veto_number_gives_an_upper_limit(self):
+        """found in review: with two required channels the signal can complete a veto that random hits began"""
+        keys = {"veto_rate_hz": 1e5, "veto_width_s": 1e-6, "veto_channels": 4, "veto_required_channels": 2}
+        for chance in (0.0, 0.2, 0.7):
+            value = report("veto", {**keys, "self_veto_channel_probabilities": [chance] * 4})[1]
+            self.assertEqual((value["signal_kept_is_upper_limit"], value["signal_kept_range"]), (False, None))
+            out = report("veto", {**keys, "self_veto_probability": value["self_veto_loss"]})[1]
+            self.assertTrue(out["signal_kept_is_upper_limit"])
+            self.assertEqual(out["signal_kept_range"][1], out["signal_kept"])
+            self.assertTrue(out["signal_kept_range"][0] <= value["signal_kept"] <= out["signal_kept"] + 1e-15)
+            self.assertTrue(any("signal_kept is an upper limit" in w for w in out["warnings"]))
+        out = report("veto", {**keys, "veto_required_channels": 1, "self_veto_probability": 0.2})[1]
+        self.assertEqual((out["signal_kept_is_upper_limit"], out["warnings"]), (False, []))
 
     def test_two_veto_channels_fired_by_signal_and_noise(self):
         rates, widths, own = [1e5, 2e5, 3e5], [1e-6, 1e-6, 2e-6], [0.1, 0.05, 0.2]
@@ -653,6 +710,13 @@ class VetoAndDeadTime(unittest.TestCase):
         self.assertLess(abs(lost.mean() - exact), 4 * lost.std(ddof=1) / math.sqrt(len(runs)))
         self.assertLess(errors.mean(), 0.25 * exact)  # without the warm-up the two starts differ by more than the loss itself
 
+    def test_limit_uses_the_load_after_the_dead_time(self):
+        """found in review: input load 1.2, but the dead time keeps the read-out at 57 % and the buffer never fills"""
+        row = self.live("simulated", [1e5], dead_time_s=1.1e-5, buffer_depth=8, readout_time_s=1.2e-5, readout_distribution="fixed")["bins"][0]
+        self.assertAlmostEqual(row["live_fraction"], 1 / 2.1, places=6)
+        self.assertLess(row["relative_uncertainty"], 1e-5)
+        self.assertTrue(0 < row["lost_fraction_upper_limit_95"] - 1.1 / 2.1 < 1e-5)
+
     def test_no_loss_gives_an_upper_limit(self):
         """no full buffer in the run: the limit is added to the loss that is known, that of the dead time"""
         rare = {"buffer_depth": 4, "readout_time_s": 1e-3, "readout_distribution": "exponential"}
@@ -741,6 +805,28 @@ class Bursts(unittest.TestCase):
         self.assertEqual(report("burst", {**keys, "window_type": "fixed"})[1]["fake_burst_rate"]["bursts"], 1)
         code, out = report("burst", {**keys, "window_type": "fixed", "minimum_multiplicity": 5})
         self.assertEqual((code, out["ok"], out["fake_burst_rate"]["rate_hz"]), (3, False, None))
+
+    def test_absolute_times_too_coarse_for_the_window(self):
+        """found in review: seconds since 1970 are 2.4e-7 s apart as floating-point numbers"""
+        times = np.sort(np.random.default_rng(90).uniform(0, 10, 20_000))
+        keys = {"window_s": 1e-6, "minimum_multiplicity": 2, "background_model": "recorded-times", "live_time_s": 10.0, "window_type": "sliding", "burst_counting": "up-crossing"}
+        self.assertEqual(report("burst", {**keys, "background_times_s": times})[0], 0)
+        for sign in (1, -1):
+            code, out = report("burst", {**keys, "background_times_s": times + sign * 1.7e9})
+            self.assertEqual((code, out["status"]), (1, "refused"))
+            self.assertIn("Subtract a start time", out["error"])
+        first, second = (report("burst", {**keys, "window_s": 1e-3, "minimum_multiplicity": 7, "background_times_s": times + shift})[1]["fake_burst_rate"]["bursts"] for shift in (0, 1.7e9))
+        self.assertEqual(first, second)
+        shape = {"shape": "table", "times_s": [1.7e9, 1.7e9 + 1], "cumulative_fraction": [0, 1]}
+        self.assertEqual(report("burst", {**self.BASE, "window_s": 1e-6, "window_type": "fixed", "expected_signal_hits": [5.0], "signal_time_profile": shape})[0], 1)
+
+    def test_long_signals_and_short_windows(self):
+        """5000 toys of 1000 s with a window of 1 us: pairs of hits 0.9 and 1.1 windows apart are told apart in every toy"""
+        toys, window = 5000, 1e-6
+        start = np.random.default_rng(91).uniform(0, 1000, toys)
+        times = np.concatenate([start, start + np.where(np.arange(toys) % 2, 1.1, 0.9) * window])
+        passed = tool.burst_passes(times, np.tile(np.arange(toys), 2), np.ones(2 * toys, dtype=int), 2, window)
+        self.assertEqual(passed.tolist(), list(range(0, toys, 2)))
 
     def test_efficiency_against_distance(self):
         """all signal hits at once and no background worth counting: a Poisson tail at the inverse-square multiplicity"""
@@ -887,6 +973,17 @@ class HostileInput(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_numbers_in_a_csv_file(self):
+        """1_0 is a label, not ten"""
+        for text, code in (("10", 0), ("1e1", 0), ("+10.0", 0), ("1_0", 2), ("１0", 2), ("nan", 2), ("inf", 2), ("010", 2), ("", 2)):
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "a.csv"
+                path.write_text(f"rates_hz,widths_s\n{text},1e-6\n20,1e-6\n")
+                found, out = run("accidentals", "--input", str(path), "--set", "required_channels=2", "--set", f"window_convention={PULSE}")
+                self.assertEqual((found, out.get("rate_hz")), (code, None if code else out["rate_hz"]), text)
+                if not code:
+                    self.assertAlmostEqual(out["rate_hz"] / 4e-4, 1, places=12)
+
     def test_same_answer_from_every_format(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)

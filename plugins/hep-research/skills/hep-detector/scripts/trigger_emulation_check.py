@@ -3,11 +3,16 @@
 
 bits: --recorded FILE --emulation FILE --key run --key event [--path NAME ...] [--confidence-level 0.95] [--max-listed 1000]
   recorded: the data taken by the experiment. Both files hold one row per event: the key columns (integers or text,
-  together unique; a CSV column with entries like 007 is text) and one column of 0/1 (or JSON true/false) per
-  trigger path. Rows are matched by key, never by order. Without --path, every column that is not a key is a path, and both files must have the same ones. Compare
-  decisions of the same kind: the emulated decision knows no prescale, so the recorded one must be the decision before
-  prescales. An event in one file only makes the comparison incomplete: it is refused, unless --unmatched report
-  leaves such events out and counts them.
+  together unique) and one column of 0/1 (or JSON true/false) per trigger path. Without --path, every column that is not
+  a key is a path, and both files must have the same ones. Compare decisions of the same kind: the emulated decision
+  knows no prescale, so the recorded one must be the decision before prescales.
+  Rows are matched by key, never by order. Two keys match only if every key column holds the same integer or the same
+  text, character by character. A CSV key column is read as integers only if every entry is a plain integer of 64 bits
+  (5, -3); with any other entry (355100_1_23, 007, +5, -0) the whole column is text, and nothing is converted. It is
+  also read as text if the other file holds texts. Refused, with the reason: decimal numbers (1.5, 1e5, nan), empty entries, texts with blanks at the start or end, and a column of
+  integers in one file and of texts in the other.
+  An event in one file only makes the comparison incomplete: it is refused, unless --unmatched report leaves such events
+  out and counts them.
   Per path: agreeing and disagreeing events, the disagreement rate with its central Clopper-Pearson interval, and a
   one-sided upper limit at the same level. No disagreement gives an upper limit (result "upper-limit", rate null). The same numbers
   are given for the events in which either decision fired: a rare path agrees trivially in all the others.
@@ -52,7 +57,9 @@ import hashlib
 import itertools
 import json
 import math
+import re
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -102,18 +109,54 @@ def _no_constant(text):
     raise InputError(f"{text} is not a number")
 
 
+INTEGER = re.compile(r"[+-]?[0-9]+")
+PLAIN_INTEGER = re.compile(r"0|-?[1-9][0-9]*")  # the one way to write an integer: equal texts and equal numbers are the same thing
+NUMBER = re.compile(r"[+-]?(?:(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[+-]?[0-9]+)?|nan|inf|infinity)", re.IGNORECASE)
+
+
+class CsvColumns(dict):
+    """Columns of a CSV file by name, read as numbers where possible. texts: the entries as they stand in the file, for the event keys."""
+
+    def __init__(self, texts: dict):
+        super().__init__((name, _text_column([text.strip() for text in column])) for name, column in texts.items())
+        self.texts = texts
+
+
+def _integers(texts):
+    """64-bit integers, or None if they do not fit."""
+    values = [int(text) for text in texts] if max(map(len, texts)) <= 20 else [2**64]
+    for kind in (np.int64, np.uint64):
+        if np.iinfo(kind).min <= min(values) and max(values) <= np.iinfo(kind).max:
+            return np.array(values, dtype=kind)
+    return None
+
+
 def _text_column(texts):
-    """CSV column as integers when every entry is one, else as numbers, else as text. Digits after a leading zero (007) are a
-    label, so such a column stays text."""
-    values = np.array(texts)
+    """CSV column as integers when every entry is one, else as numbers, else as text. Only ASCII digits, sign, point and exponent make a
+    number: Python also takes 1_5 for 15. Digits after a leading zero (007) are a label, so such a column stays text."""
     if any(len(text) > 1 and text[0] == "0" and text.isdecimal() for text in texts):
+        return np.array(texts)
+    if texts and all(map(INTEGER.fullmatch, texts)) and (values := _integers(texts)) is not None:
         return values
-    for kind in (np.int64, np.uint64, float):
-        try:
-            return values.astype(kind)
-        except (ValueError, OverflowError):
-            continue
-    return values
+    return np.array(texts).astype(float) if all(map(NUMBER.fullmatch, texts)) else np.array(texts)
+
+
+def _csv_key(texts, name, path):
+    """Event-key column of a CSV file: integers if every entry is written as a plain integer, else the texts as they stand."""
+    stripped = [text.strip() for text in texts]
+    if "" in stripped:
+        raise InputError(f"{path}: key column '{name}' has an empty entry")
+    if all(map(PLAIN_INTEGER.fullmatch, stripped)) and (values := _integers(stripped)) is not None:
+        return values
+    if all(map(NUMBER.fullmatch, stripped)) and not all(map(INTEGER.fullmatch, stripped)):
+        example = next(text for text in stripped if not INTEGER.fullmatch(text))
+        raise InputError(f"{path}: key column '{name}' holds decimal numbers, for example {example}: the same number can be written in several "
+                         "ways, and different ones can be equal after rounding. A stable key is an integer or a text")
+    padded = next((text for text, bare in zip(texts, stripped) if text != bare), None)
+    if padded is not None:
+        raise InputError(f"{path}: key column '{name}' holds texts, and {padded!r} has blanks at its start or end: remove them, or it is not "
+                         "clear which texts are equal")
+    return np.array(texts)
 
 
 def _read_csv(path):
@@ -126,7 +169,7 @@ def _read_csv(path):
     if any(len(row) != len(header) for row in body):
         raise InputError(f"{path}: a row has another number of fields than the header")
     columns = list(zip(*body)) if body else [()] * len(header)
-    return {name: _text_column([v.strip() for v in column]) for name, column in zip(header, columns)}
+    return CsvColumns(dict(zip(header, columns)))
 
 
 def _read_root(path, tree):
@@ -220,28 +263,54 @@ def _columns(doc, names, path):
     return columns
 
 
+def _keys(doc, names, path):
+    """Key columns: integers of 64 bits or texts."""
+    columns = {name: _csv_key(doc.texts[name], name, path) if isinstance(doc, CsvColumns) else column for name, column in _columns(doc, names, path).items()}
+    for name, column in columns.items():
+        if column.dtype.kind in "fb":
+            raise InputError(f"{path}: key column '{name}' holds decimal numbers or true/false: a stable key is an integer or a text")
+        listed = doc.texts[name] if isinstance(doc, CsvColumns) else doc[name]
+        if column.dtype.kind == "U" and isinstance(listed, (list, tuple)) and any("\0" in text for text in listed):  # NumPy drops them at the end
+            raise InputError(f"{path}: key column '{name}' holds a text with a null character")
+    return columns
+
+
+def _pair_keys(recorded, emulation, names, paths):
+    """Key columns of both files, each pair of one kind. A CSV file does not say whether 12 is a number or a text: it is what it is in
+    the other file."""
+    ours, theirs = _keys(recorded, names, paths[0]), _keys(emulation, names, paths[1])
+    for name in names:
+        for columns, others, doc in ((ours, theirs, recorded), (theirs, ours, emulation)):
+            if columns[name].dtype.kind != "U" and others[name].dtype.kind == "U":
+                if not isinstance(doc, CsvColumns):
+                    raise InputError(f"key column '{name}' holds integers in one file and texts in the other, for example {str(others[name][0])!r}: write it "
+                                     "in the same way in both files")
+                columns[name] = np.array([text.strip() for text in doc.texts[name]])
+    return [ours[name] for name in names], [theirs[name] for name in names]
+
+
 def _numbers(column, name, path):
     if column.dtype.kind not in "iuf" or not np.all(np.isfinite(column)):
         raise InputError(f"{path}: column '{name}' must hold finite numbers")
     return column.astype(float)
 
 
-def _decisions(column, name, path):
-    if column.dtype.kind not in "biuf" or not np.all((column == 0) | (column == 1)):
+def _decisions(doc, column, name, path):
+    good = column.dtype.kind in "biuf" and np.all((column == 0) | (column == 1))
+    if good and column.dtype.kind == "f" and isinstance(doc, CsvColumns):  # 1e-400 is 0 and 0.99999999999999999999 is 1 only after rounding
+        good = all(text.strip() in ("0", "1", "0.0", "1.0") or Decimal(text.strip()) in (0, 1) for text in doc.texts[name])
+    if not good:
         raise InputError(f"{path}: path '{name}' must hold 0 or 1 in every event")
     return column.astype(bool)
 
 
 # -------------------------------------------------------------------------------------------------------- bits
 def match_events(data_keys: list, emulation_keys: list):
-    """Row numbers (data, emulation) of the events in both samples, ordered by key, and the rows without a partner."""
+    """Row numbers (data, emulation) of the events in both samples, ordered by key, and the rows without a partner. The columns come from
+    _pair_keys: integers in both files, or texts in both."""
     size = data_keys[0].size
     code = np.zeros(size + emulation_keys[0].size, dtype=np.int64)
     for ours, theirs in zip(data_keys, emulation_keys):
-        if (ours.dtype.kind == "U") != (theirs.dtype.kind == "U"):
-            raise InputError("a key column holds text in one file and numbers in the other")
-        if {ours.dtype.kind, theirs.dtype.kind} & {"f", "b"}:
-            raise InputError("a key column holds decimal numbers or true/false: a stable key is an integer or a text")
         if ours.dtype.kind != "U" and ours.dtype != theirs.dtype:  # int64 with uint64 would be compared as float
             ours, theirs = ours.astype(object), theirs.astype(object)
         inverse = np.unique(np.concatenate([ours, theirs]), return_inverse=True)[1]
@@ -295,22 +364,23 @@ def run_bits(args, recorded, emulation):
     if not paths or len(set(paths)) != len(paths) or set(paths) & set(args.key):
         raise InputError("name at least one path column, each once and none of them a key")
     ours, theirs = _columns(recorded, [*args.key, *paths], args.recorded), _columns(emulation, [*args.key, *paths], args.emulation)
-    rows, partners, data_only, emulation_only = match_events([ours[k] for k in args.key], [theirs[k] for k in args.key])
+    data_keys, emulation_keys = _pair_keys(recorded, emulation, args.key, (args.recorded, args.emulation))
+    rows, partners, data_only, emulation_only = match_events(data_keys, emulation_keys)
 
     def key_of(columns, row):
-        return {name: np.asarray(columns[name])[row].item() for name in args.key}
+        return {name: column[row].item() for name, column in zip(args.key, columns)}
     unmatched = {"data_only": int(data_only.size), "emulation_only": int(emulation_only.size),
-                 "examples": {"data_only": [key_of(ours, i) for i in data_only[:5]],
-                              "emulation_only": [key_of(theirs, i) for i in emulation_only[:5]]}}
+                 "examples": {"data_only": [key_of(data_keys, i) for i in data_only[:5]],
+                              "emulation_only": [key_of(emulation_keys, i) for i in emulation_only[:5]]}}
     if (data_only.size or emulation_only.size) and args.unmatched == "refuse":
         raise Refusal(f"{data_only.size} events are only in the data and {emulation_only.size} only in the emulation, for example "
                       f"{json.dumps(unmatched['examples'])}; --unmatched report leaves them out and counts them")
     if not rows.size:
         raise Refusal("no event is in both files")
-    fired = {name: _decisions(ours[name], name, args.recorded)[rows] for name in paths}
-    emulated = {name: _decisions(theirs[name], name, args.emulation)[partners] for name in paths}
+    fired = {name: _decisions(recorded, ours[name], name, args.recorded)[rows] for name in paths}
+    emulated = {name: _decisions(emulation, theirs[name], name, args.emulation)[partners] for name in paths}
     table, events = compare_bits(fired, emulated, args.confidence_level)
-    listed = [{"key": key_of(ours, rows[i]), "paths": {name: {"recorded": int(fired[name][i]), "emulation": int(emulated[name][i])}
+    listed = [{"key": key_of(data_keys, rows[i]), "paths": {name: {"recorded": int(fired[name][i]), "emulation": int(emulated[name][i])}
                                                        for name in paths if fired[name][i] != emulated[name][i]}}
               for i in events[:args.max_listed]]
     warnings = []
@@ -374,9 +444,13 @@ def _probability_to_reach(limit: int, first: int, second: int, up: int, across: 
     return 1.0 - math.exp(min(0.0, math.log(paths[-1]) + scale - every))
 
 
+def _distance(first, second) -> float:
+    return float(Statistic("ks", Pooled([first, second])).observed())
+
+
 def kolmogorov_smirnov(first: np.ndarray, second: np.ndarray, alpha: float) -> dict:
     """Two-sample statistic (core), p-value, and the smallest distance that has p < alpha."""
-    distance = Statistic("ks", Pooled([first, second])).observed()
+    distance = _distance(first, second)
     effective = max(1, round(first.size * second.size / (first.size + second.size)))
     exact = max(first.size, second.size) <= EXACT_LIMIT
     if exact:
@@ -384,7 +458,7 @@ def kolmogorov_smirnov(first: np.ndarray, second: np.ndarray, alpha: float) -> d
     else:
         p_value = float(stats.kstwo.sf(distance, effective))
     critical, method = _critical_distance(int(first.size), int(second.size), alpha)
-    return {"distance": float(distance), "p_value": min(1.0, max(0.0, p_value)), "p_value_method": "exact" if exact else "large-sample",
+    return {"distance": distance, "p_value": min(1.0, max(0.0, p_value)), "p_value_method": "exact" if exact else "large-sample",
             "critical_distance": critical, "critical_distance_method": method, "can_flag": critical is not None, "flagged": bool(p_value < alpha)}
 
 

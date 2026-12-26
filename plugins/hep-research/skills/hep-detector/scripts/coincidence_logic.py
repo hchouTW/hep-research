@@ -32,7 +32,8 @@ veto: veto_rates_hz, veto_widths_s (or veto_rate_hz, veto_width_s with veto_chan
   that kills one event: the gate length if the event is sampled at one moment, but the sum of the veto width and the
   coincidence width if the event is lost whenever the two pulses overlap. Random loss: that probability, Poisson hits.
   Self-veto (backsplash): self_veto_probability, or self_veto_channel_probabilities [the signal's own chance to fire each veto
-  channel, independent], or "unknown".
+  channel, independent], or "unknown". With several required channels and self_veto_probability alone, signal_kept is an upper
+  limit and signal_kept_range holds the possible values: the signal can also complete a veto that random hits began.
 dead-time: dead_time_model, input_rates_hz [input rate per condition bin, not the recorded one], and optional durations_s
   (wall-clock time per bin; gives the time-weighted live fraction, summed over bins, never taken at the mean rate).
   non-paralyzable 1/(1 + n tau) and paralyzable exp(-n tau) need dead_time_s; simulated [--seed S] [--hits ACCEPTED] needs dead_time_s
@@ -40,7 +41,8 @@ dead-time: dead_time_model, input_rates_hz [input rate per condition bin, not th
   readout_distribution (fixed or exponential). Poisson arrivals throughout: bunched beams and spills are not described.
 burst [--seed S] [--hits N] [--toys N]: window_s, minimum_multiplicity (m), window_type; background_model: poisson (background_rate_hz),
   clusters (background_rate_hz of clusters, cluster_sizes, cluster_probabilities: hits of a cluster are simultaneous), or
-  recorded-times (background_times_s, live_time_s).
+  recorded-times (background_times_s, live_time_s; times whose floating-point spacing is above 0.001 window_s are refused:
+  subtract a start time from absolute times).
   window_type fixed: time bins of length window_s; fake rate P(N >= m) / window_s.
   window_type sliding, with burst_counting: up-crossing (the hits in the last window_s rise from below m to m or more; exact:
   cluster rate times the probability of that step), or reset (the hits of a found burst are consumed; simulated). A
@@ -103,10 +105,12 @@ WINDOWS_PER_BLOCK = 20
 MAX_HITS = 50_000_000  # of an automatically sized run
 MAX_REQUESTED_HITS = 2_000_000_000
 MIN_CHANNEL_HITS = 20  # expected hits below which the simulation does not sample a channel
+MISSED_SHARE = 0.01  # of the coincidences on rarely sampled channels, above which the simulation does not test the exact rate
 MAX_SETS = 20_000  # sets of k channels checked for overlaps too rare for the simulation
 AGREEMENT = 4.0  # standard errors within which the simulation confirms the exact rate
 LANES = 400  # independent copies of the read-out chain, advanced together
 READOUT_EVENTS = 2_000_000  # accepted events simulated by default
+TIME_RESOLUTION = 1e-3  # largest spacing of the floating-point times, in units of the burst window
 SMALL_SHARE = 0.01  # of windows above the burst threshold, above which a warning is given
 MAX_BUFFER_DEPTH = 64
 MAX_WINDOW_MEAN = 500.0  # background clusters per burst window: exp(-mean) must stay far above the smallest double
@@ -466,7 +470,11 @@ def simulate_accidentals(rates, widths, k, convention, *, seed, hits=None, targe
     total_rate = float(rates.sum())
     live = counts.size * block / total_rate
     rare, share = missed_share(rates, widths, k, convention, hits, MIN_CHANNEL_HITS, rate * total_rate if found else None)
-    unseen = numbers[rare].tolist() if share > (error or 0.0) else []
+    if convention == "pulse-overlap":  # from expected numbers only: the scatter of the run itself is large just when a rare gate came up
+        limit = min(MISSED_SHARE, 1.0 / math.sqrt(max(1.0, exact_overlap_rate(rates, widths, k) * live)))
+    else:
+        limit = error or 0.0
+    unseen = numbers[rare].tolist() if share > limit else []
     return {"rate_hz": rate * total_rate if found else None, "relative_uncertainty": error, "coincidences": found,
             "upper_limit_95_hz": None if found else -math.log(0.05) / live, "mean_hits": float(hits), "live_time_s": live,
             "blocks": int(counts.size), "seed": seed, "hits_per_longest_window": longest,
@@ -487,7 +495,7 @@ def compare_with_exact(simulated: dict, exact: float) -> list:
     elif exact == 0.0:  # below the smallest double: gates that are always up
         simulated["agrees_with_exact"] = False
     else:
-        simulated["agrees_with_exact"] = bool(abs(rate / exact - 1.0) <= AGREEMENT * error)
+        simulated["agrees_with_exact"] = bool(abs(rate - exact) <= AGREEMENT * error * max(rate, exact))
     warnings = []
     if simulated["undersampled_channels"]:
         warnings.append(f"the gates of the channels {simulated['undersampled_channels']} (counted from 0) are up, alone or together, fewer than "
@@ -607,15 +615,17 @@ def run_veto(inputs, _args):
     if self_veto != UNKNOWN and known:
         if channels is None:
             kept = random_kept * (1.0 - self_veto)
+            kept_range = [(1.0 - self_veto) * float(np.exp(-np.sum(rates * widths))), kept] if k > 1 else None
             if k > 1:
-                warnings.append("signal_kept leaves out the veto channels fired partly by the signal and partly at random; "
-                                "self_veto_channel_probabilities includes them")
+                warnings.append(f"signal_kept is an upper limit: vetoes made of channels fired partly by the signal and partly at random are left out; the value "
+                                f"is between {kept_range[0]:.4g} and {kept:.4g}. self_veto_channel_probabilities gives the value itself")
         else:  # a channel is raised by the signal or at random
-            kept = at_least(1.0 - (1.0 - raised) * (1.0 - channels), k)[1]
+            kept, kept_range = at_least(1.0 - (1.0 - raised) * (1.0 - channels), k)[1], None
     else:
-        kept = UNKNOWN
+        kept, kept_range = UNKNOWN, None
     return {"veto_channels": int(rates.size) if isinstance(rates, np.ndarray) else UNKNOWN, "veto_required_channels": k,
-            "random_veto_loss": random_loss, "self_veto_loss": self_veto, "signal_kept": kept, "veto_widths_s": widths,
+            "random_veto_loss": random_loss, "self_veto_loss": self_veto, "signal_kept": kept, "signal_kept_is_upper_limit": kept_range is not None,
+            "signal_kept_range": kept_range, "veto_widths_s": widths,
             "veto_width_definition": "whole range of veto hit times that kills one event; where any overlap of two pulses kills it, "
                                      "the sum of the veto width and the coincidence width",
             "assumptions": "Poisson hits in the veto channels, independent of each other and of the signal; a further hit extends the veto",
@@ -684,7 +694,7 @@ def run_dead_time(inputs, args):
                 np.random.default_rng([args.seed, number]), args.hits or READOUT_EVENTS)
             row |= {"live_fraction": 1.0 / (1.0 + lost), "relative_uncertainty": error / (1.0 + lost), "lost_fraction": lost / (1.0 + lost),
                     "accepted_events": events, "accepted_events_followed_by_a_full_buffer": blocked}
-            load = rate * readout
+            load = rate * readout / (1.0 + lost)  # of the read-out, by the accepted events
             if blocked == 0 and load > 0 and not (distribution == "fixed" and readout <= dead_time):
                 # no full buffer was seen, but one can occur. It closes the stage for at most one read-out (its mean, if exponential); below full
                 # load full buffers come in groups of about 1/(1 - load)
@@ -777,7 +787,15 @@ def simulate_reset_bursts(rate, sizes, probabilities, m, window, seed, hits):
             "upper_limit_95_hz": None if found else -math.log(0.05) / live}
 
 
-def _profile_sampler(profile):
+def _resolved(times, window, name):
+    """Refuse times that a double cannot hold finely enough for the window, such as seconds since 1970 with a window of 1 us."""
+    spacing = float(np.spacing(np.abs(times).max()))
+    if window != UNKNOWN and spacing > TIME_RESOLUTION * window:
+        raise Refusal(f"'{name}': floating-point numbers near {np.abs(times).max():.6g} s are {spacing:.2g} s apart, too coarse for a window of {window:g} s. "
+                      "Subtract a start time from the original clock values (as integers or text), before they become floating-point numbers")
+
+
+def _profile_sampler(profile, window):
     """(inverse cumulative distribution of the signal time, description check done)"""
     if not isinstance(profile, dict) or profile.get("shape") not in ("instantaneous", "exponential", "table"):
         raise InputError("'signal_time_profile' needs a shape: instantaneous, exponential or table")
@@ -799,6 +817,7 @@ def _profile_sampler(profile):
     if moments.size != cumulative.size or moments.size < 2 or np.any(np.diff(moments) <= 0) or np.any(np.diff(cumulative) < 0) \
             or cumulative[0] != 0 or cumulative[-1] != 1:
         raise InputError("the table of 'signal_time_profile' needs increasing times and a cumulative fraction rising from 0 to 1")
+    _resolved(moments, window, "times_s")
     return lambda u: np.interp(u, cumulative, moments)
 
 
@@ -812,12 +831,13 @@ def burst_passes(times, toy, is_signal, m, window, fixed_phase=None):
         return np.unique(cell[(hits >= m) & (signal > 0)] // width)
     order = np.lexsort((times, toy))
     times, toy, is_signal = times[order], toy[order], is_signal[order]
-    # one common time axis, the toys more than a window apart
-    axis = times + toy * (float(times.max(initial=0.0)) + 2.0 * window)
-    first = np.searchsorted(axis, axis - window, side="right")
-    signal = np.concatenate(([0], np.cumsum(is_signal)))
-    index = np.arange(axis.size)
-    return np.unique(toy[(index - first + 1 >= m) & (signal[1:] - signal[first] > 0)])
+    # the window that ends at a hit holds m hits if the hit m - 1 places before is inside, and a signal hit if the last one is inside
+    index = np.arange(times.size)
+    last_signal = np.maximum.accumulate(np.where(is_signal > 0, index, -1)) if times.size else index
+
+    def inside(earlier):
+        return (earlier >= 0) & (toy[earlier] == toy) & (times - times[earlier] < window)
+    return np.unique(toy[inside(index - m + 1) & inside(last_signal)])
 
 
 def burst_efficiency(expected, sample, m, window, rate, sizes, probabilities, fixed, generator, toys):
@@ -902,13 +922,14 @@ def run_burst(inputs, args):
     sample = None
     if points is not None:
         profile = inputs.get("signal_time_profile", "time profile of the signal hits")
-        sample = UNKNOWN if profile == UNKNOWN else _profile_sampler(profile)
+        sample = UNKNOWN if profile == UNKNOWN else _profile_sampler(profile, window)
         if model == "recorded-times":
             raise InputError("the efficiency needs a background that can be simulated: background_model poisson or clusters")
     if not inputs.finish() or isinstance(sample, str) or isinstance(points, str):
         return {"fake_burst_rate": UNKNOWN, "efficiency": UNKNOWN if points is not None else None, "unresolved": True}, []
     warnings, level = [], args.confidence_level
     if model == "recorded-times":
+        _resolved(times, window, "background_times_s")
         times = np.sort(times)
         if times[-1] - times[0] > live * (1.0 + 1e-9):
             warnings.append("the recorded times span more than live_time_s: gaps in the recording are not known to this tool, and windows across "

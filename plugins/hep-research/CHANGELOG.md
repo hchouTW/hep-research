@@ -13,7 +13,7 @@ Software checks establish contract consistency only, not physical validity.
   prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin), `coincidence_logic.py` (k-of-n efficiency,
   accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
   veto losses, live fraction, burst triggers) and
-  `trigger_emulation_check.py` (decisions matched by event key with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
+  `trigger_emulation_check.py` (decisions matched by event key, equal only as the same integer or the same text, with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
   in declared bins), each tested against independent references on synthetic data only. New reference
   `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
