@@ -177,6 +177,26 @@ its record committed and verified by 12:35, then the API gave no answer for 3 an
 closing message. No item was graded and none of the four limits is known. API retries were seen in 3 of these 8 reviews and in 6 of the
 18 of the last pass, and in none of the 38 before it. Section 4 of the E-R2 protocol does not allow a rerun for such an ending.
 
+### Result (2026-12-26): all four limits hold
+
+The user on 2026-12-26: "approve USD 110, grade all eight, and add the rerun rule". The finished report of r03f371cd was graded with the others, from a
+copy marked as such; the last column leaves it out. Reviews USD 68.90, grading and reading 35.10, together 104.00. Nothing undecided.
+
+| Per control | Pass before | Recheck, 8 | Limit | Recheck, 7 |
+|---|---|---|---|---|
+| empty findings and queries | 7.25 | 8.88 (0.54 of the base) | at most 9.83 | 7.86 |
+| material findings | 24.88 | 25.00 | at least 18.47 | 25.00 |
+| rejected majors | 0 | 0 | at most 0.375 | 0 |
+| observations plus missing inputs | 38.6 | 37.5 (25.0 + 12.5) | at most 46.4 | 35.6 |
+
+Bootstrap over the 8 controls: ratio of empty items to the base 0.41 to 0.73 (95 %), so the limit of 0.6 holds as a point value, not with
+confidence; sign flips one-sided p = 0.012. Empty items: 4 rejected findings (all minor), 66 immaterial findings, 1 query on a false premise. Per
+control, r03f371cd to rda4c92ba in the order of the table below: 16, 5, 7, 12, 10, 5, 7, 9. Queries 1.25 per control, 9 of 10 material.
+
+`ms-blind` gave no finding. `ms-stat` gave 6 on 4 papers, all true: 3 material, 3 not (before: 4 and 1). Points raised outside the plan, not
+graded: 57, 7.1 per review (before: about 8.7 over 18 papers). All 8 reviews reached R2; `corpus.py` had missed it in 2, where the session's own words
+differ, and now reads the kernel's text. Limits as stated before the recheck: no planted defect, papers used in development, one review each, verdicts by models.
+
 ## Rule for the pass on queries, fixed before it (2026-12-25)
 
 The user on 2026-12-25: "raise the cap to USD 820 and run one more pass". One change to the plugin, one full pass over the 18 papers, no

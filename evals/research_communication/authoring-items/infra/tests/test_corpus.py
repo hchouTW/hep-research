@@ -84,7 +84,8 @@ class Corpus(unittest.TestCase):
         judge = [{"finding_id": x, "kind": "finding_assessment", "verdict": v} for x, v in (("F1", "supported"), ("F2", "refuted"))]
         put(d / "store-export.json", {"commits": [{"objects": [{"id": "rec", "findings": f, "answers": [{"id": "N1", "obligation_id": "ms-syst", "verdict": "violated", "finding_ids": ["F1", "F2", "F3"], "reasoning": why}]},
                                                                   {"id": "v", "type": "verification", "judgments": judge}]}]})
-        put(d / "out" / "review-report.md", "target R2, achieved R1\n- finding F1: supported\n- finding F2: disputed\n- finding F3: candidate\n")
+        put(d / "out" / "review-report.json", {"text": "Review report (target R2, achieved R1; R0-R3 = hep-review review tiers)"})
+        put(d / "out" / "review-report.md", "**Achieved tier:** R1, in words of the session\n- finding F1: supported\n- finding F2: disputed\n- finding F3: candidate\n")
         put(d / "out" / "triage.json", {"rows": [{"row": "ms-blind", "decision": "not-applicable", "reason": "theory"}]})
         _, doc, rows = self.run_it("--trials-out", str(self.r / "t.jsonl"))
         got = {r["finding"]: (r["cls"], r["material_flag"], r["adoption"]) for r in rows}

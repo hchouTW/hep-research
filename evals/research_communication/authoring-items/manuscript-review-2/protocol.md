@@ -176,6 +176,9 @@ rejected majors that any review of either arm had on that paper, and on a contro
 ending that section 4 now reruns; none failed otherwise, which allows up to 5 % (95 %). At 0.002, 0.005, 0.01 and 0.02 all rules hold in 0.71, 0.56, 0.34 and 0.13 of the evaluations when rule 5 allows no failure, and in 0.84,
 0.82, 0.75 and 0.55 when it allows two.
 
+**Recheck of the final rules** (8 development controls, 2026-12-26, after this simulation): burden ratio 0.54 (0.41 to 0.73), material findings 1.02 times
+arm A's, 1 empty query in 8 reviews. At 0.54 the odds of all rules lie between the rows 0.45 and 0.60: 0.79 to 0.84 at D 0.95.
+
 The odds depend most on D and on trials that fail for good. Development found all planted defects in each full pass, but
 on papers and defect types it was built with.
 

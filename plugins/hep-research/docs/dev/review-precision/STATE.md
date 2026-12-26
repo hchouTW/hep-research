@@ -170,4 +170,5 @@ next_action: "T6: wait for the user on the queries (another development pass, or
 2026-12-26 recheck stopped before grading: 7 of 8 reviews ok (USD 68.90), r03f371cd failed on an unanswered API call after its report was written; grading (about USD 35) would pass the cap of USD 100; nothing graded, nothing frozen, user asked
 2026-12-26 user: "approve USD 110, grade all eight, and add the rerun rule": grading of all 8 started (WR/dev/loop/recheck8; r03f371cd as a marked copy, original kept; cost watch stops at USD 107); E-R2 section 4: a review ending on an API call without a response is rerun once, both arms, by error type alone (run_trials.py --rerun-no-response, set only by run-er2.sh; E-S1 and E-S2 unchanged)
 2026-12-26 user: "add the rerun rule to E-S1 and E-S2 too": same rule in both protocols, stats_review.py --rerun-no-response set by run-stats.sh
+2026-12-26 recheck graded, USD 104.00 in all: empty items 8.88 (limit 9.83), material 25.00 (18.47), rejected majors 0 (0.375), observations plus missing 37.5 (46.4); all four hold, also without r03f371cd; corpus.py reads the tier from the kernel's text
 ```

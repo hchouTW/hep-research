@@ -103,6 +103,15 @@ def triage(folder: Path) -> dict:
         return {}
 
 
+def kernel_tier(folder: Path) -> str | None:
+    """The achieved tier in the text of the `report` command, which both prompts keep byte for byte; the Markdown says it in free words."""
+    try:
+        m = re.search(r"achieved (R[0-3])", json.loads((folder / "out" / "review-report.json").read_text(encoding="utf-8"))["text"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return m and m[1]
+
+
 def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list, dict]:
     rows, answers, missing, objs, outside, loose = [], Counter(), [], objects(folder), 0, 0
     adopted = adoption(folder, objs)
@@ -164,8 +173,8 @@ def score_row(arm: str, case: str, label: int, folder: Path | None, facts: dict 
     e = rec.get("egress") or {}
     row["isolated"] = e.get("mode") == "api-only" and set(e.get("allowed") or {}) <= set(e.get("allowed_hosts") or []) and not rec.get("token_leak")
     if facts:
-        m = re.search(r"achieved (R[0-3])", (folder / "out" / "review-report.md").read_text(encoding="utf-8", errors="replace"))
-        row |= {"tier": m and m[1], "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named"),
+        m = kernel_tier(folder)
+        row |= {"tier": m, "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named"),
                 "graders_not_calibrated": facts.get("graders_not_calibrated"), "outside_plan": facts["outside_plan"], "marks_not_placed": facts["marks_not_placed"]}
     return row
 
