@@ -8535,3 +8535,33 @@ commit before the first toy; result `docs/dev/hep-measurement/studies/weighted-e
 Known limits: where a rare class of events carries very large weights, coverage fell to 0.55 (0.6827) and 0.63 (0.95), with
 no warning in up to 36% of the toys. `weighted-bootstrap` still covers too little with few events of the rarer outcome.
 Synthetic data only. The maintainer signed off the entry on 2026-12-26.
+
+## 0.91.0 release check (2026-12-26, CI, Slurm and login node)
+
+Release commit `cbcd7891` on `release/0.91.0`, based on main `1a092866` (PR #524 merged). Minor release, approved by the
+maintainer on 2026-12-26 ("auto continue, make the release when #524 is merged"):
+- PR #520 (four older misroutes) and PR #521 (a timing test of g4sim-digi);
+- PR #522 (HEPDATA-EXPORT-COVARIANCES-DROPPED), PR #523 (WBB-NEGATIVE-BIN-MEAN, TEMPLATE-FIT-YIELD-AT-ZERO,
+  ROLKE-BINOMIAL-EFFICIENCY-COORDINATE, SKY-LMAX-SENSITIVITY-REFIT) and PR #524 (WEIGHTED-EFFICIENCY-COVERAGE);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entry WEIGHTED-EFFICIENCY-COVERAGE (C3 D3) and the five S2 entries (C2 D3) on
+  2026-12-26, as recorded with the stated gaps.
+
+What changed on the release branch: version 0.91.0 in the same 15 files as 0.90.1; a CHANGELOG `0.91.0` section made from
+the former `Unreleased` entries; the advisories SFA-2026-102 to SFA-2026-107 get their `fixed` 0.91.0 event and a
+`fixed_basis`; their ledger entries name release 0.91.0; the manifest window of the plugin's `.gitattributes` moves to
+0.65.1..0.91.0 (0.65.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `9a0f2339` (PR #524, the content of main `1a092866`), Slurm | 16,696 tests, 0 failed, 656 skipped |
+| CI on PRs #520, #521 and #522 at their merged heads `fd8275e7`, `424ee2f1` and `4966cbcb` | 33 pass, 3 skipped each |
+| CI on PRs #523 and #524 at their merged heads `82acdd66` and `9a0f2339` | 38 pass, 3 skipped each |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger and advisory tests | pass |
+| CI on main `1a092866` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.

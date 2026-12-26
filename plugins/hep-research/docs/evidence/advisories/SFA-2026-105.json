@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.91.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
     "fixed_commit": "0216540456d8928fbad05e034db8f4b1fee3ca56",
-    "introduced_basis": "rolke was added in this commit with the efficiency fitted in e; first release that contains it"
+    "introduced_basis": "rolke was added in this commit with the efficiency fitted in e; first release that contains it",
+    "fixed_basis": "fixed on fix/statistics-leftovers (PR #523), released in 0.91.0"
    }
   }
  ],

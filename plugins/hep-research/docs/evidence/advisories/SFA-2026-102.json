@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.4.0"
+      },
+      {
+       "fixed": "0.91.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
     "fixed_commit": "c480e0be12ef75bde280bed49c7fb72b59ecec38",
-    "introduced_basis": "the exporter was added in this commit with this behaviour; first release that contains it"
+    "introduced_basis": "the exporter was added in this commit with this behaviour; first release that contains it",
+    "fixed_basis": "fixed on fix/hepdata-export-covariances (PR #522), released in 0.91.0"
    }
   }
  ],
