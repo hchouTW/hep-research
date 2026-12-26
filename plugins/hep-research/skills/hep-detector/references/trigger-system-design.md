@@ -18,7 +18,7 @@ and balloon; UGD underground, neutrino and rare-event; GND ground-based arrays; 
 | T2 | `R_OR = sum_p R_p K_p` over exclusive patterns `p` of fired paths; `K_p = 1 - prod(1 - 1/d_i)` over the paths in `p` for independent prescales, `max(1/d_i)` when one random number is shared (`coherent`) | exact | first: arXiv:0901.4118, eq. 11; second derived here |
 | T3 | rate against a condition `x`: `R = c + a x + b x^2`; `c` noise, `a` single interactions, `b` overlap of two | inside the measured range | standard |
 | T4 | cores of a software stage: `R_in sum_s P_s t_s / u`; `P_s` fraction of events that reach step `s`, `t_s` its mean time, `u` the allowed load | steady state, means | derived here |
-| T5 | k-of-n efficiency: `P(at least k)` of independent channels, by recursion for unequal ones; times `1 - c` if all channels fail together with probability `c` | exact for that model | standard |
+| T5 | k-of-n efficiency: `P(at least k)` of independent channels, by recursion for unequal ones; times `1 - c` for a common loss `c` that the channel efficiencies exclude | exact for that model | standard |
 | T6 | accidentals, `pulse-overlap` (each channel a gate of its own width, ANDed): `sum_S prod(R_i tau_i) sum(1/tau_i)` over the subsets `S` of `k` channels | leading order in `v = sum(R_i tau_i)` | arXiv:2402.16605, p. 3, for one `S`; sum derived here |
 | T7 | accidentals, `first-hit-opens-window` (window as wide as the width of the channel that opens it): `sum_S prod(R_i) sum(tau_i^(k-1))` | leading order in `v = sum(R_i) max(tau_i)` | derived here |
 | T8 | real (k-1)-fold hits plus one random hit: `R_real R_j (2 tau - s)`, summed over the other channels `j`; `s` time spread of the real hits | equal widths, `R_j tau << 1` | derived here |
@@ -46,8 +46,7 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
 Synthetic: with 10^6 zero-bias events at 30 MHz each event stands for 30 Hz, and a path that none of them fires is below
 90 Hz at 95 % level. Three paths of 1 kHz with pairwise overlaps of 0.25 kHz have an OR between 2.25 and 2.5 kHz.
 ATLAS records about 10^6 enhanced-bias events in an hour at 300 Hz; the predicted total rate has a statistical uncertainty of
-1 %, that of a single path 10 % on average (arXiv:2007.12539, pp. 19, 27). CMS shows total and
-unique ("pure") rates side by side (arXiv:2309.05466, p. 190).
+1 %, that of a single path 10 % on average (arXiv:2007.12539, pp. 19, 27).
 <!-- /example -->
 
 **Check:** Source class, live time and weights are stated, totals come from the OR, and paths without events have an upper limit.
@@ -74,7 +73,7 @@ gives 120 kHz (evaluated here).
   `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the operating range without gaps
   or overlaps; every column is checked against every budget. The contract and the tools take integer prescales only.
-- **Mistake**: a budget checked at the peak condition only. Relaxed prescales later in a fill or orbit can use more bandwidth or CPU.
+- **Mistake**: a budget checked at the peak condition only. Relaxed prescales later can use more.
 
 <!-- example: limits of four kinds of instruments -->
 CMS lowers prescales in columns as the beam intensity falls (arXiv:2006.10165, p. 7). The LHCb design writes 10 GB/s to tape, which needs
@@ -104,7 +103,8 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 
 - **State** `k`, `n`, rate and width of each channel, the `window_convention`, and the counting rule: whether a found coincidence uses up
   its hits, and whether a hit can open a window while one is open. The rule changes the correction, not the leading order.
-- **Efficiency** (T5): common losses (gaps, a shared supply, a dead region) do not cancel in the majority. Measure them.
+- **Efficiency** (T5): common losses (gaps, a shared supply, a dead region) do not cancel in the majority. Measure them, and
+  state whether the channel efficiencies include them (`efficiency_meaning`).
 - **Accidentals**: T6 or T7 for `v <= 0.01`, quoted with the bound `|error| <= 2 v`; above that, use the tool. For unequal widths the
   two formulas differ when `k >= 3`, and `v` differs for any `k`.
 - **Trap: a busy fast channel next to a slow one.** `sum(R_i tau_i)` can be small while `sum(R_i) max(tau_i)` is large. Then T7
@@ -123,8 +123,8 @@ Synthetic: 3-of-4 at 0.95 per channel gives 0.986, and 0.976 with a common loss 
 give 1.2e-4 Hz of random 3-of-4; a real two-fold rate of 10 Hz (`s = 0`) adds 4e-3 Hz by T8. 2-of-2 with 100 Hz and
 10 us against 0.01 Hz and 0.3 s has `v = 0.004` under T6 but 30 under T7, and T7 is 30 times too high. For 2-of-2 at `v = 0.01` the
 exact correction is -0.25 to -1.24 %, depending on convention and counting rule. Vetoes at 100 kHz with `w = 1 us` lose 9.5 %.
-IceCube reduces random noise by requiring neighbouring sensors within 1 us before it counts 8 of them in 5 us
-(arXiv:1109.6096, pp. 11-12). In NA62 the vetoes on extra activity keep only 66 +- 1 % of the signal, which depends on beam
+IceCube requires hits of nearby sensors on a string within +-1 us before it counts 8 of them in 5 us; in its 3-in-2.5-us
+trigger this greatly reduces random noise (arXiv:1109.6096, pp. 11-12). In NA62 the vetoes on extra activity keep only 66 +- 1 % of the signal, which depends on beam
 intensity (arXiv:2103.15389, p. 12). In EGRET backsplash lowered the efficiency above 10 GeV by at least a factor of two; the Fermi-LAT
 veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
 <!-- /example -->
@@ -166,7 +166,7 @@ A buffer of 72 h at 10 GB/s and 60 % beam availability needs 1.6 PB (arXiv:2202.
 Synthetic: with a mean of 2 per window and `m = 10`, a sliding window triggers 6.6 times as often as fixed windows if each burst
 counts once, and 8.2 times by T10. At 0.1 background hits per s and 10 s, `m = 8` gives 19 fakes per month; the same rate in clusters of
 three gives about 3500. DUNE designs for one fake supernova burst per month and more than 95 % efficiency for 60
-interactions in 10 s (arXiv:2002.03010, p. 434).
+interactions above 10 MeV in 10 s (arXiv:2002.03010, p. 434).
 <!-- /example -->
 
 **Check:** The window convention is stated, and the fake rate comes from measured background.
@@ -203,7 +203,7 @@ streaming test with electrons one software selection tagged every tenth event ab
   than online.
 
 <!-- example: synthetic number; CMS -->
-Synthetic: with a rate that falls as `E^-5` above threshold, an energy scale 2 % too high raises the rate by 10 %. In a test of an anomaly
+Synthetic: with an integral rate that falls as `E^-5`, an energy scale 2 % too high raises the rate by 10 %. In a test of an anomaly
 trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (arXiv:2312.10009, p. 6).
 <!-- /example -->
 
@@ -215,7 +215,7 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
   bias of a reference are in [reference samples](detector-inputs-to-absolute-measurements.md#efficiency-from-independent-reference-samples)
   and [trigger efficiency from data](../../hep-measurement/references/analysis-design.md#trigger-efficiency-from-data).
 - **Compute** the number of probes from T11. The prescale is the largest integer that meets the target in every bin; one bin
-  decides, often that with the fewest probes. Near `eps = 1` use the Clopper-Pearson width. Near the plateau, background among the failing probes dominates.
+  decides, often the one with fewest probes. Near `eps = 1` use the Clopper-Pearson width. Near the plateau, background among the failing probes dominates.
 - **Events that fire both** the reference and a physics path: fix the rule in advance. In `N(both)/N(reference)` they count in both. In
   `N_phys/(N_phys + d N_only)`, with physics paths not prescaled, `N_only` holds only the kept reference events that fired no
   physics path; its relative uncertainty is about `(1 - eps)/sqrt(N_only)`.
@@ -223,7 +223,7 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
 - **Mistake**: `(S + B)/S` as the inflation; a prescale chosen from the total number of events.
 
 <!-- example: synthetic numbers; AMS-02, Belle II -->
-Synthetic: `eps = 0.99 +- 0.003` needs 1100 clean probes (11 failing). With 10 % background, T11 inflates the variance by 5.95 if it is split
+Synthetic: `eps = 0.99 +- 0.003` needs 1100 clean probes. With 10 % background, T11 inflates the variance by 5.95 if it is split
 evenly, by 10.9 if all of it fails, and by 15.85 if that is estimated from a sideband with `r = 2`; `(S + B)/S` says 1.1. For 10^6
 probes and a target of 0.002 the largest prescale falls from 404 (no background) to 37 (all failing).
 AMS-02 keeps 1 % of the events with 3 of 4 time-of-flight planes as unbiased; their number sets the 1 % systematic uncertainty of the
@@ -249,13 +249,12 @@ The fit is hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statist
 
 ## Rare signals
 
-- **Accept first**: for a few expected events, lost signal cannot be recovered, background can. Use the OR of complementary loose
-  paths and look at the unique signal efficiency of each per unit of bandwidth.
+- **Accept first**: for a few expected events, lost signal cannot be recovered, background can. Use the OR of loose
+  paths and look at the unique signal efficiency of each per bandwidth.
 - **Reduce the event, not the threshold**: bandwidth is rate times size. Online objects alone cannot be reprocessed later.
-- **Unknown signals**: a score path needs a fixed working point and a test that its rate is stable with conditions; training:
-  hep-ml. Quote the efficiency for several signals.
-- **Normalize through the same chain** where possible, so that common efficiencies cancel. A random-veto loss cancels only if both channels pass the same veto.
-- **Mistake**: tuning the trigger on the events of the search; a path without a reference.
+- **Unknown signals**: a score path needs a fixed working point and a test that its rate is stable with conditions; training: hep-ml.
+- **Normalize through the same chain** where possible, so that common efficiencies cancel. A random-veto loss cancels only if both pass the same veto.
+- **Mistake**: tuning on the events of the search; a path without a reference.
 
 <!-- example: CMS, NA62 -->
 In 2018 CMS wrote about 6 kHz of calorimeter-based reduced events of 8.9 kB with 45 MB/s, against 485 MB/s for 600 Hz of
@@ -281,11 +280,11 @@ In `<plugin root>/skills/hep-detector/scripts/`; formats: `--help`.
 |---|---|---|---|---|---|---|
 | Rates and extrapolation | arxiv_2007.12539; arxiv_2006.10165 | gap | gap | gap | gap | gap |
 | Budgets | arxiv_2506.20309 | arxiv_2202.03085 | arxiv_0902.1089 | arxiv_2002.03010 | arxiv_1111.6764 | gap |
-| Coincidence and veto | gap | arxiv_2103.15389 | arxiv_0902.1089; arxiv_2006.13210 | arxiv_1109.6096 | arxiv_1111.6764 | gap |
+| Coincidence and veto | gap | arxiv_2103.15389 | arxiv_0902.1089; arxiv_2006.13210 | arxiv_1109.6096 | gap | gap |
 | Burst | gap | gap | gap | arxiv_2002.03010 | gap | gap |
 | Streaming | gap | arxiv_2202.03085 | gap | arxiv_1906.00819; arxiv_2212.11032 | gap | gap |
 | Emulation | arxiv_2312.10009 | gap | gap | gap | gap | gap |
-| Reference samples | arxiv_2407.00965 | arxiv_2103.15389 | arxiv_1402.0467; arxiv_2006.13210 | arxiv_1906.00819 | arxiv_1111.6764 | gap |
+| Reference samples | arxiv_2407.00965 | arxiv_2103.15389 | arxiv_1402.0467; arxiv_2006.13210 | arxiv_1906.00819 | gap | gap |
 
 No source was found for NUC practice.
 
@@ -297,7 +296,7 @@ Source IDs: `arxiv_<id>`; pages are PDF page indices of the arXiv file. All read
 - V. Bocci, "A simple model for multiple coincidence SiPM dark noise", arXiv:2402.16605.
 - V. Lendermann et al., "Combining triggers in HEP data analysis", Nucl. Instrum. Methods A 604 (2009) 707, arXiv:0901.4118.
 - ATLAS: JINST 15 (2020) P10004, arXiv:2007.12539; Eur. Phys. J. C 77 (2017) 317, arXiv:1611.09661.
-- CMS: JINST 15 (2020) P10017, arXiv:2006.10165; JINST 19 (2024) P05064, arXiv:2309.05466; Phys. Rept. 1115 (2025),
+- CMS: JINST 15 (2020) P10017, arXiv:2006.10165; Phys. Rept. 1115 (2025),
   arXiv:2403.16134; JINST 19 (2024) C03029, arXiv:2312.10009.
 - A. Abdelmotteleb et al. (LHCb), Comput. Softw. Big Sci. 9 (2025) 15, arXiv:2506.20309.
 - Belle II: Chin. Phys. C 49 (2025) 013001, arXiv:2407.00965. NA62: JHEP 06 (2021) 093, arXiv:2103.15389.
