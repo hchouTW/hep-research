@@ -2883,7 +2883,11 @@
       "drafting or revising paper sections"
      ]
     }
-   ]
+   ],
+   "inputs": {
+    "histograms.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nbin,data,signal_template,background_template\n0,118,12,210\n1,121,58,170\n2,137,131,142\n3,88,64,118\n4,51,15,95\n",
+    "fit_result.json": "{\n \"_note\": \"SYNTHETIC routing fixture: invented values, not data from any experiment.\",\n \"status\": [\n  \"synthetic\"\n ],\n \"converged\": true,\n \"fit\": \"full Barlow-Beeston template fit of histograms.csv (unweighted templates), profile likelihood errors\",\n \"yields\": {\n  \"signal\": 132.0,\n  \"background\": 383.0\n },\n \"errors_68\": {\n  \"signal\": [\n   -35.5,\n   36.3\n  ],\n  \"background\": [\n   -39.6,\n   42.2\n  ]\n },\n \"goodness_of_fit\": {\n  \"statistic\": \"-2 ln likelihood ratio to the saturated model\",\n  \"value\": 0.68,\n  \"ndf\": 3,\n  \"p_asymptotic\": 0.88\n }\n}\n"
+   }
   },
   {
    "id": "t19-turns-4",
@@ -4290,7 +4294,7 @@
    "prompt": "Measure the charge-sign confusion rate per rigidity bin with right- and wrong-sign templates; how do I get its interval near zero?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
   },
   {
@@ -4300,8 +4304,30 @@
    "prompt": "用已知電荷符號的控制樣本量測每個剛度區間的電荷混淆率，資料與模擬的比例因子怎麼算？",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
+  },
+  {
+   "id": "c-nuc-cc-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How often does my spectrometer reconstruct protons with the wrong charge sign at 500 GV, and how do I check that number against simulation?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "charge-sign confusion"
+   ]
+  },
+  {
+   "id": "c-nuc-cc-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My binned template fit gives a fraction of 0.0004 with a lower error that crosses zero. Which interval construction has correct coverage at this boundary?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits",
+    "intervals and limits"
+   ],
+   "not": "hep-detector"
   },
   {
    "id": "c-nuc-mig-1",
@@ -4592,10 +4618,33 @@
    "prompt": "Reconstruct x and Q^2 with the electron method in my DIS events and give the resolution in each bin.",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "reconstruction",
+    "DIS event reconstruction",
     "resolution"
    ],
    "not": "hep-theory",
+   "set": "Th14"
+  },
+  {
+   "id": "th14-reco-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "電子散射事件的 x 與 Q^2 用電子法和 double-angle 法重建，哪一種在低 y 時解析度比較好？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "not": "hep-theory",
+   "set": "Th14",
+   "natural": true
+  },
+  {
+   "id": "th14-reco-3",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Plan the measurement of the reduced DIS cross section in bins of x and Q^2: estimand, event selection, background estimation and radiative corrections.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "background estimation"
+   ],
+   "not": "hep-detector",
    "set": "Th14"
   },
   {
@@ -6015,10 +6064,11 @@
    "lang": "zh-Hant",
    "kind": "direct",
    "prompt": "RICH 偵測器的哪些模擬參數可以用資料來調校？",
-   "expected_primary": "hep-statistics",
+   "expected_primary": "hep-detector",
    "trigger_terms": [],
    "set": "SIMCAL",
-   "natural": true
+   "natural": true,
+   "note": "which parameters a detector type exposes belongs to hep-detector (hep-statistics simcal.md, table of owners)"
   },
   {
    "id": "st-simcal-ml-nat-1",

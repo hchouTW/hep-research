@@ -6186,7 +6186,9 @@
    "cited_by": [
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/skill-scripts.md"
+    "skills/hep-statistics/references/skill-scripts.md",
+    "tests/routing/cases.json",
+    "tests/routing/make_cases.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "55e0394d0 2026-12-20"

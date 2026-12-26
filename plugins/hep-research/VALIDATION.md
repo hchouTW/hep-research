@@ -8407,3 +8407,31 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.90.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## HEP-DETECTOR-CHARGE-SIGN-DIS-ROUTING (2026-12-26, E6): the description names charge-sign confusion and DIS event reconstruction
+
+The hep-detector description gains "charge-sign confusion, DIS event reconstruction" (1,006 to 1,022 characters, limit 1,024).
+"shapes" (Crystal Ball), "counters" (TOP), "training" (ML) and "limits" (hep-statistics) are dropped for room. Two tests were
+wrong: `st-simcal-nat-2` expected hep-statistics, whose own owner table gives the parameters of a detector type to
+hep-detector; `t19-turns-3` asked for the paper paragraph of a fit that did not exist, and the model declined to invent one. It
+now gets synthetic histograms with a finished fit.
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before, all recorded runs | After |
+|---|---|---|
+| `c-nuc-cc-1` | 0/9 | 6/6 |
+| `th14-reco-1` | 4/24 | 8/8 |
+| `th14-reco-2` (new, Chinese) | 0/2 | 8/8 |
+| `st-simcal-nat-2` (expected owner corrected) | 0/9 | 4/4 |
+| `t19-turns-3` (input files added) | 0/13 | 3/4 |
+| `c-nuc-cc-3`, `-4`, `th14-reco-3` (new; they pass without the change too) | 6/6 | 14/14 |
+| 151 other cases, most of them involving hep-detector | - | 138/151 |
+
+The last row and part of the others ran with a first wording, "DIS kinematics". It had a side effect: `eic-dis-theory-1`, a
+theory question that had passed 14/14, went to hep-detector in 3 of 5 runs, against 0 of 4 without the change. With the final
+wording it went to hep-theory 3 times and to no skill once in 4 runs. The 151 cases were not repeated with the final wording.
+
+Of the other 12 misses, four missed in most or all earlier runs (`c-det-atlas-1`, `c-nuc-surv-2`, `eic-underspec-1`,
+`t19-turns-1`). The other eight were run twice with and twice without the change: 3/16 and 1/16 pass, so they miss on main too,
+and no regression is shown; two repeats per case cannot exclude a small one. USD 23.11. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.

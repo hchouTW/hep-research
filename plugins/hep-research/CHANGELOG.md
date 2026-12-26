@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-detector: the skill description names charge-sign confusion (`charge_confusion_rate.py`) and DIS event reconstruction
+  (`dis-kinematic-reconstruction.md`). Requests for them went to hep-statistics, hep-measurement or hep-theory. Two routing
+  tests corrected: `st-simcal-nat-2` expects hep-detector, which owns the parameters of a detector type, and `t19-turns-3`
+  gets a synthetic finished fit to write up. Four routing cases added (589).
+
 ## 0.90.1 (2026-12-25)
 
 Patch release (PRs #516 and #518): more requests reach the skill that owns them. The description of hep-measurement names
