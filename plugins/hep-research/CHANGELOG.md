@@ -12,7 +12,7 @@ Software checks establish contract consistency only, not physical validity.
   accidental rates under two window conventions with validity flag, bound and simulation, veto losses, live fraction, burst triggers) and
   `trigger_emulation_check.py` (decisions matched by event key with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
   in declared bins), each tested against independent references on synthetic data only. New reference
-  `trigger-system-design.md`, linked from the Resources table and four neighbouring references.
+  `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
   `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
   `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged.

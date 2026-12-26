@@ -1,7 +1,6 @@
 # Trigger System Design
 
-What to state and compute when designing a trigger: rates, budgets, coincidence logic, latency, burst and streaming triggers,
-emulation, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity and dead time are in
+What to state and compute when designing a trigger, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity and dead time are in
 [triggers, luminosity and pileup](triggers-luminosity-pileup.md); the efficiency methods and the choice of a figure of merit are
 hep-measurement's ([analysis design](../../hep-measurement/references/analysis-design.md)). A design is recorded as a
 `trigger-design` artifact (`contracts/schemas/ext_trigger_design.json`); names in code font are its terms.
@@ -38,13 +37,13 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
   fix it for three or more paths. The unique rate, of events that no other path keeps, is what a path costs. Bandwidth is
   `sum(w size)/T`, with an event counted once per output stream it is written to.
 - **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w/T`.
-- **Mistake**: mean size times rate, when large events fire more paths; one very large weight that hides a small effective sample.
+- **Mistake**: mean size times rate, when large events fire more paths; one large weight that hides a small effective sample.
 
 <!-- example: synthetic numbers; ATLAS and CMS practice -->
 Synthetic: with 10^6 zero-bias events at 30 MHz each event stands for 30 Hz, and a path that none of them fires is below
 90 Hz at 95 % level. Three paths of 1 kHz with pairwise overlaps of 0.25 kHz have an OR between 2.25 and 2.5 kHz.
-ATLAS records about 10^6 enhanced-bias events in an hour at 300 Hz, with one weight per event; the prediction of the total rate has a
-statistical uncertainty of 1 %, that of a single path 10 % on average (arXiv:2007.12539, pp. 19, 27). CMS shows total and
+ATLAS records about 10^6 enhanced-bias events in an hour at 300 Hz; the predicted total rate has a statistical uncertainty of
+1 %, that of a single path 10 % on average (arXiv:2007.12539, pp. 19, 27). CMS shows total and
 unique ("pure") rates per physics group side by side (arXiv:2309.05466, p. 190).
 <!-- /example -->
 
@@ -72,7 +71,7 @@ correction (arXiv:2309.05466, p. 167).
 - **State** for every stage a budget with `headroom`: `rate_hz`, `bandwidth_Bps`, `cpu_s_per_event` and `farm_cores`,
   `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`. The tightest one differs between instruments.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the operating range without gaps
-  or overlaps; every column is checked against every budget. Prescales are integers.
+  or overlaps; every column is checked against every budget. The contract and the tools take integer prescales only.
 - **Mistake**: a budget checked at the peak condition only. Relaxed prescales later in a fill or orbit can use more bandwidth or CPU.
 
 <!-- example: limits of four kinds of instruments -->
@@ -121,7 +120,7 @@ cannot simply be scaled to higher luminosity, since the menu changes.
 Synthetic: 3-of-4 at 0.95 per channel gives 0.986, and 0.976 with a common loss of 1 %. Four channels of 1 kHz and 100 ns
 give 1.2e-4 Hz of random 3-of-4; a real two-fold rate of 10 Hz (`s = 0`) adds 4e-3 Hz by T8. 2-of-2 with 100 Hz and
 10 us against 0.01 Hz and 0.3 s has `v = 0.004` under T6 but 30 under T7, and T7 is 30 times too high. For 2-of-2 at `v = 0.01` the
-exact correction is -0.75 to -1.23 %, depending on convention and counting rule. Vetoes at 100 kHz with `w = 1 us` lose 9.5 %.
+exact correction is -0.25 to -1.24 %, depending on convention and counting rule. Vetoes at 100 kHz with `w = 1 us` lose 9.5 %.
 IceCube reduces random noise by requiring neighbouring sensors within 1 us before it counts 8 of them in 5 us
 (arXiv:1109.6096, pp. 11-12). In NA62 the vetoes on extra activity keep only 66 +- 1 % of the signal, which depends on beam
 intensity (arXiv:2103.15389, p. 12). In EGRET backsplash lowered the efficiency above 10 GeV by at least a factor of two; the Fermi-LAT
@@ -146,7 +145,7 @@ veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
 Synthetic: 2 and 20 kHz for equal times with 20 us of dead time (non-paralyzable) give a live fraction of 0.838, not the
 0.820 of the mean rate. ATLAS blocks four bunch crossings after each accept, about 1 % at 90 kHz, and limits accepts per time with a leaky-bucket
 model of the front-end buffer (arXiv:2007.12539, p. 5). XENONnT stops all digitizers for 1 ms, or until none is busy, when one
-is full: a dead fraction of 3e-4 in science data and about 10 % in high-rate calibration (arXiv:2212.11032, pp. 13, 23).
+is full: a dead fraction of 3e-4 in science data and about 10 % in high-rate calibration, there with a high-energy veto (arXiv:2212.11032, pp. 13, 23).
 A buffer of 72 h at 10 GB/s and 60 % beam availability needs 1.6 PB (arXiv:2202.03085, p. 2).
 <!-- /example -->
 
@@ -223,7 +222,7 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
 - **Mistake**: `(S + B)/S` as the inflation; a prescale chosen from the total number of events.
 
 <!-- example: synthetic numbers; AMS-02, Belle II -->
-Synthetic: `eps = 0.99 +- 0.005` needs 396 clean probes. With 10 % background, T11 inflates the variance by 5.95 if it is split
+Synthetic: `eps = 0.99 +- 0.003` needs 1100 clean probes (11 failing). With 10 % background, T11 inflates the variance by 5.95 if it is split
 evenly, by 10.9 if all of it fails, and by 15.85 if that is estimated from a sideband with `r = 2`; `(S + B)/S` says 1.1. For 10^6
 probes and a target of 0.002 the largest prescale falls from 404 (no background) to 37 (all failing).
 AMS-02 keeps 1 % of the events with 3 of 4 time-of-flight planes as unbiased; their number sets the 1 % systematic uncertainty of the
@@ -255,7 +254,7 @@ The fit is hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statist
   reconstruct later (no saving of storage).
 - **Unknown signals**: a score path needs a fixed working point and a test that its rate is stable with conditions; training:
   hep-ml. Quote the efficiency for several signals.
-- **Normalize through the same chain** where possible, so that common efficiencies cancel; random-veto losses usually do not.
+- **Normalize through the same chain** where possible, so that common efficiencies cancel. A random-veto loss cancels only if both channels pass the same veto.
 - **Mistake**: tuning the trigger on the events of the search; a path without a reference.
 
 <!-- example: CMS, NA62 -->
@@ -270,7 +269,7 @@ trigger efficiency and random veto remain in the result (arXiv:2103.15389, pp. 8
 
 In `<plugin root>/skills/hep-detector/scripts/`; formats: `--help`.
 
-- `trigger_rate.py --input MENU`: T1 to T3, OR, unique and per path, by stage and column, budgets; writes the pattern table
+- `trigger_rate.py --input MENU`: T1 to T3, OR, unique and per path, by stage and column, rate and bandwidth budgets; writes the pattern table
   (`trigger-rate-table/1`). It refuses samples of different status or source class. Rates are per live time.
 - `coincidence_logic.py`: T5 to T7, T9, dead time, burst triggers, simulation.
 - `trigger_emulation_check.py`, `reference_sizing.py --input SIZING` (T11): above.
