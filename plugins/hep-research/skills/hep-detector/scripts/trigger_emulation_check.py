@@ -3,8 +3,8 @@
 
 bits: --recorded FILE --emulation FILE --key run --key event [--path NAME ...] [--confidence-level 0.95] [--max-listed 1000]
   recorded: the data taken by the experiment. Both files hold one row per event: the key columns (integers or text,
-  together unique) and one column of 0/1 (or JSON true/false) per trigger path. Rows are matched by key, never by
-  order. Without --path, every column that is not a key is a path, and both files must have the same ones. Compare
+  together unique; a CSV column with entries like 007 is text) and one column of 0/1 (or JSON true/false) per
+  trigger path. Rows are matched by key, never by order. Without --path, every column that is not a key is a path, and both files must have the same ones. Compare
   decisions of the same kind: the emulated decision knows no prescale, so the recorded one must be the decision before
   prescales. An event in one file only makes the comparison incomplete: it is refused, unless --unmatched report
   leaves such events out and counts them.
@@ -20,8 +20,9 @@ online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --dat
   Statistic from core/stats/distribution_tests.py; p-value: exact up to 10000 events in the larger sample, above that the
   Kolmogorov distribution at n m/(n + m) events. With ties (digitized inputs) the p-value is an upper bound: such a
   test flags too rarely. flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the
-  run. critical_distance is the smallest distance that is flagged (large-sample law): an unflagged test excludes nothing
-  smaller.
+  run. critical_distance is the smallest distance that is flagged in one test (exact up to 1e6 pairs of events, else the
+  large-sample law): an unflagged test excludes nothing smaller. It is null, with can_flag false, when the samples are too
+  small to flag any difference.
 
 Files: JSON (an object of equally long columns), CSV with a header, NumPy .npz, or ROOT with --tree (needs uproot). A JSON
 file may carry "status_label", which is passed on.
@@ -65,6 +66,7 @@ from core.stats.tail_estimation import clopper_pearson, one_sided_upper  # noqa:
 from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, exit_code  # noqa: E402
 
 LABEL = "[General method]"
+EXACT_CELLS = 1_000_000  # product of the two sample sizes up to which the critical distance is exact
 EXACT_LIMIT = 10_000  # events in the larger sample up to which the exact Kolmogorov-Smirnov p-value is computed
 UNBIASED_SOURCES = ("zero-bias", "unbiased-stream")
 
@@ -101,9 +103,12 @@ def _no_constant(text):
 
 
 def _text_column(texts):
-    """CSV column as integers when every entry is one, else as numbers, else as text."""
+    """CSV column as integers when every entry is one, else as numbers, else as text. Digits after a leading zero (007) are a
+    label, so such a column stays text."""
     values = np.array(texts)
-    for kind in (np.int64, float):
+    if any(len(text) > 1 and text[0] == "0" and text.isdecimal() for text in texts):
+        return values
+    for kind in (np.int64, np.uint64, float):
         try:
             return values.astype(kind)
         except (ValueError, OverflowError):
@@ -169,8 +174,10 @@ def status_labels(given: str | None, documents) -> tuple[str, list]:
     labels = [given] if given else []
     for doc in documents:
         carried = doc.get("status_label", [])
-        for label in [carried] if isinstance(carried, str) else carried:
-            if label not in ARTIFACT_LABELS:
+        if isinstance(carried, np.ndarray):
+            carried = carried.tolist()
+        for label in carried if isinstance(carried, list) else [carried]:
+            if not isinstance(label, str) or label not in ARTIFACT_LABELS:
                 raise InputError(f"unknown status_label {label!r}; known: {', '.join(ARTIFACT_LABELS)}")
             if label not in labels:
                 labels.append(label)
@@ -188,6 +195,10 @@ def _columns(doc, names, path):
     for name in names:
         try:
             column = np.asarray(doc[name])
+            if isinstance(doc[name], list) and doc[name] and all(type(v) is int for v in doc[name]):  # never through a float
+                column = np.array(doc[name], dtype=np.int64 if max(doc[name]) < 2**63 else np.uint64)
+        except OverflowError:
+            raise InputError(f"{path}: column '{name}' holds integers outside 64 bits: write them as text") from None
         except ValueError:
             column = np.empty(0, dtype=object)
         if column.ndim != 1 or column.dtype.kind not in "biufU":
@@ -321,12 +332,50 @@ def run_bits(args, recorded, emulation):
 
 # ----------------------------------------------------------------------------------------------- online inputs
 @functools.lru_cache(maxsize=256)
-def _critical_distance(effective: int, alpha: float) -> float:
-    return float(stats.kstwo.isf(alpha, effective))
+def _critical_distance(first: int, second: int, alpha: float) -> tuple[float | None, str]:
+    """(smallest distance with p < alpha, method). Exact for small samples; None when even separated samples have p >= alpha."""
+    if max(first, second) > EXACT_LIMIT or first * second > EXACT_CELLS:
+        return float(stats.kstwo.isf(alpha, max(1, round(first * second / (first + second))))), "large-sample"
+    first, second = sorted((first, second))
+    whole = math.lcm(first, second)
+    up, across = whole // first, whole // second  # step of the difference of the two cumulative counts, in units of 1/whole
+    # smallest limit that all orderings of the events reach with a probability below alpha
+    low, high = 0, whole + 1  # p(low) >= alpha; nothing reaches whole + 1
+    while high - low > 1:
+        middle = (low + high) // 2
+        if _probability_to_reach(middle, first, second, up, across) < alpha:
+            high = middle
+        else:
+            low = middle
+    if high > whole:
+        return None, "exact"
+    values = np.abs(up * np.arange(first + 1)[:, None] - across * np.arange(second + 1)[None, :])
+    return int(values[values >= high].min()) / whole, "exact"
+
+
+def _probability_to_reach(limit: int, first: int, second: int, up: int, across: int) -> float:
+    """P(largest |up i - across j| >= limit) over the equally likely orderings of first and second events: one minus the share of the
+    lattice paths that stay below the limit, counted row by row and rescaled."""
+    paths = np.zeros(second + 1)
+    positions = across * np.arange(second + 1)
+    paths[positions < limit] = 1.0
+    scale = 0.0
+    for i in range(1, first + 1):
+        inside = np.abs(up * i - positions) < limit
+        paths = np.cumsum(paths * inside) * inside
+        largest = paths.max()
+        if not largest > 0.0:
+            return 1.0
+        paths /= largest
+        scale += math.log(largest)
+    if not paths[-1] > 0.0:
+        return 1.0
+    every = math.lgamma(first + second + 1) - math.lgamma(first + 1) - math.lgamma(second + 1)
+    return 1.0 - math.exp(min(0.0, math.log(paths[-1]) + scale - every))
 
 
 def kolmogorov_smirnov(first: np.ndarray, second: np.ndarray, alpha: float) -> dict:
-    """Two-sample statistic (core), p-value, and the smallest distance with p < alpha in the large-sample law."""
+    """Two-sample statistic (core), p-value, and the smallest distance that has p < alpha."""
     distance = Statistic("ks", Pooled([first, second])).observed()
     effective = max(1, round(first.size * second.size / (first.size + second.size)))
     exact = max(first.size, second.size) <= EXACT_LIMIT
@@ -334,8 +383,9 @@ def kolmogorov_smirnov(first: np.ndarray, second: np.ndarray, alpha: float) -> d
         p_value = float(stats.ks_2samp(first, second, method="exact").pvalue)
     else:
         p_value = float(stats.kstwo.sf(distance, effective))
+    critical, method = _critical_distance(int(first.size), int(second.size), alpha)
     return {"distance": float(distance), "p_value": min(1.0, max(0.0, p_value)), "p_value_method": "exact" if exact else "large-sample",
-            "critical_distance": _critical_distance(effective, alpha), "flagged": bool(p_value < alpha)}
+            "critical_distance": critical, "critical_distance_method": method, "can_flag": critical is not None, "flagged": bool(p_value < alpha)}
 
 
 def _holm(p_values, alpha):
@@ -408,6 +458,10 @@ def run_online_inputs(args, recorded, emulation):
         warnings.append(f"{len(not_tested)} tests were not possible (not_tested): the agreement there is unknown")
     if sum(outside):
         warnings.append(f"outside the declared bins, not tested: {outside[0]} data and {outside[1]} emulated events")
+    powerless = sum(not t["can_flag"] for t in tests)
+    if powerless:
+        warnings.append(f"{powerless} tests cannot flag any difference at alpha {args.alpha:g} with so few events (can_flag false): they say nothing "
+                        "about the agreement")
     if not bins:
         warnings.append("no --bin-by: only the inclusive distributions are compared; opposite shifts in two conditions can cancel")
     if any(t["tied_fraction"] > 0.01 for t in tests):

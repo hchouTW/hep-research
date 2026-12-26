@@ -58,6 +58,16 @@ def flagged_toys(toys, seed, shift, data_events=registered.DATA_EVENTS, emulated
     return flagged
 
 
+def missed_or_total(missed_in, half, toys, allowed):
+    """The registered clause, at most `allowed` missed of `toys`, for a run in two halves: (number judged, its limit). A half with at most half of
+    the allowed misses is judged alone, because two such halves fulfil the clause; one with more misses runs the other half too, and
+    the sum is judged. missed_in(first) counts the misses among the toys/2 toys from number `first` on."""
+    missed = missed_in(half * (toys // 2))
+    if missed <= allowed // 2:
+        return missed, allowed // 2
+    return missed + missed_in((1 - half) * (toys // 2)), allowed
+
+
 def run(*arguments):
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
@@ -153,6 +163,46 @@ class Bits(Folder):
         out = self.bits(recorded, emulation, "--max-listed", "1", key=("id",))[1]
         self.assertEqual((out["disagreeing_events"][0]["key"], len(out["disagreeing_events"]), out["disagreeing_events_total"]), ({"id": "a"}, 1, 2))
 
+    def test_command_gives_the_interval_of_the_gate_function(self):
+        """the coverage gate calls compare_bits; the command must give the same numbers"""
+        generator = np.random.default_rng(88)
+        recorded = generator.random(EVENTS) < 0.3
+        emulated = recorded ^ (generator.random(EVENTS) < RATE)
+        expected = tool.compare_bits({"path": recorded}, {"path": emulated}, LEVEL)[0][0]
+        order = generator.permutation(EVENTS)
+        code, out = run("bits", "--recorded", self.write("r.npz", {"id": np.arange(EVENTS), "path": recorded}), "--emulation",
+                        self.write("e.npz", {"id": order, "path": emulated[order]}), "--key", "id", "--confidence-level", str(LEVEL))
+        self.assertEqual((code, out["paths"][0]), (0, json.loads(json.dumps(tool.plain(expected)))))
+
+    def test_keys_of_all_64_bits_and_labels_with_zeros(self):
+        """found in review: integers from 2^63 on, 007 beside 7, and int64 beside uint64 (equal as floats)"""
+        big = 2**63 + 5
+        for name, recorded in (("a.json", {"id": [big, 1], "A": [1, 0]}), ("a.csv", f"id,A\n{big},1\n1,0\n"), ("a.npz", {"id": np.array([big, 1], dtype=np.uint64), "A": [1, 0]})):
+            path = self.write(name, recorded)
+            other = self.write("b.json", {"id": [1, big], "A": [0, 0]})
+            code, out = run("bits", "--recorded", path, "--emulation", other, "--key", "id")
+            self.assertEqual((code, out["disagreeing_events"][0]["key"]), (0, {"id": big}), name)
+        path = self.write("z.csv", "id,A\n007,1\n7,0\n")
+        self.assertEqual(run("bits", "--recorded", path, "--emulation", path, "--key", "id")[1]["events_compared"], 2)
+        near = [2**62, 2**62 + 1]
+        out = self.bits({"id": np.array(near, dtype=np.int64), "A": np.array([1, 0])}, {"id": near, "A": [1, 0]}, key=("id",))[1]
+        self.assertEqual(out["paths"][0]["disagreeing_events"], 0)
+        files = [self.write(f"{kind.__name__}.npz", {"id": np.array(near, dtype=kind), "A": np.array([1, 0])}) for kind in (np.int64, np.uint64)]
+        code, out = run("bits", "--recorded", files[0], "--emulation", files[1], "--key", "id")
+        self.assertEqual((code, out["events_compared"], out["paths"][0]["disagreeing_events"]), (0, 2, 0))
+        for values in ([2**64, 1], [-1, big]):
+            code, out = self.bits({"id": values, "A": [1, 0]}, {"id": values, "A": [1, 0]}, key=("id",))
+            self.assertEqual((code, "outside 64 bits" in out["error"]), (2, True), out)
+
+    def test_status_label_types(self):
+        for name, label in (("a.npz", np.array("synthetic")), ("b.npz", np.array(["synthetic"])), ("c.json", ["synthetic"])):
+            path = self.write(name, {"id": np.array([1]), "A": np.array([1]), "status_label": label})
+            self.assertEqual(run("bits", "--recorded", path, "--emulation", path, "--key", "id")[1]["status_label"], "synthetic")
+        for label in (5, None, [5], {"a": 1}, [["synthetic"]], True):
+            path = self.write("bad.json", {"id": [1], "A": [1], "status_label": label})
+            code, out = run("bits", "--recorded", path, "--emulation", path, "--key", "id")
+            self.assertEqual((code, out["status"]), (2, "rejected"), label)
+
     def test_hostile_input(self):
         good = self.RECORDED
         cases = {
@@ -221,6 +271,50 @@ class OnlineInputs(Folder):
             other = stats.ks_2samp(first, second, method="exact" if max(first.size, second.size) <= tool.EXACT_LIMIT else "asymp")
             self.assertAlmostEqual(ours["distance"], other.statistic, delta=1e-10)
             self.assertAlmostEqual(ours["p_value"], other.pvalue, delta=1e-6 * other.pvalue + 1e-300)
+
+    def test_command_gives_the_numbers_of_the_gate_function(self):
+        """the gate modules call kolmogorov_smirnov on samples; the command must pass on samples, alpha and the flag unchanged"""
+        generator = np.random.default_rng(85)
+        recorded, emulation = generator.lognormal(size=20_000) * 1.02, generator.lognormal(size=50_000)
+        p_value = tool.kolmogorov_smirnov(recorded, emulation, 0.5)["p_value"]
+        for alpha in (0.8 * p_value, 1.2 * p_value):  # also a p-value between alpha and 2 alpha
+            found = self.compare({"pt": recorded}, {"pt": emulation}, "--input", "pt", required=("--alpha", repr(alpha), *self.REQUIRED[2:]))[1]["tests"][0]
+            expected = tool.kolmogorov_smirnov(recorded, emulation, alpha)
+            self.assertEqual({k: found[k] for k in expected}, expected)
+            self.assertEqual(found["flagged"], p_value < alpha)
+
+    def test_exact_law_below_the_limit(self):
+        generator = np.random.default_rng(86)
+        first, second = generator.normal(size=300), generator.normal(0.15, 1, 500)
+        found = tool.kolmogorov_smirnov(first, second, 0.01)
+        self.assertEqual(found["p_value_method"], "exact")
+        self.assertAlmostEqual(found["p_value"] / stats.ks_2samp(first, second, method="exact").pvalue, 1, places=9)
+
+    def test_critical_distance_of_small_samples(self):
+        """flagged and critical_distance say the same, whatever the sizes; null where no distance can be flagged (found in review)"""
+        generator = np.random.default_rng(87)
+        flags = 0
+        for _ in range(400):
+            sizes, alpha = generator.integers(2, 60, 2), float(generator.choice([0.001, 0.01, 0.05, 0.3]))
+            found = tool.kolmogorov_smirnov(generator.normal(size=sizes[0]), generator.normal(generator.choice([0, 0.7, 2]), 1, sizes[1]), alpha)
+            critical = found["critical_distance"]
+            self.assertEqual(found["flagged"], critical is not None and found["distance"] >= critical - 1e-9, (sizes, alpha))
+            flags += found["flagged"]
+        self.assertTrue(100 < flags < 300, flags)
+        for size, alpha, critical in ((4, 0.01, None), (4, 0.03, 1.0), (5, 0.01, 1.0)):  # separated samples: p = 2/70 and 2/252
+            out = self.compare({"pt": np.arange(size) * 1.0}, {"pt": np.arange(size) + 100.0}, "--input", "pt", required=("--alpha", str(alpha), *self.REQUIRED[2:]))[1]
+            row = out["tests"][0]
+            self.assertEqual((row["critical_distance"], row["can_flag"], row["flagged"]), (critical, critical is not None, critical is not None))
+            self.assertEqual(any("cannot flag any difference" in w for w in out["warnings"]), critical is None)
+        for sizes in ((1000, 1000), (100, 10_000)):
+            critical, method = tool._critical_distance(*sizes, 0.01)
+            self.assertEqual(method, "exact")
+            self.assertAlmostEqual(critical, stats.kstwo.isf(0.01, round(math.prod(sizes) / sum(sizes))), delta=0.001)
+
+    def test_family_correction_is_holm(self):
+        """0.02 and 0.04 pass Holm at 0.05 after 0.01, and not Bonferroni"""
+        self.assertEqual(tool._holm([0.04, 0.01, 0.02], 0.05).tolist(), [True, True, True])
+        self.assertEqual(tool._holm([0.04, 0.02, 0.03], 0.05).tolist(), [False, False, False])
 
     def test_critical_distance_of_the_registered_design(self):
         first, second = np.arange(1e5), np.arange(1e6) / 10
@@ -318,6 +412,20 @@ class GateSmoke(unittest.TestCase):
         whole = flagged_toys(30, 7305, 0.1, 2000, 20000)
         self.assertEqual(whole, flagged_toys(12, 7305, 0.1, 2000, 20000) + flagged_toys(18, 7305, 0.1, 2000, 20000, first=12))
         self.assertTrue(0 < whole < 30, whole)
+
+    def test_two_halves_equal_the_registered_clause(self):
+        """both modules pass exactly if the sum is within the limit, for every pair of numbers"""
+        for allowed in (4, 5):
+            for pair in ((a, b) for a in range(8) for b in range(8)):
+                calls = []
+
+                def missed_in(first):
+                    calls.append(first)
+                    return pair[first // 50]
+                passes = [missed <= limit for missed, limit in (missed_or_total(missed_in, half, 100, allowed) for half in (0, 1))]
+                self.assertEqual(all(passes), sum(pair) <= allowed, (pair, allowed))
+                self.assertEqual(calls.count(0), 1 + (pair[1] > allowed // 2))
+                self.assertEqual(calls.count(50), 1 + (pair[0] > allowed // 2))
 
     def test_shift_and_null(self):
         self.assertGreaterEqual(flagged_toys(20, 7302, SHIFT), 18)

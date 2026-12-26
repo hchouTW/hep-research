@@ -18,8 +18,13 @@ accidentals [--simulate] [--seed S] [--hits N | --target-relative-error E]: requ
                            hits up to the completing one are consumed and the search starts anew (reset).
   Leading order, S the subsets of k channels: pulse-overlap sum_S prod(R tau) sum(1/tau); first hit sum_S sum_j R_j tau_j^(k-1)
   prod_(i != j) R_i; identical channels C(n,k) k tau^(k-1) R^k. Its relative error is at most 2 v, v the validity variable:
-  n R tau, for unequal channels sum(R tau) (pulse-overlap) or sum(R) max(tau) (first hit). The formula is used for
-  v <= 0.01. Above, or with --simulate, the rate comes from simulated Poisson hits; the switch is flagged.
+  n R tau, for unequal channels sum(R tau) (pulse-overlap) or sum(R) max(tau) (first hit). The formula is used for v <= 0.01.
+  Above, or with --simulate, Poisson hits are simulated; the switch is flagged. Reported rate then:
+  pulse-overlap  the exact rate sum_i R_i exp(-R_i tau_i) P(k - 1 of the other gates are up), P(up) = 1 - exp(-R tau); the
+                 simulation stands beside it with agrees_with_exact (within 4 standard errors; false: result incomplete).
+  first hit      the simulated rate, no closed form is used. Each hit serves one coincidence at most, so a channel carries at
+                 most its own hit rate; channels that may matter but have fewer than 20 expected hits in the run are named.
+  An automatically sized run is lengthened for such rare channels, up to 5e7 hits.
   Channels are taken as independent Poisson processes. Real partial coincidences completed by a random hit, bursts and
   afterpulses come on top: test the independence on data.
 veto: veto_rates_hz, veto_widths_s (or veto_rate_hz, veto_width_s with veto_channels), veto_required_channels: the veto is
@@ -30,7 +35,7 @@ veto: veto_rates_hz, veto_widths_s (or veto_rate_hz, veto_width_s with veto_chan
   channel, independent], or "unknown".
 dead-time: dead_time_model, input_rates_hz [input rate per condition bin, not the recorded one], and optional durations_s
   (wall-clock time per bin; gives the time-weighted live fraction, summed over bins, never taken at the mean rate).
-  non-paralyzable 1/(1 + n tau) and paralyzable exp(-n tau) need dead_time_s; simulated [--seed S] [--hits N] needs dead_time_s
+  non-paralyzable 1/(1 + n tau) and paralyzable exp(-n tau) need dead_time_s; simulated [--seed S] [--hits ACCEPTED] needs dead_time_s
   after each accepted event, buffer_depth (events held, the one being read out included), readout_time_s and
   readout_distribution (fixed or exponential). Poisson arrivals throughout: bunched beams and spills are not described.
 burst [--seed S] [--hits N] [--toys N]: window_s, minimum_multiplicity (m), window_type; background_model: poisson (background_rate_hz),
@@ -40,14 +45,17 @@ burst [--seed S] [--hits N] [--toys N]: window_s, minimum_multiplicity (m), wind
   window_type sliding, with burst_counting: up-crossing (the hits in the last window_s rise from below m to m or more; exact:
   cluster rate times the probability of that step), or reset (the hits of a found burst are consumed; simulated). A
   probability per fixed bin underestimates the fake rate of a sliding window.
+  share_of_windows_above_threshold is P(N >= m) for a window at any time: where it is not small, the trigger is on most of the
+  time and the number of its bursts per second says little.
   Efficiency, if expected_signal_hits [mean detected hits], or distances with reference_distance and signal_hits_at_reference
   (inverse square), is given: signal_time_profile {"shape": "instantaneous"}, {"shape": "exponential", "decay_time_s"} or {"shape":
   "table", "times_s", "cumulative_fraction"}. Toys: share of bursts with m hits, at least one from the signal, in a window.
 
 Simulation: chunked and vectorized; the relative uncertainty comes from the scatter of blocks of the run, which also holds for
 clustered coincidences. The number of hits is fixed before the run (from a separate pilot run). No event found gives an
-upper limit. Output: one JSON report; ok is true when every number asked for is given. contract holds the entries for the
-logic of a trigger-design. Status labels (--status, or status_label in the file) are passed on.
+upper limit. Input that a simulation cannot handle is refused or incomplete. Output: one JSON report; ok is true when every
+number asked for is given and no check failed. contract holds the entries for the logic of a trigger-design. Status labels
+(--status, or status_label in the file) are passed on.
 Exit codes: 0 ok; 1 refused; 2 bad input; 3 incomplete or missing dependency (uproot). Needs NumPy and SciPy.
 """
 from __future__ import annotations
@@ -66,6 +74,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -93,7 +102,12 @@ BLOCKS = 400
 WINDOWS_PER_BLOCK = 20
 MAX_HITS = 50_000_000  # of an automatically sized run
 MAX_REQUESTED_HITS = 2_000_000_000
+MIN_CHANNEL_HITS = 20  # expected hits below which the simulation does not sample a channel
+MAX_SETS = 20_000  # sets of k channels checked for overlaps too rare for the simulation
+AGREEMENT = 4.0  # standard errors within which the simulation confirms the exact rate
 LANES = 400  # independent copies of the read-out chain, advanced together
+READOUT_EVENTS = 2_000_000  # accepted events simulated by default
+SMALL_SHARE = 0.01  # of windows above the burst threshold, above which a warning is given
 MAX_BUFFER_DEPTH = 64
 MAX_WINDOW_MEAN = 500.0  # background clusters per burst window: exp(-mean) must stay far above the smallest double
 MAX_MULTIPLICITY = 10_000
@@ -263,6 +277,57 @@ def leading_order(rates, widths, k: int, convention: str) -> float:
         return float(np.sum(rates * subsets[k - 1]))
 
 
+def exact_overlap_rate(rates, widths, k: int) -> float:
+    """Pulse-overlap: rate at which the number of raised gates rises from k - 1 to k, for independent Poisson channels. A gate is up while
+    its channel had a hit in the last width: P(up) = 1 - exp(-R tau). A hit of channel i counts if its own gate was down and exactly k - 1
+    of the others were up, and the state found by a Poisson hit is the one at any time. Only positive terms are added."""
+    if np.count_nonzero(rates) < k:
+        return 0.0
+    raised = -np.expm1(-rates * widths)
+    others = np.zeros((k, rates.size))  # [j, i]: P(exactly j gates up) among the channels other than i seen so far
+    others[0] = 1.0
+    for channel, chance in enumerate(raised):
+        chances = np.full(rates.size, chance)
+        chances[channel] = 0.0
+        others[1:] = others[1:] * (1.0 - chances) + others[:-1] * chances
+        others[0] *= 1.0 - chances
+    return float(np.sum(rates * np.exp(-rates * widths) * others[k - 1]))
+
+
+def missed_share(rates, widths, k: int, convention: str, hits: float, least: float, rate: float | None):
+    """(indices of channels that a run of `hits` samples too rarely, share of the coincidences that they may carry; 0 if none)
+
+    Pulse-overlap: while slow gates stay up together, every fast hit can complete a coincidence, so the coincidences come in clusters and
+    the number of clusters counts, not that of coincidences. For each set of k channels, ordered by falling width, the 1, 2, ... k - 1
+    longest gates must have come up together `least` times. First hit: a hit is used up by its coincidence, so there are no clusters, and
+    channels carry at most their own hit rate."""
+    live = hits / rates.sum()
+    rare = np.flatnonzero(rates * live < least)
+    if convention != "pulse-overlap":
+        return (rare, 1.0 if rate is None else min(1.0, float(rates[rare].sum()) / rate)) if rare.size else (rare, 0.0)
+    whole = exact_overlap_rate(rates, widths, k)
+    if whole <= 0.0:
+        return rare, 0.0
+    if math.comb(rates.size, k) > MAX_SETS:  # single channels only
+        kept = np.setdiff1d(np.arange(rates.size), rare)
+        return (rare, 1.0 - exact_overlap_rate(rates[kept], widths[kept], k) / whole) if rare.size else (rare, 0.0)
+    order = np.argsort(-widths, kind="stable")
+    sets = order[np.array(list(itertools.combinations(range(rates.size), k)))]
+    raised, falling = -np.expm1(-rates * widths)[sets], np.exp(-rates * widths)[sets]
+    up, rises = raised[:, 0], (rates[sets] * falling)[:, 0]
+    seen = np.ones(len(sets), dtype=bool)
+    channels = np.zeros(rates.size, dtype=bool)
+    for j in range(1, k):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            looks = rises * live / (1.0 - up) ** 2  # independent looks at "all j gates up"; many if they are nearly always up
+        short = looks < least
+        channels[sets[short & seen, :j]] = True
+        seen &= ~short
+        rises = rises * raised[:, j] + up * rates[sets[:, j]] * falling[:, j]
+        up = up * raised[:, j]
+    return np.flatnonzero(channels), float(rises[~seen].sum() / rises.sum()) if rises.sum() > 0 else 0.0
+
+
 def validity(rates, widths, convention: str) -> tuple[float, str]:
     if np.ptp(rates) == 0 and np.ptp(widths) == 0:
         return float(rates.size * rates[0] * widths[0]), "n R tau"
@@ -373,28 +438,68 @@ def _run_hits(rates, widths, k, convention, generator, hits):
 
 def simulate_accidentals(rates, widths, k, convention, *, seed, hits=None, target_relative_error=0.01):
     """Rate from simulated Poisson hits. hits: mean number of hits; without it, a pilot run sizes the run for the target."""
-    size = validity(rates, widths, convention)[0]
+    active = rates > 0  # a channel without hits neither opens nor completes anything
+    numbers = np.flatnonzero(active)
+    rates, widths = rates[active], widths[active]
     longest = float(rates.sum() * widths.max())
     n = rates.size
     jumps = min(longest, n * sum(1.0 / i for i in range(n - k + 1, n + 1)))
     if longest > MAX_VALIDITY or jumps > MAX_JUMPS:
-        raise Refusal(f"{longest:.3g} hits in the longest window ({k} of {n} channels) are more than the simulation handles: at such rates "
-                      "the coincidence rate is not a small accidental background")
+        raise Refusal(f"the simulation cannot run: it would follow {longest:.3g} hits per longest window ({k} of {n} channels), and it handles "
+                      f"{MAX_VALIDITY:g} hits or {MAX_JUMPS} changes of channel; this limits only the simulation")
     smallest = max(100 * BLOCKS, WINDOWS_PER_BLOCK * BLOCKS * longest)
     pilot_stream, stream = (np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(2))
     if hits is None:
         pilot = max(smallest, CHUNK_HITS)
         counts, _ = _run_hits(rates, widths, k, convention, pilot_stream, pilot)
-        spread = _block_result(counts, 1.0)[2] or 1.0
-        hits = min(MAX_HITS, pilot * (spread / target_relative_error) ** 2)
+        found, per_hit, spread = _block_result(counts, pilot / counts.size)
+        spread = spread or 1.0
+        hits = pilot * (spread / target_relative_error) ** 2
+        rare, share = missed_share(rates, widths, k, convention, min(hits, MAX_HITS), 5 * MIN_CHANNEL_HITS,
+                                   per_hit * float(rates.sum()) if found else None)
+        if share > target_relative_error:  # give the rarest channel that is needed 5 times the least number of hits
+            hits = max(hits, 5 * MIN_CHANNEL_HITS * float(rates.sum() / rates[rare].min()))
+        hits = min(MAX_HITS, hits)
     hits = max(hits, smallest)
     counts, block = _run_hits(rates, widths, k, convention, stream, hits)
     found, rate, error = _block_result(counts, block)
     total_rate = float(rates.sum())
     live = counts.size * block / total_rate
+    rare, share = missed_share(rates, widths, k, convention, hits, MIN_CHANNEL_HITS, rate * total_rate if found else None)
+    unseen = numbers[rare].tolist() if share > (error or 0.0) else []
     return {"rate_hz": rate * total_rate if found else None, "relative_uncertainty": error, "coincidences": found,
             "upper_limit_95_hz": None if found else -math.log(0.05) / live, "mean_hits": float(hits), "live_time_s": live,
-            "blocks": int(counts.size), "seed": seed, "hits_per_longest_window": longest, "validity_variable": size}
+            "blocks": int(counts.size), "seed": seed, "hits_per_longest_window": longest,
+            "undersampled_channels": unseen, "share_of_undersampled_channels": share if unseen else 0.0}
+
+
+def compare_with_exact(simulated: dict, exact: float) -> list:
+    """Pulse-overlap: adds agrees_with_exact (true, false, or null when the run cannot tell: fewer than 20 coincidences, or gates it
+    samples too rarely) and takes back an upper limit that such gates make wrong: one long gate with many fast hits gives many
+    coincidences at once."""
+    error, rate = simulated["relative_uncertainty"], simulated["rate_hz"]
+    if simulated["undersampled_channels"]:
+        simulated["agrees_with_exact"] = None
+    elif simulated["coincidences"] < 20:  # too few for a standard error: Poisson probability of a number so far from the expected one
+        expected, found = exact * simulated["live_time_s"], simulated["coincidences"]
+        tail = min(stats.poisson.cdf(found, expected), stats.poisson.sf(found - 1, expected))
+        simulated["agrees_with_exact"] = False if tail < stats.norm.sf(AGREEMENT) else None
+    elif exact == 0.0:  # below the smallest double: gates that are always up
+        simulated["agrees_with_exact"] = False
+    else:
+        simulated["agrees_with_exact"] = bool(abs(rate / exact - 1.0) <= AGREEMENT * error)
+    warnings = []
+    if simulated["undersampled_channels"]:
+        warnings.append(f"the gates of the channels {simulated['undersampled_channels']} (counted from 0) are up, alone or together, fewer than "
+                        f"{MIN_CHANNEL_HITS} times in the simulation, and {simulated['share_of_undersampled_channels']:.2g} of the coincidences need them: it does not "
+                        "test the exact rate")
+    elif simulated["agrees_with_exact"] is False:
+        warnings.append(f"the simulation ({'no coincidence' if rate is None else f'{rate:.4g} Hz, relative uncertainty {error:.2g}'}) disagrees with "
+                        f"the exact rate {exact:.4g} Hz by more than {AGREEMENT:g} standard errors: repeat with another --seed and more --hits, and use neither "
+                        "until it is explained")
+    if rate is None and (simulated["undersampled_channels"] or simulated["agrees_with_exact"] is False):
+        simulated["upper_limit_95_hz"] = None
+    return warnings
 
 
 def run_accidentals(inputs, args):
@@ -415,33 +520,61 @@ def run_accidentals(inputs, args):
     warnings = ["accidentals of independent Poisson channels only: a real partial coincidence with one random hit, bursts and "
                 "afterpulses are not included, and the independence is not tested here"]
     possible = np.count_nonzero(rates) >= k
-    simulated = simulate_accidentals(rates, widths, k, convention, seed=args.seed, hits=args.hits, target_relative_error=args.target_relative_error) \
-        if (args.simulate or not inside) and possible else None
+    exact = exact_overlap_rate(rates, widths, k) if convention == "pulse-overlap" else None if possible else 0.0
+    simulated, not_run = None, None
+    if (args.simulate or not inside) and not possible:
+        not_run = "fewer channels with hits than required: no coincidence can occur"
+    elif args.simulate or not inside:
+        try:
+            simulated = simulate_accidentals(rates, widths, k, convention, seed=args.seed, hits=args.hits,
+                                             target_relative_error=args.target_relative_error)
+        except Refusal as limit:
+            if exact is None:
+                raise Refusal(f"{limit}. No exact rate is known for this convention; the leading order, {formula:.4g} Hz, is not valid at "
+                              f"{size:.4g}") from None
+            not_run = str(limit)
+            warnings.append(f"{limit}; the exact rate is given without that check")
     rate, treatment, bound = formula, "leading-order-formula", 2.0 * size
     notes = "bound: 2 x validity variable"
-    if simulated:
+    if exact is not None and (args.simulate or not inside):
+        treatment, rate, bound, notes = "exact", exact, 0.0, "exact for independent Poisson channels"
+        if simulated:
+            warnings += compare_with_exact(simulated, exact)
+    elif simulated:
         treatment, rate = "simulated", simulated["rate_hz"]
         error = simulated["relative_uncertainty"]
         bound = None if error is None else 3.0 * error
         notes = "bound: 3 x the relative statistical uncertainty of the simulation"
+        if simulated["undersampled_channels"]:
+            warnings.append(f"fewer than {MIN_CHANNEL_HITS} expected hits in the channels {simulated['undersampled_channels']} (counted from 0), "
+                            f"which may carry up to {simulated['share_of_undersampled_channels']:.2g} of the coincidences: their part is known only statistically; "
+                            "use more --hits")
+    if simulated:
+        error = simulated["relative_uncertainty"]
         if not args.simulate:
             warnings.append(f"switched to simulation: the validity variable {size:.4g} is above {VALIDITY_LIMIT}, where the leading-order "
-                            f"formula is not used (here {formula:.4g} Hz)")
+                            f"formula is not used (here {formula:.4g} Hz)" + ("; the rate given is the exact one" if exact is not None else ""))
         if args.hits is not None and simulated["mean_hits"] > args.hits:
             warnings.append(f"--hits raised to {simulated['mean_hits']:g}, the smallest run whose uncertainty can be estimated")
-        if simulated["coincidences"] == 0:
+        if simulated["coincidences"] == 0 and exact is None:
             warnings.append("the simulation found no coincidence: only an upper limit; use more --hits")
-        elif simulated["coincidences"] < 20:
+        elif 0 < simulated["coincidences"] < 20:
             warnings.append("fewer than 20 simulated coincidences: the uncertainty itself is uncertain")
         if error is not None and args.hits is None and error > 1.5 * args.target_relative_error:
             warnings.append(f"the relative uncertainty {error:.2g} misses the target {args.target_relative_error:g}: the automatic run stops at "
                             f"{MAX_HITS:.0e} hits; set --hits")
+    met = at_least(-np.expm1(-rates * widths), k)[0] if exact is not None and possible else 0.0
+    if met > SMALL_SHARE:
+        warnings.append(f"{k} or more gates are up for {met:.3g} of the time by accident: the rate counts only the moments at which the condition "
+                        "begins, and a low rate does not mean a clean trigger")
     one_width = np.ptp(widths) == 0
     result = {"channels": int(rates.size), "required_channels": k, "window_convention": convention, "counting_rule": COUNTING_RULES[convention],
               "leading_order": {"rate_hz": formula, "validity_variable": size, "validity_definition": definition, "validity_limit": VALIDITY_LIMIT,
                                 "within_validity": bool(inside), "relative_bound": 2.0 * size},
-              "simulation": simulated, "switched_to_simulation": bool(simulated and not args.simulate), "rate_hz": rate, "treatment": treatment,
-              "relative_bound": bound,
+              "exact": None if exact is None else {"rate_hz": exact, "share_of_time_condition_met": met,
+                                                    "method": "gates up independently, P = 1 - exp(-R tau)" if possible else "no coincidence possible"},
+              "simulation": simulated, "simulation_not_run": not_run, "switched_to_simulation": bool(simulated and not args.simulate),
+              "rate_hz": rate, "treatment": treatment, "relative_bound": bound,
               "contract": {"accidentals": {
                   "rate_hz": UNKNOWN if rate is None else rate, "treatment": treatment, "window_convention": convention,
                   "window_s": float(widths[0]) if one_width else UNKNOWN, "retriggering": True, "validity_variable": size,
@@ -490,31 +623,41 @@ def run_veto(inputs, _args):
 
 
 # ----------------------------------------------------------------------------------------------------- dead time
-def simulate_live_fraction(rate, dead_time, depth, readout_time, exponential, generator, arrivals):
-    """Share of accepted arrivals: (accepted, arrivals, relative uncertainty of the share). An arrival is accepted when
-    dead_time has passed since the last accepted one and fewer than depth events are held. LANES copies run side by side."""
+def simulate_live_fraction(rate, dead_time, depth, readout_time, exponential, generator, accepted):
+    """(arrivals lost per accepted event, its uncertainty, accepted events, accepted events after which a full buffer
+    kept the stage closed beyond the dead time).
+
+    The run goes from one accepted event to the next, so its length does not depend on how many arrivals are lost in between. After an
+    accepted event the stage is closed until dead_time has passed and fewer than depth events are held; it is then open until the next
+    arrival, an exponential time later. rate x closed time is the mean number of arrivals lost, live fraction = 1/(1 + that mean).
+    LANES copies run side by side, one half from an empty and one half from a full buffer. The steady state lies between the two, so half
+    their difference, added to the scatter of the copies, also covers a run too short to forget its start. Times in units of 1/rate."""
     warm_up = 200 + 10 * depth * depth
-    steps = max(100, math.ceil(arrivals / LANES))
-    gaps = generator.standard_exponential
+    steps = max(100, math.ceil(accepted / LANES))
+    dead, service = dead_time * rate, readout_time * rate
+
+    def readout(shape):
+        return service * (generator.standard_exponential(shape) if exponential else np.ones(shape))
+    finished = np.cumsum(readout((LANES, depth)), axis=1)  # end of the read-out of the last `depth` accepted events, as a ring
+    finished[::2] = 0.0
+    lane, oldest = np.arange(LANES), 0
     now = np.zeros(LANES)
-    ready = np.zeros(LANES)  # end of the dead time
-    finished = np.zeros((LANES, depth))  # end of the read-out of the last `depth` accepted events, as a ring
-    oldest, lane = np.zeros(LANES, dtype=np.int64), np.arange(LANES)
-    last_finish = np.zeros(LANES)
-    accepted_per_lane = np.zeros(LANES, dtype=np.int64)
+    closed, blocked = np.zeros(LANES), 0
     for step in range(warm_up + steps):
-        now += gaps(LANES)
-        accepted = (now >= ready) & (finished[lane, oldest] <= now)
-        service = readout_time * rate * (gaps(LANES) if exponential else 1.0)
-        finish = np.maximum(now, last_finish) + service
-        ready = np.where(accepted, now + dead_time * rate, ready)
-        last_finish = np.where(accepted, finish, last_finish)
-        finished[lane, oldest] = np.where(accepted, finish, finished[lane, oldest])
-        oldest = np.where(accepted, (oldest + 1) % depth, oldest)
+        opens = np.maximum(finished[:, oldest], now + (dead if step else 0.0))
+        shut = np.maximum(opens - now, 0.0)
+        full = np.count_nonzero(finished[:, oldest] > now + dead)
+        now = np.maximum(opens, now) + generator.standard_exponential(LANES)
+        last = finished[lane, oldest - 1]
+        finished[:, oldest] = np.maximum(now, last) + readout(LANES)
+        oldest = (oldest + 1) % depth
         if step >= warm_up:
-            accepted_per_lane += accepted
-    total = int(accepted_per_lane.sum())
-    return total, LANES * steps, float(accepted_per_lane.std(ddof=1) * math.sqrt(LANES) / total) if total else math.inf
+            closed += shut
+            blocked += int(full)
+    lost = closed / steps
+    from_empty, from_full = lost[::2], lost[1::2]
+    scatter = math.sqrt((from_empty.var(ddof=1) + from_full.var(ddof=1)) / LANES * 0.5)
+    return float(lost.mean()), math.hypot(scatter, 0.5 * float(abs(from_full.mean() - from_empty.mean()))), LANES * steps, blocked
 
 
 def run_dead_time(inputs, args):
@@ -534,13 +677,23 @@ def run_dead_time(inputs, args):
     for number, rate in enumerate(rates.tolist()):
         row = {"input_rate_hz": rate}
         if model == "simulated":
-            generator = np.random.default_rng([args.seed, number])
-            arrivals = args.hits or 2_000_000
-            accepted, seen, error = (1, 1, 0.0) if rate == 0 else simulate_live_fraction(
-                rate, dead_time, depth, readout, distribution == "exponential", generator, arrivals)
-            row |= {"live_fraction": accepted / seen, "relative_uncertainty": error, "arrivals": seen, "lost": seen - accepted}
-            if accepted == seen and rate > 0:
-                row["lost_fraction_upper_limit_95"] = -math.log(0.05) / seen
+            if not math.isfinite(rate * (dead_time + depth * readout) * 1e10):
+                raise Refusal(f"input rate {rate:g} Hz: the numbers of lost arrivals are too large to be simulated")
+            lost, error, events, blocked = (0.0, 0.0, 0, 0) if rate == 0 else simulate_live_fraction(
+                rate, dead_time, depth, readout, distribution == "exponential",
+                np.random.default_rng([args.seed, number]), args.hits or READOUT_EVENTS)
+            row |= {"live_fraction": 1.0 / (1.0 + lost), "relative_uncertainty": error / (1.0 + lost), "lost_fraction": lost / (1.0 + lost),
+                    "accepted_events": events, "accepted_events_followed_by_a_full_buffer": blocked}
+            load = rate * readout
+            if blocked == 0 and load > 0 and not (distribution == "fixed" and readout <= dead_time):
+                # no full buffer was seen, but one can occur. It closes the stage for at most one read-out (its mean, if exponential); below full
+                # load full buffers come in groups of about 1/(1 - load)
+                limit = min(1.0, -math.log(0.05) / events * load / max(1.0 - load, 1.0 / events))
+                row["relative_uncertainty"] += limit
+                row["lost_fraction_upper_limit_95"] = min(1.0, row["lost_fraction"] + limit)
+            elif 0 < blocked < 20:
+                warnings.append(f"input rate {rate:g} Hz: the buffer was full fewer than 20 times in the simulation, the uncertainty of the loss is "
+                                "itself uncertain")
         else:
             row["live_fraction"] = 1.0 / (1.0 + rate * dead_time) if model == "non-paralyzable" else math.exp(-rate * dead_time)
         row["recorded_rate_hz"] = rate * row["live_fraction"]
@@ -786,7 +939,10 @@ def run_burst(inputs, args):
             if fake["rate_hz"] is None:
                 warnings.append("the simulation found no fake burst: only an upper limit; up-crossing has an exact rate")
     result = {"window_s": window, "minimum_multiplicity": m, "window_type": window_type, "burst_counting": counting, "background_model": model,
-              "fake_burst_rate": fake}
+              "fake_burst_rate": fake, "share_of_windows_above_threshold": per_bin * window}
+    if per_bin * window > SMALL_SHARE:
+        warnings.append(f"the background alone fills {per_bin * window:.3g} of all windows with {m} hits or more: the condition is met for much of "
+                        "the time, and a low number of fake bursts per second does not mean a clean trigger")
     if window_type == "sliding":
         result["fixed_bins_rate_hz"] = per_bin
         warnings.append("fixed_bins_rate_hz, P(N >= m) per fixed bin, is given for comparison: it is not the fake rate of the sliding window")
@@ -815,6 +971,8 @@ COMMANDS = {"efficiency": run_efficiency, "accidentals": run_accidentals, "veto"
 
 
 def _missing_results(result) -> bool:
+    if (result.get("simulation") or {}).get("agrees_with_exact") is False:
+        return True
     return any(v is None or v == UNKNOWN for v in (result[k] for k in ("rate_hz", "efficiency", "signal_kept", "live_fractions") if k in result)
                if not isinstance(v, dict)) or (isinstance(result.get("fake_burst_rate"), dict) and result["fake_burst_rate"]["rate_hz"] is None) \
         or result.get("fake_burst_rate") == UNKNOWN

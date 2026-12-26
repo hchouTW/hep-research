@@ -9,7 +9,7 @@ from tests.skills.hep_detector import test_trigger_emulation_check_gate_shift as
 @unittest.skipUnless(os.environ.get("HEP_SLOW_TESTS") == "1", "slow: set HEP_SLOW_TESTS=1 (gate C4)")
 class PowerGateSecondHalf(unittest.TestCase):
     def test_registered_shift_second_half(self):
-        self.assertLessEqual(gate.missed_in_half(gate.TOYS // 2), gate.MISSED_PER_HALF)
+        gate.judge(self, 1)
 
 
 if __name__ == "__main__":

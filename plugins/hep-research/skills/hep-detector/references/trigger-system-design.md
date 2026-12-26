@@ -63,16 +63,15 @@ unique ("pure") rates side by side (arXiv:2309.05466, p. 190).
 <!-- example: CMS -->
 CMS fits its first-level rates by quadratic functions through the origin. One published fit for a prescale column is
 `1.44 x + 0.012 x^2` kHz at pileup `x` (arXiv:2006.10165, p. 8). It gives 94 kHz at 47 and 130 kHz at 60; linear scaling
-gives 120 kHz (evaluated here). The missing-energy rate rose nonlinearly with pileup and needed a
-correction (arXiv:2309.05466, p. 167).
+gives 120 kHz (evaluated here).
 <!-- /example -->
 
 **Check:** Form, range and both uncertainties are given, and a second form was tried when the target lies outside the data.
 
 ## Budgets and prescale columns
 
-- **State** for every stage a budget with `headroom`: `rate_hz`, `bandwidth_Bps`, `cpu_s_per_event` and `farm_cores`,
-  `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`. The tightest one differs between instruments.
+- **State** per stage a budget with `headroom`: `rate_hz`, `bandwidth_Bps`, `cpu_s_per_event` and `farm_cores`,
+  `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the operating range without gaps
   or overlaps; every column is checked against every budget. The contract and the tools take integer prescales only.
 - **Mistake**: a budget checked at the peak condition only. Relaxed prescales later in a fill or orbit can use more bandwidth or CPU.
@@ -92,8 +91,8 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 - **Compute** with T4. Among independent filters of one chain, run first the one with the smallest `t/(1 - kept fraction)`. Measure on
   events accepted by the stage before, at the target condition: times grow with occupancy. A disk buffer lets
   the farm follow the average instead of the peak rate.
-- **Mistake**: the median time, or the time of one path alone when paths share reconstruction. Times also have a tail: set a timeout
-  and say what happens to those events.
+- **Mistake**: the median time, or the time of one path alone when paths share reconstruction. Set a timeout for the tail and
+  say what happens then.
 
 <!-- example: ATLAS -->
 235 ms per event at 80 kHz loads 67 % of 28 000 cores (arXiv:1611.09661, p. 14; T4 gives the same).
@@ -106,7 +105,7 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 - **State** `k`, `n`, rate and width of each channel, the `window_convention`, and the counting rule: whether a found coincidence uses up
   its hits, and whether a hit can open a window while one is open. The rule changes the correction, not the leading order.
 - **Efficiency** (T5): common losses (gaps, a shared supply, a dead region) do not cancel in the majority. Measure them.
-- **Accidentals**: T6 or T7 for `v <= 0.01`, quoted with the bound `|error| <= 2 v`; above that, simulate. For unequal widths the
+- **Accidentals**: T6 or T7 for `v <= 0.01`, quoted with the bound `|error| <= 2 v`; above that, use the tool. For unequal widths the
   two formulas differ when `k >= 3`, and `v` differs for any `k`.
 - **Trap: a busy fast channel next to a slow one.** `sum(R_i tau_i)` can be small while `sum(R_i) max(tau_i)` is large. Then T7
   fails although the `v` of T6 looks safe.
@@ -115,7 +114,8 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 - **Veto**: give two losses. The random loss (T9) follows the rate of the veto counters. The self-veto is the signal
   that fires the veto by its own secondaries, for example backsplash from a calorimeter; it grows with energy, and segmentation reduces
   it. Measure both on events taken without the veto.
-- **Tool**: `coincidence_logic.py` takes the convention as input, reports `v`, flag and bound, and simulates outside the validity range.
+- **Tool**: `coincidence_logic.py` takes the convention and reports `v`, flag and bound. Outside the validity range it gives the exact
+  pulse-overlap rate, `sum_i R_i exp(-R_i tau_i) P(k-1 other gates up)` with `P(up) = 1 - exp(-R tau)`, and simulates the first-hit window.
 - **Mistake**: leaving out `C(n,k)`; the formula of one convention for hardware of the other.
 
 <!-- example: synthetic numbers; IceCube, NA62, Fermi-LAT -->
@@ -145,8 +145,8 @@ veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
 
 <!-- example: synthetic number; ATLAS, XENONnT, streaming at an electron beam -->
 Synthetic: 2 and 20 kHz for equal times with 20 us of dead time (non-paralyzable) give a live fraction of 0.838, not the
-0.820 of the mean rate. ATLAS blocks four bunch crossings after each accept, about 1 % at 90 kHz, and limits accepts per time with a leaky-bucket
-model of the front-end buffer (arXiv:2007.12539, p. 5). XENONnT stops all digitizers for 1 ms, or until none is busy, when one
+0.820 of the mean rate. ATLAS blocks four bunch crossings after each accept, about 1 % at 90 kHz, and limits accepts with a leaky-bucket model
+of its buffer (arXiv:2007.12539, p. 5). XENONnT stops all digitizers for 1 ms, or until none is busy, when one
 is full: a dead fraction of 3e-4 in science data and about 10 % in high-rate calibration, there with a high-energy veto (arXiv:2212.11032, pp. 13, 23).
 A buffer of 72 h at 10 GB/s and 60 % beam availability needs 1.6 PB (arXiv:2202.03085, p. 2).
 <!-- /example -->
@@ -185,8 +185,8 @@ interactions in 10 s (arXiv:2002.03010, p. 434).
 
 <!-- example: XENON, streaming at an electron beam -->
 XENON1T compared its trigger efficiency from simulated waveforms with calibration data, and XENONnT stores every signal above the
-digitizer threshold; its data rate is driven by large signals, not by dark counts (arXiv:1906.00819, p. 12; arXiv:2212.11032, p. 7). In a
-streaming test at an electron beam one of the software selections tagged every tenth event above a common energy threshold
+digitizer threshold (arXiv:1906.00819, p. 12; arXiv:2212.11032, p. 7). In a
+streaming test with electrons one software selection tagged every tenth event above a common energy threshold
 (arXiv:2202.03085, p. 11).
 <!-- /example -->
 
@@ -197,8 +197,7 @@ streaming test at an electron beam one of the software selections tagged every t
 - **Bits**: compare emulated and recorded decisions event by event, matched by run and event number, before prescales. Give the disagreement
   rate with a Clopper-Pearson interval; none in `n` events means below `3/n` (95 %). Quote it also for events that
   fired: a rare path agrees trivially elsewhere.
-- **Inputs**: compare online quantities in data and simulation on unbiased events, in bins of occupancy and time. An exact emulator
-  fed with wrong inputs gives a wrong efficiency.
+- **Inputs**: compare online quantities in data and simulation on unbiased events, in bins of occupancy and time.
 - **Tool**: `trigger_emulation_check.py bits` and `online-inputs`.
 - **Mistake**: equal totals taken as agreement; events that the tested path selected; an emulator with other constants
   than online.
