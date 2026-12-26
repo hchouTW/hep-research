@@ -172,6 +172,11 @@ E-R2), and the findings of `ms-blind` and `ms-stat`. Graders, readers and codebo
 records with the present `corpus.py`, whose wider pattern can only add queries and observations. The 8 papers are those the rules were
 written on, and one review per paper is a small sample.
 
+Stopped before grading (2026-12-26, 12:48 UTC). Reviews USD 68.90. Seven are complete. r03f371cd counts as failed: its report was written and
+its record committed and verified by 12:35, then the API gave no answer for 3 and 10 minutes and the session ended with an error before the
+closing message. No item was graded and none of the four limits is known. API retries were seen in 3 of these 8 reviews and in 6 of the
+18 of the last pass, and in none of the 38 before it. Section 4 of the E-R2 protocol does not allow a rerun for such an ending.
+
 ## Rule for the pass on queries, fixed before it (2026-12-25)
 
 The user on 2026-12-25: "raise the cap to USD 820 and run one more pass". One change to the plugin, one full pass over the 18 papers, no

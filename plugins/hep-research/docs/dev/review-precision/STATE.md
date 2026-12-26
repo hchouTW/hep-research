@@ -167,4 +167,5 @@ next_action: "T6: wait for the user on the queries (another development pass, or
 2026-12-26 | T8 | the rules for reviewers changed after pass 3, so its five limits are not shown for this version. For the user before the freeze: a recheck on development controls, and whether rule 5 allows two failed arm-B trials | none
 2026-12-26 | T8 | user: "approve the USD 100 recheck and allow two failed reviews". Recheck: 8 development controls, limits in dev-loop.md. Rule 5 of E-R2: at most 2 of 90 arm-B trials may fail | this commit
 2026-12-26 | T8 | fresh re-review of e9cd9ed75: 0 critical, 3 major, 6 minor; all but three minor ones corrected, tested and rehearsed (review-dispositions.md). No further reviewer read these corrections. Full suite on e9cd9ed75: 6 of 9 parts passed, 3 failed for one reason, the reference inventory was not regenerated; done now, suite repeated on this commit | this commit
+2026-12-26 recheck stopped before grading: 7 of 8 reviews ok (USD 68.90), r03f371cd failed on an unanswered API call after its report was written; grading (about USD 35) would pass the cap of USD 100; nothing graded, nothing frozen, user asked
 ```
