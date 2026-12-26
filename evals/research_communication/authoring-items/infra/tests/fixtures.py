@@ -111,6 +111,13 @@ def limit_exit():
          "total_cost_usd": 0.5}); sys.exit(1)
 if "FAKE:limit-first" in prompt:
     limit_exit()
+if "FAKE:stall" in prompt:  # as in the stream of 2026-12-26: a report or none, then an API call without an answer
+    out({"type": "assistant", "message": {"model": "m", "content": [{"type": "text", "text": "working"}]}})
+    if "FAKE:stall-after" in prompt:
+        open("/out/review-report.md", "w").write("# Review report\n"); json.dump({"tier": "R2"}, open("/out/review-report.json", "w"))
+    out({"type": "assistant", "parent_tool_use_id": None, "message": {"model": "<synthetic>", "content": [{"type": "text", "text": "API Error: No response from API"}]},
+         "error": "server_error", "is_api_error_message": True, "api_error": "no_response"})
+    out({"type": "result", "subtype": "success", "is_error": True, "terminal_reason": "api_error", "api_error": "no_response", "num_turns": 7, "total_cost_usd": 0.5}); sys.exit(1)
 m = re.search(r"FAKE:usage=([0-9.]+)", prompt)
 if m:
     out({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed_warning", "resetsAt": 4102444800,

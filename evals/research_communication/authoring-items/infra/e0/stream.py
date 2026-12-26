@@ -92,7 +92,7 @@ class Facts:
                   "refs_read": [], "scripts_run": [], "figures_opened": [], "tool_uses": {}, "assistant_turns": 0,
                   "cost_usd": None, "turns": None, "is_error": None, "error": None, "result_seen": False,
                   "auth_error_before_first_turn": False, "auth_error_text": None, "events": 0, "init_seen": False,
-                  "figures_opened_by": [], "images_shown": [], "ended_on_limit": False, "limit_errors": 0,
+                  "figures_opened_by": [], "images_shown": [], "ended_on_limit": False, "ended_without_answer": False, "limit_errors": 0,
                   "rate_limits": [], "agent_calls": [], "reachability_method": "heuristic", "skill_md_read": []}
         self.cwd = {}
         self.reads = {}  # tool_use id -> (path, agent) of Read calls
@@ -125,10 +125,12 @@ class Facts:
                     d["limit_errors"] += 1
                     if agent == "main":
                         d["ended_on_limit"] = True
+                if agent == "main":
+                    d["ended_without_answer"] = ev.get("api_error") == "no_response"
                 return None
             d["assistant_turns"] += 1
             if agent == "main":
-                d["ended_on_limit"] = False
+                d["ended_on_limit"] = d["ended_without_answer"] = False
             for b in (ev.get("message") or {}).get("content") or []:
                 if isinstance(b, dict) and b.get("type") == "tool_use":
                     self.tool_use(str(b.get("name")), b.get("input") or {}, agent)

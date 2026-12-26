@@ -161,12 +161,13 @@ def _raise_interrupted(signum, _frame):
 
 def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, credential, python_inside: str,
             env_extra: dict | None = None, wall_s: int = 3600, plugin_expected: bool = True, meta: dict | None = None,
-            after=None, expect_init: bool = True, complete=None) -> dict:
+            after=None, expect_init: bool = True, complete=None, rerun_no_response: bool = False) -> dict:
     """Run one session. DEST must not exist; it receives out/, cli-state/{config,home,tmp}, stream.jsonl,
     stderr.txt, selftest.json, record.json (and infra-evidence.json for a failure before the model session) and
     DIGESTS. AFTER(run_dir, dest, record) runs after the session (E-R export); its errors are recorded, never
     fatal. A stream that ends in a usage-limit error before the first model turn is infrastructure evidence; after it,
-    the run is `interrupted` unless COMPLETE(run_dir, record) finds its deliverable whole. Returns the record; an exception or signal is re-raised after the record is written."""
+    the run is `interrupted` unless COMPLETE(run_dir, record) finds its deliverable whole.
+    With RERUN_NO_RESPONSE a session that ends in an error because the API gave no answer is `interrupted` too, whatever it had written. Returns the record; an exception or signal is re-raised after the record is written."""
     if dest.exists():
         raise InputError(f"destination of {run_id} exists already (runs are never repeated)")
     dest.mkdir(parents=True, mode=0o700)
@@ -257,6 +258,8 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
         if f["ended_on_limit"] and not record.get("infra_evidence"):
             record["report_complete"] = bool(complete and complete(rd, record))
             record.update({"status": "ok"} if record["report_complete"] else {"status": "interrupted", "interrupted": True})
+        elif rerun_no_response and f["ended_without_answer"] and record["status"] == "error":
+            record.update(status="interrupted", interrupted=True, problems=["the API gave no response"])
         return _finish(rd, dest, record, secret, gate)
     except BaseException as exc:
         if proc is None:  # nothing started: infrastructure evidence before the session

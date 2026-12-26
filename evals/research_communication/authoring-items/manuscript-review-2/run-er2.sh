@@ -18,7 +18,7 @@ DOC=$TOP/plugins/hep-research/docs/dev/review-precision; CARD=$WR/snap/base-card
 SONNET=claude-sonnet-5-5; OPUS=claude-opus-5-5
 source "$INFRA/steps.sh"
 arm() { # COMMIT PROMPT CAP
-  printf '["--cases-root","%s","--repo","%s","--commit","%s","--model","%s","--prompt","%s","--host-profile","claude-code-cli-linux","--store-root","/var/tmp","--budget-usd","15","--budget-cap-usd","%s","--wall-s","7200","--credential","token-file","--network","api-only"]' "$PUB" "$REPO" "$1" "$OPUS" "$2" "$3"
+  printf '["--cases-root","%s","--repo","%s","--commit","%s","--model","%s","--prompt","%s","--host-profile","claude-code-cli-linux","--store-root","/var/tmp","--budget-usd","15","--budget-cap-usd","%s","--wall-s","7200","--credential","token-file","--network","api-only","--rerun-no-response"]' "$PUB" "$REPO" "$1" "$OPUS" "$2" "$3"
 }
 frozen() { $PY "$INFRA/freeze.py" check; $PY "$INFRA/check_run.py" cards --build "$HERE/build.json" --cards "$WR/snap/base-cards"; }
 seed() { case $1 in ''|*[!0-9]*) echo "SEED is a number"; exit 2 ;; esac; [ -f "$D/seed" ] || echo "$1" > "$D/seed"; [ "$(cat "$D/seed")" = "$1" ] || { echo "the grading was started with SEED $(cat "$D/seed")"; exit 2; }; }

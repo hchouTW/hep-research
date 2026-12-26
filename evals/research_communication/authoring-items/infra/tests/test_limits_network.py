@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import shutil
 import sys
 import threading
 import unittest
@@ -46,6 +47,14 @@ class Stream(unittest.TestCase):
         d = feed(INIT, TURN, other)
         self.assertEqual((d["ended_on_limit"], d["limit_errors"]), (False, 0))
         self.assertTrue(feed(INIT, TURN, {**other, "api_error_status": 429})["ended_on_limit"])
+
+    def test_the_main_agent_decides_whether_the_stream_ended_without_an_answer(self):
+        stall = {**LIMIT, "api_error": "no_response", "api_error_status": None, "error": "server_error"}
+        self.assertTrue(feed(INIT, TURN, stall)["ended_without_answer"])
+        self.assertFalse(feed(INIT, TURN, stall, TURN)["ended_without_answer"])
+        self.assertFalse(feed(INIT, TURN, {**stall, "parent_tool_use_id": "t1"})["ended_without_answer"])
+        self.assertFalse(feed(INIT, TURN, {**stall, "api_error": "overloaded"})["ended_without_answer"])
+        self.assertFalse(feed(INIT, TURN, stall)["ended_on_limit"])
 
     def test_images_are_counted_by_what_was_shown(self):
         def read(i, path, kind):
@@ -122,6 +131,24 @@ class Trials(Tmp):
         self.trial("FAKE:limit-after")
         r = self.rec("q0__trial1")
         self.assertEqual((r["status"], r["report_complete"], r.get("interrupted")), ("ok", True, None))
+
+    def test_an_unanswered_api_call_is_a_failure_without_the_option(self):
+        code, _, _ = self.trial("FAKE:stall-after")
+        r = self.rec("q0__trial1")
+        self.assertEqual((code, r["status"], r.get("interrupted")), (1, "error", None))
+
+    def test_an_unanswered_api_call_is_rerun_once_with_the_option_whatever_was_written(self):
+        for prompt in ("FAKE:stall-mid", "FAKE:stall-after"):
+            with self.subTest(prompt):
+                shutil.rmtree(self.out, ignore_errors=True)
+                shutil.rmtree(self.cases, ignore_errors=True)
+                code, _, _ = self.trial(prompt, extra=("--rerun-no-response",))
+                r = self.rec("q0__trial1")
+                self.assertEqual((code, r["status"], r["interrupted"], r.get("infra_evidence")), (3, "interrupted", True, None))
+                again = lambda: self.trial(prompt, extra=("--rerun-no-response",))[1]["runs"][0]["status"]
+                self.assertEqual(again(), "interrupted")
+                self.assertTrue((self.out / "q0__trial1.interrupted-1" / "record.json").exists())  # the first attempt is kept
+                self.assertEqual(again(), "blocked")  # two attempts in all
 
     def test_a_nearly_full_window_stops_further_launches(self):
         code, doc, _ = self.trial("FAKE:usage=0.91", "plain")

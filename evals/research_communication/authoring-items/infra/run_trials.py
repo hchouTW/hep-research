@@ -208,7 +208,7 @@ def cmd_run(a) -> int:
         try:
             rec = execute(run_id=rid, spec=spec, cmd=cmd, prompt=render(template, case["prompt"], context),
                           dest=dest, credential=r["credential"], python_inside=r["python_inside"], wall_s=a.wall_s,
-                          env_extra=env_extra, meta=meta, after=after, complete=report_complete)
+                          env_extra=env_extra, meta=meta, after=after, complete=report_complete, rerun_no_response=a.rerun_no_response)
             window.note(r["wr"], (rec.get("facts") or {}).get("rate_limits") or [])
         finally:
             if not a.keep_store:
@@ -245,6 +245,7 @@ def main(argv=None) -> int:
     r.add_argument("--host-profile", default=None)
     r.add_argument("--store-root", default="/var/tmp")
     r.add_argument("--keep-store", action="store_true")
+    r.add_argument("--rerun-no-response", action="store_true", help="a review that ends because the API gave no response is an interruption: rerun once, two attempts in all")
     r.add_argument("--budget-usd", type=float, default=5.0)
     r.add_argument("--budget-cap-usd", type=float, default=None)
     r.add_argument("--start", type=int, default=0)

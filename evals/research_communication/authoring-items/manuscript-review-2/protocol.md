@@ -69,8 +69,10 @@ neighbours, in a drawn order. E0 sandbox, `--network api-only` (the runner refus
 the order of the plan, at most 8 at a time, the first one alone.
 
 - A failure before the first model turn, an interruption by a usage limit, a session killed from outside and a job lost with its
-  node are rerun once (two attempts in all). Any other
-  failed trial counts as failed. Every attempt is kept; both kinds are counted per arm.
+  node are rerun once (two attempts in all). So is a session that ends because the API gave no response (user's decision of 2026-12-26,
+  before the freeze), in both arms, by the error type `no_response` of the main session alone: also when a report was already
+  written, and without reading it. Any other failed trial, and a second such ending, counts as failed. Every attempt is kept; both kinds are counted per arm,
+  and these reruns count among the interruptions of rule 5.
 - Launches stop at 80 % of a usage window and go on after its reset.
 
 ## 5. Grading
@@ -170,8 +172,8 @@ the nominal 0.05; rules 1 to 4 and 6 together in 0.04 and 0.06. The simulation t
 cells. Development gives a spread of 0.63 with counting noise and about 0.34 without it, so they are unfavourable cases.
 
 **Failed trials.** A failed arm-B trial counts against arm B in every rule: nothing found, no material finding, the highest number of
-rejected majors that any review of either arm had on that paper, and on a control the highest burden too. The chance of a failure is not known: 0 of 56 development reviews failed, which allows up to 5 %
-(95 %). At 0.002, 0.005, 0.01 and 0.02 all rules hold in 0.71, 0.56, 0.34 and 0.13 of the evaluations when rule 5 allows no failure, and in 0.84,
+rejected majors that any review of either arm had on that paper, and on a control the highest burden too. The chance of a failure is not known: 1 of 64 development reviews failed, on an API call without a response, an
+ending that section 4 now reruns; none failed otherwise, which allows up to 5 % (95 %). At 0.002, 0.005, 0.01 and 0.02 all rules hold in 0.71, 0.56, 0.34 and 0.13 of the evaluations when rule 5 allows no failure, and in 0.84,
 0.82, 0.75 and 0.55 when it allows two.
 
 The odds depend most on D and on trials that fail for good. Development found all planted defects in each full pass, but
