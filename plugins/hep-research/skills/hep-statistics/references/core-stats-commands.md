@@ -908,9 +908,12 @@ The default level is 0.6827.
   115 efficiencies from 1e-4 to 1 - 1e-4 (or `--efficiencies`). It gives the mean, the minimum and the one-sided
   criterion mean >= cl - 0.02 `[Proposal]`. At 95% CL over n = 2 ... 1000, the modified Wilson minimum is 0.916
   (unmodified: 0.828).
-- `weighted --input FILE` (`passed`, `weights` per event): the effective-sample-size method by default (`ess-wilson`,
-  `ess-jeffreys`), or `normal` on request, which warns. Signed or zero weights, or n_eff below 10 `[Proposal]`, route to
-  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]).
+- `weighted --input FILE` (`passed`, `weights` per event): the Clopper-Pearson form at the smaller of Kish's count and the
+  variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
+  cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
+  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. Measured coverage:
+  [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
   withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
@@ -1056,7 +1059,8 @@ multistart by default (last item).
   sqrt(0.6827 x 0.3173 / toys_used).
 - **Small effective sample size**: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
   converged-with-warnings) when a weighted template has fewer than 10 `[Proposal]` Kish effective entries
-  (sum w)^2 / sum w^2; `efficiency.py weighted` already routes to the bootstrap below 10.
+  (sum w)^2 / sum w^2; `efficiency.py weighted` warns when the
+  passing or the failing events have fewer than 10.
 - **Asymptotic formula outside its domain**: `look_elsewhere.py` warns when the expected background under the signal at
   the maximum (bins with at least 1% of the template's peak) is below 10 `[Proposal]`: the half-chi2 local p, and the
   Gross-Vitells global p built on it, are then outside their domain (the brute global p comes from toys).

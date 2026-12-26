@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 REFS = ROOT / 'skills' / 'hep-measurement' / 'references'
-STUDY = ROOT / 'docs' / 'dev' / 'hep-measurement' / 'studies' / 'wp-d' / 'coverage_result.json'
+STUDY = ROOT / 'docs' / 'dev' / 'hep-measurement' / 'studies' / 'weighted-efficiency' / 'coverage_result.json'
 
 
 def reference(name):
@@ -89,22 +89,31 @@ class WeightedEfficiencyBias(unittest.TestCase):
         self.assertIn(f'the target is {target:.2f} and the bias {coefficient:.2f}/n', page)
 
     def test_quoted_study_numbers(self):
-        """The table, the range of the diagnostic and the share of diverted toys are those of the result file."""
-        rows = [r for r in json.loads(STUDY.read_text(encoding='utf-8'))['coverage'] if r['part'] == 'A']
+        """The table and the numbers of the text are those of the result file of the registered study."""
+        result = json.loads(STUDY.read_text(encoding='utf-8'))
+        self.assertTrue(result['registered_run'])
+        self.assertEqual(set(result['criteria'].values()), {'passed'})
+        points = result['points']
+        by_case = {(p['name'], p['events']): p for p in points}
         page = reference('histograms-efficiencies.md')
-        printed = re.findall(r'\| ([\d.]+) \| (\d+) \| (\d) \| (0\.\d\d) \| (0\.\d\d) \| (0\.\d\d) \|', page)
-        self.assertEqual(len(printed), 10)
-        methods = ('weighted', 'weighted-bootstrap', 'kish-reference')
-        self.assertIn("| `weighted` | `weighted-bootstrap` | Wilson at Kish's count (diagnostic) |", page)
-        self.assertIn('It is usable only when the weights are independent of passing', page)
-        for efficiency, events, spread, *coverages in printed:
-            row = [r for r in rows if r['spread'] == float(spread)
-                   and r['efficiency'] == float(efficiency) and r['events'] == int(events)][0]
-            self.assertEqual(coverages, [f"{row[method]['coverage']:.2f}" for method in methods])
-        kish = [r['kish-reference']['coverage'] for r in rows if r['spread'] > 0]
-        self.assertIn(f'With spread weights it covered {min(kish):.2f} to {max(kish):.2f} and', page)
-        diverted = max(r['routed_fraction'] for r in rows)
-        self.assertIn(f'it diverted at most {math.ceil(100 * diverted)}% of the toys at any point', page)
+        printed = re.findall(r'\| ([^|]+) \| (\d+) \| (0\.\d\d) \| (0\.\d\d) \| (\d+)% \|', page)
+        self.assertEqual(len(printed), 11)
+        for name, events, direct, boot, warned in printed:
+            row = by_case[name, int(events)]
+            self.assertEqual((direct, boot), tuple(f"{row[op][0]['coverage']:.2f}"
+                                                   for op in ('weighted', 'weighted-bootstrap')), name)
+            self.assertEqual(int(warned), round(100 * row['warned_share']), name)
+        for i, floor in enumerate((0.653, 0.92)):
+            plain = [p['weighted'][i]['coverage'] for p in points if p['group'] in ('wp-d', 'correlated')]
+            quiet = [p['weighted-bootstrap'][i]['coverage'] for p in points if p['warned_share'] <= 0.1]
+            self.assertEqual((len(plain), len(quiet)), (96, 67))
+            self.assertGreater(min(plain + quiet), floor)
+        large = [p for p in points if p['group'] == 'large']
+        lowest = [min(p['weighted'][i]['coverage'] for p in large) for i in (0, 1)]
+        self.assertIn(f'fell to {lowest[0]:.2f}, and at a nominal 0.95 to {lowest[1]:.2f}', ' '.join(page.split()))
+        low = [p for p in large if any(p['weighted'][i]['coverage'] < f for i, f in enumerate((0.6527, 0.92)))]
+        self.assertIn(f"up to {round(100 * max(1 - p['warned_share'] for p in low))}% of such toys", page)
+        self.assertIn(f"down to {min(p['weighted-bootstrap'][0]['coverage'] for p in points):.2f}.", page)
 
     def test_tefficiency_conditions(self):
         """The conditions of the developer's reply; the wording is pinned, since they cannot be computed here."""

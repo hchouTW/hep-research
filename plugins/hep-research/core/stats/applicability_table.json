@@ -7258,19 +7258,18 @@
       "reason": "an effective sample size is defined only for positive weights; with signed or zero weights the efficiency can leave [0, 1]"
      },
      {
-      "id": "effective-sample-size",
+      "id": "rarer-outcome-effective-count",
       "check": {
-       "computed": "effective_sample_size",
+       "computed": "rarer_outcome_kish_count",
        "op": ">="
       },
-      "on_fail": "route",
+      "on_fail": "warn",
       "threshold": {
        "value": 10.0,
        "proposal": true,
        "overridable": true
       },
-      "route_to": "weighted-bootstrap",
-      "reason": "with a small effective sample size the sum-of-squared-weights approximations are unreliable"
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
      }
     ],
     "shared": {
@@ -7331,6 +7330,20 @@
       },
       "on_fail": "warn",
       "reason": "with signed weights the interval can leave [0, 1]; it is not clipped, and is not a probability interval there"
+     },
+     {
+      "id": "rarer-outcome-effective-count",
+      "check": {
+       "computed": "rarer_outcome_kish_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
      }
     ],
     "shared": {

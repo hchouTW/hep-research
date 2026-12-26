@@ -923,16 +923,16 @@ class SmallEffectiveSample(unittest.TestCase):
         self.assertNotIn("small_effective_samples", r)
 
     @unittest.skipUnless(HAVE_NUMPY, "efficiency.py weighted needs numpy")
-    def test_weighted_efficiency_routes_to_the_bootstrap(self):
-        # caught (SEL-1): n_eff below 10 switches to the weighted bootstrap and says so in the ledger
+    def test_weighted_efficiency_with_few_rare_events_warns(self):
+        # caught: a Kish count of the rarer outcome below 10 warns and says so in the ledger
         eff = _load("efficiency_r7b", ROOT / "skills" / "hep-statistics" / "scripts" / "efficiency.py")
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "w.json"
             p.write_text(json.dumps({"passed": [1, 0, 1, 1, 0, 1], "weights": [5.0, 0.1, 0.2, 0.3, 4.0, 0.2]}))
             code, out = _run_main(eff.main, ["weighted", "--input", str(p), "--n-boot", "200"])
         self.assertEqual(code, 0)
-        item = next(i for i in out["assumption_ledger"] if i["name"] == "effective-sample-size")
-        self.assertEqual((item["action"], item["method_switched_to"]), ("method-switched", "weighted-bootstrap"))
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "rarer-outcome-effective-count")
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
 
 
 class FullyCorrelatedCopy(unittest.TestCase):

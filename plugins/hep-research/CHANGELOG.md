@@ -46,6 +46,16 @@ Software checks establish contract consistency only, not physical validity.
   output `coupling.dipole_error_growth` and new warning `dipole-error-growth` (above 10 `[Proposal]`). No fitted number
   changes. Signed off by the maintainer on 2026-12-26.
 
+- sci-fix WEIGHTED-EFFICIENCY-COVERAGE (S1, advisory SFA-2026-107; affected since 0.81.0): the default interval of
+  `efficiency.py weighted` covered too little with few events of the rarer outcome. **Changed results**:
+  - the default is `ess-clopper-pearson`, 1.04 to 2.8 times as wide as before; `--method ess-wilson` gives the old one;
+  - only signed or zero weights go to the bootstrap, no longer fewer than 10 effective events. The condition
+    `effective-sample-size` is gone, and an override that names it is not accepted any more;
+  - `weighted` and `weighted-bootstrap` warn (`rarer-outcome-effective-count`) when Kish's count of the passing or failing
+    events is below 10 `[Proposal]`. New output keys `n_eff_kish_pass`, `n_eff_kish_fail`, `n_eff_used`.
+  A registered study passed its four criteria. No interval is safe when a rare class of events carries very large
+  weights (histograms-efficiencies.md). Signed off by the maintainer on 2026-12-26.
+
 ## 0.90.1 (2026-12-25)
 
 Patch release (PRs #516 and #518): more requests reach the skill that owns them. The description of hep-measurement names
