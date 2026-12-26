@@ -569,6 +569,32 @@ def _bfgs_min(f, x0, scales, max_iter: int = 200, info: dict | None = None):
     return [u[i] * sc[i] for i in range(n)], val
 
 
+def _bb_bin_at_zero(a, w, c, d, empty) -> float:
+    """_bb_bin_w of a bin without data whose shape shift d < 0 exceeds the profiled contents of t = 1: a mean below 0 is
+    outside the model, so the best contents give nu = 0 exactly, sum_j a_j at_j = -d, with at_j = w_j / (1 + c_j a_j t)
+    at the t < 1 that solves it. A template without MC (true content observed as 0) takes the rest of -d when that t
+    would lie below its -1 / (c_k a_k). What remains of ln L is the constraint of the contents, which keeps ln L
+    continuous where nu reaches 0."""
+    need = -d
+    level, share_at = max([(c[j] * a[j], None) for j in range(len(a))] + [(ck * ak, (ak, ck)) for ak, ck in empty],
+                          key=lambda v: v[0], default=(0.0, None))
+    if level <= 0.0:
+        return NEG   # nothing in the bin can make up for the shift
+    given = lambda t: sum(a[j] * w[j] / (1.0 + c[j] * a[j] * t) for j in range(len(a)))
+    lo, hi, extra = -1.0 / level, 1.0, 0.0
+    if share_at is not None and given(lo) <= need:
+        t, extra = lo, (need - given(lo)) / share_at[0] / share_at[1]
+    else:
+        for _ in range(200):
+            t = 0.5 * (lo + hi)
+            if t in (lo, hi):
+                break
+            lo, hi = (t, hi) if given(t) > need else (lo, t)
+        t = hi
+    contents = [w[j] / (1.0 + c[j] * a[j] * t) for j in range(len(a))]
+    return sum((w[j] * math.log(contents[j]) - contents[j]) / c[j] for j in range(len(a))) - extra
+
+
 def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
     """Profiled per-bin log-likelihood of the weighted Barlow-Beeston model (constants dropped).
     nu = d + sum_j a_j * at_j with the profiled true weight sums at_j = w_j / (1 + c_j a_j t); d is the
@@ -587,6 +613,8 @@ def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
             if share > 0.0:
                 ll = n * math.log(nu) - nu - share / a_k / c_k
                 return ll + sum((w[j] * math.log(nuis[j]) - nuis[j]) / c[j] for j in range(len(a)) if nuis[j] > 0)
+    if n == 0 and d < 0.0 and d + sum(a[j] * w[j] / (1.0 + c[j] * a[j]) for j in range(len(a))) < 0.0:
+        return _bb_bin_at_zero(a, w, c, d, empty)
     if not a:
         if d <= 0.0:
             return NEG if n > 0 else 0.0

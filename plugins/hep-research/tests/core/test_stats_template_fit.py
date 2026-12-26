@@ -217,6 +217,54 @@ class WeightedFitTests(unittest.TestCase):
             tf.wbb_toys(good, 50, None)
 
 
+class EmptyBinWithNegativeMeanTests(unittest.TestCase):
+    """sci-fix WBB-NEGATIVE-BIN-MEAN: a bin without data whose shape shift takes the mean below 0 gave ln L = 0, so the
+    fit was rewarded by the constraint of the MC contents (7 to 23 units) that it no longer paid."""
+
+    def test_one_template_closed_form(self):
+        """The best contents give a mean of 0: content m = -d / a, and ln L = (w ln m - m) / c."""
+        for a, w, c, d in ((2.0, 5.0, 1.0, -9.0), (0.3, 0.4, 0.1, -0.2), (50.0, 0.5, 0.1, -40.0)):
+            self.assertLess(d + a * w / (1 + c * a), 0.0)
+            m = -d / a
+            self.assertAlmostEqual(tf._bb_bin_w(0, [a], [w], [c], d), (w * math.log(m) - m) / c, places=9)
+
+    def test_two_templates_against_a_scan(self):
+        """The contents m1, m2 >= 0 with a1 m1 + a2 m2 = -d that maximize the constraint, by a scan along that line."""
+        a, w, c, d = [2.0, 0.5], [5.0, 3.0], [1.0, 0.2], -12.0
+        best = -math.inf
+        for i in range(1, 200000):
+            m1 = -d / a[0] * i / 200000
+            m2 = (-d - a[0] * m1) / a[1]
+            best = max(best, (w[0] * math.log(m1) - m1) / c[0] + (w[1] * math.log(m2) - m2) / c[1])
+        self.assertAlmostEqual(tf._bb_bin_w(0, a, w, c, d), best, places=6)
+
+    def test_a_template_without_mc_takes_the_rest(self):
+        """A template observed as 0 costs m / c: at a c above that of the filled one it takes the rest of -d."""
+        a, w, c, d, extra = 0.1, 1.0, 1.0, -50.0, (10.0, 1.0)
+        best = max((w * math.log(m) - m) / c - (-d - a * m) / extra[0] / extra[1]
+                   for m in (500.0 * i / 500000 for i in range(1, 500001)))
+        self.assertAlmostEqual(tf._bb_bin_w(0, [a], [w], [c], d, [extra]), best, places=6)
+
+    def test_continuous_where_the_mean_reaches_zero(self):
+        a, w, c = [2.0, 0.5], [5.0, 3.0], [1.0, 0.2]
+        edge = -sum(x * y / (1 + z * x) for x, y, z in zip(a, w, c))
+        inside, outside = (tf._bb_bin_w(0, a, w, c, edge * f) for f in (1 - 1e-9, 1 + 1e-9))
+        self.assertAlmostEqual(inside, outside, places=6)
+
+    def test_fit_is_not_drawn_to_a_negative_mean(self):
+        """One template with an exact shape: 4 events in all, so the yield is near 4 and the shift small; before, the
+        point with a negative mean in the third bin was 6.5 units higher than the maximum."""
+        doc = {"data": [3, 0, 0, 1], "templates": {"t": {"sumw": [0.3, 0.1, 0.3, 0.2], "sumw2": [0.03, 0.01, 0.03, 0.02]}},
+               "nuisances": [{"kind": "shape", "template": "t", "up": [0.04, 0.19, 0.38, 0.1],
+                              "down": [0.0024, 0.17, 0.038, 0.33]}]}
+        _names, data, w, c, t_tot, nuis = tf._load_w(doc)
+        ln_l = lambda x: tf._ll_w(data, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+        out = tf.wbb_fit(doc)
+        found = ln_l([out["barlow_beeston"]["t"]["yield"], *out["nuisance_values_barlow_beeston"].values()])
+        best = max(ln_l([y / 10, r / 50]) for y in range(1, 200, 2) for r in range(-150, 151, 2))
+        self.assertGreater(found, best - 1e-6)
+
+
 class FitStatusAuditT03(unittest.TestCase):
     """Audit T03: infeasible models and solver failures are never reported as a successful fit."""
     INFEASIBLE = {"data": [10, 10], "templates": {"sig": [10, 0]}}
