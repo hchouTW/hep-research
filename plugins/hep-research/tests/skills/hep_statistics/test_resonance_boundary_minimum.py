@@ -236,7 +236,8 @@ class BoundaryMinimum(unittest.TestCase):
 
     def test_an_end_of_g_range_beyond_the_bound_is_not_a_grid_value(self):
         """b = 4, S = 1, I = -5 over [-1, 2]: the excluded interval (1, 4) is cut at g = 2, where the expectation is
-        negative; the grid leaves g = 2 out, with and without a nuisance, for both constructions."""
+        negative; without a nuisance the grid leaves g = 1.25 and g = 2 out, for both constructions. With the
+        nuisance both are tested (FUP6-DOM8): they need pulls of 1.7 and 4.3 widths."""
         doc = {"background": [4.0, 100.0], "observed": [3, 97], "signal": [1.0, 0.0], "interference": [-5.0, -10.0],
                "g_range": [-1.0, 2.0]}
         for nuis in ([], [{"name": "k", "width": 0.1, "applies_to": "background"}]):
@@ -246,14 +247,16 @@ class BoundaryMinimum(unittest.TestCase):
                 self.assertIn(code, (0, 3), out)
                 self.assertEqual(out["failed_toys"], 0)
                 self.assertNotIn("toy-fits-failed", out.get("incomplete_reasons", []))
-                self.assertLess(max(r["g"] for r in out["rows"]), 1.0)
-                self.assertEqual(out["grid"]["excluded_by_positivity"], 2)      # 1.25 and 2
+                self.assertEqual(max(r["g"] for r in out["rows"]), 2.0 if nuis else 0.5)
+                self.assertEqual(out["grid"]["excluded_by_positivity"], 0 if nuis else 2)       # 1.25 and 2
 
     def test_warning_for_left_out_values_that_the_nuisances_reach(self):
-        """Case J, default grid. A 10% background nuisance: the values left out that need a background up to 2 widths
-        higher (by brute force on the expected counts) are named; nothing else in the output changes. No nuisance:
-        silent."""
+        """Case J, default grid; with the nuisance unconditional-prior (the conditional ensembles test these values
+        since FUP6-DOM8: test_resonance_pulled_grid.py). A 10% background nuisance: the values left out that a higher
+        background allows (by brute force on the expected counts) are named; nothing else in the output changes. No
+        nuisance: silent."""
         args = ["interference-interval", "--construction", "fc", "--toys", "10", "--seed", "3", *self.ENS]
+        prior = [*args[:-1], "unconditional-prior"]
         plain = study_case(slope=0.6)
         wide = study_case(slope=0.6, nuisances=[{"name": "k", "width": 0.1, "applies_to": "background"}])
         code, out = call(args, plain)
@@ -264,21 +267,21 @@ class BoundaryMinimum(unittest.TestCase):
         grid = [-2.0 + 0.175 * k for k in range(41)]
         want = [g for g in grid if (100.0 + g * g * s + g * i).min() < 0.0
                 and any((100.0 * float(code4(t, 0.1)) + g * g * s + g * i).min() >= 0.0
-                        for t in np.linspace(-2.0, 2.0, 201))]
+                        for t in np.linspace(-8.0, 8.0, 201))]
         self.assertGreater(len(want), 2)
-        code, out = call(args, wide)
+        code, out = call(prior, wide)
         text = [w for w in out["warnings"] if w.startswith("excluded-g-reachable")]
         self.assertEqual(len(text), 1)
-        got = item(out, "expected-yield-positive")["evidence"]["left_out_but_reachable_g"]
+        got = item(out, "expected-yield-positive")["evidence"]["left_out_but_reachable_g"]["prior-draws"]
         self.assertEqual(len(got), len(want))
         for g, w in zip(got, want):
             self.assertAlmostEqual(g, w, delta=1e-9)
-            self.assertIn(f"{g:.6g}", text[0])
-        with mock.patch.object(rs, "_reachable_left_out", lambda *a: []):
-            code0, silent = call(args, wide)
+        first = ", ".join(f"{g:.6g}" for g in want[:3])
+        self.assertIn(f"g = {first}, ..., {want[-1]:.6g} ({len(want)} values", text[0])
+        with mock.patch.object(rs, "_left_out", lambda *a: ([], [])):
+            code0, silent = call(prior, wide)
         out["warnings"].remove(text[0])
-        for key in ("left_out_but_reachable_g", "prior_widths"):
-            item(out, "expected-yield-positive")["evidence"].pop(key)
+        item(out, "expected-yield-positive")["evidence"].pop("left_out_but_reachable_g")
         self.assertEqual((code, out), (code0, silent))
 
     def test_moving_bound_with_a_nuisance(self):

@@ -8101,3 +8101,368 @@ Passing checks show software consistency, not physical validity.
 
 - **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off ISOTOPE-FRACTION-TOY-P-VALUE as
   recorded, with the stated gaps.
+
+## HEPSTATS-BOOTSTRAP-CORRECTIONS (2026-12-25, E6): sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3)
+
+Fix commit `b9ff34e9c`, parent `0f172843e`. Text and one warning message; no computed value changes. SYNTHETIC input.
+
+| Evidence test (`test_bootstrap_covariance_corrections.py`) | Oracle kind | Parent commit result | Fix commit result |
+|---|---|---|---|
+| `StatedRule::test_reference_states_the_rule` | behavioral, text | fail (assertion) | pass |
+| `StatedRule::test_tool_condition_names_the_bootstrap` | behavioral, text | fail (assertion) | pass |
+| `StatedRule::test_command_reference_and_module_agree` | behavioral, text | fail (assertion) | pass |
+| `BootstrapOfTheFittedEvents::test_hotelling_p_value_is_calibrated` | general result, size of a p-value, negative control | pass | pass |
+| `BootstrapOfTheFittedEvents::test_exact_factor_gives_the_scatter_of_the_parameter` | simulation, negative controls | pass | pass |
+
+The simulation tests pass on the parent because the code was right and only the text was wrong.
+
+A wider simulation before the fix, not kept as a test: 20,000 spectra per row, a scale and a slope fitted, S about the
+replicas' mean. "Limit" is the same fit with infinitely many replicas.
+
+| Bins, replicas, events per bin | Replicas | P(p < 0.05) | Limit | Scatter^2 of the slope / exact error^2 | Limit |
+|---|---|---|---|---|---|
+| 10, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0510 | 0.0505 | 1.004 | 0.994 |
+| 10, 30, about 700 to 1,850 | independent | 0.0509 | 0.0485 | 0.994 | 1.009 |
+| 20, 30, about 700 to 1,850 | bootstrap of the fitted events | 0.0509 | 0.0499 | 0.993 | 0.989 |
+| 20, 30, about 700 to 1,850 | independent | 0.0500 | 0.0483 | 0.998 | 1.002 |
+| 10, 30, about 20 to 55 | bootstrap of the fitted events | 0.0520 | 0.0544 | 1.043 | 1.065 |
+| 10, 30, about 20 to 55 | independent | 0.0498 | 0.0508 | 0.994 | 0.983 |
+
+The bootstrap covariance follows the fluctuations of the data, which shifts the fit; no number of replicas removes this.
+Shift in units of the scatter, 30 replicas (infinitely many replicas), 20,000 spectra:
+
+| Bins, events per bin | Scale | Slope |
+|---|---|---|
+| 10, about 700 to 1,850 | -0.06 (-0.08) | -0.01 (-0.02) |
+| 20, about 700 to 1,850 | -0.08 (-0.12) | -0.02 (-0.04) |
+| 10, about 20 to 55 | -0.39 (-0.46) | -0.10 (-0.11) |
+
+The scale is 2.9% low in the last row. An independent review derived the rule and confirmed it with its own simulation,
+for both conventions of the replicas' mean and down to 5 events per bin; it asked for the shift of the scale, for the
+negative controls and for the tests of all five changed texts. Not tested: a nonlinear model, and `--sample-mean known`
+in a kept test. A factor wrong by less than about 5% would not be seen by the kept tests.
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FUP6-DOM8-COVERAGE (2026-12-25, Slurm E6): coverage of interference-interval with grid values beyond the nominal bound (task hep-statistics FUP6-DOM8)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/FUP6-DOM8/`, frozen at `9b108a734` before any study data and run
+there with 399 toys per result (Slurm 8991920 for the two pilot tasks, whose items count, and 9001459 for the other 568; all
+completed at the first attempt, 375 core-hours). The verdict was computed once by the frozen script. SYNTHETIC input.
+
+**Verdict: PASS.** No failure, no missing, repeated or damaged item, no error row. Each truth has 2140 data sets. "Excluded": data
+sets in which g_true was excluded at the nominal nuisances and tested by the new rule; "on bound": the fit at g_true lies on the
+moving bound.
+
+| Truth | CL | g_true | Excluded | On bound | FC covered | FC coverage | CLs covered | CLs coverage | Least covered |
+|---|---|---|---|---|---|---|---|---|---|
+| w01_near03 | 0.95 | 1.2969 | 354 | 359 | 2032 | 0.9495 | 2037 | 0.9519 | 2002 |
+| w05_near03 | 0.95 | 1.2926 | 840 | 642 | 2032 | 0.9495 | 2020 | 0.9439 | 2002 |
+| w10_near1_up | 0.95 | 1.4398 | 738 | 25 | 2026 | 0.9467 | 2033 | 0.9500 | 2002 |
+| w10_far03 | 0.95 | 4.0429 | 940 | 363 | 2023 | 0.9453 | 2024 | 0.9458 | 2002 |
+| w20_near1_down | 0.95 | 0.8916 | 809 | 3 | 2037 | 0.9519 | 2046 | 0.9561 | 2002 |
+| w20_near3 | 0.95 | 1.0558 | 397 | 0 | 2038 | 0.9523 | 2042 | 0.9542 | 2002 |
+| w10_far3 | 0.95 | 4.2688 | 266 | 0 | 2041 | 0.9537 | 2043 | 0.9547 | 2002 |
+| signal_near1 | 0.95 | 1.2548 | 841 | 89 | 2037 | 0.9519 | 2027 | 0.9472 | 2002 |
+| empty_bin | 0.95 | 0.7047 | 192 | 78 | 2054 | 0.9598 | 2131 | 0.9958 | 2002 |
+| w10_near1_cl99 | 0.99 | 1.2319 | 680 | 16 | 2117 | 0.9893 | 2115 | 0.9883 | 2104 |
+| control | 0.95 | 1.0000 | 0 | 0 | 2043 | 0.9547 | 2104 | 0.9832 | 2002 |
+| fixed_up1_near1 | 0.95 | 1.4398 | 2140 | 34 | 2020 | 0.9439 | 2007 | 0.9379 | 2002 |
+| fixed_down1_near1 | 0.95 | 1.0533 | 0 | 10 | 2033 | 0.9500 | 2044 | 0.9551 | 2002 |
+| fixed_pull3_near1 | 0.95 | 2.3593 | 2140 | 57 | 2044 | 0.9551 | 2048 | 0.9570 | 2002 |
+
+| Sum at CL 0.95 | Covered | Coverage | Least covered |
+|---|---|---|---|
+| FC, 13 truths | 26460 of 27820 | 0.9511 | 26335 |
+| CLs, 11 truths | 22371 of 23540 | 0.9503 | 22276 |
+
+The binomial error of one truth is 0.0047 at CL 0.95 and 0.0013 for a sum. The lowest result, CLs at `fixed_up1_near1` (0.9379),
+is 2.6 binomial errors below 0.95 and passes with a margin of 5 data sets; FC there has 0.9439 (1.3 errors). With exact
+coverage, at least one of 24 independent results at CL 0.95 would be this low with probability 0.16, but a loss of about 0.01 at that truth alone is not excluded.
+
+- The fits at g_true of the first 100 data sets of every truth agree with the independent minimizer (1400 of 1400).
+- In all 70 whole command-line runs per construction the printed set agrees with the decision at g_true.
+- In `empty_bin` and `control` CLs overcovers by design (0.996 and 0.983); they are not in the CLs sum.
+- The criteria are lower limits only. A coverage of 0.94 at a single truth is found with probability 0.18, 0.93 with 0.83; the sums
+  find a mean of 0.945 with 0.88 (FC) and 0.81 (CLs).
+- Not studied: plug-in and `unconditional-prior`, several nuisances, widths above 20%, pulls above 3. Conditional toys are made at
+  the fitted nuisance, not at the true one. Coverage means that g_true is accepted, not that a whole CLs run ends complete.
+- After the study the module text of `resonance_search.py` was changed to name it, and main was merged; the study's hashes
+  hold for `9b108a734`.
+
+Passing checks show software consistency, not physical validity.
+
+## CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (2026-12-25, login node, E6): a median without signal_step carries a warning
+
+An independent review of `beam_test_checks.py charge-scale` found that ADC counts with an event-by-event correction (common
+mode) or with many slightly different channel gains share no values, pass the check for digitized signals, and get intervals
+that are too short without a word. The script cannot recognize them. It now warns at every median without `signal_step`. New
+module `tests/skills/hep_detector/test_beam_test_undeclared_step.py` (14 tests, 33 s); the parent is 0f172843e with this
+module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `test_no_interval_misses_too_often_without_the_warning` | coverage of a 95% interval (PDG 2025, Statistics, sec. 40.4.2, p. 27), 180 runs | fail (assertion) | pass |
+| `test_scipy_quantile_test_rejects_few_unflagged_peaks` | `scipy.stats.quantile_test` (third party), 370 peaks | fail (assertion) | pass |
+| `test_peak_intervals_against_the_analytic_coverage` | density of rounded and corrected signals, binomial ranks (own derivation) | fail (assertion) | pass |
+| `test_the_warning_depends_on_the_declaration_only` | property: unit, order of the charges, kind of signals | fail (assertion) | pass |
+| `test_a_step_far_too_small_is_refused_in_small_samples` | behavioral | fail (assertion) | pass |
+| `test_overflow_and_zeros_do_not_make_continuous_signals_digitized` | behavioral | fail (assertion) | pass |
+| `test_the_mean_ignores_the_step_and_says_so` | behavioral | fail (assertion) | pass |
+| `test_the_output_states_the_step` | behavioral, a new output key | error (not counted) | pass |
+| `test_negative_control_the_criterion_finds_the_earlier_output` | negative control: the new warning taken away | pass | pass |
+| the other five (correct step, peaks on 2 to 4 values, malformed steps, skew of both signs, identical signals) | behavioral | pass | pass |
+
+Mutants of the fixed script: the warning removed is killed by the first four tests; the repeats counted after the spreading,
+and the value at an end counted, each by its own test (these three restore the parent). Eight others are killed as well: the
+value at an end dropped even when it holds half of the events, no note for the mean, `signal_step` 0 accepted, spreading also
+for the mean, the skew bias without its sign, no warning for zeros, the step not stated, and the warning also with a step.
+
+**First run of the tests.** Two criteria failed because of their own inputs, not because of the script, and were replaced with
+new seeds. The analytic test compared the rms error of the median with the rms quoted error (ratio 1.03 to 1.12): the quoted
+errors vary from sample to sample and the ratio does not show the lost coverage. The SciPy test asked for p < 1e-4, which 1 of
+90 peaks reached, and its 1024 channels gave shared values, which the script refuses. The zeros now go into narrower peaks, so
+that they are the smallest value. The bounds of the coverage test are the first ones.
+
+Slope interval at 95%, 100 synthetic runs each (common mode in steps; a generator separate from the tests). "Silent": missed
+without a warning other than that of the spreading.
+
+| Width, events, common mode | Missed, no step | Silent before, after | Missed with step 1 |
+|---|---|---|---|
+| 3, 1000, 0.15 | 49 | 13, 0 | 6 |
+| 5, 3000, 0.2 | 29 | 20, 0 | 4 |
+| 10, 5000, 0.15 | 35 | 30, 0 | 7 |
+
+A wrong or correct step for integer counts (true step 1), 200 runs of six charges, runs accepted before and after:
+
+| Width, events | Step 0.5 | Step 0.1 | Step 0.001 |
+|---|---|---|---|
+| 3, 200 | 200, 159 | 200, 0 | 200, 0 |
+| 3, 300 | 200, 10 | 114, 0 | 114, 0 |
+| 5, 300 | 200, 200 | 200, 0 | 200, 0 |
+| 5, 500 | 200, 200 | 197, 0 | 15, 0 |
+
+The correct step 1 at width 2, 3 and 5: with 20 events 199, 200, 200 accepted before and 169, 165, 172 after; with 30 events
+200 before and 193, 187, 184 after; with 50 and 100 events all, before and after.
+
+Continuous signals of width 3, 1000 events, 60 runs: with 2, 5 or 10% in an overflow bin none was accepted before; now all are,
+55 cover, and all carry the full-scale warning. With 2% zeros 45 are accepted, 34 of them cover; with 10% zeros 46 are accepted and none
+covers. All carry the new warning about the smallest value. The other runs are still refused, because some signals at
+Z = 1 are negative and the zeros are then not at the end. All ways to share 10, 12 or 20 events among 2, 3 or 4 neighbouring values are still refused.
+
+The four earlier beam-test modules pass unchanged, fast and with `HEP_SLOW_TESTS=1`.
+
+Not run: beam-test data, confidence levels other than 95%, the quenching model with such signals. Grade C3 D3; the S1 entry
+waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED as
+
+## STICKY-LABEL-LOCAL-COPIES (2026-12-25, login node, E6): every consumer of the contracts carries every propagating label
+
+Contracts 3.32.0 (`3819630f9`, first release 0.81.0) added `optimization-biased` and `component-unclosed` to
+`STICKY_STATUSES` of `contracts/validate.py`. Four literal copies kept the six older labels. The parent is 5a37ae11b.
+
+| Place | Input or claim with one of the two labels, parent | Fix |
+|---|---|---|
+| `contracts/comparison/gate.py`, `carried_statuses` | label missing, no message | carried |
+| `covariance_fit.py` grid fit (takes the gate's list) | label missing, no message | carried |
+| `check_adaptation.py`, a statement without the label | no finding | error `adaptation.status_dropped` |
+| `audit_claims.py`, the claim worded as measured | no finding | warning `wording.status_promotion` |
+| `build_response.py --input-record` | refused, exit 1, `status.not_propagated`, nothing written | written with the label |
+
+Does a later check catch the loss? For a statistical-result that lost both labels, default validation, strict validation and
+the publication gate all give `status.not_propagated` when the artifact lists the input with its status. None of them
+reports anything when the input is listed without its status, or not at all.
+
+New module `tests/integration/test_sticky_labels_carried.py` (11 tests, about 5 to 20 s). Parent: a copy of the parent tree
+with this module added.
+
+| Test | Oracle | Parent | Fix |
+|---|---|---|---|
+| `ComparisonGate::test_every_label_set_of_one_side` | exhaustive: 4096 label sets on each side | fail (assertion, 6144 of 8192) | pass |
+| `ComparisonGate::test_every_pair_of_labels_on_two_sides` | exhaustive: 144 pairs | fail (assertion) | pass |
+| `ComparisonGate::test_the_labels_of_two_artifacts_are_what_the_validator_asks_of_their_consumer` | consistency with the validator | fail (assertion, the 2 new labels) | pass |
+| `BuildResponse::test_input_record_labels_reach_the_response` | behavioral | fail (assertion, exit 1) | pass |
+| `Writing::test_adaptation_reports_a_dropped_label` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `Writing::test_audit_warns_when_a_labelled_claim_is_worded_as_measured` | behavioral, each label | fail (assertion, the 2 new labels) | pass |
+| `SourceScan::test_no_unreviewed_partial_copy_of_the_sticky_labels` | source scan | fail (assertion, 4 files) | pass |
+| `EvidencedLabelMayBeDropped::test_only_beside_its_own_ledger_item` | behavioral | pass | pass |
+| `DetectorLabelOrder::test_no_label_is_lost` | invariant: 255 label sets, 6 tools | pass | pass |
+| `SourceScan::test_no_stale_review`, `test_the_scan_finds_a_copy` | the scan itself | pass | pass |
+
+Mutants: each of the four files put back alone is killed. `adaptation.py` is killed by the scan only, because the label
+itself is found as a word without an entry. With a ninth label added to the contract in a copy, the tools with the shared
+list carry it, and the scan fails and names the literal lists without it.
+
+Before and after, byte for byte equal: default and strict validation of the 745 artifacts in the repository (examples,
+fixtures and tests included), the publication gate of the statistical-results among them, the gate result of 3538 prediction
+and measurement pairs without a plan (all not comparable) and 15 claim audits. No artifact in the repository carries either
+label. The gate results of `published-comparison` and `recasting`, run before and after with their plans (9 calls, 8
+comparable), are also equal. The example tests, the slow `test_theory_comparison` included, pass with no regenerated output.
+No example or study record stores the sha256 of a changed file.
+
+Reviewed and left as they are: the precedence lists of `calibration_solver.py`, `calorimeter_cluster_shapes.py`,
+`check_geant4_study.py`, `geant4_benchmarks.py`, `multisample_pid.py` and `software_compensation.py` only order the labels;
+`write_ml_artifact.py`, `train_emulator.py` and `train_classifier.py` refuse the two labels with a message;
+`hepdata_export.py` and `systematics_table_tex.py` write every label, but their note or caption names only some.
+
+Not tested: label sets on both sides at once beyond pairs of single labels; lists with fewer than four of the labels, or
+built at run time; tools that print only their own `--status` and never read the labels of an input;
+the Chinese words for the two labels. `check_adaptation.py` still accepts any one label of a claim that has several, as
+before. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing checks show software consistency, not physical validity.
+
+- **Sign-off (2026-12-25):** after the text above was written, the maintainer signed off STICKY-LABEL-LOCAL-COPIES as
+  recorded, with the stated gaps.
+
+## 0.90.0 release check (2026-12-25, CI and login node)
+
+Release commit `aa20ab89` on `release/0.90.0`, with main `218f6e81` (PR #515 merged) merged in; that merge changes no
+file. Minor release (maintainer, standing approval for the hep-statistics task: "auto continue push, merge, and release"):
+- PR #511 (ISOTOPE-FRACTION-TOY-P-VALUE), PR #512 (BOOTSTRAP-FINITE-REPLICA-CORRECTIONS, S3), PR #513
+  (CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED), PR #514 (`interference-interval` beyond the nominal bound, with its coverage
+  study) and PR #515 (STICKY-LABEL-LOCAL-COPIES);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- the maintainer signed off the S1 entries ISOTOPE-FRACTION-TOY-P-VALUE and CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (both
+  C3 D3) and the S2 entry STICKY-LABEL-LOCAL-COPIES (C2 D3) on 2026-12-25, as recorded with the stated gaps.
+
+What changed on the release branch: version 0.90.0 in the same 15 files as 0.89.0; a CHANGELOG `0.90.0` section made
+from the former `Unreleased` entries; the advisories SFA-2026-099, SFA-2026-100 and SFA-2026-101 get their `fixed` 0.90.0
+event and a `fixed_basis`; their ledger entries name release 0.90.0; the manifest window of the plugin's `.gitattributes`
+moves to 0.64.0..0.90.0 (0.63.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| CI on PRs #511 and #512 at their merged heads `19ff8710` and `d8ae8947` | 38 pass, 3 skipped each |
+| CI on PRs #513, #514 and #515 at their merged heads `008690c2`, `93298723` and `a34c437b` | 33 pass, 3 skipped each; the content of main `218f6e81` is that of `a34c437b` |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, ledger, advisory, schema, volume and inventory tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.90.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## HEP-MEASUREMENT-FLUX-CONVERSION-ROUTING (2026-12-25, E6): the description names the rigidity conversion
+
+The hep-measurement description gains "converting a measured flux from rigidity to kinetic energy per nucleon" (881 to 952
+characters). The conversion tool `spectrum_transform.py` belongs to this skill, but no description named it.
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before | After |
+|---|---|---|
+| `b-ms-transform-2` (boron, Chinese) | 0/4 | 4/4 |
+| `b-ms-transform-1` (helium, English) | 0/1 | 4/4 |
+| `b-ms-transform-3`, `-4` (new, other wordings) | not run | 8/8 |
+| `b-ms-transform-5` (new, a model prediction, to hep-theory) | not run | 4/4 |
+| 88 cases that involve hep-measurement, or are close to the conversion | - | 85/88 |
+
+The three misses were missed in most earlier runs too; `d-ms-aniso-1` also misses on main without the change (0/6). USD 11.22.
+Runs and misses: `evals/routing/README.md`. Three open misroutes stay: `c-nuc-iso-1`, `c-nuc-iso-2`, `d-ms-aniso-1`.
+
+Passing checks show software consistency, not physical validity.
+
+## HEP-MEASUREMENT-ISOTOPE-ANISOTROPY-ROUTING (2026-12-25, E6): the description names isotope fractions and the first harmonic
+
+The hep-measurement description gains "isotope fractions from mass templates, first-harmonic anisotropy" (952 to 1,017
+characters, limit 1,024). `isotope_fraction.py` and `anisotropy.py` belong to this skill, but no description named them. The
+full-sky fit on an exposure map stays with hep-statistics (`sky_anisotropy.py`).
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before, all recorded runs | After |
+|---|---|---|
+| `c-nuc-iso-1` | 0/8 | 5/5 |
+| `c-nuc-iso-2` | 4/18 | 5/5 |
+| `d-ms-aniso-1` | 5/23 | 5/5 |
+| `c-nuc-iso-3`, `-4`, `d-ms-aniso-3` (new wordings) | 6/6 | 15/15 |
+| `c-nuc-iso-5`, `-6`, `d-ms-aniso-4` (new, stay with hep-statistics or hep-detector) | not run | 15/15 |
+| 125 cases that involve hep-measurement, or are close to the two topics | - | 120/125 |
+
+The new wordings pass without the change too: they are guards, not evidence for it. The earlier runs used several CLI versions.
+
+Five misses of the wide run. `c-nuc-cc-1` (0/8 before) and `t19-turns-3` (0/12 before) never passed. The other three were
+repeated with and without the change, at the same time: `th14-reco-1` 1/8 and 0/8 (to hep-measurement 6 times in both),
+`c-det-design-1` 3/4 and 3/4, `st-simcal-nat-2` 0/4 and 0/4. No regression is shown; so few repeats cannot exclude a small
+one. USD 18.94. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.90.1 release check (2026-12-25, CI, Slurm and login node)
+
+Release commit `de161acc` on `release/0.90.1`, based on main `607cb01a` (PR #518 merged). Patch release, approved by the
+maintainer on 2026-12-25 ("auto continue, make the release when main is green"):
+- PR #516 (section HEP-MEASUREMENT-FLUX-CONVERSION-ROUTING) and PR #518 (section HEP-MEASUREMENT-ISOTOPE-ANISOTROPY-ROUTING);
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged;
+- no science correction and no advisory.
+
+What changed on the release branch: version 0.90.1 in the same 15 files as 0.90.0; a CHANGELOG `0.90.1` section made from
+the former `Unreleased` entries; the manifest window of the plugin's `.gitattributes` moves to 0.65.0..0.90.1 (0.64.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `b941f1f2` (PR #518, the content of main `607cb01a`), Slurm | 16,663 tests, 0 failed, 656 skipped |
+| CI on PRs #516 and #518 at their merged heads `cbcc4584` and `b941f1f2` | 38 and 33 pass, 3 skipped each |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check`, advisory and release-manifest tests | pass |
+| CI on main `607cb01a` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.90.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## HEP-DETECTOR-CHARGE-SIGN-DIS-ROUTING (2026-12-26, E6): the description names charge-sign confusion and DIS event reconstruction
+
+The hep-detector description gains "charge-sign confusion, DIS event reconstruction" (1,006 to 1,022 characters, limit 1,024).
+"shapes" (Crystal Ball), "counters" (TOP), "training" (ML) and "limits" (hep-statistics) are dropped for room. Two tests were
+wrong: `st-simcal-nat-2` expected hep-statistics, whose own owner table gives the parameters of a detector type to
+hep-detector; `t19-turns-3` asked for the paper paragraph of a fit that did not exist, and the model declined to invent one. It
+now gets synthetic histograms with a finished fit.
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | Before, all recorded runs | After |
+|---|---|---|
+| `c-nuc-cc-1` | 0/9 | 6/6 |
+| `th14-reco-1` | 4/24 | 8/8 |
+| `th14-reco-2` (new, Chinese) | 0/2 | 8/8 |
+| `st-simcal-nat-2` (expected owner corrected) | 0/9 | 4/4 |
+| `t19-turns-3` (input files added) | 0/13 | 3/4 |
+| `c-nuc-cc-3`, `-4`, `th14-reco-3` (new; they pass without the change too) | 6/6 | 14/14 |
+| 151 other cases, most of them involving hep-detector | - | 138/151 |
+
+The last row and part of the others ran with a first wording, "DIS kinematics". It had a side effect: `eic-dis-theory-1`, a
+theory question that had passed 14/14, went to hep-detector in 3 of 5 runs, against 0 of 4 without the change. With the final
+wording it went to hep-theory 3 times and to no skill once in 4 runs. The 151 cases were not repeated with the final wording.
+
+Of the other 12 misses, four missed in most or all earlier runs (`c-det-atlas-1`, `c-nuc-surv-2`, `eic-underspec-1`,
+`t19-turns-1`). The other eight were run twice with and twice without the change: 3/16 and 1/16 pass, so they miss on main too,
+and no regression is shown; two repeats per case cannot exclude a small one. USD 23.11. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPDATA-EXPORT-COVARIANCES-DROPPED (2026-12-26, login node, E6): the HEPData export writes every covariance
+
+`_errors` of `adapters/hepdata/assets/hepdata_export.py` kept one matrix and replaced it at each covariance-only component,
+and did not look at a `covariance_ref` beside per-bin values. The parent is `6d73900b9` (main), the fix `c480e0be1`.
+
+| Record | Parent, exit 0 without a message | Fix |
+|---|---|---|
+| several covariance-only components | only the last matrix | one table per file |
+| per-bin values and a `covariance_ref` (as `hepdata_record.py` writes) | no matrix | the matrix, with the names of its components |
+| one file named by several components without per-bin values | its diagonal once per component | its diagonal once |
+| one file, per-bin values on some of its components only | diagonal added to the per-bin values | refused, exit 1 |
+| `extension.covariance` that no component names | not written | not written, reported in `not_written` |
+| a file outside the artifact's folder (`..`, absolute, symbolic link) | read and written | refused, exit 1 |
+| protected mode, a permit for the record without the covariance file | written | refused, exit 3 |
+
+That one file describes its components together is the package's own rule: `covariance_fit.py` adds each file once, and
+`hepdata_record.py --covariance-of` gives one file to all the labels it names.
+
+| Check | Result |
+|---|---|
+| 10 new tests on the parent (full checkout, the two test files copied in) | all fail by assertion |
+| the same tests on the fix | pass |
+| exhaustive: 216 combinations of three components and six forms, through the command line | parent 209 wrong, fix 0 |
+| mutants: the parent's file put back, and 8 changes of the fix by hand | 9 of 9 killed |
+| hepdata-validator 0.3.6, one and two covariance tables, plain and hepdata_lib 0.21.1 engines | accepted |
+| export of all 109 committed dataset-record and prediction files, before and after | same exit codes; the files of the 40 written submissions are equal byte for byte; 5 now print `not_written` |
+
+Not tested: whether the diagonal of a matrix agrees with the per-bin values beside it; an upload to HEPData. All data are
+synthetic. Grade C2 D3; signed off by the maintainer on 2026-12-26 as recorded. Passing checks show software
+consistency, not physical validity.

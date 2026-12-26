@@ -263,12 +263,12 @@ reason, or is listed as open.
 
 ## Tool hooks
 
-`beam_test_checks.py COMMAND --input FILE` (each command's input is in its `--help`; synthetic example
-`assets/beam-test-checks.example.json`): `pointing` (B1, B2), `momentum-scan` (B3), `dut-resolution` and `beam-spread`
-(B4, with the upper limit), `sync` (matching, desynchronization, repair), `charge-scale` (response against `Z`), `plan`
-(tracks, triggers) and `efficiency` (B5). It refuses extrapolation in `Z`, counts declared as clustered, and a
-synchronization check with too little power. `sync` takes the first segments as synchronized unless a reference
-correlation is given. Efficiency intervals without random coincidences belong to hep-statistics.
+`beam_test_checks.py COMMAND --input FILE` (inputs: `--help`; example `assets/beam-test-checks.example.json`):
+`pointing` (B1, B2), `momentum-scan` (B3), `dut-resolution`, `beam-spread` (B4), `sync` (matching, repair),
+`charge-scale` (response against `Z`), `plan` (tracks) and `efficiency` (B5). It refuses extrapolation in `Z`,
+clustered counts and synchronization checks with little power. For a median, `charge-scale` needs the `signal_step` of
+digitized signals. Shared values without it are refused; ADC counts with a common-mode correction or many gains only
+get a warning, and too short intervals. Efficiency without random coincidences belongs to hep-statistics.
 
 ## Environment coverage
 

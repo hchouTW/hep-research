@@ -2,7 +2,7 @@
 
 Claude Code and Codex plugin for experimental and theoretical high-energy and astroparticle physics research.
 
-Version 0.89.0, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
+Version 0.90.1, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
 Validation status: [docs/capability-matrix.md](docs/capability-matrix.md). Test evidence: [VALIDATION.md](VALIDATION.md).
 
 ## Core capabilities
@@ -265,7 +265,7 @@ Taken from Anthropic's documentation, read on 2026-10-04 ([Plugins](https://clau
    (`tests/` is `export-ignore` in the plugin's `.gitattributes`, except the few files shipped code reads at run time,
    such as the tests profile capabilities cite and the emulator's default artifact), the development records
    `docs/dev/`, the test fixtures `contracts/fixtures/` and the Geant4 development gates `adapters/geant4/tests/`, and
-   ships only the newest 30 release manifests, so it (about 3,450 files, 71.2 MB uncompressed) is inside the
+   ships only the newest 30 release manifests, so it (about 3,450 files, 70.8 MB uncompressed) is inside the
    documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures this archive, checks both limits and
    the manifest window, and fails when a reference from a shipped file into `tests/`, `docs/dev/`,
    `contracts/fixtures/`, `release-manifests/` or `adapters/geant4/tests/` does not resolve inside it (this restores

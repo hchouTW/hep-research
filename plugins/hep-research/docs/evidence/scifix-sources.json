@@ -240,7 +240,7 @@
   "supersedes": [],
   "superseded_by": [],
   "attribution": "Particle Data Group",
-  "notes": "Read 2026-11-17 at page level for the charge_confusion_rate.py fixes (cached as pdg_2025_statistics, DOI 10.1103/PhysRevD.110.030001, INSPIRE 2817040): sec. 40.2.2 eq. (40.9), p. 4; sec. 40.2.6.1 eqs. (40.40)-(40.41), pp. 12-13; sec. 40.4.2.3 eq. (40.78) and Table 40.1, pp. 29-30; sec. 40.4.2.4, p. 31."
+  "notes": "Read 2026-11-17 at page level for the charge_confusion_rate.py fixes (cached as pdg_2025_statistics, DOI 10.1103/PhysRevD.110.030001, INSPIRE 2817040): sec. 40.2.2 eq. (40.9), p. 4; sec. 40.2.6.1 eqs. (40.40)-(40.41), pp. 12-13; sec. 40.4.2.3 eq. (40.78) and Table 40.1, pp. 29-30; sec. 40.4.2.4, p. 31. Page 27 (sec. 40.4.2, coverage; the file dated 1st December, 2025) read 2026-12-25."
  },
  {
   "id": "scifix:S2101",

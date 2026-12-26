@@ -5,8 +5,10 @@ random: nu S follows a Wishart distribution with nu degrees of freedom, nu = N -
 mean and nu = N when it is computed about a known mean (Wishart premise: replicas i.i.d. multivariate Gaussian). Its
 inverse is biased, so a chi2 = r^T S^-1 r and the parameter errors of a fit with S are biased too. This module gives
 the corrections; covariance_fit.py (--covariance-from-samples) applies them. All factors are for a data vector r
-INDEPENDENT of the replicas (never the original data that the replicas were resampled from, nor their own mean) and
-for a model linear in its parameters; a shrinkage estimate (ledoit_wolf) is not Wishart and takes none of them.
+INDEPENDENT of the replicas (never one of them, nor their own mean) and for a model linear in its parameters; a
+shrinkage estimate (ledoit_wolf) is not Wishart and takes none of them. For a bootstrap of the observed data the replicas
+are independent draws given the data, so the factors hold with Sigma the bootstrap covariance of infinitely many
+replicas; they do not correct the error of that covariance.
 
 - Hartlap factor (Hartlap, Simon and Schneider 2007): E[S^-1] = Sigma^-1 nu / (nu - p - 1), so
   h = (nu - p - 1) / nu, i.e. (N - p - 2) / (N - 1) about the sample mean (the same function as the simulator

@@ -28,7 +28,9 @@ from contracts.communication import format_of
 
 STATUS_WORDS = {"synthetic": ("synthetic", "合成", "模擬", "示意"), "asimov": ("asimov",), "preliminary": ("preliminary", "初步"),
                 "failed": ("failed", "失敗"), "unvalidated": ("unvalidated", "not validated", "not yet validated", "未驗證", "未經驗證"),
-                "user-supplied": ("user-supplied", "supplied by the user", "使用者提供")}
+                "user-supplied": ("user-supplied", "supplied by the user", "使用者提供"),
+                "optimization-biased": ("optimization-biased", "optimization biased", "optimisation-biased", "最佳化偏差"),
+                "component-unclosed": ("component-unclosed", "component unclosed", "unclosed component", "元件未閉合")}
 NEGATED_RE = re.compile(r"\b(not yet|have not|has not|had not|haven't|hasn't|not been|will|are being|is being)\b|尚未|還沒|並未|未曾|未完成", re.I)
 COMPLETION_RE = re.compile(r"\bwe (have|performed|reran|re-ran|updated|changed|added|revised|rerun)\b", re.I)
 NOTE_ADAPT = ("mechanical consistency of a derived draft with its record; keyword overlap is not a semantic check: the recorded "

@@ -2883,7 +2883,11 @@
       "drafting or revising paper sections"
      ]
     }
-   ]
+   ],
+   "inputs": {
+    "histograms.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nbin,data,signal_template,background_template\n0,118,12,210\n1,121,58,170\n2,137,131,142\n3,88,64,118\n4,51,15,95\n",
+    "fit_result.json": "{\n \"_note\": \"SYNTHETIC routing fixture: invented values, not data from any experiment.\",\n \"status\": [\n  \"synthetic\"\n ],\n \"converged\": true,\n \"fit\": \"full Barlow-Beeston template fit of histograms.csv (unweighted templates), profile likelihood errors\",\n \"yields\": {\n  \"signal\": 132.0,\n  \"background\": 383.0\n },\n \"errors_68\": {\n  \"signal\": [\n   -35.5,\n   36.3\n  ],\n  \"background\": [\n   -39.6,\n   42.2\n  ]\n },\n \"goodness_of_fit\": {\n  \"statistic\": \"-2 ln likelihood ratio to the saturated model\",\n  \"value\": 0.68,\n  \"ndf\": 3,\n  \"p_asymptotic\": 0.88\n }\n}\n"
+   }
   },
   {
    "id": "t19-turns-4",
@@ -4059,7 +4063,7 @@
    "prompt": "Convert my helium flux from rigidity bins to kinetic energy per nucleon, propagating the 3He/4He composition uncertainty.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
   },
   {
@@ -4069,8 +4073,38 @@
    "prompt": "把以剛度分箱的硼通量換成每核子動能，同位素比例的不確定度要怎麼傳遞？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
+  },
+  {
+   "id": "b-ms-transform-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My carbon spectrum is measured in GV bins. How do I publish it against GeV/n, and how does the unknown isotope mix enter the errors?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "from rigidity to kinetic energy per nucleon"
+   ]
+  },
+  {
+   "id": "b-ms-transform-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我量到的鋰能譜是以 GV 分箱，想改用 GeV/n 發表，鋰六與鋰七的比例不準會帶來多大誤差？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "b-ms-transform-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My cosmic-ray propagation model predicts the helium spectrum in kinetic energy per nucleon. State the conventions and give the prediction as a function of rigidity.",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [
+    "cosmic-ray propagation"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "b-ms-eras-1",
@@ -4260,7 +4294,7 @@
    "prompt": "Measure the charge-sign confusion rate per rigidity bin with right- and wrong-sign templates; how do I get its interval near zero?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
   },
   {
@@ -4270,8 +4304,30 @@
    "prompt": "用已知電荷符號的控制樣本量測每個剛度區間的電荷混淆率，資料與模擬的比例因子怎麼算？",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
+  },
+  {
+   "id": "c-nuc-cc-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How often does my spectrometer reconstruct protons with the wrong charge sign at 500 GV, and how do I check that number against simulation?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "charge-sign confusion"
+   ]
+  },
+  {
+   "id": "c-nuc-cc-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My binned template fit gives a fraction of 0.0004 with a lower error that crosses zero. Which interval construction has correct coverage at this boundary?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits",
+    "intervals and limits"
+   ],
+   "not": "hep-detector"
   },
   {
    "id": "c-nuc-mig-1",
@@ -4320,7 +4376,7 @@
    "prompt": "Fit the 7Be, 9Be and 10Be fractions per rigidity bin from mass templates built from my rigidity and velocity resolution.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
   },
   {
@@ -4330,8 +4386,49 @@
    "prompt": "用質量模板擬合每個剛度區間的鈹同位素比例，速度解析度的尾巴還沒用資料驗證怎麼辦？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
+  },
+  {
+   "id": "c-nuc-iso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My tracker and RICH give a mass for each lithium nucleus. How do I get the 6Li/7Li ratio as a function of rigidity?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "isotope fractions from mass templates"
+   ]
+  },
+  {
+   "id": "c-nuc-iso-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我想從重建質量的分布得到每個剛度區間的氦三與氦四比例，要怎麼做？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "c-nuc-iso-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My template fit to a histogram has two floating yields and templates with few simulated events. How do I get intervals on the yields with correct coverage?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits"
+   ],
+   "not": "hep-measurement"
+  },
+  {
+   "id": "c-nuc-iso-6",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "RICH 的速度解析度有非高斯尾巴，要怎麼用資料量測這個尾巴並和模擬比較？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "Cherenkov/RICH ring reconstruction"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "c-th-import-1",
@@ -4521,10 +4618,33 @@
    "prompt": "Reconstruct x and Q^2 with the electron method in my DIS events and give the resolution in each bin.",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "reconstruction",
+    "DIS event reconstruction",
     "resolution"
    ],
    "not": "hep-theory",
+   "set": "Th14"
+  },
+  {
+   "id": "th14-reco-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "電子散射事件的 x 與 Q^2 用電子法和 double-angle 法重建，哪一種在低 y 時解析度比較好？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "not": "hep-theory",
+   "set": "Th14",
+   "natural": true
+  },
+  {
+   "id": "th14-reco-3",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Plan the measurement of the reduced DIS cross section in bins of x and Q^2: estimand, event selection, background estimation and radiative corrections.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "background estimation"
+   ],
+   "not": "hep-detector",
    "set": "Th14"
   },
   {
@@ -5404,7 +5524,7 @@
    "prompt": "How do I test my cosmic-ray arrival directions for a first-harmonic anisotropy in right ascension, with the exposure and an upper limit on the amplitude?",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
   },
   {
@@ -5414,8 +5534,29 @@
    "prompt": "宇宙線到達方向在赤經上的一次諧波各向異性要怎麼分析？曝光怎麼算，振幅上限怎麼給？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
+  },
+  {
+   "id": "d-ms-aniso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My air-shower array ran for two years with gaps. Are the right ascensions of the events uniform once the uneven sky coverage is taken into account?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "first-harmonic anisotropy"
+   ]
+  },
+  {
+   "id": "d-ms-aniso-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the dipole and the quadrupole of arrival directions jointly on a HEALPix exposure map and calibrate the p-value with isotropic toys.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "toys and Asimov datasets"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "lit-neighbor-1",
@@ -5923,10 +6064,11 @@
    "lang": "zh-Hant",
    "kind": "direct",
    "prompt": "RICH 偵測器的哪些模擬參數可以用資料來調校？",
-   "expected_primary": "hep-statistics",
+   "expected_primary": "hep-detector",
    "trigger_terms": [],
    "set": "SIMCAL",
-   "natural": true
+   "natural": true,
+   "note": "which parameters a detector type exposes belongs to hep-detector (hep-statistics simcal.md, table of owners)"
   },
   {
    "id": "st-simcal-ml-nat-1",
