@@ -8,7 +8,7 @@ in the file; a verdict written in the artifact is ignored. Finding codes are tri
        physics paths reach an output stream, prescale columns (and condition bins) cover the operating range once
   TD1  every physics path has an efficiency plan that meets its method's requirement, with a measured bias check; a
        check that is planned but not run is unresolved. The reference of a bootstrap accepts the events of the path and reaches
-       further on the chain variable, by the logic of both with their seeds
+       further on the chain variable, by the logic and scores of both with the seeds that are on, in every prescale column
   TD2  reference and unbiased paths have a budget share, and run wherever a plan counts on them; the sizing meets the target
        sigma in every bin
   TD3  OR rate and bandwidth of every stage equal the values recomputed from the exclusive bit-pattern table, which holds
@@ -104,6 +104,7 @@ LIVE_FRACTION_NEGLIGIBLE = 0.99
 MAX_COVER_CELLS = 200000
 MAX_BOXES = 500                           # alternatives of the logic of a path with its seeds that TD1 compares
 MAX_BOX_STEPS = 200000                    # comparisons of two boxes for one bootstrap plan
+MAX_OPEN_PRESCALES = 4                    # unknown prescales in one column of which TD1 tries every on and off
 SAME_VALUE = 1e-12
 REFERENCE_CUT_METHODS = ("orthogonal-reference", "subsystem-orthogonal", "unbiased-stream", "emulation-on-unbiased")
 INJECTION_METHODS = ("waveform-injection", "calibration-source")
@@ -423,6 +424,7 @@ def sizing_sigma(sizing: dict, row: dict) -> float:
     if estimate == "sideband":
         background *= 1.0 + 1.0 / known(sizing["sideband_width_ratio"])
     variance = (eff * (1.0 - eff) / signal + background / signal ** 2) * known(sizing.get("weight_inflation", 1.0))
+    variance = max(variance, 0.0)  # negative only for a weight inflation below 1, an error of its own
     if estimate == "fitted":
         variance += known(row["fitted_background_variance"])  # already that of the kept sample
     return math.sqrt(variance)
@@ -611,6 +613,12 @@ def all_hold(regions: list) -> list:
     return out
 
 
+def with_score(node: dict, score: dict) -> dict:
+    """A logic node with the model and working point of its path in every score node; one that is not stated is unknown."""
+    out = {k: with_score(v, score) if k == "veto" else [with_score(t, score) for t in v] if k == "terms" else v for k, v in node.items()}
+    return dict(out, **{k: score.get(k, "unknown") for k in ("model", "working_point")}) if node["op"] == "score" else out
+
+
 def node_region(node: dict, place: str) -> list:
     """The region of a logic node. What a node states beyond its operator and terms (a coincidence window, a veto, further cut
     variables) is a condition of its own beside the terms."""
@@ -687,7 +695,7 @@ class RegionPair:
     """The events of a path (tight) against those of its bootstrap reference (loose). Every answer is True, False or None: None
     when it depends on a condition that is no threshold and that the two do not share."""
 
-    def __init__(self, tight: list, loose: list):
+    def __init__(self, tight: list, loose: list, steps: int = 0):
         self.tight, self.loose = on_grid(tight, loose)
         self.channels: dict = {}                      # (name, n) -> the keys of its channels, the largest value first
         for key in sorted({k for box in self.tight + self.loose for k in box if k[0] == "channel"}, key=lambda k: k[3]):
@@ -695,7 +703,7 @@ class RegionPair:
         self.tight, self.loose = ([b for b in map(self.ordered, region) if b is not None] for region in (self.tight, self.loose))
         found = [{k for box in region for k in box if k[0] == "opaque"} for region in (self.tight, self.loose)]
         self.shared, self.tight_only, self.loose_only = found[0] & found[1], found[0] - found[1], found[1] - found[0]
-        self.steps = 0
+        self.steps = steps                            # those of the same plan so far
 
     def ordered(self, box: dict) -> dict | None:
         """The box with the lower limits that follow from the order of the channels; None when no event has its limits."""
@@ -798,7 +806,8 @@ class RegionPair:
         if all(self.within(loose, cover) or not any(self.uncovered(box, cover) for box in self.common(loose, largest))
                for cover in (open_above(tight), open_below(tight))):
             return False
-        free = {k for k in self.tight_only | self.loose_only if not may_follow(k, {variable})}
+        # one with an unknown value may be the same as another one, so nothing is concluded from the two being different
+        free = {k for k in self.tight_only | self.loose_only if not may_follow(k, {variable}) and not k[3]}
         for true, false in self.settings():
             loose = self.when(self.loose, true | (self.loose_only & free), false | (self.loose_only - free))
             for holds in ((True, False) if self.tight_only & free else (True,)):
@@ -827,7 +836,7 @@ class DesignRules:
         self.samples = {s["id"]: s for s in ext.get("samples", [])}
         self.plans = {p["id"]: p for p in ext.get("efficiency_plan", [])}
         self.rates = ext.get("rate_estimate") or {}
-        for name in ("sources", "active_seeds", "with_seeds", "region", "seed_region", "share_bounds", "stage_paths", "off"):
+        for name in ("sources", "active_seeds", "with_seeds", "runs", "region", "seed_region", "share_bounds", "stage_paths", "off"):
             # each path asks for its seeds again
             setattr(self, name, functools.lru_cache(maxsize=None)(getattr(self, name)))
 
@@ -1256,14 +1265,27 @@ class DesignRules:
                 seen |= set(further)
         return found
 
-    def region(self, path_id: str) -> list:
-        """The events that the path accepts by the stated logic: its own cuts, and those of at least one of its seeds."""
-        path = self.paths[path_id]
-        own = node_region(path["logic"], path_id) if "logic" in path else opaque(f"logic of {path_id}", [{"op": "external"}], path_id)
-        return own if self.reads_unselected(path_id) else all_hold([self.seed_region(tuple(self.active_seeds(path_id) or self.seeds(path_id))), own])
+    def runs(self, path_id: str, off: frozenset) -> bool:
+        """Whether the path keeps events when these paths are switched off."""
+        return path_id not in off and (self.reads_unselected(path_id) or any(self.runs(s, off) for s in self.seeds(path_id)))
 
-    def seed_region(self, seeds: tuple) -> list:
-        return either([box for seed in seeds for box in self.region(seed)])
+    def feeding(self, path_id: str, off: frozenset = frozenset()) -> set:
+        """The path and every path that seeds it, directly or through another seed, when these paths are switched off."""
+        found = [path_id]
+        for current in found:
+            found += [s for s in self.seeds(current) if self.runs(s, off) and s not in found]
+        return set(found)
+
+    def region(self, path_id: str, off: frozenset) -> list:
+        """The events that the path accepts by the stated logic when these paths are switched off: its own cuts, and those of at
+        least one of its seeds."""
+        path = self.paths[path_id]
+        own = node_region(with_score(path["logic"], path.get("score", {})), path_id) if "logic" in path else opaque(
+            f"logic of {path_id}", [{"op": "external"}], path_id)
+        return own if self.reads_unselected(path_id) else all_hold([self.seed_region(tuple(self.seeds(path_id)), off), own])
+
+    def seed_region(self, seeds: tuple, off: frozenset) -> list:
+        return either([box for seed in seeds if self.runs(seed, off) for box in self.region(seed, off)])
 
     def share_bounds(self, path_id: str, column_id: str) -> tuple[float, float]:
         """(low, high) share of its own events that a path keeps in a column behind its prescale and those of its seeds, one
@@ -1400,17 +1422,75 @@ class DesignRules:
         self.bootstrap(where, plan["path"], reference, chain)
 
     def bootstrap(self, where: str, path_id: str, reference: str, chain: dict) -> None:
-        """Whether the reference is looser on the chain variable, and whether T2 implies T1 when the chain says so, both from the
-        accepted regions of the two paths."""
-        variable, left = chain["variable"], []
+        """Whether the reference is looser on the chain variable, and whether T2 implies T1 when the chain says so, in each prescale
+        column in which the path runs with the seeds that are on there. Where the reference is off, TD2 reports it."""
+        feeding = self.feeding(path_id) | self.feeding(reference)
+        judged: dict = {}                                 # the paths that are off -> what is found then
+        columns: dict = {}                                # a finding -> the columns that give it
+        details, steps = {}, 0
+        for column in self.columns:
+            if self.no_reference(reference, column):
+                continue
+            prescales = self.prescales(column)
+            off, still_open = ({k for k in feeding if prescales[k] == state} for state in (0, "unknown"))
+            if len(still_open) > MAX_OPEN_PRESCALES:
+                columns.setdefault(("input_unknown", "", "whether the reference is looser and T2 implies T1"), []).append(column)
+                continue
+            answers = []
+            for chosen in itertools.product((False, True), repeat=len(still_open)):
+                state = frozenset(off | set(itertools.compress(sorted(still_open), chosen)))
+                if state not in judged:
+                    judged[state] = {}
+                    if self.runs(path_id, state) and self.runs(reference, state):
+                        judged[state], steps = self.compare_regions(path_id, reference, chain, state, steps)
+                answers.append(set(judged[state]))
+                details.update(judged[state])
+            certain = set.intersection(*answers)
+            for finding in certain:
+                columns.setdefault(finding, []).append(column)
+            if set.union(*answers) - certain:
+                columns.setdefault(("input_unknown", "", "whether the reference is looser and T2 implies T1 with the prescales of "
+                                    f"{sorted(still_open)}"), []).append(column)
+        for finding, found in sorted(columns.items()):
+            name, severity, message = finding
+            message += f"{details.get(finding, '')} (columns {found})"
+            if name == "input_unknown":
+                self.unknown(1, where, message)
+            elif name == "chain_not_decided":
+                self.omitted(1, name, where, message)
+            else:
+                self.add(1, name, where, message, severity)
+        if "unknown" in (chain["variable"], chain["nested"]):
+            self.unknown(1, where, "chain")
+
+    def scores_by_threshold(self, path_ids: set) -> dict:
+        """{variable: the models of the paths that cut on it with a threshold at the working point of their score block}."""
+        out: dict = {}
+        for path in (self.paths[k] for k in path_ids if "working_point" in self.paths[k].get("score", {})):
+            for node in logic_nodes(path.get("logic")):
+                if node["op"] == "threshold" and "unknown" not in (node["value"], path["score"]["working_point"]) \
+                        and math.isclose(node["value"], path["score"]["working_point"], rel_tol=SAME_VALUE):
+                    out.setdefault(node["variable"], set()).add(path["score"]["model"])
+        return out
+
+    def compare_regions(self, path_id: str, reference: str, chain: dict, off: frozenset, steps: int) -> tuple[dict, int]:
+        """({(finding, severity, message): further detail}, comparisons of boxes) when these paths are switched off."""
+        variable, left, found = chain["variable"], [], {}
+        tight, loose = (self.scores_by_threshold(self.feeding(k, off)) for k in (path_id, reference))
+        for name in sorted(set(tight) & set(loose)):
+            models = tight[name] | loose[name]
+            if len(models) > 1 or "unknown" in models:
+                return {("input_unknown" if "unknown" in models else "chain_not_decided", "", f"whether '{name}' is the same score in both "
+                         f"paths: their score blocks name the models {sorted(models)}; give the scores of two models two variables"): ""}, steps
+        pair = None
         try:
-            pair = RegionPair(self.region(path_id), self.region(reference))
+            pair = RegionPair(self.region(path_id, off), self.region(reference, off), steps)
             if variable != "unknown":
                 hidden = any(may_follow(k, {variable}) or k[3] for k in pair.shared | pair.loose_only)
-                cut = any(n["op"] == "threshold" and n["variable"] == variable for n in self.cuts(reference))
+                cut = any(n["op"] == "threshold" and n["variable"] == variable for k in self.feeding(reference, off) for n in self.cuts(k, own=True))
                 further = pair.reaches_further(variable) if cut else (None if hidden else False)
                 if further is False:
-                    self.add(1, "reference_not_looser", where, f"'{reference}' has no looser threshold than '{path_id}' on '{variable}'")
+                    found["reference_not_looser", "error", f"'{reference}' has no looser threshold than '{path_id}' on '{variable}'"] = ""
                 elif further is None:
                     left.append(f"whether '{reference}' is looser on '{variable}'")
             if chain["nested"] is True:
@@ -1424,19 +1504,16 @@ class DesignRules:
                         False: ("warning", f"has cuts on other variables, or seeds, that '{path_id}' has not"),
                         None: ("unresolved", f"misses events of '{path_id}', and conditions that are no stated threshold leave open whether by "
                                              f"their value of {sorted(measured)}, which are measured")}[pair.missed_in(measured)]
-                    self.add(1, "chain_not_nested", where, f"T2 does not imply T1 by the stated logic: '{reference}' {how}", severity)
+                    found["chain_not_nested", severity, f"T2 does not imply T1 by the stated logic: '{reference}' {how}"] = ""
         except TooManyBoxes:
-            return self.omitted(1, "chain_not_decided", where, "the logic of the two paths with their seeds has too many alternatives to "
-                                "compare: name fewer seeds, or the reference as the seed of the path")
+            return {("chain_not_decided", "", "the logic of the two paths with their seeds has too many alternatives to compare: name fewer "
+                     "seeds, or the reference as the seed of the path"): ""}, pair.steps if pair else steps
         if left:
             conditions = pair.tight_only | pair.loose_only | pair.shared
-            message = f"{' and '.join(left)} depends on conditions that are no stated threshold: {[k[1][:80] for k in sorted(conditions, key=str)][:3]}"
-            if any(k[3] for k in conditions):
-                self.unknown(1, where, message)
-            else:
-                self.omitted(1, "chain_not_decided", where, message)
-        if "unknown" in (variable, chain["nested"]):
-            self.unknown(1, where, "chain")
+            found["input_unknown" if any(k[3] for k in conditions) else "chain_not_decided", "",
+                  f"{' and '.join(left)} depends on conditions that are no stated threshold"] = \
+                f": {[k[1][:80] for k in sorted(conditions, key=str)][:3]}"
+        return found, pair.steps
 
     def bias_check(self, where: str, plan: dict) -> None:
         check = plan.get("bias_check")
@@ -1469,18 +1546,11 @@ class DesignRules:
                 self.omitted(2, "path_not_sized", where, f"no efficiency plan uses '{path_id}' as its reference, so nothing sizes "
                              "it; a path that is no reference has the role 'monitoring'")
         for path_id in sorted(needed | used):
-            off = {c for c in self.columns if self.no_reference(path_id, c)}
-            missed = off if len(off) == len(self.columns) else set()
-            open_columns: set = set()
             for plan in self.plans.values():
-                if plan.get("reference_path") == path_id:
-                    if any(self.off(plan["path"], c) is None for c in off):
-                        self.unknown(2, f"efficiency_plan.{plan['id']}", f"whether '{plan['path']}' runs where its reference is off")
-                    active = {c for c in off if self.off(plan["path"], c) is False}
-                    sized = {part.get("column") for row in plan.get("sizing", {}).get("bins", []) for part, _ in sizing_parts({}, row)
-                             if part.get("signal_probes") != 0}
-                    missed |= active if None in sized or not sized else active & sized
-                    open_columns |= active - missed
+                if plan.get("reference_path") == path_id and any(
+                        self.off(plan["path"], c) is None for c in self.columns if self.no_reference(path_id, c)):
+                    self.unknown(2, f"efficiency_plan.{plan['id']}", f"whether '{plan['path']}' runs where its reference is off")
+            missed, open_columns = self.columns_without(path_id)
             if missed:
                 self.add(2, "path_switched_off", f"paths.{path_id}", f"reference '{path_id}' or every seed of it is switched off "
                                                                      f"in columns {sorted(missed)}, where a plan needs it")
@@ -1503,6 +1573,21 @@ class DesignRules:
                         self.add(2, "stated_share_too_large", where, f"'{path_id}' can keep at most {bound:g}, {stated:g} is stated")
                 except UnknownInput:
                     self.unknown(2, where, f"kept share of '{path_id}'")
+
+    def columns_without(self, path_id: str) -> tuple[set, set]:
+        """The columns in which a reference is off and a plan needs it (an error of TD2), and those in which a path that it measures
+        runs and the sizing counts nothing."""
+        off = {c for c in self.columns if self.no_reference(path_id, c)}
+        missed = off if len(off) == len(self.columns) else set()
+        open_columns: set = set()
+        for plan in self.plans.values():
+            if plan.get("reference_path") == path_id:
+                active = {c for c in off if self.off(plan["path"], c) is False}
+                sized = {part.get("column") for row in plan.get("sizing", {}).get("bins", []) for part, _ in sizing_parts({}, row)
+                         if part.get("signal_probes") != 0}
+                missed |= active if None in sized or not sized else active & sized
+                open_columns |= active - missed
+        return missed, open_columns
 
     def no_reference(self, path_id: str, column_id: str) -> bool:
         """Whether the column gives no event of a reference: it is off, or its stated kept share is 0."""
@@ -2030,7 +2115,7 @@ class DesignRules:
     def unreduced_fractions(self, where: str, sample: dict, stated: dict, sizing: dict, columns: list) -> None:
         """In each column in which the stage runs: share that the sizing assumes <= fraction <= share that the random trigger keeps."""
         trigger = self.plans[sample["sizing_plan"]].get("reference_path") if sample["kind"] == "random-trigger" else None
-        needed, kept = dict.fromkeys(columns, 0.0), {}
+        needed, kept, shares = dict.fromkeys(columns, 0.0), {}, {}
         try:
             shares = assumed_shares(sizing)
             needed = {c: max(shares.get(c, 0.0), shares.get(None, 0.0)) for c in columns}
@@ -2065,6 +2150,9 @@ class DesignRules:
                 fraction > kept[c][1] * (1.0 + SAME_VALUE) for c in on) else []
             needed = needed if all(fraction < n * (1.0 - SAME_VALUE) for n in needed.values()) else {}
         self.fraction_sized(where, fraction, needed)
+        # the columns in which the trigger keeps nothing, without those for which TD2 already reports that
+        reported = self.columns_without(trigger)[0] | {c for c, share in shares.items() if share > 0} if kept else set()
+        on += [c for c in kept if kept[c][1] == 0 and c not in reported]
         if on:
             self.compare_kept_share(8, "fraction_not_kept", where, fraction, trigger, on)
 
@@ -2217,8 +2305,8 @@ def validate_extension(doc: dict, rep: Report) -> None:
     status = set(doc.get("status", []))
     if {"provisional", "validated-in-scope"} <= status:
         rep.add("error", "$.status", "status.conflict", "a 'provisional' trigger-design cannot be 'validated-in-scope'")
-    if any(f.code.startswith("schema.") for f in rep.errors):
-        return  # the rules read a document of the declared shape
+    if any(f.code.startswith("schema.") or f.code == "number.non_finite" for f in rep.errors):
+        return  # the rules read a document of the declared shape, with finite numbers
     try:
         DesignRules(doc, rep).run()
     except (OverflowError, ZeroDivisionError) as exc:

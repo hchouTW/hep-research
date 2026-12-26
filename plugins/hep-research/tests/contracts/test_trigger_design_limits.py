@@ -10,12 +10,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 import trigger_design_fixtures as fixtures  # noqa: E402
 from contracts.trigger_design import (PROJECT_CHECK, USAGE_COMPONENTS, DesignRules, TooManyBoxes, all_hold, check_project,  # noqa: E402
                                        check_rate_table, exceeds, intervals_overlap)  # noqa: E402
+from contracts import trigger_design as rules_module  # noqa: E402
 from contracts.trigger_design import either as alternatives_of  # noqa: E402
 from contracts.schema import Report  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
@@ -256,6 +258,24 @@ def backup_seeds(reference: float, of_reference: list, of_path: list):
     return extension(edit)
 
 
+def seed_by_column(prescale, *others: str):
+    """The reference behind the seeds 5 and 40 GeV, the path behind 20 GeV; seed 5, and others, have this prescale at high intensity."""
+    return all_of(backup_seeds(10.0, [5.0, 40.0], [20.0]), extension(lambda e: e["prescale_columns"][1]["prescales"].update(
+        dict.fromkeys(("hw_muon_5", *others), prescale))))
+
+
+def scored(of_path: dict, of_reference: dict, node: dict | None = None):
+    """The bootstrap with a cut on a network output in both paths; the score blocks, and the logic node of that cut."""
+    cut = node or {"op": "score", "cut_variables": ["network_score"]}
+
+    def edit(ext: dict) -> None:
+        for name, value, block in (("sw_muon_tight", 28.0, of_path), ("sw_muon_loose", 10.0, of_reference)):
+            path(ext, name).update(logic={"op": "and", "terms": [threshold("online_muon_pt", value), copy.deepcopy(cut)]},
+                                   score={"rate_stability_check": "rate against intensity", **block})
+        path(ext, "sw_muon_tight")["probed_variables"] = ["online_muon_pt", "network_score"]
+    return extension(edit)
+
+
 def vetoed(of_path: str, of_reference: str, reference: float = 10.0):
     """Both paths of the bootstrap with a veto, the same one or two."""
     def edit(ext: dict) -> None:
@@ -265,6 +285,15 @@ def vetoed(of_path: str, of_reference: str, reference: float = 10.0):
                 "veto": {"op": "external", "signal": wall, "cut_variables": ["wall_charge"]}, "random_veto_loss": 0.001, "veto_self_inefficiency": 0.002,
                 "accidentals": fixtures.accidentals(), "channel_independence": fixtures.independence()}
         path(ext, "sw_muon_tight")["probed_variables"] = ["online_muon_pt", "online_track_pt", "wall_charge"]
+    return extension(edit)
+
+
+def veto_on_a_score(*models: str):
+    """Both paths of the bootstrap with a veto on the output of a network, each of its model."""
+    def edit(ext: dict) -> None:
+        for name, model in zip(("sw_muon_tight", "sw_muon_loose"), models):
+            path(ext, name)["logic"]["veto"] = {"op": "score", "cut_variables": ["wall_charge"]}
+            path(ext, name)["score"] = {"model": model, "working_point": 0.5, "rate_stability_check": "rate against intensity"}
     return extension(edit)
 
 
@@ -311,6 +340,15 @@ def random_by_column(fractions, kind: str = "random-trigger"):
             {"column": c, "prescale": d, "signal_probes": 1.0e6} for c, d in zip(names, (100, 1000))]}]
         form = {"columns": [{"column": c, "fraction": f} for c, f in zip(names, fractions)]} if isinstance(fractions, list) else {"fraction": fractions}
         stage(ext, "front_end")["unreduced_sample"] = {"kind": kind, "sizing_plan": "coincidence_unbiased", **form}
+    return extension(edit)
+
+
+def random_off_at_high_intensity(fraction, probes: float = 0.0):
+    """hw_random runs at low intensity only, where the sizing counts; other paths keep the stage running in both columns."""
+    def edit(ext: dict) -> None:
+        random_by_column(fraction)(None, ext)
+        ext["prescale_columns"][1]["prescales"]["hw_random"] = 0
+        plan(ext, "coincidence_unbiased")["sizing"]["bins"][0]["columns"][1]["signal_probes"] = probes
     return extension(edit)
 
 
@@ -465,6 +503,8 @@ BY_COLUMN, UNDECIDED = "unresolved td8_fraction_by_column_not_stated", "unresolv
 MISSED, FAR = "error td1_chain_not_nested", "warning td5_variable_not_bound"
 NOT_KEPT, MARGIN = "error td8_fraction_not_kept", "error td5_margin_not_kept"
 OPEN = "unresolved input_unresolved"
+NETWORK = {"model": "network 1", "working_point": 0.5}
+RANDOM_OFF = {"warning td2_column_not_measured", "error td3_switched_off_path_fires"}
 
 CASES = {
     # TD0
@@ -554,6 +594,23 @@ CASES = {
         24.5, tight=24.0), put(lambda e: path(e, "sw_muon_loose"), seeds=[])), set()),
     "alternative seeds, one above the path": (backup_seeds(10.0, [5.0, 20.0, 40.0], [20.0, 40.0]), set()),
     "alternative seeds, the reference between path and backup seed": (backup_seeds(35.0, [20.0], [20.0, 40.0]), {LOOSER, MISSED}),
+    "low seed of the reference switched off in one column": (seed_by_column(0), {LOOSER, MISSED, OPEN_SHARE}),
+    "low seed of the reference and the path switched off in one column": (seed_by_column(0, "sw_muon_tight"), {
+        OPEN_SHARE, "error td3_switched_off_path_fires"}),
+    "low seed switched off where the reference states that it keeps nothing": (all_of(seed_by_column(0), extension(
+        lambda e: e["prescale_columns"][1].update(kept_shares={"sw_muon_loose": 0.0}))), {OFF}),
+    "low seed of the reference prescaled in one column": (seed_by_column(5), {OPEN_SHARE, "warning td2_prescale_assumed"}),
+    "the same score in both paths": (scored(NETWORK, NETWORK), {FAR}),
+    "scores of two models": (scored(NETWORK, dict(NETWORK, model="network 2")), {FAR, UNDECIDED}),
+    "scores at two working points": (scored(NETWORK, dict(NETWORK, working_point=0.9)), {FAR, UNDECIDED}),
+    "score without a stated working point": (scored({"model": "network 1"}, {"model": "network 1"}), {
+        FAR, "unresolved td1_input_unknown", "warning td0_logic_parameter_not_stated"}),
+    "scores of two models as thresholds on one name": (scored(NETWORK, dict(NETWORK, model="network 2"), threshold("network_score", 0.5, "1")),
+                                                       {FAR, UNDECIDED}),
+    "another cut than the score that both paths name": (scored(NETWORK, dict(NETWORK, model="network 2"), threshold("network_score", 0.7, "1")), {FAR}),
+    "veto on the same score": (all_of(vetoed("wall", "wall"), veto_on_a_score("network 1", "network 1")), {FAR}),
+    "veto on the scores of two models": (all_of(vetoed("wall", "wall"), veto_on_a_score("network 1", "network 2")), {FAR, UNDECIDED}),
+    "the same score as a threshold": (scored(NETWORK, NETWORK, threshold("network_score", 0.5, "1")), {FAR}),
     "alternative seeds, all of them tight": (backup_seeds(10.0, [30.0, 40.0], [20.0]), {LOOSER, MISSED}),
     "reference that misses events in the chain variable, which is not probed": (all_of(bootstrap(35.0), put(
         lambda e: path(e, "sw_muon_tight"), probed_variables=["online_iso"])),
@@ -928,6 +985,10 @@ CASES = {
     "fraction for the only column in which the random trigger runs": (all_of(random_by_column([0.01]), extension(lambda e: (
         e["prescale_columns"][1]["prescales"].update(hw_random=0), plan(e, "coincidence_unbiased")["sizing"]["bins"][0]["columns"].pop()))),
         {"warning td2_column_not_measured", "error td3_switched_off_path_fires"}),
+    "random trigger off where the stage runs, one fraction": (random_off_at_high_intensity(0.01), RANDOM_OFF | {NOT_KEPT}),
+    "random trigger off where the stage runs, fraction by column": (random_off_at_high_intensity([0.01, 0.01]), RANDOM_OFF | {NOT_KEPT}),
+    "random trigger off where the sizing counts, one fraction": (random_off_at_high_intensity(0.01, 1.0e6), {
+        OFF, SHARE, "error td3_switched_off_path_fires"}),
     "fraction by column, all zero": (random_by_column([0.0, 0.0]), {"error td8_unreduced_sample_missing"}),
     "fraction by column, sample that no trigger selects": (random_by_column([0.01, 0.001], kind="unreduced"), set()),
     "fraction in two forms": (all_of(random_by_column([0.01, 0.001]), put(lambda e: stage(e, "front_end")["unreduced_sample"], fraction=0.01)),
@@ -1065,6 +1126,63 @@ class SingleFileLimits(unittest.TestCase):
                      put(lambda e: path(e, "sw_muon_loose")["logic"], value=10 ** 400)):
             errors = {short(f.code) for f in validate_artifact(trigger_design(edit)).errors}
             self.assertTrue(errors & {"number_out_of_range", "schema.number"} or any("finite" in c for c in errors), errors)
+
+        weight = trigger_design(put(lambda e: plan(e, "muon_orthogonal")["sizing"], weight_inflation=-1))
+        self.assertEqual(found(weight), {"error td2_weight_inflation"})
+        curve = trigger_design(extension(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][-1].update(x=float("nan"))))
+        self.assertEqual(found(curve), {"error number.non_finite"})
+
+    def test_a_finding_of_several_columns_is_one(self):
+        """It names the columns in which the path runs with those seeds."""
+        for prescales, columns in (((0, 0), "['high_intensity', 'low_intensity']"), ((1, 0), "['high_intensity']"), ((0, 1), "['low_intensity']")):
+            def edit(doc, ext):
+                seed_by_column(1)(doc, ext)
+                for column, value in zip(ext["prescale_columns"], prescales):
+                    column["prescales"]["hw_muon_5"] = value
+            rows = [f for f in validate_artifact(trigger_design(edit)).findings if ".td1_" in f.code]
+            self.assertEqual({f"{f.severity} {short(f.code)}" for f in rows}, {LOOSER, MISSED})
+            self.assertEqual(len(rows), 2)
+            for f in rows:
+                self.assertEqual(sorted(re.findall(r"'(\w+_intensity)'", f.message.rsplit("(columns", 1)[1])), sorted(re.findall(r"\w+_intensity", columns)))
+
+    def test_an_open_bootstrap_names_the_conditions(self):
+        rows = validate_artifact(trigger_design(scored(NETWORK, dict(NETWORK, model="network 2")))).findings
+        message = next(f.message for f in rows if f.code.endswith("chain_not_decided"))
+        self.assertIn("network_score", message)
+
+    def test_the_comparisons_of_all_columns_of_a_plan_count_together(self):
+        def undecided(limit: int, *prescales: int) -> list:
+            """The columns that stay open with this limit; a jet seed of both paths has these prescales."""
+            def edit(doc, ext):
+                backup_seeds(10.0, [5.0, 20.0, 40.0, 50.0], [20.0, 40.0, 50.0])(doc, ext)
+                path(ext, "hw_muon_50")["logic"] = threshold("online_jet_et", 50.0)
+                for column, value in zip(ext["prescale_columns"], prescales):
+                    column["prescales"]["hw_muon_50"] = value
+            with mock.patch.object(rules_module, "MAX_BOX_STEPS", limit):
+                rows = [f for f in validate_artifact(trigger_design(edit)).findings if f.code.endswith("chain_not_decided")]
+            return re.findall(r"'(\w+_intensity)'", rows[0].message.rsplit("(columns", 1)[1]) if rows else []
+        needed = {value: next(n for n in range(1, 1000) if not undecided(n, value, value)) for value in (1, 0)}
+        long, short = sorted(needed, key=needed.get, reverse=True)
+        self.assertGreater(needed[long], needed[short])
+        self.assertGreater(needed[short], 1)
+        self.assertEqual(undecided(sum(needed.values()), long, short), [])
+        self.assertEqual(undecided(sum(needed.values()) - 1, long, short), ["high_intensity"])
+        self.assertEqual(undecided(needed[long] - 1, long, short), ["low_intensity", "high_intensity"])
+
+    def test_an_unknown_prescale_of_a_seed(self):
+        """Unresolved when the answer depends on it, silent when it does not."""
+        for name, expected in (("hw_muon_5", {OPEN, "unresolved td1_input_unknown"}), ("hw_muon_40", {OPEN})):
+            def edit(doc, ext):
+                seed_by_column(1)(doc, ext)
+                ext["prescale_columns"][1]["prescales"][name] = "unknown"
+            got = found(trigger_design(edit, unresolved=[name]))
+            self.assertEqual({f for f in got if "td1_" in f or f == OPEN}, expected, name)
+        names = [f"hw_muon_{v}" for v in (5, 6, 7, 8, 9)]
+        for open_names, expected in ((names[:4], set()), (names, {"unresolved td1_input_unknown"})):
+            def many(doc, ext):  # the seed at 4 GeV of the reference decides alone
+                backup_seeds(10.0, [4.0, 5.0, 6.0, 7.0, 8.0, 9.0], [20.0])(doc, ext)
+                ext["prescale_columns"][1]["prescales"].update(dict.fromkeys(open_names, "unknown"))
+            self.assertEqual({f for f in found(trigger_design(many, unresolved=open_names)) if "td1_" in f}, expected, open_names)
 
     def test_limits_on_the_number_of_alternatives(self):
         def one_of(count: int, name: str = "signal") -> list:

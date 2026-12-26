@@ -73,16 +73,16 @@ def fires(node: dict, events: Events, conditions: dict) -> int:
 
 
 class Menu:
-    """What each path of a design accepts, itself and one of its seeds."""
+    """What each path of a design accepts, itself and one of its seeds; off: the paths that are switched off."""
 
-    def __init__(self, ext: dict, events: Events, conditions: dict):
-        self.ext, self.events, self.conditions = ext, events, conditions
+    def __init__(self, ext: dict, events: Events, conditions: dict, off: frozenset = frozenset()):
+        self.ext, self.events, self.conditions, self.switched_off = ext, events, conditions, off
         self.paths = {p["id"]: p for p in ext["paths"]}
         self.after = {s["id"]: s["after"] for s in ext["graph"]["stages"]}
 
     def on(self, name: str) -> bool:
         path = self.paths[name]
-        return path.get("prescale", 1) != 0 and (self.first(path) or any(self.on(s) for s in self.seeds(path)))
+        return name not in self.switched_off and (self.first(path) or any(self.on(s) for s in self.seeds(path)))
 
     def first(self, path: dict) -> bool:
         return not self.after[path["stage"]]
@@ -128,7 +128,7 @@ def menu(rng: random.Random, variables: tuple, extra: tuple = (), depth: int = 2
         for name in (("path", "reference") if last else [f"{stage}_{j}" for j in range(rng.randint(1, 3))]):
             seeds = rng.sample(before, rng.randint(0, len(before)))
             logic = {"op": "random", "rate_hz": 1.0} if not last and rng.random() < 0.15 else tree(rng, variables, rng.randint(0, depth), extra)
-            paths.append({"id": name, "stage": stage, "logic": logic, "seeds": seeds, "prescale": 0 if not last and rng.random() < 0.1 else 1})
+            paths.append({"id": name, "stage": stage, "logic": logic, "seeds": seeds})
     if rng.random() < 0.3:  # a path that is a tightened copy of the reference, as a real one is
         path, reference = paths[-2], paths[-1]
         path["seeds"] = list(reference["seeds"])
@@ -136,8 +136,13 @@ def menu(rng: random.Random, variables: tuple, extra: tuple = (), depth: int = 2
     probed = sorted({variables[0], *rng.sample(variables, rng.randint(1, len(variables)))} if rng.random() < 0.5 else {variables[0]})
     for p in paths:
         p.update({"class": "event", "role": "physics", "streams": ["raw"], "probed_variables": probed})
-    return {"mode": "new", "conditions": {"variables": []}, "prescale_columns": [{"id": "all", "intervals": {}}],
-            "graph": {"streams": [{"id": "raw"}], "stages": [{"id": s, "kind": "hardware", "after": stages[max(i - 1, 0):i]} for i, s in enumerate(stages)]},
+    columns = [{"id": f"column{i}", "intervals": {}, "prescales": {p["id"]: 0 for p in paths if rng.random() < (0.03 if p["stage"] == stages[-1] else 0.2)}}
+               for i in range(rng.choice((1, 1, 2, 3)))]
+    if rng.random() < 0.15:
+        for _ in range(rng.randint(1, 3)):
+            rng.choice(columns)["prescales"][rng.choice(paths)["id"]] = "unknown"
+    return {"mode": "new", "conditions": {"variables": []}, "prescale_columns": columns, "graph": {"streams": [{"id": "raw"}], "stages": [
+                {"id": s, "kind": "hardware", "after": stages[max(i - 1, 0):i]} for i, s in enumerate(stages)]},
             "paths": paths, "efficiency_plan": [{
                 "id": "plan", "path": "path", "method": "bootstrap", "reference_path": "reference", "both_fired_rule": "once",
                 "chain": {"variable": variables[0], "nested": True}}]}
@@ -164,8 +169,35 @@ def looser(events: Events, tight: int, loose: int, axes: list) -> bool:
     return False
 
 
+def worlds(ext: dict) -> list:
+    """For each prescale column the sets of paths that can be switched off there: one, or one for each choice of the unknown
+    prescales."""
+    out = []
+    for column in ext["prescale_columns"]:
+        still_open = [p for p, d in column["prescales"].items() if d == "unknown"]
+        out.append([frozenset(p for p, d in column["prescales"].items() if d == 0) | set(chosen)
+                    for n in range(len(still_open) + 1) for chosen in itertools.combinations(still_open, n)])
+    return out
+
+
 def expected(ext: dict, events: Events, conditions: dict, channels: int = 0) -> set:
-    menu_ = Menu(ext, events, conditions)
+    """What holds in some column whatever its unknown prescales are; open: what depends on them."""
+    out: set = set()
+    known: dict = {}
+    for column in worlds(ext):
+        for off in column:
+            if off not in known:
+                known[off] = expected_when_off(ext, events, conditions, channels, off)
+        out |= set.intersection(*(known[off] for off in column))
+        if len({frozenset(known[off]) for off in column}) > 1:
+            out.add("unresolved input_unknown")
+    return out
+
+
+def expected_when_off(ext: dict, events: Events, conditions: dict, channels: int, off: frozenset) -> set:
+    menu_ = Menu(ext, events, conditions, off)
+    if not (menu_.on("path") and menu_.on("reference")):
+        return set()
     tight, loose = menu_.accepted("path"), menu_.accepted("reference")
     variable = ext["efficiency_plan"][0]["chain"]["variable"]
 
@@ -186,8 +218,8 @@ def expected(ext: dict, events: Events, conditions: dict, channels: int = 0) -> 
 
 
 def seeds_bring_events(ext: dict) -> bool:
-    menu_ = Menu(ext, Events({}), {})
-    return menu_.on("path") and menu_.on("reference")
+    menus = [Menu(ext, Events({}), {}, column[0]) for column in worlds(ext)]
+    return any(m.on("path") and m.on("reference") for m in menus)
 
 
 def fired_at_random(ext: dict) -> list:
@@ -208,10 +240,14 @@ class BootstrapOracle(unittest.TestCase):
             want = expected(ext, events, {t: events.where(t, bool) for t in triggers})
             self.assertEqual(judged(ext), want, ext)
             seen[frozenset(want)] += 1
+            seen["open"] += "unresolved input_unknown" in want
+            seen["columns differ"] += len({frozenset(expected_when_off(ext, events, {t: events.where(t, bool) for t in triggers}, 0, off))
+                                           for column in worlds(ext) for off in column}) > 1 if done < 1000 else 0
             done += 1
+        self.assertGreater(min(seen["open"], seen["columns differ"]), 100, seen)
         self.assertGreater(min(seen[k] for k in (frozenset(), frozenset({"error chain_not_nested"}), frozenset({"error reference_not_looser"}),
                                                  frozenset({"warning chain_not_nested"}),
-                                                 frozenset({"error reference_not_looser", "error chain_not_nested"}))), 100, seen)
+                                                 frozenset({"error reference_not_looser", "error chain_not_nested"}))), 50, seen)
 
     def test_conditions_that_are_no_threshold(self):
         """An answer that is given holds whatever the unshared conditions are; one is left open only when there is such a condition."""
@@ -225,6 +261,7 @@ class BootstrapOracle(unittest.TestCase):
             done += 1
             got = judged(ext)
             menu_ = Menu(ext, Events({}), {})
+            unknown = "unresolved input_unknown" in got
 
             def named(node: dict) -> set:
                 return ({node["signal"]} if "signal" in node else set()).union(*(named(t) for t in node.get("terms", [])))
@@ -237,13 +274,63 @@ class BootstrapOracle(unittest.TestCase):
                 events = Events({**{v: POINTS for v in variables}, **{s: (0, 1) for s in in_path & in_reference}})
                 conditions = {s: events.where(s, bool) if s in in_path & in_reference else rng.getrandbits(events.size) for s in "abc"}
                 want = expected(ext, events, conditions)
-                if not is_open and not any("chain_not_nested" in f for f in got):
+                if not is_open and not unknown and not any("chain_not_nested" in f for f in got):
                     self.assertFalse({"error chain_not_nested", "warning chain_not_nested"} & want, ext)
                 if "error reference_not_looser" in got:
                     self.assertIn("error reference_not_looser", want, ext)
                 if "error chain_not_nested" in got or "warning chain_not_nested" in got:
                     self.assertTrue({"error chain_not_nested", "warning chain_not_nested"} & want, ext)
         self.assertGreater(min(seen.values()), 500, seen)
+
+    def test_scores_of_a_model_and_working_point(self):
+        """Score nodes, or thresholds on a score at the working point (not both in one menu: the two forms are not compared). In truth
+        a score is a variable of its model, cut at the working point; what is not stated can be any model or working point."""
+        rng, seen, done = random.Random(23), Counter(), 0
+        node = {"op": "score", "cut_variables": ["network_score"]}
+        cut = {"op": "threshold", "variable": "network_score", "comparison": ">=", "value": 2.0}
+        models, working_points = ("network A", "network B"), (1.0, 3.0)
+
+        def real(logic: dict, model: str, point: float) -> dict:
+            if logic["op"] == "score" or logic.get("variable") == "network_score":
+                return dict(cut, variable=model, value=point)
+            return dict(logic, terms=[real(t, model, point) for t in logic["terms"]]) if "terms" in logic else logic
+
+        def scored(logic: dict) -> bool:
+            return logic["op"] == "score" or logic.get("variable") == "network_score" or any(map(scored, logic.get("terms", [])))
+
+        def certain(found: set, code: str) -> set:
+            return {f for f in found if code in f and not f.startswith("unresolved")}
+        while done < 3000:
+            variables = ("x", "y")[:rng.randint(1, 2)]
+            form = rng.choice((node, node, cut))
+            ext = menu(rng, variables, (form,), depth=1)
+            if not seeds_bring_events(ext) or fired_at_random(ext) or not any(scored(p["logic"]) for p in ext["paths"]):
+                continue
+            done += 1
+            same = rng.random() < 0.4
+            points = (cut["value"],) if form is cut else working_points
+            for p in ext["paths"]:
+                if scored(p["logic"]):
+                    p["score"] = {"model": models[0] if same else rng.choice(models), "working_point": points[0] if same else rng.choice(points)}
+                    if not same and rng.random() < 0.1:
+                        p["score"][rng.choice(("model", "working_point")) if form is node else "model"] = "unknown"
+                    elif not same and form is node and rng.random() < 0.05:
+                        del p["score"]["working_point"]
+            got = judged(ext)
+            is_open = any(f.startswith("unresolved") for f in got)
+            seen["same score, " * same + ("open" if is_open else "decided")] += 1
+            for _ in range(1 if same else 3):
+                truth = dict(ext, paths=[dict(p, logic=real(p["logic"], *(
+                    rng.choice(values) if p.get("score", {}).get(k, "unknown") == "unknown" else p["score"][k]
+                    for k, values in (("model", models), ("working_point", points))))) for p in ext["paths"]])
+                want = expected(truth, Events({**{v: POINTS for v in variables}, **{m: (0.0, 1.5, 2.5, 4.0) for m in models}}), {})
+                if same and form is cut:
+                    self.assertEqual(got, want, ext)
+                for code in ("reference_not_looser", "chain_not_nested"):  # of score nodes the severity is not compared
+                    self.assertTrue(certain(want, code) or not certain(got, code), (code, ext))
+                    self.assertTrue(certain(got, code) or is_open or not certain(want, code), (code, ext))
+        self.assertGreater(min(seen.values()), 300, seen)
+        self.assertGreater(seen["same score, decided"], seen["same score, open"], seen)
 
     def test_shared_threshold_of_several_channels(self):
         """k of n channels above, or below, one threshold: exact for every k, left open when the variable is also cut plainly."""
@@ -269,6 +356,8 @@ class BootstrapOracle(unittest.TestCase):
             if not plain:
                 self.assertEqual(got, expected(ext, events, {}, channels), ext)
                 continue
+            if "unresolved input_unknown" in got:
+                continue
             for relation in (min, max, lambda values: 0.5):  # how the plain value hangs together with the channels is not stated
                 values = [events.where(f"charge channel {i}", lambda x: x >= 2.0) for i in range(channels)]
                 one = values[0] if relation is min else (values[0] | values[1]) if relation is max else 0
@@ -287,13 +376,15 @@ class UnreducedSampleOracle(unittest.TestCase):
     PRESCALES = (0, 1, 2, 5, 10)
 
     def design(self, rng: random.Random) -> tuple:
-        """(extension, {column: (assumed share, least and largest kept share)} of the columns in which the stage runs)."""
+        """(extension, {column: (assumed share, least and largest kept share, whether TD2 reports that the trigger is off)} of the
+        columns in which the stage runs). Beside the random trigger the stage has the path that it measures and a third one."""
         columns = [f"column{i}" for i in range(rng.randint(1, 3))]
         seeds = [f"seed{i}" for i in range(rng.choice((0, 0, 1, 2)))]
         same = rng.random() < 0.4
         prescales = {c: {p: rng.choice(self.PRESCALES[1:] if p != "random" else self.PRESCALES) for p in ("random", *seeds)} for c in columns}
         if same:
             prescales = dict.fromkeys(columns, prescales[columns[0]])
+        others = {c: {p: rng.choice((0, 1, 1, 7)) for p in ("measured", "third")} for c in columns}
         rows = [{"id": c, "intervals": {}, "prescales": dict(prescales[c])} for c in columns]
         kept, assumed = {}, {}
         for row in rows:
@@ -306,18 +397,25 @@ class UnreducedSampleOracle(unittest.TestCase):
         shares = [Fraction(1, d) for d in (1, 2, 4, 5, 10, 20, 50, 100)]
         if rng.random() < 0.5:
             share = rng.choice(shares)
-            sizing = {"prescale": share.denominator, "bins": [{"bin": "all", "signal_probes": 1.0}]}
+            sizing = {"prescale": share.denominator, "bins": [{"bin": "all", "target_sigma": 1.0, "efficiency": 0.9, "signal_probes": 1.0}]}
             assumed = dict.fromkeys(columns, share)
         else:
             bins = []
             for i in range(rng.randint(1, 2)):
                 parts = [{"column": c, "prescale": rng.choice(shares).denominator, "signal_probes": rng.choice((0, 1.0, 1.0))}
                          for c in rng.sample(columns, rng.randint(1, len(columns)))]
-                bins.append({"bin": str(i), "columns": parts})
+                bins.append({"bin": str(i), "target_sigma": 1.0, "efficiency": 0.9, "columns": parts})
             for c in columns:
                 assumed[c] = max((Fraction(1, p["prescale"]) for b in bins for p in b["columns"] if p["column"] == c and p["signal_probes"]), default=Fraction(0))
             sizing = {"bins": bins}
-        runs = [c for c in columns if prescales[c]["random"]]
+        for row in rows:
+            row["prescales"].update(others[row["id"]])
+        runs = [c for c in columns if prescales[c]["random"] or any(others[c].values())]
+        nowhere = not any(prescales[c]["random"] for c in columns)
+        one_share = "prescale" in sizing
+        needed = {c: one_share or assumed[c] or not any(assumed.values()) for c in columns}
+        reported = {c: not prescales[c]["random"] and bool(nowhere or (others[c]["measured"] and needed[c]) or (not one_share and assumed[c]))
+                    for c in columns}
         sample = {"kind": rng.choice(("random-trigger", "random-trigger", "unreduced")), "sizing_plan": "plan"}
 
         def fraction(c: str) -> float:
@@ -329,17 +427,18 @@ class UnreducedSampleOracle(unittest.TestCase):
             sample["fraction"] = min(1.0, fraction(rng.choice(columns)))
         stages = [{"id": "before", "kind": "hardware", "after": []}, {"id": "readout", "kind": "front-end-self-trigger", "after": ["before"], "unreduced_sample": sample}]
         paths = [{"id": s, "stage": "before", "class": "event", "role": "monitoring", "seeds": []} for s in seeds] + [
-            {"id": "random", "stage": "readout", "class": "event", "role": "unbiased", "seeds": seeds}]
+            {"id": p, "stage": "readout", "class": "event", "role": r, "seeds": seeds if p == "random" else []} for p, r in (
+                ("random", "unbiased"), ("measured", "physics"), ("third", "monitoring"))]
         return ({"mode": "new", "conditions": {"variables": []}, "prescale_columns": rows, "graph": {"streams": [], "stages": stages}, "paths": paths,
-                 "efficiency_plan": [{"id": "plan", "path": "random", "method": "unbiased-stream", "reference_path": "random", "sizing": sizing}]},
-                {c: (assumed[c], *kept[c]) for c in runs})
+                 "efficiency_plan": [{"id": "plan", "path": "measured", "method": "unbiased-stream", "reference_path": "random", "sizing": sizing}]},
+                {c: (assumed[c], *kept[c], reported[c]) for c in runs})
 
     def expected(self, sample: dict, runs: dict) -> set:
         random_trigger = sample["kind"] == "random-trigger"
         near = 1e-10  # float against fraction
 
         def wrong(fraction: float, column: str) -> set:
-            assumed, low, high = runs[column]
+            assumed, low, high, _ = runs[column]
             out = {"error fraction_too_small"} if fraction < assumed - near else set()
             if random_trigger and fraction > high + near:
                 out.add("error fraction_not_kept")
@@ -351,11 +450,16 @@ class UnreducedSampleOracle(unittest.TestCase):
             return {"error unreduced_sample_missing"}
         if stated:
             out = set().union(*(wrong(f, c) for c, f in stated.items() if c in runs))
-            return out | ({"unresolved fraction_by_column_not_stated"} if set(runs) - set(stated) else set())
-        each = [wrong(sample["fraction"], c) for c in runs]
-        if random_trigger and len({kept for _, *kept in map(tuple, runs.values()) for kept in [tuple(kept)]}) > 1:
-            return {"unresolved fraction_by_column_not_stated"} | (set.intersection(*each) - {"unresolved kept_share_not_stated"})
-        return set().union(*each)
+            left = {c for c in set(runs) - set(stated) if not random_trigger or runs[c][2]}
+            return out | ({"unresolved fraction_by_column_not_stated"} if left else set())
+        each = {c: wrong(sample["fraction"], c) for c in runs}
+        nothing = {c for c in runs if random_trigger and not runs[c][2]}
+        out = {"error fraction_not_kept"} if any(not runs[c][3] for c in nothing) else set()
+        if random_trigger and len({runs[c][1:3] for c in set(runs) - nothing}) > 1:
+            low = {"error fraction_too_small"} & set.intersection(*each.values())
+            return out | low | {"unresolved fraction_by_column_not_stated"} | (
+                {"error fraction_not_kept"} & set.intersection(*(each[c] for c in set(runs) - nothing)))
+        return out.union(*(each[c] - ({"error fraction_not_kept"} if c in nothing else set()) for c in runs))
 
     def test_against_the_shares_of_each_column(self):
         rng, seen = random.Random(3), Counter()
@@ -368,8 +472,19 @@ class UnreducedSampleOracle(unittest.TestCase):
             got = {f"{f.severity} {f.code.rsplit('td8_', 1)[-1]}" for f in rep.findings}
             want = self.expected(ext["graph"]["stages"][1]["unreduced_sample"], runs)
             self.assertEqual(got, want, (ext, runs))
+            of_sizing = Report()
+            rules = DesignRules({"extension": ext}, of_sizing)
+            rules.reference_paths()
+            rules.sizing("plan", rules.plans["plan"])
+            messages = " ".join(f.message for f in of_sizing.errors if f.code.endswith(("path_switched_off", "prescale_larger_than_sized")))
+            for column, (_, _, high, reported) in runs.items():
+                if not high:
+                    self.assertEqual(f"'{column}'" in messages, reported, (column, messages, ext))
             seen["columns" in ext["graph"]["stages"][1]["unreduced_sample"], frozenset(want)] += 1
+            silent = [c for c, (_, _, high, reported) in runs.items() if not high and not reported]
+            seen["the trigger is off, the stage runs"] += bool(silent)
         self.assertGreater(sum(seen.values()), 2000)
+        self.assertGreater(seen["the trigger is off, the stage runs"], 100)
         for form in (True, False):
             self.assertGreater(seen[form, frozenset()], 100, seen)
 

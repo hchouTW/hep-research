@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 import trigger_design_fixtures as fixtures  # noqa: E402
-from contracts.trigger_design import PROJECT_CHECK  # noqa: E402
+from contracts.trigger_design import PROJECT_CHECK, check_rate_table  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
 
@@ -426,6 +426,33 @@ def backup_seeds() -> dict:
                   [follows("muon_momentum", "tight", low=20.0, plateau=32.0, cut=35.0, high=200.0)])
 
 
+def seeds_by_column() -> dict:
+    """The lowest seed is switched off at high luminosity; the reference is looser than the path behind the seeds of both columns."""
+    seeds = [menu_path(f"seed_{v:g}", threshold("muon_momentum", v), "monitoring", "first") for v in (5.0, 20.0, 40.0)]
+    return design([ranged("luminosity", 0.0, 2.0)], [column("low", prescales={"loose": 100}, luminosity=(0.0, 1.0)),
+                                                     dict(column("high", ("seed_5",), {"loose": 100}, luminosity=(1.0, 2.0)), kept_shares={"loose": 0.01})],
+                  [hardware("first", rate_hz=1.0e5), hardware("second", ("first",), kind="software", rate_hz=1000.0)],
+                  [*seeds, menu_path("loose", threshold("muon_momentum", 10.0), "reference", "second", ("seed_5", "seed_20", "seed_40")),
+                   menu_path("tight", threshold("muon_momentum", 28.0), stage="second", seeds=("seed_20", "seed_40"))],
+                  {"low": [fired("first", {"seed_5": 2.0e4, "seed_5+seed_20": 2.0e3, "seed_5+seed_20+seed_40": 100.0}),
+                           fired("second", {"loose": 50.0, "tight": 100.0})],
+                   "high": [fired("first", {"seed_20": 4.0e3, "seed_20+seed_40": 200.0}), fired("second", {"loose": 20.0, "tight": 200.0})]},
+                  [measured("tight", "loose", "bootstrap", sized(1.0e6, 100), chain={"variable": "muon_momentum", "nested": True})],
+                  [follows("muon_momentum", "tight", low=20.0, plateau=32.0, cut=35.0, high=200.0)])
+
+
+def one_score_in_both_paths() -> dict:
+    """A bootstrap in the energy; both paths need the same network at the same working point."""
+    def identified(name: str, energy: float, role: str = "physics") -> dict:
+        logic = {"op": "and", "terms": [threshold("energy", energy), {"op": "score", "cut_variables": ["shower_shape"]}]}
+        return menu_path(name, logic, role, probed_variables=["energy", "shower_shape"], score={
+            "model": "shower network 3", "working_point": 0.8, "rate_stability_check": "rate against luminosity"})
+    return design([ranged("luminosity", 0.0, 1.0)], [column("all", prescales={"loose": 10})], [hardware(rate_hz=1000.0)],
+                  [identified("tight", 25.0), identified("loose", 10.0, "reference")], {"all": [fired("trigger", {"tight": 100.0, "loose": 50.0})]},
+                  [measured("tight", "loose", "bootstrap", sized(1.0e6, 10), chain={"variable": "energy", "nested": True})],
+                  [follows("energy", "tight", low=20.0, plateau=30.0, cut=32.0, high=200.0), applied("shower_shape", "tight")])
+
+
 def majority_bootstrap() -> dict:
     """Three of 64 modules above a charge, measured with two of 64 above a lower one."""
     def majority(k: int, charge: float) -> dict:
@@ -493,7 +520,7 @@ RIGHT = {  # design -> its findings; none is an error
     tag_and_probe_pair: set(), bootstrap_chain: {"warning td2_column_not_measured"}, energy_window: set(), shower_array: set(), calibration_mode: set(),
     new_path_in_one_column: set(), two_references: set(), silent_detector_part: set(), measured_seed: set(),
     any_level_one_seed: {"warning td1_cut_not_probed", "warning td5_variable_not_bound"}, upward_tracks: set(), two_front_ends: set(),
-    backup_seeds: set(), majority_bootstrap: set(), random_trigger_by_column: set(),
+    backup_seeds: set(), seeds_by_column: set(), one_score_in_both_paths: set(), majority_bootstrap: set(), random_trigger_by_column: set(),
     simulated_study: set(), variation_of_one_kind: {"warning td4_variation_not_complete"},
     early_stage: {OPEN, "unresolved td0_input_unknown", "unresolved td1_input_unknown", "unresolved td1_reference_cuts_not_stated", "unresolved td2_input_unknown",
                   "unresolved td3_input_unknown", "unresolved td4_input_unknown", "unresolved td12_input_unknown"}}
@@ -577,6 +604,27 @@ class OpenInputs(unittest.TestCase):
                 pairs = itertools.combinations(places, 2) if len(places) <= 6 and block[0] != "robustness" else ()
                 for chosen in (places, *pairs):
                     self.assertEqual(errors(opened(doc, *chosen)), set(), (name, chosen))
+
+    def test_no_number_ends_in_an_exception(self):
+        """Every number of every passing design, and of a rate table, set to a value at or beyond the end of a range: each value in
+        turn, all of them in the complete design and the table."""
+        extreme = (-1, 0, -0.0, 1e-320, -1e308, 1e308, 10 ** 400, float("nan"), float("inf"), -float("inf"))
+        designs = {**fixtures.VALID, **{build.__name__: build() for build in RIGHT}, "rate table": fixtures.rate_table()}
+        for name, doc in designs.items():
+            check = check_rate_table if name == "rate table" else validate_artifact
+            each = name in ("rate table", "trigger_design_complete")
+            for i, keys in enumerate(leaves(doc)):
+                block = doc
+                for key in keys[:-1]:
+                    block = block[key]
+                number = block[keys[-1]]
+                if isinstance(number, bool) or not isinstance(number, (int, float)):
+                    continue
+                for value in extreme if each else (extreme[i % len(extreme)],):
+                    block[keys[-1]] = value
+                    with self.subTest(design=name, keys=keys, value=str(value)[:9]):
+                        check(doc)
+                block[keys[-1]] = number
 
     def test_an_open_input_hides_no_other_error(self):
         def edited(edit):
