@@ -12395,6 +12395,20 @@
       "reason": "a large condition number of K (a small sky fraction with a large lmax) makes the joint fit amplify noise: the coefficients and their covariances are correct in the Gaussian limit but very uncertain; consider a smaller lmax (declared before looking)"
      },
      {
+      "id": "dipole-error-growth",
+      "check": {
+       "computed": "dipole_error_ratio_to_lmax_1",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "on a partial sky the errors of the jointly fitted dipole grow about exponentially with lmax (Billoir and Deligny 2008), long before the condition number of K reaches its limit: along its worst direction the dipole error is more than this many times that of a fit at lmax = 1 on the same map"
+     },
+     {
       "id": "intensity-positive",
       "check": {
        "computed": "fitted_intensity_positive",
@@ -12420,7 +12434,7 @@
      {
       "id": "lmax-sensitivity",
       "check": {
-       "computed": "smallest_lmax_shift_p",
+       "computed": "lmax_plus_1_shift_p",
        "op": ">="
       },
       "on_fail": "warn",
@@ -12429,7 +12443,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than isotropy allows, so higher multipoles couple into it; report the dependence. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax + 1 the dipole vector shifts by more than isotropy allows, so multipoles above lmax couple into it (or the exposure is wrong); report the dependence. The refit at lmax - 1 is reported but not judged: a shift there says that l = lmax is needed, which is no evidence against the declared lmax. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
      },
      {
       "id": "analytic-null",

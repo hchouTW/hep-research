@@ -626,7 +626,7 @@ class RolkeSetup:
             aux0 = list(setup.aux0) if aux_obs is None else list(aux_obs)
             th_gen = list(th)
             if kind.startswith("conditional"):
-                prob = iv.Problem(box[0], "s")
+                prob = _RolkeProblem(box[0], setup)
                 fit = prob.fit({"observed": [float(setup.n)], "aux": aux0}, th[0])
                 if fit.ok:
                     th_gen = list(fit.x)
@@ -669,6 +669,40 @@ class RolkeSetup:
         if self.eff[0] == "binomial":
             vals.append(min(self.eff[1], self.eff[2] - self.eff[1]) if self.eff[2] > self.eff[1] else self.eff[1])
         return min(vals)
+
+
+class _RolkeProblem(iv.Problem):
+    """intervals.Problem of a Rolke model whose binomial efficiency is fitted in u = ln(e / (1 - e)) when the data set
+    has failed trials (k < m). The minimum in e is then interior, but for k / m close to 1 it is nearer to e = 1 than
+    the fitter's finite-difference step and its bound tolerance in e, so a fit in e stops on the bound
+    (boundary_not_a_minimum) or beside the minimum. In u the efficiency term has the curvature m e (1 - e) and no
+    nearby edge. The bounds are the images of those of e; the returned point is in e. With k = m the minimum is the
+    bound itself and the fit in e is kept."""
+
+    def __init__(self, model, setup: RolkeSetup) -> None:
+        super().__init__(model, "s")
+        self.setup = setup
+
+    def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
+        aux = (dataset or self.model.blocks)["aux"]
+        if self.setup.eff[0] != "binomial" or not 0 < aux[1] < self.setup.eff[2]:
+            return super().fit(dataset, mu, starts)
+        low, top = 1e-9, 1.0 - 1e-9
+        u_low, u_top = math.log(low / (1.0 - low)), math.log(top / (1.0 - top))
+
+        def to_u(th):
+            e = min(max(th[2], low), top)
+            return [th[0], th[1], min(max(math.log(e / (1.0 - e)), u_low), u_top)]
+
+        def to_e(z):
+            e = low if z[2] <= u_low else top if z[2] >= u_top else 1.0 / (1.0 + math.exp(-z[2]))
+            return [z[0], z[1], e]
+        inner = iv.Problem(self.model, "s", log=self.log)
+        inner.lower, inner.upper = [*self.lower[:2], u_low], [*self.upper[:2], u_top]
+        inner.nll_fn = lambda data=None: (lambda z: self.model.nll(to_e(z), data))   # type: ignore[method-assign]
+        points = [*starts, self.model.init()]
+        found = inner.fit(dataset, mu, [to_u(p) for p in points])
+        return iv.Fit(to_e(found.x), found.nll, found.ok, found.reasons, found.at_bound, found.boundary)
 
 
 class _DomainRun(iv.Run):
@@ -758,7 +792,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     """The Rolke interval (asymptotic) and, with toys (n_toys, seed, ensemble, lo, hi, points), the engine's
     Feldman-Cousins construction on the same model."""
     model = setup.model()
-    prob = iv.Problem(model, "s")
+    prob = _RolkeProblem(model, setup)
     own = applicability.Context(applicability.load(ENTRY, "rolke"), options, error=RareError)
     try:
         glob = prob.fit(None, None)
@@ -836,7 +870,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     args = argparse.Namespace(command="neyman", cl=cl, ordering="feldman-cousins", statistic="q-mu", step=None,
                               plain_construction=False, toys=n_toys, seed=seed, ensemble=ensemble, theta_gen=None,
                               poi_range=[lo, hi], points=points, allow_plugin=False, extension_registry=None)
-    run = _DomainRun(args, options, model, iv.Problem(model, "s"))
+    run = _DomainRun(args, options, model, _RolkeProblem(model, setup))
     res = iv.run_neyman(run, args)
     calibrated = res.get("interval")
     own.check("asymptotic-counts", mexp, calibration={

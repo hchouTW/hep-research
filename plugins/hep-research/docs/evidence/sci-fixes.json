@@ -17757,6 +17757,645 @@
     "date": "2026-12-26",
     "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "WBB-NEGATIVE-BIN-MEAN",
+   "title": "template_fit.py wbb-fit and wbb-toys with a shape nuisance: in a bin without data whose shape shift took the mean below 0 the per-bin ln L was 0, without the constraint of the MC contents, so the fit could be drawn to such a point by a false gain (7 to 23 units in the cases traced) and report it with status ok. The bin now takes the contents that give a mean of exactly 0 and pays their constraint, which keeps ln L continuous",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics leftovers, found while tracing MOD-1's wbb-toys OverflowError"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_a_template_without_mc_takes_the_rest",
+    "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_continuous_where_the_mean_reaches_zero",
+    "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_fit_is_not_drawn_to_a_negative_mean",
+    "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_two_templates_against_a_scan"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_two_templates_against_a_scan",
+     "basis": "exhaustive",
+     "detail": "every one of the 199,999 points of a stated grid on the line a1 m1 + a2 m2 = -d of the true contents; the constraint sum (w ln m - m) / c is written out in the test, and the best value must agree to 6 decimal places",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "eaffbe616d3c7b69ac210596a53a346841856873",
+    "fix": "8e1fc7089a748bd263e45fcab1935d59077312e5",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_a_template_without_mc_takes_the_rest",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_continuous_where_the_mean_reaches_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_fit_is_not_drawn_to_a_negative_mean",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_two_templates_against_a_scan",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_bb_bin_w",
+     "mutation": "revert",
+     "detail": "the case n = 0, nu < 0 is not treated",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_a_template_without_mc_takes_the_rest",
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_continuous_where_the_mean_reaches_zero",
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_fit_is_not_drawn_to_a_negative_mean",
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_two_templates_against_a_scan"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_bb_bin_at_zero",
+     "mutation": "other",
+     "detail": "the template without MC pays nothing for the rest",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_a_template_without_mc_takes_the_rest"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_bb_bin_at_zero",
+     "mutation": "other",
+     "detail": "the root is sought only at t > 0",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_a_template_without_mc_takes_the_rest",
+      "tests/core/test_stats_template_fit.py::EmptyBinWithNegativeMeanTests::test_two_templates_against_a_scan"
+     ]
+    }
+   ],
+   "gaps": [
+    "the exhaustive oracle is a fine grid on a continuous line, not a finite set of cases",
+    "the naive fit still clips a negative mean of an empty bin at 0, which is continuous and has no constraint to pay",
+    "whether a linear shape shift below 0 should be allowed at all is not changed",
+    "synthetic inputs only"
+   ],
+   "note": "Present since wbb-fit was added (351029c0b, 0.3.0). When the mean came out slightly above 0 by rounding, the old code gave the right value, so the error depended on the last digits. Beside the tests, 1,958 random bins, 687 of them in the corrected region, agree with a direct maximization over the contents (scipy Nelder-Mead). VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-103.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "TEMPLATE-FIT-YIELD-AT-ZERO",
+   "title": "template_fit.py fits of weighted templates (wbb-fit, wbb-toys, eff-fit, eff-toys) when the best yield of a template is 0: with nuisances they stopped with OverflowError or ZeroDivisionError (exit by traceback); with or without nuisances they could report status ok at a lower one of several maxima (bb-fit and bb-toys too, less often); and a yield at 0 was printed with an error of about 1e-153, which also entered the toy pulls. The fits now hold such a yield at the floor while the other parameters are fitted, start from more points and keep the highest maximum, and print no error (null) for a yield at the floor",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics leftovers: MOD-1's wbb-toys OverflowError"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_closed_form",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_no_error_for_a_yield_at_zero_without_nuisances",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_quality_of_a_covariance_with_two_tiny_variances",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_recorded_crashes_reach_the_grid_maximum",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_higher_of_two_maxima_is_reported",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_other_parameters_move_while_a_yield_is_at_zero",
+    "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_toys_with_a_yield_at_zero"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_higher_of_two_maxima_is_reported",
+     "basis": "exhaustive",
+     "detail": "every point of a stated 41 x 41 grid in the two yields for three inputs; the fit must reach the highest ln L of the grid. The grid uses the module's own likelihood: it tests the search",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "eaffbe616d3c7b69ac210596a53a346841856873",
+    "fix": "3496e4593f75b3a2d40680e548de74a52fa9af02",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_no_error_for_a_yield_at_zero_without_nuisances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_quality_of_a_covariance_with_two_tiny_variances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_recorded_crashes_reach_the_grid_maximum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_higher_of_two_maxima_is_reported",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_other_parameters_move_while_a_yield_is_at_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_toys_with_a_yield_at_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_fit_from_naive",
+     "mutation": "revert",
+     "detail": "only the start at the naive yields",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_higher_of_two_maxima_is_reported",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_other_parameters_move_while_a_yield_is_at_zero"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_ll_w",
+     "mutation": "other",
+     "detail": "OverflowError of the bin solver not caught",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_closed_form",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_recorded_crashes_reach_the_grid_maximum",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_other_parameters_move_while_a_yield_is_at_zero",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_toys_with_a_yield_at_zero"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_ll_eff",
+     "mutation": "other",
+     "detail": "OverflowError and ZeroDivisionError not caught",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_closed_form",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_toys_with_a_yield_at_zero"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_covariance_quality",
+     "mutation": "other",
+     "detail": "the product of the two variances under one root",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_quality_of_a_covariance_with_two_tiny_variances"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_joint_min",
+     "mutation": "other",
+     "detail": "no yield is held at the floor",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_other_parameters_move_while_a_yield_is_at_zero"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_yield_error",
+     "mutation": "other",
+     "detail": "a variance from the penalty is accepted",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_closed_form",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_no_error_for_a_yield_at_zero_without_nuisances",
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_toys_with_a_yield_at_zero"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_more_starts",
+     "mutation": "other",
+     "detail": "no start per template",
+     "killed_by": [
+      "tests/core/test_stats_template_fit.py::YieldAtZeroWithNuisancesTests::test_the_higher_of_two_maxima_is_reported"
+     ]
+    }
+   ],
+   "gaps": [
+    "a search with a finite number of starts does not prove the highest maximum: with nuisances, a comparison with random starts found a higher one in 6 of 294 weighted fits and 27 of 294 effective-likelihood fits (small, extreme inputs), against 73 of 301 and 65 of 301 with the single start of the parent",
+    "the oracle uses the module's likelihood; the per-bin term is checked under WBB-NEGATIVE-BIN-MEAN",
+    "a yield at the floor gets no upper limit here",
+    "synthetic inputs only"
+   ],
+   "note": "Cause of the crashes: the objective is a penalty of 1e300 at yields <= 0, so near 0 the numerical gradient is about 1e304 and the first step leaves the range of floating-point numbers. On 1,200 random small inputs (three streams), parent against fix: weighted fit 670 crashes against 0, 36 failed against 1, 47 of 494 ok fits moved to a higher maximum and 447 kept their yields; effective-likelihood fit 574 crashes against 0, 35 of 623 ok fits moved to a higher maximum and 588 kept their yields; no fit has a lower ln L. bb-fit takes the start per template too. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-104.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "ROLKE-BINOMIAL-EFFICIENCY-COORDINATE",
+   "title": "rare_event_limits.py rolke with a binomial efficiency k of m close to 1 (k < m): the fit stopped at the internal bound e = 1 - 1e-9 although the minimum is at e near k / m. With n <= b the run without toys failed (49 of 50, 995 of 1000), and with --toys such toys were counted as failed, so the run ended incomplete and its interval could shift (n 3, b 1, 49 of 50: [0, 6] instead of [2, 6]). The efficiency is now fitted in ln(e / (1 - e)) when k < m",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics leftovers: FUP4-REUSE open items O7 and O10"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_against_scipy",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_closed_form",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_converge"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_against_scipy",
+     "basis": "third-party",
+     "detail": "the profile of -ln[Poisson(n; e s + b) Binomial(k; m, e)] from scipy.stats, minimized by scipy.optimize over ln(1 - e), and its crossing of the chi2 quantile by brentq, for four inputs with k / m from 0.98 to 0.9995",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "eaffbe616d3c7b69ac210596a53a346841856873",
+    "fix": "0216540456d8928fbad05e034db8f4b1fee3ca56",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_converge",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "revert",
+     "detail": "the efficiency is always fitted in e",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_against_scipy",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_closed_form",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_converge"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "the logit also at k = m",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_all_trials_passed_keeps_the_fit_in_e"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::rolke",
+     "mutation": "other",
+     "detail": "the fits on the data without the logit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_against_scipy",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_efficiency_near_one_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::rolke",
+     "mutation": "other",
+     "detail": "the toy fits without the logit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_binomial_toys_near_one_converge"
+     ]
+    }
+   ],
+   "gaps": [
+    "the ends of runs that converged before change in relative size by up to about 1e-7 (the new coordinate stops elsewhere within the tolerance)",
+    "the tolerance of the core fitter on very flat profiles (FUP4-REUSE O6) is not changed",
+    "the scipy oracle does not cover the runs with toys",
+    "synthetic inputs only"
+   ],
+   "note": "Starting the fit at k / m, the remedy proposed in O10, does not help: the finite-difference step and the bound tolerance in e (1e-4) are larger than 1 - k / m. On 760 fits (m 20 to 10000, n 0 to 12, b 5, global and four fixed signals) against a direct minimization, the parent has 202 failures and further fits off the minimum by about 2e-3; the fix has no failure and agrees to 1e-6, apart from the 1e-5 that the bound costs when all trials of a toy pass. ROLKE-BINOMIAL-TOYS (SFA-2026-089) was the partial fix. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-105.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "SKY-LMAX-SENSITIVITY-REFIT",
+   "title": "sky_anisotropy.py multipole: lmax-sensitivity warned on the smaller p of the refits at lmax - 1 and lmax + 1, with the reason that higher multipoles couple into the dipole. At a right lmax the refit at lmax - 1 shifts by itself (quadrupole sky, 100,000 events, lmax 2), so the warning spoke against the right choice. Only the refit at lmax + 1 is judged now. The new output coupling.dipole_error_growth and the warning dipole-error-growth (above 10 [Proposal]) report how much the dipole error grows with lmax, which coupling-conditioning (condition number above 1e6) signals only at a growth above 100",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-measurement follow-ups of WP-F"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth",
+    "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth_warns_before_the_condition_number",
+    "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+    "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_the_refit_below_the_declared_lmax_is_not_held_against_it"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+     "basis": "third-party",
+     "detail": "the harmonics from scipy.special.lpmv, the fits by scipy.linalg.solve and the tail from scipy.stats.chi2: the verdict and p of the refit at lmax + 1 for lmax 1 and 2, and the growth of the dipole error up to lmax 4",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "eaffbe616d3c7b69ac210596a53a346841856873",
+    "fix": "8cfd31152e4bbcafb54e3a918f9b947f65ecf669",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth_warns_before_the_condition_number",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_the_refit_below_the_declared_lmax_is_not_held_against_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIT-AND-SKY-LEFTOVERS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/sky_anisotropy.py::run_multipole",
+     "mutation": "revert",
+     "detail": "the smaller p of both refits is judged",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_the_refit_below_the_declared_lmax_is_not_held_against_it"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sky_anisotropy.py::run_multipole",
+     "mutation": "other",
+     "detail": "the refit at lmax - 1 is judged",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_the_refit_below_the_declared_lmax_is_not_held_against_it"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sky_anisotropy.py::dipole_error_growth",
+     "mutation": "other",
+     "detail": "ratio of variances instead of errors",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_refit_verdict_and_error_growth_against_scipy",
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sky_anisotropy.py::run_multipole",
+     "mutation": "other",
+     "detail": "the growth at lmax 1 is judged",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_sky_anisotropy.py::MultipoleCli::test_dipole_error_growth_warns_before_the_condition_number"
+     ]
+    }
+   ],
+   "gaps": [
+    "the scipy oracle writes out the covariance of the shift and the estimator (transcribed formulas); the library supplies the harmonics, the solver and the tail",
+    "the limit 10 is a proposal, not taken from a source",
+    "the smaller p of both refits also counted two tests at one level; the false-warning rate of the new check was not measured separately",
+    "synthetic inputs only"
+   ],
+   "note": "No fitted number changes; the warnings and the evidence of lmax-sensitivity do (keys refit_lmax, p_value, p_value_lmax_minus_1_not_judged instead of smallest_p). When the refit at lmax + 1 is singular the check is not evaluated; before, the one at lmax - 1 was used alone. VALIDATION HEPSTATS-FIT-AND-SKY-LEFTOVERS. Advisory SFA-2026-106.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
