@@ -17481,8 +17481,8 @@
    "id": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
    "title": "hepdata_export.py left covariance matrices out of the HEPData submission without a message (exit 0, status written): with several covariance-only components only the last matrix was written, and a covariance_ref beside per-bin values (the form hepdata_record.py writes) was ignored; and a file named by several components without per-bin values gave each of them its whole diagonal as an error. Every named file is now written once with the names of its components, the shared diagonal enters once, a file shared by components with and without per-bin values is refused, and a covariance of the record that no component names is reported (not_written)",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "HEPData adapter, open item O5 of FIX-HEPDATA-EXPORT-O3O4"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -17762,8 +17762,8 @@
    "id": "WBB-NEGATIVE-BIN-MEAN",
    "title": "template_fit.py wbb-fit and wbb-toys with a shape nuisance: in a bin without data whose shape shift took the mean below 0 the per-bin ln L was 0, without the constraint of the MC contents, so the fit could be drawn to such a point by a false gain (7 to 23 units in the cases traced) and report it with status ok. The bin now takes the contents that give a mean of exactly 0 and pays their constraint, which keeps ln L continuous",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics leftovers, found while tracing MOD-1's wbb-toys OverflowError"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -17898,8 +17898,8 @@
    "id": "TEMPLATE-FIT-YIELD-AT-ZERO",
    "title": "template_fit.py fits of weighted templates (wbb-fit, wbb-toys, eff-fit, eff-toys) when the best yield of a template is 0: with nuisances they stopped with OverflowError or ZeroDivisionError (exit by traceback); with or without nuisances they could report status ok at a lower one of several maxima (bb-fit and bb-toys too, less often); and a yield at 0 was printed with an error of about 1e-153, which also entered the toy pulls. The fits now hold such a yield at the floor while the other parameters are fitted, start from more points and keep the highest maximum, and print no error (null) for a yield at the floor",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics leftovers: MOD-1's wbb-toys OverflowError"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -18111,8 +18111,8 @@
    "id": "ROLKE-BINOMIAL-EFFICIENCY-COORDINATE",
    "title": "rare_event_limits.py rolke with a binomial efficiency k of m close to 1 (k < m): the fit stopped at the internal bound e = 1 - 1e-9 although the minimum is at e near k / m. With n <= b the run without toys failed (49 of 50, 995 of 1000), and with --toys such toys were counted as failed, so the run ended incomplete and its interval could shift (n 3, b 1, 49 of 50: [0, 6] instead of [2, 6]). The efficiency is now fitted in ln(e / (1 - e)) when k < m",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics leftovers: FUP4-REUSE open items O7 and O10"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -18246,8 +18246,8 @@
    "id": "SKY-LMAX-SENSITIVITY-REFIT",
    "title": "sky_anisotropy.py multipole: lmax-sensitivity warned on the smaller p of the refits at lmax - 1 and lmax + 1, with the reason that higher multipoles couple into the dipole. At a right lmax the refit at lmax - 1 shifts by itself (quadrupole sky, 100,000 events, lmax 2), so the warning spoke against the right choice. Only the refit at lmax + 1 is judged now. The new output coupling.dipole_error_growth and the warning dipole-error-growth (above 10 [Proposal]) report how much the dipole error grows with lmax, which coupling-conditioning (condition number above 1e6) signals only at a growth above 100",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-measurement follow-ups of WP-F"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -18401,8 +18401,8 @@
    "id": "WEIGHTED-EFFICIENCY-COVERAGE",
    "title": "efficiency.py weighted gave by default a Wilson interval at the variance-matched effective count, which covers too little with few events of the rarer outcome and spread weights (below 0.6527 at a nominal 0.6827 in 22 of the 78 points of the WP-D study; exactly 0.47 for 20 events, efficiency 0.1 and weights 1 and 5), and below 10 effective events it went to the bootstrap, which covers less there; nothing warned. The default is now the Clopper-Pearson form at the smaller of Kish's count and the variance-matched one, only signed or zero weights go to the bootstrap, and weighted and weighted-bootstrap warn when Kish's count of the passing or failing events is below 10",
    "changelog": {
-    "kind": "unreleased",
-    "detail": "hep-statistics leftovers: WP-D follow-up"
+    "kind": "release",
+    "release": "0.91.0"
    },
    "severity": "S1",
    "evidence_tests": [

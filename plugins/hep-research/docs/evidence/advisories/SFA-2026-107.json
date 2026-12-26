@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.91.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
     "fixed_commit": "fe56eddab9e874a41f42e54410ea87714f932e8a",
-    "introduced_basis": "weighted was added in this commit with the Wilson form as default; first release that contains it"
+    "introduced_basis": "weighted was added in this commit with the Wilson form as default; first release that contains it",
+    "fixed_basis": "fixed on fix/weighted-efficiency-coverage (PR #524), released in 0.91.0"
    }
   }
  ],
