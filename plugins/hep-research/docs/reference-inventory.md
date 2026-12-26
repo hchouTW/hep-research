@@ -309,7 +309,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `cosmic-ray-measurements.md` | hep-measurement | 24.5 | yes | 11 | hep-detector, hep-statistics | a2edc881e 2026-12-24 |
 | `dis-measurements.md` | hep-measurement | 24.5 | no | 8 | hep-detector, hep-theory | c5d4be4c1 2026-12-24 |
 | `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 12 | hep-detector | 792e7d572 2026-12-25 |
-| `histograms-efficiencies.md` | hep-measurement | 9.3 | yes | 16 | hep-computing, hep-detector, hep-statistics | 587d4078a 2026-12-24 |
+| `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 16 | hep-computing, hep-detector, hep-statistics | 587d4078a 2026-12-24 |
 | `measurements-and-unfolding.md` | hep-measurement | 18.8 | yes | 14 | hep-detector, hep-statistics | c5d4be4c1 2026-12-24 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.3 | no | 10 | hep-detector, hep-statistics | cc351b0bb 2026-12-17 |
 | `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |
@@ -375,7 +375,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |
 | `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 244.0 | yes | 38 | hep-detector, hep-measurement, hep-theory | 25f6b114b 2026-12-25 |
+| `core-stats-commands.md` | hep-statistics | 244.3 | yes | 38 | hep-detector, hep-measurement, hep-theory | 25f6b114b 2026-12-25 |
 | `core-stats-guide.md` | hep-statistics | 7.5 | yes | 27 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
 | `cutflow-statistics.md` | hep-statistics | 18.6 | no | 8 | hep-measurement | 7469816f9 2026-12-12 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |

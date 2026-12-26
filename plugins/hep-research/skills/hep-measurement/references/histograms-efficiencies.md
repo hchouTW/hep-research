@@ -28,7 +28,7 @@ level is 0.95, not 0.683.
 
 **Choosing the interval.** Default to Wilson or Jeffreys, each with the Brown–Cai–DasGupta (2001) boundary modification. Wald coverage is erratic even when n·ε(1−ε) reaches 5 or 10, and its width is 0 at k = 0 or n, so no count threshold makes it acceptable. When pointwise coverage at least the nominal level is required, use unmodified two-sided Clopper–Pearson. At k = 0 or k = n a one-sided bound may be quoted, labelled as a one-sided statement and never in place of the two-sided interval. Judge an interval method by its exact coverage: sum the binomial probabilities over an efficiency grid that reaches close to 0 and 1. Toys are not needed for unweighted events.
 
-**Weighted events.** With weights the binomial likelihood no longer holds, so state the method. The effective-sample-size method uses n_eff = ε(1−ε)/Var with the variance above and an interval at (ε·n_eff, n_eff). It needs positive weights and a large enough n_eff. Otherwise use an event-level bootstrap, which is not clipped to [0, 1] when weights are signed.
+**Weighted events.** With weights the binomial likelihood no longer holds, so state the method. The effective-sample-size method (`efficiency.py weighted`) takes the Clopper-Pearson form at (ε·n, n), with n the smaller of Kish's count and n_eff = ε(1−ε)/Var with the variance above. It needs positive weights. For signed weights use the event-level bootstrap, which is not clipped to [0, 1].
 
 **Bias of the weighted estimator.** Let each event have a property x with weight w(x) and pass probability p(x). The
 ratio `sum w_pass / sum w` estimates `E[w p]/E[w]` (Dembinski and Schmelling, arXiv:2110.00294, Eqs. 15 and 24).
@@ -43,31 +43,32 @@ ratio `sum w_pass / sum w` estimates `E[w p]/E[w]` (Dembinski and Schmelling, ar
 - The variance above keeps the correlation between weight and outcome: it is the sample form of Eq. 27. The variance
   `ε(1−ε)/n_eff` with Kish's count `(sum w)^2/sum w^2` (Eqs. 22 and 23) holds only if w or p is constant in x.
 
-Measured coverage at a nominal 0.683, for gamma-distributed weights independent of passing (synthetic toys, standard
-error 0.01; s is the relative spread of the weights, and s = 0 means unit weights):
+Measured coverage at a nominal 0.683 (10,000 synthetic toys per row; standard error 0.005 or less). The spread is the
+standard deviation of the weights relative to their mean; "failing x30" means that such events carry 30 times the weight:
 
-| ε | n | s | `weighted` | `weighted-bootstrap` | Wilson at Kish's count (diagnostic) |
-| --- | --- | --- | --- | --- | --- |
-| 0.5 | 300 | 0 | 0.68 | 0.70 | 0.68 |
-| 0.5 | 300 | 2 | 0.66 | 0.66 | 0.67 |
-| 0.05 | 300 | 0 | 0.66 | 0.70 | 0.66 |
-| 0.05 | 300 | 2 | 0.60 | 0.61 | 0.69 |
-| 0.01 | 1000 | 0 | 0.74 | 0.65 | 0.74 |
-| 0.01 | 1000 | 2 | 0.55 | 0.57 | 0.73 |
-| 0.01 | 300 | 0 | 0.63 | 0.73 | 0.63 |
-| 0.01 | 300 | 2 | 0.43 | 0.43 | 0.87 |
-| 0.01 | 100 | 0 | 0.36 | 0.55 | 0.36 |
-| 0.01 | 100 | 2 | 0.58 | 0.31 | 0.89 |
+| Case | n | `weighted` | `weighted-bootstrap` | Toys with the warning |
+| --- | --- | --- | --- | --- |
+| gamma weights, spread 0.0, efficiency 0.5 | 300 | 0.72 | 0.69 | 0% |
+| gamma weights, spread 2.0, efficiency 0.5 | 300 | 0.73 | 0.66 | 0% |
+| gamma weights, spread 0.0, efficiency 0.05 | 300 | 0.76 | 0.70 | 7% |
+| gamma weights, spread 2.0, efficiency 0.05 | 300 | 0.86 | 0.61 | 100% |
+| gamma weights, spread 0.0, efficiency 0.01 | 1000 | 0.74 | 0.65 | 46% |
+| gamma weights, spread 2.0, efficiency 0.01 | 1000 | 0.90 | 0.57 | 100% |
+| gamma weights, spread 2.0, efficiency 0.01 | 100 | 0.95 | 0.29 | 100% |
+| w = x^3, p = x | 300 | 0.81 | 0.68 | 0% |
+| step at x = 0.9: w 1 to 10, p 0.99 to 0.5 | 300 | 0.75 | 0.68 | 6% |
+| 10% of failing x30 | 100 | 0.55 | 0.56 | 85% |
+| 5% of failing x100 | 100 | 0.63 | 0.56 | 64% |
 
-- Few events of the rarer outcome are enough to miss the nominal level, also with unit weights. In the
-  rows with 300 and 1000 events, spread weights lower the coverage of both operations further.
-- The limit n_eff ≥ 10 of `weighted` does not detect this: it diverted at most 2% of the toys at any point of the study.
-  The bootstrap interval has zero width when no event passes or none fails.
-- The last column was recorded as a diagnostic, without a criterion fixed beforehand. With spread weights it covered
-  0.66 to 0.90 and is conservative at the smallest counts; with unit weights it equals `weighted` and misses alike. It
-  is usable only when the weights are independent of passing; otherwise its variance is wrong, too large or too small.
-- Watch the expected number of events of the rarer outcome together with the spread of the weights, or measure the
-  coverage with toys that use the analysis' own weights.
+- `weighted` stayed above 0.653 at all 96 study points without rare, very large weights, and above 0.92 at a nominal
+  0.95. The price is a wider interval that often covers more than stated, most with few events of the rarer outcome.
+- `weighted-bootstrap` covers too little with few events of the rarer outcome, down to 0.29. Its interval has zero width
+  when no event passes or none fails. Use it for signed weights.
+- Both warn when Kish's count of the passing or of the failing events is below 10 `[Proposal]`. At the 67 points where at
+  most 10% of the toys carried the warning, the bootstrap stayed above 0.653 and 0.92 too.
+- **No interval is safe when a rare class carries very large weights.** A sample that misses the class does not show it:
+  `weighted` fell to 0.55, and at a nominal 0.95 to 0.63, and up to 36% of such toys carried no warning. Look at the
+  largest weights that the generator can give, not only at those in the sample, or measure the coverage with toys.
 
 **ROOT's TEfficiency with weights.** Its weighted mode is an approximation. A ROOT developer states the conditions:
 large statistics, a spread of the weights that is not too large, and weights uncorrelated with the binomial process

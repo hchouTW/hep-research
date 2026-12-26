@@ -245,6 +245,27 @@ class Oracles(Base):
             self.assertAlmostEqual(out["interval"][0], want.low, places=9)
             self.assertAlmostEqual(out["interval"][1], want.high, places=9)
 
+    def test_exact_coverage_with_two_weights(self):
+        """Oracle (exhaustive): all 1771 outcomes of 20 events of weight 1 or `heavy`, that pass or fail, with their
+        multinomial probabilities. A confidence interval must cover the true efficiency at least at its level; the
+        Wilson form, the default before, does not."""
+        for eff, heavy, share in ((0.1, 5.0, 0.3), (0.9, 10.0, 0.2), (0.5, 5.0, 0.3)):
+            classes = (eff * (1 - share), eff * share, (1 - eff) * (1 - share), (1 - eff) * share)
+            total, hit = 0.0, {}
+            for a in range(21):
+                for b in range(21 - a):
+                    for c in range(21 - a - b):
+                        numbers = (a, b, c, 20 - a - b - c)
+                        chance = math.factorial(20) * math.prod(q ** m / math.factorial(m) for q, m in zip(classes, numbers))
+                        total += chance
+                        p, w = np.repeat([True, True, False, False], numbers), np.repeat([1.0, heavy, 1.0, heavy], numbers)
+                        for name, method in (("default", ()), ("wilson", ("ess-wilson",))):
+                            lo, hi = self.e.weighted(p, w, 0.6827, *method)["interval"]
+                            hit[name] = hit.get(name, 0.0) + chance * (lo <= eff <= hi)
+            self.assertAlmostEqual(total, 1.0, places=12)
+            self.assertGreaterEqual(hit["default"], 0.6827)
+            self.assertLess(hit["wilson"], 0.6827)
+
     def test_default_uses_the_smaller_effective_count(self):
         """Large weights on the rare failures give n_eff < Kish; large weights on the passing events the reverse."""
         for heavy_fails in (True, False):
