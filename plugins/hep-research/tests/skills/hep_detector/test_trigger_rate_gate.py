@@ -75,7 +75,7 @@ def draw_events(check, generator):
     multiplicity, weights, sizes = map(np.concatenate, (multiplicity, weights, sizes))
     if not prescaled:
         bits = fired_paths(generator, generator.integers(1, 4, multiplicity.size))
-        return bits, weights, sizes, {"trigger": "weights"}
+        return bits, weights, sizes, {"trigger": "weights", "covers": "all"}
     bits = fired_paths(generator, multiplicity)
     draws = generator.random((bits.shape[0], 1 if coherent else 3)) < 1.0 / design.PRESCALE
     kept = np.any(bits & draws, axis=1)

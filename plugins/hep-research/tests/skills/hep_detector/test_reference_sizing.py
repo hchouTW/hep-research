@@ -223,6 +223,42 @@ class WidthDefinitionTests(unittest.TestCase):
         self.assertEqual(report["status"], "ok")
         self.assertIsNone(report["trigger_design_sizing"])
 
+    def test_half_width_with_weights_background_and_several_bins(self):
+        """n effective probes from the closed form; the strictest bin decides."""
+        bins = [reference.make_bin(e, [reference.column(200_000, 5_000, b)], target=t, kish=1.5, ratio=2.0) for e, b, t in ((0.9, 4_000, 0.01), (0.6, 9_000, 0.02))]
+        doc = {**document(bins, 0), "width": "clopper-pearson-half-width", "confidence_level": 0.6827}
+        report = sizing.reference_sizing(doc)
+        d, shares = report["largest_prescale"], []
+        for b, row in zip(bins, report["bins"]):
+            sigma = reference.sigma(reference.with_prescale(b, d))
+            self.assertAlmostEqual(row["predicted_width"], sizing.half_width(b["eps"], b["eps"] * (1 - b["eps"]) / sigma ** 2, 0.6827), 12)
+            share = report["smallest_unreduced_fraction"]
+            sigma = reference.sigma(reference.with_prescale(b, 1 / share))
+            shares.append(sizing.half_width(b["eps"], b["eps"] * (1 - b["eps"]) / sigma ** 2, 0.6827) / b["target"])
+        self.assertAlmostEqual(max(shares), 1.0, 9)
+        self.assertLess(min(shares), 0.99)
+
+    def test_a_half_width_that_any_sample_meets_is_refused_with_a_reason(self):
+        doc = document([reference.make_bin(0.99, [reference.column(50_000, 0, 0)], target=0.6)], 0)
+        doc.update(width="clopper-pearson-half-width", confidence_level=0.6827)
+        code, report = run_cli(doc)
+        self.assertEqual((code, report["status"]), (1, "refused"))
+        self.assertIn("never above 0.5", report["error"])
+        doc["bins"][0]["target_sigma"] = 0.4999
+        self.assertIn(run_cli(doc)[1]["status"], ("ok", "refused"))
+
+    def test_required_reference_events_meet_the_target_exactly(self):
+        for name, (bins, searched) in reference.EDGES.items():
+            if len(bins[0]["columns"]) > 1:
+                continue
+            for b, row in zip(bins, sizing.reference_sizing(document(bins, searched))["bins"]):
+                self.assertTrue(math.isclose(reference.sigma(reference.with_prescale(b, b["columns"][0]["signal"] / row["required_reference_events"])), b["target"], rel_tol=1e-9), name)
+
+    def test_too_few_probes_for_the_first_order_formula_are_flagged(self):
+        for target, flagged in ((0.2, True), (0.05, True), (0.003, False)):
+            report = sizing.reference_sizing(document([reference.make_bin(0.99, [reference.column(50_000, 0, 0)], target=target)], 0))
+            self.assertEqual(any("first-order" in w for w in report["warnings"]), flagged, target)
+
     def test_help_and_output_state_the_conventions(self):
         flat = " ".join(sizing.__doc__.split())
         for text in ("V_fit is the variance that the background fit adds to the efficiency for the sample WITHOUT prescale", "No acceptance test is registered for a"):

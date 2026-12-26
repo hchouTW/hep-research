@@ -18,6 +18,7 @@ from unittest import mock
 
 import numpy as np
 
+from contracts.trigger_design import check_rate_table
 from tests.skills.hep_detector.test_trigger_rate_gate import PLUGIN, SCRIPT, faults, load_script, registered_check, run_check, variance_interval
 
 rate = load_script()
@@ -175,7 +176,8 @@ class SeededStageTests(unittest.TestCase):
     def document(self, model, columns, first=None):
         doc = menu_document(columns, model=model, prescales={**(first or self.FIRST), **self.SECOND})
         doc["stages"] = [{"id": "hardware", "event_size": {"bytes": 1000}, "paths": [{"id": p, "streams": []} for p in self.FIRST]},
-                         {"id": "software", "paths": [{"id": p, "streams": ["main"] + ["monitor"] * (p == "path_c"), "seeds": s} for p, s in self.SEEDS.items()]}]
+                         {"id": "software", "paths": [{"id": p, "streams": ["main"] + ["monitor"] * (p == "path_c"), "seeds": s or "none"} for p, s in self.SEEDS.items()]}]
+        doc["samples"][0]["recording"]["later_stage_bits"] = "every-event"
         return doc
 
     def test_against_enumeration(self):
@@ -208,6 +210,7 @@ class SeededStageTests(unittest.TestCase):
         doc = menu_document({n: [1] for n in ["seed", *paths]}, prescales={"seed": 2, **dict.fromkeys(paths, 3)})
         doc["stages"] = [{"id": "hardware", "event_size": {"bytes": 1}, "paths": [{"id": "seed", "streams": []}]},
                          {"id": "software", "paths": [{"id": p, "streams": ["main"], "seeds": ["seed"]} for p in paths]}]
+        doc["samples"][0]["recording"]["later_stage_bits"] = "every-event"
         code, report = run_cli(doc)
         self.assertEqual((code, report["status"], report["ok"]), (1, "refused", False))
 
@@ -242,7 +245,7 @@ class ContractTests(unittest.TestCase):
 
     def test_bits_after_the_prescales(self):
         prescales = {"loose": 2, "tight": 5, "other": 10}
-        doc = menu_document(event_columns(POPULATION), {"trigger": "menu", "bits": "after-prescale", "prescales": prescales}, prescales)
+        doc = menu_document(event_columns(POPULATION), {"trigger": "menu", "bits": "after-prescale", "prescales": prescales, "prescale_model": "independent-random"}, prescales)
         report = rate.trigger_rates(doc)
         self.assertEqual(report["rate_table"]["entries"][0]["table"]["prescale_state"], "after-prescale")
         self.assertAlmostEqual(report["columns"][0]["stages"][0]["or_rate_hz"], sum(POPULATION.values()) / 2.5, 9)
@@ -292,7 +295,7 @@ class SampleTests(unittest.TestCase):
         self.assertAlmostEqual(only_stage(self.two_samples())["or_rate_hz"], 2 * sum(POPULATION.values()) / 10.0, 9)
 
     def test_different_status_or_source_is_refused(self):
-        for change in ({"status": ["observed"]}, {"status": ["synthetic", "preliminary"]}, {"source_class": "unbiased-stream"}):
+        for change in ({"status": ["observed"]}, {"status": ["synthetic", "preliminary"]}, {"source_class": "unbiased-stream", "recording": {"trigger": "random", "prescale": 1, "covers": "all"}}):
             code, report = run_cli(self.two_samples(**change))
             self.assertEqual((code, report["status"], report["ok"]), (1, "refused", False), change)
 
@@ -414,9 +417,11 @@ class ExtrapolationTests(unittest.TestCase):
     def test_wrong_form_and_impossible_fits(self):
         bent = rate.trigger_rates(self.document([400, 2500, 10000], [2, 5, 10], "proportional"))
         self.assertTrue(any("does not describe" in w for w in bent["warnings"]))
-        for counts, positions, form in (([100], [2], "quadratic-through-origin"), ([100, 100], [2, 2], "linear-with-constant"), ([1000, 10], [2, 10], "quadratic-through-origin")):
+        for counts, positions, form in (([100], [2], "quadratic-through-origin"), ([100, 100], [2, 2], "linear-with-constant")):
             code, report = run_cli(rate.plain(self.document(counts, positions, form)))
             self.assertEqual((code, report["status"]), (1, "refused"), (counts, form))
+        code, report = run_cli(rate.plain(self.document([1000, 10], [2, 10], "quadratic-through-origin")))
+        self.assertEqual((code, report["ok"], report["columns"][0]["stages"][0]["or_rate_hz"]), (3, False, "unknown"))  # negative at the target
 
     def test_a_negative_pattern_gives_no_table(self):
         doc = self.document([300, 1200, 3000], [2, 6, 10], "quadratic-through-origin")
@@ -424,6 +429,7 @@ class ExtrapolationTests(unittest.TestCase):
         report = rate.trigger_rates(doc)
         self.assertIsNone(report["rate_table"])
         self.assertGreater(report["columns"][0]["stages"][0]["or_rate_hz"], 0)
+        self.assertEqual(report["columns"][0]["stages"][0]["paths"][2]["rate_hz"], "unknown")
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "table.json"
             code, written = run_cli(rate.plain(doc), "--table-out", str(out))
@@ -455,10 +461,423 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(self.judged(budget)[0], 2, budget)
 
 
+class SyntheticMenu:
+    """A random menu with its own enumeration of what it keeps; nothing here comes from the tool."""
+
+    def __init__(self, generator):
+        self.stages, self.seeds, self.streams = [], {}, {}
+        for s in range(int(generator.integers(1, 4))):
+            members = [f"s{s}_p{i}" for i in range(int(generator.integers(1, 3 if s else 4)))]
+            for path in members:
+                before = [q for stage in self.stages for q in stage]
+                draw = generator.random()
+                self.seeds[path] = None if not s or draw < 0.15 else [] if draw < 0.4 else \
+                    sorted(generator.choice(before, int(generator.integers(1, min(3, len(before)) + 1)), replace=False).tolist())
+                self.streams[path] = [["main"], ["main", "monitor"], ["monitor"]][generator.integers(3)]
+            self.stages.append(members)
+        self.paths = [p for stage in self.stages for p in stage]
+        self.always_with = {}
+        if len(self.paths) > 1 and generator.random() < 0.5:
+            first, second = generator.choice(self.paths, 2, replace=False).tolist()
+            self.always_with[first] = [second]
+        subsets = [frozenset(c) for n in range(len(self.paths) + 1) for c in itertools.combinations(self.paths, n)]
+        self.patterns = [b for b in subsets if all(q in b for p, others in self.always_with.items() if p in b for q in others)]
+
+    def stage_documents(self):
+        out = []
+        for s, members in enumerate(self.stages):
+            out.append({"id": f"stage_{s}", "paths": [{"id": p, "streams": self.streams[p], **({"seeds": "none" if self.seeds[p] is None else self.seeds[p]} if s else {}),
+                                                       **({"always_with": self.always_with[p]} if p in self.always_with else {})} for p in members]})
+        return out
+
+    def prescales(self, generator, last=None):
+        members = [p for stage in self.stages[:None if last is None else last + 1] for p in stage]
+        return {p: int(generator.choice([0, 1, 1, 2, 3])) for p in members}
+
+    def outcomes(self, fired, prescales, model, last):
+        """[(probability, paths that kept the event in the stages up to `last`)] over all decisions of these stages."""
+        states = [(Fraction(1), frozenset())]
+        for s, members in enumerate(self.stages[:last + 1]):
+            following = {}
+            for probability, kept in states:
+                before = set(self.stages[s - 1]) if s else set()
+                ready = {p for p in members if p in fired and (self.seeds[p] is None or kept & (set(self.seeds[p]) or before))}
+                for share, open_paths in decisions({p: prescales[p] for p in members}, model):
+                    key = kept | (ready & open_paths)
+                    following[key] = following.get(key, 0) + probability * share
+            states = [(v, k) for k, v in following.items()]
+        return states
+
+
+SIZES = {"main": 700, "monitor": 30}
+
+
+def quantities(menu, stage, outcomes):
+    """{quantity: expected value for one event} of a stage."""
+    out = {}
+    for probability, kept in outcomes:
+        here = kept & set(menu.stages[stage])
+        terms = {("or",): bool(here), **{("path", p): p in here for p in menu.stages[stage]}, **{("unique", p): here == {p} for p in menu.stages[stage]},
+                 **{("stream", t): SIZES[t] * any(t in menu.streams[p] for p in here) for t in SIZES}}
+        terms["bandwidth",] = sum(v for k, v in terms.items() if k[0] == "stream")
+        for key, value in terms.items():
+            out[key] = out.get(key, 0) + probability * value
+    return out
+
+
+def reported(stage):
+    out = {("or",): stage["or_rate_hz"], ("bandwidth",): stage["bandwidth_Bps"]}
+    for row in stage["paths"]:
+        out["path", row["path"]], out["unique", row["path"]] = row["rate_hz"], row["unique_rate_hz"]
+    return {**out, **{("stream", k): v["bandwidth_Bps"] for k, v in stage["streams"].items()}}
+
+
+class RecordingMenuTests(unittest.TestCase):
+    """Random menus of one to three stages, recorded by other menus or by triggers that cover some paths, against the enumeration of every
+    decision for every possible event. An event of chance K in the sample is entered once with the weight K, so that the sum is exact."""
+
+    def sample(self, menu, name, rows, live_time, recording):
+        events = {p: [int(p in fired) for fired, _ in rows] for p in menu.paths}
+        return {"id": name, "status": ["synthetic"], "source_class": "unbiased-stream", "live_time_s": live_time, "weight_column": "weight", "recording": recording,
+                "events": {**events, "weight": [float(w) * live_time for _, w in rows]}}
+
+    def recorded(self, menu, generator, name, population):
+        """(sample, events that it can hold)."""
+        live_time = float(generator.uniform(0.5, 4))
+        if generator.random() < 0.3:
+            covers = "all" if generator.random() < 0.3 else sorted(generator.choice(menu.paths, int(generator.integers(1, len(menu.paths) + 1)), replace=False).tolist())
+            d = int(generator.integers(1, 9))
+            chance = {b: Fraction(1, d) * (covers == "all" or bool(b & set(covers))) for b in population}
+            recording = {"trigger": "random", "prescale": d, "covers": covers}
+        else:
+            writer = int(generator.integers(len(menu.stages)))
+            prescales, model = menu.prescales(generator, writer), rate.MODELS[generator.integers(2)]
+            chance = {b: sum(p for p, kept in menu.outcomes(b, prescales, model, writer) if kept & set(menu.stages[writer])) for b in population}
+            recording = {"trigger": "menu", "stage": f"stage_{writer}", "bits": "raw", "prescales": prescales, "prescale_model": model}
+        if len(menu.stages) > 1:
+            recording["later_stage_bits"] = "every-event"
+        rows = [(b, chance[b] * n) for b, n in population.items() if chance[b]]
+        return self.sample(menu, name, rows, live_time, recording), {b for b in population if chance[b]}
+
+    def document(self, menu, samples, prescales, model):
+        return {"table_id": "random", "streams": {k: {"bytes": v} for k, v in SIZES.items()}, "stages": menu.stage_documents(), "samples": samples,
+                "columns": [{"id": "target", "samples": [s["id"] for s in samples], "prescales": prescales, "prescale_model": model}]}
+
+    def test_known_exactly_when_the_samples_hold_it_and_then_right(self):
+        generator, known, unknown = np.random.default_rng(26122641), 0, 0
+        for trial in range(300):
+            menu = SyntheticMenu(generator)
+            population = {b: int(generator.integers(1, 50)) for b in menu.patterns}
+            pairs = [self.recorded(menu, generator, f"sample_{i}", population) for i in range(int(generator.integers(1, 3)))]
+            held = set.intersection(*(h for _, h in pairs))
+            prescales, model = menu.prescales(generator), rate.MODELS[generator.integers(2)]
+            report = rate.trigger_rates(self.document(menu, [s for s, _ in pairs], prescales, model))
+            truth_held = True
+            for s in range(len(menu.stages)):
+                each = {b: quantities(menu, s, menu.outcomes(b, prescales, model, s)) for b in population}
+                stage = report["columns"][0]["stages"][s]
+                for key, value in reported(stage).items():
+                    lost = any(each[b].get(key) for b in population if b not in held)
+                    self.assertEqual(value == "unknown", lost, (trial, s, key, stage["unknown_because"]))
+                    truth_held &= not lost
+                    if lost:
+                        unknown += 1
+                    else:
+                        known += 1
+                        exact = float(sum(n * each[b].get(key, 0) for b, n in population.items()))
+                        self.assertTrue(math.isclose(value, exact, rel_tol=1e-10, abs_tol=1e-10), (trial, s, key, value, exact))
+            self.assertEqual(report["status"], "ok" if truth_held else "incomplete")
+            findings = [f.severity for f in check_rate_table(rate.plain(report["rate_table"])).findings]
+            self.assertEqual(set(findings), set() if truth_held else {"unresolved"}, trial)
+        self.assertGreater(min(known, unknown), 500)
+
+    def test_bits_after_the_prescales_give_the_writing_stage_only(self):
+        generator = np.random.default_rng(26122642)
+        for trial in range(100):
+            menu = SyntheticMenu(generator)
+            menu.always_with, writer = {}, int(generator.integers(len(menu.stages)))
+            population = {b: int(generator.integers(1, 50)) for b in menu.patterns}
+            prescales, model, rows = menu.prescales(generator), rate.MODELS[generator.integers(2)], []
+            for b, n in population.items():
+                rows += [(kept, p * n) for p, kept in menu.outcomes(b, prescales, model, writer) if kept & set(menu.stages[writer])]
+            acting = {p: prescales[p] for stage in menu.stages[:writer + 1] for p in stage}
+            recording = {"trigger": "menu", "stage": f"stage_{writer}", "bits": "after-prescale", "prescales": acting, "prescale_model": model}
+            report = rate.trigger_rates(self.document(menu, [self.sample(menu, "kept", rows, 2.0, recording)], prescales, model))
+            for s, stage in enumerate(report["columns"][0]["stages"]):
+                each = {b: quantities(menu, s, menu.outcomes(b, prescales, model, s)) for b in population}
+                for key, value in reported(stage).items():
+                    if s != writer:
+                        on = {p for p in menu.stages[s] if prescales[p]}
+                        relevant = on if key[0] in ("or", "bandwidth") else on & {key[1]} if key[0] != "stream" else {p for p in on if key[1] in menu.streams[p]}
+                        self.assertEqual(value, "unknown" if relevant else 0, (trial, s, key))
+                    else:
+                        self.assertTrue(math.isclose(value, float(sum(n * each[b].get(key, 0) for b, n in population.items())), rel_tol=1e-10, abs_tol=1e-10), (trial, s, key))
+
+    # ---- the inputs of the review
+    def two_stages(self, events=50, **recording):
+        doc = menu_document({"l1": [1] * events, "hlt": [1] * events}, {"trigger": "menu", "stage": "HLT", "bits": "raw", "prescales": {"l1": 10, "hlt": 1}, "prescale_model": "coherent",
+                                                                        **({} if recording.get("bits") == "after-prescale" else {"later_stage_bits": "every-event"}), **recording}, {"l1": 10, "hlt": 1}, "coherent", live_time=1.0)
+        doc["stages"] = [{"id": "L1", "event_size": {"bytes": 1}, "paths": [{"id": "l1", "streams": []}]}, {"id": "HLT", "paths": [{"id": "hlt", "streams": ["main"], "seeds": ["l1"]}]}]
+        return doc
+
+    def test_a_menu_with_two_stages_at_its_own_prescales(self):
+        for change in ({}, {"bits": "after-prescale"}):
+            first, second = rate.trigger_rates(self.two_stages(**change))["columns"][0]["stages"]
+            self.assertAlmostEqual(second["or_rate_hz"], 50.0, 10)
+            self.assertAlmostEqual(second["or_rate_uncertainty_hz"], math.sqrt(50), 10)
+            self.assertEqual((first["or_rate_hz"], first["paths"][0]["unique_rate_hz"]), ("unknown", "unknown"))
+            self.assertIn("stage other", first["unknown_because"]["or_rate_hz"])
+        doc = self.two_stages()
+        doc["columns"][0]["prescales"] = {"l1": 1, "hlt": 1}
+        self.assertAlmostEqual(rate.trigger_rates(doc)["columns"][0]["stages"][1]["or_rate_hz"], 500.0, 9)
+        written_first = self.two_stages(stage="L1", prescales={"l1": 10})
+        first, second = rate.trigger_rates(written_first)["columns"][0]["stages"]
+        self.assertAlmostEqual(first["or_rate_hz"], 50.0, 10)
+        self.assertAlmostEqual(second["or_rate_hz"], 50.0, 10)
+
+    def test_the_writing_stage_must_be_stated(self):
+        doc = self.two_stages()
+        del doc["samples"][0]["recording"]["stage"]
+        self.assertEqual(run_cli(doc)[0], 2)
+        self.assertEqual(run_cli(self.two_stages(stage="L1"))[0], 2)  # prescales of a stage that did not act
+        doc = self.two_stages()
+        del doc["stages"][1]["paths"][0]["seeds"]
+        self.assertEqual(run_cli(doc)[0], 2)
+        doc = self.two_stages()
+        doc["columns"][0]["prescale_model"] = "independent-random"
+        doc["samples"][0]["recording"]["bits"] = "after-prescale"
+        del doc["samples"][0]["recording"]["later_stage_bits"]
+        self.assertEqual(run_cli(doc)[0], 1)
+
+    def test_paths_that_ran_behind_kept_seeds_only(self):
+        """A 0 of hlt can then mean that it was not run, unless l1 kept every event it fired in."""
+        doc = self.two_stages()
+        del doc["samples"][0]["recording"]["later_stage_bits"]
+        self.assertEqual(run_cli(doc)[0], 2)
+        for l1, code in ((10, 1), (0, 1), (1, 0)):
+            doc = self.two_stages(prescales={"l1": l1, "hlt": 1}, later_stage_bits="kept-seeds-only")
+            if code:
+                self.assertEqual((run_cli(doc)[0], run_cli(doc)[1]["status"]), (code, "refused"))
+            else:
+                self.assertAlmostEqual(rate.trigger_rates(doc)["columns"][0]["stages"][1]["or_rate_hz"], 5.0, 10)
+        doc = self.two_stages()
+        doc["samples"][0]["recording"] = {"trigger": "random", "prescale": 4, "later_stage_bits": "kept-seeds-only"}
+        self.assertEqual(run_cli(doc)[1]["status"], "refused")
+
+    def test_events_of_an_earlier_stage_only(self):
+        """They cannot come from a menu that writes in the second stage, and add nothing to that stage in a random sample."""
+        doc = self.two_stages()
+        doc["samples"][0]["events"]["hlt"][0] = 0
+        self.assertEqual(run_cli(doc)[0], 2)
+        doc["samples"][0]["recording"] = {"trigger": "random", "prescale": 4, "later_stage_bits": "every-event"}
+        first, second = rate.trigger_rates(doc)["columns"][0]["stages"]
+        self.assertAlmostEqual(first["or_rate_hz"], 50 * 4 / 10, 10)
+        self.assertAlmostEqual(second["or_rate_hz"], 49 * 4 / 10, 10)
+
+    def test_a_path_that_was_off_while_recording(self):
+        doc = menu_document({"a": [1, 1, 1], "b": [0, 1, 0]}, {"trigger": "menu", "bits": "raw", "prescales": {"a": 1, "b": 0}, "prescale_model": "coherent"}, {"a": 1, "b": 1},
+                            streams={"a": ["main"], "b": ["monitor"]}, live_time=1.0)
+        code, report = run_cli(doc)
+        stage = report["columns"][0]["stages"][0]
+        self.assertEqual((code, report["ok"], report["status"]), (3, False, "incomplete"))
+        self.assertEqual([stage["or_rate_hz"], stage["bandwidth_Bps"], stage["streams"]["monitor"]["bandwidth_Bps"], stage["paths"][1]["rate_hz"], stage["paths"][1]["unique_rate_hz"]], ["unknown"] * 5)
+        self.assertEqual((stage["paths"][0]["rate_hz"], stage["paths"][0]["unique_rate_hz"], stage["streams"]["main"]["bandwidth_Bps"]), (3.0, 2.0, 2100.0))
+        self.assertEqual({f["severity"] for f in contract_findings(report["rate_table"])}, {"unresolved"})
+        doc["stages"][0]["paths"][1]["always_with"] = ["a"]  # declared: b adds nothing that a would not record
+        self.assertEqual(only_stage(doc)["paths"][1]["rate_hz"], 1.0)
+        doc["samples"][0]["events"]["a"][1] = 0  # and the events contradict it
+        self.assertEqual(run_cli(doc)[0], 2)
+
+    def test_triggers_that_miss_events_say_what_they_cover(self):
+        columns = event_columns(POPULATION)
+        for source, recording in (("unbiased-stream", {"trigger": "random", "prescale": 1}), ("enhanced-bias-weighted", {"trigger": "weights"})):
+            doc = menu_document({**columns, "w": [1.0] * len(columns["loose"])}, dict(recording))
+            doc["samples"][0].update(source_class=source, weight_column="w")
+            self.assertEqual(run_cli(doc)[0], 2)
+            doc["samples"][0]["recording"]["covers"] = ["loose", "tight"]
+            stage = only_stage(doc)
+            self.assertEqual((stage["or_rate_hz"], stage["paths"][2]["rate_hz"]), ("unknown", "unknown"))
+            self.assertAlmostEqual(stage["paths"][0]["rate_hz"], 1400 / 2.5, 9)
+            doc["samples"][0]["recording"]["covers"] = "all"
+            self.assertAlmostEqual(only_stage(doc)["or_rate_hz"], 2200 / 2.5, 9)
+
+    def test_random_prescale_is_undone(self):
+        doc = menu_document(event_columns(POPULATION), {"trigger": "random", "prescale": 7})
+        self.assertAlmostEqual(only_stage(doc)["or_rate_hz"], 7 * 2200 / 2.5, 8)
+        self.assertAlmostEqual(only_stage(doc)["or_rate_uncertainty_hz"], 7 * math.sqrt(2200) / 2.5, 8)
+
+
+class ZeroEventTests(unittest.TestCase):
+    def test_a_limit_is_not_shown_to_hold_without_events(self):
+        doc = menu_document({p: [0] * 5 for p in PATHS}, {"trigger": "random", "prescale": 1000}, live_time=1e-3)
+        doc["stages"][0]["budget"] = {"headroom": 0.1, "rate_hz": 10.0}
+        code, report = run_cli(doc)
+        stage = report["columns"][0]["stages"][0]
+        self.assertEqual((code, report["ok"], stage["budget"]["rate_hz"]["holds"], report["budgets_hold"]), (3, False, "unknown", "unknown"))
+        self.assertAlmostEqual(stage["or_rate_upper_limit_95_hz"], -math.log(0.05) * 1e6, 3)
+        self.assertEqual(stage["budget"]["rate_hz"]["upper_limit_95"], stage["or_rate_upper_limit_95_hz"])
+
+    def test_upper_limits(self):
+        """Exact Poisson: the limit on the rate of events before the prescale, times the largest share of an event."""
+        doc = menu_document({"loose": [1, 0], "tight": [0, 0], "other": [0, 0]}, {"trigger": "random", "prescale": 4}, {"loose": 1, "tight": 5, "other": 0}, live_time=2.0)
+        doc["samples"].append({**copy.deepcopy(doc["samples"][0]), "id": "empty_run", "live_time_s": 6.0, "recording": {"trigger": "random", "prescale": 2}, "events": {p: [] for p in PATHS}})
+        doc["columns"][0]["samples"].append("empty_run")
+        report = rate.trigger_rates(doc)
+        stage = report["columns"][0]["stages"][0]
+        loose, tight, other = stage["paths"]
+        self.assertAlmostEqual(tight["upper_limit_95_hz"], -math.log(0.05) / (2 / 4 + 6 / 2) / 5, 12)
+        self.assertEqual((loose["rate_hz"], tight["rate_hz"], tight["uncertainty_hz"], other["uncertainty_hz"]), (4 / 8, 0, "unknown", 0))
+        self.assertNotIn("upper_limit_95_hz", loose)
+        self.assertNotIn("upper_limit_95_hz", other)
+        self.assertAlmostEqual(stage["streams"]["main"]["bandwidth_Bps"], 350, 9)
+        self.assertTrue(any("tight" in w and "upper limit" in w for w in report["warnings"]))
+
+    def test_unequal_weights_give_no_limit(self):
+        doc = menu_document({**{p: [0] for p in PATHS}, "w": [2.0]})
+        doc["samples"][0]["weight_column"] = "w"
+        self.assertEqual(only_stage(doc)["or_rate_upper_limit_95_hz"], "unknown")
+
+    def test_an_empty_run_counts_its_live_time(self):
+        doc = menu_document({p: [1, 1] for p in PATHS}, live_time=1.0)
+        doc["samples"].append({**copy.deepcopy(doc["samples"][0]), "id": "empty_run", "events": {p: [] for p in PATHS}})
+        doc["columns"][0]["samples"].append("empty_run")
+        self.assertEqual(only_stage(doc)["or_rate_hz"], 1.0)
+        doc["columns"][0]["samples"] = ["empty_run"]
+        report = rate.trigger_rates(doc)
+        self.assertEqual(report["columns"][0]["stages"][0]["or_rate_hz"], 0)
+        self.assertEqual(contract_findings(report["rate_table"]), [])
+
+
+class ExtrapolatedSignTests(unittest.TestCase):
+    """Counts 20 x + 3 x^2 at x = 3, 6, 10; path b fires, with large events, at x = 3 only."""
+
+    def document(self, form="quadratic-through-origin", **changes):
+        samples = []
+        for x in (3, 6, 10):
+            n = 20 * x + 3 * x * x
+            large = np.arange(n) < (40 if x == 3 else 0)
+            samples.append({"id": f"x{x}", "status": ["synthetic"], "source_class": "zero-bias", "live_time_s": 1.0, "weight_column": None, "recording": {"trigger": "random", "prescale": 1},
+                            "events": {"a": [1] * n, "b": large.astype(int).tolist(), "size": np.where(large, 1e5, 100.0).tolist()}})
+        return {"table_id": "bent", "streams": {"main": {"column": "size"}}, "samples": samples,
+                "stages": [{"id": "stage", "budget": {"headroom": 0.0, "rate_hz": 2000.0, "bandwidth_Bps": 1e6}, "paths": [{"id": "a", "streams": ["main"]}, {"id": "b", "streams": ["main"]}]}],
+                "columns": [{"id": "target", "prescales": {"a": 1, "b": 1}, "prescale_model": "coherent",
+                             "extrapolation": {"variable": "x", "target": 20, "form": form, "points": [{"value": x, "samples": [f"x{x}"]} for x in (3, 6, 10)], **changes}}]}
+
+    def test_negative_values_are_unknown(self):
+        code, report = run_cli(self.document(alternatives=["quadratic-with-constant"]))
+        stage = report["columns"][0]["stages"][0]
+        self.assertEqual((code, report["ok"], report["budgets_hold"]), (3, False, "unknown"))
+        self.assertAlmostEqual(stage["or_rate_hz"], 1600.0, 6)
+        self.assertEqual([stage["bandwidth_Bps"], stage["streams"]["main"]["bandwidth_Bps"], stage["paths"][1]["rate_hz"], stage["bandwidth_uncertainty_Bps"]], ["unknown"] * 4)
+        self.assertEqual((stage["budget"]["rate_hz"]["holds"], stage["budget"]["bandwidth_Bps"]["holds"]), (True, "unknown"))
+        self.assertIn("negative", stage["unknown_because"]["bandwidth_Bps"])
+        self.assertFalse(any("not affected" in w for w in report["warnings"]))
+        self.assertIsNone(report["rate_table"])
+
+    def test_a_negative_pattern_behind_positive_totals(self):
+        """The events that fire all three paths exist at the lowest point only: no pair, path or total is negative, but the report is not ok."""
+        doc = self.document()
+        doc["stages"][0]["paths"].append({"id": "c", "streams": ["main"]})
+        del doc["stages"][0]["budget"]
+        doc["columns"][0]["prescales"]["c"] = 1
+        for sample in doc["samples"]:
+            n = len(sample["events"]["a"])
+            kinds = [(1, 1, 1) if sample["id"] == "x3" and i < 5 else [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)][i % 6] for i in range(n)]
+            sample["events"] = {**dict(zip("abc", map(list, zip(*kinds)))), "size": [100.0] * n}
+        report = rate.trigger_rates(doc)
+        self.assertEqual(report["columns"][0]["stages"][0]["unknown_because"], {})
+        self.assertEqual((report["status"], report["rate_table"]), ("incomplete", None))
+        self.assertTrue(any("makes a pattern negative" in w for w in report["warnings"]))
+
+    def test_one_stage_without_events_does_not_stop_the_others(self):
+        doc = self.document(form="proportional")
+        doc["stages"][0]["budget"] = {"headroom": 0.0, "rate_hz": 1e6}
+        doc["stages"].append({"id": "empty", "paths": [{"id": "never", "streams": ["main"], "seeds": []}], "budget": {"headroom": 0.0, "rate_hz": 1.0}})
+        doc["columns"][0]["prescales"]["never"] = 1
+        for sample in doc["samples"]:
+            sample["recording"]["later_stage_bits"] = "every-event"
+            sample["events"]["never"] = [0] * len(sample["events"]["a"])
+        code, report = run_cli(doc)
+        first, second = report["columns"][0]["stages"]
+        self.assertGreater(first["or_rate_hz"], 0)
+        self.assertEqual((code, second["or_rate_hz"], second["budget"]["rate_hz"]["holds"]), (3, "unknown", "unknown"))
+        self.assertEqual({f["severity"] for f in contract_findings(report["rate_table"])}, {"unresolved"})
+
+    def test_a_point_that_does_not_cover_a_path(self):
+        doc = self.document(form="proportional")
+        doc["samples"][1]["recording"] = {"trigger": "menu", "bits": "raw", "prescales": {"a": 0, "b": 1}, "prescale_model": "coherent"}
+        doc["samples"][1]["events"]["b"] = doc["samples"][1]["events"]["a"]
+        stage = rate.trigger_rates(doc)["columns"][0]["stages"][0]
+        self.assertEqual((stage["or_rate_hz"], stage["paths"][0]["rate_hz"]), ("unknown", "unknown"))
+
+    def test_exact_uncertainties_at_the_target(self):
+        """Two points and two parameters: the coefficients are those of the interpolation, one of them negative."""
+        doc = self.document(alternatives=["proportional", "linear-with-constant"])
+        doc["columns"][0]["extrapolation"]["points"] = [{"value": 3, "samples": ["x3"]}, {"value": 10, "samples": ["x10", "x6"]}]
+        doc["samples"][2]["live_time_s"] = 3.0
+        for sample in doc["samples"]:
+            sample["events"]["b"] = [0] * len(sample["events"]["a"])
+            sample["events"]["size"] = [10.0] * len(sample["events"]["a"])
+        doc["stages"][0]["budget"] = {"headroom": 0.0, "rate_hz": 2000.0}
+        low, high = 87.0, (500 + 228) / 4.0
+        first, second = 20 * (20 - 10) / (3 * (3 - 10)), 20 * (20 - 3) / (10 * (10 - 3))
+        stage = rate.trigger_rates(doc)["columns"][0]["stages"][0]
+        value, spread = first * low + second * high, math.sqrt(first ** 2 * low + second ** 2 * high / 4.0)
+        self.assertAlmostEqual(stage["or_rate_hz"], value, 7)
+        self.assertAlmostEqual(stage["or_rate_uncertainty_hz"], spread, 7)
+        self.assertAlmostEqual(stage["paths"][0]["uncertainty_hz"], spread, 7)
+        self.assertAlmostEqual(stage["bandwidth_uncertainty_Bps"], 10 * spread, 6)
+        block = stage["extrapolation"]
+        self.assertAlmostEqual(block["statistical_relative_uncertainty"], spread / value, 10)
+        largest = max(abs(v / value - 1) for v in block["alternatives_hz"].values())
+        self.assertEqual(len(block["alternatives_hz"]), 2)
+        self.assertAlmostEqual(block["form_relative_uncertainty"], largest, 10)
+        self.assertGreater(largest, 1.1 * min(abs(v / value - 1) for v in block["alternatives_hz"].values()))
+        self.assertAlmostEqual(stage["budget"]["rate_hz"]["margin_in_uncertainties"], (2000 - value) / math.hypot(spread, largest * value), 8)
+
+
+class ExactCaseTests(unittest.TestCase):
+    def test_unique_uncertainty_streams_and_coherent_overlap(self):
+        stage = only_stage(menu_document(event_columns(POPULATION), prescales={"loose": 2, "tight": 5, "other": 10}, model="coherent"))
+        # unique share of loose: 1/2 alone, 1/2 - 1/5 with tight, 1/2 - 1/10 with other, 1/2 - 1/5 with both
+        squares = 400 * 0.5 ** 2 + 300 * 0.3 ** 2 + 100 * 0.4 ** 2 + 600 * 0.3 ** 2
+        self.assertAlmostEqual(stage["paths"][0]["unique_uncertainty_hz"], math.sqrt(squares) / 2.5, 10)
+        self.assertAlmostEqual(stage["overlap_matrix_hz"][0][1], (300 + 600) / 5 / 2.5, 10)
+        self.assertAlmostEqual(stage["streams"]["monitor"]["bandwidth_Bps"], 30 * 1300 / 10 / 2.5, 8)
+        self.assertAlmostEqual(stage["streams"]["monitor"]["bandwidth_uncertainty_Bps"], 30 * math.sqrt(1300) / 10 / 2.5, 8)
+
+    def test_a_bandwidth_budget(self):
+        doc = menu_document(event_columns(POPULATION))
+        used = (2200 * 700 + 1300 * 30) / 2.5
+        for limit, headroom, holds in ((used * 1.01, 0.0, True), (used * 0.99, 0.0, False), (used / 0.75 * 1.01, 0.25, True), (used / 0.75 * 0.99, 0.25, False)):
+            doc["stages"][0]["budget"] = {"headroom": headroom, "bandwidth_Bps": limit}
+            entry = only_stage(doc)["budget"]["bandwidth_Bps"]
+            self.assertEqual((entry["holds"], round(entry["used"], 6)), (holds, round(used, 6)))
+        spread = math.sqrt(900 * 700 ** 2 + 1300 * 730 ** 2) / 2.5
+        self.assertAlmostEqual(entry["margin_in_uncertainties"], (used * 0.99 - used) / spread, 8)
+
+    def test_few_effective_events_are_flagged(self):
+        for n, flagged in ((9, True), (10, False)):
+            report = rate.trigger_rates(menu_document({p: [1] * n for p in PATHS}))
+            self.assertEqual(any("effective events" in w for w in report["warnings"]), flagged)
+
+    def test_large_independent_prescales_pass_the_contract(self):
+        for d in (10 ** 7, 10 ** 8, 10 ** 10, 10 ** 15):
+            report = rate.trigger_rates(menu_document({"a": [1] * 50, "b": [1] * 50}, prescales={"a": d, "b": d - 1}, streams={"a": ["main"], "b": ["main"]}, live_time=1.0))
+            exact = 50 * (1 - (1 - Fraction(1, d)) * (1 - Fraction(1, d - 1)))
+            self.assertTrue(math.isclose(report["columns"][0]["stages"][0]["or_rate_hz"], exact, rel_tol=1e-14))
+            self.assertEqual(contract_findings(report["rate_table"]), [])
+
+    def test_every_path_has_a_pattern(self):
+        """An inline table of a design must hold every path of its stage, also one without events."""
+        report = rate.trigger_rates(menu_document({"loose": [1], "tight": [0], "other": [0]}))
+        self.assertIn({"paths": ["tight"], "rate_hz": 0.0, "bandwidth_Bps": 0.0, "stream_bandwidth_Bps": {"main": 0.0}}, report["rate_table"]["entries"][0]["table"]["patterns"])
+
+
 class HostileInputTests(unittest.TestCase):
     def test_every_missing_key_is_an_error(self):
         base = menu_document(event_columns({("loose",): 3}))
-        optional = {"column", "seeds"}
+        optional = {"column", "seeds"}  # not in the document, or not needed in a first stage
         for place in ((), ("streams",), ("stages", 0), ("stages", 0, "paths", 0), ("samples", 0), ("samples", 0, "recording"), ("samples", 0, "events"), ("columns", 0),
                       ("columns", 0, "prescales")):
             here = base
@@ -510,7 +929,7 @@ class HostileInputTests(unittest.TestCase):
                             ((*events, "loose"), [1, 2, 0]), ((*events, "loose"), [1, 0]), ((*events, "loose"), []), (("samples", 0, "live_time_s"), 0), (("samples", 0, "live_time_s"), -3.0),
                             (("columns", 0, "prescales", "loose"), -1), (("columns", 0, "prescales", "loose"), 2.5), (("columns", 0, "prescales", "loose"), "unknown"),
                             (("samples", 0, "recording", "prescale"), 0), (("samples", 0, "status"), ["good"]), (("samples", 0, "source_class"), "unknown"),
-                            (("streams", "main"), {"bytes": -1}), (("columns", 0, "samples"), ["other"]), (("samples", 0, "events"), {p: [] for p in (*PATHS, "w", "size")})):
+                            (("streams", "main"), {"bytes": -1}), (("columns", 0, "samples"), ["other"])):
             code, report = changed(path, value)
             self.assertEqual((code, report["status"]), (2, "rejected"), (path, value))
 

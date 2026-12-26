@@ -141,7 +141,9 @@ def kept_fraction(shares: list, model: str) -> float:
     """Probability that at least one path of a raw pattern keeps the event; shares are 1/d (0 for a path switched off)."""
     if model == "coherent":  # one random number per event is shared: the loosest prescale decides
         return max(shares, default=0.0)
-    return 1.0 - math.prod(1.0 - s for s in shares)
+    if any(s >= 1.0 for s in shares):
+        return 1.0
+    return -math.expm1(math.fsum(math.log1p(-s) for s in shares))  # precise for shares far below 1 too
 
 
 def table_totals(table: dict, prescales: dict, streams: dict) -> dict:

@@ -7,7 +7,8 @@ Software checks establish contract consistency only, not physical validity.
 
 - trigger-selection, tools and reference page (phase T1). hep-detector:
   `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
-  budgets with headroom and extrapolation in one condition; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
+  not have kept; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
   prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin), `coincidence_logic.py` (k-of-n efficiency,
   accidental rates under two window conventions with validity flag, bound and simulation, veto losses, live fraction, burst triggers) and
   `trigger_emulation_check.py` (decisions matched by event key with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
@@ -16,6 +17,7 @@ Software checks establish contract consistency only, not physical validity.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
   `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
   `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged.
+  Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
   Contracts 3.38.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint

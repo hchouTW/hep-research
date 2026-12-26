@@ -22,6 +22,7 @@ Method, with S, B_pass and B_fail the kept probes, summed over the columns after
   one column. In trigger_design_sizing, fitted_background_variance is V_fit d, the value of the kept sample, as the contract defines it.
 - largest prescale: the largest integer d >= 1 with width(d) <= target (1 + 1e-12) in every bin. If d = 1 misses a target, no prescale
   is allowed: prescale null and ok false. smallest unreduced fraction (one column): sigma(1)^2/target^2, the largest over the bins.
+- V is a first-order formula: a warning says when fewer than about 10 effective passing or failing signal probes are expected to be kept.
 - width clopper-pearson-half-width: half the central Clopper-Pearson interval at the expected count, for n = eff (1 - eff)/V effective
   probes, continued to n that is not an integer. It is an approximation with background or weights. No acceptance test is registered for a
   prescale searched with this width (its definition for a non-integer number of kept probes is a choice of this tool); the registered tests
@@ -68,6 +69,7 @@ from trigger_rate import (InputError, JsonArgumentParser, Refusal, choice, colum
 WIDTHS = ("standard-deviation", "clopper-pearson-half-width")
 ESTIMATES = ("none", "known", "sideband", "fitted")
 COUNTS = {"signal": "signal", "passing": "background_pass", "failing": "background_fail"}  # S, B_pass, B_fail
+FEW_PROBES = 10.0             # expected kept passing or failing probes below which the first-order variance is flagged
 EDGE_MARGIN = 1e-12           # relative, on the width: rounding only, as in the rule TD2 of the trigger-design contract
 LARGEST_PRESCALE = 10 ** 15
 ONE_SIGMA = 0.682689492137086
@@ -164,6 +166,9 @@ def smallest_fraction(plan) -> float:
     if plan["width"] == "standard-deviation":
         return max(variance(row, [1.0], plan) / row["target"] ** 2 for row in plan["rows"])
     from scipy import optimize
+    beyond = [row["bin"] for row in plan["rows"] if row["target"] >= 0.5]
+    if beyond:
+        raise Refusal(f"bin {', '.join(beyond)}: a Clopper-Pearson half-width is never above 0.5, so any number of probes meets the target; check it")
     shares = []
     for row in plan["rows"]:
         def excess(log_share, row=row) -> float:
@@ -171,7 +176,7 @@ def smallest_fraction(plan) -> float:
         low, high = -1.0, 1.0
         while excess(low) < 0:
             low *= 2
-            if low < -600:
+            if low < -200:
                 raise Refusal(f"bin {row['bin']}: the target is met with any number of probes; check it")
         while excess(high) > 0:
             high *= 2
@@ -373,6 +378,10 @@ def reference_sizing(doc, base=".") -> dict:
             events = smallest_fraction({**plan, "rows": [row]}) * row["signal"][0]
             events = min(events, kept) if meets(row, shown, plan) else events  # equal up to rounding at the edge
         required.append(events)
+        scarce = kept / plan["weight_inflation"] * min(row["efficiency"], 1.0 - row["efficiency"])
+        if plan["width"] == "standard-deviation" and scarce < FEW_PROBES:
+            warnings.append(f"bin {row['bin']}: only {scarce:.3g} effective {'failing' if row['efficiency'] >= 0.5 else 'passing'} signal probes are expected; the "
+                            f"formula is a first-order one and needs about {FEW_PROBES:g}, so the predicted width is not reliable")
         entry = {"bin": row["bin"], "efficiency": row["efficiency"], "target": row["target"], "predicted_sigma": sigma, "predicted_width": width,
                  "width_over_target": width / row["target"], "meets_target": meets(row, shown, plan), "kept_signal_probes": kept,
                  "required_reference_events": events}

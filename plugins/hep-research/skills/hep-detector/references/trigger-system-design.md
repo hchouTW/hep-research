@@ -37,6 +37,9 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
   fix it for three or more paths. The unique rate, of events that no other path keeps, is what a path costs. Bandwidth is
   `sum(w size)/T`, with an event counted once per output stream it is written to.
 - **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w/T`.
+- **A sample holds only what its trigger could record.** A path that was off or not covered has no rate from it, nor has a total with
+  that path, unless a seed or a path that always fires with it kept a chance for each event. Undo the prescales of all stages up to the
+  one that wrote the events; such a sample gives no rate of an earlier stage.
 - **Mistake**: mean size times rate, when large events fire more paths; one large weight that hides a small effective sample.
 
 <!-- example: synthetic numbers; ATLAS and CMS practice -->
@@ -44,7 +47,7 @@ Synthetic: with 10^6 zero-bias events at 30 MHz each event stands for 30 Hz, and
 90 Hz at 95 % level. Three paths of 1 kHz with pairwise overlaps of 0.25 kHz have an OR between 2.25 and 2.5 kHz.
 ATLAS records about 10^6 enhanced-bias events in an hour at 300 Hz; the predicted total rate has a statistical uncertainty of
 1 %, that of a single path 10 % on average (arXiv:2007.12539, pp. 19, 27). CMS shows total and
-unique ("pure") rates per physics group side by side (arXiv:2309.05466, p. 190).
+unique ("pure") rates side by side (arXiv:2309.05466, p. 190).
 <!-- /example -->
 
 **Check:** Source class, live time and weights are stated, totals come from the OR, and paths without events have an upper limit.
@@ -55,7 +58,7 @@ unique ("pure") rates per physics group side by side (arXiv:2309.05466, p. 190).
 - **Compute** with T3. Fix `c = 0` only if there is no rate without beam or source. Accidental k-fold rates grow as `R^k`; sums over
   the whole detector, such as missing energy, grow faster than linearly because noise and overlap add up. Quote the uncertainty of the
   fit and the spread between acceptable forms. Along an orbit or a season take rates per interval; do not extrapolate from the mean.
-- **Mistake**: scaling with the ratio of the intensities; using a fit across a change of thresholds or prescales.
+- **Mistake**: scaling with the ratio of the intensities; a fit across a change of the menu.
 
 <!-- example: CMS -->
 CMS fits its first-level rates by quadratic functions through the origin. One published fit for a prescale column is
@@ -93,8 +96,7 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
   and say what happens to those events.
 
 <!-- example: ATLAS -->
-235 ms per event at 80 kHz loads 67 % of 28 000 cores (arXiv:1611.09661, p. 14; T4 gives the same). The time
-cannot simply be scaled to higher luminosity, since the menu changes.
+235 ms per event at 80 kHz loads 67 % of 28 000 cores (arXiv:1611.09661, p. 14; T4 gives the same).
 <!-- /example -->
 
 **Check:** Mean times come from events at the stage's input and at the target condition.
@@ -139,7 +141,7 @@ veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
   the rate in the model is that of all accepts that block the stage, reference and calibration triggers included. Sum
   signal times live fraction over the conditions; the live fraction at the mean rate is biased. Periods of high rate:
   [operating conditions](operating-conditions-and-environmental-corrections.md#periods-of-high-rate-or-high-background).
-- **Mistake**: raising the accept rate for one signal and ignoring the live time lost for all others.
+- **Mistake**: raising one signal's accept rate and ignoring the live time lost for all others.
 
 <!-- example: synthetic number; ATLAS, XENONnT, streaming at an electron beam -->
 Synthetic: 2 and 20 kHz for equal times with 20 us of dead time (non-paralyzable) give a live fraction of 0.838, not the
@@ -227,7 +229,7 @@ evenly, by 10.9 if all of it fails, and by 15.85 if that is estimated from a sid
 probes and a target of 0.002 the largest prescale falls from 404 (no background) to 37 (all failing).
 AMS-02 keeps 1 % of the events with 3 of 4 time-of-flight planes as unbiased; their number sets the 1 % systematic uncertainty of the
 trigger efficiency (arXiv:1402.0467, pp. 5-6). An event kept by two unbiased triggers needs a combined prescale, as in T2
-(arXiv:2006.13210, p. 95). Belle II tests calorimeter triggers with drift-chamber triggers (arXiv:2407.00965, p. 6).
+(arXiv:2006.13210, p. 95). Belle II tests calorimeter with drift-chamber triggers (arXiv:2407.00965, p. 6).
 <!-- /example -->
 
 **Check:** Every path has a reference with a bias check, a budget share, and a predicted width at the chosen integer prescale.
@@ -250,8 +252,7 @@ The fit is hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statist
 
 - **Accept first**: for a few expected events, lost signal cannot be recovered, background can. Use the OR of complementary loose
   paths and look at the unique signal efficiency of each per unit of bandwidth.
-- **Reduce the event, not the threshold**: bandwidth is rate times size. Store online objects only (no later reprocessing), or store raw data and
-  reconstruct later (no saving of storage).
+- **Reduce the event, not the threshold**: bandwidth is rate times size. Online objects alone cannot be reprocessed later.
 - **Unknown signals**: a score path needs a fixed working point and a test that its rate is stable with conditions; training:
   hep-ml. Quote the efficiency for several signals.
 - **Normalize through the same chain** where possible, so that common efficiencies cancel. A random-veto loss cancels only if both channels pass the same veto.
@@ -270,7 +271,8 @@ trigger efficiency and random veto remain in the result (arXiv:2103.15389, pp. 8
 In `<plugin root>/skills/hep-detector/scripts/`; formats: `--help`.
 
 - `trigger_rate.py --input MENU`: T1 to T3, OR, unique and per path, by stage and column, rate and bandwidth budgets; writes the pattern table
-  (`trigger-rate-table/1`). It refuses samples of different status or source class. Rates are per live time.
+  (`trigger-rate-table/1`). It refuses samples of different status or source class,
+  and answers `unknown` where the sample cannot tell. Rates are per live time.
 - `coincidence_logic.py`: T5 to T7, T9, dead time, burst triggers, simulation.
 - `trigger_emulation_check.py`, `reference_sizing.py --input SIZING` (T11): above.
 

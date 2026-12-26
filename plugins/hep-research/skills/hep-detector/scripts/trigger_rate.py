@@ -5,24 +5,33 @@ Input (JSON, --input; file names are relative to its folder):
   {"table_id": name,
    "streams": {id: {"bytes": size} | {"column": size column} | "unknown"},      event size in bytes in each output stream
    "stages": [{"id", "event_size"?: as a stream, "budget"?: {"headroom", "rate_hz"?, "bandwidth_Bps"?},
-               "paths": [{"id", "streams": [ids], "column"?: bit column (default: the id), "seeds"?: [paths of earlier stages]}]}],
+               "paths": [{"id", "streams": [ids], "column"?: bit column (default: the id), "seeds": see below, only after the first stage,
+                          "always_with"?: [paths that fire in every event in which this one fires]}]}],
    "samples": [{"id", "status": [artifact labels], "source_class": zero-bias | enhanced-bias-weighted | unbiased-stream |
                 simulation, "live_time_s", "weight_column": name or null, "recording": see below,
                 "file": .csv .npz .json .root, "tree"? (ROOT), or "events": {column: [values]}}],
    "columns": [{"id", "prescales": {path: integer, 0 = off}, "prescale_model": coherent | independent-random, and
                 "samples": [ids], or "extrapolation": {"variable", "target", "form", "points": [{"value", "samples": [ids]}],
                 "alternatives"?: [forms], "form_relative_uncertainty"?: number}}]}
-  recording: {"trigger": "random", "prescale": d}   events taken whatever they fire, one of d
-             {"trigger": "weights"}                 weight_column holds everything that undoes the selection of the sample
-             {"trigger": "menu", "bits": "raw", "prescales": {path: d}, "prescale_model"}   kept by the paths they fire; the
-                                                    bits are those before the prescales
-             {"trigger": "menu", "bits": "after-prescale", "prescales": {path: d}}   the bits say which paths kept the event;
-                                                    only rates at these prescales can be given
+  seeds: [paths of earlier stages], one of which must have kept the event; [] = every path of the stage before; "none" = the path
+         reads every event, whatever the earlier stages did. A path after the first stage must say which.
+  recording: {"trigger": "random", "prescale": d, "covers": C}     one of d events, whatever else they fire
+             {"trigger": "weights", "covers": C}                   weight_column holds everything that undoes the selection of the sample
+             {"trigger": "menu", "stage": id of the stage that wrote the events, "bits": "raw" | "after-prescale", "prescales", "prescale_model"}
+      covers: "all", or the paths of which every event could be recorded. Needed for "weights" and for the source classes unbiased-stream
+              and enhanced-bias-weighted, whose trigger can miss events; "all" by definition for another random trigger.
+      stage: needed when the menu has more than one stage. prescales: of the paths of that stage and of those before it, no others.
+      bits raw: before the prescales (always so for the triggers random and weights).
+      later_stage_bits: needed with raw bits when the menu has more than one stage. "every-event": the paths after the first stage were run
+              on every event of the sample; "kept-seeds-only": only where a seed had kept the event. The second is refused unless every
+              path before the last stage was recorded with the prescale 1: elsewhere a 0 can mean "not run". Run the paths again first.
+      bits after-prescale: which paths kept the event; gives the rates of the writing stage at these prescales and nothing else.
 A stage whose paths write to no stream needs event_size. Nothing has a silent default: what is missing is an error, and only
 a size or a budget limit may be "unknown" (the results that need it are then "unknown").
+A run without any event is a sample too: give its columns with no values, so that its live time counts.
 
 Method: rate = sum(w f)/T and its uncertainty sqrt(sum((w f)^2))/T, for the live time T, the event weight w (bias-undoing
-weight, times d of a random trigger, or over the probability that the recording menu kept the event) and the probability f that the
+weight, times d of a random trigger, or over the probability that the recording menu kept the event through all its stages) and the probability f that the
 menu of the column keeps the event. T is the sum over the samples of a column.
 - independent-random prescales: f = 1 - prod(1 - 1/d_i) over the fired paths; coherent (one random number per event and stage):
   f = max(1/d_i). Prescale decisions of different stages are independent.
@@ -30,17 +39,24 @@ menu of the column keeps the event. T is the sum over the samples of a column.
 - bandwidth: an event counts once in every output stream that one of its keeping paths writes to; weight and size are summed event by event.
 - a path with seeds needs one of them to have kept the event. With a prescaled seed the kept patterns are enumerated.
 - rates are per unit of live time. The recorded rate is lower by the live fraction, which is not computed here.
-- a quantity without any event has the uncertainty "unknown", not 0; a path that is switched off has the rate 0 exactly.
+- what a sample cannot hold is "unknown", with the reason in unknown_because: a rate that needs events which the recording could not have
+  kept (a path that was off or not covered, a stage before the writing one). This is decided from the declared menu, never from the events seen.
+  A path is safe if its seeds, or a path of always_with, were certain to give its events a chance. Every sample of a column must cover it.
+- a quantity without any event has the value 0 with the uncertainty "unknown" and, when all events have the same weight, the 95 %
+  upper limit -ln(0.05) w/T; a path that is switched off has the rate 0 exactly.
 - extrapolation in one condition variable x: proportional (a x), quadratic-through-origin (a x + b x^2), linear-with-constant
   (c + a x, c for noise) or quadratic-with-constant. Generalized least squares on the OR rates of the points; the same point coefficients are
   applied to every quantity, so that patterns, paths and OR stay consistent. The statistical uncertainty is propagated from the points;
-  that of the form is the largest deviation of the alternatives, or the stated one, otherwise "unknown".
-- budget: used <= limit * (1 - headroom), judged on the central value; margin_in_uncertainties tells how close it is.
+  that of the form is the largest deviation of the alternatives, or the stated one, otherwise "unknown". Only the OR rate is tested against
+  the form. A quantity that comes out negative is "unknown"; so is a stage without events, or whose OR rate the form makes negative.
+- budget: used <= limit * (1 - headroom), judged on the central value; margin_in_uncertainties tells how close it is. Without a kept event,
+  or with an unknown rate, the verdict is "unknown".
 Samples with different status labels or source classes are refused. Simulated rates get the label provisional.
 
 Output: one JSON report with ok, status, columns, and rate_table, a trigger-rate-table/1 document (contracts/trigger_design.py
 rate-table FILE checks it); --table-out writes that document alone. Overlaps are for display: they do not fix the OR of three paths.
-Exit codes: 0 ok; 1 a budget is exceeded, or the input is refused; 2 bad input; 3 uproot is missing, or a budget cannot be judged.
+Exit codes: 0 ok; 1 a budget is exceeded, or the input is refused; 2 bad input; 3 uproot is missing, a rate cannot be known from the samples
+(status incomplete; the known ones are given), or a budget cannot be judged.
 Needs NumPy; SciPy for extrapolation; uproot only for ROOT files.
 Usage: trigger_rate.py --input MENU.json [--table-out TABLE.json]
 """
@@ -80,6 +96,7 @@ LABEL = "[General method]"
 TOOL = "skills/hep-detector/scripts/trigger_rate.py"
 IDENTIFIER = re.compile(r"(?!unknown$)[A-Za-z0-9][A-Za-z0-9_.:-]*")
 SOURCE_CLASSES = ("zero-bias", "enhanced-bias-weighted", "unbiased-stream", "simulation")
+SELECTIVE_CLASSES = ("enhanced-bias-weighted", "unbiased-stream")  # their trigger can miss events, so the sample says which paths it covers
 MODELS = ("coherent", "independent-random")
 FORMS = {"proportional": (1,), "quadratic-through-origin": (1, 2), "linear-with-constant": (0, 1), "quadratic-with-constant": (0, 1, 2)}
 BUDGET_LIMITS = {"rate_hz": "or_rate_hz", "bandwidth_Bps": "bandwidth_Bps"}
@@ -87,6 +104,8 @@ MAX_OUTCOMES = 4096           # kept patterns enumerated for one raw pattern wit
 FEW_EFFECTIVE_EVENTS = 10.0   # Kish size below which the symmetric uncertainty is flagged
 POOR_FIT = 0.01               # p-value below which the form does not describe the points
 ROUNDING = 1e-12
+MAX_ROUTES = 20000            # ways through the seeds of one path that are looked at
+ZERO_EVENTS_95 = -math.log(0.05)  # 95 % upper limit on a Poisson mean when nothing is seen
 
 
 class InputError(ValueError):
@@ -95,6 +114,10 @@ class InputError(ValueError):
 
 class Refusal(ValueError):
     """the input is readable, but the result would not be valid: exit 1"""
+
+
+class Undetermined(ValueError):
+    """the events of one stage do not fix an extrapolation: its results are unknown"""
 
 
 class MissingDependency(RuntimeError):
@@ -247,8 +270,9 @@ def read_menu(doc) -> dict:
         first = len(paths)
         for i, path in enumerate(items(stage["paths"], f"stage {name}: paths")):
             where = f"stage {name}: paths[{i}]"
-            fields(path, where, ("id", "streams"), ("column", "seeds"))
-            seeds = distinct([identifier(v, f"{where}.seeds") for v in items(path.get("seeds", []), f"{where}.seeds", empty=True)], f"{where}.seeds")
+            fields(path, where, ("id", "streams") + ("seeds",) * (s > 0), ("column", "seeds", "always_with"))
+            seeds = read_seeds(path.get("seeds", "none"), f"{where}.seeds", [paths[i]["id"] for i in stages[-1]["members"]] if stages else [])
+            companions = distinct([identifier(v, f"{where}.always_with") for v in items(path.get("always_with", []), f"{where}.always_with", empty=True)], f"{where}.always_with")
             streams = distinct([identifier(v, f"{where}.streams") for v in items(path["streams"], f"{where}.streams", empty=True)], f"{where}.streams")
             for value in streams:
                 if ("stream", value) not in sizes:
@@ -258,7 +282,7 @@ def read_menu(doc) -> dict:
                     raise InputError(f"{where}: seed '{value}' is not a path of an earlier stage")
             identity = identifier(path["id"], f"{where}.id")
             paths.append({"id": identity, "streams": streams, "seeds": [earlier.index(v) for v in seeds],
-                          "column": path.get("column", identity)})
+                          "column": path.get("column", identity), "always_with": companions})
             if not isinstance(paths[-1]["column"], str):
                 raise InputError(f"{where}.column: a column name is needed")
         members = list(range(first, len(paths)))
@@ -275,9 +299,24 @@ def read_menu(doc) -> dict:
         writers = np.array([[t[0] == "stage" or t[1] in paths[i]["streams"] for i in members] for t in targets])
         stages.append({"id": name, "members": members, "targets": targets, "writers": writers,
                        "budget": read_budget(stage["budget"], f"stage {name}: budget") if "budget" in stage else None})
-    distinct([p["id"] for p in paths], "paths")
+    names = distinct([p["id"] for p in paths], "paths")
+    for path in paths:
+        missing = sorted(set(path["always_with"]) - set(names))
+        if missing:
+            raise InputError(f"path {path['id']}: always_with names {', '.join(missing)}, which is not a path")
+        path["always_with"] = [names.index(v) for v in path["always_with"]]
     distinct([s["id"] for s in stages], "stages")
     return {"paths": paths, "stages": stages, "sizes": sizes}
+
+
+def read_seeds(value, where, before) -> list:
+    """Names of the seeds; empty when the path reads every event."""
+    if value == "none":
+        return []
+    seeds = distinct([identifier(v, where) for v in items(value, where, empty=True)], where)
+    if not seeds and not before:
+        raise InputError(f"{where}: there is no earlier stage; leave seeds out")
+    return seeds or before
 
 
 def read_budget(budget, where) -> dict:
@@ -288,12 +327,16 @@ def read_budget(budget, where) -> dict:
             **{k: "unknown" if budget[k] == "unknown" else number(budget[k], f"{where}.{k}", low=0) for k in BUDGET_LIMITS if k in budget}}
 
 
-def read_prescales(prescales, menu, where) -> np.ndarray:
-    """1/d of every path of the menu, 0 for a path that is switched off."""
-    names = [p["id"] for p in menu["paths"]]
+def read_prescales(prescales, menu, where, members=None) -> np.ndarray:
+    """1/d of every path of the menu, 0 for a path that is switched off or is not one of the members."""
+    members = range(len(menu["paths"])) if members is None else members
+    names = [menu["paths"][i]["id"] for i in members]
     fields(prescales, where, names)
-    values = [whole(prescales[n], f"{where}.{n}") for n in names]
-    return np.array([1.0 / d if d else 0.0 for d in values])
+    shares = np.zeros(len(menu["paths"]))
+    for i, name in zip(members, names, strict=True):
+        d = whole(prescales[name], f"{where}.{name}")
+        shares[i] = 1.0 / d if d else 0.0
+    return shares
 
 
 def kept_share(fired, shares, model) -> np.ndarray:
@@ -304,28 +347,65 @@ def kept_share(fired, shares, model) -> np.ndarray:
         return -np.expm1(np.sum(np.where(fired, np.log1p(-shares), 0.0), axis=1))
 
 
-def recorded_weight(recording, bits, menu, where) -> tuple:
-    """(factor that undoes how the sample was recorded, 1/d at which the bits were taken or None for raw bits)."""
+def check_later_bits(recording, menu, shares, where) -> None:
+    """A path that ran only behind kept seeds has true raw bits only when no seed was prescaled or off."""
+    state = choice(recording["later_stage_bits"], f"{where}.later_stage_bits", ("every-event", "kept-seeds-only"))
+    before_last = [i for s in menu["stages"][:-1] for i in s["members"]]
+    if state == "kept-seeds-only" and np.any(shares[before_last] != 1.0):
+        raise Refusal(f"{where}: the paths after the first stage ran only where a seed had kept the event, and not every path before the last stage is known to "
+                      "have had the prescale 1, so a 0 can mean that the path was not run; run these paths again on every event of the sample")
+
+
+def recorded_weight(recording, bits, menu, where, sure=True) -> tuple:
+    """(factor that undoes how the sample was recorded, what the recording says about the events it holds).
+
+    The second is {"stage": writing stage or None, "shares", "model": of a recording menu, "after": bits taken after its prescales,
+    "covers": positions of the covered paths, or None for all}. sure: a random trigger takes any event, so covers may be left out.
+    """
     if not isinstance(recording, dict):
         raise InputError(f"{where}: an object is needed")
     trigger = choice(recording.get("trigger"), f"{where}.trigger", ("random", "weights", "menu"))
-    if trigger == "weights":
-        fields(recording, where, ("trigger",))
-        return 1.0, None
-    if trigger == "random":
-        fields(recording, where, ("trigger", "prescale"))
-        return float(whole(recording["prescale"], f"{where}.prescale", low=1)), None
-    state = choice(recording.get("bits"), f"{where}.bits", ("raw", "after-prescale"))
-    fields(recording, where, ("trigger", "bits", "prescales") + ("prescale_model",) * (state == "raw"), ("prescale_model",))
-    shares = read_prescales(recording["prescales"], menu, f"{where}.prescales")
-    if state == "after-prescale":
-        if np.any(bits[:, shares == 0]):
+    record = {"stage": None, "shares": None, "model": None, "after": False, "covers": None}
+    names, several = [p["id"] for p in menu["paths"]], len(menu["stages"]) > 1
+    later_key = ("later_stage_bits",) * (several and recording.get("bits") != "after-prescale")
+    if trigger != "menu":
+        given = ("trigger", *later_key, "prescale") if trigger == "random" else ("trigger", *later_key)
+        fields(recording, where, given if trigger == "random" and sure else (*given, "covers"), ("covers",))
+        covers = recording.get("covers", "all")
+        if covers != "all":
+            covers = distinct([identifier(v, f"{where}.covers") for v in items(covers, f"{where}.covers")], f"{where}.covers")
+            if not set(covers) <= set(names):
+                raise InputError(f"{where}.covers: {', '.join(sorted(set(covers) - set(names)))} is not a path")
+            record["covers"] = [names.index(v) for v in covers]
+        if several:
+            check_later_bits(recording, menu, np.zeros(len(names)), where)
+        return float(whole(recording["prescale"], f"{where}.prescale", low=1)) if trigger == "random" else 1.0, record
+    fields(recording, where, ("trigger", "bits", "prescales", "prescale_model", *later_key) + ("stage",) * several, ("stage",))
+    state = choice(recording["bits"], f"{where}.bits", ("raw", "after-prescale"))
+    stage_ids = [s["id"] for s in menu["stages"]]
+    place = stage_ids.index(choice(recording.get("stage", stage_ids[0]), f"{where}.stage", stage_ids))
+    stage, acting = menu["stages"][place], [i for s in menu["stages"][:place + 1] for i in s["members"]]
+    shares = read_prescales(recording["prescales"], menu, f"{where}.prescales", acting)
+    model = choice(recording["prescale_model"], f"{where}.prescale_model", MODELS)
+    record.update(stage=stage["id"], shares=shares, model=model, after=state == "after-prescale")
+    if later_key:
+        check_later_bits(recording, menu, shares, where)
+    if record["after"]:
+        if np.any(bits[:, [i for i in acting if shares[i] == 0]]):
             raise InputError(f"{where}: an event was kept by a path that was switched off")
-        return 1.0, shares
-    kept = kept_share(bits, shares, choice(recording["prescale_model"], f"{where}.prescale_model", MODELS))
+        kept = np.zeros(len(bits), bool)
+        for i in stage["members"]:
+            seeds = menu["paths"][i]["seeds"]
+            kept |= bits[:, i] & (np.any(bits[:, seeds], axis=1) if seeds else True)
+        factor = 1.0
+    else:
+        acceptance = menu_acceptance(bits, stage, menu, shares, model)
+        kept = acceptance["any"][acceptance["row"]]
+        factor = 1.0 / np.where(kept > 0, kept, 1.0)
     if np.any(kept == 0):
-        raise InputError(f"{where}: {int(np.sum(kept == 0))} events fire no path that was switched on, so this menu cannot have recorded them")
-    return 1.0 / kept, None
+        raise InputError(f"{where}: {int(np.sum(kept == 0))} events have no path of stage {stage['id']} that could keep them (with its seeds), so this menu cannot "
+                         "have written them")
+    return factor, record
 
 
 def read_sample(sample, menu, base, place) -> dict:
@@ -358,8 +438,8 @@ def read_sample(sample, menu, base, place) -> dict:
             raise InputError(f"{where}.events: an object of columns is needed")
     columns = {k: column_values(table, k, where) for k in sorted(names)}
     lengths = {v.size for v in columns.values()}
-    if len(lengths) != 1 or lengths == {0}:
-        raise InputError(f"{where}: " + ("no events" if lengths == {0} else "the columns have different lengths"))
+    if len(lengths) != 1:
+        raise InputError(f"{where}: the columns have different lengths")
     bits = np.empty((lengths.pop(), len(menu["paths"])), bool)
     for i, path in enumerate(menu["paths"]):
         values = columns[path["column"]]
@@ -371,15 +451,22 @@ def read_sample(sample, menu, base, place) -> dict:
         raise InputError(f"{where}: weights that undo a selection are positive")
     if any(np.any(columns[c] < 0) for c in size_columns):
         raise InputError(f"{where}: an event size is negative")
-    factor, recorded = recorded_weight(sample["recording"], bits, menu, f"{where}: recording")
+    factor, record = recorded_weight(sample["recording"], bits, menu, f"{where}: recording", source_class not in SELECTIVE_CLASSES)
+    if not record["after"]:
+        for i, path in enumerate(menu["paths"]):
+            if np.any(bits[:, i] & ~np.all(bits[:, path["always_with"]], axis=1)):
+                raise InputError(f"{where}: {path['id']} fires in an event without a path of its always_with")
     return {"id": name, "labels": sorted(labels), "source_class": source_class, "live_time_s": live_time, "bits": bits,
-            "weight": weight * factor, "sizes": {k: columns[k] for k in size_columns}, "recorded_shares": recorded,
-            "digest": hashlib.sha256(source.read_bytes()).hexdigest() if source else None}
+            "weight": weight * factor, "sizes": {k: columns[k] for k in size_columns}, "record": record,
+            "common_weight": factor if weight_column is None and np.ndim(factor) == 0 else None,
+            "digest": hashlib.sha256(source.read_bytes()).hexdigest() if source and len(bits) else None}
 
 
 # ------------------------------------------------------------------------------------------ what a column keeps
 def distinct_rows(bits) -> tuple:
     """(distinct rows of a boolean matrix, row number of every event); any number of paths."""
+    if not len(bits):
+        return bits, np.zeros(0, int)
     packed = np.packbits(bits, axis=1)
     keys = np.ascontiguousarray(packed).view(np.dtype((np.void, packed.shape[1]))).ravel()
     _, first, inverse = np.unique(keys, return_index=True, return_inverse=True)
@@ -438,39 +525,44 @@ def kept_patterns(fired, chain, paths, shares, model) -> dict:
 
 
 def stage_acceptance(bits, stage, menu, shares, model, after_prescale) -> dict:
-    """Probabilities with which the menu of a column keeps the events of each distinct pattern in one stage.
+    """What the menu of a column keeps in one stage (menu_acceptance), or for bits taken after the prescales what they say."""
+    if after_prescale:
+        rows, row = distinct_rows(bits[:, stage["members"]])
+        return {**closed_form(rows, row, stage, np.ones(len(stage["members"])), "coherent"), "state": "after-prescale"}
+    return menu_acceptance(bits, stage, menu, shares, model)
+
+
+def menu_acceptance(bits, stage, menu, shares, model) -> dict:
+    """Probabilities with which a menu keeps the events of each distinct pattern in one stage, through all stages before it.
 
     row: pattern number of every event; any, path, sole, target: probability per pattern that the stage, a path, only that path, or
     a path writing to an output keeps the event; overlaps: rates of the patterns -> rates kept by both paths of a pair;
     sets, weights: the bit patterns of the rate table and the share of each event pattern in them (None: they are the same).
     """
     paths, members = menu["paths"], stage["members"]
-    own = shares[members]
-    if after_prescale:
-        rows, row = distinct_rows(bits[:, members])
-        own, model = np.ones(len(members)), "coherent"
-    else:
-        needed = seed_closure(members, paths)
-        prescaled = [i for i in needed if shares[i] not in (0.0, 1.0)]
-        if prescaled:
-            return enumerated_acceptance(bits, stage, menu, shares, model, needed)
-        live = bits.copy()
-        for i in sorted({*needed, *members}):  # a seed counts when it is on and has kept the event
-            seeds = paths[i]["seeds"]
-            if seeds:
-                live[:, i] &= np.any(live[:, seeds] & (shares[seeds] > 0), axis=1)
-        rows, row = distinct_rows(live[:, members])
+    needed = seed_closure(members, paths)
+    if any(shares[i] not in (0.0, 1.0) for i in needed):
+        return enumerated_acceptance(bits, stage, menu, shares, model, needed)
+    live = bits.copy()
+    for i in sorted({*needed, *members}):  # a seed counts when it is on and has kept the event
+        seeds = paths[i]["seeds"]
+        if seeds:
+            live[:, i] &= np.any(live[:, seeds] & (shares[seeds] > 0), axis=1)
+    return closed_form(*distinct_rows(live[:, members]), stage, shares[members], model)
+
+
+def closed_form(rows, row, stage, own, model) -> dict:
+    """The acceptance when only the prescales of the stage itself are random."""
     kept = np.where(rows, own, 0.0)
 
     def overlaps(rates) -> np.ndarray:
         if model == "coherent":
-            return np.array([rates @ np.minimum(kept[:, [i]], kept) for i in range(len(members))])
+            return np.array([rates @ np.minimum(kept[:, [i]], kept) for i in range(kept.shape[1])])
         both = (kept * rates[:, None]).T @ kept
         np.fill_diagonal(both, rates @ kept)
         return both
     return {"row": row, "any": kept_share(rows, own, model), "path": kept, "sole": sole_share(rows, own, model), "overlaps": overlaps,
-            "target": np.stack([kept_share(rows & w, own, model) for w in stage["writers"]], axis=1),
-            "sets": rows, "weights": None, "state": "after-prescale" if after_prescale else "raw"}
+            "target": np.stack([kept_share(rows & w, own, model) for w in stage["writers"]], axis=1), "sets": rows, "weights": None, "state": "raw"}
 
 
 def seed_closure(members, paths) -> list:
@@ -507,59 +599,167 @@ def weighted_sum(contributions) -> tuple:
     return float(np.sum(contributions)), math.sqrt(float(np.sum(contributions ** 2)))
 
 
-def stage_estimate(samples, factors, stage, menu, shares, model) -> dict:
-    """Rates and bandwidths of one stage; factors: what the sum over each sample is multiplied with (1/T, or a coefficient/T)."""
-    after = [s["recorded_shares"] is not None for s in samples]
-    if any(after):
-        same = all(s["recorded_shares"] is not None and np.array_equal(s["recorded_shares"], shares) for s in samples)
-        if not same:
-            raise Refusal("bits taken after the prescales give rates only at the prescales they were recorded with")
-    bits = np.concatenate([s["bits"] for s in samples])
-    value = np.concatenate([s["weight"] * f for s, f in zip(samples, factors, strict=True)])
-    acceptance = stage_acceptance(bits, stage, menu, shares, model, any(after))
-    row = acceptance["row"]
+def routes(i, paths, shares, known=None) -> list:
+    """The smallest sets of raw bits with which a menu can keep an event on path i: the path, a seed, a seed of that, ..."""
+    known = {} if known is None else known
+    if i not in known:
+        found = {frozenset({i})} if not paths[i]["seeds"] else {r | {i} for s in paths[i]["seeds"] for r in routes(s, paths, shares, known)}
+        if len(found) > MAX_ROUTES:
+            raise Refusal(f"path {paths[i]['id']}: more than {MAX_ROUTES} ways through its seeds")
+        known[i] = sorted(found, key=sorted) if shares[i] > 0 else []
+    return known[i]
+
+
+def smallest_events(stage, menu, shares, after_prescale) -> np.ndarray:
+    """Bit patterns of the smallest events that each path of a stage can keep, one per route, with what always fires along.
+
+    A recording that can hold these holds every event of the path: any other one fires a superset, and a menu that keeps an event can
+    keep every superset of it. So a quantity is known exactly when none of the patterns that contribute to it is out of reach.
+    """
+    paths, found, known = menu["paths"], set(), {}
+    for i in stage["members"]:
+        if after_prescale:
+            found |= {frozenset({i})} if shares[i] > 0 else set()
+            continue
+        for route in routes(i, paths, shares, known):
+            fired, waiting = set(route), list(route)
+            while waiting:
+                companions = set(paths[waiting.pop()]["always_with"]) - fired
+                fired |= companions
+                waiting += companions
+            found.add(frozenset(fired))
+    patterns = np.zeros((len(found), len(paths)), bool)
+    for row, fired in enumerate(sorted(found, key=sorted)):
+        patterns[row, list(fired)] = True
+    return patterns
+
+
+def out_of_reach(sample, patterns, stage, menu) -> np.ndarray:
+    """Which events (bit patterns) a sample cannot hold, by the way it was recorded."""
+    record = sample["record"]
+    if record["after"]:
+        return np.full(len(patterns), record["stage"] != stage["id"])
+    if record["stage"] is not None:
+        writer = next(s for s in menu["stages"] if s["id"] == record["stage"])
+        acceptance = menu_acceptance(patterns, writer, menu, record["shares"], record["model"])
+        return acceptance["any"][acceptance["row"]] == 0
+    if record["covers"] is None:
+        return np.zeros(len(patterns), bool)
+    return ~np.any(patterns[:, record["covers"]], axis=1)
+
+
+def after_the_prescales(samples, shares, model, menu) -> bool:
+    """Whether the bits were taken after the prescales; then the column must have the prescales of the recording."""
+    records = [s["record"] for s in samples]
+    if not any(r["after"] for r in records):
+        return False
+    first = records[0]
+    if not all(r["after"] and r["stage"] == first["stage"] and r["model"] == first["model"] and np.array_equal(r["shares"], first["shares"]) for r in records):
+        raise Refusal("bits taken after the prescales are only pooled with others of the same writing stage, prescales and model")
+    acting = []
+    for stage in menu["stages"]:
+        acting += stage["members"]
+        if stage["id"] == first["stage"]:
+            break
+    prescaled = any(first["shares"][i] not in (0.0, 1.0) for i in acting)
+    if not np.array_equal(first["shares"][acting], shares[acting]) or prescaled and first["model"] != model:
+        raise Refusal("bits taken after the prescales give rates only at the prescales, and with the prescale model, they were recorded with")
+    return True
+
+
+def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=False) -> dict:
+    """Rates and bandwidths of one stage; factors: what the sum over each sample is multiplied with (1/T, or a coefficient/T).
+
+    The smallest events of every path are added to the bit patterns with the value 0: they show which quantities need events that a
+    sample cannot hold, and give every path a pattern in the rate table.
+    """
+    after = after_the_prescales(samples, shares, model, menu)
+    patterns = smallest_events(stage, menu, shares, after)
+    missing = {s["id"]: out_of_reach(s, patterns, stage, menu) for s in samples}
+    lacking = [name for name, out in missing.items() if out.any()]
+    extra = len(patterns) + 1  # and one event that fires nothing
+    bits = np.concatenate([*(s["bits"] for s in samples), patterns, np.zeros((1, len(menu["paths"])), bool)])
+    value = np.concatenate([*(s["weight"] * f for s, f in zip(samples, factors, strict=True)), np.zeros(extra)])
+    acceptance = stage_acceptance(bits, stage, menu, shares, model, after)
+    row, events = acceptance["row"], value.size - extra
+    lost_rows = row[events:-1][np.any(list(missing.values()), axis=0)]
+    lost = {k: np.any(acceptance[k][lost_rows] > 0, axis=0) for k in ("any", "path", "sole", "target")}
     ids = [menu["paths"][i]["id"] for i in stage["members"]]
+    own = np.ones(len(ids)) * (shares[stage["members"]] > 0) if after else shares[stage["members"]]
     sizes = []
     for target in stage["targets"]:
         size = menu["sizes"][target]
         sizes.append(None if size == "unknown" else np.full(value.size, size["bytes"]) if "bytes" in size
-                     else np.concatenate([s["sizes"][size["column"]] for s in samples]))
-    unknown = any(size is None for size in sizes)
-    on = shares[stage["members"]] > 0
+                     else np.concatenate([*(s["sizes"][size["column"]] for s in samples), np.zeros(extra)]))
+    weights = [s["common_weight"] for s in samples]
+    zero_limit = "unknown" if extrapolated or None in weights else ZERO_EVENTS_95 / sum(s["live_time_s"] / w for s, w in zip(samples, weights, strict=True))
+    unknown_because: dict = {}
 
-    def quantity(share, size=None, off=False) -> dict:
+    def settled(name, total, spread, seen, largest, is_lost, volume=1.0) -> tuple:
+        """(value, uncertainty, 95 % upper limit); largest: the largest share of an event that the menu can keep, 0 when it is off."""
+        if is_lost:
+            unknown_because[name] = (f"the recording of {', '.join(lacking)} cannot hold all events that this needs (paths off or not covered, or a stage other "
+                                     "than the one that wrote the events)")
+        elif total < 0:
+            unknown_because[name] = "the extrapolation gives a negative value"
+        else:
+            if seen or largest == 0:
+                return total, spread, None
+            return total, "unknown", "unknown" if "unknown" in (zero_limit, volume) else zero_limit * largest * volume
+        return "unknown", "unknown", None
+
+    def quantity(name, share, largest, is_lost, size=None, volume=1.0) -> dict:
         total, spread = weighted_sum(value * share[row] * (1.0 if size is None else size))
-        seen = bool(np.any(share[row] > 0))
-        return {"value": total, "uncertainty": spread if seen or off else "unknown", "effective_events": (total / spread) ** 2 if spread else 0.0}
-    rate = quantity(acceptance["any"], off=not on.any())
-    total = {"value": "unknown", "uncertainty": "unknown"}
-    if not unknown:
+        known, uncertainty, limit = settled(name, total, spread, bool(np.any(share[row[:events]] > 0)), largest, is_lost, volume)
+        return {"value": known, "uncertainty": uncertainty, "limit": limit, "effective_events": "unknown" if known == "unknown" else (total / spread) ** 2 if spread else 0.0}
+
+    def largest_share(writers) -> float:
+        return float(kept_share(writers[None, :], own, "coherent" if after else model)[0])
+
+    def constant_size(target):
+        size = menu["sizes"][target]
+        return size["bytes"] if isinstance(size, dict) and "bytes" in size else "unknown"
+    rate = quantity("or_rate_hz", acceptance["any"], largest_share(np.ones(len(ids), bool)), lost["any"])
+    result = {"stage": stage["id"], "or_rate_hz": rate["value"], "or_rate_uncertainty_hz": rate["uncertainty"], "effective_events": rate["effective_events"],
+              "events": int(np.sum(acceptance["any"][row[:events]] > 0)), "bandwidth_Bps": "unknown", "bandwidth_uncertainty_Bps": "unknown"}
+    if rate["limit"] is not None:
+        result["or_rate_upper_limit_95_hz"] = rate["limit"]
+    if all(size is not None for size in sizes):
         written = np.zeros(value.size)
         for t, size in enumerate(sizes):
             written += acceptance["target"][row, t] * size
-        total["value"], total["uncertainty"] = weighted_sum(value * written)
-        if rate["uncertainty"] == "unknown":
-            total["uncertainty"] = "unknown"
-    streams = {}
-    for t, (kind, name) in enumerate(stage["targets"]):
-        if kind == "stream":
-            q = {"value": "unknown", "uncertainty": "unknown"} if sizes[t] is None else \
-                quantity(acceptance["target"][:, t], sizes[t], off=not on[stage["writers"][t]].any())
-            streams[name] = {"bandwidth_Bps": q["value"], "bandwidth_uncertainty_Bps": q["uncertainty"]}
-    rows = []
+        volumes = [constant_size(t) for t in stage["targets"]]
+        total, spread, limit = settled("bandwidth_Bps", *weighted_sum(value * written), result["events"] > 0, largest_share(np.ones(len(ids), bool)), bool(np.any(lost["target"])),
+                                       "unknown" if "unknown" in volumes else math.fsum(volumes))
+        result.update(bandwidth_Bps=total, bandwidth_uncertainty_Bps=spread)
+        if limit is not None:
+            result["bandwidth_upper_limit_95_Bps"] = limit
+    result["streams"] = {}
+    for t, target in enumerate(stage["targets"]):
+        if target[0] == "stream":
+            q = {"value": "unknown", "uncertainty": "unknown", "limit": None} if sizes[t] is None else \
+                quantity(f"streams.{target[1]}.bandwidth_Bps", acceptance["target"][:, t], largest_share(stage["writers"][t]), lost["target"][t], sizes[t], constant_size(target))
+            result["streams"][target[1]] = {"bandwidth_Bps": q["value"], "bandwidth_uncertainty_Bps": q["uncertainty"],
+                                            **({} if q["limit"] is None else {"bandwidth_upper_limit_95_Bps": q["limit"]})}
+    result["paths"] = []
     for i, name in enumerate(ids):
-        alone, single = quantity(acceptance["path"][:, i], off=not on[i]), quantity(acceptance["sole"][:, i], off=not on[i])
-        rows.append({"path": name, "rate_hz": alone["value"], "uncertainty_hz": alone["uncertainty"], "unique_rate_hz": single["value"],
-                     "unique_uncertainty_hz": single["uncertainty"], "effective_events": alone["effective_events"]})
+        alone = quantity(f"paths.{name}.rate_hz", acceptance["path"][:, i], own[i], lost["path"][i])
+        single = quantity(f"paths.{name}.unique_rate_hz", acceptance["sole"][:, i], own[i], lost["sole"][i])
+        limits = {k: q["limit"] for k, q in (("upper_limit_95_hz", alone), ("unique_upper_limit_95_hz", single)) if q["limit"] is not None}
+        result["paths"].append({"path": name, "rate_hz": alone["value"], "uncertainty_hz": alone["uncertainty"], "unique_rate_hz": single["value"],
+                                "unique_uncertainty_hz": single["uncertainty"], "effective_events": alone["effective_events"], **limits})
     pairs = acceptance["overlaps"](np.bincount(row, value, len(acceptance["any"])))
-    return {"stage": stage["id"], "or_rate_hz": rate["value"], "or_rate_uncertainty_hz": rate["uncertainty"],
-            "effective_events": rate["effective_events"], "events": int(np.sum(acceptance["any"][row] > 0)),
-            "bandwidth_Bps": total["value"], "bandwidth_uncertainty_Bps": total["uncertainty"], "streams": streams, "paths": rows,
-            "overlap_matrix_hz": pairs, "pattern_table": pattern_table(acceptance, value, sizes, stage, ids, model)}
+    # an event that fires both paths can only be missing if both can be missing
+    result["overlap_matrix_hz"] = [["unknown" if lost["path"][i] and lost["path"][j] or pairs[i, j] < 0 else float(pairs[i, j]) for j in range(len(ids))] for i in range(len(ids))]
+    if np.any(pairs < 0):
+        unknown_because["overlap_matrix_hz"] = "the extrapolation gives a negative value"
+    result["unknown_because"] = unknown_because
+    result["pattern_table"] = pattern_table(acceptance, value, sizes, stage, ids, model, own > 0, lost["path"])
+    return result
 
 
-def pattern_table(acceptance, value, sizes, stage, ids, model) -> dict:
-    """The exclusive bit-pattern table in the form of the contract."""
+def pattern_table(acceptance, value, sizes, stage, ids, model, on, lost) -> dict:
+    """The exclusive bit-pattern table in the form of the contract. A pattern is unknown when each of its paths that is on can have lost events."""
     row, sets, weights = acceptance["row"], acceptance["sets"], acceptance["weights"]
     count = len(acceptance["any"])
 
@@ -570,19 +770,34 @@ def pattern_table(acceptance, value, sizes, stage, ids, model) -> dict:
     volumes = [None if size is None else per_pattern(value * size) for size in sizes]
     patterns = []
     for k, fired in enumerate(sets):
-        if not fired.any():
+        if not np.any(fired & on):  # nothing that this column could keep
             continue
+        known = not np.all(lost[fired & on])
         written = [t for t in range(len(sizes)) if np.any(fired & stage["writers"][t])]
-        parts = ["unknown" if volumes[t] is None else float(volumes[t][k]) for t in written]
-        pattern = {"paths": [n for n, f in zip(ids, fired, strict=True) if f], "rate_hz": float(rates[k]),
+        parts = ["unknown" if volumes[t] is None or not known else float(volumes[t][k]) for t in written]
+        pattern = {"paths": [n for n, f in zip(ids, fired, strict=True) if f], "rate_hz": float(rates[k]) if known else "unknown",
                    "bandwidth_Bps": "unknown" if "unknown" in parts else math.fsum(parts)}
         if stage["targets"][0][0] == "stream":
             pattern["stream_bandwidth_Bps"] = {stage["targets"][t][1]: v for t, v in zip(written, parts, strict=True)}
         patterns.append(pattern)
-    if not patterns:  # nothing fires: the pattern without a path
-        patterns = [{"paths": [], "rate_hz": float(np.sum(value)), "bandwidth_Bps": 0.0}]
+    if not patterns:  # the stage is switched off
+        patterns = [{"paths": [], "rate_hz": "unknown", "bandwidth_Bps": 0.0}]
     table = {"prescale_state": acceptance["state"], "patterns": patterns}
     return table if acceptance["state"] == "after-prescale" else {**table, "prescale_model": model}
+
+
+def unknown_stage(stage, menu, shares, reason) -> dict:
+    """The report of a stage about which nothing can be said."""
+    ids = [menu["paths"][i]["id"] for i in stage["members"]]
+    nothing = {"bandwidth_Bps": "unknown", "bandwidth_uncertainty_Bps": "unknown"}
+    streams = {name: dict(nothing) for kind, name in stage["targets"] if kind == "stream"}
+    patterns = [{"paths": [name], "rate_hz": "unknown", "bandwidth_Bps": "unknown",
+                 **({"stream_bandwidth_Bps": dict.fromkeys(menu["paths"][i]["streams"], "unknown")} if streams else {})}
+                for i, name in zip(stage["members"], ids, strict=True) if shares[i] > 0]
+    return {"stage": stage["id"], "or_rate_hz": "unknown", "or_rate_uncertainty_hz": "unknown", "effective_events": "unknown", "events": "unknown", **nothing, "streams": streams,
+            "paths": [{"path": n, **dict.fromkeys(("rate_hz", "uncertainty_hz", "unique_rate_hz", "unique_uncertainty_hz", "effective_events"), "unknown")} for n in ids],
+            "overlap_matrix_hz": [["unknown"] * len(ids) for _ in ids], "unknown_because": {"every result of the stage": reason},
+            "pattern_table": {"prescale_state": "after-prescale", "patterns": patterns}}
 
 
 def fit_coefficients(form, positions, target, variance) -> tuple:
@@ -600,7 +815,7 @@ def extrapolate(form, positions, target, rates, spreads) -> dict:
     if len(set(positions.tolist())) < len(FORMS[form]):
         raise Refusal(f"the form {form} needs at least {len(FORMS[form])} different values of the condition variable")
     if not np.any(rates > 0):
-        raise Refusal("no event is kept at any point: there is nothing to extrapolate")
+        raise Undetermined("no event is kept at any point: there is nothing to extrapolate")
     scale = np.where(rates > 0, spreads ** 2 / np.where(rates > 0, rates, 1.0), np.nan)  # variance per unit of rate
     scale = np.where(np.isnan(scale), np.nanmax(scale), scale)
     fitted = np.full(rates.size, rates.mean())
@@ -609,7 +824,7 @@ def extrapolate(form, positions, target, rates, spreads) -> dict:
         coefficients, projector = fit_coefficients(form, positions, target, variance)
         last, fitted = fitted, projector @ rates
         if np.any(fitted <= 0):
-            raise Refusal(f"the form {form} gives a rate that is not positive at one of the points")
+            raise Undetermined(f"the form {form} gives a rate that is not positive at one of the points")
         if np.allclose(last, fitted, rtol=1e-13, atol=0):
             break
     from scipy import stats
@@ -643,22 +858,27 @@ def extrapolated_stage(plan, stage, menu, shares, model, warnings, where) -> dic
     positions = [value for value, _ in plan["points"]]
     if not np.any(shares[stage["members"]] > 0):  # switched off: nothing to extrapolate
         samples = plan["points"][0][1]
-        return stage_estimate(samples, [1.0] * len(samples), stage, menu, shares, model)
+        return stage_estimate(samples, [1.0] * len(samples), stage, menu, shares, model, extrapolated=True)
     pooled = [[1.0 / sum(s["live_time_s"] for s in samples)] * len(samples) for _, samples in plan["points"]]
     each = [stage_estimate(samples, f, stage, menu, shares, model) for (_, samples), f in zip(plan["points"], pooled, strict=True)]
     rates = [e["or_rate_hz"] for e in each]
+    if "unknown" in rates:
+        return unknown_stage(stage, menu, shares, "at a point, " + next(e["unknown_because"]["or_rate_hz"] for e in each if e["or_rate_hz"] == "unknown"))
     spreads = [0.0 if e["or_rate_uncertainty_hz"] == "unknown" else e["or_rate_uncertainty_hz"] for e in each]
-    fit = extrapolate(plan["form"], positions, plan["target"], rates, spreads)
+    try:
+        fit = extrapolate(plan["form"], positions, plan["target"], rates, spreads)
+    except Undetermined as exc:
+        return unknown_stage(stage, menu, shares, str(exc))
+    if fit["rate_hz"] <= 0:
+        return unknown_stage(stage, menu, shares, f"the form {plan['form']} gives a rate that is not positive at the target")
     samples = [s for _, group in plan["points"] for s in group]
     factors = [c * f for c, group in zip(fit["coefficients"], pooled, strict=True) for f in group]
-    result = stage_estimate(samples, factors, stage, menu, shares, model)
-    if result["or_rate_hz"] <= 0:
-        raise Refusal(f"{where}: the form {plan['form']} gives a rate that is not positive at the target")
+    result = stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=True)
     others, failed = {}, {}
     for form in plan["alternatives"]:
         try:
             others[form] = extrapolate(form, positions, plan["target"], rates, spreads)["rate_hz"]
-        except Refusal as exc:
+        except (Refusal, Undetermined) as exc:
             failed[form] = str(exc)
     form_part = plan["stated"] if not others else max(abs(v / result["or_rate_hz"] - 1.0) for v in others.values())
     statistical = result["or_rate_uncertainty_hz"] / result["or_rate_hz"]
@@ -687,7 +907,12 @@ def judge_budget(budget, stage) -> dict:
             continue
         used, spread = stage[key], stage["or_rate_uncertainty_hz" if limit == "rate_hz" else "bandwidth_uncertainty_Bps"]
         entry = {"used": used, "limit": budget[limit], "headroom": budget["headroom"], "holds": "unknown", "margin_in_uncertainties": "unknown"}
-        if "unknown" not in (used, budget[limit]):
+        upper = stage.get("or_rate_upper_limit_95_hz" if limit == "rate_hz" else "bandwidth_upper_limit_95_Bps")
+        if upper is not None:  # no event was kept: the sample does not show that the limit holds
+            entry.update(upper_limit_95=upper, reason="no event is kept")
+        elif used == "unknown":
+            entry["reason"] = stage["unknown_because"].get(key) or next(iter(stage["unknown_because"].values()), "an event size is unknown")
+        elif budget[limit] != "unknown":
             allowed = budget[limit] * (1.0 - budget["headroom"])
             entry.update(allowed=allowed, holds=bool(used <= allowed + ROUNDING * max(used, budget[limit])))
             if "unknown" not in (spread, form) and (combined := math.hypot(spread, form * used)) > 0:
@@ -725,7 +950,7 @@ def trigger_rates(doc, base=".") -> dict:
     if samples[0]["source_class"] == "simulation" and "provisional" not in labels:
         labels.append("provisional")
         warnings.append("the rates come from simulation: the label provisional is added")
-    columns, entries, omitted = [], [], []
+    columns, entries, omitted, incomplete = [], [], [], False
     for c, column in enumerate(items(doc["columns"], "columns")):
         fields(column, f"columns[{c}]", ("id", "prescales", "prescale_model"), ("samples", "extrapolation"))
         name = identifier(column["id"], f"columns[{c}].id")
@@ -746,22 +971,29 @@ def trigger_rates(doc, base=".") -> dict:
             values = [v for p in table["patterns"] for v in (p["rate_hz"], p["bandwidth_Bps"]) if v != "unknown"]
             if any(v < 0 for v in values):
                 omitted.append(place)
+            shown = list(result["unknown_because"])
+            if shown:
+                incomplete = True
+                for reason in dict.fromkeys(result["unknown_because"].values()):
+                    warnings.append(f"{place}: unknown: {', '.join(k for k in shown if result['unknown_because'][k] == reason)}; {reason}")
             entries.append({"column": name, "stage": stage["id"], "prescales": {menu["paths"][i]["id"]: column["prescales"][menu["paths"][i]["id"]] for i in stage["members"]},
                             "table": table, **{k: result[k] for k in ("or_rate_hz", "or_rate_uncertainty_hz", "bandwidth_Bps", "bandwidth_uncertainty_Bps")}})
             if stage["budget"] is not None:
                 result["budget"] = judge_budget(stage["budget"], result)
-            few = [p["path"] for p in result["paths"] if 0 < p["effective_events"] < FEW_EFFECTIVE_EVENTS]
+            few = [p["path"] for p in result["paths"] if p["effective_events"] != "unknown" and 0 < p["effective_events"] < FEW_EFFECTIVE_EVENTS * (1 - 1e-9)]
             if few:
                 warnings.append(f"{place}: fewer than {FEW_EFFECTIVE_EVENTS:g} effective events for {', '.join(few)}; a symmetric uncertainty is only a rough one")
-            if result["or_rate_uncertainty_hz"] == "unknown":
-                warnings.append(f"{place}: no event is kept, so the uncertainty is unknown")
+            empty = [n for n, zero in [("the stage", "or_rate_upper_limit_95_hz" in result), *((p["path"], "upper_limit_95_hz" in p) for p in result["paths"])] if zero]
+            if empty:
+                warnings.append(f"{place}: no event is kept by {', '.join(empty)}; the rate is not zero, see the upper limits")
             stages.append(result)
         columns.append({"column": name, "prescale_model": model, "samples": [s["id"] for s in used], "live_time_s": live_time, "stages": stages})
     distinct([c["column"] for c in columns], "columns")
     table = None
     if omitted:
+        incomplete = True
         warnings.append(f"no rate table: the extrapolation makes a pattern negative in {'; '.join(omitted)}. A form with fewer parameters, "
-                        "or more events, is needed for the patterns; the totals above are not affected")
+                        "or more events, is needed for the patterns. A rate or bandwidth that is itself negative is given as unknown")
     else:
         used = {s for c in columns for s in c["samples"]}
         table = {"schema": "trigger-rate-table/1", "table_id": doc["table_id"], "status": labels, "source_class": samples[0]["source_class"],
@@ -769,9 +1001,9 @@ def trigger_rates(doc, base=".") -> dict:
                  "paths": {p["id"]: p["streams"] for p in menu["paths"]}, "entries": entries,
                  "notes": "Rates per unit of live time; uncertainties are statistical, without that of the form of an extrapolation."}
     verdicts = [v["holds"] for c in columns for s in c["stages"] for v in s.get("budget", {}).values()]
-    status = "failed" if False in verdicts else "incomplete" if "unknown" in verdicts else "ok"
+    status = "failed" if False in verdicts else "incomplete" if "unknown" in verdicts or incomplete else "ok"
     return {"status": status, "status_label": labels[0], "status_labels": labels, "source_class": samples[0]["source_class"],
-            "budgets_hold": "not-given" if not verdicts else {"failed": False, "incomplete": "unknown", "ok": True}[status],
+            "budgets_hold": "not-given" if not verdicts else False if False in verdicts else "unknown" if "unknown" in verdicts else True,
             "warnings": warnings, "columns": columns, "rate_table": table}
 
 
