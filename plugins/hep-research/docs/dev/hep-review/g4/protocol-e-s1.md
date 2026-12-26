@@ -1,6 +1,6 @@
 # E-S1: single-page statistics review, repeated on the Linux host
 
-**DRAFT, not frozen.** Protocol id `rp-es1/1`. A pilot on published suites; it can only bring the claim
+Frozen by the commit that adds `FREEZE.sha256`. Protocol id `rp-es1/1`. A pilot on published suites; it can only bring the claim
 `hep-review/statistics-single-page` back to `pilot-checked-scope`, its earlier state.
 
 ## 1. Material
@@ -58,5 +58,5 @@ Otherwise the claim stays `needs-reassessment`.
 
 ## 5. Freeze list
 
-This file; `infra/stats_review.py`, `intervals.py`, `e0/`, `run_trials.py`, `prompts/stats-coordinator.md` and `prompts/stats-grader.md`;
+This file; `run-stats.sh` (every command with every option); `infra/launch_trials.py`, `launch_step.py`, `stats_review.py`, `intervals.py`, `e0/`, `run_trials.py`, `prompts/stats-coordinator.md` and `prompts/stats-grader.md`;
 the drivers, instructions, gold and calibration of the suites used, as committed. Digests in `FREEZE.sha256` beside this file.

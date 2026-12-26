@@ -61,6 +61,7 @@ class Build:
         self.a, self.cfg = a, load_json(a.config, "build configuration")
         if set(self.cfg) != FIELDS:
             raise InputError(f"build configuration: fields must be {sorted(FIELDS)}")
+        self.cfg["cards"] = os.path.expanduser(self.cfg["cards"])
         self.w = Path(a.work).resolve() / suite
         self.w.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(self.w.parent, 0o700)

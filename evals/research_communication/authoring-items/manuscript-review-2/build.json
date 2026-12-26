@@ -28,8 +28,8 @@
  "vetter": "claude-sonnet-5-5",
  "auditor": "claude-opus-5-5",
  "writer": "claude-opus-5-5",
- "cards": "/dicos_ui_home/hsinyichou/.local/state/hep-research/review-precision/snap/base-cards",
- "calibration": "/dicos_ui_home/hsinyichou/.local/state/hep-research/review-precision/dev/cal2/private",
+ "cards": "~/.local/state/hep-research/review-precision/snap/base-cards",
+ "calibration": "~/.local/state/hep-research/review-precision/dev/cal2/private",
  "calibration_sha256": "998f42948a2347e70a204360f9aa81b2646fe5d63894aaf0a7f6cf9af6ead65e",
  "jobs": 8,
  "both_arm_defects": 8

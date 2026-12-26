@@ -7,11 +7,11 @@
 #   run-er2.sh sheets SEED               24 findings for the user to judge; collect: their agreement with the readers
 # SEED: a number drawn at the reveal, noted in the ledger; it orders batches and numbers, and no result depends on choosing it.
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd -P); INFRA=$(cd "$HERE/../infra" && pwd -P); REPO=$(cd "$HERE" && git rev-parse --show-toplevel)
+HERE=$(cd "$(dirname "$0")" && pwd -P); INFRA=$(cd "$HERE/../infra" && pwd -P); TOP=$(cd "$HERE/../../../.." && pwd -P); REPO=${REPO:-$TOP}
 WR=${WR:-$HOME/.local/state/hep-research/review-precision}; source "$WR/env.sh"; export WR PYTHONDONTWRITEBYTECODE=1
 S=${SEALED:-$WR/sealed}/manuscript-review-2; PUB=$S/public; PRIV=$S/private; O=$S/outputs; D=$S/grading
 BASE_COMMIT=0a581a062880cf647f5795aa83f2f225f4d4d3d1
-DOC=$REPO/plugins/hep-research/docs/dev/review-precision; CARD=$WR/snap/base-cards/manuscript.md; CB=$DOC/codebook.md,$DOC/adjudication-codebook.md
+DOC=$TOP/plugins/hep-research/docs/dev/review-precision; CARD=$WR/snap/base-cards/manuscript.md; CB=$DOC/codebook.md,$DOC/adjudication-codebook.md
 SONNET=claude-sonnet-5-5; OPUS=claude-opus-5-5
 source "$INFRA/steps.sh"
 arm() { # COMMIT PROMPT CAP

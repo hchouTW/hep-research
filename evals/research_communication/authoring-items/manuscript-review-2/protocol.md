@@ -1,7 +1,8 @@
 # E-R2: does the changed review path raise fewer empty findings and still find the defects?
 
-**DRAFT, not frozen.** Protocol id `rp-er2/1`. The user has approved its preparation only; building cases and running
-need the user's decision at H1(b'). After the freeze a change is a new protocol with a new id.
+Protocol id `rp-er2/1`, frozen by the commit that adds `FREEZE.sha256`. The user approved the full evaluation on 2026-12-26 (up to USD 1,900,
+with rules 2 and 6 as written here), to start after the independent review of the branch: no case is built before that. After the
+freeze a change is a new protocol with a new id.
 
 ## 1. Question and arms
 
@@ -29,7 +30,7 @@ physics.ins-det, LaTeX source, 2,000 to 6,000 words of body text, at least 4 abo
 
 At least 3 defect instances with one defect, 4 with an interacting pair, 2 figure-only defects; at most 4 judged (MC-J)
 defects in all, 4 defects per instance, and every MC-C type twice where the pool gives it. A type or a setting the pool cannot
-give is reported as missing. About 400 papers are fetched for this. Configuration: the defaults of `er2_build.py`; for the
+give is reported as missing. About 400 papers are fetched for this. Configuration: [build.json](build.json) (dates, papers per category, models); empty `latex` means the defaults of `er2_build.py`; for the
 Chinese bases `{"defect": 2, "control": 2, "missing": 0, "pairs": 0, "single": 0, "figure_only": 0, "control_reserve": 0,
 "long_min": 0}`. A paper with a natural-correction draft is never drawn as SP1.
 
@@ -43,10 +44,14 @@ the audit confirms one (user's decision of 2026-12-24), and a true finding on it
 
 ## 3. Custody
 
-The build draws 256 random bits as its seed, writes them only into the private part, and prints them nowhere. The user starts the build in the author folder on one node, answers the audit
-sheets (every MC-J defect, a sample of MC-C, every SP2 draft, up to 8 major candidates of the control audit), seals and
+`infra/author_build.py` runs the whole build and `infra/custody.sh` holds the user's own steps. The build draws 256 random bits as its seed, writes them only into a private file, and
+prints them nowhere; its console shows step names and states only. The author folder is `WR/author`, mode 0700, on the shared file system, because the figure converters exist on the
+login node alone; the developer context could read it there, and does not (advisory, as in task 6.2). The user starts the build, answers the audit
+sheets (every MC-J defect, a sample of MC-C, every SP2 draft, up to 8 major candidates of the control audit; corrected SP2 versions enter later, are audited too, and what is found is recorded without a sheet), seals and
 encrypts. The private part includes `BUILD.json` and the arm-A plan: the defect instances missing from that plan are all known
-to be defects, so the developer context does not see it before the reveal. Commitments are committed before any run. The public part is decrypted for the runs; the private part only after
+to be defects, so the developer context does not see it before the reveal. A copy of the plan stays unencrypted beside the sealed parts, because the launcher reads it.
+The manifest and the commitments name the files of each instance and so its kind; they stay in the private part, and their digests and those of the plans are
+committed before any run. The public part is decrypted for the runs; the private part only after
 the digest of every planned run is committed. The developer context never opens cases, outputs or gold before that.
 
 ## 4. Runs
@@ -55,7 +60,8 @@ the digest of every planned run is committed. The developer context never opens 
 and 8 injected-defect instances drawn by the seed (48). `er2_plan.py` makes the plan in the author phase, and its digest is committed
 with the commitments. Three rounds; the round arm A sits out is spread evenly and drawn; the two reviews of a paper in one round are
 neighbours, in a drawn order. E0 sandbox, `--network api-only` (the runner refuses a held-out plan without it),
-`--budget-usd 15`, own store per trial.
+`--budget-usd 15`, own store per trial. `run-er2.sh launch` holds every option; `infra/launch_trials.py` submits the reviews as one Slurm array in
+the order of the plan, at most 8 at a time, the first one alone.
 
 - A failure before the first model turn, or an interruption by a usage limit, is rerun once (two attempts in all). Any other
   failed trial counts as failed. Every attempt is kept; both kinds are counted per arm.
@@ -63,7 +69,7 @@ neighbours, in a drawn order. E0 sandbox, `--network api-only` (the runner refus
 
 ## 5. Grading
 
-Order of the commands: `corpus.py`, `grade_items.py` (g1, g2, then g3 on splits), `corpus.py --grades --trials-out`, `classify.py --kinds
+Commands with every option: `run-er2.sh grade`. Their order: `corpus.py`, `grade_items.py` (g1, g2, then g3 on splits), `corpus.py --grades --trials-out`, `classify.py --kinds
 control` (two readers, a third on splits), `crosscheck.py`, `score.py`.
 
 **Items.** Every finding, query and observation of the exported records, in random order over both arms, without severity,
@@ -170,8 +176,8 @@ defects stands beside it in the headline, however few they are. Verdicts come fr
 test. Real mistakes in controls are judged, not known. The papers' own quality and the open licences select the sample.
 The access token is readable inside the sandbox, whose network reaches the model API only.
 
-## 11. Freeze list (filled at the freeze)
+## 11. Freeze list
 
-This file and `commands.md` (every command with every flag), both coordinator prompts, `infra/` (runner, `e0/`, plan, builder, corpus, graders,
-readers, cross-checks, scorer, intervals, permutation, simulation and prompts), `authoring-items/tools/`, the build configurations, the
-mutation catalogue, `codebook.md` and `adjudication-codebook.md`, the calibration set's commitment, and the commit.
+This file, `build.json` and `run-er2.sh` (every command with every option), both coordinator prompts, `infra/` (runner, `e0/`, plan, builder, corpus, graders,
+readers, cross-checks, scorer, intervals, permutation, simulation, build, launch and custody scripts, and prompts), `authoring-items/tools/`, the build configurations, the
+mutation catalogue, `codebook.md` and `adjudication-codebook.md`, the calibration set (its digest is in `build.json`), and the base cards the auditor and the readers see. `infra/freeze.py check` compares them all.

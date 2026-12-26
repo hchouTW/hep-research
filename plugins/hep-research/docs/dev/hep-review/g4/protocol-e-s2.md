@@ -1,6 +1,6 @@
 # E-S2: multi-step statistics review, held-out suite G4
 
-**DRAFT, not frozen.** Protocol id `rp-es2/1`. A copy of the [G3 protocol](../g3/frozen-protocol.md), which applies wherever
+Frozen by the commit that adds `FREEZE.sha256`. Protocol id `rp-es2/1`. A copy of the [G3 protocol](../g3/frozen-protocol.md), which applies wherever
 this file is silent. It must be committed before the suite exists.
 
 ## 1. What differs from G3
@@ -34,11 +34,11 @@ twice.
 
 ## 3. Custody
 
-1. The user starts `gen_stats.py build` in the author folder. It draws 256 random bits as its seed, writes them only to
+1. The user starts the build (`infra/custody.sh build g4`; author folder `WR/author`, mode 0700). `gen_stats.py build` draws 256 random bits as its seed, writes them only to
    `private/seed.json` and never prints them. The public ids come from the seed and cannot be guessed from the code.
 2. `gen_stats.py verify` recomputes every answer. The control audit (`control_audit.py`, base cards) lists possible problems of the
    5 correct instances; the user reads the major ones.
-3. The user runs `seal_stats.py seal`, encrypts the author folder with a passphrase kept off the host and deletes the plaintext.
+3. The user runs `custody.sh finish g4` (`seal_stats.py seal`) and `custody.sh encrypt g4`, which encrypts the author folder with a passphrase kept off the host, reads it back and deletes the plaintext.
 4. `commitments.json` is committed before the first trial, the digests of all trials before the private part is decrypted.
 5. After the reveal, `seal_stats.py verify` recomputes every answer. An instance that fails is unscorable and listed.
 
@@ -71,7 +71,7 @@ mistakes; one model family reviews and grades; a small number of correct instanc
 
 ## 7. Freeze list
 
-This file; `infra/gen_stats.py`, `stats_families.py`, `seal_stats.py`, `control_audit.py`, `stats_review.py`, `intervals.py`, `e0/`,
+This file; `run-stats.sh` (every command with every option); `infra/author_build.py`, `custody.sh`, `launch_trials.py`, `launch_step.py`, `gen_stats.py`, `stats_families.py`, `seal_stats.py`, `control_audit.py`, `stats_review.py`, `intervals.py`, `e0/`,
 `run_trials.py`, `prompts/stats-coordinator.md`, `prompts/stats-grader.md`, `prompts/control-auditor.md`; `../g3/run_g3.py`,
 `../pilot/g2x/run_g2x.py`, `../pilot/run_pilot.py`, `../pilot/g2x/grader-instructions.md`; the mutation catalogue. Digests in
 `FREEZE.sha256` beside this file.

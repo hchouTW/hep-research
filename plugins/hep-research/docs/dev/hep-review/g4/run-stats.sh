@@ -4,7 +4,7 @@
 #   run-stats.sh SUITE launch FINAL_HEAD STEP | status | digests
 #   run-stats.sh SUITE grade FINAL_HEAD   g4: after the reveal
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd -P); REPO=$(cd "$HERE" && git rev-parse --show-toplevel); INFRA=$REPO/evals/research_communication/authoring-items/infra
+HERE=$(cd "$(dirname "$0")" && pwd -P); TOP=$(cd "$HERE/../../../../../.." && pwd -P); REPO=${REPO:-$TOP}; INFRA=$TOP/evals/research_communication/authoring-items/infra
 WR=${WR:-$HOME/.local/state/hep-research/review-precision}; source "$WR/env.sh"; export WR PYTHONDONTWRITEBYTECODE=1
 PILOT=$HERE/../pilot; SUITE=$1; SONNET=claude-sonnet-5-5; OPUS=claude-opus-5-5
 case $SUITE in
