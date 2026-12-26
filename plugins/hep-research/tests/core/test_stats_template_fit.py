@@ -217,6 +217,121 @@ class WeightedFitTests(unittest.TestCase):
             tf.wbb_toys(good, 50, None)
 
 
+class YieldAtZeroWithNuisancesTests(unittest.TestCase):
+    """sci-fix TEMPLATE-FIT-YIELD-AT-ZERO: a joint fit whose best yield is 0 stopped with OverflowError or
+    ZeroDivisionError, or reported an error of about 1e-153 for that yield."""
+
+    SIGMA = 0.1
+
+    def document(self, mc=1e6, data=(100, 30)):
+        """The data are steeper than the template `steep`, so the yield of `flat` is best at 0."""
+        rows = {"steep": [2 * mc, mc], "flat": [mc, 2 * mc]}
+        return {"data": list(data), "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
+                "nuisances": [{"kind": "norm", "template": "steep", "sigma": self.SIGMA, "name": "scale"},
+                              {"kind": "shape", "template": "flat", "up": [1.1 * mc, 2 * mc], "down": [0.9 * mc, 2 * mc],
+                               "name": "tilt"}]}
+
+    def run_fit(self, function, *args):
+        try:
+            return function(*args)
+        except ArithmeticError as exc:
+            self.fail(f"{type(exc).__name__}: {exc}")
+
+    def test_closed_form(self):
+        """With flat = 0 the likelihood depends on the total alone: yield 130, both nuisances 0, and
+        Var = 130^2 (1 / 130 + sigma^2), because the scale nuisance is constrained only by its unit Gaussian."""
+        for function, key in ((tf.wbb_fit, "barlow_beeston"), (tf.eff_fit, "effective_likelihood")):
+            out = self.run_fit(function, self.document())
+            self.assertEqual(out["status"], "ok", out)
+            fit = out[key]
+            self.assertAlmostEqual(fit["steep"]["yield"], 130.0, delta=0.05)
+            self.assertAlmostEqual(fit["steep"]["error"], 130.0 * math.sqrt(1 / 130 + self.SIGMA ** 2), delta=0.05)
+            self.assertTrue(fit["flat"]["at_boundary"])
+            self.assertIsNone(fit["flat"]["error"])
+            self.assertEqual(fit["diagnostics"]["outcome"], "converged-at-boundary")
+            self.assertNotIn("stalled_yields", fit["diagnostics"])
+            for value in out["nuisance_values_" + key].values():
+                self.assertAlmostEqual(value, 0.0, delta=0.01)
+
+    def test_no_error_for_a_yield_at_zero_without_nuisances(self):
+        out = self.run_fit(tf.wbb_fit, dict(self.document(), nuisances=[]))
+        self.assertTrue(out["barlow_beeston"]["flat"]["at_boundary"])
+        self.assertIsNone(out["barlow_beeston"]["flat"]["error"])
+        self.assertIsNone(out["error_inflation_bb_over_naive"]["flat"])
+
+    def test_recorded_crashes_reach_the_grid_maximum(self):
+        """Two inputs of the random search that crashed. The fit must reach the best ln L of a scan over all parameters,
+        taken with the module's own likelihood: it tests the search, not the likelihood."""
+        doc = {"data": [3, 0], "templates": {"a": {"sumw": [2.7, 5.9], "sumw2": [0.27, 0.59]},
+                                             "b": {"sumw": [415, 105], "sumw2": [2075, 525]}},
+               "nuisances": [{"kind": "norm", "template": "b", "sigma": 0.05}]}
+        other = {"data": [1, 0, 0], "templates": {"a": {"sumw": [100, 0, 0], "sumw2": [5000, 0, 0]},
+                                                  "b": {"sumw": [0.1, 0.2, 0.0], "sumw2": [0.01, 0.02, 0.0]}},
+                 "nuisances": [{"kind": "shape", "template": "b", "up": [0.05, 0.06, 0.0], "down": [0.19, 0.33, 0.0]}]}
+        for d in (doc, other):
+            out = self.run_fit(tf.wbb_fit, d)
+            self.assertEqual(out["status"], "ok", out)
+            names, data, w, c, t_tot, nuis = tf._load_w(d)
+            ln_l = lambda x: tf._ll_w(data, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+            top = 3.0 * sum(data)
+            grid = [1e-9] + [top * i / 60 for i in range(1, 61)]
+            best = max(ln_l([p, q, r / 4]) for p in grid for q in grid for r in range(-12, 13))
+            found = ln_l([out["barlow_beeston"][n]["yield"] for n in names]
+                         + list(out["nuisance_values_barlow_beeston"].values()))
+            self.assertGreater(found, best - 1e-6)
+
+    def test_toys_with_a_yield_at_zero(self):
+        doc = dict(self.document(mc=200, data=(20, 10)), true_yields={"steep": 30, "flat": 1})
+        for function, key in ((tf.wbb_toys, "barlow_beeston"), (tf.eff_toys, "effective_likelihood")):
+            out = self.run_fit(function, doc, 40, 11)
+            self.assertGreaterEqual(out["toys_used"], 36)
+            for row in out["fits"][key].values():
+                if row["mean_pull"] is not None:
+                    self.assertLess(abs(row["mean_pull"]), 10.0)
+
+    def test_the_higher_of_two_maxima_is_reported(self):
+        """Unweighted templates without nuisances: the likelihood has a maximum at each edge, and the fit from the naive
+        yields stopped at the lower one. The scan is over both yields."""
+        for data, a, b in (([40, 10, 0], [3, 7, 8], [0, 1, 4]), ([0, 40, 40], [3, 0, 10], [8, 3, 5]),
+                           ([40, 0, 10], [10, 5, 4], [2, 0, 6])):
+            doc = {"data": data, "templates": {"a": {"sumw": a, "sumw2": a}, "b": {"sumw": b, "sumw2": b}},
+                   "nuisances": []}
+            out = self.run_fit(tf.wbb_fit, doc)
+            names, counts, w, c, t_tot, nuis = tf._load_w(doc)
+            ln_l = lambda x: tf._ll_w(counts, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+            grid = [1e-9] + [2.0 * sum(data) * i / 40 for i in range(1, 41)]
+            best = max(ln_l([p, q]) for p in grid for q in grid)
+            self.assertEqual(out["status"], "ok")
+            self.assertGreater(ln_l([out["barlow_beeston"][n]["yield"] for n in names]), best - 1e-3)
+            weighted = {"data": data, "templates": doc["templates"]}
+            pair = self.run_fit(tf.bb_fit, {"data": data, "templates": {"a": a, "b": b}})["barlow_beeston"]
+            for n in names:   # the unweighted fit has the same likelihood and its own starts
+                self.assertAlmostEqual(self.run_fit(tf.wbb_fit, weighted)["barlow_beeston"][n]["yield"],
+                                       pair[n]["yield"], delta=0.05)
+
+    def test_the_other_parameters_move_while_a_yield_is_at_zero(self):
+        """All data in the second bin, and both templates have more in the first. The best yields leave one template at
+        0; the shape nuisance of the other must still be fitted, which a search stopped at the yield's edge cannot do."""
+        for data, a, b, moved in (([0, 40], [9, 4], [3, 1], "b"), ([40, 0], [8, 3], [1, 7], "a")):
+            rows = {"a": a, "b": b}
+            first, second = rows[moved]
+            doc = {"data": data, "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
+                   "nuisances": [{"kind": "shape", "template": moved, "up": [first + 1, second],
+                                  "down": [first - 0.5, second]}]}
+            out = self.run_fit(tf.wbb_fit, doc)
+            names, counts, w, c, t_tot, nuis = tf._load_w(doc)
+            ln_l = lambda x: tf._ll_w(counts, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+            grid = [1e-9] + [120.0 * i / 40 for i in range(1, 41)]
+            best = max(ln_l([p, q, r / 5]) for p in grid for q in grid for r in range(-40, 41))
+            self.assertEqual(out["status"], "ok")
+            self.assertGreater(ln_l([out["barlow_beeston"][n]["yield"] for n in names]
+                                    + list(out["nuisance_values_barlow_beeston"].values())), best - 1e-3)
+
+    def test_quality_of_a_covariance_with_two_tiny_variances(self):
+        """1e-306 x 1e-306 underflows to 0; the correlation is 0 and the matrix is fine."""
+        self.assertEqual(self.run_fit(tf._covariance_quality, [[1e-306, 0.0], [0.0, 1e-306]]), "ok")
+
+
 class EmptyBinWithNegativeMeanTests(unittest.TestCase):
     """sci-fix WBB-NEGATIVE-BIN-MEAN: a bin without data whose shape shift takes the mean below 0 gave ln L = 0, so the
     fit was rewarded by the constraint of the MC contents (7 to 23 units) that it no longer paid."""
