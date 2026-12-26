@@ -895,7 +895,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the fit did not converge (status failed); with the opt-in options also a shape fit or an endpoint of the threshold interval that was not found, and signed or zero weights (status refused)"
+     "meaning": "the fit did not converge (status failed); with the opt-in options also a fit whose points do not determine every position and width, a shape fit or an endpoint of the threshold interval that was not found, one of several secondary bins without a result (the other bins keep theirs), and signed or zero weights (status refused)"
     },
     {
      "exit_code": 2,
@@ -953,6 +953,20 @@
        "overridable": true
       },
       "reason": "the deviance follows chi2 only when every expected passing and failing count is large; below the threshold the asymptotic p-value is withheld"
+     },
+     {
+      "id": "deviance-per-degree-of-freedom",
+      "check": {
+       "computed": "max_deviance_per_dof",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the fitted curve does not describe the points; the threshold and its interval belong to a wrong model, and the deviance can have several minima: try another shape, --free-plateau, or a pedestal subtracted before the fit"
      },
      {
       "id": "threshold-interval-found",
@@ -1031,6 +1045,20 @@
        "overridable": true
       },
       "reason": "opt-in extension: with a small effective number of trials in a point the binomial likelihood at effective counts is unreliable"
+     },
+     {
+      "id": "turn-on-weights-comparable",
+      "check": {
+       "computed": "min_kish_share",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the weights in a point are very unequal, (sum w)^2/(events sum w^2) below the threshold; the n_eff of `weighted` then overstates the information and the threshold interval covers too little (68.27 % interval: about 0.59 for exponential weights, 0.46 when 5 % of the events have weight 20)"
      }
     ],
     "shared": {

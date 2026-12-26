@@ -15,7 +15,7 @@ C_REF, COVERAGE_HALF_WIDTH = 0.6718, 0.0423  # registered band 0.629 to 0.714, 2
 C_OUT_LIMIT = 0.469                          # registered lower limit of the combined interval's coverage, 2000 toys
 PULL_LIMIT = 0.11                            # registered limit of the falling-edge mean pull, 2000 toys
 # New gate seeds (the registration fixes only 6101 to 6104 and says "disjoint from the reference's")
-SEEDS = {"coverage": 7301, "out-of-family": 7302, "edge-width": 7303, "edge-pull": 7304, "weighted": 7305}
+SEEDS = {"coverage": 7301, "out-of-family": 7302, "edge-width": 7303, "edge-pull": 7304}
 EXACT = {"A": ("REGISTERED", "erf", 6101), "B": ("UNREACHED", "erf", 6102), "C": ("GOMPERTZ", "gompertz", 6103),
          "D": (None, None, 6104)}
 
@@ -117,12 +117,12 @@ def distances(module, name, count=200):
 
 _CURVE = "    value, _, grad = _log_curve(shape, theta[1:], x)\n    raw = theta[0] * np.exp(value)\n"
 _DP = "raw[:, None] * np.stack([np.full_like(x, 1 / theta[0]), *grad], axis=1)"
-_PROFILE = '        inner = _solve_turn_on(shape, x, k, n, warm[0], fit["free"], (at, *bounds))\n'
+_PROFILE = '                inner = _solve_turn_on(shape, x, k, n, first, fit["free"], (at, *bounds))\n'
 _SPREAD = "max(abs(q - t) for q in others.values())"
 _ENDS = "[t - math.hypot(t - ends[0], size), t + math.hypot(ends[1] - t, size)]"
 _PEAK = "    if len(v) == 2 or slope(high) >= 0:\n        return high\n"
 _LEVEL = "    level, _, at_top = _log_curve(shape, v, top)\n"
-_ROOT = "        return math.sqrt(max(rise, 0.0)) - z\n"
+_ROOT = "math.sqrt(max(rise, 0.0)) - z)\n"
 # The registered wrong implementations: name -> (planted edits, {design: the clause that must fail there})
 WRONG = {
     "inverse-Fisher interval": (
@@ -141,8 +141,9 @@ WRONG = {
     "Delta(2 NLL) = 2": ([(_ROOT, _ROOT.replace("- z", "- z * math.sqrt(2)"))], dict.fromkeys("ABC", "endpoints")),
     "Delta(2 NLL) = 0.5": ([(_ROOT, _ROOT.replace("- z", "- z * math.sqrt(0.5)"))], dict.fromkeys("ABC", "endpoints")),
     "other parameters fixed at the best fit": (
-        [(_PROFILE, '        th = np.array(fit["theta"])\n        th[1] = _location(shape, list(th[1:]), at, *bounds)[0]\n'
-                    '        inner = {"theta": th, "converged": True, "deviance": '
+        [(_PROFILE, '                th = np.array(fit["theta"])\n'
+                    '                th[1] = _location(shape, list(th[1:]), at, *bounds)[0]\n'
+                    '                inner = {"theta": th, "converged": True, "deviance": '
                     'float(np.sum(_likelihood(shape, x, k, n, th)[2] ** 2))}\n')], dict.fromkeys("ABC", "endpoints")),
     "chi-square fit instead of the binomial likelihood": (
         [("    return p, dp, root, weight, score\n",
@@ -156,7 +157,7 @@ WRONG = {
                   "axis=1) for w, c in parts)\n"), (_DP, "full")], dict.fromkeys("ABC", "threshold")),
     "amplitude without its bound": (
         [("        lower[0], upper[0] = 0.0, 1.0\n", "        lower[0] = 0.0\n"),
-         ('fit["theta"][0] > 0.999:', 'fit["theta"][0] > 1e9:')], {"B": "spread"}),
+         ('fit["theta"][0] > 0.999 or not fit["converged"]):', 'fit["theta"][0] > 1e9):')], {"B": "spread"}),
     "spread from the logistic fit only": ([(_SPREAD, 'abs(others["logistic"] - t)')], dict.fromkeys("ABC", "spread")),
     "half range as spread": (
         [(_SPREAD, "0.5 * (max(t, *others.values()) - min(t, *others.values()))")], dict.fromkeys("ABC", "spread")),

@@ -231,6 +231,283 @@ class Extension(Base):
         self.assertEqual(ledger(out)["turn-on-effective-trials"]["action"], "warned")
 
 
+class OptionsHaveAnEffect(Base):
+    """One test per fault that the independent review planted and no test saw (review round 1, T2)."""
+
+    @unittest.skipUnless(HAVE_REFERENCE, "docs/dev/trigger-selection/evidence needed")
+    def test_fraction_and_level_agree_with_the_reference(self):
+        ref, _ = gate.evidence()
+        x, passed = gate.toys("A", 1)
+        doc = points(x.tolist(), [int(k) for k in passed[0]], [500] * 30)
+        for fraction, cl in ((0.9, 0.6827), (0.99, 0.95), (0.5, 0.9)):
+            best = ref.fit(x, passed, 500.0, "erf", 60.0, fraction)
+            interval = ref.profile_interval(x, passed, 500.0, best, delta=scipy.stats.chi2.ppf(cl, 1))
+            _, out = self.run_tool(doc, "--free-plateau", "--range", 0, 60, "--threshold-fraction", fraction, "--cl", cl)
+            error = float(best["hessian_error"][0])
+            self.assertAlmostEqual(out["threshold"]["value"], float(best["threshold"][0]), delta=1e-3 * error)
+            for value, name in zip(out["threshold"]["interval"], ("low", "high")):
+                self.assertAlmostEqual(value, float(interval[name][0]), delta=1e-3 * error)
+            z = math.sqrt(scipy.stats.chi2.ppf(cl, 1))
+            self.assertAlmostEqual(out["threshold"]["interval_inverse_fisher"][1] - out["threshold"]["value"], z * error, delta=1e-3 * error)
+
+    def test_lower_end_of_the_range(self):
+        x = np.arange(30) * 2.0 + 1.0
+        k = np.round(5000 * 0.95 * scipy.stats.norm.cdf((x - 15) / 4) * scipy.stats.norm.sf((x - 48) / 4)).astype(int)
+        doc = points(x.tolist(), k.tolist(), [5000] * 30)
+        _, out = self.run_tool(doc, "--free-plateau", "--with-falling-edge", "--range", 40, 60)
+        self.assertEqual(out["plateau_value"]["x"], 40.0)
+        self.assertAlmostEqual(out["plateau_value"]["value"], 0.95 * scipy.stats.norm.cdf(2), delta=1e-3)
+
+    def test_plateau_error_and_p_value(self):
+        xs = [float(q) for q in range(12)]
+        ks = [103, 304, 731, 1402, 2281, 3106, 3802, 4207, 4423, 4469, 4502, 4490]
+        _, out = self.run_tool(points(xs, ks, [5000] * 12), "--free-plateau", "--range", 0, 40)
+        self.assertAlmostEqual(out["plateau_value"]["sigma"], out["parameters"]["amplitude"]["sigma"], places=10)  # there G = 1
+        good = out["goodness_of_fit"]
+        self.assertEqual(good["dof"], 12 - 3)
+        self.assertGreater(out["min_expected_count"], 5)
+        self.assertAlmostEqual(good["p_value_asymptotic"], float(scipy.stats.chi2.sf(good["value"], 9)), places=12)
+        _, out = self.run_tool(points(XS, KS, NS), "--free-plateau", "--shape", "erf")
+        self.assertLess(out["min_expected_count"], 5)
+        self.assertIsNone(out["goodness_of_fit"]["p_value_asymptotic"])
+        self.assertIn("withheld", out["goodness_of_fit"]["note"])
+
+    def test_every_shape_is_fitted_with_its_own_definition(self):
+        x = np.linspace(0, 60, 31)
+        z = (x - 25) / 4
+        curves = {"erf": scipy.stats.norm.cdf(z), "logistic": 1 / (1 + np.exp(-z)), "gompertz": np.exp(-np.exp(-z))}
+        for shape, curve in curves.items():
+            ks = np.round(10 ** 7 * 0.9 * curve).astype(int).tolist()
+            _, out = self.run_tool(points(x.tolist(), ks, [10 ** 7] * 31), "--free-plateau", "--shape", shape)
+            for name, value in (("mu", 25.0), ("sigma", 4.0), ("amplitude", 0.9)):
+                self.assertAlmostEqual(out["parameters"][name]["value"], value, delta=1e-4, msg=f"{shape} {name}")
+
+    def test_fixed_amplitude_errors_and_check_use_the_same_model(self):
+        _, plain = self.run_tool(points(XS, KS, NS), "--plateau", 0.97)
+        _, out = self.run_tool(points(XS, KS, NS), "--plateau", 0.97, "--shape", "erf")
+        for name in ("mu", "sigma"):
+            self.assertAlmostEqual(plain["parameters"][name]["sigma"], out["parameters"][name]["sigma"], delta=1e-5)
+        for shape in ("logistic", "gompertz"):
+            options = ("--shape", shape, "--range", 0, 11)
+            _, fixed = self.run_tool(points(XS, KS, NS), "--plateau", 0.9, *options)
+            _, free = self.run_tool(points(XS, KS, NS), "--free-plateau", *options)
+            self.assertAlmostEqual(fixed["fixed_amplitude_deviance_cost"],
+                                   fixed["goodness_of_fit"]["value"] - free["goodness_of_fit"]["value"], places=6)
+
+    def test_a_fit_that_stops_early_is_not_converged(self):
+        self.assertLessEqual(self.tool.MAX_DISTANCE, 1e-5)
+        x, k, n = (np.array(q, float) for q in (XS, KS, NS))
+        with mock.patch.object(self.tool, "_minimize", lambda shape, x, k, n, start, *rest: np.array(start)):
+            fit = self.tool._solve_turn_on("erf", x, k, n, [0.5, 9.0, -1.0], True)
+            self.assertGreater(fit["distance"], 1.0)
+            self.assertFalse(fit["converged"])
+            real = self.tool._solve_turn_on
+            with mock.patch.object(self.tool, "_solve_turn_on", lambda shape, x, k, n, start, *a, **q: real(
+                    shape, x, k, n, [0.5, 9.0, -1.0], *a, **q)):
+                code, out = self.run_tool(points(XS, KS, NS), *HostileInput.ALL)
+        self.assertEqual((code, out["parameters"]), (1, None))
+
+
+class DeterminedMinimaAreFound(Base):
+    """Review round 1, F1 to F5 and T3: scans whose minimum is well determined give a result. Not part of the gate."""
+
+    @staticmethod
+    def edge_curve(x, mu, sigma, mu_high, sigma_high):
+        return scipy.stats.norm.cdf((x - mu) / sigma) * scipy.stats.norm.cdf((mu_high - x) / sigma_high)
+
+    def test_scan_that_ends_on_the_falling_edge(self):
+        ks = [6718, 23002, 59426, 113665, 168985, 207374, 226161, 232324, 233523, 233980, 233698, 233798, 233938, 233941, 233010, 202488]
+        code, out = self.run_tool(points(np.linspace(0, 1, 16).tolist(), ks, [259889] * 16), "--with-falling-edge", "--free-plateau", "--range", 0, 1)
+        self.assertEqual(code, 0, out["failures"] if "failures" in out else out)
+        for name, value in (("mu", 0.20386), ("sigma", 0.10675), ("amplitude", 0.89988), ("mu_high", 1.0469), ("sigma_high", 0.0423)):
+            self.assertAlmostEqual(out["parameters"][name]["value"], value, delta=6e-5)  # the reviewer's own fit
+        self.assertEqual(ledger(out)["falling-edge-in-data"]["action"], "warned")
+        ks = [107, 284, 736, 1770, 3662, 6038, 7930, 8964, 9416, 9593, 9661, 9685, 9695, 9697, 9604, 8161]
+        code, out = self.run_tool(points(np.linspace(0, 60, 16).tolist(), ks, [10000] * 16), "--shape", "logistic", "--with-falling-edge", "--plateau", 0.97)
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["parameters"]["mu_high"]["value"], 63.0, delta=0.01)
+
+    def test_toys_with_the_edge_near_the_end_of_the_scan(self):
+        rng = np.random.default_rng(7331)
+        x = np.linspace(0, 60, 21)
+        for position in (54.0, 57.0, 60.0, 63.0):
+            for _ in range(4):
+                k = rng.binomial(20000, 0.95 * self.edge_curve(x, 18, 5, position, 4.0))
+                out = self.tool.turn_on_extended(x, k, [20000] * 21, free=True, falling=True, declared_range=(0, 60))
+                self.assertEqual(out["failures"]["reasons"], [], position)
+                self.assertLess(abs(out["parameters"]["mu_high"]["value"] - position), 5 * out["parameters"]["mu_high"]["sigma"])
+
+    def test_undetermined_falling_edge_is_a_failed_fit(self):
+        ks = [0, 0, 6, 65, 299, 671, 905, 964, 970, 970, 970, 970, 970, 970, 970, 948]  # one point falls: a ridge
+        doc = points(np.linspace(0, 60, 16).tolist(), ks, [1000] * 16)
+        code, out = self.run_tool(doc, "--with-falling-edge", "--plateau", 0.97)
+        self.assertEqual((code, out["status"], out["parameters"], out["failures"]["fits"]), (1, "failed", None, 1))
+        self.assertIn("do not determine", out["failures"]["reasons"][0])
+        self.assertEqual(self.run_tool(doc, "--shape", "erf", "--plateau", 0.97)[0], 0)
+
+    def test_true_plateau_of_one(self):
+        scans = (([0, 0, 0, 0, 1, 13, 139, 1111, 4163, 9941, 15747, 18878, 19839, 19975, 19997] + [20000] * 10, 20000, (49.627, 49.737)),
+                 ([0, 0, 0, 0, 0, 2, 2, 17, 83, 200, 313, 379, 397, 399] + [400] * 11, 400, (49.303, 50.075)))
+        for ks, n, interval in scans:
+            code, out = self.run_tool(points(list(range(2, 99, 4)), ks, [n] * 25), "--free-plateau", "--range", 0, 100)
+            self.assertEqual((code, out["amplitude_at_bound"]), (0, True))
+            for value, own in zip(out["threshold"]["interval"], interval):
+                self.assertAlmostEqual(value, own, delta=1e-3)  # the reviewer's own profile
+        rng = np.random.default_rng(7332)
+        x = np.arange(30) * 2.0 + 1.0
+        for sigma in (2.0, 3.0):
+            for _ in range(20):
+                k = rng.binomial(500, scipy.stats.norm.cdf((x - 30) / sigma))
+                out = self.tool.turn_on_extended(x, k, [500] * 30, free=True, declared_range=(0, 60))
+                self.assertEqual(out["failures"]["reasons"], [])
+                fixed = self.tool.turn_on_extended(x, k, [500] * 30)
+                self.assertLessEqual(out["goodness_of_fit"]["value"], fixed["goodness_of_fit"]["value"] + 1e-6)
+
+    def test_interior_amplitude_close_to_one_is_kept(self):
+        x = np.linspace(0, 60, 31)
+        k = np.round(10 ** 6 * 0.9995 * scipy.stats.norm.cdf((x - 25) / 4)).astype(int)
+        out = self.tool.turn_on_extended(x, k, [10 ** 6] * 31, free=True)
+        self.assertFalse(out["amplitude_at_bound"])
+        self.assertAlmostEqual(out["parameters"]["amplitude"]["value"], 0.9995, delta=1e-6)
+
+    def test_pedestal_finds_the_lowest_minimum_and_warns(self):
+        ks = [20, 16, 18, 10, 11, 14, 15, 17, 15, 14, 24, 12, 17, 15, 26, 149, 651, 1593, 2505, 2932, 3030, 3034, 3066, 3046, 3060,
+              3031, 3033, 3017, 3042, 3000]
+        code, out = self.run_tool(points(np.linspace(0, 1, 30).tolist(), ks, [3368] * 30), "--shape", "gompertz", "--free-plateau", "--range", 0, 1)
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["goodness_of_fit"]["value"], 9046.60, delta=0.01)
+        self.assertAlmostEqual(out["threshold"]["value"], 0.7893, delta=1e-4)
+        self.assertEqual(ledger(out)["deviance-per-degree-of-freedom"]["action"], "warned")
+        _, out = self.run_tool(points(XS, KS, NS), *HostileInput.ALL)
+        self.assertEqual(ledger(out)["deviance-per-degree-of-freedom"]["result"], "pass")
+
+    def test_endpoint_far_from_the_threshold(self):
+        ks = [0, 0, 0, 0, 47519, 2046341, 2739011, 2487824]
+        ns = [1551863, 1893997, 3611279, 1611416, 4542518, 2558962, 3424780, 3109931]
+        code, out = self.run_tool(points(np.linspace(0, 1, 8).tolist(), ks, ns), "--free-plateau", "--range", 0, 1)
+        self.assertEqual(code, 0, out["failures"])
+        low, high = out["threshold"]["interval"]
+        self.assertAlmostEqual(low, 4 / 7, delta=1e-5)  # where the fifth point drops below a step-like rise the deviance jumps
+        self.assertAlmostEqual(high, 0.6904, delta=1e-4)
+
+    def test_step_like_rise_with_a_plateau_of_one_is_determined(self):
+        x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]  # two points on the rise determine mu and sigma; A = 1 has no error
+        ks = [0, 0, 0, 1587, 8413, 9999, 10000, 10000]
+        code, out = self.run_tool(points(x, ks, [10000] * 8), "--free-plateau", "--range", 0, 7)
+        self.assertEqual((code, out["amplitude_at_bound"], out["parameters"]["amplitude"]["sigma"]), (0, True, 0.0))
+        self.assertAlmostEqual(out["parameters"]["mu"]["value"], 3.5, delta=1e-2)
+        _, fixed = self.run_tool(points(x, ks, [10000] * 8), "--shape", "erf", "--range", 0, 7)
+        self.assertAlmostEqual(out["parameters"]["mu"]["sigma"], fixed["parameters"]["mu"]["sigma"], places=8)
+
+    def test_endpoint_search_that_meets_a_lower_minimum_starts_the_fit_again(self):
+        x, k, n = (np.array(q, float) for q in (XS, KS, NS))
+        best = self.tool.turn_on_extended(x, k, n, free=True, declared_range=(0, 11))
+        real, calls = self.tool._best_turn_on, []
+
+        def too_high(*a):
+            fit = real(*a)
+            if not calls:  # the first free fit pretends to be a higher minimum
+                calls.append(1)
+                fit = {**fit, "deviance": fit["deviance"] + 5.0}
+            return fit
+        with mock.patch.object(self.tool, "_best_turn_on", too_high):
+            out = self.tool.turn_on_extended(x, k, n, free=True, declared_range=(0, 11))
+        self.assertAlmostEqual(out["goodness_of_fit"]["value"], best["goodness_of_fit"]["value"], places=8)
+        for value, right in zip(out["threshold"]["interval"], best["threshold"]["interval"]):
+            self.assertAlmostEqual(value, right, places=6)
+
+    def test_jump_of_the_deviance_is_confirmed_from_inside(self):
+        # stress case 1165: only one point with few events pins the start of a steep rise. Two starts that miss the
+        # minimum in the same way must not end the search early (34.979 instead of the jump at the point, 34.822).
+        x = [30.0, 34.822, 47.119, 60.0, 80.0, 100.0]
+        ks, ns = [0, 51, 36, 847, 846, 850], [90000, 526382, 43, 1000, 1000, 1000]
+        out = self.tool.turn_on_extended(x, ks, ns, free=True, declared_range=(0, 100), fraction=0.5)
+        self.assertEqual(out["failures"]["reasons"], [])
+        self.assertAlmostEqual(out["threshold"]["interval"][0], 34.822, delta=1e-3)
+
+    def test_random_scans_have_an_interval(self):
+        """A slice of the random comparison with an own fit: ordinary scans of every shape, free and fixed A."""
+        rng = np.random.default_rng(7333)
+        for i in range(60):
+            shape, free = ("erf", "logistic", "gompertz")[i % 3], i % 2 == 0
+            size = int(rng.integers(12, 40))
+            x = np.linspace(0, 1, size)
+            z = (x - rng.uniform(0.2, 0.6)) / rng.uniform(0.06, 0.15)
+            g = {"erf": scipy.stats.norm.cdf(z), "logistic": 1 / (1 + np.exp(-z)), "gompertz": np.exp(-np.exp(-z))}[shape]
+            n = np.full(size, int(10 ** rng.uniform(2.5, 5)))
+            a = float(rng.choice([1.0, rng.uniform(0.5, 1)]))
+            out = self.tool.turn_on_extended(x, rng.binomial(n, a * g), n, plateau=a, free=free, shape=shape,
+                                             declared_range=(0, 1.0), fraction=(0.99, 0.9, 0.5)[int(rng.integers(3))])
+            self.assertEqual(out["failures"]["reasons"], [], f"scan {i}")
+
+    def test_second_minimum_of_the_constrained_fit(self):
+        # stress case 34: near 1007.987 the search follows a rise of width 0.5, but a steeper one describes the points
+        # better, so the interval goes on to the jump at the next point
+        x = [1000.231552, 1000.92531, 1001.296359, 1001.641343, 1001.695554, 1002.874754, 1002.988946, 1003.282533, 1004.360607,
+             1004.504209, 1005.329282, 1006.103209, 1008.111179, 1008.616595, 1008.830312, 1009.509364]
+        ks = [0] * 12 + [13, 143016, 20, 27]
+        ns = [18475, 43232, 44, 298, 178, 173908, 53, 344036, 3500, 52, 12273, 40, 20, 178555, 23, 32]
+        out = self.tool.turn_on_extended(x, ks, ns, free=True, declared_range=(1000, 1010), fraction=0.5)
+        self.assertEqual(out["failures"]["reasons"], [])
+        self.assertAlmostEqual(out["threshold"]["interval"][1], 1008.1112, delta=1e-3)
+
+    def test_search_that_runs_out_of_steps_says_so(self):
+        x, k, n = (np.array(q, float) for q in (XS, KS, NS))
+        fit = self.tool._best_turn_on("erf", x, k, n, 1.0, True, False)
+        flat = {**fit, "converged": True}
+        with mock.patch.object(self.tool, "_solve_turn_on", lambda *a, **q: flat):
+            with self.assertRaisesRegex(self.tool._NoRoot, "last step of the search"):
+                self.tool._profile_endpoint("erf", x, k, n, fit, 7.0, 0.1, 1.0, (0.0, 11.0, 0.99), -1)
+            with self.assertRaisesRegex(self.tool._NoRoot, "below the end of the range"):
+                self.tool._profile_endpoint("erf", x, k, n, fit, 7.0, 0.1, 1.0, (0.0, 11.0, 0.99), 1)
+
+    def test_a_bad_bin_keeps_the_results_of_the_others(self):
+        good = {"bin": "good", **points(XS, KS, NS)}
+        flat = {"bin": "bad", **points(XS, [1] * 12, NS)}
+        short = {"bin": "bad", **points(XS[:2], KS[:2], NS[:2])}
+        ridge = {"bin": "bad", **points(XS, [0] * 6 + [100] * 6, NS)}
+        few = {"bin": "bad", **points(XS[3:6], [5, 50, 95], [100] * 3)}
+        _, alone = self.run_tool(points(XS, KS, NS), "--free-plateau", "--range", 0, 11)
+        for bad, options in ((flat, ()), (short, ()), (ridge, ())):
+            code, out = self.run_tool({"bins": [bad, good]}, "--secondary-bins", "--free-plateau", "--range", 0, 11, *options)
+            self.assertEqual((code, out["status"], out["failures"]["fits"]), (1, "failed", 1))
+            self.assertEqual(out["bins"][1]["threshold"], alone["threshold"])
+            self.assertIsNone(out["bins"][0]["parameters"])
+            self.assertTrue(out["bins"][0]["failures"]["reasons"][0])
+            self.assertIn("in the bins bad", ledger(out)["fit-converged"]["note"])
+        x = np.linspace(0, 60, 16)
+        full = points(x.tolist(), np.round(5000 * self.edge_curve(x, 15, 4, 45, 4)).astype(int).tolist(), [5000] * 16)
+        code, out = self.run_tool({"bins": [few, {"bin": "good", **full}]}, "--secondary-bins", "--free-plateau", "--with-falling-edge")
+        self.assertEqual((code, out["bins"][0]["parameters"], out["bins"][1]["fit_converged"]), (1, None, True))
+        for wrong in ({"bins": [flat]}, {"bins": [short]}, {"bins": [good, {"bin": "bad", **points(XS, [101] * 12, NS)}]}):
+            self.assertEqual(self.run_tool(wrong, "--secondary-bins")[0], 2)  # nothing to fit, or malformed input
+
+    def test_a_bin_with_signed_weights_keeps_the_others(self):
+        good = {"bin": "good", **Extension.weighted(None, 1.0)}
+        bad = {"bin": "bad", **Extension.weighted(None, 1.0)}
+        bad["points"][3]["weights"][5] = -1.0
+        code, out = self.run_tool({"bins": [bad, good]}, "--secondary-bins", "--weighted-events", "--free-plateau")
+        self.assertEqual((code, out["status"], out["bins"][0]["parameters"], out["bins"][1]["fit_converged"]), (1, "refused", None, True))
+
+    def test_fixed_amplitude_check_that_cannot_be_made_says_so(self):
+        real = self.tool._best_turn_on
+        with mock.patch.object(self.tool, "_best_turn_on", lambda shape, x, k, n, plateau, free, falling: (
+                None if free else real(shape, x, k, n, plateau, free, falling))):
+            code, out = self.run_tool(points(XS, KS, NS), "--plateau", 0.97, "--range", 0, 11)
+        self.assertEqual((code, out["fixed_amplitude_deviance_cost"]), (0, None))
+        self.assertIn("not checked", out["fixed_amplitude_note"])
+        self.assertEqual(ledger(out)["fixed-amplitude-supported"]["result"], "not-checked")
+        self.assertIn("fixed-amplitude-supported: not checked", " ".join(out["warnings"]))
+
+    def test_unequal_weights_warn(self):
+        for weights, action in (([1.0, 10.0], "warned"), ([1.0, 1.5], "none")):
+            doc = Extension.weighted(None, 1.0)
+            for point in doc["points"]:
+                point["weights"] = [weights[i % 2] for i in range(100)]
+            _, out = self.run_tool(doc, "--weighted-events", "--free-plateau")
+            self.assertEqual(ledger(out)["turn-on-weights-comparable"]["action"], action)
+
+
 class HostileInput(Base):
     ALL = ("--free-plateau", "--range", "0", "12", "--shape-spread")
 
@@ -270,19 +547,28 @@ class HostileInput(Base):
     def test_failed_searches_are_counted_and_never_reported(self):
         real = self.tool._solve_turn_on
 
-        def at_fixed_threshold(*a, **k):
+        calls = []
+
+        def scattered(*a, **k):  # every start ends somewhere else
             fit = real(*a, **k)
-            return {**fit, "converged": False} if fit is not None and len(a) > 6 else fit
+            if fit is None or len(a) <= 6:
+                return fit
+            calls.append(1)
+            return {**fit, "converged": False, "deviance": fit["deviance"] + 0.01 * len(calls)}
+
+        def nothing(*a, **k):
+            return None if len(a) > 6 else real(*a, **k)
 
         def other_shape(shape, *a, **k):
             fit = real(shape, *a, **k)
             return {**fit, "converged": False} if fit is not None and shape == "gompertz" else fit
         doc = points(XS, KS, NS)
-        with mock.patch.object(self.tool, "_solve_turn_on", at_fixed_threshold):
-            code, out = self.run_tool(doc, *self.ALL)
-        self.assertEqual((code, out["status"], out["failures"]["interval_roots"]), (1, "failed", 2))
-        self.assertIsNone(out["threshold"]["interval"])
-        self.assertIsNone(out["shape_systematic"]["combined_interval"])
+        for failing in (scattered, nothing):
+            with mock.patch.object(self.tool, "_solve_turn_on", failing):
+                code, out = self.run_tool(doc, *self.ALL)
+            self.assertEqual((code, out["status"], out["failures"]["interval_roots"]), (1, "failed", 2))
+            self.assertIsNone(out["threshold"]["interval"])
+            self.assertIsNone(out["shape_systematic"]["combined_interval"])
         with mock.patch.object(self.tool, "_solve_turn_on", other_shape):
             code, out = self.run_tool(doc, *self.ALL)
         self.assertEqual((code, out["status"], out["failures"]["fits"]), (1, "failed", 1))
