@@ -942,6 +942,23 @@
   "tests.skills.hep_detector.test_reference_sizing_gate": 1.0,
   "tests.skills.hep_detector.test_coincidence_logic": 36.0,
   "tests.skills.hep_detector.test_trigger_emulation_check": 30.0,
-  "tests.skills.hep_statistics.test_efficiency_turn_on": 26.0
+  "tests.skills.hep_statistics.test_efficiency_turn_on": 26.0,
+  "tests.contracts.test_trigger_design": 8.3,
+  "tests.contracts.test_trigger_design_limits": 9.8,
+  "tests.contracts.test_trigger_design_omissions": 90.2,
+  "tests.contracts.test_trigger_design_oracle": 24.2,
+  "tests.contracts.test_trigger_design_right_designs": 84.2,
+  "tests.skills.hep_detector.test_coincidence_logic_gate_efficiency": 1.4,
+  "tests.skills.hep_detector.test_coincidence_logic_gate_first_hit": 1.4,
+  "tests.skills.hep_detector.test_coincidence_logic_gate_pulse_overlap": 1.4,
+  "tests.skills.hep_detector.test_coincidence_logic_gate_simulation": 1.4,
+  "tests.skills.hep_detector.test_trigger_emulation_check_gate_coverage": 1.4,
+  "tests.skills.hep_detector.test_trigger_emulation_check_gate_null": 1.4,
+  "tests.skills.hep_detector.test_trigger_emulation_check_gate_shift": 1.4,
+  "tests.skills.hep_detector.test_trigger_emulation_check_gate_shift_second_half": 1.4,
+  "tests.skills.hep_statistics.test_efficiency_turn_on_coverage": 1.1,
+  "tests.skills.hep_statistics.test_efficiency_turn_on_edge": 1.1,
+  "tests.skills.hep_statistics.test_efficiency_turn_on_exact": 1.1,
+  "tests.skills.hep_statistics.test_efficiency_turn_on_out_of_family": 1.1
  }
 }
