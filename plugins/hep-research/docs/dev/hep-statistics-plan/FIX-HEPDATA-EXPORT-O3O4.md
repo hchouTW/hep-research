@@ -218,7 +218,8 @@ Step 10 (fulls collected by the orchestrator, block 7; `step10/scan-full.txt`, `
 
 ## Open issues
 
-- O5 (pre-existing, not caused by this package; review r1 C2; a follow-up candidate for the owner, hep-theory,
+- O5 (**done 2026-12-26**, option (b), by sci-fix HEPDATA-EXPORT-COVARIANCES-DROPPED, which also covers a covariance beside
+  per-bin values and a file shared by components; pre-existing, not caused by this package; review r1 C2; a follow-up candidate for the owner, hep-theory,
   needing a user decision, A4 #8): `_errors` keeps a single `cov` and overwrites it for every component with a
   `covariance_ref`. With two or more covariance-only components, only the last reaches `<table>-covariance.yaml`;
   the earlier ones keep only their diagonal (as a `symerror`) and their off-diagonal correlations are dropped

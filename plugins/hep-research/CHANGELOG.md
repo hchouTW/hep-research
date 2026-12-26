@@ -13,6 +13,19 @@ Software checks establish contract consistency only, not physical validity.
 - Test only: `test_g4sim_digi_assess` no longer asserts that the saving projected from two times measured during the test is
   positive, which failed on busy nodes. It checks that both times are positive and that the saving is their difference.
 
+- sci-fix HEPDATA-EXPORT-COVARIANCES-DROPPED (S2, advisory SFA-2026-102; affected since 0.4.0): `hepdata_export.py` left
+  covariance matrices out of the HEPData submission without a message. **Changed results**, only for records with such
+  components:
+  - several components with a covariance file each: every matrix is written (`<table>-covariance-1.yaml`, `-2.yaml`, ...);
+    before, only the last one;
+  - a component with per-bin values and a covariance file, as `hepdata_record.py` writes it: the matrix is written; before,
+    it was left out;
+  - one file named by several components: written once with all their names, and its diagonal enters the errors once; before,
+    once per component. If only some of them have per-bin values, the export is refused.
+  A covariance of the record that no component names is still not written, but the output now says so (`not_written`). A
+  covariance file outside the artifact's folder is refused. In protected mode the formal-use permit must also cover the
+  covariance files. One matrix keeps its file name, and no committed record gives a different submission. Not signed off yet.
+
 ## 0.90.1 (2026-12-25)
 
 Patch release (PRs #516 and #518): more requests reach the skill that owns them. The description of hep-measurement names

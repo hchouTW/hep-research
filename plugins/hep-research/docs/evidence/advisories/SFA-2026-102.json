@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-102",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "HEPDATA-EXPORT-COVARIANCES-DROPPED"
+ ],
+ "summary": "hepdata_export.py left covariance matrices out of the HEPData submission without a message. With several covariance-only components only the last matrix was written. A covariance_ref beside per-bin values was ignored. Components without per-bin values that name the same file each got its whole diagonal as an error.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.4.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b41c2e80d71c9e531eb5a7dee606a9cd9b013f85",
+    "fixed_commit": "c480e0be12ef75bde280bed49c7fb72b59ecec38",
+    "introduced_basis": "the exporter was added in this commit with this behaviour; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the covariance tables of a HEPData submission written by hepdata_export.py",
+   "the errors of its table, when components without per-bin values share one covariance file"
+  ],
+  "bias": "correlations between bins are missing, so a reader who takes the covariance table as complete understates them; with a shared file the variance of its components is counted once per component (too large)",
+  "trigger": "a dataset-record or binned prediction with two or more covariance-only components, with a component that has both values and covariance_ref (hepdata_record.py --covariance writes such records), or with several covariance-only components that name the same file; the committed records have no such component"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/hepdata/assets/hepdata_export.py"
+   ],
+   "how_to_recognize": "the submission has fewer covariance tables than the artifact's uncertainty components name different covariance_ref files, or two errors labelled 'from the covariance diagonal' are equal in every bin"
+  }
+ },
+ "remedy": "Export again with the fixed version and replace the submission. If the export is refused because a file is shared by components with and without per-bin values, give per-bin values to all of them or to none.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/c480e0be12ef75bde280bed49c7fb72b59ecec38"
+ ]
+}
