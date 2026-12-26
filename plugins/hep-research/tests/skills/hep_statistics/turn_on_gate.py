@@ -117,7 +117,11 @@ def distances(module, name, count=200):
 
 _CURVE = "    value, _, grad = _log_curve(shape, theta[1:], x)\n    raw = theta[0] * np.exp(value)\n"
 _DP = "raw[:, None] * np.stack([np.full_like(x, 1 / theta[0]), *grad], axis=1)"
-_PROFILE = '                inner = _solve_turn_on(shape, x, k, n, first, fit["free"], (at, *bounds))\n'
+_PROFILE = """                try:
+                    found = _solve_turn_on(shape, x, k, n, start, fit["free"], (at, *bounds))
+                except (np.linalg.LinAlgError, ArithmeticError, ValueError):  # not finite on the way: only this start fails
+                    found = None
+"""
 _SPREAD = "max(abs(q - t) for q in others.values())"
 _ENDS = "[t - math.hypot(t - ends[0], size), t + math.hypot(ends[1] - t, size)]"
 _PEAK = "    if len(v) == 2 or slope(high) >= 0:\n        return high\n"
@@ -143,7 +147,7 @@ WRONG = {
     "other parameters fixed at the best fit": (
         [(_PROFILE, '                th = np.array(fit["theta"])\n'
                     '                th[1] = _location(shape, list(th[1:]), at, *bounds)[0]\n'
-                    '                inner = {"theta": th, "converged": True, "deviance": '
+                    '                found = {"theta": th, "converged": True, "deviance": '
                     'float(np.sum(_likelihood(shape, x, k, n, th)[2] ** 2))}\n')], dict.fromkeys("ABC", "endpoints")),
     "chi-square fit instead of the binomial likelihood": (
         [("    return p, dp, root, weight, score\n",

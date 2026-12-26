@@ -734,16 +734,116 @@ def _solve_turn_on(shape, x, k, n, theta0, free, fixed_threshold=None, clip=TURN
     return fit
 
 
+def _rounding(n):
+    """Differences of the deviance below this are not looked at."""
+    return 1e-6 + 1e-13 * float(n.sum())
+
+
 def _lowest(fits, n):
-    """The fit with the lowest deviance; a converged one when none lies below it by more than rounding."""
+    """The fit with the lowest deviance; the first converged one when none lies below it by more than rounding."""
     fits = [f for f in fits if f is not None]
     if not fits:
         return None
-    limit = min(f["deviance"] for f in fits) + 1e-7 + 1e-14 * float(n.sum())
-    return min(fits, key=lambda f: (not (f["converged"] and f["deviance"] <= limit), f["deviance"]))
+    limit = min(f["deviance"] for f in fits) + _rounding(n)
+    return next((f for f in fits if f["converged"] and f["deviance"] <= limit), min(fits, key=lambda f: f["deviance"]))
 
 
-def _turn_on_starts(shape, x, k, n, plateau, free, falling, count=1):
+def _profiled_amplitude(curve, k, n):
+    """The A <= 1 that is best for every row of curve (the likelihood is concave in log A)."""
+    a = np.clip(k.sum() / np.maximum(curve @ n, 1e-300), 1e-6, 1.0)
+    for _ in range(3):  # Newton steps in log A
+        p = np.clip(a[:, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+        slope = np.sum((k - n * p) / (1 - p), axis=1)
+        a = np.clip(a * np.exp(np.clip(slope / np.maximum(np.sum(n * p / (1 - p), axis=1), 1e-300), -1.0, 1.0)), 1e-6, 1.0)
+    return a
+
+
+def _scan(shape, x, k, n, plateau, free, other=1.0, falling=False, count=24):
+    """Dense scan in position and width of one edge, the curve of the other edge given as `other` at the points. The widths
+    go from a step between two points to several times the scan; the positions follow the points in units of the width, so
+    that every point can lie anywhere on the edge. Returns the `count` lowest cells, apart from each other by more than
+    about one width, as rows (A, position, log width)."""
+    at = np.unique(x)
+    span = at[-1] - at[0]
+    gap = max(float(np.diff(at).min()), 1e-6 * span)
+    offsets = np.array([-12, -8, -5, -3.5, -2.5, -1.75, -1, -0.5, 0, 0.5, 1, 1.75, 2.5, 3.5, 5, 8, 12])
+    cells = []
+    for width in np.geomspace(0.03 * gap, 4 * span, 2 + int(math.log(133 * span / gap) / 0.35)):
+        regular = int((span + 6 * width) / (0.5 * width)) + 1
+        position = (np.linspace(at[0] - 3 * width, at[-1] + 3 * width, regular) if regular < len(at) * len(offsets) else
+                    (at[:, None] + width * offsets).ravel())
+        cells.append(np.stack([position, np.full(len(position), math.log(width))], axis=1))
+    cells = np.concatenate(cells)
+    z = (x - cells[:, :1]) / np.exp(cells[:, 1:])
+    curve = np.exp(_log_rise("erf", -z)[0] if falling else _log_rise(shape, z)[0]) * other
+    a = _profiled_amplitude(curve, k, n) if free else np.full(len(curve), plateau)
+    p = np.clip(a[:, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+    size = -(np.log(p) @ k + np.log1p(-p) @ (n - k))
+    chosen = []
+    while len(chosen) < count and np.isfinite(size).any():
+        c = int(np.argmin(size))
+        chosen.append(c)
+        apart = np.abs(cells - cells[c])
+        size[(apart[:, 1] < 0.8) & (apart[:, 0] < 1.2 * np.exp(np.maximum(cells[:, 1], cells[c, 1])))] = math.inf
+    return np.column_stack([a[chosen], cells[chosen]])
+
+
+def _polish(shape, x, k, n, starts, free):
+    """Fisher scoring with a damped step for all rows of starts at once; returns the rows sorted by the deviance."""
+    theta, span = np.array(starts, float), math.log(x[-1] - x[0])
+
+    def evaluate(q):
+        with np.errstate(all="ignore"):
+            width = np.exp(q[:, 2::2])
+            z = (x - q[:, 1:2]) / width[:, :1]
+            log, d = _log_rise(shape, z)
+            grad = [np.broadcast_to(1 / q[:, :1], z.shape), -d / width[:, :1], -d * z]
+            if q.shape[1] == 5:
+                y = (q[:, 3:4] - x) / width[:, 1:]
+                fall, d = _log_rise("erf", y)
+                log = log + fall
+                grad += [d / width[:, 1:], -d * y]
+            raw = q[:, :1] * np.exp(log)
+            p = np.clip(raw, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+            slope = np.where((raw == p)[..., None], raw[..., None] * np.stack(grad, axis=-1), 0.0)
+        return -2 * (np.log(p) @ k + np.log1p(-p) @ (n - k)), p, np.nan_to_num(slope, posinf=0.0, neginf=0.0)
+    size, p, slope = evaluate(theta)
+    damping, ready = np.full(len(theta), 1e-2), []
+    for turn in range(30):
+        var = p * (1 - p)
+        weighted = np.swapaxes(slope, 1, 2)
+        score = (weighted @ ((k - n * p) / var)[..., None])[..., 0]
+        info = weighted @ (slope * (n / var)[..., None])
+        diagonal = np.einsum("bjj->bj", info).copy()
+        held = diagonal <= 1e-300
+        held[:, 0] |= (not free) | ((theta[:, 0] >= 1) & (score[:, 0] > 0))
+        score[held] = 0.0
+        info[held[:, :, None] | held[:, None, :]] = 0.0
+        scale = np.sqrt(np.where(held, 1.0, diagonal))
+        matrix = info / (scale[:, :, None] * scale[:, None, :])
+        matrix += np.eye(theta.shape[1]) * (damping[:, None] + held)[:, None, :]
+        trial = theta + np.linalg.solve(matrix, (score / scale)[..., None])[..., 0] / scale
+        trial[:, 0] = np.clip(trial[:, 0], 1e-6, 1.0)
+        widths = theta[:, 2::2]
+        trial[:, 2::2] = np.clip(trial[:, 2::2], np.maximum(widths - 2, span - 29), np.minimum(widths + 2, span + 15))
+        after, new_p, new_slope = evaluate(trial)
+        better = after < size
+        done = np.where(better, (size - after < 1e-7) & (damping < 1e-3), damping > 1e4)
+        theta[better], p[better], slope[better], size[better] = trial[better], new_p[better], new_slope[better], after[better]
+        damping = np.where(better, 0.1 * damping, 10 * damping).clip(1e-12, None)
+        if turn % 4 == 3:  # rows that have run into the same minimum go on as one
+            order = np.argsort(size, kind="stable")
+            same = np.all(np.abs(np.diff(theta[order], axis=0)) < 0.01 * np.exp(theta[order][1:, 2:3]), axis=1)
+            done[order[1:][same & (np.diff(size[order]) < 0.01)]] = True
+        ready.append((size[done], theta[done]))
+        size, theta, p, slope, damping = (q[~done] for q in (size, theta, p, slope, damping))
+        if not len(size):
+            break
+    size, theta = (np.concatenate(q) for q in zip(*ready, (size, theta)))
+    return theta[np.argsort(size, kind="stable")]
+
+
+def _coarse_starts(shape, x, k, n, plateau, free, falling, count):
     """The `count` most likely points, at least two steps apart, of a coarse grid in the positions and widths, with A from
     the total counts. A falling edge can also start beyond the last point: only its beginning may be in the scan."""
     span = x[-1] - x[0]
@@ -770,83 +870,150 @@ def _turn_on_starts(shape, x, k, n, plateau, free, falling, count=1):
     return [np.array([amplitude[i], *rise[i]]) for i in chosen]
 
 
+def _minima(shape, x, k, n, plateau, free, falling, fit):
+    """The minima of a search that does not look at how good `fit` is: rows theta, the lowest first."""
+    if not falling:
+        return _polish(shape, x, k, n, _scan(shape, x, k, n, plateau, free), free)
+    found = _polish(shape, x, k, n, _coarse_starts(shape, x, k, n, plateau, free, True, 16), free)[:4]
+    if fit is not None:
+        found = np.concatenate([fit["theta"][None], found])
+    base = min(found, key=lambda q: float(np.sum(_likelihood(shape, x, k, n, q)[2] ** 2)))
+    # the edges hardly depend on each other: a dense scan of each one with the other one held
+    fall = np.exp(_log_rise("erf", (base[3] - x) / math.exp(base[4]))[0])
+    rise = np.exp(_log_rise(shape, (x - base[1]) / math.exp(base[2]))[0])
+    up, down = (_scan(shape, x, k, n, plateau, free, fall, False, 10), _scan(shape, x, k, n, plateau, free, rise, True, 10))
+    starts = np.concatenate([np.column_stack([up, np.tile(base[3:], (len(up), 1))]),
+                             np.column_stack([down[:, 0], np.tile(base[1:3], (len(down), 1)), down[:, 1:]]), found])
+    return _polish(shape, x, k, n, starts, free)
+
+
 def _best_turn_on(shape, x, k, n, plateau, free, falling):
-    """The free fit from the best grid point. When it did not converge or describes the points badly, there can be a lower
-    minimum, and more starts follow. One cause is the clipping: a point with events costs the same wherever the curve is
-    clipped there, so a fit that leaves it out and one that reaches it can both be minima; hence also the minima for
-    almost no clipping and for stronger clipping. The lowest minimum counts."""
-    fits = [_solve_turn_on(shape, x, k, n, _turn_on_starts(shape, x, k, n, plateau, free, falling)[0], free)]
-    first = fits[0]
-    if first is None or not first["converged"] or first["largest_term"] > 20 or first["deviance"] > 3 * len(x):
-        starts = _turn_on_starts(shape, x, k, n, plateau, free, falling, 8)
-        for clip in (1e-300, 1e-6):
-            other = _solve_turn_on(shape, x, k, n, starts[0] if first is None else first["theta"], free, clip=clip)
-            starts += [] if other is None else [other["theta"]]
-        fits += [_solve_turn_on(shape, x, k, n, start, free) for start in starts[1:]]
+    """The lowest minimum of the deviance, which can have several: with few events a curve that is steep between two points
+    can describe them better than a wide one, and a point with events costs the same wherever the curve is clipped there.
+    So the scan always runs, however good the first fit looks. When the lowest place is no converged fit (for example a
+    step whose width the points do not determine), that place is returned, not converged."""
+    first = _solve_turn_on(shape, x, k, n, _coarse_starts(shape, x, k, n, plateau, free, falling, 1)[0], free)
+    fits, rows = [first], _minima(shape, x, k, n, plateau, free, falling, first)
+    for theta in rows[:6]:
+        best = _lowest(fits, n)
+        size = float(np.sum(_likelihood(shape, x, k, n, theta)[2] ** 2))
+        if best is None or not best["converged"] or size < best["deviance"] - _rounding(n):
+            fits.append(_solve_turn_on(shape, x, k, n, theta, free))
     return _lowest(fits, n)
 
 
 def _covariance(fit):
     """Inverse expected Fisher information in (A, mu, log sigma, ...). A fixed A has zero variance, and so has a fitted
-    A = 1 when the efficiency of a point is 1 as well, since there the information on A has no limit. Otherwise a fitted
-    A on its bound is treated as free (the bound is ignored)."""
-    saturated = fit["at_bound"] and fit["efficiency"].max() >= 1 - 2 * TURN_ON_CLIP
+    A = 1 when the efficiency of a point is 1 as well, since there the information on A has no limit, or when only the
+    bound determines the other parameters ("held"). Otherwise a fitted A on its bound is treated as free."""
+    saturated = fit["at_bound"] and (fit["efficiency"].max() >= 1 - 2 * TURN_ON_CLIP or fit.get("held", False))
     keep = np.arange(0 if fit["free"] and not saturated else 1, len(fit["theta"]))
     cov = np.zeros_like(fit["information"])
     cov[np.ix_(keep, keep)] = np.linalg.inv(fit["information"][np.ix_(keep, keep)])
     return cov
 
 
+def _width_scan(shape, x, k, n, theta, free, t, bounds):
+    """Starts for the fits with the threshold at t: the lowest local minima, at most three, of a scan over the width of the
+    rise, from far below the distance of t to the nearest point up to a curve that is flat over the scan and the range. A falling
+    edge stays as in theta."""
+    low, high, fraction = bounds
+    span, apart = x[-1] - x[0], np.abs(x - t)
+    least = max(0.03 * float(apart[apart > 0].min()), 1e-9 * span)
+    most = 4 * max(span, float(apart.max()) / (1 - fraction))
+    logs = np.linspace(math.log(least), math.log(most), 2 + int(math.log(most / least) / 0.2))
+    width = np.exp(logs)
+    if len(theta) == 3:  # the curve is largest at the end of the range
+        top, fall, fall_at = np.array([high]), np.zeros(1), 0.0
+    else:  # a table is enough: the fits find the exact place
+        top = np.linspace(low, high, 121)
+        fall, fall_at = (_log_rise("erf", (theta[3] - q) / math.exp(theta[4]))[0] for q in (top, t))
+    # u = (t - mu)/width from log curve(t) = log(fraction) + the largest log curve; the left side less the right one rises
+    reach, below, above = (top - t) / width[:, None], np.full(len(logs), -600.0), np.full(len(logs), 60.0)
+    for _ in range(40):
+        u = 0.5 * (below + above)
+        over = (_log_rise(shape, u)[0] + fall_at - np.max(_log_rise(shape, u[:, None] + reach)[0] + fall, axis=1)
+                > math.log(fraction))
+        below, above = np.where(over, below, u), np.where(over, u, above)
+    rows = np.tile(np.asarray(theta, float), (len(logs), 1))
+    rows[:, 1], rows[:, 2] = t - 0.5 * (below + above) * width, logs
+    curve = np.exp(_log_rise(shape, (x - rows[:, 1:2]) / width[:, None])[0])
+    if len(theta) == 5:
+        curve = curve * np.exp(_log_rise("erf", (theta[3] - x) / math.exp(theta[4]))[0])
+    if free:
+        rows[:, 0] = _profiled_amplitude(curve, k, n)
+    p = np.clip(rows[:, :1] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+    size = np.r_[math.inf, -(np.log(p) @ k + np.log1p(-p) @ (n - k)), math.inf]
+    lowest = np.flatnonzero((size[1:-1] <= size[:-2]) & (size[1:-1] < size[2:]))
+    return list(rows[lowest[np.argsort(size[1:-1][lowest])][:3]])
+
+
 def _profile_endpoint(shape, x, k, n, fit, t, error, z, bounds, side):
     """t where the profile deviance lies z^2 above its minimum, below (-1) or above (+1) the fitted threshold."""
     known = {t: (fit["theta"], -z)}  # the fits so far; each new one starts from the nearest
+    scanned = {t}   # the thresholds where the widths were scanned, too
+    careful = False  # set when following the last fit has missed a lower minimum: from then on every fit scans
 
-    def other_width(theta, at):
-        """theta with the width of the rise that suits the threshold `at` best, from a scan with A refitted at each."""
-        best = (math.inf, theta)
-        for shift in np.linspace(-2, 2, 21):
-            trial = np.array(theta)
-            trial[2] += shift
-            trial[1] = _location(shape, list(trial[1:]), at, *bounds)[0] or math.nan
-            if not _usable(trial, x):
-                continue
-            rise = np.exp(_log_curve(shape, trial[1:], x)[0])
-            if rise.max() < 1e-9:  # the curve does not reach the points
-                continue
-            for _ in range(4 if fit["free"] else 0):  # weighted least squares for A
-                p = np.clip(trial[0] * rise, 1e-9, 1 - 1e-9)
-                weight = n / (p * (1 - p))
-                trial[0] = min(max(float(weight @ (rise * k / n)) / float(weight @ rise ** 2), 1e-6), 1.0)
-            size = float(np.sum(_likelihood(shape, x, k, n, trial)[2] ** 2))
-            if size < best[0]:
-                best = (size, trial)
-        return best[1]
-
-    def excess(at):
-        if at not in known:
+    def excess(at, thorough=False):
+        """Square root of the rise of the profile deviance at the threshold `at`, minus z. thorough: compare the minima of
+        a scan over all widths, too, instead of only following the last fit."""
+        thorough = thorough or careful
+        if at not in known or (thorough and at not in scanned):
             near = known[min(known, key=lambda q: abs(q - at))][0]
             within = known[min((q for q in known if known[q][1] < 0), key=lambda q: abs(q - at))][0]
             tried: list = []  # (start, fit)
-            for start in (lambda: near, lambda: within, lambda: other_width(near, at), lambda: other_width(fit["theta"], at)):
-                first = start()
-                if any(np.array_equal(first, q) for q, _ in tried):
-                    continue
-                inner = _solve_turn_on(shape, x, k, n, first, fit["free"], (at, *bounds))
-                if inner is not None:
-                    tried.append((first, inner))
-                    if inner["converged"]:
-                        break
-            else:
-                # only the deviance counts here: when another parameter has no determined value at this threshold, two
-                # starts that reach the same deviance are enough
-                best = sorted((q for _, q in tried), key=lambda q: q["deviance"])
-                if len(best) < 2 or best[1]["deviance"] - best[0]["deviance"] > 1e-3:
-                    raise _NoRoot("a fit at a fixed threshold did not converge")
-                inner = best[0]
+            seen: list = []  # deviances of the scan
+
+            def attempt(start):
+                if any(np.array_equal(start, q) or (
+                        thorough and f["converged"] and np.all(np.abs(start[2::2] - f["theta"][2::2]) < 0.2)
+                        and np.all(np.abs(start[3:4] - f["theta"][3:4]) < 0.2 * np.exp(start[4:5]))) for q, f in tried):
+                    return
+                try:
+                    found = _solve_turn_on(shape, x, k, n, start, fit["free"], (at, *bounds))
+                except (np.linalg.LinAlgError, ArithmeticError, ValueError):  # not finite on the way: only this start fails
+                    found = None
+                if found is not None:
+                    tried.append((start, found))
+
+            def scan(theta):
+                for start in _width_scan(shape, x, k, n, theta, fit["free"], at, bounds):
+                    seen.append(float(np.sum(_likelihood(shape, x, k, n, start)[2] ** 2)))
+                    attempt(start)
+
+            def alone(inner):  # no other start and no scan reaches the deviance of this fit
+                sizes = [f["deviance"] for _, f in tried] + seen
+                if seen and min(sizes) > fit["deviance"] + 4 * z * z:  # far outside, whatever its exact value is
+                    return False
+                return sum(q < inner["deviance"] + 1e-3 for q in sizes) < 2
+            for start in (near, within):
+                if not any(f["converged"] for _, f in tried):
+                    attempt(start)
+            inner = _lowest([f for _, f in tried], n)
+            if thorough or inner is None or not inner["converged"]:
+                scan(fit["theta"])
+                if len(near) == 5 and not np.array_equal(near[3:], fit["theta"][3:]):  # another falling edge
+                    scan(near)
+            inner = _lowest([f for _, f in tried], n)
+            if thorough and inner is not None and len(near) == 5:  # the falling edge can have more minima, too
+                _, mu, width, *_ = inner["theta"]
+                rise = np.exp(_log_rise(shape, (x - mu) / math.exp(width))[0])
+                for a, edge, fall in _scan(shape, x, k, n, inner["theta"][0], fit["free"], rise, True, 6):
+                    attempt(np.array([a, mu, width, edge, fall]))
+                inner = _lowest([f for _, f in tried], n)
+            # When another parameter has no determined value at this threshold, the fit does not converge, but only the
+            # deviance counts here: it is enough that two starts, or a start and the scan, reach the same deviance.
+            if inner is not None and not inner["converged"] and alone(inner):
+                scan(inner["theta"])
+                inner = _lowest([f for _, f in tried], n)
+            if inner is None or not inner["converged"] and alone(inner):
+                raise _NoRoot("a fit at a fixed threshold did not converge")
             rise = inner["deviance"] - fit["deviance"]
-            if rise < -1e-6 - 1e-14 * float(n.sum()):  # beyond the rounding of the deviance
+            if rise < -_rounding(n):
                 raise _LowerMinimum(inner["theta"])
             known[at] = (inner["theta"], math.sqrt(max(rise, 0.0)) - z)
+            if thorough:
+                scanned.add(at)
         return known[at][1]
 
     def nearest(within):
@@ -856,6 +1023,8 @@ def _profile_endpoint(shape, x, k, n, fit, t, error, z, bounds, side):
     inside, step, refused = t, z * error, 0
     for _ in range(60):
         outside = inside + side * step
+        if side < 0 and inside < x[0] - 1000 * (x[-1] - x[0]):  # an almost constant efficiency is still allowed
+            raise _NoRoot("the likelihood does not limit the threshold from below")
         if outside >= bounds[1]:  # the threshold cannot pass the end of the range
             outside = 0.5 * (inside + bounds[1])
         try:
@@ -876,25 +1045,20 @@ def _profile_endpoint(shape, x, k, n, fit, t, error, z, bounds, side):
             inside, outside = nearest(True), nearest(False)
             if known[outside][1] - known[inside][1] < 0.01 * z and root is not None:
                 # the constrained fit can have a second, lower minimum with another width: then the interval goes on
-                other = _solve_turn_on(shape, x, k, n, other_width(known[inside][0], root), fit["free"], (root, *bounds))
-                if other is None or not other["converged"]:
-                    return root
-                size = math.sqrt(max(other["deviance"] - fit["deviance"], 0.0)) - z
-                if size > -1e-3 * z:
+                if excess(root, True) > -1e-3 * z:
                     return root
                 for q in [q for q in known if known[q][1] >= 0]:
                     del known[q]
-                known[root] = (other["theta"], size)
-                inside, step = root, 0.1 * z * error
+                inside, step, careful = root, 0.1 * z * error, True
                 continue
             # The deviance jumps, as it does where a point drops out of a steep rise. That is the endpoint, unless the fits
-            # outside only missed the minimum: then a fit that starts from the last one inside gets past the jump.
+            # outside only missed the minimum: then a fit from the last one inside, or from the scan, gets past the jump.
             for q in [q for q in known if known[q][1] >= 0]:
                 del known[q]
             for shift in (1e-5, 1e-3, 1e-2):
                 try:
-                    if excess(outside + side * shift * error) < 0:
-                        inside, step = outside + side * shift * error, 0.1 * z * error
+                    if excess(outside + side * shift * error, True) < 0:
+                        inside, step, careful = outside + side * shift * error, 0.1 * z * error, True
                         break
                 except _NoRoot:
                     pass
@@ -965,7 +1129,7 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
     half = 0.5 * (float(ratio.max()) if free else plateau)
     out = {"label": LABEL, "model": "eps(x) = A G((x - mu)/sigma)" + (" [1 - Phi((x - mu_high)/sigma_high)]" if falling else ""),
            "shape": shape, "points": len(x), "cl": cl, "amplitude": "free, 0 < A <= 1" if free else plateau,
-           "scan_crosses_midpoint": bool(ratio.max() > 0 and ratio[:int(np.argmax(ratio)) + 1].min() <= half <= ratio.max())}
+           "scan_crosses_midpoint": bool(ratio.max() > 0 and np.any((np.minimum.accumulate(ratio) <= half) & (ratio >= half)))}
     names = ["mu", "sigma"] + ["amplitude"] * free + ["mu_high", "sigma_high"] * falling
     if not out["scan_crosses_midpoint"]:
         return out
@@ -978,10 +1142,18 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
             try:
                 fit = (_best_turn_on(which, x, k, n, plateau, free, falling) if start is None else
                        _solve_turn_on(which, x, k, n, start, free))
-                if fit is not None and fit["converged"]:
-                    errors = np.sqrt(np.diag(_covariance(fit))[1:])
+                if fit is not None and not fit["converged"]:
+                    return fit, False, (f"{which} fit: the lowest deviance belongs to a curve whose position and width the "
+                                        "points do not determine, such as a step between two points")
+                for held in (False, True) if fit is not None and fit["at_bound"] else (False,) if fit is not None else ():
+                    fit["held"] = held
+                    try:
+                        errors = np.sqrt(np.diag(_covariance(fit))[1:])
+                    except np.linalg.LinAlgError:  # singular
+                        continue
                     if np.all(errors[::2] < x[-1] - x[0]) and np.all(errors[1::2] < MAX_WIDTH_ERROR):  # False for NaN
                         return fit, True, None
+                if fit is not None:
                     return fit, False, f"{which} fit: the points do not determine every position and width"
             except (np.linalg.LinAlgError, ArithmeticError, ValueError):
                 fit = None
@@ -1017,12 +1189,14 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
                                for i, (nm, j) in enumerate(zip(names, order))},
                 "covariance": cov.tolist(), "amplitude_at_bound": fit["at_bound"],
                 "covariance_source": ("inverse expected Fisher information at the fit (the bound A <= 1 is ignored, except "
-                                      "that A = 1 has no error when a point has efficiency 1 too)"),
+                                      "that A = 1 has no error when a point has efficiency 1 too or when only the bound "
+                                      "determines the other parameters)"),
                 "goodness_of_fit": {"statistic": "binomial deviance", "value": fit["deviance"], "dof": dof,
                                     "p_value_asymptotic": float(stats.chi2.sf(fit["deviance"], dof)) if dof > 0 else None},
                 "min_expected_count": float(expected.min()), "fitted_efficiency": p.tolist()})
     if falling:
-        out["scan_reaches_falling_midpoint"] = bool(ratio[int(np.argmax(ratio)):].min() <= half)
+        rising = int(np.argmax(ratio <= half))  # a point before the rise can have the highest ratio by chance
+        out["scan_reaches_falling_midpoint"] = bool(ratio[rising + int(np.argmax(ratio[rising:])):].min() <= half)
     if declared_range is None:
         return out
     gap = np.diff(np.unique(x))

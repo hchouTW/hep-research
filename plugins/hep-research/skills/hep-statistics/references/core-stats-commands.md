@@ -923,14 +923,18 @@ The default level is 0.6827.
   `amplitude`; fixed by `--plateau`, default 1, so give `--free-plateau` unless A is known; with `--range` a fixed A
   that the data do not support warns, and a check that could not be made is reported as not checked). A fit that did
   not converge, or whose points do not determine every position and width (for example one point on the falling edge),
-  has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. A
+  has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
+  fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
+  between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
+  events or points on the rise. A = 1 at its bound has no error where only the bound determines the other parameters. A
   deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
   which the model does not contain, and the threshold belongs to a wrong curve.
   - `--range LOW HIGH` (the declared analysis range, not the outer bin centres) adds `plateau_value`, the maximum of the
     fitted curve over that range and not A; `threshold`, where the rising side reaches `--threshold-fraction` (default
     0.99) of it; `plateau_end`, the same on a falling edge; and `curve`, the table that a trigger design states.
     `threshold.interval` is the profile-likelihood interval; `interval_inverse_fisher` is symmetric and beside it. In a
-    sparse scan with a steep rise the profile can jump at the x of a point; the endpoint is then that x.
+    sparse scan with a steep rise the profile can jump at the x of a point; the endpoint is then that x. The interval is
+    null, with a reason in `failures`, where the likelihood does not limit the threshold, as when a flat curve is allowed.
     Warnings: the range does not reach the plateau (`plateau_value` below 0.99 A `[Proposal]`), or leaves the points.
   - `--shape-spread` (erf only): `shape_systematic.spread` is the largest deviation of the logistic and Gompertz
     thresholds from the erf one, `combined_interval` adds it in quadrature on each side. It need not cover the bias of a
@@ -941,8 +945,9 @@ The default level is 0.6827.
   - `--weighted-events`: points `{x, passed, weights}`, fitted as effective counts (eps n_eff, n_eff) with the n_eff of
     `weighted`. Signed or zero weights are refused; n_eff below 10 `[Proposal]` warns. Very unequal weights in a point,
     (sum w)^2/(N sum w^2) below 0.8 `[Proposal]`, warn too: that n_eff overstates the information and the interval
-    covers too little (68.27% interval, 300 events per point: 0.68 for weights 0.5 to 2, 0.59 for exponential weights,
-    0.46 when 5% of the events have weight 20).
+    covers too little. Coverage of the 68.27% interval in 2000 toys each (erf, A 0.97, mu 30, sigma 5, 30 points from 1
+    to 59, 300 events per point; statistical error 0.011): 0.676 for weights uniform in 0.5 to 2, 0.584 for exponential
+    weights, 0.364 when each event has weight 20 with probability 5%, else 1. Another design gives other values.
 - `corrected-yield --input FILE`: N = sum n_b/eps_b with the count variance (`--count-model poisson|binomial`) and
   the efficiency variance g^T V g (g_b = -n_b/eps_b^2, optional `efficiency_covariance`). Events of one efficiency bin
   are treated together. The independence of the efficiency sample is a declared condition.

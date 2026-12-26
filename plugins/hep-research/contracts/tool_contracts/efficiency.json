@@ -1071,7 +1071,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "opt-in extension: the weights in a point are very unequal, (sum w)^2/(events sum w^2) below the threshold; the n_eff of `weighted` then overstates the information and the threshold interval covers too little (68.27 % interval: about 0.59 for exponential weights, 0.46 when 5 % of the events have weight 20)"
+      "reason": "opt-in extension: the weights in a point are very unequal, (sum w)^2/(events sum w^2) below the threshold; the n_eff of `weighted` then overstates the information and the threshold interval covers too little (68.27 % interval, 2000 toys with 30 points and 300 events per point, statistical error 0.011: 0.584 for exponential weights, 0.364 when 5 % of the events have weight 20)"
      }
     ],
     "shared": {

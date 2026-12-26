@@ -18,8 +18,10 @@ Software checks establish contract consistency only, not physical validity.
   `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
   `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
-  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. A fit whose points do not
-  determine every position and width is a counted failure, and one bad secondary bin does not discard the others. New warnings
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. The fit is the lowest minimum
+  of a scan over all positions and widths, however good the first fit looks. A lowest minimum whose position and width the points do
+  not determine, such as a step between two points, is a counted failure, and one bad secondary bin does not discard the others.
+  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. New warnings
   `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
