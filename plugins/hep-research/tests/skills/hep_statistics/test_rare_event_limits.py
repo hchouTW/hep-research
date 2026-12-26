@@ -649,6 +649,64 @@ class Rolke(unittest.TestCase):
         self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in rows), rows)
         self.assertEqual(rows[0]["tests"]["two-sided"]["n"], 100)
 
+    # sci-fix ROLKE-BINOMIAL-EFFICIENCY-COORDINATE: fits with k / m close to 1
+    def test_binomial_efficiency_near_one_closed_form(self):
+        """No event (n = 0) and a known b: s-hat = 0 and e-hat = k / m. At fixed s the profiled e solves
+        s e^2 - (s + m) e + k = 0, and the upper end solves 2 [NLL_p(s) - NLL_p(0)] = z^2, with
+        NLL_p(s) = e s - k ln e - (m - k) ln(1 - e)."""
+        z2 = 1.6448536269514722 ** 2
+        for m, k in ((20, 19), (50, 49), (100, 97), (1000, 995), (10000, 9999), (100000, 99990)):
+            def nll(s, _m=m, _k=k):
+                b = s + _m
+                e = 2 * _k / (b + math.sqrt(b * b - 4 * s * _k))
+                fail = (_m - _k) / (_m + s * (1 - e)) if s else (_m - _k) / _m   # 1 - e, refined below
+                for _ in range(60):   # (1 - e)(m + s e - ...) form without cancellation: 1 - e = (m - k) / (m - s e)
+                    fail = (_m - _k) / (_m - s * (1 - fail))
+                return (1 - fail) * s - _k * math.log1p(-fail) - (_m - _k) * math.log(fail)
+            out, _ = R.rolke(R.RolkeSetup(0, b=5.0, eff_trials=m, eff_passed=k), 0.9, None)
+            asym = out.get("not_used", {}).get("rolke_asymptotic") or out.get("rolke")
+            self.assertIsNotNone(asym, (m, k, out.get("error")))
+            self.assertAlmostEqual(asym["theta_hat"]["e"], k / m, delta=1e-3 * (m - k) / m)
+            self.assertEqual(asym["lower"], 0.0)
+            self.assertAlmostEqual(2 * (nll(asym["upper"]) - nll(0.0)), z2, delta=2e-4)
+
+    def test_binomial_efficiency_near_one_against_scipy(self):
+        """Oracle (third party): the profile of -ln[Poisson(n; e s + b) Binomial(k; m, e)] from scipy.stats, minimized over
+        1 - e on a logarithmic scale by scipy.optimize; the upper end is its crossing of z^2, found by brentq."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        z2 = float(stats.chi2.ppf(0.9, 1))
+        for n, b, m, k in ((1, 1.0, 50, 49), (0, 2.0, 100, 98), (3, 5.0, 1000, 995), (2, 3.0, 10000, 9995)):
+            def nll(s, u, _n=n, _b=b, _m=m, _k=k):
+                fail = math.exp(u)
+                return -stats.poisson.logpmf(_n, (1 - fail) * s + _b) - stats.binom.logpmf(_m - _k, _m, fail)
+
+            def profile(s):
+                return optimize.minimize_scalar(lambda u: nll(s, u), bounds=(math.log(0.01 / m), math.log(0.5)),
+                                                method="bounded", options={"xatol": 1e-10}).fun
+            least = profile(0.0)   # n <= b: the best signal is 0
+            end = optimize.brentq(lambda s: 2 * (profile(s) - least) - z2, 1e-6, 50.0, xtol=1e-9)
+            out, _ = R.rolke(R.RolkeSetup(n, b=b, eff_trials=m, eff_passed=k), 0.9, None)
+            asym = out.get("not_used", {}).get("rolke_asymptotic") or out.get("rolke")
+            self.assertIsNotNone(asym, (m, k, out.get("error")))
+            self.assertAlmostEqual(asym["upper"], end, delta=2e-4 * end)
+
+    def test_binomial_toys_near_one_converge(self):
+        """n 3, b 1, 49 of 50, 100 toys: before, toy fits with k' near 50 failed, s = 0 was accepted from the toys
+        left and the run ended incomplete with [0, 6]."""
+        code, out = cli("rolke", "--n", "3", "--b", "1", "--eff-trials", "50", "--eff-passed", "49", "--cl", "0.9",
+                        "--toys", "100", "--seed", "880079", "--ensemble", "conditional-fixed-aux", "--poi-range", "0",
+                        "20", "--points", "11")
+        self.assertEqual((code, out["status"], out["interval"]), (0, "ok", {"lower": 2.0, "upper": 6.0}), out)
+        self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in out["engine"]["construction"]["rows"]))
+
+    def test_all_trials_passed_keeps_the_fit_in_e(self):
+        """k = m: the minimum is the bound e = 1 itself."""
+        out, _ = R.rolke(R.RolkeSetup(60, b=20.0, eff_trials=50, eff_passed=50), 0.9, None)
+        self.assertEqual(out["rolke"]["theta_hat"]["e"], 1.0)
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys

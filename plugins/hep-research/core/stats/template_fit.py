@@ -129,6 +129,8 @@ MIN_EFFECTIVE_ENTRIES = 10.0   # [Proposal] Kish effective entries of a weighted
 COVERAGE_REF = 0.6827          # the 1-sigma coverage whose binomial error bounds the toy failure fraction (R7b; the
                                # rule "lost fraction above that binomial error" is a [Proposal] threshold)
 NEG = -1e300
+PENALTY_VARIANCE = 1e-200      # a variance below this comes from the penalty NEG, not from the likelihood
+YIELD_FLOOR = 1e-9             # the smallest yield of a fit (the likelihood is taken at yields > 0)
 MAX_TEMPLATES, MAX_BINS = 6, 60
 
 
@@ -234,7 +236,8 @@ def _covariance_quality(cov) -> str:
         return "not-positive-definite"
     for i in range(k):
         for j in range(i + 1, k):
-            if abs(cov[i][j]) / math.sqrt(cov[i][i] * cov[j][j]) > 1.0 - 1e-6:
+            # two roots: the product of two tiny variances (a yield on its floor) underflows to 0
+            if abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j]) > 1.0 - 1e-6:
                 return "ill-conditioned"
     return "ok"
 
@@ -254,8 +257,12 @@ def _diagnostics(infos, ll_max, cov, y, unsupported) -> dict:
         outcome = "converged-at-boundary"
     else:
         outcome = "converged"
-    return {"outcome": outcome, "converged": converged, "termination": [i.get("termination") for i in infos],
-            "objective_valid": valid, "covariance": covq, "boundary_yields": boundary, "unsupported_bins": unsupported}
+    out = {"outcome": outcome, "converged": converged, "termination": [i.get("termination") for i in infos],
+           "objective_valid": valid, "covariance": covq, "boundary_yields": boundary, "unsupported_bins": unsupported}
+    stalled = next((i["stalled_yields"] for i in infos if "stalled_yields" in i), None)
+    if stalled:   # read and removed by _fit_from_naive
+        out["stalled_yields"] = stalled
+    return out
 
 
 FAILED_OUTCOMES = {"infeasible", "not-converged"}
@@ -330,10 +337,16 @@ def _load(doc):
     return names, data, m, mc
 
 
+def _yield_error(cov, j: int):
+    """The Hessian error of yield j, or None without a positive variance. A yield on its floor has no curvature: its
+    Hessian step crosses into the penalty |NEG| at yields <= 0, which leaves a variance of about 1e-306, not an error."""
+    return math.sqrt(cov[j][j]) if cov is not None and cov[j][j] > PENALTY_VARIANCE else None
+
+
 def _report(names, y, cov, diag=None):
     out = {}
     for j, nme in enumerate(names):
-        err = math.sqrt(cov[j][j]) if cov is not None and cov[j][j] > 0 else None
+        err = _yield_error(cov, j)
         out[nme] = {"yield": y[j], "error": err, "at_boundary": y[j] <= 1e-6}
     if diag is not None:
         out["diagnostics"] = dict(diag, boundary_yields=[names[j] for j in diag["boundary_yields"]])
@@ -373,18 +386,27 @@ def _overall(result: dict, diags, comparison=None) -> dict:
 
 # A44 Q4 (CHK-AT-08-01 reproduced against bb_fit): a naive fit trapped at a yield floor starts the Barlow-Beeston fit
 # where Nelder-Mead's relative tolerance stops it (|lnL| ~ 1e6), with outcome converged. The BB fit is also run from
-# the naive point floored at 1% of the equal share and from the equal split; another start replaces the naive-start
-# fit only when its lnL is higher by more than BB_START_MARGIN (2 dlnL > 0.1), so a fit that was not trapped is
-# unchanged bit for bit.
+# the points of _more_starts (the floored naive point, the equal split, most of the data in one template); another
+# start replaces the naive-start fit only when its lnL is higher by more than BB_START_MARGIN (2 dlnL > 0.1), so a fit
+# that was not trapped is unchanged bit for bit.
 BB_START_MARGIN = 0.05
 
 
+def _more_starts(yn, total: float) -> list:
+    """Starts beside the naive yields yn: yn floored at 1% of the equal share, the equal split, and per template 90% of
+    the data on it (with two similar templates the likelihood can have a maximum at each edge)."""
+    k = len(yn)
+    starts = [[max(v, 0.01 * total / k) for v in yn], [total / k] * k]
+    if k > 1:
+        starts += [[0.9 * total if i == j else 0.1 * total / (k - 1) for i in range(k)] for j in range(k)]
+    return starts
+
+
 def _fit_bb(counts, m, mc, yn):
-    """The Barlow-Beeston fit from the naive result yn, and from two more starts when they reach a deeper maximum."""
+    """The Barlow-Beeston fit from the naive result yn, and from more starts when they reach a deeper maximum."""
     best = _fit_yields_full(counts, m, mc, "bb", yn)
-    k, total = len(m), max(sum(counts), 1.0)
-    floor = 0.01 * total / k
-    for start in ([max(v, floor) for v in yn], [total / k] * k):
+    total = max(sum(counts), 1.0)
+    for start in _more_starts(yn, total):
         if start == list(yn):
             continue
         cand = _fit_yields_full(counts, m, mc, "bb", start)
@@ -569,6 +591,85 @@ def _bfgs_min(f, x0, scales, max_iter: int = 200, info: dict | None = None):
     return [u[i] * sc[i] for i in range(n)], val
 
 
+def _joint_min(f, x0, scales, k: int, info: dict):
+    """_bfgs_min of the k yields and the nuisance values. The objective is a penalty at yields <= 0, so for a yield
+    within the gradient's step of 0 the central difference is no gradient and the search cannot move. When it does not
+    converge, it is repeated with such yields held at YIELD_FLOOR and the others free, until no other yield comes that
+    close to 0. A search that converges at once is returned unchanged. A held yield is not released: the other starts of
+    _fit_from_naive cover a maximum away from 0."""
+    stalled, val = _bfgs_min(f, x0, scales, info=info)
+    near = lambda z: {j for j in range(k) if z[j] <= 1.01e-5 * max(scales[j], z[j])}  # noqa: E731
+    x = list(x0 if near(x0) else stalled)
+    held = near(x)
+    if info["converged"] or not held:
+        return stalled, val
+    while True:
+        base = [YIELD_FLOOR if i in held else v for i, v in enumerate(x)]
+        free = [i for i in range(len(x)) if i not in held]
+
+        def part(z, _free=free, _base=base):
+            full = list(_base)
+            for i, v in zip(_free, z):
+                full[i] = v
+            return f(full)
+        z, val = _bfgs_min(part, [base[i] for i in free], [scales[i] for i in free], info=info)
+        x = list(base)
+        for i, v in zip(free, z):
+            x[i] = v
+        if near(x) == held:
+            info["stalled_yields"] = list(stalled[:k])
+            return x, val
+        held = near(x)
+
+
+def _fit_from_naive(fit, naive, total: float):
+    """The result of fit(start), a fit started at the yields of the naive fit (`naive`, its result tuple with the
+    diagnostics last), and from more starts when they reach a higher maximum. The likelihood of finite MC can have
+    several maxima, and a yield that the naive fit puts at 0 holds the search there. The starts are _more_starts and,
+    after a naive search that went on with yields held at the floor (_joint_min) also the point where it first stalled.
+    Another start replaces the first only when its ln L is higher by more than BB_START_MARGIN."""
+    first = list(naive[0])
+    starts = [first, naive[-1].pop("stalled_yields", None), *_more_starts(first, total)]
+    best, seen = None, []
+    for start in starts:
+        if start is None or start in seen:
+            continue
+        seen.append(start)
+        found = fit(start)
+        found[-1].pop("stalled_yields", None)
+        failed = found[-1]["outcome"] in FAILED_OUTCOMES
+        if best is None or (not failed and (best[-1]["outcome"] in FAILED_OUTCOMES
+                                            or found[3] > best[3] + BB_START_MARGIN)):
+            best = found
+    return best
+
+
+def _bb_bin_at_zero(a, w, c, d, empty) -> float:
+    """_bb_bin_w of a bin without data whose shape shift d < 0 exceeds the profiled contents of t = 1: a mean below 0 is
+    outside the model, so the best contents give nu = 0 exactly, sum_j a_j at_j = -d, with at_j = w_j / (1 + c_j a_j t)
+    at the t < 1 that solves it. A template without MC (true content observed as 0) takes the rest of -d when that t
+    would lie below its -1 / (c_k a_k). What remains of ln L is the constraint of the contents, which keeps ln L
+    continuous where nu reaches 0."""
+    need = -d
+    level, share_at = max([(c[j] * a[j], None) for j in range(len(a))] + [(ck * ak, (ak, ck)) for ak, ck in empty],
+                          key=lambda v: v[0], default=(0.0, None))
+    if level <= 0.0:
+        return NEG   # nothing in the bin can make up for the shift
+    given = lambda t: sum(a[j] * w[j] / (1.0 + c[j] * a[j] * t) for j in range(len(a)))
+    lo, hi, extra = -1.0 / level, 1.0, 0.0
+    if share_at is not None and given(lo) <= need:
+        t, extra = lo, (need - given(lo)) / share_at[0] / share_at[1]
+    else:
+        for _ in range(200):
+            t = 0.5 * (lo + hi)
+            if t in (lo, hi):
+                break
+            lo, hi = (t, hi) if given(t) > need else (lo, t)
+        t = hi
+    contents = [w[j] / (1.0 + c[j] * a[j] * t) for j in range(len(a))]
+    return sum((w[j] * math.log(contents[j]) - contents[j]) / c[j] for j in range(len(a))) - extra
+
+
 def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
     """Profiled per-bin log-likelihood of the weighted Barlow-Beeston model (constants dropped).
     nu = d + sum_j a_j * at_j with the profiled true weight sums at_j = w_j / (1 + c_j a_j t); d is the
@@ -587,6 +688,8 @@ def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
             if share > 0.0:
                 ll = n * math.log(nu) - nu - share / a_k / c_k
                 return ll + sum((w[j] * math.log(nuis[j]) - nuis[j]) / c[j] for j in range(len(a)) if nuis[j] > 0)
+    if n == 0 and d < 0.0 and d + sum(a[j] * w[j] / (1.0 + c[j] * a[j]) for j in range(len(a))) < 0.0:
+        return _bb_bin_at_zero(a, w, c, d, empty)
     if not a:
         if d <= 0.0:
             return NEG if n > 0 else 0.0
@@ -652,7 +755,10 @@ def _ll_w(data, w, t_tot, c, nuis, x, kind):
         else:
             act = [j for j in range(k) if w[j][i] > 0 and a[j] > 0]
             empty = [(a[j], c[j][i]) for j in range(k) if w[j][i] <= 0 and a[j] > 0]
-            val = _bb_bin_w(n, [a[j] for j in act], [w[j][i] for j in act], [c[j][i] for j in act], d, empty)
+            try:
+                val = _bb_bin_w(n, [a[j] for j in act], [w[j][i] for j in act], [c[j][i] for j in act], d, empty)
+            except OverflowError:   # a trial yield beyond about 1e150: no optimum is there, so the step is refused
+                return NEG
             if val <= NEG / 2:
                 return NEG
             total += val
@@ -755,7 +861,7 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
     infos = [i1, i2]
     if nth:
         fneg = lambda x: -_ll_w(data, w, t_tot, c, nuis, x, kind) if min(x[:k]) > 0 else 1e300
-        full, _ = _bfgs_min(fneg, full0, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, info=i3)
+        full, _ = _joint_min(fneg, full0, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         # the yields-only search is a start for the joint fit; only the joint fit's convergence counts
         infos = [i3]
     else:
@@ -772,8 +878,9 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
 def wbb_fit(doc: dict) -> dict:
     guard("core.stats.template_fit.wbb_fit")
     names, data, w, c, t_tot, nuis = _load_w(doc)
-    yn, thn, cn, _, dn = _fit_w_full(data, w, t_tot, c, nuis, "naive")
-    yb, thb, cb, _, db = _fit_w_full(data, w, t_tot, c, nuis, "bb", yn)
+    yn, thn, cn, _, dn = naive = _fit_w_full(data, w, t_tot, c, nuis, "naive")
+    yb, thb, cb, _, db = _fit_from_naive(lambda y: _fit_w_full(data, w, t_tot, c, nuis, "bb", y), naive,
+                                         max(sum(data), 1.0))
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
     result = _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
@@ -836,8 +943,9 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
             continue
         # sum of squared weights = c * sumw: the toy MC keeps the nominal c, so sumw2 / sumw = c and T is unchanged
         wt = mt
-        yn, _, cn, _, dn = _fit_w_full(dt, wt, t_tot, c, nuis, "naive")
-        yb, _, cb, _, db = _fit_w_full(dt, wt, t_tot, c, nuis, "bb", yn)
+        yn, _, cn, _, dn = naive = _fit_w_full(dt, wt, t_tot, c, nuis, "naive")
+        yb, _, cb, _, db = _fit_from_naive(
+            lambda y, _dt=dt, _wt=wt: _fit_w_full(_dt, _wt, t_tot, c, nuis, "bb", y), naive, max(sum(dt), 1.0))
         # each fit is scored on the toys where it succeeded: a naive fit that is infeasible (data in a bin without MC)
         # must not remove the toy from the Barlow-Beeston sample, or the toys that need Barlow-Beeston most are dropped
         for kind, y, cv, dg in (("naive", yn, cn, dn), ("barlow_beeston", yb, cb, db)):
@@ -846,8 +954,9 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
                 continue
             for j in range(k):
                 res[kind][j]["fits"].append(y[j])
-                if cv is not None and cv[j][j] > 0:
-                    res[kind][j]["pulls"].append((y[j] - y_true[j]) / math.sqrt(cv[j][j]))
+                err = _yield_error(cv, j)
+                if err is not None:
+                    res[kind][j]["pulls"].append((y[j] - y_true[j]) / err)
     used = len(res["barlow_beeston"][0]["fits"])
     if used < 10:
         raise ToyError("too few usable toys; increase the MC sizes or the data")
@@ -1130,7 +1239,10 @@ def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=()):
         if not mu > 0.0:
             return NEG
         var = math.fsum(a[j] * a[j] * s2[j][i] for j in range(k))
-        total += eff_bin_log_likelihood(n, mu, var)
+        try:
+            total += eff_bin_log_likelihood(n, mu, var)
+        except (OverflowError, ZeroDivisionError):   # a trial yield beyond about 1e150: refused, as in _ll_w
+            return NEG
     return total
 
 
@@ -1147,7 +1259,7 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
     full, infos = y0 + [0.0] * nth, [i1, i2]
     if nth:
         fneg = lambda z: -_ll_eff(counts, w, s2, t_tot, nuis, z, empty) if min(z[:k]) > 0 else 1e300  # noqa: E731
-        full, _ = _bfgs_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, info=i3)
+        full, _ = _joint_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         infos = [i3]
     ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
     inv = _hessian_cov(ll, full)
@@ -1245,8 +1357,9 @@ def eff_fit_loaded(inp: dict, mc_bootstrap: int = 0, seed: int | None = None) ->
                               "Argueelles-Schneider-Yuan effective likelihood", "bins": len(counts),
                               "bins_input": inp["bins_input"], "templates": names, "nuisances": [d["name"] for d in nuis],
                               "mc_handling": _eff_report(inp)}
-    yn, thn, cn, _, dn = _naive_signed(counts, w, t_tot, nuis)
-    ye, the, ce, _, de = _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), yn)
+    yn, thn, cn, _, dn = naive = _naive_signed(counts, w, t_tot, nuis)
+    ye, the, ce, _, de = _fit_from_naive(
+        lambda y: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y), naive, max(sum(counts), 1.0))
     rn, re_ = _report(names, yn, cn, dn), _report(names, ye, ce, de)
     infl = {nme: (re_[nme]["error"] / rn[nme]["error"] if re_[nme]["error"] and rn[nme]["error"] else None) for nme in names}
     result.update({"naive": rn, "effective_likelihood": re_, "error_inflation_eff_over_naive": infl,
@@ -1287,7 +1400,7 @@ def _mc_bootstrap(inp, yn, cn, replicas: int, seed: int | None) -> dict:
     out = {}
     for j, nme in enumerate(names):
         sd = _std([v[j] for v in vals])
-        stat = math.sqrt(cn[j][j]) if cn is not None and cn[j][j] > 0 else None
+        stat = _yield_error(cn, j)
         out[nme] = {"mc_statistical_error": sd, "data_statistical_error_naive": stat,
                     "combined_error": math.sqrt(sd * sd + stat * stat) if stat is not None else None}
     return {"method": "Poisson bootstrap of the MC events (core/stats/poisson_bootstrap.py weight scheme, "
@@ -1320,8 +1433,9 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
             "templates": names, "mc_handling": _eff_report(inp), "mc_fluctuation": fluctuation}
     toys, seed = _toys(toys, 20), _seed(seed)
     if true is None:
-        yn0 = _naive_signed(counts, w, t_tot, nuis)[0]
-        true = dict(zip(names, _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), yn0)[0]))
+        true = dict(zip(names, _fit_from_naive(
+            lambda y: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y),
+            _naive_signed(counts, w, t_tot, nuis), max(sum(counts), 1.0))[0]))
     if not isinstance(true, dict) or set(true) != set(names):
         raise ToyError("true_yields must give a yield for every template")
     y_true = [_num(true[n], f"true_yields {n}", 0.0, 1e6) for n in names]
@@ -1363,8 +1477,10 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
         if any(wt[j][i] <= 0.0 and st[j][i] > 0.0 for j in range(k) for i in range(b)):
             skipped += 1      # a replica bin with net weight <= 0: outside the effective likelihood (never clipped)
             continue
-        yn, _, cn, _, dn = _naive_signed(dt, wt, t_tot, nuis)
-        ye, _, ce, _, de = _fit_eff_full(dt, wt, st, t_tot, nuis, empty_t, yn)
+        yn, _, cn, _, dn = naive = _naive_signed(dt, wt, t_tot, nuis)
+        ye, _, ce, _, de = _fit_from_naive(
+            lambda y, _dt=dt, _wt=wt, _st=st, _e=empty_t: _fit_eff_full(_dt, _wt, _st, t_tot, nuis, _e, y), naive,
+            max(sum(dt), 1.0))
         for kind, y, cv, dg in (("naive", yn, cn, dn), ("effective_likelihood", ye, ce, de)):
             if dg["outcome"] in FAILED_OUTCOMES:
                 failed[kind] += 1
@@ -1373,8 +1489,8 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
                 res[kind][j]["fits"].append(y[j])
                 if j in dg["boundary_yields"]:   # a yield on its bound has no Hessian error: counted, no pull
                     res[kind][j]["boundary"] += 1
-                elif cv is not None and cv[j][j] > 0:
-                    res[kind][j]["pulls"].append((y[j] - y_true[j]) / math.sqrt(cv[j][j]))
+                elif (err := _yield_error(cv, j)) is not None:
+                    res[kind][j]["pulls"].append((y[j] - y_true[j]) / err)
     used = len(res["effective_likelihood"][0]["fits"])
     if used < 10:
         raise ToyError("too few usable toys; increase the MC sizes or the data")

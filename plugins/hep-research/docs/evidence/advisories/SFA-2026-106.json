@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-106",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SKY-LMAX-SENSITIVITY-REFIT"
+ ],
+ "summary": "sky_anisotropy.py multipole: the check lmax-sensitivity warned that higher multipoles couple into the dipole when only the refit at lmax - 1 differed, which is expected at a right lmax. The fitted dipole is not affected.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/sky_anisotropy.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ccd440c6472566c96f50ee8d462382ceb82adb5a",
+    "fixed_commit": "8cfd31152e4bbcafb54e3a918f9b947f65ecf669",
+    "introduced_basis": "the refits were added in this commit with the smaller p of both judged; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the condition lmax-sensitivity and its warning"
+  ],
+  "bias": "a right lmax can be rejected; a lower lmax chosen because of the warning gives a biased dipole",
+  "trigger": "multipole with lmax 2 or more on a sky that has power at l = lmax"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/sky_anisotropy.py"
+   ],
+   "how_to_recognize": "a multipole output that warns lmax-sensitivity while the row of lmax_sensitivity at lmax + 1 has a p-value of 0.05 or more"
+  }
+ },
+ "remedy": "Read the p-value of the refit at lmax + 1 in lmax_sensitivity, or run multipole again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/8cfd31152e4bbcafb54e3a918f9b947f65ecf669"
+ ]
+}

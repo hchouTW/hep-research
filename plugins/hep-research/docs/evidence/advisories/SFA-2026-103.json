@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-103",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "WBB-NEGATIVE-BIN-MEAN"
+ ],
+ "summary": "template_fit.py wbb-fit and wbb-toys with a shape nuisance could report a point where the shape shift makes the expected count of an empty data bin negative: there the per-bin likelihood left out the constraint of the simulated contents, a false gain.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/template_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "8e1fc7089a748bd263e45fcab1935d59077312e5",
+    "introduced_basis": "the per-bin solver was added in this commit with this behaviour; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "yields, errors and nuisance values of wbb-fit (barlow_beeston)",
+   "bias, pulls and coverage of wbb-toys"
+  ],
+  "bias": "the shape nuisance is drawn to a value at which a bin without data has a negative mean, and the yields follow",
+  "trigger": "a weighted fit with a shape nuisance, a bin without data, and a down or up template far below the nominal one in that bin"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/template_fit.py"
+   ],
+   "how_to_recognize": "a wbb-fit output with a shape nuisance whose fitted value, applied to the templates (sumw + |value| x (up or down - sumw)), gives a negative sum in a bin with data 0"
+  }
+ },
+ "remedy": "Run the fit again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/8e1fc7089a748bd263e45fcab1935d59077312e5"
+ ]
+}

@@ -8466,3 +8466,49 @@ That one file describes its components together is the package's own rule: `cova
 Not tested: whether the diagonal of a matrix agrees with the per-bin values beside it; an upload to HEPData. All data are
 synthetic. Grade C2 D3; signed off by the maintainer on 2026-12-26 as recorded. Passing checks show software
 consistency, not physical validity.
+
+## HEPSTATS-FIT-AND-SKY-LEFTOVERS (2026-12-26, login node, E6): template fits with a yield at 0, Rolke efficiencies near 1, two sky checks
+
+Parent `eaffbe616` (main). Fixes: `8e1fc7089` (WBB-NEGATIVE-BIN-MEAN), `3496e4593` (TEMPLATE-FIT-YIELD-AT-ZERO),
+`021654045` (ROLKE-BINOMIAL-EFFICIENCY-COORDINATE), `8cfd31152` (SKY-LMAX-SENSITIVITY-REFIT).
+
+Template fits, 1,200 random inputs (2 to 6 bins, 1 to 3 templates, 0 to 2 nuisances, few simulated events), parent
+against all four fixes:
+
+| Fit | Traceback | `failed` | `ok`, higher maximum found | `ok`, same yields |
+|---|---|---|---|---|
+| `wbb-fit` | 670 -> 0 | 36 -> 1 | 47 | 447 |
+| `eff-fit` | 574 -> 0 | 3 -> 1 | 35 | 588 |
+
+No fit ends at a lower ln L than on the parent. A separate comparison with random starts found a higher maximum than the
+reported one in these fits:
+
+| Fit | Parent's single start (with the crashes caught) | Fix |
+|---|---|---|
+| `wbb-fit`, no nuisance | 27 of 98 | 0 of 111 |
+| `wbb-fit`, nuisances | 73 of 301 | 6 of 294 |
+| `eff-fit`, no nuisance | 18 of 98 | 0 of 111 |
+| `eff-fit`, nuisances | 65 of 301 | 27 of 294 |
+
+The remaining cases are a limit of the search, not of the likelihood. Example of a wrong maximum on the parent, no
+nuisance: data 40, 10, 0, templates a = 3, 7, 8 and b = 0, 1, 4 gave a = 50, b = 0; a = 0, b = 50 has a ln L higher by 3.5.
+
+| Other check | Parent | Fix |
+|---|---|---|
+| per-bin term, 1,958 random bins against a direct maximization | not run | all agree |
+| Rolke, 760 fits with k' / m from 0.9 to 1 against a direct minimization | 202 failures | no failure, agree to 1e-6 (1e-5 when k' = m) |
+| Rolke, n 3, b 1, 49 of 50, 100 toys | incomplete, [0, 6] | ok, [2, 6] |
+| Rolke, n 1, b 1, 49 of 50, 100 toys | failed | ok, [0, 2.4] |
+| quadrupole sky, 100,000 events, `--lmax 2` | warns `lmax-sensitivity` | passes; p at lmax 1 reported |
+| the same sky, `--lmax 1` | warns | warns |
+| refit p-values and error growth against scipy | verdict differs | agree |
+| latitude -35 deg, zenith up to 60 deg, `--lmax 4` | no warning of the error growth | warns: 15.7 times the error at lmax 1 |
+
+| Evidence | Result |
+|---|---|
+| 18 new tests on the parent (full checkout, test files copied in) | all fail by assertion |
+| the same tests on the fix | pass |
+| mutants of the fixes, by hand | 18 of 18 killed |
+
+Not tested: real data; templates with signed weights; the false-warning rate of the new sky checks. The maintainer signed
+off the four entries on 2026-12-26. Passing checks show software consistency, not physical validity.

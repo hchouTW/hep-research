@@ -399,7 +399,7 @@ As specified, narrowed in three recorded ways:
 - Decision 2026-12-12 (coordinator, under the user's auto-continue; review r1 C3): option (a) below, keep the
   warning and do not route; recorded spec deviation (T2 precedent); the condition is not claimed in any capability
   grade; multibin-limit gets no condition. Still open for the user's final decision.
-- Pre-existing defect (review r2): `template_fit.py wbb-toys` with nuisances raises OverflowError in `_bb_bin_w`
+- Pre-existing defect (**done 2026-12-26**, sci-fix TEMPLATE-FIT-YIELD-AT-ZERO; review r2): `template_fit.py wbb-toys` with nuisances raises OverflowError in `_bb_bin_w`
   (about line 588) at FORK and HEAD alike; outside MOD-1's change, left for a later fix package.
 - Spec deviation for the user (A4 #8 option, not blocking): BB-lite bins with few equivalent MC events are warned
   (`bb-lite-mc-statistics`), not routed automatically. Options: (a) keep the warning (additive, Q6; recommended for
