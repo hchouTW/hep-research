@@ -11,8 +11,10 @@ INFRA = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(INFRA))
 
 import author_build as A  # noqa: E402
+import check_run as R  # noqa: E402
 import launch_trials as L  # noqa: E402
-from e0.common import InputError  # noqa: E402
+from e0.cli import cost_sum  # noqa: E402
+from e0.common import InputError, digest_tree, sha256_file  # noqa: E402
 from tests.fixtures import Tmp, write  # noqa: E402
 
 
@@ -56,6 +58,61 @@ class Launch(Tmp):
         rc, s = out(L.main, "status", "--launch", self.launch)
         self.assertEqual((rc, json.loads(s)["reviews"]), (3, {"B:ok": 1, "A:failed": 1, "B:left": 1}))
         self.assertNotIn("r1", s)
+
+
+    def test_a_lost_job_is_an_interrupted_attempt_and_old_jobs_block(self):
+        d = Path(self.tmp) / "B" / "r1__trial1"
+        write(d / "stream.jsonl", "{}")
+        rc, s = out(L.main, "submit", "--launch", self.launch, "--step", "s1", "--wr", self.tmp, "--dry-run")
+        self.assertEqual((json.loads(s)["submitted"], json.loads(s)["lost_jobs"]), (3, 1))
+        self.assertTrue(json.loads((d / "record.json").read_text())["interrupted"])
+        write(Path(self.tmp) / "launch-jobs.txt", "77\n")
+        with mock.patch.object(L.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="12\n77\n")):
+            rc, s = out(L.main, "submit", "--launch", self.launch, "--step", "s2", "--wr", self.tmp)
+        self.assertEqual((rc, "still run" in s), (2, True))
+
+
+class Check(Tmp):
+    """check_run.py: outputs tied to arm, list and frozen inputs."""
+
+    def setUp(self):
+        super().setUp()
+        t = Path(self.tmp)
+        write(t / "prompt.md", "p")
+        self.rec = {"status": "ok", "commit": "c1", "model_requested": "m", "coordinator_prompt_sha256": sha256_file(t / "prompt.md")}
+        write(t / "p.json", json.dumps({"held_out": True, "plan": [{"case": "r1", "trial": 1}]}))
+        write(t / "launch.json", json.dumps({"order": None, "arms": {"B": {"script": "run_trials.py", "plan": str(t / "p.json"), "outputs": str(t / "B"),
+                                                                              "args": ["--commit", "c1", "--model", "m", "--prompt", str(t / "prompt.md")]}}}))
+        self.put()
+
+    def put(self, **other):
+        d = Path(self.tmp) / "B/r1__trial1"
+        write(d / "record.json", json.dumps({**self.rec, **other}))
+        digest_tree(d)
+
+    def check(self, *extra):
+        rc, s = out(R.main, "reviews", "--launch", Path(self.tmp) / "launch.json", "--list", Path(self.tmp) / "list", *extra)
+        return rc, json.loads(s)
+
+    def test_a_change_after_the_list_or_another_commit_is_found(self):
+        self.assertEqual(self.check("--write")[0], 0)
+        self.assertEqual(self.check()[0], 0)
+        write(Path(self.tmp) / "B/r1__trial1/extra", "x")
+        self.assertEqual(self.check()[1]["differences"], {"B: changed after its end": 1})
+        (Path(self.tmp) / "B/r1__trial1/extra").unlink()
+        self.put(commit="c2")
+        self.assertEqual(self.check()[1]["differences"], {"B: other commit": 1, "reviews that differ from the list": 2})
+        self.assertEqual(self.check("--write")[0], 2)
+
+    def test_reviews_that_are_left_stop_it(self):
+        (Path(self.tmp) / "B/r1__trial1/record.json").unlink()
+        self.assertEqual(self.check("--write")[0], 3)
+
+    def test_cost_counts_lost_lines_and_killed_sessions(self):
+        self.put(facts={"cost_usd": 4.0})
+        write(Path(self.tmp) / "B/r2__trial1/record.json", json.dumps({"model_session_started": True, "budget_usd": 15, "facts": {}}))
+        write(Path(self.tmp) / "B/_costs.jsonl", '{"run_id": "a", "cost_usd": 4.0}\n{"run_id"')
+        self.assertEqual(cost_sum(Path(self.tmp) / "B"), 19.0)
 
 
 class Build(Tmp):

@@ -177,6 +177,19 @@ def compare(trials: list, by: dict, key: str, kinds: tuple) -> dict | None:
             "leave_one_out_max_p_b_lower": max((float(Fraction(x["p_candidate_better"])) for x in r["leave_one_case_out"].values() if x["p_candidate_better"]), default=None)}
 
 
+def with_failures(trials: list, by: dict) -> tuple[list, dict, int]:
+    """Arm B's failed trials made to count against it: on a control the highest burden arm A had on that paper and no material
+    finding; elsewhere no item, so nothing is detected. Returns trials and items for the decision, and how many failed."""
+    lost = [t for t in trials if t["arm"] == "B" and t["status"] != "ok"]
+    ts, items = [t for t in trials if t not in lost], dict(by)
+    for t in lost:
+        key = ("B", t["instance"], t["trial"])
+        a = [counts(by["A", t["instance"], x["trial"]])["burden"] for x in trials if x["arm"] == "A" and x["instance"] == t["instance"] and x["status"] == "ok"]
+        items[key] = [{"cls": "finding", "adoption": "unverified", "verdict": "rejected", "severity": "minor", "finding": f"failed-{k}"} for k in range(max(a, default=0))] if t["kind"] == "control" else []
+        ts.append({**t, "status": "ok"})
+    return ts, items, len(lost)
+
+
 def tested_lower(c: dict | None, alpha: float) -> bool:
     return bool(c and c["p_b_lower"] <= alpha and c["p_b_lower_papers"] <= alpha / 2)
 
@@ -211,6 +224,7 @@ def material_ratio(trials: list, by: dict, a) -> dict:
 
 
 def decide(trials: list, by: dict, arms: dict, alpha: float, a) -> dict:
+    trials, by, lost = with_failures(trials, by)
     ctrl = ("control",)
     burden, sens = compare(trials, by, "burden", ctrl), compare(trials, by, "sensitivity_burden", ctrl)
     majors = compare(trials, by, "rejected_majors", ("control", "defect", "missing"))
@@ -221,7 +235,8 @@ def decide(trials: list, by: dict, arms: dict, alpha: float, a) -> dict:
             "rule1": tested_lower(burden, alpha), "rule2": tested_lower(sens, alpha),
             "rule3": low is not None and low >= 0.80, "rule4": bool(majors and majors["p_b_higher"] > alpha),
             "rule6": kept["ratio"] is not None and kept["ratio"] >= KEEP_MATERIAL,
-            "note": "rule 5 (engineering gate, isolation) is decided from the trial counts and the ledger"}
+            "failed_trials_b": lost, "rule5_trials": lost <= a.max_failed,
+            "note": "the rest of rule 5 (interruptions, isolation) is decided from the trial counts and the ledger"}
 
 
 @main_guard
@@ -232,6 +247,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--boot", type=int, default=9999)
     ap.add_argument("--alpha", type=float, default=0.05)
+    ap.add_argument("--max-failed", type=int, default=0, help="failed arm-B trials that rule 5 allows; each counts against arm B in the other rules")
     a = ap.parse_args(argv)
     trials, items = rows(a.trials), rows(a.items)
     known = {}
@@ -252,6 +268,8 @@ def main(argv=None) -> int:
         k = (r["arm"], r["instance"], r["trial"])
         if k not in known or r["cls"] not in CLASSES:
             raise InputError(f"item {r.get('finding')} belongs to no planned trial or has an unknown class")
+        if r["verdict"] == "matched" and r.get("defect") not in (known[k].get("defects") or {}):
+            raise InputError(f"item {r.get('finding')} is matched to a defect its instance does not have")
         unread = known[k]["kind"] == "control" and (r["cls"], r["verdict"]) in READ and not (r.get("cause") and r.get("changes"))
         open_items += r["verdict"] not in VERDICTS[r["cls"]] or unread
         by[k].append(r)

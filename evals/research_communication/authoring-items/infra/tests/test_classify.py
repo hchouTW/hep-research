@@ -56,6 +56,20 @@ class Combine(unittest.TestCase):
         self.assertEqual((code, [(r["cause"], r["changes"]) for r in got[:3]]), (0, [("r", "claim"), ("r", "nothing"), ("b", "nothing")]))
         self.assertEqual(self.call("combine", "--readers", a, "--out", self.r / "o")[0], 2)
 
+    def test_what_stays_open_counts_against_the_candidate(self):
+        none = self.rows("n", None, None, None)
+        self.assertEqual(self.call("plan", "--corpus", none, "--out", self.r / "i", "--slot", "x", "--seed", 1, "--splits", f"{none},{none}")[1]["items"], 3)  # the third reader is asked
+        (self.r / "t").write_text("".join(json.dumps({"instance": "q", "trial": t, "arm": arm}) + "\n" for t, arm in ((1, "B"), (2, "A"), (3, "A"))))
+        code, doc = self.call("combine", "--readers", f"{none},{none}", "--out", self.r / "o", "--open-against", "B", "--trials", self.r / "t")
+        got = [json.loads(x) for x in (self.r / "o").read_text().splitlines()]
+        self.assertEqual((code, doc["undecided"], [C.material(r) for r in got[:3]]), (0, 3, [False, False, True]))
+
+    def test_queries_are_read_in_batches_of_their_own(self):
+        rows = [{"instance": "q", "trial": 1, "finding": f"F{k}", "kind": "control", "verdict": "valid" if k > 4 else "valid-unplanted", "cls": "query" if k > 4 else "finding"} for k in range(7)]
+        (self.r / "c").write_text("".join(json.dumps(x) + "\n" for x in rows))
+        self.assertEqual(self.call("plan", "--corpus", self.r / "c", "--out", self.r / "i", "--slot", "x", "--seed", 1)[1], {"status": "ok", "batches": 2, "items": 7})
+        self.assertEqual([[x.get("kind", "finding") for x in json.loads((self.r / f"i/q/x/b{b}/items.json").read_text())] for b in (1, 2)], [["finding"] * 5, ["query"] * 2])
+
 
 if __name__ == "__main__":
     unittest.main()

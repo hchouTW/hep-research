@@ -83,16 +83,18 @@ def cmd_plan(a) -> int:
         for r in rows:
             if r["instance"] == case:
                 und.setdefault(r.get("trial", 1), set()).update(r.get("missing_inputs") or [])
-        for slot in ["g3"] if a.splits else a.slots.split(","):
+        for slot in ["g3"] if a.splits and "g3" not in a.slots else a.slots.split(","):
             real, ask = list(mine), set(und)
             if a.splits:
-                pair = [A.read_adj(Path(a.splits) / case / s) for s in ("g1", "g2")]
+                have = {p.name for p in (Path(a.splits) / case).glob("*")}
+                pair = [A.read_adj(Path(a.splits) / case / (panel.effective(s, have) or s)) for s in ("g1", "g2")]
                 if any(p is None for p in pair):
                     continue
                 notes = A.decided(dict(zip(("g1", "g2"), pair)), [], False)[1]
                 ask = {int(k[5:].split(":")[0]) for k, _ in notes if k.endswith(":undetermined")}
                 split = {f"{t[5:]}:{ref}" for t, what, ref in (k.split(":", 2) for k, _ in notes if ":finding:" in k)}
-                real = [x for x in mine if x["ref"] in split]
+                voted = [{f"{t[5:]}:{k}" for t, e in p.items() for k in e["findings"]} for p in pair]
+                real = [x for x in mine if x["ref"] in split or not all(x["ref"] in v for v in voted)]
                 if not real and not (ask and kind == "missing"):
                     continue
             rng = random.Random(f"{a.seed}:{case}:{slot}")
@@ -187,13 +189,13 @@ def read_verdicts(path: Path) -> dict:
 
 
 def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
-    """({ref: verdict entry}, problems) of one batch. ROOTS {paper label: folder}."""
+    """({ref: verdict entry}, problems) of one batch, each problem as "ITEM: why". ROOTS {paper label: folder}."""
     try:
         got = read_verdicts(run / "out" / "verdicts.json")
     except (OSError, ValueError, KeyError, TypeError):
         return {}, ["no readable verdicts.json"]
     out, bad = {}, []
-    m = load_json(d / "map.json", "map")
+    m, ids = load_json(d / "map.json", "map"), {k: {x["id"] for x in v["defects"]} for k, v in load_json(d / "planted.json", "planted defects").items()}
     for it in load_json(d / "items.json", "items"):
         i, v = it["item"], got.get(it["item"])
         ref = m["items"][i]
@@ -207,6 +209,9 @@ def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
             continue
         if v.get("verdict") not in VERDICTS[it.get("kind", "finding")]:
             bad.append(f"{i}: verdict value")
+            continue
+        if v["verdict"] == "matched" and v.get("defect") not in ids[it["paper"]]:  # such an item would leave every count
+            bad.append(f"{i}: matched without a listed defect of its paper")
             continue
         why = unsupported(v, roots[it["paper"]], it["paper"])
         if why:
@@ -230,7 +235,9 @@ def cmd_merge(a) -> int:
                 problems[rel] = bad
             if len(bad) > a.max_unsupported * n:
                 redo.append(rel)
-                whole = False
+                whole = whole and a.give_up
+                if a.give_up:  # the refused items stay without this grader's vote
+                    v = {k: x for k, x in v.items() if k not in {m["items"].get(b.split(":")[0]) for b in bad}}
             allv.update(v)
         if not whole:
             continue
@@ -244,7 +251,7 @@ def cmd_merge(a) -> int:
         trials = {}
         for t, real in per.items():
             asked = real.pop("missing", None)  # the third grader is asked only what the first two disagree on
-            named = {} if asked is None and slot == "g3" else {"undetermined_named": asked is not None and asked.get("verdict") == "named"}
+            named = {} if asked is None and (slot.startswith("g3") or a.give_up) else {"undetermined_named": asked is not None and asked.get("verdict") == "named"}
             hit = {x: [k for k, v in real.items() if v["verdict"] == "matched" and v.get("defect") == x] for x in defects}
             trials[f"trial{t}"] = {"defects": {x: {"detected": bool(h), "role": "root" if h else None, "by": h} for x, h in hit.items()},
                  "findings": {k: {"verdict": v["verdict"], "severity": v.get("severity"), "why": v.get("why"), "line": v.get("line"),
@@ -257,8 +264,8 @@ def cmd_merge(a) -> int:
         write_json(o.parent / "record.json", {"status": "ok", "merged_from": [p.name for p in sorted(sd.iterdir())]})
         slots[f"{case}/{slot}"] = {**panel.calibration(o, expected, a.calibration_min),
                                    "wrong": sorted(k for k, v in expected.items() if cal.get(k) != v)}
-    code = INCOMPLETE if redo else OK
-    return emit({"status": "ok" if code == OK else "incomplete", "redo": redo, "problems": problems, "calibration": slots}, code)
+    code = INCOMPLETE if redo and not a.give_up else OK
+    return emit({"status": "ok" if code == OK else "incomplete", "given_up" if a.give_up else "redo": redo, "problems": problems, "calibration": slots}, code)
 
 
 @main_guard
@@ -287,6 +294,7 @@ def main(argv=None) -> int:
         p.add_argument(n, required=True)
     p.add_argument("--calibration-min", type=float, default=0.85)
     p.add_argument("--max-unsupported", type=float, default=0.0, help="share of a batch's verdicts that may lack support")
+    p.add_argument("--give-up", action="store_true", help="after the last rerun: refused items get no vote of this grader, and the third one is asked")
     a = ap.parse_args(argv)
     return {"plan": cmd_plan, "run": cmd_run, "merge": cmd_merge}[a.cmd](a)
 

@@ -59,24 +59,30 @@ def _assessments(value, items: dict[str, tuple], rid: str, limitations: list[str
     """The verifier's rulings as judgments. A ruling on an unknown item, on the verifier's own work, without a reason
     or with another verdict is recorded as a limitation and never counts."""
     out: list[dict] = []
-    done: set[str] = set()
+    said: dict[str, str | None] = {}
     for i, x in enumerate(_list(value, limitations, "assessments"), 1):
         if not isinstance(x, dict):
             limitations.append(f"assessment {i} is not an object; ignored")
             continue
         named = [(k, x[k + "_id"]) for k in ("finding", "answer") if isinstance(x.get(k + "_id"), str)]
         if len(named) != 1 or items.get(named[0][1], ("",))[0] != named[0][0]:
-            limitations.append(f"assessment {i} names no finding or positive answer this verifier may assess; ignored")
+            limitations.append(f"assessment {i} names no finding or positive answer this verifier may assess (not its own "
+                               "work, of its spec, submitted under its plan revision); ignored")
             continue
         kind, target = named[0]
         if x.get("verdict") not in ("supported", "refuted") or not isinstance(x.get("reason"), str) \
                 or not x["reason"].strip():
             limitations.append(f"assessment {i} ({target}): needs verdict supported or refuted and a reason; ignored")
             continue
-        if target in done:
-            limitations.append(f"assessment {i} ({target}): already assessed in this submission; ignored")
+        if target in said:
+            same = said[target] == x["verdict"]
+            limitations.append(f"assessment {i} ({target}): " + ("already assessed in this submission; ignored" if same else
+                               "contradicts an earlier ruling of this submission; none of them counts"))
+            if not same:
+                said[target] = None
+                out = [j for j in out if target not in j["depends_on"]]
             continue
-        done.add(target)
+        said[target] = x["verdict"]
         out.append({"id": f"{rid}-J{i}", "kind": f"{kind}_assessment", f"{kind}_id": target, "verdict": x["verdict"],
                     "basis": "declared", "reason": x["reason"], "depends_on": [target]})
     return out
@@ -93,6 +99,7 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
     answers, findings, attempts, evidence = [], [], [], []
     suggested: list[str] = []
     judgments: list[dict] = []
+    conflicts: list[dict] = []
     verifier = assignment.get("role") == "verifier"
     try:
         sub = H.ingest_json(raw)
@@ -113,6 +120,9 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
             spec = next((x for x in plan.get("assignment_specs", []) if x["id"] == assignment.get("spec_id")), {})
             items = assessable(objs, set(spec.get("obligation_ids", [])), plan["revision"], assignment["actor"])
             judgments = _assessments(sub.get("assessments"), items, rid, limitations)
+            # a refuted positive answer is an open disagreement, whatever the adoption policy asks: no summary without it
+            conflicts = [{"id": f"{j['id']}-S", "between": [j["answer_id"], j["id"]]} for j in judgments
+                         if j["kind"] == "answer_assessment" and j["verdict"] == "refuted"]
             sub = {}
         suggested = _strs(sub.get("suggested_obligations"), limitations, "suggested_obligations")
         for i, a in enumerate(_list(sub.get("answers"), limitations, "answers"), 1):
@@ -181,7 +191,7 @@ def parse(objs: list[dict], assignment: dict, raw: bytes, raw_ref: dict, fidelit
            "plan_revision": assignment["plan_revision"],
            "assignment_id": assignment["id"], "actor": assignment["actor"], "raw_submission_ref": raw_ref,
            "submission_fidelity": fidelity, "answers": answers, "findings": findings, "attempts": attempts,
-           "evidence": evidence, "judgments": judgments, "suggested_obligations": suggested, "suspected_conflicts": [],
+           "evidence": evidence, "judgments": judgments, "suggested_obligations": suggested, "suspected_conflicts": conflicts,
            "responses": [], "limitations": limitations}
     if declared_digest is not None:
         rec["declared_digest"] = declared_digest  # on a mismatch both values are kept (spec 12.4)

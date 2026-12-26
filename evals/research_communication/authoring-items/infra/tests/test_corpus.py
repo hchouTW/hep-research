@@ -88,7 +88,7 @@ class Corpus(unittest.TestCase):
         put(d / "out" / "triage.json", {"rows": [{"row": "ms-blind", "decision": "not-applicable", "reason": "theory"}]})
         _, doc, rows = self.run_it("--trials-out", str(self.r / "t.jsonl"))
         got = {r["finding"]: (r["cls"], r["material_flag"], r["adoption"]) for r in rows}
-        self.assertEqual(got, {"N1-i1": ("query", "material", "unverified"), "N1-i2": ("query", "minor", "unverified"), "N1-i3": ("observation", None, "unverified"),
+        self.assertEqual(got, {"N1-i1": ("query", "material", "unverified"), "N1-i2": ("query", "minor", "unverified"), "N1-i3": ("observation", None, "unverified"), "N1-i4": ("query", "material", "unverified"),
                                "F1": ("finding", None, "verified"), "F2": ("finding", None, "not-adopted"), "F3": ("finding", None, "unverified")})
         t = json.loads((self.r / "t.jsonl").read_text())
         self.assertEqual((t["arm"], t["status"], t["tier"], t["triage"], t["images_shown"]), ("A", "ok", "R1", {"ms-blind": "not-applicable"}, 2))

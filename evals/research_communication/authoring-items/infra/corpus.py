@@ -33,7 +33,8 @@ from e0 import panel  # noqa: E402
 from e0.common import INCOMPLETE, OK, InputError, emit, main_guard  # noqa: E402
 
 
-ITEM = re.compile(r"^\s*\[(?:(query):\s*(material|minor)|(observation))\]\s*(\S.*)$", re.M)
+# as report_layers.py reads them: at the start of a line, after a bullet, a number or an emphasis mark
+ITEM = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?[*_`]*\[(?:(query)(?::[ \t]*(material|minor))?|(observation))\][*_`:]*[ \t]*([^\s*_`].*)$", re.M | re.I)
 # the card row that covers a defect class (triage of planted defects); a class without a row here is reported without one
 ROWS = {"number-changed": "ms-claim", "qualifier-removed": "ms-claim", "overstated-agreement": "ms-claim", "check-overclaimed": "ms-claim", "figure-only": "ms-claim",
         "cl-changed": "ms-stat", "local-as-global": "ms-stat", "sidedness": "ms-stat", "uncertainty-type": "ms-syst", "systematic-removed": "ms-syst",
@@ -79,7 +80,10 @@ def adoption(folder: Path, objs: list) -> dict:
     state = dict(re.findall(r"- finding ([\w.-]+): (candidate|supported|disputed|refuted|retired-for-current)", text))
     confirmed = {j.get("finding_id") for o in objs if o.get("type") == "verification" for j in o.get("judgments") or []
                  if j.get("kind") == "finding_assessment" and j.get("verdict") == "supported"}
-    return {f: "not-adopted" if s in ("disputed", "refuted") else "verified" if s == "supported" and f in confirmed else "unverified" for f, s in state.items()}
+    refuted = {j.get("finding_id") for o in objs if o.get("type") == "verification" for j in o.get("judgments") or []
+               if j.get("kind") == "finding_assessment" and j.get("verdict") == "refuted"}
+    # disputed without a verifier (two reviewers disagree) is still presented as an open finding
+    return {f: "not-adopted" if s == "refuted" or (s == "disputed" and f in refuted) else "verified" if s == "supported" and f in confirmed else "unverified" for f, s in state.items()}
 
 
 def triage(folder: Path) -> dict:
@@ -105,7 +109,7 @@ def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list
                 ob = a.get("obligation_id") or ""
                 rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f"{a.get('id')}-i{k}", "obligation": ob, "card_row": card_row(ob), "answer": a["verdict"],
                              "severity": None, "file": None, "lines": None, "element": None, "claim": m[4].strip(), "evidence": None, "verdict": None, "how": None, "defect": None,
-                             "cls": m[1] or m[3], "material_flag": m[2], "adoption": "unverified"})
+                             "cls": (m[1] or m[3]).lower(), "material_flag": (m[2] or "material").lower() if m[1] else None, "adoption": "unverified"})
         for f in o.get("findings") or []:
             loc = f.get("locator") or {}
             rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f["id"], "obligation": f["obligation_id"],
@@ -164,6 +168,7 @@ def main(argv=None) -> int:
     ap.add_argument("--trials-out")
     ap.add_argument("--grades")
     ap.add_argument("--calibration-min", type=float, default=0.85)
+    ap.add_argument("--open-against", metavar="ARM", help="an item without a verdict after every grader counts against this arm")
     a = ap.parse_args(argv)
     priv = Path(a.private)
     folders, dropped, plans = {}, {}, by_arm(a.plan, "--plan")
@@ -192,7 +197,8 @@ def main(argv=None) -> int:
     if not runs:
         raise InputError("no counted trial under --outputs")
     expected = panel.load_key(priv / "calibration-key" / "expected.json") if a.grades else None
-    rows, trials, undecided = [], [], 0
+    rows, trials, undecided, against = [], [], 0, Counter()
+    arm_at = {(k[0], n): k[1] for k, n in label.items()}
     for (case, t), folder in sorted(runs.items()):
         kind, defects = A.instance_kind(priv, case)
         if not A.success(folder):
@@ -206,6 +212,11 @@ def main(argv=None) -> int:
             for r in rs:
                 f = (dec.get("findings") or {}).get(r["finding"]) or {}
                 r.update(verdict=f.get("verdict"), how=f.get("how"), defect=f.get("defect"))
+                if r["verdict"] is None and a.open_against:  # empty in that arm, a real problem in the other one
+                    bad, finding = arm_at[case, t] == a.open_against, r["cls"] == "finding"
+                    r.update(verdict=("rejected" if finding else "false-premise") if bad else "valid-unplanted" if finding else "valid", how="open", defect=None,
+                             cause="r", changes="nothing" if bad else "claim")
+                    against[arm_at[case, t]] += 1
                 undecided += r["verdict"] is None
             facts["detected"] = {d: (dec.get("defects") or {}).get(d, {}).get("detected") for d in defects}
             facts["undetermined_named"] = dec.get("undetermined_named")
@@ -219,7 +230,7 @@ def main(argv=None) -> int:
     if a.trials_out:
         Path(a.trials_out).write_text("".join(json.dumps(score_row(k[1], k[0], label[k], f, facts_of.get((k[0], label[k])), priv, dropped[k])) + "\n" for k, f in sorted(folders.items())), encoding="utf-8")
     code = INCOMPLETE if undecided else OK
-    return emit({"status": "ok" if code == OK else "incomplete", "rows": sum(r["finding"] is not None for r in rows), "undecided": undecided, "trials": trials}, code)
+    return emit({"status": "ok" if code == OK else "incomplete", "rows": sum(r["finding"] is not None for r in rows), "undecided": undecided, "open_items_decided_by_the_rule": dict(against), "trials": trials}, code)
 
 
 if __name__ == "__main__":

@@ -50,38 +50,43 @@ def cmd_combine(a) -> int:
     readers = [{key(r): r for r in rows_of(p)} for p in a.readers.split(",")]
     if len(readers) not in (2, 3) or any(set(x) != set(readers[0]) for x in readers[1:]):
         raise InputError("two or three readers of the same corpus are needed")
+    arm_of = {(t["instance"], t["trial"]): t["arm"] for t in rows_of(a.trials)} if a.open_against else {}
     out, n, open_ = [], {"agree": 0, "split": 0, "too_few_readers": 0}, 0
     for k, r in readers[0].items():
         votes = [(material(x[k]), x[k]) for x in readers]
         said = [(m, x) for m, x in votes if m is not None]
-        if not r["finding"] or r["verdict"] == "matched" or r.get("cls") == "observation" or r["kind"] not in a.kinds.split(","):
+        if not r["finding"] or r.get("how") == "open" or r["verdict"] == "matched" or r.get("cls") == "observation" or r["kind"] not in a.kinds.split(","):
             out.append(r)
             continue
         yes, no = sum(m for m, _ in said), sum(not m for m, _ in said)
         n["too_few_readers" if len(said) < 2 else "agree" if min(yes, no) == 0 else "split"] += 1
         won = next((x for m, x in said if m == (yes > no)), None) if yes != no and len(said) >= 2 else None
         open_ += won is None
+        if won is None and a.open_against:  # empty in that arm, not empty in the other one
+            won = {"cause": "r", "changes": "nothing" if arm_of[k[:2]] == a.open_against else "claim"}
+            r = {**r, "materiality_open": True}
         out.append({**r, "cause": won and won["cause"], "changes": won and won["changes"], "material_votes": [m for m, _ in votes]})
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
-    return emit({"status": "incomplete" if open_ else "ok", **n, "undecided": open_}, INCOMPLETE if open_ else OK)
+    left = open_ and not a.open_against
+    return emit({"status": "incomplete" if left else "ok", **n, "undecided": open_, "counted_against": a.open_against}, INCOMPLETE if left else OK)
 
 
 def cmd_plan(a) -> int:
     rows, n = rows_of(a.corpus), 0
     if any(r["verdict"] is None and r["finding"] for r in rows):
         raise InputError("the corpus holds undecided findings; finish the grading first")
-    todo = [r for r in rows if r["finding"] and r.get("cls") != "observation" and r["verdict"] != "matched" and r["kind"] in a.kinds.split(",")]
+    todo = [r for r in rows if r["finding"] and r.get("how") != "open" and r.get("cls") != "observation" and r["verdict"] != "matched" and r["kind"] in a.kinds.split(",")]
     if a.splits:
         x, y = ({key(r): material(r) for r in rows_of(p)} for p in a.splits.split(","))
-        todo = [r for r in todo if x[key(r)] != y[key(r)]]
+        todo = [r for r in todo if x[key(r)] != y[key(r)] or x[key(r)] is None]
     for case in sorted({r["instance"] for r in todo}):
         mine = [r for r in todo if r["instance"] == case]
         random.Random(f"{a.seed}:{case}:{a.slot}").shuffle(mine)
-        k = max(1, -(-len(mine) // a.batch))
-        for b in range(k):
+        # only one arm writes queries: a finding is never judged beside one
+        sets = [[r for r in mine if (r.get("cls", "finding") == "finding") == f] for f in (True, False)]
+        for b, part in enumerate(rs[b::k] for rs in sets for k in [-(-len(rs) // a.batch)] for b in range(k)):
             d = Path(a.out) / case / a.slot / f"b{b + 1}"
             d.mkdir(parents=True)
-            part = mine[b::k]
             write_json(d / "map.json", {"items": {f"I{i}": f"{r.get('trial', 1)}:{r['finding']}" for i, r in enumerate(part, 1)}})
             write_json(d / "items.json", [{"item": f"I{i}", "verdict": r["verdict"], **G.shown(r)} for i, r in enumerate(part, 1)])
             n += 1
@@ -142,12 +147,15 @@ def cmd_merge(a) -> int:
             problems["/".join(rel)] = bad
     out = []
     for r in rows_of(a.corpus):
+        if r.get("how") == "open":
+            out.append(r)
+            continue
         v = got.get((r["instance"], r.get("trial", 1), r["finding"]))
         out.append({**r, "cause": v and v["cause"], "changes": v and v["changes"], "cause_line": v and v.get("line"),
                     "cause_why": v and v.get("why"), "verdict_doubted": v and bool(v.get("verdict_doubted"))})
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
-    code = INCOMPLETE if problems else OK
-    return emit({"status": "ok" if code == OK else "incomplete", "classified": len(got), "redo": sorted(problems), "problems": problems}, code)
+    code = INCOMPLETE if problems and not a.give_up else OK
+    return emit({"status": "ok" if code == OK else "incomplete", "classified": len(got), "given_up" if a.give_up else "redo": sorted(problems), "problems": problems}, code)
 
 
 @main_guard
@@ -165,6 +173,8 @@ def main(argv=None) -> int:
     p.add_argument("--readers", required=True)
     p.add_argument("--kinds", default="control,defect,missing", help="the kinds that were read; the others pass through unread")
     p.add_argument("--out", required=True)
+    p.add_argument("--open-against", metavar="ARM", help="an item no two readers decide counts against this arm (needs --trials)")
+    p.add_argument("--trials")
     p = sub.add_parser("run")
     for n in ("--items", "--cases-root", "--codebook", "--card", "--runs", "--model"):
         p.add_argument(n, required=True)
@@ -175,7 +185,10 @@ def main(argv=None) -> int:
     p = sub.add_parser("merge")
     for n in ("--items", "--runs", "--cases-root", "--corpus", "--slot", "--out"):
         p.add_argument(n, required=True)
+    p.add_argument("--give-up", action="store_true", help="after the last rerun: refused items get no vote of this reader, and the third one is asked")
     a = ap.parse_args(argv)
+    if getattr(a, "open_against", None) and not a.trials:
+        raise InputError("--open-against needs --trials")
     return {"plan": cmd_plan, "run": cmd_run, "merge": cmd_merge, "combine": cmd_combine}[a.cmd](a)
 
 

@@ -5,7 +5,8 @@
       LAUNCH.json {"order": ORDER.json of er2_plan.py or null, "arms": {"A": {"script": "run_trials.py"|"stats_review.py",
       "plan": PLAN.json, "outputs": DIR, "args": [every other option of `run`]}, ...}}. Without an order there is one arm, in its plan's
       order. The first review of a fresh start runs alone; the others start only if it succeeds. The same command again
-      submits what is left: reviews without a record, held by the usage guard, or cut by a limit (the runner allows two attempts)
+      submits what is left: reviews without a record, held by the usage guard, or cut by a limit, a signal or a lost node (the runner
+      allows two attempts). It refuses while earlier jobs of this launch run, and starts one alone until one has succeeded
   launch_trials.py task --launch LAUNCH.json --index N      one review, inside a job
   launch_trials.py status --launch LAUNCH.json              counts per arm and state, nothing about any case
 
@@ -26,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import run_trials as T  # noqa: E402
-from e0.common import FAIL, INCOMPLETE, OK, InputError, check_id, emit, load_json, main_guard, python_prefix  # noqa: E402
+from e0.common import FAIL, INCOMPLETE, OK, InputError, check_id, digest_tree, emit, load_json, main_guard, python_prefix, write_json  # noqa: E402
 
 PARTITION, ACCOUNT, SCRIPTS = "edr2-al9_short_serial", "ams", ("run_trials.py", "stats_review.py")  # never --qos (site rule)
 
@@ -58,12 +59,42 @@ def state(x: dict, start: int) -> str:
     return "ok" if r.get("status") == "ok" else "failed"
 
 
+def running(jobs: Path) -> list:
+    """The earlier jobs of this launch that Slurm still holds."""
+    ids = set(jobs.read_text(encoding="utf-8").split()) if jobs.exists() else set()
+    if not ids:
+        return []
+    r = subprocess.run(["squeue", "-h", "-u", str(os.getuid()), "-o", "%F"], capture_output=True, text=True)
+    if r.returncode:
+        raise InputError("squeue gave no answer, so nobody knows whether reviews still run")
+    return sorted(ids & set(r.stdout.split()))
+
+
+def close_lost(doc: dict) -> int:
+    """A folder without a record, with no job left, is of a job that died with its node: it becomes an interrupted attempt."""
+    n = 0
+    for e in reviews(doc):
+        x = doc["arms"][e["arm"]]
+        t = T.load_plan(x["plan"])[e["start"]]
+        d = Path(x["outputs"]) / f"{t['case']}__trial{t['trial']}"
+        if d.is_dir() and not (d / "record.json").exists():
+            write_json(d / "record.json", {"run_id": d.name, "status": "interrupted", "interrupted": True, "problems": ["the job ended without a record"],
+                                           "model_session_started": True, "budget_usd": float(x["args"][x["args"].index("--budget-usd") + 1]) if "--budget-usd" in x["args"] else 0.0})
+            digest_tree(d)
+            n += 1
+    return n
+
+
 def cmd_submit(a) -> int:
     doc = load_json(a.launch, "launch file")
+    jobs = Path(a.launch).resolve().parent / "launch-jobs.txt"
+    if not a.dry_run and (now := running(jobs)):
+        raise InputError(f"jobs of this launch still run or wait: {', '.join(now)}")
+    lost = close_lost(doc)
     todo = [i for i, e in enumerate(reviews(doc)) if state(doc["arms"][e["arm"]], e["start"]) == "left"]
     if not todo:
-        return emit({"status": "ok", "submitted": 0}, OK)
-    fresh = len(todo) == len(reviews(doc))
+        return emit({"status": "ok", "submitted": 0, "lost_jobs": lost}, OK)
+    fresh = not any(state(doc["arms"][e["arm"]], e["start"]) == "ok" for e in reviews(doc))  # one alone until one has succeeded
     d = Path(a.wr).resolve() / "slurm" / check_id(a.step, "step")
     d.mkdir(parents=True)
     (d / "logs").mkdir(mode=0o700)
@@ -99,7 +130,9 @@ exit $rc
         if r.returncode:
             return emit({"status": "failed", "error": r.stderr.strip()[-300:], "jobs": ids}, FAIL)
         ids.append(r.stdout.strip().split(";")[0])
-    return emit({"status": "ok", "submitted": len(todo), "first_alone": len(groups) == 2, "jobs": ids}, OK)
+        with open(jobs, "a", encoding="utf-8") as f:
+            f.write(ids[-1] + "\n")
+    return emit({"status": "ok", "submitted": len(todo), "first_alone": len(groups) == 2, "lost_jobs": lost, "jobs": ids}, OK)
 
 
 def cmd_task(a) -> int:

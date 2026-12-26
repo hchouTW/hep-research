@@ -33,11 +33,13 @@ You are a reviewer working in a fresh context. Rules:
 - A claim that says more than its support (scope, cause, certainty, trend) is a finding, never an observation.
 - An absence is a finding when a number or claim needs what is missing.
 - A query is a question only the authors can answer. Before you write one, search all the material for the answer, and
-  say which number, claim or conclusion the answer could change, and how. If it changes none, or the material answers
+  say which number, claim or conclusion the answer could change, and how, or why it could. If it changes none, or the material answers
   it, do not write it and do not move it to another class. The full text of a cited source, or a record or figure you
-  were not given, is no query: name it once under missing_inputs.
-- Clarity, style and suggestions are observations. Write these two classes as lines of `reasoning`, each starting with
-  `[query: material]` or `[observation]`.
+  were not given, is no query: name it once under missing_inputs. So with an earlier work you only remember: name it
+  there as unverified.
+- A serious problem outside the obligations below goes to `suggested_obligations`, in one sentence with its place.
+- Clarity, style and suggestions are observations. Write these two classes as lines of `reasoning`, each on one line that
+  starts with `[query: material]` or `[observation]`.
 - With no finding left, an open material query makes the obligation `undetermined`; otherwise its evidence decides.
 - Before you submit a finding, look for the answer in the rest of the material (captions, footnotes, appendices,
   tables). Report one defect once, at its main place, and name the other places in the evidence.
@@ -91,6 +93,14 @@ def _objects(store: Store, context_id: str) -> list[dict]:
     return [o for c in store.load_bundle(context_id)["commits"] for o in c["objects"]]
 
 
+def committed(store: Store, context_id: str) -> list[dict]:
+    """The objects of a context, none before its first commit."""
+    try:
+        return _objects(store, context_id)
+    except KeyError:
+        return []
+
+
 def _authors(objs: list[dict]) -> set[str]:
     out: set[str] = set()
     for o in objs:
@@ -112,14 +122,26 @@ def non_author_condition(objs: list[dict], targets: list[str], actor: str, *, au
     return {"satisfied": all(actor not in m["authors"] for m in known), "basis": "declared"}
 
 
-def check_qualifications(objs: list[dict]) -> None:
+def _qualifications(plan) -> dict:
+    """{obligation id: qualifications} of a plan; malformed parts are left to the store's own checks."""
+    obs = plan.get("obligations") if isinstance(plan, dict) and plan.get("record_kind") == "plan" else None
+    out = {}
+    for ob in obs if isinstance(obs, list) else []:
+        policy = ob.get("adoption_policy") if isinstance(ob, dict) else None
+        named = policy.get("qualifications") if isinstance(policy, dict) else None
+        if isinstance(named, list) and named:
+            out[str(ob.get("id"))] = named
+    return out
+
+
+def check_qualifications(objs: list[dict], earlier: list[dict] = ()) -> None:
     """Refuse a plan that asks for a judge's qualification: `assign` records none, so no judgment would count, and the
-    store lets no later revision loosen the policy."""
+    store lets no later revision loosen the policy. One that an EARLIER plan of the context already has may stay."""
+    have = {k: v for o in earlier for k, v in _qualifications(o).items()}
     for o in objs:
-        for ob in o.get("obligations", []) if isinstance(o, dict) and o.get("record_kind") == "plan" else []:
-            named = (ob.get("adoption_policy") or {}).get("qualifications")
-            if named:
-                raise ValueError(f"obligation {ob.get('id')} requires the qualification {', '.join(map(str, named))}, which "
+        for oid, named in _qualifications(o).items():
+            if have.get(oid) != named:
+                raise ValueError(f"obligation {oid} requires the qualification {', '.join(map(str, named))}, which "
                                  "no assignment can carry, so none of its judgments would count; set "
                                  "adoption_policy.qualifications to [] and state the need for an expert in the plan's limits")
 
@@ -137,6 +159,11 @@ def make_assignment(store: Store, context_id: str, host: dict, dispatch: dict, *
     spec = next(x for x in plan["assignment_specs"] if x["id"] == spec_id)
     targets = sorted({t for o in plan["obligations"] if o["id"] in spec["obligation_ids"] for t in o.get("targets", [])})
     invocation = dispatch.get("invocation_id")
+    if dispatch.get("role") == "verifier":
+        used = {(o.get("dispatch") or {}).get("invocation_id") for o in objs if o["record_kind"] == "assignment"}
+        if dispatch.get("via") != "agent-tool" or not isinstance(invocation, str) or not invocation or invocation in used:
+            raise ValueError("a verifier is a fresh agent of its own: --via agent-tool and an invocation id that no other "
+                             "assignment of this context has. Without one the findings stay not verified, and the report says so")
     if dispatch.get("via") == "agent-tool" and isinstance(invocation, str) and invocation \
             and caps.get("fresh_context_subagents", {}).get("value") is True:
         fresh = {"satisfied": True, "basis": "observed"}
@@ -190,7 +217,8 @@ You check another reviewer's work in a fresh context. Rules:
 - Judge each item on its own against the material and its obligation's criterion. Do not add findings.
 - A finding is `supported` if the defect it names is there: go to the place, redo the calculation, open the figure,
   and read the whole material, including captions, footnotes and appendices, for an answer to it. It is `refuted` if the
-  defect is not there, is answered elsewhere, changes nothing, or is what the criterion excludes.
+  defect is not there, is answered elsewhere, or is what the criterion excludes. A real defect with little weight is
+  `supported`, with `Correction: minor`.
 - Judge the defect, not its description. A wrong detail (a line, a number beside the point, "every" where one point
   differs), another severity, or a defect that belongs under another obligation does not refute it: rule `supported` and
   start the reason with `Correction:` and what to change.

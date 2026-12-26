@@ -77,6 +77,31 @@ class Items(unittest.TestCase):
         self.assertEqual((code, len(doc["redo"])), (3, 2))
         self.assertFalse((self.r / "grades/q1/g1").exists())
 
+    def test_a_match_needs_a_listed_defect(self):
+        self.plan("--slots", "g1")
+        self.answer(verdict="matched")
+        code, doc = self.merge()
+        self.assertEqual((code, len(doc["redo"])), (3, 2))
+        self.assertTrue(all("matched without a listed defect" in p for ps in doc["problems"].values() for p in ps))
+
+    def test_after_giving_up_the_third_grader_and_then_the_rule_decide(self):
+        self.plan()
+        self.answer("g1", quote="this text is nowhere in the paper")
+        self.answer("g2")
+        code, doc = self.call("merge", "--items", self.r / "items", "--runs", self.r / "runs", *self.common, "--grades", self.r / "grades", "--give-up")
+        self.assertEqual((code, len(doc["given_up"]), doc["calibration"]["q1/g1"]["passed"], doc["calibration"]["q1/g2"]["passed"]), (0, 2, False, True))
+        code, doc = self.call("plan", "--corpus", self.r / "corpus.jsonl", *self.common, "--out", self.r / "items3", "--seed", 1, "--splits", self.r / "grades")
+        refs = {x for d in (self.r / "items3/q1/g3").iterdir() for x in json.loads((d / "map.json").read_text())["items"].values() if not x.startswith("cal:")}
+        self.assertEqual(refs, {f"1:rec-F{i}" for i in range(20)})
+
+    def test_a_replacement_grader_is_planned_and_used(self):
+        self.plan("--slots", "g1r,g2")
+        self.assertEqual(sorted(p.name for p in (self.r / "items/q1").iterdir()), ["g1r", "g2"])
+        for s in ("g1r", "g2"):
+            self.answer(s)
+        self.assertEqual(self.merge()[0], 0)
+        self.assertEqual(G.panel.effective("g1", {p.name for p in (self.r / "grades/q1").iterdir()}), "g1r")
+
     def test_a_short_quote_counts_only_at_its_line(self):
         self.plan("--slots", "g1")
         self.answer(quote="12.1 T")  # line 1 is given: next to line 2 of m.tex, and line 1 of the calibration paper

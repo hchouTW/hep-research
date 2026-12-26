@@ -19,8 +19,8 @@ repository, so nothing is held out.
 One trial per instance (the pilots had three): the spread between trials is not measured. `infra/stats_review.py run`
 with the snapshot of `FINAL_HEAD`, `claude-opus-5-5`, prompt `infra/prompts/stats-coordinator.md`, host profile
 `claude-code-cli-linux`, E0 sandbox with `--network api-only`, contexts `s1-<instance>-t1`, `--budget-usd 5` per trial. The host prepares, assigns and
-ingests with the suite's own driver; the session dispatches one fresh reviewer. A failure before the first model turn or an
-interruption by a usage limit is rerun once; any other failure counts.
+ingests with the suite's own driver; the session dispatches one fresh reviewer. A failure before the first model turn, an
+interruption by a usage limit, a session killed from outside and a job lost with its node are rerun once; any other failure counts, and so does a second interruption.
 
 ## 3. Grading and measures
 
@@ -58,5 +58,5 @@ Otherwise the claim stays `needs-reassessment`.
 
 ## 5. Freeze list
 
-This file; `run-stats.sh` (every command with every option); `infra/launch_trials.py`, `launch_step.py`, `stats_review.py`, `intervals.py`, `e0/`, `run_trials.py`, `prompts/stats-coordinator.md` and `prompts/stats-grader.md`;
+This file; `run-stats.sh` (every command with every option); `infra/launch_trials.py`, `launch_step.py`, `steps.sh`, `check_run.py`, `stats_review.py`, `intervals.py`, `e0/`, `run_trials.py`, `prompts/stats-coordinator.md` and `prompts/stats-grader.md`;
 the drivers, instructions, gold and calibration of the suites used, as committed. Digests in `FREEZE.sha256` beside this file.

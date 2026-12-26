@@ -268,6 +268,8 @@ def execute(*, run_id: str, spec: Spec, cmd: list, prompt: str, dest: Path, cred
             started = bool(record["model_session_started"] or (record.get("facts") or {}).get("assistant_turns"))
             record.update(status="killed" if isinstance(exc, Interrupted) else "runner-error",
                           error=exc.__class__.__name__, ended=now(), model_session_started=started)
+            if started and isinstance(exc, Interrupted):  # stopped from outside (batch system, node): the attempt may be repeated once
+                record["interrupted"] = True
             if not started:  # stopped before the first model turn: still infrastructure evidence
                 record["infra_evidence"] = True
                 write_json(dest / "infra-evidence.json", {k: v for k, v in record.items() if k != "facts"})

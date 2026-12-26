@@ -31,8 +31,8 @@ class VerifierBase(Base):
         ob["adoption_policy"]["verification_required"] = True
         self.seed([ob])
 
-    def verify(self, rows, actor="ver-1"):
-        disp = {"via": "agent-tool", "actor": actor, "authors_declared": True, "invocation_id": f"inv-{actor}",
+    def verify(self, rows, actor="ver-1", declared=None):
+        disp = {"via": "agent-tool", "actor": actor, "authors_declared": True, "invocation_id": f"inv-v-{actor}",
                 "role": "verifier"}
         asg = K.make_assignment(self.s, "ctx-1", HOST, disp, spec_id="spec-1", plan_revision=1)
         C.append(self.s, self.session, [asg], f"op-asg-{asg['id']}")
@@ -40,7 +40,7 @@ class VerifierBase(Base):
         drop = K.drop_path(self.drops, asg["id"])
         drop.parent.mkdir(parents=True, exist_ok=True)
         drop.write_bytes(assessments(asg["id"], rows))
-        rec = K.ingest(self.s, "ctx-1", asg, self.drops)
+        rec = K.ingest(self.s, "ctx-1", asg, self.drops, declared)
         C.append(self.s, self.session, [rec], f"op-rec-{asg['id']}")
         return packet, rec
 
@@ -104,6 +104,26 @@ class Verification(VerifierBase):
         rec["id"], rec["judgments"][0]["id"], rec["judgments"][0]["verdict"] = "rec-x", "rec-x-J1", "supported"
         with self.assertRaises(S.AdmissionRefused):
             C.append(self.s, self.session, [rec], "op-forged")
+
+    def test_opposite_rulings_in_one_submission_cancel(self):
+        fid = self.violated()
+        rec = self.verify([{"finding_id": fid, "verdict": v, "reason": "x"} for v in ("supported", "refuted", "supported")])[1]
+        self.assertEqual((rec["judgments"], self.state()[0]), ([], "candidate"))
+        self.assertIn("contradicts an earlier ruling", self.report()["text"])
+
+    def test_a_verifier_is_a_fresh_agent_of_its_own(self):
+        self.violated()
+        used = next(o for o in K.committed(self.s, "ctx-1") if o["record_kind"] == "assignment")["dispatch"]["invocation_id"]
+        for via, inv in (("same-context", "inv-9"), ("agent-tool", None), ("agent-tool", used)):
+            with self.subTest(via=via, inv=inv), self.assertRaises(ValueError):
+                K.make_assignment(self.s, "ctx-1", HOST, {"via": via, "actor": "v", "invocation_id": inv, "role": "verifier"}, spec_id="spec-1", plan_revision=1)
+
+    def test_an_answer_outside_the_spec_is_not_assessable(self):
+        rec = self.review("rev-1", lambda a: submission(a))[1]
+        objs = K.committed(self.s, "ctx-1")
+        self.assertIn(rec["answers"][0]["id"], K.SUB.assessable(objs, {"O1"}, 1, "ver-1"))
+        self.assertEqual(K.SUB.assessable(objs, {"O2"}, 1, "ver-1"), {})
+        self.assertEqual(K.SUB.assessable(objs, {"O1"}, 2, "ver-1"), {})
 
     def test_a_reviewer_cannot_assess(self):
         fid = self.violated()

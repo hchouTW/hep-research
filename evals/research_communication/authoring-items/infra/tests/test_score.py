@@ -129,6 +129,20 @@ class Score(Tmp):
         _, _, r = self.score(its, trials)
         self.assertEqual((r["decision"]["rule1"], r["decision"]["rule2"]), (True, False))
 
+    def test_a_failed_trial_of_arm_b_counts_against_it(self):
+        import score as SC
+        ts = [trial("A", "c1", 1), trial("A", "c1", 2), trial("B", "c1", 1), trial("B", "c1", 2, status="failed"),
+              trial("B", "d1", 1, kind="mc", status="failed"), trial("A", "c1", 3, status="failed")]
+        by = {("A", "c1", 1): item("A", "c1", 1, "rejected", 3), ("A", "c1", 2): item("A", "c1", 2, "rejected", 5), ("B", "c1", 1): []}
+        by = {k: [{"cls": "finding", "adoption": "unverified", **i} for i in v] for k, v in by.items()}
+        got, items, lost = SC.with_failures(ts, by)
+        self.assertEqual(lost, 2)
+        self.assertEqual(SC.counts(items["B", "c1", 2])["burden"], 5)  # arm A's highest on that paper
+        self.assertEqual(items["B", "d1", 1], [])  # nothing detected
+        self.assertEqual([t["status"] for t in got if t["arm"] == "B"], ["ok"] * 3)
+        self.assertEqual([t["status"] for t in got if t["arm"] == "A"], ["ok", "ok", "failed"])
+        self.assertNotIn(("B", "c1", 2), by)
+
     def test_losing_real_problems_fails(self):
         its, trials = [], []
         for i in range(14):
@@ -156,6 +170,15 @@ class Score(Tmp):
         code, doc, _ = self.score(item("A", "c1", 1, "valid-unplanted", 1, cause=None, changes=None), [trial("A", "c1", 1)])
         self.assertEqual((code, doc["status"], doc["unclassified"]), (3, "incomplete", 1))
         self.assertEqual(self.score(item("A", "c1", 9, "rejected"), [trial("A", "c1", 1)])[0], 2)  # an item of no trial
+
+
+class Matched(Tmp):
+    def test_a_match_on_a_control_or_to_an_unknown_defect_is_refused(self):
+        for kind, extra in (("control", {}), ("defect", {"defects": {"d1": "number-changed"}})):
+            t = {"arm": "B", "instance": "q", "trial": 1, "kind": kind, "status": "ok", **extra}
+            write(self.tmp / "t.jsonl", json.dumps(t) + "\n")
+            write(self.tmp / "i.jsonl", json.dumps({"instance": "q", "trial": 1, "finding": "F", "cls": "finding", "verdict": "matched", "defect": "d9", "severity": "minor"}) + "\n")
+            self.assertEqual(self.run_cli("score.py", "--items", self.tmp / "i.jsonl", "--trials", self.tmp / "t.jsonl", "--out", self.tmp / "o.json", "--boot", 99)[0], 2)
 
 
 class Simulation(unittest.TestCase):

@@ -13,7 +13,7 @@ this file is silent. It must be committed before the suite exists.
 | Coordinator | the developer's session | a fresh headless session per trial, `infra/prompts/stats-coordinator.md` |
 | Graders | two Claude and Codex, unanimous | two sonnet graders (forward, reversed), opus on splits; two agreeing graders decide |
 | Defects per instance | exactly 2 in effect | 2 to 4, at least 6 instances with more than two |
-| Interrupted trials | not foreseen | a usage-limit interruption or a failure before the first model turn is rerun once; both attempts kept |
+| Interrupted trials | not foreseen | a usage-limit interruption, a failure before the first model turn, a session killed from outside and a job lost with its node are rerun once; both attempts kept; a second interruption is a failed trial |
 | Plugin | the version of G3 | `FINAL_HEAD` |
 | What a reviewer may write | findings | findings, queries, observations |
 | Calibration items | written by Codex, held out | 12 written by the developer, public in `gen_stats.py`; the best constant answer scores 0.5 |
@@ -71,7 +71,7 @@ mistakes; one model family reviews and grades; a small number of correct instanc
 
 ## 7. Freeze list
 
-This file; `run-stats.sh` (every command with every option); `infra/author_build.py`, `custody.sh`, `launch_trials.py`, `launch_step.py`, `gen_stats.py`, `stats_families.py`, `seal_stats.py`, `control_audit.py`, `stats_review.py`, `intervals.py`, `e0/`,
+This file; `run-stats.sh` (every command with every option); `infra/author_build.py`, `custody.sh`, `launch_trials.py`, `launch_step.py`, `steps.sh`, `check_run.py`, `gen_stats.py`, `stats_families.py`, `seal_stats.py`, `control_audit.py`, `stats_review.py`, `intervals.py`, `e0/`,
 `run_trials.py`, `prompts/stats-coordinator.md`, `prompts/stats-grader.md`, `prompts/control-auditor.md`; `../g3/run_g3.py`,
 `../pilot/g2x/run_g2x.py`, `../pilot/run_pilot.py`, `../pilot/g2x/grader-instructions.md`; the mutation catalogue. Digests in
 `FREEZE.sha256` beside this file.

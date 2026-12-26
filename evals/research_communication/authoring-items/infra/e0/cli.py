@@ -80,10 +80,20 @@ def held(a, r: dict, run_id: str):
 
 
 def cost_sum(outputs: Path) -> float:
-    p = outputs / "_costs.jsonl"
-    if not p.exists():
-        return 0.0
-    return round(sum(float(json.loads(x)["cost_usd"] or 0) for x in p.read_text().splitlines() if x.strip()), 6)
+    """The larger of the list and the sum over the records: parallel jobs on several nodes can lose a line of the list, and a
+    session that was killed reports no cost, so it counts with its whole budget."""
+    p, listed, recorded = outputs / "_costs.jsonl", 0.0, 0.0
+    if p.exists():
+        for x in p.read_text(encoding="utf-8").splitlines():
+            try:
+                listed += float(json.loads(x)["cost_usd"] or 0)
+            except (ValueError, KeyError, TypeError):  # a line two nodes wrote at once: the records hold its cost
+                continue
+    for f in outputs.glob("*/record.json"):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        cost = (r.get("facts") or {}).get("cost_usd")
+        recorded += float(cost if cost is not None else (r.get("budget_usd") or 0) if r.get("model_session_started") else 0)
+    return round(max(listed, recorded), 6)
 
 
 def add_cost(outputs: Path, run_id: str, cost) -> float:

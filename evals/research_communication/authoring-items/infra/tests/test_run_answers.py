@@ -227,8 +227,11 @@ class Robustness(Base):
         self.assertTrue((dest / "out" / "partial.md").exists())
         self.assertFalse((dest / "infra-evidence.json").exists())
         self.assertEqual([p.name for p in self.work.iterdir() if p.name.startswith("run-")], [])
-        code, doc, _ = self.run_plan([("c1", "baseline", 1)])  # a started run is never repeated
-        self.assertEqual(doc["runs"][0]["status"], "done-before")
+        self.assertTrue(rec["interrupted"])  # stopped from outside: repeated once, and the first attempt is kept
+        code, doc, _ = self.run_plan([("c1", "baseline", 1)])
+        self.assertEqual(doc["runs"][0]["status"], "ok")
+        self.assertTrue((self.outputs / "c1__baseline__r1.interrupted-1/record.json").exists())
+        self.assertEqual(self.run_plan([("c1", "baseline", 1)])[1]["runs"][0]["status"], "done-before")
         # killed before the first model turn: infrastructure evidence, retryable
         proc = self.start([("c3", "baseline", 1)])
         self.wait_for(self.outputs / "c3__baseline__r1" / "selftest.json")

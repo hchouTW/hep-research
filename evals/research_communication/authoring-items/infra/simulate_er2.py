@@ -11,12 +11,13 @@ share of A's], "cv": [trial-to-trial coefficient of variation beyond Poisson], "
 "target": {"ratio", "cv", "d_b", "spread"},
 "empty_queries": [queries of arm B per control review that are false or without a consequence, on development papers; default none],
 "material": [material findings per control paper] and "material_ratio": share of them arm B keeps (default: not simulated),
-"trial_failure": chance that an arm-B trial fails for good (default 0), "extra_cells": [cells of their own, any field]}.
+"trial_failure": chance that an arm-B trial fails for good (default 0), "max_failed": how many of them rule 5 allows (default 0), "extra_cells": [cells of their own, any field]}.
 A control's arm-A mean is drawn from "burden"; a trial is Poisson around it times a gamma factor of the given cv; arm B's
 mean is ratio times it, for burden, rejected findings and majors alike; with ratio_sd each control has a ratio of its own. Rule 1 needs both tests of
 score.py, within papers and over papers; rule1_within is the first alone. Rule 2 needs the same two tests for burden plus
-empty queries, which only arm B has. Rule 6: the material findings of B are at least 0.75 times those of A. "all" adds rule 5: no
-failed arm-B trial. Not simulated: errors of the graders, fewer controls through failures. Detection is simulated per instance with a beta
+empty queries, which only arm B has. Rule 6: the material findings of B are at least 0.75 times those of A. "all" adds rule 5: at most
+max_failed failed arm-B trials. A failed one counts against arm B, as in score.py: on a control it gets the highest burden arm A
+had on that paper and no material finding, on a defect instance it detects nothing. Not simulated: errors of the graders. Detection is simulated per instance with a beta
 effect and judged with intervals.mean_interval, as score.py does. Also reported: the power of the earlier rule on the
 share of control trials with any rejected finding, on the same simulated trials.
 Exit codes: 0 limits met; 1 a limit is not met (type-I error above 0.05 + 2 standard errors, target below 0.8); 2 bad input.
@@ -80,19 +81,23 @@ def simulate(cfg: dict) -> dict:
         sd = cfg["ratio_sd"]
         ratio = cfg["ratio"] * rng.lognormal(-sd ** 2 / 2, sd, cfg["controls"]) if sd else cfg["ratio"]
         a, b = draw(rng, mu, ratio, cfg["cv"], na, nb)
+        lost = rng.random(planned_b) < cfg.get("trial_failure", 0.0)
+        r5, lost_c = lost.sum() <= cfg.get("max_failed", 0), lost[:nb * cfg["controls"]].reshape(-1, nb)
+        lost_d = lost[lost_c.size:][:nb * cfg["mc_instances"]].reshape(-1, nb)
+        worst = a.max(axis=1, keepdims=True)
+        b = np.where(lost_c, worst, b)
         lower = exact_p(a, b)[0]
         within = lower <= 0.05
         r1 = within and flips(a, b) <= 0.025
         if cfg.get("empty_queries"):
-            q = b + draw(rng, rng.choice(np.asarray(cfg["empty_queries"], float), cfg["controls"]), 1.0, cfg["cv"], 1, nb)[1]
+            q = b + draw(rng, rng.choice(np.asarray(cfg["empty_queries"], float), cfg["controls"]), 1.0, cfg["cv"], 1, nb)[1] * ~lost_c
             r2 = exact_p(a, q)[0] <= 0.05 and flips(a, q) <= 0.025
         else:
             r2 = r1
         r6 = True
         if cfg.get("material"):
             ma, mb = draw(rng, rng.choice(np.asarray(cfg["material"], float), cfg["controls"]), cfg["material_ratio"], cfg["cv"], na, nb)
-            r6 = mb.mean() >= 0.75 * ma.mean()
-        r5 = rng.random(planned_b).min() >= cfg.get("trial_failure", 0.0)
+            r6 = (mb * ~lost_c).mean() >= 0.75 * ma.mean()
         ja, jb = draw(rng, np.full(cfg["controls"] + cfg["both_arm_defects"], float(cfg["majors"])), cfg["ratio"], cfg["cv"], na, nb)
         r4 = exact_p(ja, jb)[1] > 0.05
         ra, rb = draw(rng, np.full(cfg["controls"], float(cfg["rejected"])), cfg["ratio"], cfg["cv"], na, nb)
@@ -102,7 +107,7 @@ def simulate(cfg: dict) -> dict:
             v, maj, tot = [], 0, 0
             for i in range(cfg["mc_instances"]):
                 d = cfg["defects"][i % len(cfg["defects"])]
-                x = rng.binomial(nb, rng.beta(cfg["d_b"] * cfg["spread"], (1 - cfg["d_b"]) * cfg["spread"]), d)
+                x = rng.binomial(nb, rng.beta(cfg["d_b"] * cfg["spread"], (1 - cfg["d_b"]) * cfg["spread"]), d) if not lost_d[i].any() else (rng.random((d, nb)) < rng.beta(cfg["d_b"] * cfg["spread"], (1 - cfg["d_b"]) * cfg["spread"], (d, 1)))[:, ~lost_d[i]].sum(axis=1)
                 v.append(x.mean() / nb)
                 maj, tot = maj + int((x >= nb // 2 + 1).sum()), tot + d
             r3 = (intervals.mean_interval(v, seed=k, boot=999, exact=(maj, tot))["low"] or 0) >= 0.80

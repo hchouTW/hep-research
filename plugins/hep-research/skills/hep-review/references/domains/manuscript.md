@@ -32,10 +32,10 @@ Questions (argument and numbers):
 - Does each figure show what the text and caption say of it? The obligation names the figure file in its targets; the
   reviewer opens it, or answers `undetermined` naming it. A figure is never judged from its caption.
 
-These questions are **violated** when a named sentence, number or figure contradicts another place of the manuscript or
-its artifact, or claims more than the result it rests on. **Not a finding**: a rounding that agrees within its last
-digit; an abstract that leaves out a detail without changing the claim; a hedged outlook or motivation; a step the text
-gives elsewhere or by a citation. What is a finding, a query or an observation:
+These questions are **violated** when a named sentence, number or figure contradicts another place of the manuscript
+or its artifact, or claims more than the result it rests on. **Not a finding**: a rounding that agrees within its last
+digit and crosses no threshold; an abstract that leaves out a detail without changing the claim; a hedged outlook or
+motivation; a step the text gives elsewhere or by a citation. What is a finding, a query or an observation:
 [classes](../evidence-and-adjudication.md#finding-query-or-observation).
 
 **Done when** each question above is an obligation with a criterion and required evidence, or is listed as a planning
@@ -62,14 +62,14 @@ obligation from a row uses this table for its criterion:
 
 | Id | Violated when | Not a finding |
 |---|---|---|
-| ms-syst | a systematic that is dominant or enters a quoted total is not named or has no evaluation; the background estimate behind a result has no stated method; a quoted uncertainty cannot be typed from the whole text and the reader would take it for another; correlations are missing where a fit, ratio or combination of the bins relies on them | a small source grouped with others; the type given once in a caption, table head or convention sentence; correlations unstated where no result uses several bins; an evaluation given in a cited paper or supplement |
-| ms-stat | a quoted limit, interval or significance does not let the reader tell its method, level or local/global status; a scan's significance has no look-elsewhere statement; the stated procedure is not the one the numbers follow | a standard method named without its formulas; expected bands left out where no sensitivity is claimed; a chi-square fit of plainly Gaussian points without a nuisance-parameter discussion |
-| ms-blind | the text claims blinding and describes a choice made after seeing the data; a change after unblinding is described as planned | no blinding statement in theory, phenomenology, a reanalysis of public data, a detector study or a field that does not use it |
+| ms-syst | a systematic that is dominant, enters a quoted total or could plausibly be comparable to it is not named or has no evaluation; the background estimate behind a result has no stated method or no validation; a quoted uncertainty cannot be typed from the whole text and the reader would take it for another; correlations are missing where a fit, ratio or combination of the bins relies on them, or for a binned spectrum published for others to fit | a small source grouped with others; the type given once in a caption, table head or convention sentence; correlations unstated where neither a result nor the use the spectrum is published for needs several bins; an evaluation given in a cited paper or supplement |
+| ms-stat | a quoted limit, interval or significance does not let the reader tell its method, level or local/global status; a scan's significance has no look-elsewhere statement; an observed limit stands without the expected one; the stated procedure is not the one the numbers follow | a standard method named without its formulas; expected bands in a paper that sets no limit; a chi-square fit of Gaussian points with independent errors without a nuisance-parameter discussion |
+| ms-blind | a search, or a measurement whose selection could be tuned on its result, does not say whether it was blinded; the text claims blinding and describes a choice made after seeing the data; a change after unblinding is described as planned or has no reason | no blinding statement in theory, phenomenology, a reanalysis of public data, a detector study or a field that does not use it |
 | ms-model | the result changes with an input that is neither named nor cited, or two places name different inputs | a version number, tune or parameter file missing where the result does not depend on it at the quoted precision; inputs given by citation; standard constants |
 | ms-conv | a missing or mixed convention makes a number, axis or comparison ambiguous or wrong | a convention clear from the formula, units or a cited paper; another convention than the reviewer's, used consistently |
-| ms-prior | a comparison uses a superseded or unlike value, or a claim about the field fails because of a result the text omits | a prior result left out that changes no claim; no comparison in a paper that claims none |
-| ms-claim | title, abstract or conclusions state a number, scope or certainty the body does not have | stronger or weaker wording with the same meaning; a value rounded in the abstract |
-| ms-open | the text promises data, code or material that is not there, or a central result cannot be checked because a needed input is given nowhere | no availability statement where the venue or genre asks for none; code not published; a table that would be convenient |
+| ms-prior | a comparison uses a superseded or unlike value, or a claim about the field fails because of a result the text omits; a tension with a cited or supplied earlier result is not discussed, or a change from the authors' preliminary result is not explained; "first" stands with neither a citation nor the scope of the search (`minor`) | a prior result left out that changes no claim; no comparison in a paper that claims none and has no tension to explain. An earlier work the reviewer only remembers: name it, marked unverified, under `missing_inputs` |
+| ms-claim | title, abstract or conclusions state a number, scope or certainty the body does not have | stronger or weaker wording with the same meaning; a value rounded in the abstract, unless the rounding changes the word or the level (4.96σ given as 5σ) |
+| ms-open | the text promises data, code or material that is not there, or a central result cannot be checked because a needed input is given nowhere; the likelihood, covariance or data points that the genre expects are neither given nor pointed to | no availability statement where the venue or genre asks for none; code not published; a table that would be convenient |
 
 **An unusual choice that is correct, with its reason stated, is not a finding** in any row. A stated but wrong choice is
 one: Δχ² = 1 for a two-parameter 68 % region stays wrong when the text states it. A Letter's brevity and a companion
@@ -103,9 +103,11 @@ removed and why (an author decision, never silent).
 | unfolded or limit results | the unfolding-prior dependence stated; sensitivity is the expected limit; simplified-model exclusions stated as such | spectra compared without it; an observed limit stronger than expected presented as the sensitivity; a simplified-model exclusion stated as general |
 
 A pattern is **violated** when the overreach stands in the text as written and the abstract, a conclusion or a quoted
-number relies on it. **Not a finding**: the qualifier is given in the same section, the caption or a sentence the claim
-points to; the wording is the field's usual short form and the body states the full one; the text itself presents the
-step as an assumption, an illustration or an outlook; the overreach is possible but the text does not make it.
+number relies on it. **Not a finding**: the qualifier is given in the same section, the caption or a sentence the
+claim points to; the wording is the field's usual short form and the body states the full one; the text itself
+presents the step as an assumption, an illustration or an outlook; the overreach is possible but the text does not
+make it. None of these excuses a missing local/global, confidence level, model or range in the abstract or
+conclusions, or an untested assumption on which the main result depends.
 
 The statistics rules behind these are hep-statistics'; a pattern found here is a text obligation, and whether the
 treatment is right is the [statistics card](statistics.md)'s.

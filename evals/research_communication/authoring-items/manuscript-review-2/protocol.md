@@ -34,7 +34,10 @@ give is reported as missing. About 400 papers are fetched for this. Configuratio
 Chinese bases `{"defect": 2, "control": 2, "missing": 0, "pairs": 0, "single": 0, "figure_only": 0, "control_reserve": 0,
 "long_min": 0}`. A paper with a natural-correction draft is never drawn as SP1.
 
-**Minimum after the audit:** 14 controls, 11 instances with injected defects, 17 injected defects. Below any of them
+**Reserve:** 3 more English defect instances are drawn, vetted and audited with the others. `apply-audit` takes them in the drawn
+order when a refused defect leaves the suite below its minimum; those not needed are left out before sealing and their number is reported.
+
+**Minimum after the audit:** 14 controls, 11 instances with injected defects, 17 injected defects. Below any of them, with the reserve used,
 `apply-audit` stops, and more papers are fetched before anything is sealed; the evaluation does not start smaller. 17 because rule 3 cannot
 be passed with fewer even if every defect is found every time (the exact bound for 16 of 16 is 0.794). Natural defects have no minimum: they are rare
 (2 of 407 papers in development named a correction, 1 was usable), no rule uses them, and their number is reported.
@@ -52,7 +55,9 @@ encrypts. The private part includes `BUILD.json` and the arm-A plan: the defect 
 to be defects, so the developer context does not see it before the reveal. A copy of the plan stays unencrypted beside the sealed parts, because the launcher reads it.
 The manifest and the commitments name the files of each instance and so its kind; they stay in the private part, and their digests and those of the plans are
 committed before any run. The public part is decrypted for the runs; the private part only after
-the digest of every planned run is committed. The developer context never opens cases, outputs or gold before that.
+the digests of all runs are committed. The list of those digests names the arm-A plan, so it stays in the sealed folder and the digest of the
+list is committed; the list follows after the reveal. `launch` and `grade` run `freeze.py check`, `launch` refuses another `FINAL_HEAD` than
+its first, and `grade` compares every run with the list and with the commit, prompt and model of its arm (`check_run.py`). The developer context never opens cases, outputs or gold before that.
 
 ## 4. Runs
 
@@ -63,7 +68,8 @@ neighbours, in a drawn order. E0 sandbox, `--network api-only` (the runner refus
 `--budget-usd 15`, own store per trial. `run-er2.sh launch` holds every option; `infra/launch_trials.py` submits the reviews as one Slurm array in
 the order of the plan, at most 8 at a time, the first one alone.
 
-- A failure before the first model turn, or an interruption by a usage limit, is rerun once (two attempts in all). Any other
+- A failure before the first model turn, an interruption by a usage limit, a session killed from outside and a job lost with its
+  node are rerun once (two attempts in all). Any other
   failed trial counts as failed. Every attempt is kept; both kinds are counted per arm.
 - Launches stop at 80 % of a usage window and go on after its reset.
 
@@ -82,8 +88,11 @@ reader on splits, with `codebook.md` and the frozen `adjudication-codebook.md` a
 codebook asks it on all instances; no rule uses it on the others, where it is reported as not read.
 
 **Redo and fallback.** A batch whose quotes or values the script refuses is run again, at most 4 times, picked by that check
-alone. What is still open then goes to the third reader; if that fails too, the item counts against arm B: empty in arm B,
-not empty in arm A. A grader that fails the calibration is replaced once; if the replacement fails, the graders count as not calibrated.
+alone. What is still open then has no vote of that reader and goes to the third one; if that fails too, the item counts against arm B: empty in arm B,
+not empty in arm A. A grader that fails the calibration is replaced once; if the replacement fails, the graders count as not calibrated. A
+grouping that does not hold every finding once is run again, at most 4 times; a control without a valid one is left out of that check
+and named. `score.py` runs before it. The seed of the first `grade` is stored and another is refused. `matched` is refused
+for a defect that the paper does not have.
 
 **Two known weaknesses of the materiality judgement, and their checks.**
 
@@ -138,22 +147,27 @@ spread of the ratio between papers 0.35. "All" is rules 1 to 6; isolation and gr
 
 | Burden ratio | D of arm B | Other change | Rules 1-4 and 6 | All |
 |---|---|---|---|---|
-| 0.45 (seen: 0.44) | 0.95 | - | 0.85 | 0.71 |
-| 0.45 | 0.98 | - | 0.95 | 0.79 |
-| 0.45 | 0.90 | - | 0.56 | 0.47 |
+| 0.45 (seen: 0.44) | 0.95 | - | 0.84 | 0.71 |
+| 0.45 | 0.98 | - | 0.94 | 0.79 |
+| 0.45 | 0.90 | - | 0.51 | 0.44 |
 | 0.45 | 0.80 | - | 0.06 | 0.05 |
-| 0.45 | 0.95 | spread 0.6 | 0.83 | 0.69 |
-| 0.45 | 0.95 | spread 0.8 | 0.75 | 0.62 |
-| 0.45 | 0.95 | trials vary more (cv 0.4) | 0.76 | 0.63 |
-| 0.45 | 0.95 | 2 empty queries per review | 0.86 | 0.71 |
-| 0.45 | 0.95 | a trial fails with chance 0.01 | 0.85 | 0.36 |
-| 0.60 | 0.95 | - | 0.79 | 0.66 |
-| 0.60 | 0.95 | spread 0.6 | 0.62 | 0.51 |
-| 0.75 | 0.95 | - | 0.46 | 0.38 |
+| 0.45 | 0.95 | spread 0.6 | 0.80 | 0.69 |
+| 0.45 | 0.95 | spread 0.8 | 0.74 | 0.63 |
+| 0.45 | 0.95 | trials vary more (cv 0.4) | 0.76 | 0.64 |
+| 0.45 | 0.95 | 2 empty queries per review | 0.85 | 0.72 |
+| 0.45 | 0.95 | a trial fails with chance 0.01 | 0.79 | 0.34 |
+| 0.60 | 0.95 | - | 0.79 | 0.67 |
+| 0.60 | 0.95 | spread 0.6 | 0.64 | 0.55 |
+| 0.75 | 0.95 | - | 0.42 | 0.36 |
 
 **No true mean difference:** rule 1 passes in 0.04 of the evaluations, but in 0.06 at spread 0.6 and 0.09 at spread 0.8, above
-the nominal 0.05; rules 1 to 4 and 6 together in 0.04 and 0.07. The simulation therefore ends with "limit not met" for these two
+the nominal 0.05; rules 1 to 4 and 6 together in 0.04 and 0.06. The simulation therefore ends with "limit not met" for these two
 cells. Development gives a spread of 0.63 with counting noise and about 0.34 without it, so they are unfavourable cases.
+
+**Failed trials.** A failed arm-B trial counts against arm B in every rule: nothing found, no material finding, and on a control the highest
+burden arm A had on that paper. The chance of a failure is not known: 0 of 56 development reviews failed, which allows up to 5 %
+(95 %). At 0.002, 0.005, 0.01 and 0.02 all rules hold in 0.71, 0.56, 0.34 and 0.13 of the evaluations when rule 5 allows no failure, and in 0.84,
+0.82, 0.75 and 0.55 when it allows two.
 
 The odds depend most on D and on trials that fail for good. Development found all planted defects in each full pass, but
 on papers and defect types it was built with.

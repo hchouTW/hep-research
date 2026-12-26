@@ -83,11 +83,12 @@ only under `@CASE@`, `/plugin/hep-research`, `@OUT@` and `@STORE@`; do not look 
      gives if below the target; the host profile id from the records; the material reviewed; the advisory sentence
      on "no other evaluations seen" as the report gives it.
    - **Major findings**, verified first, then not verified; **Material queries**; **Minor findings**; **Minor queries**;
-     **Observations**; **Not adopted after verification**, with the verifier's reason: the items and counts that
+     **Observations**; **Not adopted after verification**, with the verifier's reason; **Checks without a finding that a
+     verifier refuted**; **Missing inputs**; **Raised outside the plan**: the items and counts that
      `report` printed, in its order. Each finding has: obligation id; location (source file and line, section, sentence,
      table or figure); what is wrong and what it changes; the evidence (artifact value, passage and its locator, or the
      step and the dropped qualifier). They come from the committed records only; a concern that was not committed is not
-     listed.
+     listed. Before them, **Distinct problems**: one line per defect with the ids of all findings on it.
    - **Triage**: rows applied, not applicable and covered elsewhere, with the reasons.
    - **Undetermined obligations**: each with the missing input named.
    - **Planning gaps and card gaps**: including the absence of a measurement card.

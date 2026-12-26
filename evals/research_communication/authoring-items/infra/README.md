@@ -15,6 +15,7 @@ command prints one JSON object with `status`; exit codes 0 ok, 1 findings or fai
 | 2 | `er2_plan.py` | the run plan of E-R2: both arms, the round arm A sits out, launch order; held-out plans run with `--network api-only` only |
 | 2 | `author_build.py`, `custody.sh` | the whole case build of E-R2 and E-S2 as stages that go on after a stop; the user's own steps (build, sheets, encrypt, open) |
 | 2 | `launch_trials.py`, `launch_step.py`, `steps.sh` | reviews as one Slurm array in the plan's order; one model step as a job; batches spread, merged and rerun |
+| 2 | `check_run.py` | before grading: every review against the committed digest list and the commit, prompt and model of its arm; the plan and commitment files; the base cards |
 | 2 | `freeze.py` | digests of the frozen files (`FREEZE.sha256` in both evaluation folders) and their check |
 | R6 | `crosscheck.py`, `prompts/problem-grouper.md` | E-R2 checks of the materiality judgements: burden with one judgement per problem, blind sheets for the user |
 | 3 | `seal.py` | manifest, salted commitments (`tools/commit_gold.py`, nonces into `private/_nonces/`), verification (`tools/verify_gold.py`), encryption commands for the user |

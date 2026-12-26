@@ -179,7 +179,8 @@ def run(args) -> int:
     if cmd == "append":
         objs = read_json(args.objects)
         objs = objs if isinstance(objs, list) else [objs]
-        K.check_qualifications(objs)
+        if not (Path(args.store) if args.store else S.default_store_dir()).exists():  # refused before a store is made
+            K.check_qualifications(objs)
     store = open_store(args)
     try:
         if cmd == "start":
@@ -188,6 +189,7 @@ def run(args) -> int:
             save_state(args.state, st)
             return emit({"status": "ok", "start": st.start, "head_continuity": C.head_continuity(store, st)}, 0)
         if cmd == "append":
+            K.check_qualifications(objs, K.committed(store, args.context))
             st = load_state(args.state)
             res = C.append(store, st, objs, args.operation_id)
             save_state(args.state, st)

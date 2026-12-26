@@ -147,8 +147,16 @@ class Registry(unittest.TestCase):
         try:
             E.REQUIRED_CAPABILITIES["R2"] = old | {"parallel_dispatch": {"values": [True], "basis": "observed"}}
             self.assertIn("fingerprint changed", " ".join(problems(c)))
+            self.assertIn("requirements are not those", " ".join(problems(c)))
+            c = E.transition(c, "needs-reassessment", reason="fingerprint-changed", at="a")
+            c = E.transition(c, "evaluated-scope", evidence=evidence("r3"), parts=parts(), at="b")
+            self.assertEqual((c["scope"]["requires"], problems(c)), (E.requirements("R2"), []))  # what its new evidence was measured under
+            forged = copy.deepcopy(c)
+            forged["history"][-1]["requires"] = forged["scope"]["requires"] = old
+            self.assertTrue(problems(forged))
         finally:
             E.REQUIRED_CAPABILITIES["R2"] = old
+        self.assertNotIn("history refused", " ".join(problems(c)))  # it still replays after the next change
 
     def test_migration_replays_and_keeps_the_history(self):
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
@@ -163,6 +171,10 @@ class Registry(unittest.TestCase):
             self.assertEqual(problems(back), [])
             with self.assertRaises(E.ClaimError):
                 E.migrate_scope(c, [MACOS], at="z")
+            wider = copy.deepcopy(c)
+            wider["history"].append({**event, "from_scope": c["scope"], "to_scope": c["scope"] | {"domain": "all physics"}})
+            wider["scope"]["domain"] = "all physics"
+            self.assertTrue(problems(wider))
 
     def test_the_support_matrix_states_the_computed_applicability(self):
         rows = (ROOT / "skills" / "hep-review" / "references" / "support-matrix.md").read_text("utf-8").splitlines()

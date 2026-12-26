@@ -65,6 +65,11 @@ def cmd_plan(a) -> int:
 def cmd_run(a) -> int:
     r, root, pub, code, res = resolve(a), Path(a.groups).resolve(), Path(a.cases_root).resolve(), OK, []
     for d in sorted(p.parent for p in root.glob("*/items.json")):
+        old = len(list(d.glob("run.refused-*")))
+        if (d / "run").exists() and groups_of(d) is None and not limit_stop(d / "run"):  # an invalid grouping, or a job that died
+            if old >= 4:
+                continue
+            (d / "run").rename(d / f"run.refused-{old + 1}")
         st = panel.stage_dir(r["work"])
         try:
             shutil.copytree(pub / d.name, st / "papers" / "P1", ignore=shutil.ignore_patterns("case.json"))
@@ -76,6 +81,12 @@ def cmd_run(a) -> int:
         res.append(s)
         code = code if s.get("status") in ("ok", "done-before") else FAIL
     return emit({"status": "ok" if code == OK else "findings", "runs": res}, code)
+
+
+def limit_stop(run: Path) -> bool:
+    """Stopped before or by a usage limit: run_grader itself repeats such a session."""
+    f = run / "record.json"
+    return f.exists() and bool({"infra_evidence", "interrupted"} & set(load_json(f, "record")))
 
 
 def groups_of(d: Path) -> list | None:
@@ -104,8 +115,9 @@ def cmd_score(a) -> int:
             said = {x: any(S.material(r) for r in rs if arm_of[case, r["trial"]] == x) for x in "AB" if any(arm_of[case, r["trial"]] == x for r in rs)}
             if len(said) == 2:
                 shared["both" if all(said.values()) else "only_a" if said["A"] else "only_b" if said["B"] else "neither"] += 1
-    if bad:
+    if bad and not a.without_invalid:
         return emit({"status": "incomplete", "no_valid_grouping": bad}, INCOMPLETE)
+    rows, trials = ([x for x in xs if x["instance"] not in bad] for xs in (rows, trials))
     new = [{**r, "cause": "r", "changes": "claim" if own[r["instance"], ref(r)] else "nothing"} if r.get("finding") and (r["instance"], ref(r)) in own else r for r in rows]
 
     def per(rs, arm):
@@ -119,6 +131,7 @@ def cmd_score(a) -> int:
     for v in res.values():
         v["ratio"] = v["B"] / v["A"] if v["A"] else None
     res["problems_of_both_arms_judged_material"] = {k: shared[k] for k in ("both", "only_a", "only_b", "neither")}
+    res["controls_without_a_valid_grouping"] = bad
     write_json(a.out, res)
     return emit({"status": "ok", **res}, OK)
 
@@ -182,6 +195,7 @@ def main(argv=None) -> int:
     p["groups-run"].add_argument("--max-turns", type=int, default=100)
     p["groups-run"].add_argument("--budget-usd", type=float, default=3.0)
     add_common(p["groups-run"])
+    p["groups-score"].add_argument("--without-invalid", action="store_true", help="after the last rerun: leave out, and name, controls without a valid grouping")
     p["sheets"].add_argument("--per-cell", type=int, default=4)
     a = ap.parse_args(argv)
     return {"groups-plan": cmd_plan, "groups-run": cmd_run, "groups-score": cmd_score, "sheets": cmd_sheets, "collect": cmd_collect}[a.cmd](a)

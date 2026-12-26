@@ -32,12 +32,13 @@ the hep-citations comparison output as material.
 Which sentences are covered, and when one obligation holds several sentences of one source:
 [triage](../workflow-and-tiers.md#triage-of-the-card-rows-before-step-3).
 
-A citation is **violated** only when the passage was read at the required level and contradicts, narrows or does not hold
-what the sentence says, or belongs to another source. **Not a finding**: a source not read at that level (it is
-`undetermined`, "read needed"); an earlier or better reference the reviewer knows of; a citation for background or
-motivation that names the right topic; a review cited for a textbook fact; a priority claim nobody has checked. A
-missing or superseded citation is a finding only if a number, comparison or claim of the text changes with it. What
-is a query or an observation: [classes](../evidence-and-adjudication.md#finding-query-or-observation).
+A citation is **violated** only when the passage was read at the required level and contradicts, narrows or does not
+hold what the sentence says, or belongs to another source. **Not a finding**: a source not read at that level (it is
+`undetermined`, "read needed"); an earlier or better reference the reviewer only remembers (name it, marked
+unverified, under `missing_inputs`); a citation for background or motivation that names the right topic; a review
+cited for a textbook fact; a priority claim that states the scope of its search. A missing or superseded citation is a
+finding only if a number, comparison or claim of the text changes with it. What is a query or an observation:
+[classes](../evidence-and-adjudication.md#finding-query-or-observation).
 
 **Done when** each citation the review scope covers is an obligation (one per key, or per source as above) with its
 claim type and required read level, or is listed as a planning gap.

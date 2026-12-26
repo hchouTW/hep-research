@@ -17,9 +17,13 @@ driver() { "$PY" -B "$INFRA/author_build.py" "$@" --config "$CFG" --root "$ROOT"
 mkdir -p "$ROOT" "$WORK"; chmod 700 "$ROOT" "$WORK"
 case $1 in
 build)
-  if [ -f "$WORK/$2.pid" ] && kill -0 "$(cat "$WORK/$2.pid")" 2>/dev/null; then echo "the build is still running"; exit 0; fi
-  nohup "$PY" -B "$INFRA/author_build.py" "$2-draft" --config "$CFG" --root "$ROOT" --work "$WORK" --wr "$WR" >> "$LOG" 2>&1 < /dev/null &
-  echo $! > "$WORK/$2.pid"; echo "started; see: custody.sh progress $2" ;;
+  if [ -f "$WORK/$2.pid" ]; then
+    read -r on pid < "$WORK/$2.pid"
+    [ "$on" = "$(hostname)" ] || { echo "the build was started on $on and has not ended there: use this command on $on"; exit 2; }
+    if kill -0 "$pid" 2>/dev/null; then echo "the build is still running"; exit 0; fi
+  fi
+  nohup bash -c '"$@"; rm -f -- "$0"' "$WORK/$2.pid" "$PY" -B "$INFRA/author_build.py" "$2-draft" --config "$CFG" --root "$ROOT" --work "$WORK" --wr "$WR" >> "$LOG" 2>&1 < /dev/null &
+  echo "$(hostname) $!" > "$WORK/$2.pid"; echo "started; see: custody.sh progress $2" ;;
 progress) tail -n 6 "$LOG" ;;
 finish) driver "$2-final" | tee -a "$LOG" ;;
 discard) driver "$2-final" --discard ;;

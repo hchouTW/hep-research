@@ -205,6 +205,8 @@ def claims_on_host(host: dict, path: str | Path | None = None) -> str:
     path = Path(path) if path else K.ASSETS / "claims.json"
     out = []
     for c in json.loads(path.read_text(encoding="utf-8"))["claims"]:
+        if c["state"] == "retired":
+            continue
         a = applicability(c, host)
         out.append(f"{c['id']} ({c['state']}): {a['status']}" + (f" ({'; '.join(a['reasons'])})" if a["reasons"] else ""))
     return "capability claims on this host: " + "; ".join(out)
@@ -216,13 +218,14 @@ def _held_before_reassessment(claim: dict) -> tuple[str, str | None]:
 
 
 def transition(claim: dict, to: str, *, evidence: dict | None = None, reason: str | None = None,
-               parts: dict | None = None, at: str) -> dict:
+               parts: dict | None = None, at: str, requires: dict | None = None) -> dict:
     """The one way a claim changes state; returns a new claim with the step appended to its history.
 
     Upgrades need new gate evidence (engineering gate passed, graders calibrated, a report not used before by this
     claim) of a kind that fits: evaluated-scope only from a held-out evaluation, which may also lift an experimental
     claim directly. A live claim falls to needs-reassessment for a stated reason; it comes back no higher than it was,
-    with new evidence and, after a fingerprint change, the new fingerprint parts."""
+    with new evidence and, after a fingerprint change, the new fingerprint parts and its tier's requirements of today
+    (`requires` is for the replay of a recorded step)."""
     state = claim["state"]
     if to not in CLAIM_STATES:
         raise ClaimError(f"unknown claim state {to!r}")
@@ -249,6 +252,12 @@ def transition(claim: dict, to: str, *, evidence: dict | None = None, reason: st
                 raise ClaimError("after a fingerprint change, coming back needs the new fingerprint parts")
             step["parts"] = copy.deepcopy(parts)
             out["fingerprint_parts"], out["fingerprint"] = copy.deepcopy(parts), fingerprint(parts)
+            if "requires" in out["scope"]:  # the claim asks of a host what its new evidence was measured under
+                need = requirements(out["scope"]["tier"]) if requires is None else requires
+                if need != out["scope"]["requires"]:
+                    if parts.get("host_requirements_digest") != H.metadata_digest(need):
+                        raise ClaimError("the new fingerprint parts were not made under the claim's new requirements")
+                    step["requires"], out["scope"]["requires"] = copy.deepcopy(need), copy.deepcopy(need)
         if "requires" in claim["scope"]:  # a claim whose scope still names a host is history being replayed
             _apply_evidence(out, evidence)
         step["evidence"] = copy.deepcopy(evidence)
@@ -287,15 +296,19 @@ def _replay(c: dict) -> dict:
                c["initial_fingerprint_parts"], first["measured_at"])
     for step in c["history"]:
         if step.get("event") == "scope-migrated":
-            if step["from_scope"] != out["scope"]:
-                raise ClaimError("the migration does not start from the claim's scope")
+            if step["from_scope"] != out["scope"] or "host" not in out["scope"]:
+                raise ClaimError("the migration does not start from the claim's scope, or it is a second one")
+            kept = {k: v for k, v in step["to_scope"].items() if k != "requires"}
+            if kept != {k: v for k, v in out["scope"].items() if k != "host"} or not step["to_scope"].get("requires"):
+                raise ClaimError("a migration replaces the host by requirements and changes nothing else")
             out["scope"] = copy.deepcopy(step["to_scope"])
             out["history"].append(copy.deepcopy(step))
             continue
         if "to" not in step:
             raise ClaimError(f"unknown history event {step.get('event')!r}")
         out = transition(out, step["to"], evidence=step.get("evidence"), reason=step.get("reason"),
-                         parts=step.get("parts"), at=step["at"])
+                         parts=step.get("parts"), at=step["at"],
+                         requires=step.get("requires", out["scope"].get("requires")))
     return out
 
 
@@ -321,6 +334,9 @@ def check_registry(path: str | Path, *, current: bool = False) -> list[str]:
                                         tier=c["scope"]["tier"])
                 if fingerprint(now) != c["fingerprint"]:
                     problems.append(f"{cid}: fingerprint changed since the claim was measured; mark it "
+                                    "needs-reassessment")
+                if c["scope"]["requires"] != requirements(c["scope"]["tier"]):
+                    problems.append(f"{cid}: its requirements are not those of tier {c['scope']['tier']} today; mark it "
                                     "needs-reassessment")
                 profiles = [K.load_host_profile(profile_id=x["profile_id"]) for x in _current_evidence(c)
                             if x["profile_id"] in K.host_profile_files()]

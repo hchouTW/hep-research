@@ -18,6 +18,7 @@ from contracts import hep_review as H  # noqa: E402
 from hep_review_support import continuity as C  # noqa: E402
 from hep_review_support import export as X  # noqa: E402
 from hep_review_support import store as S  # noqa: E402
+from hep_review_support import coordinator as K  # noqa: E402
 import store_fixtures as F  # noqa: E402
 
 CLI = ROOT / "skills" / "hep-review" / "scripts" / "review.py"
@@ -76,6 +77,9 @@ class Cli(unittest.TestCase):
         self.assertIn("O1", out["message"])
         self.assertIn("physics-referee", out["message"])
         self.assertFalse((self.d / "store").exists())
+        K.check_qualifications([plan], [plan])  # an older context that has it can still be revised
+        for bad in (None, ["x"], [{"id": "O1", "adoption_policy": "text"}], [{"id": "O1", "adoption_policy": {"qualifications": "expert"}}]):
+            K.check_qualifications([plan | {"obligations": bad}])  # left to the store's own checks
 
     def test_checkpoint_command_prints_the_handover_line(self):
         s = S.Store(self.d / "store", location=F.TEMP_LOCATION)

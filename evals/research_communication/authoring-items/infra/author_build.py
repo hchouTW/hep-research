@@ -34,6 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import check_run  # noqa: E402
 import er2_build as E  # noqa: E402
 import er2_plan  # noqa: E402
 import mutate as M  # noqa: E402
@@ -42,7 +43,7 @@ import seal  # noqa: E402
 from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_guard, python_prefix, sha256_file, write_json  # noqa: E402
 
 PARTITION, ACCOUNT = "edr2-al9_short_serial", "ams"  # never --qos (site rule)
-FIELDS = {"window", "quota", "max_tries", "literature", "latex", "zh", "genres", "vetter", "auditor", "writer", "cards", "calibration", "calibration_sha256", "jobs", "both_arm_defects"}
+FIELDS = {"window", "quota", "max_tries", "literature", "latex", "zh", "genres", "vetter", "auditor", "writer", "cards", "calibration", "calibration_sha256", "cards_sha256", "jobs", "both_arm_defects"}
 
 
 class Stop(Exception):
@@ -62,6 +63,8 @@ class Build:
         if set(self.cfg) != FIELDS:
             raise InputError(f"build configuration: fields must be {sorted(FIELDS)}")
         self.cfg["cards"] = os.path.expanduser(self.cfg["cards"])
+        if a.stage != "node-fetch" and (bad := check_run.cards_differ(Path(self.cfg["cards"]), self.cfg["cards_sha256"])):
+            raise InputError(f"the base cards are not the frozen ones: {', '.join(bad)}")
         self.w = Path(a.work).resolve() / suite
         self.w.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(self.w.parent, 0o700)

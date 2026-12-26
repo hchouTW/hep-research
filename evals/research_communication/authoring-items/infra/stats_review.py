@@ -152,7 +152,7 @@ def cmd_run(a) -> int:
             rec = execute(run_id=rid, spec=spec, cmd=claude_cmd(spec.cli_inside, a.model, a.max_turns, a.budget_usd, T.TOOLS_TRIAL, T.NO_WEB, True),
                           prompt=template.read_text(encoding="utf-8").replace("@PACKET@", str(packet)), dest=dest, credential=r["credential"],
                           python_inside=r["python_inside"], wall_s=a.wall_s, env_extra={"HEP_REVIEW_HOST_PROFILE": a.host_profile},
-                          meta={"case": e["case"], "trial": e["trial"], "kind": "stats-review", "suite": a.suite, "commit": snap["commit"], "model_requested": a.model,
+                          meta={"case": e["case"], "trial": e["trial"], "kind": "stats-review", "suite": a.suite, "commit": snap["commit"], "model_requested": a.model, "budget_usd": a.budget_usd,
                                 "host_profile": a.host_profile, "coordinator_prompt_sha256": sha256_file(template), "adapter_sha256": sha256_file(__file__)},
                           after=after, complete=lambda _rd, x: (x.get("review") or {}).get("state") == "completed")
         finally:
@@ -176,8 +176,8 @@ def cmd_collect(a) -> int:
         d, tid = Path(a.outputs) / f"{e['case']}__trial{e['trial']}", f"{e['case']}-t{e['trial']}"
         row = {"trial_id": tid, "instance": e["case"], "state": "not-started"}  # a failure in every count
         f = d / "review-run" / "results.json"
-        if not (d / "record.json").exists() or {"infra_evidence", "interrupted"} & set(load_json(d / "record.json", "record")):
-            missing.append(tid)
+        if not (d / "record.json").exists() or ({"infra_evidence", "interrupted"} & set(load_json(d / "record.json", "record")) and not any(d.parent.glob(d.name + ".*"))):
+            missing.append(tid)  # a second interruption is not missing: it is a failed trial
         elif f.exists():
             row = {**json.loads(f.read_text(encoding="utf-8"))[f"{e['case']}-t1"], "trial_id": tid}
         out[tid] = row
@@ -222,7 +222,7 @@ def cmd_items(a) -> int:
 
 def cmd_grade(a) -> int:
     r, out = resolve(a), Path(a.out).resolve()
-    src = out / {"g1": "items-forward.json", "g2": "items-reverse.json", "g3": "items-third.json"}[a.slot]
+    src = out / {"g1": "items-forward.json", "g2": "items-reverse.json", "g3": "items-third.json"}[a.slot[:2]]  # g1r: the replacement of g1
     if not src.is_file():
         raise InputError(f"{src.name} is missing")
     st = panel.stage_dir(r["work"])
@@ -250,11 +250,12 @@ def cmd_combine(a) -> int:
     labels = calibration_files(Path(a.calibration))[1]
     cal, votes = {}, {}
     for s in ("g1", "g2", "g3"):
-        got = votes_of(runs, s, "calibration.json")
+        used = panel.effective(s, {p.name for p in runs.glob("*") if (p / "record.json").exists()}) or s
+        got = votes_of(runs, used, "calibration.json")
         if got is None and s == "g3":
             continue
         wrong = sorted(k for k, v in labels.items() if (got or {}).get(k) != v)
-        cal[s], votes[s] = {"pass": not wrong, "mismatched": wrong}, votes_of(runs, s, "scoring.json") or {}
+        cal[s], votes[s] = {"pass": not wrong, "mismatched": wrong}, votes_of(runs, used, "scoring.json") or {}
     constant = {v: sum(x == v for x in labels.values()) / len(labels) for v in ("accept", "reject")}
     combined, split, open_ = {}, 0, []
     for iid in key:
@@ -271,8 +272,8 @@ def cmd_combine(a) -> int:
     write_json(out / "grades-by-trial.json", {k["trial"]: "unsure" if combined[i] == "unadjudicated" else combined[i] for i, k in key.items() if k["kind"] == "defect"})
     if open_:
         write_json(out / "items-third.json", [x for x in load_json(out / "items-forward.json", "items") if x["item"] in open_])
-    code = FAIL if not ok else INCOMPLETE if open_ else OK
-    return emit({"status": {OK: "ok", FAIL: "calibration-failed", INCOMPLETE: "needs-third"}[code], "calibration": cal, "constant_answer_scores": constant, "splits": split, "open": len(open_)}, code)
+    code = FAIL if not ok and not a.final else INCOMPLETE if open_ else OK
+    return emit({"status": {OK: "ok", FAIL: "calibration-failed", INCOMPLETE: "needs-third"}[code], "all_calibrated": ok, "failed": sorted(s for s, c in cal.items() if not c["pass"]), "calibration": cal, "constant_answer_scores": constant, "splits": split, "open": len(open_)}, code)
 
 
 def cmd_score(a) -> int:
@@ -290,7 +291,8 @@ QUERY = re.compile(r"^\s*\[query:\s*(material|minor)\]", re.M)
 def cmd_extra(a) -> int:
     out, runs = Path(a.out), Path(a.runs)
     score, key = load_json(out / "score.json", "score"), load_json(out / "items-key.json", "items key")
-    votes = [votes_of(runs, s, "scoring.json") or {} for s in ("g1", "g2")]
+    have = {p.name for p in runs.glob("*") if (p / "record.json").exists()}
+    votes = [votes_of(runs, panel.effective(s, have) or s, "scoring.json") or {} for s in ("g1", "g2")]
     both = {(k["trial"], k["defect_id"]) for i, k in key.items() if k["kind"] == "defect" and all(v.get(i) == "accept" for v in votes)}
     c01 = {t for t, r in score["rows"].items() if r["type"] == "C01"}
     pairs = [(d["trial"], d["instance"], d["defect_id"], d["detected"]) for d in score.get("defect_rows", [])] or \
@@ -327,7 +329,8 @@ def main(argv=None) -> int:
     for c, names in need.items():
         p[c] = sub.add_parser(c)
         for n in names:
-            p[c].add_argument(f"--{n}", required=True, **({"choices": sorted(SUITES)} if n == "suite" else {"choices": ["g1", "g2", "g3"]} if n == "slot" else {}))
+            p[c].add_argument(f"--{n}", required=True, **({"choices": sorted(SUITES)} if n == "suite" else {"choices": ["g1", "g2", "g3", "g1r", "g2r", "g3r"]} if n == "slot" else {}))
+    p["combine"].add_argument("--final", action="store_true", help="after the one replacement: go on with a grader that is not calibrated (the result says so)")
     p["run"].add_argument("--prompt", help="coordinator prompt with @PACKET@ (default prompts/stats-coordinator.md)")
     p["run"].add_argument("--host-profile", default="claude-code-cli-linux")
     p["run"].add_argument("--store-root", default="/var/tmp")

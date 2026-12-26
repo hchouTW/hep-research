@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -131,7 +132,7 @@ class Draw(Base):
     def test_roles_are_disjoint_counts_met_and_only_vetted_places_used(self):
         metas = {f"p{i}": {"primary": ("hep-ex", "hep-ph")[i % 2], "words": 5000 if i % 4 == 0 else 2500} for i in range(40)}
         cfg = {**E.CONFIG, "defect": 9, "control": 10}
-        inst, short, uses = E.draw(self.proposals(15), metas, cfg, 7, lambda p: {"what": "w"})
+        inst, short, uses, spare = E.draw(self.proposals(15), metas, cfg, 7, lambda p: {"what": "w"})
         self.assertEqual((inst, short), E.draw(self.proposals(15), metas, cfg, 7, lambda p: {"what": "w"})[:2])
         self.assertEqual(len({e["paper"] for e in inst}), len(inst))
         kinds = [e["kind"] for e in inst]
@@ -140,7 +141,10 @@ class Draw(Base):
         self.assertGreaterEqual(sum(metas[e["paper"]]["words"] > 4000 for e in inst), 4)
         self.assertGreaterEqual(min(uses["number-changed"], uses["figure-only"]), 2)
         self.assertTrue([x for x in short if x.startswith("type sidedness: 0")])  # what the pool lacks is said
-        self.assertFalse([x for x in short if not x.startswith("type")])
+        self.assertEqual([x for x in short if not x.startswith("type")], ["defect_reserve: 1 of 3"])  # 10 papers have an accepted place, 9 are used
+        self.assertFalse({e["paper"] for e in spare} & {e["paper"] for e in inst})
+        spare = E.draw(self.proposals(30), metas, cfg, 7, lambda p: {"what": "w"})[3]
+        self.assertEqual([(e["kind"], sorted(x["type"] for x in e["pick"])) for e in spare], [("defect", ["cl-changed", "number-changed"])] * 3)
 
     def test_reserve_and_papers_with_a_natural_correction(self):
         for i in range(30):
@@ -155,7 +159,7 @@ class Draw(Base):
 
     def test_a_small_pool_is_reported_not_filled(self):
         metas = {f"p{i}": {"primary": "hep-ex", "words": 2500} for i in range(5)}
-        _, short, _ = E.draw(self.proposals(5), metas, E.CONFIG, 7, None)
+        _, short, _, _ = E.draw(self.proposals(5), metas, E.CONFIG, 7, None)
         self.assertTrue({"defect", "control", "missing", "long papers"} <= {x.split(":")[0] for x in short})
 
 
@@ -228,3 +232,15 @@ class Audit(Base):
         code, doc, _ = self.run_cli("er2_build.py", "apply-audit", "--author", self.tmp / "ev", "--build", self.tmp / "B.json", "--out", self.tmp / "F.json", "--config", self.cfg(min_control=3))
         self.assertEqual((code, doc["below_the_minimum"]), (3, {"min_mc_instances": "1 of 11", "min_mc_defects": "2 of 17"}))
         self.assertEqual({e["id"]: e["kind"] for e in json.loads((self.tmp / "F.json").read_text())["instances"]}, {"r1": "defect", "r2": "control", "r3": "control", "r4": "control"})
+
+    def test_a_reserve_instance_fills_the_place_the_audit_empties(self):
+        self.build()
+        self.answer(constructed="yes", judged="yes", sp2="none", control="no")
+        self.run_cli("er2_build.py", "collect", "--author", self.tmp / "ev")
+        shutil.copytree(self.tmp / "ev/private/r1", self.tmp / "ev/private/r9")
+        b = json.loads((self.tmp / "B.json").read_text())
+        write(self.tmp / "B.json", json.dumps({**b, "reserve": [{**b["instances"][0], "id": "r9"}]}))
+        for least, want in ((1, ["r1"]), (2, ["r1", "r9"])):
+            self.run_cli("er2_build.py", "apply-audit", "--author", self.tmp / "ev", "--build", self.tmp / "B.json", "--out", self.tmp / "F.json", "--config",
+                         self.cfg(min_control=1, min_mc_instances=least, min_mc_defects=2))
+            self.assertEqual([e["id"] for e in json.loads((self.tmp / "F.json").read_text())["instances"] if e["kind"] == "defect"], want)
