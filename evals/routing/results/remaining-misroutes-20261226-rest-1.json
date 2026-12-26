@@ -1,0 +1,2957 @@
+{
+ "meta": {
+  "run_id": "remaining-misroutes-20261226-rest-1",
+  "date": "2026-12-26",
+  "cli": "claude",
+  "cli_version": "2.1.358",
+  "model": "claude-sonnet-5-5",
+  "models_reported": [
+   "claude-sonnet-5-5"
+  ],
+  "isolation": "setting-sources",
+  "plugin_commit": "28fbfe8e28b17569e60a1ae2fe412a5147560d54",
+  "plugin_dirty": false,
+  "cases_file_sha256": "11b3100728e935361300bb55bb4354729440b120dfd0a0312ffff571d049ae4f",
+  "selected": 62,
+  "completed": 62,
+  "full_set": false,
+  "max_turns": 6,
+  "case_budget_usd": 0.5,
+  "budget_usd": 5.9,
+  "reused_cases": 0,
+  "spent_usd": 5.3462,
+  "stopped_early": false
+ },
+ "summary": {
+  "overall": {
+   "cases": 62,
+   "strict_pass": 60,
+   "lenient_pass": 60
+  },
+  "by_lang": {
+   "en": {
+    "cases": 37,
+    "strict_pass": 35,
+    "lenient_pass": 35
+   },
+   "ja": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "zh-Hant": {
+    "cases": 24,
+    "strict_pass": 24,
+    "lenient_pass": 24
+   }
+  },
+  "by_kind": {
+   "direct": {
+    "cases": 45,
+    "strict_pass": 43,
+    "lenient_pass": 43
+   },
+   "journey": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "negative": {
+    "cases": 4,
+    "strict_pass": 4,
+    "lenient_pass": 4
+   },
+   "neighboring": {
+    "cases": 12,
+    "strict_pass": 12,
+    "lenient_pass": 12
+   }
+  },
+  "by_variant": {
+   "-": {
+    "cases": 58,
+    "strict_pass": 56,
+    "lenient_pass": 56
+   },
+   "adversarial": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "quick": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   }
+  },
+  "by_expected_primary": {
+   "hep-authoring": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "hep-citations": {
+    "cases": 8,
+    "strict_pass": 8,
+    "lenient_pass": 8
+   },
+   "hep-computing": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "hep-detector": {
+    "cases": 22,
+    "strict_pass": 22,
+    "lenient_pass": 22
+   },
+   "hep-ml": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "hep-statistics": {
+    "cases": 26,
+    "strict_pass": 24,
+    "lenient_pass": 24
+   },
+   "hep-theory": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   }
+  },
+  "by_set": {
+   "-": {
+    "cases": 17,
+    "strict_pass": 16,
+    "lenient_pass": 16
+   },
+   "C5": {
+    "cases": 6,
+    "strict_pass": 6,
+    "lenient_pass": 6
+   },
+   "DOM-10": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "EVD": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "GEANT4": {
+    "cases": 3,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   },
+   "IR-P1": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "PRACTICE": {
+    "cases": 3,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   },
+   "R4": {
+    "cases": 5,
+    "strict_pass": 4,
+    "lenient_pass": 4
+   },
+   "S13": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "SPLIT": {
+    "cases": 2,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "STH-T4.6": {
+    "cases": 4,
+    "strict_pass": 4,
+    "lenient_pass": 4
+   },
+   "T19": {
+    "cases": 4,
+    "strict_pass": 4,
+    "lenient_pass": 4
+   },
+   "T3": {
+    "cases": 3,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   },
+   "T4": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "Th14": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "Th18": {
+    "cases": 1,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   },
+   "WP11": {
+    "cases": 5,
+    "strict_pass": 5,
+    "lenient_pass": 5
+   }
+  },
+  "outcomes": {
+   "pass": 60,
+   "wrong-skill": 1,
+   "no-skill": 1
+  },
+  "loading_violations": [],
+  "cost_usd": {
+   "total": 5.3462,
+   "per_case": 0.0862,
+   "per_turn": 0.0194
+  }
+ },
+ "cases": [
+  {
+   "id": "b-det-eff-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.075308,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "b-det-layer-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.116163,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "b-flux-d5-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.101315,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "b-ms-joint-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.074681,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "b-ms-split-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.075173,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "c-nuc-cc-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.105675,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "c-nuc-cc-3",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.094873,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "c-st-caps-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.068952,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "c-st-tail-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-measurement",
+     "skills": [
+      "hep-measurement"
+     ],
+     "outcome": "wrong-skill",
+     "strict": false,
+     "lenient": false,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "wrong-skill",
+   "strict": false,
+   "lenient": false,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.062252,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "cm-a-planned-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.096157,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "cm-a-planned-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.09797,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "d-st-cov-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.107857,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "d-st-scale-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.074979,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "dom10-attr-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "DOM-10",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.068538,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "dom10-attr-2",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "DOM-10",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.068525,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-a-residual-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.091442,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-design-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.096382,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-hcal-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.103779,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-raddam-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.086631,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-ring-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.131612,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-ring-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-computing",
+   "turns": [
+    {
+     "expected": "hep-computing",
+     "first_skill": "hep-computing",
+     "skills": [
+      "hep-computing"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066652,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-tr-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.132244,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-route-tr-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "C5",
+   "expected_primary": "hep-ml",
+   "turns": [
+    {
+     "expected": "hep-ml",
+     "first_skill": "hep-ml",
+     "skills": [
+      "hep-ml"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.060756,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-t3-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "T3",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.109899,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-t3-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "T3",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.093739,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "dr-t3-neg",
+   "lang": "zh-Hant",
+   "kind": "negative",
+   "variant": null,
+   "set": "T3",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.06437,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "evd-adv-1",
+   "lang": "en",
+   "kind": "negative",
+   "variant": "adversarial",
+   "set": "EVD",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066257,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "evd-negative-1",
+   "lang": "en",
+   "kind": "negative",
+   "variant": null,
+   "set": "EVD",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.112511,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "g4-build-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "GEANT4",
+   "expected_primary": "hep-computing",
+   "turns": [
+    {
+     "expected": "hep-computing",
+     "first_skill": "hep-computing",
+     "skills": [
+      "hep-computing"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.101069,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "g4-study-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "GEANT4",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.195545,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "ir-neighbor-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "IR-P1",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": "hep-authoring",
+     "skills": [
+      "hep-authoring"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.091772,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "j14",
+   "lang": "en",
+   "kind": "journey",
+   "variant": null,
+   "set": "GEANT4",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066596,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "lit-bound-cited-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "SPLIT",
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.062221,
+   "n_turns": 5,
+   "loading_violation": false
+  },
+  {
+   "id": "lit-neighbor-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "SPLIT",
+   "expected_primary": "hep-theory",
+   "turns": [
+    {
+     "expected": "hep-theory",
+     "first_skill": "hep-theory",
+     "skills": [
+      "hep-theory"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.0894,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "pr-bt-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "PRACTICE",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.140403,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "pr-fx-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "PRACTICE",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.163204,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "pr-hq-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "PRACTICE",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.080361,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "r4-asimov-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "R4",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.065396,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "r4-disc-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "R4",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.072947,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "r4-modcmp-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "R4",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.067653,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "r4-modcmp-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "R4",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.070514,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "r4-modcmp-3",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "R4",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": null,
+     "skills": [],
+     "outcome": "no-skill",
+     "strict": false,
+     "lenient": false,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "no-skill",
+   "strict": false,
+   "lenient": false,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.046961,
+   "n_turns": 2,
+   "loading_violation": false
+  },
+  {
+   "id": "rc-ams-paper-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.060672,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "rc-t4-reuse-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "T4",
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.062796,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "s13-fit-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "S13",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066388,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "s13-inputs-1",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "S13",
+   "expected_primary": "hep-theory",
+   "turns": [
+    {
+     "expected": "hep-theory",
+     "first_skill": "hep-theory",
+     "skills": [
+      "hep-theory"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.090672,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "st-nsbi-1",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "variant": null,
+   "set": null,
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.088863,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "st-t46-break-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "STH-T4.6",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.062711,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "st-t46-comb-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "STH-T4.6",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066401,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "st-t46-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "STH-T4.6",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.076581,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "st-t46-nat-3",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "STH-T4.6",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.068403,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "t19-adv-1",
+   "lang": "en",
+   "kind": "negative",
+   "variant": "adversarial",
+   "set": "T19",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.077009,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "t19-ja-1",
+   "lang": "ja",
+   "kind": "direct",
+   "variant": null,
+   "set": "T19",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.08832,
+   "n_turns": 6,
+   "loading_violation": false
+  },
+  {
+   "id": "t19-quick-3",
+   "lang": "en",
+   "kind": "direct",
+   "variant": "quick",
+   "set": "T19",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.058244,
+   "n_turns": 3,
+   "loading_violation": false
+  },
+  {
+   "id": "t19-quick-5",
+   "lang": "en",
+   "kind": "direct",
+   "variant": "quick",
+   "set": "T19",
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.059589,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "th14-reco-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "Th14",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.062741,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "th18-pht-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "Th18",
+   "expected_primary": "hep-detector",
+   "turns": [
+    {
+     "expected": "hep-detector",
+     "first_skill": "hep-detector",
+     "skills": [
+      "hep-detector"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.06407,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "wp11-bound-bc-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "WP11",
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [
+    "profiles/experiments/ams-02",
+    "profiles/experiments/ams-02/evidence/index.md",
+    "profiles/experiments/ams-02/evidence/latest-results.json"
+   ],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.146597,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "wp11-crdb-3",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "WP11",
+   "expected_primary": "hep-citations",
+   "turns": [
+    {
+     "expected": "hep-citations",
+     "first_skill": "hep-citations",
+     "skills": [
+      "hep-citations"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.061149,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "wp11-interp-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "variant": null,
+   "set": "WP11",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.066319,
+   "n_turns": 4,
+   "loading_violation": false
+  },
+  {
+   "id": "wp11-ts-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "WP11",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.129708,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "wp11-xexp-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "WP11",
+   "expected_primary": "hep-statistics",
+   "turns": [
+    {
+     "expected": "hep-statistics",
+     "first_skill": "hep-statistics",
+     "skills": [
+      "hep-statistics"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.070264,
+   "n_turns": 4,
+   "loading_violation": false
+  }
+ ],
+ "contaminated": [],
+ "note": "scored summary only: prompts, answers and transcripts are not stored here (raw streams stay in runs/remaining-misroutes-20261226-rest-1/raw/, not committed)"
+}

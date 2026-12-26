@@ -8565,3 +8565,44 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## REMAINING-MISROUTES-ROUTING (2026-12-26, E6): detector facts, nuclear survival, stability, beam tests and burn-in reach hep-detector
+
+Twelve routing cases were still open after HEP-DETECTOR-CHARGE-SIGN-DIS-ROUTING. The hep-detector description (1,021
+characters, limit 1,024) gains "nuclear survival", "stability, beam tests, burn-in" and hands "Geant4 tuning" to
+hep-statistics; "(time-of-propagation)", "transition radiation", "Crystal Ball" and "(OTSO)" are dropped for room. The
+hep-citations description sends a detector's field, size or channel count to hep-detector. hep-statistics is unchanged.
+
+Four of the twelve were problems of the test. `j11` and `t19-turns-1` asked for work on files that did not exist, and now get
+synthetic ones. `eic-underspec-1` may load hep-detector before it asks (`ask_after`), and the harness counts a request without a
+question mark ("tell me which") as asking. `st-simcal-2` expects hep-detector, as `st-simcal-nat-2` does.
+
+| Live routing, claude-sonnet-5-5, Claude Code 2.1.358 | First wording `ee5c27a04` | Hand-overs added `a51673b8f` | hep-statistics as released |
+|---|---|---|---|
+| `b-det-stab-1`, `c-nuc-surv-1`, `-2`, `pr-bt-nat-1`, `pr-hq-nat-1` | 4/4 each | - | - |
+| `j11`, `t19-turns-1` (input files added) | 4/4 each | - | - |
+| `eic-underspec-1` | 0/4 as scored then, 3/4 rescored | - | - |
+| `c-det-atlas-1` | 0/4 | 3/3 | - |
+| `c-det-atlas-2` | 4/4 | 2/3 | - |
+| `st-simcal-nat-1` | 1/4 | 3/3 | 2/4 |
+| `st-simcal-2` (expected owner corrected) | 1/4 | - | - |
+| new: `pr-hq-1` | 4/4 | - | - |
+| new: `c-det-atlas-3` | 3/4 | 3/3 | - |
+| new: `c-det-atlas-4` | 4/4 | 3/3 | - |
+| new: `st-simcal-nat-3` | 4/4 | 3/3 | 2/2 |
+
+The first two columns had "(tuning Geant4 to data)" in the hep-statistics description; it was taken back afterwards. Cases with
+"-" in the last column were not repeated on the final text.
+
+Side effects: 272 of 285 other cases pass, run once with the second wording. Of the 13 misses, `c-st-tail-1`, `c-st-proj-2`,
+`lit-turns-1` and `wp11-xexp-3` missed before; `g4-underspec-1` asks in a form that the scorer does not count. The other eight
+were run three times with the change and three times on 0.91.0: seven are no worse with it. `v1-r4-transition-2` (a fit of the
+positron to electron ratio over the solar polarity reversal; expected hep-statistics, misses go to hep-theory) was 0/3 against
+3/3, and 1/4 after the hep-statistics phrase was taken back. A repeat of eight runs each, its size fixed beforehand, gave 4/8
+with the change and 5/8 on 0.91.0. The drop is not reproduced and the case is unstable on 0.91.0 too. All recorded runs of the
+final text and of 0.91.0 together are 5/12 and 8/11, so a smaller loss is not excluded.
+
+Open: `st-simcal-2` (usually opens hep-statistics first), `st-simcal-nat-1` (unstable), `v1-r4-transition-2` (unstable, on
+0.91.0 too). USD 40.80. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.
