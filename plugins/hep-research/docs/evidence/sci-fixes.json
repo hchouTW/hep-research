@@ -18591,10 +18591,14 @@
     "weighted-bootstrap still covers too little with few events of the rarer outcome; it only warns",
     "the limit 10 of the warning is a proposal; the study supports it for the points it covers",
     "the invariance under a common factor and the order of the events is tested by test_weights_scale_and_permutation_invariance, which passes on the parent too, so it is not listed as evidence",
-    "synthetic inputs only",
-    "no maintainer sign-off (review)"
+    "synthetic inputs only"
    ],
-   "note": "Registered study docs/dev/hep-measurement/tasks/weighted-efficiency-coverage.md: frozen before its first toy, 144 points, 10,000 toys, levels 0.6827 and 0.95; criteria S1 to S4 passed. turn-on is not changed. VALIDATION HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE. Advisory SFA-2026-107."
+   "note": "Registered study docs/dev/hep-measurement/tasks/weighted-efficiency-coverage.md: frozen before its first toy, 144 points, 10,000 toys, levels 0.6827 and 0.95; criteria S1 to S4 passed. turn-on is not changed. VALIDATION HEPSTATS-WEIGHTED-EFFICIENCY-COVERAGE. Advisory SFA-2026-107.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

@@ -54,7 +54,7 @@ Software checks establish contract consistency only, not physical validity.
   - `weighted` and `weighted-bootstrap` warn (`rarer-outcome-effective-count`) when Kish's count of the passing or failing
     events is below 10 `[Proposal]`. New output keys `n_eff_kish_pass`, `n_eff_kish_fail`, `n_eff_used`.
   A registered study passed its four criteria. No interval is safe when a rare class of events carries very large
-  weights (histograms-efficiencies.md). Not signed off yet.
+  weights (histograms-efficiencies.md). Signed off by the maintainer on 2026-12-26.
 
 ## 0.90.1 (2026-12-25)
 

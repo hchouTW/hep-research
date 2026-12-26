@@ -8534,4 +8534,4 @@ commit before the first toy; result `docs/dev/hep-measurement/studies/weighted-e
 
 Known limits: where a rare class of events carries very large weights, coverage fell to 0.55 (0.6827) and 0.63 (0.95), with
 no warning in up to 36% of the toys. `weighted-bootstrap` still covers too little with few events of the rarer outcome.
-Synthetic data only. The entry waits for the maintainer's sign-off.
+Synthetic data only. The maintainer signed off the entry on 2026-12-26.
