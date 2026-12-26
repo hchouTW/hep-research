@@ -57,7 +57,7 @@ Isolation, recorded in every summary:
 - lenient: the expected owner is loaded at some point;
 - outcomes: `pass`, `wrong-skill`, `excluded-skill` (the skill the case says it must not go to), `no-skill`, `error`;
   an underspecified case (`ask`) passes when no plugin skill is loaded and the final answer asks a question (a
-  heuristic, labeled `heuristic` in the summary);
+  heuristic, labeled `heuristic` in the summary); a case with `ask_after` may load that one skill before it asks;
 - a multi-turn case passes when each turn loads its own owner during that turn;
 - a loading violation is a profile read in a case that names no profile (`"profiles": []`).
 

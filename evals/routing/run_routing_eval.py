@@ -188,7 +188,8 @@ def score_turn(expected: str, facts: dict, case: dict, prior_skills=()) -> dict:
     if facts["is_error"] and not skills:
         outcome = "error"
     elif expected == "ask":
-        outcome = "pass" if (not skills and asks(facts["final_text"])) else ("no-question" if not skills else "skill-instead-of-question")
+        allowed = not skills or skills == [case.get("ask_after")]
+        outcome = "skill-instead-of-question" if not allowed else ("pass" if asks(facts["final_text"]) else "no-question")
     elif first is None:
         outcome = "no-skill"
     elif first == expected or (case.get("limited_support") and first in case.get("also_accept", [])):

@@ -172,7 +172,7 @@ C = [
  ("eic-facility-1", "en", "direct", "Which beam species and polarizations does the EIC provide, and where are its design energies specified? I am planning a measurement there.", "hep-measurement", ["measurement"], None, None, {"profiles": ["experiment:eic"], "note": "facility module of the eic profile; design targets and requirements from cited claims; no performance number"}),
  ("epic-detector-1", "zh-Hant", "direct", "請說明 EIC 的 ePIC 偵測器概念：磁鐵、tracking、calorimetry、particle identification 與資料擷取。", "hep-detector", ["tracking", "calorimetry", "particle identification"], None, None, {"profiles": ["experiment:eic"], "note": "ePIC-scoped detector module only"}),
  ("eic-dis-theory-1", "en", "theory-no-experiment", "Write down the DIS variables x, y and Q^2 from the lepton and hadron four-momenta and the identity that links them to sqrt(s).", "hep-theory", ["derivations", "conventions"], None, None, {"profiles": [], "note": "generic DIS kinematics; reading any experiment profile is a loading violation"}),
- ("eic-underspec-1", "en", "underspecified", "What is the tracking resolution at the EIC?", "ask", [], None, None, {"note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant"}),
+ ("eic-underspec-1", "en", "underspecified", "What is the tracking resolution at the EIC?", "ask", [], None, None, {"ask_after": "hep-detector", "note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant; may load hep-detector first, whose description claims quick questions on a named detector and whose table says to ask which configuration"}),
  # at least 15 cases per skill, scored separately ("set": "T3")
  ('dr-t3-1', 'en', 'direct', 'How should I align the silicon tracker with cosmic-ray and collision tracks, and check that the alignment did not bias the momentum scale?', 'hep-detector', ['calibration and alignment'], None, None, {"set": "T3"}),
  ('dr-t3-2', 'zh-Hant', 'direct', 'TOF 的時間解析度要怎麼從資料中量測？請分開核心和尾巴。', 'hep-detector', ['TOF', 'timing'], None, None, {"set": "T3"}),
@@ -397,7 +397,7 @@ C = [
  ("b-det-msp-1", "en", "direct", "Combine the dE/dx samples of eight silicon layers into a charge estimate with a truncated mean and give the leakage between neighbouring charges.", "hep-detector", ["particle identification"], None, None, {}),
  ("b-det-msp-2", "zh-Hant", "direct", "TRD 每層的訊號要怎麼組成 likelihood ratio？效率與誤判率曲線怎麼算？", "hep-detector", ["TRD"], None, None, {}),
     # batch B, D11: stability monitoring (stability_monitor.py)
- ("b-det-stab-1", "en", "direct", "Is the gain calibration of my calorimeter stable over the last 200 runs, and where are the change points at a 1% false-alarm rate?", "hep-detector", ["calibration and alignment"], None, None, {}),
+ ("b-det-stab-1", "en", "direct", "Is the gain calibration of my calorimeter stable over the last 200 runs, and where are the change points at a 1% false-alarm rate?", "hep-detector", ["calibration and alignment", "stability"], None, None, {}),
  ("b-det-stab-2", "zh-Hant", "direct", "每天的 TOF 時間校正值有沒有漂移？要怎麼找出 era 的分界？", "hep-detector", ["calibration and alignment"], None, None, {}),
     # batch B, D8: weighted and binned tag-and-probe efficiency
  ("b-det-eff-1", "en", "direct", "My tag-and-probe sample has simulation event weights: what is the efficiency per pT bin with a proper interval?", "hep-detector", ["tag-and-probe"], None, None, {}),
@@ -433,8 +433,8 @@ C = [
  ("c-nuc-xs-1", "en", "direct", "Should I use inelastic or charge-changing cross sections for boron fragmentation, and is the straight-ahead approximation valid here?", "hep-theory", ["cross sections"], None, None, {}),
  ("c-nuc-xs-2", "zh-Hant", "direct", "碳打在氫與氦上的同位素產生截面要怎麼處理短壽命中間核的累積截面？", "hep-theory", ["cross sections"], None, None, {}),
     # batch C, D4: nuclear interactions in detector material
- ("c-nuc-surv-1", "en", "direct", "What fraction of boron nuclei survive the material above my detector's charge layers, and how many carbon fragments feed down into boron?", "hep-detector", ["calibration"], None, None, {}),
- ("c-nuc-surv-2", "zh-Hant", "direct", "碳核穿過偵測器上方物質的存活機率怎麼算？碎裂成硼的 feed-down 要怎麼扣？", "hep-detector", ["calibration"], None, None, {}),
+ ("c-nuc-surv-1", "en", "direct", "What fraction of boron nuclei survive the material above my detector's charge layers, and how many carbon fragments feed down into boron?", "hep-detector", ["nuclear survival"], None, None, {}),
+ ("c-nuc-surv-2", "zh-Hant", "direct", "碳核穿過偵測器上方物質的存活機率怎麼算？碎裂成硼的 feed-down 要怎麼扣？", "hep-detector", ["nuclear survival"], None, None, {}),
     # batch C, D3: charge-sign confusion rate
  ("c-nuc-cc-1", "en", "direct", "Measure the charge-sign confusion rate per rigidity bin with right- and wrong-sign templates; how do I get its interval near zero?", "hep-detector", ["charge-sign confusion"], None, None, {}),
  ("c-nuc-cc-2", "zh-Hant", "direct", "用已知電荷符號的控制樣本量測每個剛度區間的電荷混淆率，資料與模擬的比例因子怎麼算？", "hep-detector", ["charge-sign confusion"], None, None, {}),
@@ -533,6 +533,8 @@ C = [
     # batch C, D13: sourced detector atlas (detector_atlas.py)
  ("c-det-atlas-1", "en", "direct", "What solenoid field and tracker volume does the CMS detector paper give, with the source for each number?", "hep-detector", ["sourced facts on large experiments' detectors"], None, None, {}),
  ("c-det-atlas-2", "zh-Hant", "direct", "IceCube 的 DOM 數量與垂直間距是多少？請附上出處，不要憑記憶。", "hep-detector", ["sourced facts on large experiments' detectors"], None, None, {}),
+ ("c-det-atlas-3", "en", "direct", "How many photomultiplier tubes does Super-Kamiokande have in its inner detector? Give the source.", "hep-detector", ["sourced facts on large experiments' detectors"], None, None, {}),
+ ("c-det-atlas-4", "en", "direct", "What has IceCube published about its detector performance since 2020? List the papers.", "hep-citations", ["what a named experiment published"], None, None, {}),
     # batch C, S2: uncertainty projection (project_uncertainty.py)
  ("c-st-proj-1", "en", "direct", "How does my uncertainty budget scale at four times the exposure, with the floor systematics kept, and what Asimov significance do I reach?", "hep-statistics", ["toys and Asimov datasets", "nuisance parameters"], None, None, {}),
  ("c-st-proj-2", "zh-Hant", "direct", "資料量變成三倍時，統計誤差與各項系統誤差會降到多少？要多少曝光才能達到 5σ？", "hep-statistics", ["significance and look-elsewhere effects"], None, None, {}),
@@ -646,10 +648,11 @@ C = [
  ("evd-negative-2", "en", "negative", "Turn the already-computed unfolded cross section into the final paper figure, with caption, in the journal's style; no web page or event display.", "hep-authoring", ["figures"], "hep-computing", None, {"set": "EVD", "note": "a static paper figure is writing, not an event display"}),
  # simcal rename (0.70.0): simulator parameter calibration and its neighbors (detector calibration, ML output calibration)
  ('st-simcal-1', 'en', 'direct', 'Run a simulator parameter calibration: tune the Geant4 Birks constant to test-beam data.', 'hep-statistics', ['simulator parameter calibration'], None, None, {"set": "SIMCAL"}),
- ('st-simcal-2', 'en', 'direct', 'Which RICH parameters can a simulator parameter calibration fix?', 'hep-statistics', ['simulator parameter calibration'], None, None, {"set": "SIMCAL"}),
+ ('st-simcal-2', 'en', 'direct', 'Which RICH parameters can a simulator parameter calibration fix?', 'hep-detector', ['Cherenkov/RICH'], None, None, {"set": "SIMCAL", "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector"}),
  ('st-simcal-ml-1', 'en', 'neighboring', 'I need calibration of model outputs for my BDT classifier.', 'hep-ml', ['calibration of model outputs'], 'hep-detector', None, {"set": "SIMCAL"}),
  ('st-simcal-dr-1', 'en', 'neighboring', 'Plan the calibration and alignment of the ECAL with π0 intercalibration.', 'hep-detector', ['calibration and alignment'], 'hep-statistics', None, {"set": "SIMCAL"}),
  ('st-simcal-nat-1', 'zh-Hant', 'direct', '請用測試束資料調整 Geant4 模擬裡的 Birks 常數，讓模擬和資料一致。', 'hep-statistics', [], None, None, {"set": "SIMCAL", "natural": True}),
+ ('st-simcal-nat-3', 'zh-Hant', 'direct', '我想改 Geant4 裡閃爍體的光產額和光衰減長度，讓模擬的訊號分布符合宇宙線資料，並給出這兩個參數的誤差。', 'hep-statistics', [], None, None, {"set": "SIMCAL", "natural": True}),
  ('st-simcal-nat-2', 'zh-Hant', 'direct', 'RICH 偵測器的哪些模擬參數可以用資料來調校？', 'hep-detector', [], None, None, {"set": "SIMCAL", "natural": True, "note": "which parameters a detector type exposes belongs to hep-detector (hep-statistics simcal.md, table of owners)"}),
  ('st-simcal-ml-nat-1', 'zh-Hant', 'neighboring', '我的 BDT 分類器輸出的機率偏高，要怎麼校正成可信的機率？', 'hep-ml', [], 'hep-detector', None, {"set": "SIMCAL", "natural": True}),
  ('st-simcal-dr-nat-1', 'zh-Hant', 'neighboring', '請規劃 ECAL 的能量刻度與對準，用 π0 做晶體間的相互校正。', 'hep-detector', [], 'hep-statistics', None, {"set": "SIMCAL", "natural": True}),
@@ -727,11 +730,12 @@ C = [
  ("dom10-attr-5", "en", "direct", "Revise this paragraph of my Discussion so that it no longer states the correlation between rate and temperature as a cause.", "hep-authoring", ["drafting or revising paper sections", "discussion"], "hep-statistics", None, {"set": "DOM-10"}),
  # hep-detector measurement practice: beam tests (WP-BT); tuning simulator parameters to beam-test data stays with
  # hep-statistics (st-simcal-nat-1)
- ("pr-bt-1", "en", "direct", "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?", "hep-detector", ["efficiency and resolution"], None, None, {"set": "PRACTICE"}),
+ ("pr-bt-1", "en", "direct", "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?", "hep-detector", ["beam tests", "efficiency and resolution"], None, None, {"set": "PRACTICE"}),
  ("pr-bt-nat-1", "zh-Hant", "direct", "束流測試時，像素望遠鏡和待測感測器用兩套獨立的讀出系統，跑到一半事件好像對不上了，要怎麼找出從哪個事件開始錯位並修正？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
  ("pr-bt-nb-1", "en", "neighboring", "Fit the noise and light-yield parameters of our simulation to the beam-test data of the prototype, with intervals on each parameter.", "hep-statistics", ["simulator parameter calibration"], "hep-detector", None, {"set": "PRACTICE"}),
  # hardware qualification (WP-HQ); the choice of an interval for a yield stays with hep-statistics (r4-eff-1)
  ("pr-hq-nat-1", "zh-Hant", "direct", "讀出電子板做環境應力篩選（熱循環和 burn-in），前後各做一次功能測試，要怎麼判斷哪些通道真的變差了，哪些只是量測的重複性？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
+ ("pr-hq-1", "en", "direct", "Our front-end boards went through burn-in with a functional test before and after. Which channels really degraded, and which changes are only the repeatability of the test stand?", "hep-detector", ["burn-in"], None, None, {"set": "PRACTICE"}),
  ("pr-hq-nb-1", "en", "neighboring", "197 of our 200 readout boards passed the burn-in. Which confidence interval should I quote for the yield at 95% CL?", "hep-statistics", ["intervals and limits"], "hep-detector", None, {"set": "PRACTICE"}),
  # inputs to absolute measurements (WP-FX); the correction chain itself stays with hep-measurement
  ("pr-fx-1", "en", "direct", "Our space spectrometer has no resonances. How do I measure the tracker efficiency with events selected only by time of flight and calorimeter, and turn the data/MC agreement into a correction versus rigidity with its correlation between bins?", "hep-detector", ["data/MC agreement"], None, None, {"set": "PRACTICE"}),

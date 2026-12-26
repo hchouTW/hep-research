@@ -192,6 +192,26 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class AskAfterTests(unittest.TestCase):
+    """An underspecified case may name one skill the run loads before it asks (ask_after)."""
+
+    def outcome(self, skills, text, **case):
+        facts = {"skills": skills, "is_error": False, "final_text": text}
+        return rre.score_turn("ask", facts, case)["outcome"]
+
+    def test_only_the_named_skill_may_load_before_the_question(self):
+        self.assertEqual(self.outcome(["hep-detector"], "Which detector?", ask_after="hep-detector"), "pass")
+        self.assertEqual(self.outcome([], "Which detector?", ask_after="hep-detector"), "pass")
+        self.assertEqual(self.outcome(["hep-detector"], "It is 1%.", ask_after="hep-detector"), "no-question")
+        self.assertEqual(self.outcome(["hep-theory"], "Which one?", ask_after="hep-detector"), "skill-instead-of-question")
+        self.assertEqual(self.outcome(["hep-detector", "hep-theory"], "Which one?", ask_after="hep-detector"),
+                         "skill-instead-of-question")
+
+    def test_without_the_field_no_skill_may_load(self):
+        self.assertEqual(self.outcome(["hep-detector"], "Which detector?"), "skill-instead-of-question")
+        self.assertEqual(self.outcome([], "Which detector?"), "pass")
+
+
 class SessionDirTests(unittest.TestCase):
     def test_session_dir_is_the_cli_encoding_of_the_working_directory(self):
         class A:
