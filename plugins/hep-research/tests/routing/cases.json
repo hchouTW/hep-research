@@ -4618,7 +4618,7 @@
    "prompt": "Reconstruct x and Q^2 with the electron method in my DIS events and give the resolution in each bin.",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "DIS kinematics",
+    "DIS event reconstruction",
     "resolution"
    ],
    "not": "hep-theory",
