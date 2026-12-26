@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-detector: the skill description names nuclear survival, stability, beam tests and burn-in, and hands Geant4 tuning to
+  hep-statistics. hep-citations: a detector's field, size or channel count goes to hep-detector, also when the source is asked
+  for. Requests for them went to other skills or to none. Two questions on simulator tuning still do not route reliably
+  (VALIDATION REMAINING-MISROUTES-ROUTING).
+- Test only: routing cases may name a skill that can be loaded before the question (`ask_after`); one expected owner corrected,
+  input files added to two cases, four new cases.
+
 ## 0.91.0 (2026-12-26)
 
 Minor release (PRs #520 to #524) with six signed-off science corrections. **Changed results**, check earlier outputs against the
