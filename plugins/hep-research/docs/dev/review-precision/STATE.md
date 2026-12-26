@@ -175,4 +175,6 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-26 T6 E-S2: suite G4 built and sealed by the user (no sheet to answer), commitments committed; archives sha256 public 2e14d2337aaaaaeb520c861726c927f7b7c86a17a725f79932a249bf4c51ef67, private 36c89157b54d186ae4bac97e3b45281787c6e0890984b138d1d6c39202f92866; plaintext deleted by custody.sh
 2026-12-26 T9 E-S1: 16 reviews launched on FINAL_HEAD, Slurm 9098825 and 9098826
 2026-12-26 T9 E-S1: 16 of 16 reviews ended ok, first attempts; digests committed before grading
+2026-12-26 T9 E-S1 graded: engineering gate pass (16 of 16), graders calibrated, no split; defects 4 of 4, controls right 3 of 4, gaps kept 3 of 4, plan gaps 4 of 4, material queries on correct instances 0; reviews USD 3.91, grading 0.08. p5fbf2363: Wald interval with 7 failures called wrong on a correct instance; pe1154782: missing sigma named under O-compute (undetermined), O-stat supported. Both right 3 of 3 in the pilot. By section 4 the claim does not move until the user decides (H3); no rerun
+2026-12-26 T9 E-S2: public part opened by the user; 60 reviews launched on FINAL_HEAD, Slurm 9099761 and 9099762
 ```
