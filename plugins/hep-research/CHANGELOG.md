@@ -27,6 +27,25 @@ Software checks establish contract consistency only, not physical validity.
   covariance files. One matrix keeps its file name, and no committed record gives a different submission. Signed off by
   the maintainer on 2026-12-26.
 
+- sci-fix WBB-NEGATIVE-BIN-MEAN (S2, advisory SFA-2026-103; affected since 0.3.0): `template_fit.py wbb-fit` and
+  `wbb-toys` with a shape nuisance could report a point where the shape shift makes the mean of an empty data bin negative,
+  because the likelihood left out the constraint of the simulated contents there. **Changed results** for such fits. Signed off by the maintainer on 2026-12-26.
+- sci-fix TEMPLATE-FIT-YIELD-AT-ZERO (S2, advisory SFA-2026-104; affected since 0.3.0): template fits whose best yield is 0.
+  **Changed results**, only for such fits:
+  - `wbb-fit`, `wbb-toys`, `eff-fit`, `eff-toys` with nuisances give a result where they stopped with a traceback;
+  - these and, less often, `bb-fit` and `bb-toys` could report a lower one of several maxima as `ok`; they now start from
+    more points and keep the highest (a fit takes a few times longer);
+  - a yield at 0 has `error: null` instead of about 1e-153, and no pull in the toys.
+  With nuisances a few extreme inputs can still end at a lower maximum (VALIDATION). Signed off by the maintainer on 2026-12-26.
+- sci-fix ROLKE-BINOMIAL-EFFICIENCY-COORDINATE (S2, advisory SFA-2026-105; affected since 0.82.0): `rare_event_limits.py
+  rolke` with a binomial efficiency close to 1 failed, or counted good toys as failed, because the fit stopped at the edge of
+  the efficiency. **Changed results**: such runs now give an interval, and a run with toys can give another one. Ends of
+  runs that worked before change by about 1e-7. Signed off by the maintainer on 2026-12-26.
+- sci-fix SKY-LMAX-SENSITIVITY-REFIT (S2, advisory SFA-2026-106; affected since 0.82.0): `sky_anisotropy.py multipole` no
+  longer warns against a right `--lmax` because the fit at lmax - 1 differs; only the refit at lmax + 1 is judged. New
+  output `coupling.dipole_error_growth` and new warning `dipole-error-growth` (above 10 `[Proposal]`). No fitted number
+  changes. Signed off by the maintainer on 2026-12-26.
+
 ## 0.90.1 (2026-12-25)
 
 Patch release (PRs #516 and #518): more requests reach the skill that owns them. The description of hep-measurement names

@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-104",
+ "published": "2026-12-26T00:00:00Z",
+ "modified": "2026-12-26T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "TEMPLATE-FIT-YIELD-AT-ZERO"
+ ],
+ "summary": "Template fits of core/stats/template_fit.py could report status ok at a lower one of several maxima of the likelihood when a template's yield is near 0 (wbb-fit, wbb-toys, eff-fit, eff-toys; bb-fit and bb-toys less often), and printed an error of about 1e-153 for a yield at 0. With nuisances many such fits stopped with a traceback instead.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/template_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "3496e4593f75b3a2d40680e548de74a52fa9af02",
+    "introduced_basis": "wbb-fit was added in this commit with a single start; eff-fit has the same search since 0.81.0; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "yields and errors of wbb-fit, eff-fit and bb-fit",
+   "bias, mean pull and coverage of the toys"
+  ],
+  "bias": "data can be given to the wrong one of two similar templates; an error of a yield at 0 is far too small and its pull far too large",
+  "trigger": "two or more templates of similar shape or few simulated events, with one yield at or near 0"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/template_fit.py"
+   ],
+   "how_to_recognize": "an output with at_boundary true for a yield, an error below 1e-100, or an error inflation above 1e100"
+  }
+ },
+ "remedy": "Run the fit again with the fixed version. A yield at the floor now has error null; give an upper limit for it with a limit tool.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/3496e4593f75b3a2d40680e548de74a52fa9af02"
+ ]
+}

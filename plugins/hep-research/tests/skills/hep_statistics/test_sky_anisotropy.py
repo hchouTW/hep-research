@@ -340,6 +340,101 @@ class MultipoleCli(unittest.TestCase):
         self.assertEqual(out["dipole"]["conditional_on_lmax"], 1)
         self.assertEqual([r["lmax"] for r in out["lmax_sensitivity"]], [2])
 
+    def quadrupole_run(self, lmax):
+        """The multipole command on a noise-free quadrupole sky seen by the southern detector (about 1e5 events)."""
+        doc = self.tool.sommers_ground_exposure(8, -35.0, 60.0)
+        emap = self.tool.read_exposure_map(doc)
+        v, th, ph = self.tool.pixel_vectors(8)
+        rate = np.asarray(emap.exposure) * (1 + 0.1 * (1 - v[:, 2] ** 2) - 0.2 * v[:, 2] ** 2)
+        n = np.rint(rate * 100000 / rate.sum()).astype(int)
+        return self.sky.run("multipole", "--exposure-map", self.sky.map_file(doc), "--events",
+                            self.sky.events_file(np.repeat(th, n), np.repeat(ph, n)), "--lmax", str(lmax))[1]
+
+    def test_the_refit_below_the_declared_lmax_is_not_held_against_it(self):
+        """sci-fix SKY-LMAX-SENSITIVITY-REFIT: at the right lmax 2 only the refit at 1 moves the dipole, and the check
+        passes; at the too low lmax 1 the refit at 2 moves it, and the check warns."""
+        right, low = self.quadrupole_run(2), self.quadrupole_run(1)
+        rows = {r["lmax"]: r["p_gaussian_limit"] for r in right["lmax_sensitivity"]}
+        self.assertLess(rows[1], 1e-10)
+        self.assertGreater(rows[3], 0.5)
+        self.assertEqual(names(right)["lmax-sensitivity"]["result"], "pass")
+        self.assertFalse(any(w.startswith("lmax-sensitivity") for w in right.get("warnings", [])))
+        self.assertEqual(names(low)["lmax-sensitivity"]["action"], "warned")
+
+    def test_refit_verdict_and_error_growth_against_scipy(self):
+        """Oracle (third party): the harmonics from scipy.special.lpmv, the fits by scipy.linalg.solve and the tail from
+        scipy.stats.chi2. Counts n = w f with f = sum a_lm Y_lm give a = K^-1 Y^T n; at isotropy Cov(a) = a_00 Y_00 K^-1,
+        d = sqrt(3) a_1m / a_00, and the shift of a nested refit has the covariance |Cov_big - Cov_small|. The check must
+        warn exactly when the refit at lmax + 1 has p < 0.05."""
+        try:
+            from scipy import linalg, special, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        emap = self.tool.read_exposure_map(self.tool.sommers_ground_exposure(8, -35.0, 60.0))
+        v, th, ph = self.tool.pixel_vectors(8)
+        w = np.asarray(emap.exposure)
+        rate = w * (1 + 0.1 * (1 - v[:, 2] ** 2) - 0.2 * v[:, 2] ** 2)
+        n = np.rint(rate * 100000 / rate.sum())
+
+        def fit(order):
+            cols, dip = [], {}
+            for ell in range(order + 1):
+                for m in range(-ell, ell + 1):
+                    k = abs(m)
+                    norm = math.sqrt((2 * ell + 1) / (4 * math.pi) * math.factorial(ell - k) / math.factorial(ell + k))
+                    turn = 1.0 if m == 0 else math.sqrt(2) * (np.cos(k * ph) if m > 0 else np.sin(k * ph))
+                    if ell == 1:
+                        dip[{1: 0, -1: 1, 0: 2}[m]] = len(cols)
+                    cols.append((-1) ** k * norm * special.lpmv(k, ell, np.cos(th)) * turn)
+            y, at = np.array(cols).T, [dip[i] for i in range(3)]
+            inverse = linalg.solve(y.T @ (w[:, None] * y), np.eye(y.shape[1]), assume_a="pos")
+            a = inverse @ (y.T @ n)
+            return math.sqrt(3) * a[at] / a[0], 3 / math.sqrt(4 * math.pi) * inverse[np.ix_(at, at)], a[0]
+
+        for lmax, moves in ((2, False), (1, True)):
+            out = self.quadrupole_run(lmax)
+            (d, cov, a00), (d_up, cov_up, _) = fit(lmax), fit(lmax + 1)
+            p = stats.chi2.sf((d_up - d) @ linalg.solve((cov_up - cov) / a00, d_up - d), 3)
+            self.assertEqual(p < 0.05, moves)
+            self.assertEqual(names(out)["lmax-sensitivity"]["result"], "fail" if p < 0.05 else "pass")
+            shown = names(out)["lmax-sensitivity"]["evidence"]["value"]["p_value"]
+            self.assertAlmostEqual(shown, p, delta=1e-6)
+        first = fit(1)[1]
+        for row in self.tool.dipole_error_growth(emap, 4):
+            cov = fit(row["lmax"])[1]
+            np.testing.assert_allclose(row["component_ratio"], np.sqrt(np.diag(cov) / np.diag(first)), rtol=1e-7)
+            self.assertAlmostEqual(row["largest_ratio"], math.sqrt(linalg.eigh(cov, first, eigvals_only=True)[-1]), 6)
+
+    def test_dipole_error_growth(self):
+        """Oracle: the spread of the fitted dipole over isotropic skies, for the fits at lmax 1 and 4. The ratios of the
+        three component spreads must agree with component_ratio; the largest ratio is at least each of them."""
+        emap = self.tool.read_exposure_map(self.tool.sommers_ground_exposure(8, -35.0, 60.0))
+        growth = getattr(self.tool, "dipole_error_growth", None)
+        self.assertIsNotNone(growth)
+        rows = growth(emap, 4)
+        self.assertEqual([r["lmax"] for r in rows], [1, 2, 3, 4])
+        np.testing.assert_allclose(rows[0]["component_ratio"] + [rows[0]["largest_ratio"]], 1.0, rtol=1e-9)
+        rate = np.asarray(emap.exposure) / np.sum(emap.exposure)
+        skies = np.random.default_rng(3).multinomial(10 ** 9, rate, size=4000)   # 1e9 events: the ratio to a_00 is linear
+        spread = {}
+        for order in (1, 4):
+            y, k = self.tool.coupling_matrix(emap, order)
+            a = skies @ y @ np.linalg.inv(k)
+            spread[order] = np.std(a[:, [3, 1, 2]] / a[:, :1], axis=0)
+        np.testing.assert_allclose(rows[3]["component_ratio"], spread[4] / spread[1], rtol=0.08)
+        self.assertGreaterEqual(rows[3]["largest_ratio"], max(rows[3]["component_ratio"]) * (1 - 1e-9))
+
+    def test_dipole_error_growth_warns_before_the_condition_number(self):
+        growth = {}
+        for lmax, fires in ((2, False), (4, True)):
+            out = self.quadrupole_run(lmax)
+            item = names(out).get("dipole-error-growth")
+            self.assertIsNotNone(item)
+            self.assertEqual(item["result"], "fail" if fires else "pass")
+            self.assertEqual(names(out)["coupling-conditioning"]["result"], "pass")
+            growth[lmax] = out["coupling"]["dipole_error_growth"]
+        self.assertEqual(growth[4][:2], growth[2])
+
     def test_singular_coupling_fails(self):
         doc = uniform_map(2)
         v, _, _ = self.tool.pixel_vectors(2)
@@ -369,7 +464,9 @@ class MultipoleCli(unittest.TestCase):
         for r in rows:
             self.assertEqual(r["p_toys"], (r["toys_k_exceed"] + r["toys_failed"] + 1) / 2001)
         item = names(out)["lmax-sensitivity"]
-        self.assertEqual(item["evidence"]["value"]["smallest_p"], min(r["p_toys"] for r in rows))
+        shown = item["evidence"]["value"]
+        self.assertEqual((shown["refit_lmax"], shown["p_value"]), (3, rows[1]["p_toys"]))
+        self.assertEqual(shown["p_value_lmax_minus_1_not_judged"], rows[0]["p_toys"])
         g = names(out)["gaussian-limit"]
         self.assertEqual((g["result"], g["action"]), ("fail", "warned"))
         self.assertAlmostEqual(g["evidence"]["value"]["monopole_relative_sd"], 0.097, delta=0.005)
