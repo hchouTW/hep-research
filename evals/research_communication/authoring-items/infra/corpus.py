@@ -34,11 +34,20 @@ from e0.common import INCOMPLETE, OK, InputError, emit, main_guard  # noqa: E402
 
 
 # as report_layers.py reads them: at the start of a line, after a bullet, a number or an emphasis mark
-ITEM = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?[*_`]*\[(?:(query)(?::[ \t]*(material|minor))?|(observation))\][*_`:]*[ \t]*([^\s*_`].*)$", re.M | re.I)
+ITEM = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?[*_`]*\[(?:(query)(?::[ \t]*(material|minor))?|(observation))\][*_`:]*[ \t]*(?=.*\w)(\S.*)$", re.M | re.I)
+MARK = re.compile(r"\[(?:query(?::[ \t]*(?:material|minor))?|observation)\]", re.I)
+AFTER_SENTENCE = re.compile(r"(?<=[.;:?!)。；：？！）])[ \t]*(?=[*_`]*" + MARK.pattern + ")", re.I)
 # the card row that covers a defect class (triage of planted defects); a class without a row here is reported without one
 ROWS = {"number-changed": "ms-claim", "qualifier-removed": "ms-claim", "overstated-agreement": "ms-claim", "check-overclaimed": "ms-claim", "figure-only": "ms-claim",
         "cl-changed": "ms-stat", "local-as-global": "ms-stat", "sidedness": "ms-stat", "uncertainty-type": "ms-syst", "systematic-removed": "ms-syst",
         "correction-undescribed": "ms-syst", "assumption-deleted": "ms-model", "prior-convention": "ms-prior", "citation-swapped": "citation"}
+
+
+def marked(reasoning: str) -> tuple[list, int]:
+    """The marked items of one reasoning text, a marker after a sentence end starting a new line, and how many markers stand elsewhere."""
+    text = AFTER_SENTENCE.sub("\n", reasoning)
+    found = list(ITEM.finditer(text))
+    return found, len(MARK.findall(text)) - sum(len(MARK.findall(m[0])) for m in found)
 
 
 def card_row(obligation: str) -> str:
@@ -95,17 +104,20 @@ def triage(folder: Path) -> dict:
 
 
 def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list, dict]:
-    rows, answers, missing, objs = [], Counter(), [], objects(folder)
+    rows, answers, missing, objs, outside, loose = [], Counter(), [], objects(folder), 0, 0
     adopted = adoption(folder, objs)
     for o in objs:
         verdicts = {}
+        outside += len(o.get("suggested_obligations") or [])
         for a in o.get("answers") or []:
             answers[a["verdict"]] += 1
             if a["verdict"] == "undetermined":
                 missing += a.get("missing_inputs") or []
             for f in a.get("finding_ids") or []:
                 verdicts[f] = a["verdict"]
-            for k, m in enumerate(ITEM.finditer(a.get("reasoning") or ""), 1):
+            found, n = marked(a.get("reasoning") or "")
+            loose += n
+            for k, m in enumerate(found, 1):
                 ob = a.get("obligation_id") or ""
                 rows.append({"trial": trial, "instance": instance, "kind": kind, "finding": f"{a.get('id')}-i{k}", "obligation": ob, "card_row": card_row(ob), "answer": a["verdict"],
                              "severity": None, "file": None, "lines": None, "element": None, "claim": m[4].strip(), "evidence": None, "verdict": None, "how": None, "defect": None,
@@ -119,7 +131,7 @@ def trial_rows(folder: Path, instance: str, trial: int, kind: str) -> tuple[list
                          "cls": "finding", "material_flag": None, "adoption": adopted.get(f["id"], "unverified")})
     packets = sorted((folder / "out" / "packets").glob("*.json"))
     return rows, {"instance": instance, "kind": kind, "findings": sum(r["cls"] == "finding" for r in rows), "queries": sum(r["cls"] == "query" for r in rows),
-                  "observations": sum(r["cls"] == "observation" for r in rows), "answers": dict(answers), "missing_inputs": sorted(set(missing)),
+                  "observations": sum(r["cls"] == "observation" for r in rows), "answers": dict(answers), "outside_plan": outside, "marks_not_placed": loose, "missing_inputs": sorted(set(missing)),
                   "images_opened": images_opened(folder), "packets": len(packets),
                   "packets_with_image_path": sum(bool(re.search(r'"/[^"]*\.png"', p.read_text(encoding="utf-8"))) for p in packets)}
 
@@ -153,7 +165,8 @@ def score_row(arm: str, case: str, label: int, folder: Path | None, facts: dict 
     row["isolated"] = e.get("mode") == "api-only" and set(e.get("allowed") or {}) <= set(e.get("allowed_hosts") or []) and not rec.get("token_leak")
     if facts:
         m = re.search(r"achieved (R[0-3])", (folder / "out" / "review-report.md").read_text(encoding="utf-8", errors="replace"))
-        row |= {"tier": m and m[1], "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named")}
+        row |= {"tier": m and m[1], "triage": triage(folder), "images_shown": len(facts["images_opened"]), "undetermined_named": facts.get("undetermined_named"),
+                "graders_not_calibrated": facts.get("graders_not_calibrated"), "outside_plan": facts["outside_plan"], "marks_not_placed": facts["marks_not_placed"]}
     return row
 
 
@@ -206,9 +219,12 @@ def main(argv=None) -> int:
             continue
         rs, facts = trial_rows(folder, case, t, kind)
         if a.grades:
-            ok, _ = panel.calibrated_slots(Path(a.grades) / case, expected, a.calibration_min)
+            ok, cal = panel.calibrated_slots(Path(a.grades) / case, expected, a.calibration_min)
+            facts["graders_not_calibrated"] = [s for s in panel.SLOTS if s not in ok and (s in cal or f"{s}r" in cal)]
+            if a.open_against:  # a grader that failed twice keeps its votes, and the result says that it is not calibrated
+                ok |= {s: f"{s}r" if f"{s}r" in cal else s for s in facts["graders_not_calibrated"]}
             adj = {s: x for s, f in ok.items() if (x := A.read_adj(Path(a.grades) / case / f)) is not None}
-            dec = (A.decided(adj, defects, False)[0] if len(adj) >= 2 else {}).get(f"trial{t}") or {}
+            dec = (A.decided(adj, defects, False, per_item=True)[0] if len(adj) >= 2 else {}).get(f"trial{t}") or {}
             for r in rs:
                 f = (dec.get("findings") or {}).get(r["finding"]) or {}
                 r.update(verdict=f.get("verdict"), how=f.get("how"), defect=f.get("defect"))

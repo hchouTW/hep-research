@@ -62,13 +62,12 @@ def check_id(value, what: str) -> str:
     return value
 
 
-def digest_tree(root: Path, name: str = "DIGESTS") -> tuple[str, list]:
-    """Write ROOT/NAME in `sha256sum` format over every regular file below ROOT (symlinks recorded by target) and
-    return (run digest = sha256 of that file, sorted list of per-file digests). Names stay in the file, not on stdout."""
+def tree_lines(root: Path, name: str = "DIGESTS") -> list:
+    """Sorted (digest, path) of every regular file below ROOT and of every symlink, to a file or a folder, by its target."""
     lines = []
     for dirpath, dirs, files in os.walk(root):
         dirs.sort()
-        for n in sorted(files):
+        for n in sorted(files) + [x for x in dirs if (Path(dirpath) / x).is_symlink()]:
             p = Path(dirpath) / n
             rel = p.relative_to(root).as_posix()
             if rel == name:
@@ -77,7 +76,13 @@ def digest_tree(root: Path, name: str = "DIGESTS") -> tuple[str, list]:
                 lines.append((sha256_bytes(b"symlink:" + os.readlink(p).encode()), rel))
             elif p.is_file():
                 lines.append((sha256_file(p), rel))
-    lines.sort(key=lambda x: x[1])
+    return sorted(lines, key=lambda x: x[1])
+
+
+def digest_tree(root: Path, name: str = "DIGESTS") -> tuple[str, list]:
+    """Write ROOT/NAME in `sha256sum` format over tree_lines(ROOT) and
+    return (run digest = sha256 of that file, sorted list of per-file digests). Names stay in the file, not on stdout."""
+    lines = tree_lines(root, name)
     text = "".join(f"{d}  {r}\n" for d, r in lines)
     (root / name).write_text(text, encoding="utf-8")
     return sha256_bytes(text.encode()), sorted(d for d, _ in lines)

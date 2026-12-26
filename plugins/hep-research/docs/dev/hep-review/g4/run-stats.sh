@@ -34,14 +34,14 @@ grade)
   $PY "$INFRA/stats_review.py" collect --plan "$S/plan.json" --outputs "$O" --run "$D/run"
   $PY "$INFRA/stats_review.py" items --suite $SUITE --repo "$REPO" --commit $C --run "$D/run" --gold "$GOLD" --calibration "$CAL" --out "$D/items"
   slot g1 $SONNET & a=$!; slot g2 $SONNET & b=$!; wait $a; wait $b
-  final=""  # a grader that fails the calibration is replaced once; if that fails too, the result says "not calibrated"
-  for n in 1 2 3 4 5 6; do
-    rc=0; out=$($PY "$INFRA/stats_review.py" combine --out "$D/items" --runs "$D/grades" --calibration "$CAL" $final) || rc=$?; echo "$out"
+  final=""; left=""  # a grader that fails the calibration is replaced once; if that fails too, the result says "not calibrated"
+  for n in 1 2 3 4 5 6 7 8; do
+    rc=0; out=$($PY "$INFRA/stats_review.py" combine --out "$D/items" --runs "$D/grades" --calibration "$CAL" $final $left) || rc=$?; echo "$out"
     case $rc in
     0) break ;;
     1) for s in $(echo "$out" | $PY -c 'import json,sys; print(*json.load(sys.stdin)["failed"])'); do
          if [ -e "$D/grades/${s}r/record.json" ]; then final=--final; elif [ $s = g3 ]; then slot g3r $OPUS; else slot ${s}r $SONNET; fi; done ;;
-    3) [ ! -e "$D/grades/g3/record.json" ] || { echo "the third grader left items open"; exit 3; }; slot g3 $OPUS ;;
+    3) if [ -e "$D/grades/g3r/record.json" ]; then left=--give-up-open; elif [ -e "$D/grades/g3/record.json" ]; then slot g3r $OPUS; else slot g3 $OPUS; fi ;;  # two third graders, then unadjudicated
     *) exit $rc ;;
     esac
   done

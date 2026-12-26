@@ -16,8 +16,8 @@ A control's arm-A mean is drawn from "burden"; a trial is Poisson around it time
 mean is ratio times it, for burden, rejected findings and majors alike; with ratio_sd each control has a ratio of its own. Rule 1 needs both tests of
 score.py, within papers and over papers; rule1_within is the first alone. Rule 2 needs the same two tests for burden plus
 empty queries, which only arm B has. Rule 6: the material findings of B are at least 0.75 times those of A. "all" adds rule 5: at most
-max_failed failed arm-B trials. A failed one counts against arm B, as in score.py: on a control it gets the highest burden arm A
-had on that paper and no material finding, on a defect instance it detects nothing. Not simulated: errors of the graders. Detection is simulated per instance with a beta
+max_failed failed arm-B trials. A failed one counts against arm B, as in score.py: on a control it gets the highest burden any
+review had on that paper and no material finding, on a defect instance it detects nothing. Not simulated: errors of the graders. Detection is simulated per instance with a beta
 effect and judged with intervals.mean_interval, as score.py does. Also reported: the power of the earlier rule on the
 share of control trials with any rejected finding, on the same simulated trials.
 Exit codes: 0 limits met; 1 a limit is not met (type-I error above 0.05 + 2 standard errors, target below 0.8); 2 bad input.
@@ -84,7 +84,7 @@ def simulate(cfg: dict) -> dict:
         lost = rng.random(planned_b) < cfg.get("trial_failure", 0.0)
         r5, lost_c = lost.sum() <= cfg.get("max_failed", 0), lost[:nb * cfg["controls"]].reshape(-1, nb)
         lost_d = lost[lost_c.size:][:nb * cfg["mc_instances"]].reshape(-1, nb)
-        worst = a.max(axis=1, keepdims=True)
+        worst = np.maximum(a.max(axis=1), (b * ~lost_c).max(axis=1))[:, None]
         b = np.where(lost_c, worst, b)
         lower = exact_p(a, b)[0]
         within = lower <= 0.05

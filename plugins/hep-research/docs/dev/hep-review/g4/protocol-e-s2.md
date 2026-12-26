@@ -61,7 +61,7 @@ findings outside the answers listed. Because the pairs of one instance are not i
 beside it. Queries and observations are not findings.
 
 `hep-review/statistics-multi-step` returns to `evaluated-scope` if the engineering gate passes on all 60 trials, every grader
-reproduces the calibration labels (one fresh replacement per grader) and isolation is met; otherwise `pilot-checked-scope` with the reason. No pass
+reproduces the calibration labels (one fresh replacement per grader, also for a third grader that leaves a split open; what is open then stays unadjudicated) and isolation is met; otherwise `pilot-checked-scope` with the reason. No pass
 threshold. Warnings: detection below 0.8, false alarm above 0.2. The claim says that no verifier takes part in this path.
 
 ## 6. Limits

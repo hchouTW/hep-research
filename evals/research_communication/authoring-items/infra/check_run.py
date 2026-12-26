@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 
 import launch_trials as L  # noqa: E402
 import run_trials as T  # noqa: E402
-from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_guard, sha256_file  # noqa: E402
+from e0.common import FAIL, INCOMPLETE, OK, InputError, emit, load_json, main_guard, sha256_file, tree_lines  # noqa: E402
 
 
 def option(args: list, name: str):
@@ -30,11 +30,8 @@ def option(args: list, name: str):
 
 
 def unchanged(d: Path) -> bool:
-    lines = [x.split("  ", 1) for x in (d / "DIGESTS").read_text(encoding="utf-8").splitlines()]
-    files = {p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file() and not p.is_symlink()} - {"DIGESTS"}
-    links = {p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_symlink()}
-    named = {r: h for h, r in lines}
-    return files <= set(named) and set(named) <= files | links and all(sha256_file(d / r) == named[r] for r in files)
+    """Exactly the files and symlinks that digest_tree recorded, with the same content and the same targets."""
+    return (d / "DIGESTS").read_text(encoding="utf-8") == "".join(f"{h}  {r}\n" for h, r in tree_lines(d))
 
 
 def cmd_reviews(a) -> int:

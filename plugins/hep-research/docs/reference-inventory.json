@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 75417,
+   "bytes": 77703,
    "uncited": 0
   },
   "hep-statistics": {
@@ -5124,8 +5124,8 @@
   {
    "path": "skills/hep-review/references/domains/citations.md",
    "owner": "hep-review",
-   "bytes": 6071,
-   "lines": 81,
+   "bytes": 6147,
+   "lines": 82,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5143,7 +5143,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "cefdc62c2 2026-12-25"
+   "last_commit": "e9cd9ed75 2026-12-26"
   },
   {
    "path": "skills/hep-review/references/domains/computing.md",
@@ -5316,8 +5316,8 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 18744,
-   "lines": 167,
+   "bytes": 19793,
+   "lines": 169,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/astroparticle-and-cosmic-ray-papers.md",
@@ -5336,7 +5336,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "030df0145 2026-12-25"
+   "last_commit": "e9cd9ed75 2026-12-26"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5408,8 +5408,8 @@
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
    "owner": "hep-review",
-   "bytes": 8802,
-   "lines": 109,
+   "bytes": 9585,
+   "lines": 118,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5427,7 +5427,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "030df0145 2026-12-25"
+   "last_commit": "e9cd9ed75 2026-12-26"
   },
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
@@ -5480,8 +5480,8 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 9219,
-   "lines": 111,
+   "bytes": 9597,
+   "lines": 113,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5500,7 +5500,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "030df0145 2026-12-25"
+   "last_commit": "e9cd9ed75 2026-12-26"
   },
   {
    "path": "skills/hep-statistics/references/applicability.md",

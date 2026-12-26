@@ -149,6 +149,8 @@ def arm_measures(trials: list, by: dict, a) -> dict:
         "per_trial": {"findings": per(lambda r: r["cls"] == "finding" and r["adoption"] != "not-adopted"),
                       "not_adopted": per(lambda r: r["adoption"] == "not-adopted"), "observations": per(lambda r: r["cls"] == "observation"),
                       "queries_material": per(lambda r: r["cls"] == "query" and r["material_flag"] == "material"),
+                      "raised_outside_the_plan_not_graded": sum(t.get("outside_plan") or 0 for t in ok) / n, "marks_not_placed": sum(t.get("marks_not_placed") or 0 for t in ok) / n,
+                      "words_per_finding": mean(len(str(r.get("claim") or "").split()) for x in its.values() for r in x if r["cls"] == "finding" and r["adoption"] != "not-adopted"),
                       "queries_minor": per(lambda r: r["cls"] == "query" and r["material_flag"] != "material")},
         "majors": dict(Counter(r["adoption"] for x in its.values() for r in x if r["cls"] == "finding" and r["severity"] == "major")),
         "triage": dict(Counter(d for t in ok for d in (t.get("triage") or {}).values())),
@@ -178,14 +180,16 @@ def compare(trials: list, by: dict, key: str, kinds: tuple) -> dict | None:
 
 
 def with_failures(trials: list, by: dict) -> tuple[list, dict, int]:
-    """Arm B's failed trials made to count against it: on a control the highest burden arm A had on that paper and no material
-    finding; elsewhere no item, so nothing is detected. Returns trials and items for the decision, and how many failed."""
+    """Arm B's failed trials made to count against it, in the measures of every rule. The highest number of rejected majors that any
+    completed review of either arm had on that paper; on a control also the highest burden, and no material finding; nothing is detected.
+    Returns trials and items for the decision, and how many failed."""
     lost = [t for t in trials if t["arm"] == "B" and t["status"] != "ok"]
     ts, items = [t for t in trials if t not in lost], dict(by)
     for t in lost:
-        key = ("B", t["instance"], t["trial"])
-        a = [counts(by["A", t["instance"], x["trial"]])["burden"] for x in trials if x["arm"] == "A" and x["instance"] == t["instance"] and x["status"] == "ok"]
-        items[key] = [{"cls": "finding", "adoption": "unverified", "verdict": "rejected", "severity": "minor", "finding": f"failed-{k}"} for k in range(max(a, default=0))] if t["kind"] == "control" else []
+        seen = [counts(by[x["arm"], x["instance"], x["trial"]]) for x in trials if x["instance"] == t["instance"] and x["status"] == "ok"]
+        majors = max((c["rejected_majors"] for c in seen), default=0)
+        n = max([majors] + [c["burden"] for c in seen]) if t["kind"] == "control" else majors
+        items["B", t["instance"], t["trial"]] = [{"cls": "finding", "adoption": "unverified", "verdict": "rejected", "severity": "major" if k < majors else "minor", "finding": f"failed-{k}"} for k in range(n)]
         ts.append({**t, "status": "ok"})
     return ts, items, len(lost)
 
@@ -208,12 +212,12 @@ def shared_detection(arms: dict, a) -> dict:
             "degenerate": iv["degenerate"], "always_in_a_never_in_b": [f"{i}:{x}" for i in both for x, (k, n) in sorted(ha[i].items()) if k == n and hb[i][x][0] == 0]}
 
 
-def material_ratio(trials: list, by: dict, a) -> dict:
-    """Material findings of B over those of A on controls, with a percentile interval from resampled papers."""
+def control_ratio(trials: list, by: dict, a, key: str) -> dict:
+    """KEY per control review of B over that of A, paper means summed, with a percentile interval from resampled papers."""
     per = defaultdict(lambda: {"A": [], "B": []})
     for t in trials:
         if t["status"] == "ok" and t["kind"] == "control":
-            per[t["instance"]][t["arm"]].append(counts(by[t["arm"], t["instance"], t["trial"]])["material"])
+            per[t["instance"]][t["arm"]].append(counts(by[t["arm"], t["instance"], t["trial"]])[key])
     x = np.array([[mean(v["A"]), mean(v["B"])] for v in per.values() if v["A"] and v["B"]])
     if not len(x) or x[:, 0].sum() == 0:
         return {"ratio": None, "low": None, "high": None}
@@ -228,8 +232,9 @@ def decide(trials: list, by: dict, arms: dict, alpha: float, a) -> dict:
     ctrl = ("control",)
     burden, sens = compare(trials, by, "burden", ctrl), compare(trials, by, "sensitivity_burden", ctrl)
     majors = compare(trials, by, "rejected_majors", ("control", "defect", "missing"))
-    low, kept = arms["B"]["detection"]["MC"]["low"], material_ratio(trials, by, a)
-    return {"alpha": alpha, "burden": burden, "sensitivity_burden": sens, "rejected_majors": majors,
+    low, kept = arms["B"]["detection"]["MC"]["low"], control_ratio(trials, by, a, "material")
+    share = {k: {f"ratio_{x}" if x != "ratio" else x: v for x, v in control_ratio(trials, by, a, k).items()} for k in ("burden", "sensitivity_burden")}
+    return {"alpha": alpha, "burden": burden and {**burden, **share["burden"]}, "sensitivity_burden": sens and {**sens, **share["sensitivity_burden"]}, "rejected_majors": majors,
             "material_on_controls": {**(compare(trials, by, "material", ctrl) or {}), **kept}, "all_empty": compare(trials, by, "all_empty", ctrl),
             "d_low": low, "shared_defect_instances": shared_detection(arms, a),
             "rule1": tested_lower(burden, alpha), "rule2": tested_lower(sens, alpha),
@@ -277,10 +282,12 @@ def main(argv=None) -> int:
         return emit({"status": "incomplete", "unclassified": open_items}, INCOMPLETE)
     arms = {arm: arm_measures([t for t in trials if t["arm"] == arm], by, a) for arm in sorted({t["arm"] for t in trials})}
     english = {arm: arm_measures(ts, by, a) for arm in arms if (ts := [t for t in trials if t["arm"] == arm and t.get("language", "en") == "en"])}
-    res = {"schema": "er2-result/1", "arms": arms, "english": english, "seed": a.seed, "boot": a.boot, "items_sha256": sha256_file(a.items), "trials_sha256": sha256_file(a.trials),
+    bad = {t["instance"]: t["graders_not_calibrated"] for t in trials if t.get("graders_not_calibrated")}
+    known_cal = all(t.get("graders_not_calibrated") is not None for t in trials if t["status"] == "ok")
+    res = {"schema": "er2-result/1", "graders_calibrated": not bad if known_cal else None, "graders_not_calibrated": bad, "arms": arms, "english": english, "seed": a.seed, "boot": a.boot, "items_sha256": sha256_file(a.items), "trials_sha256": sha256_file(a.trials),
            "decision": decide(trials, by, arms, a.alpha, a) if set(arms) == {"A", "B"} else None}
     write_json(a.out, res)
-    return emit({"status": "ok", "arms": sorted(arms), "decision": res["decision"] and {k: v for k, v in res["decision"].items() if k.startswith("rule")}, "out": a.out}, OK)
+    return emit({"status": "ok", "arms": sorted(arms), "graders_calibrated": res["graders_calibrated"], "decision": res["decision"] and {k: v for k, v in res["decision"].items() if k.startswith("rule")}, "out": a.out}, OK)
 
 
 if __name__ == "__main__":

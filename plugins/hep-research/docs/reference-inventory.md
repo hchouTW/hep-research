@@ -14,7 +14,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-detector | 87 | 1504 | 0 |
 | hep-measurement | 12 | 135 | 0 |
 | hep-ml | 43 | 209 | 0 |
-| hep-review | 12 | 75 | 0 |
+| hep-review | 12 | 78 | 0 |
 | hep-statistics | 29 | 625 | 0 |
 | hep-theory | 31 | 252 | 0 |
 
@@ -356,18 +356,18 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 12 | hep-statistics | 485e96cb0 2026-10-17 |
-| `domains/citations.md` | hep-review | 6.1 | no | 10 | hep-authoring, hep-citations | cefdc62c2 2026-12-25 |
+| `domains/citations.md` | hep-review | 6.1 | no | 10 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
 | `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
 | `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
-| `domains/manuscript.md` | hep-review | 18.7 | no | 12 | hep-authoring | 030df0145 2026-12-25 |
+| `domains/manuscript.md` | hep-review | 19.8 | no | 12 | hep-authoring | e9cd9ed75 2026-12-26 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 35 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 5.0 | yes | 4 | - | f2530b39c 2026-12-25 |
-| `evidence-and-adjudication.md` | hep-review | 8.8 | yes | 10 | hep-authoring, hep-citations | 030df0145 2026-12-25 |
+| `evidence-and-adjudication.md` | hep-review | 9.6 | yes | 10 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
 | `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 0d25b5538 2026-12-08 |
 | `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | a238b86a9 2026-12-08 |
 | `support-matrix.md` | hep-review | 6.8 | yes | 9 | hep-authoring | 2528776ae 2026-12-25 |
-| `workflow-and-tiers.md` | hep-review | 9.2 | yes | 11 | hep-authoring, hep-citations | 030df0145 2026-12-25 |
+| `workflow-and-tiers.md` | hep-review | 9.6 | yes | 11 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
 | `applicability.md` | hep-statistics | 15.9 | no | 105 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |
 | `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |

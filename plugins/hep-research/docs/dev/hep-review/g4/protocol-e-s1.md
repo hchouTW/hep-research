@@ -26,7 +26,8 @@ interruption by a usage limit, a session killed from outside and a job lost with
 
 Obligations, criterion and scoring of each suite's own protocol, unchanged. Graders: two sonnet sessions (forward and
 reversed order, `claude-sonnet-5-5`) and `claude-opus-5-5` on splits. Each grader must reproduce every calibration label of the
-suite; one that does not is replaced once by a fresh session, and if that fails too the graders count as not calibrated.
+suite; one that does not is replaced once by a fresh session, and if that fails too the graders count as not calibrated. A third grader that leaves a
+split open is replaced once as well; what is open then stays unadjudicated and counts as not accepted.
 
 | Suite | Graders then | A split then | A split now | Instructions |
 |---|---|---|---|---|

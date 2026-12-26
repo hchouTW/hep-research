@@ -112,6 +112,30 @@ class Corpus(unittest.TestCase):
         self.assertEqual((len(lost), lost[0]["arm"]), (1, "B"))
         self.assertEqual({x["trial"] for x in rows}, set(range(1, 7)) - {lost[0]["trial"]})
 
+    def test_markers_after_a_sentence_are_items_and_others_are_counted(self):
+        import corpus as C
+        found, loose = C.marked("Read all. [query: material] Which B? [observation] `x` is long.\nI wrote no [query: material] here.\n[observation] **bold** claim\n[observation]")
+        self.assertEqual([(m[1] or m[3], m[4]) for m in found], [("query", "Which B?"), ("observation", "`x` is long."), ("observation", "**bold** claim")])
+        self.assertEqual(loose, 2)
+
+    def test_the_patterns_are_those_of_the_report(self):
+        import corpus as C
+        import importlib.util
+        f = Path(C.__file__).resolve().parents[4] / "plugins/hep-research/skills/hep-review/scripts/hep_review_support/report_layers.py"
+        spec = importlib.util.spec_from_file_location("report_layers", f)
+        L = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(L)
+        self.assertEqual([getattr(C, x).pattern for x in ("ITEM", "MARK", "AFTER_SENTENCE")], [getattr(L, x).pattern for x in ("ITEM", "MARK", "AFTER_SENTENCE")])
+
+    def test_a_missing_vote_is_not_a_vote_against(self):
+        import adjudicate as A
+        def adj(**f):
+            return {"trial1": {"defects": {}, "findings": {k: {"verdict": v, "defect": None, "severity": "minor"} for k, v in f.items()}, "undetermined_named": False}}
+        got = A.decided({"g1": adj(), "g2": adj(b="rejected"), "g3": adj(a="rejected", b="valid-unplanted")}, [], False, per_item=True)[0]["trial1"]["findings"]
+        self.assertEqual({k: v["verdict"] for k, v in got.items()}, {"a": "rejected", "b": "valid-unplanted"})
+        alone = A.decided({"g1": adj(), "g2": adj(b="rejected")}, [], False, per_item=True)[0]["trial1"]["findings"]
+        self.assertIsNone(alone["b"]["verdict"])
+
     def test_every_defect_class_of_the_catalogue_has_a_card_row(self):
         import mc_judged
         import mutate

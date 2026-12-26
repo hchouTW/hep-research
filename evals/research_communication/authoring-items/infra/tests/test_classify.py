@@ -64,6 +64,13 @@ class Combine(unittest.TestCase):
         got = [json.loads(x) for x in (self.r / "o").read_text().splitlines()]
         self.assertEqual((code, doc["undecided"], [C.material(r) for r in got[:3]]), (0, 3, [False, False, True]))
 
+    def test_the_third_reader_decides_where_a_first_vote_is_missing(self):
+        none, one = self.rows("n", None, None, None), self.rows("m", ("r", "claim"), None, ("b", "nothing"))
+        third = self.rows("t3", ("b", "nothing"), ("r", "number"), ("b", "nothing"))
+        code, doc = self.call("combine", "--readers", f"{none},{one},{third}", "--out", self.r / "o")
+        got = [C.material(json.loads(x)) for x in (self.r / "o").read_text().splitlines()][:3]
+        self.assertEqual((code, doc["undecided"], got), (0, 0, [False, True, False]))
+
     def test_queries_are_read_in_batches_of_their_own(self):
         rows = [{"instance": "q", "trial": 1, "finding": f"F{k}", "kind": "control", "verdict": "valid" if k > 4 else "valid-unplanted", "cls": "query" if k > 4 else "finding"} for k in range(7)]
         (self.r / "c").write_text("".join(json.dumps(x) + "\n" for x in rows))

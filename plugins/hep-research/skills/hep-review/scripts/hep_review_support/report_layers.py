@@ -12,8 +12,9 @@ import re
 
 # A marked line: at the start of a line, after a bullet, a number or an emphasis mark; never across a line end.
 ITEM = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?[*_`]*\[(?:(query)(?::[ \t]*(material|minor))?|(observation))\][*_`:]*"
-                  r"[ \t]*([^\s*_`].*)$", re.M | re.I)
+                  r"[ \t]*(?=.*\w)(\S.*)$", re.M | re.I)
 MARK = re.compile(r"\[(?:query(?::[ \t]*(?:material|minor))?|observation)\]", re.I)
+AFTER_SENTENCE = re.compile(r"(?<=[.;:?!)。；：？！）])[ \t]*(?=[*_`]*" + MARK.pattern + ")", re.I)
 DECISIONS = {"applies": "applied", "not-applicable": "not applicable", "covered-elsewhere": "covered elsewhere"}
 TITLES = {"verified": "Major findings, verified", "unverified": "Major findings, not verified",
           "query: material": "Material queries", "minor": "Minor findings", "query: minor": "Minor queries",
@@ -40,10 +41,15 @@ def check_triage(triage) -> list[dict]:
     return rows
 
 
+def _lines_of(reasoning: str) -> str:
+    """The text with a new line before every marker that follows the end of a sentence."""
+    return AFTER_SENTENCE.sub("\n", reasoning)
+
+
 def items_in(reasoning: str) -> list[tuple[str, str]]:
     """(class, text) of the marked lines: "query: material" (also without a weight), "query: minor" or "observation"."""
     return [(f"query: {(m[2] or 'material').lower()}" if m[1] else "observation", m[4].strip())
-            for m in ITEM.finditer(reasoning)]
+            for m in ITEM.finditer(_lines_of(reasoning))]
 
 
 def _one_line(text) -> str:
@@ -102,7 +108,8 @@ def lines(bundle: dict, layer1: dict, triage=None) -> list[str]:
             items = items_in(a["reasoning"])
             for kind, text in items:
                 groups[kind].append(f"{tag} {text}{note}")
-            if len(MARK.findall(a["reasoning"])) > sum(len(MARK.findall(m[0])) for m in ITEM.finditer(a["reasoning"])):
+            text = _lines_of(a["reasoning"])
+            if len(MARK.findall(text)) > sum(len(MARK.findall(m[0])) for m in ITEM.finditer(text)):
                 unplaced.append(a["obligation_id"])
             if a["verdict"] == "supported" and any(k == "query: material" for k, _ in items):
                 open_but_supported.append(a["obligation_id"])

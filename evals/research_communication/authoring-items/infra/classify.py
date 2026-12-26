@@ -10,7 +10,8 @@
   classify.py plan  ... --splits A.jsonl,B.jsonl       only the items whose materiality the two readers disagree on
   classify.py combine --readers A.jsonl,B.jsonl[,C.jsonl] --out ITEMS.jsonl
       materiality by majority (cause r and changes not nothing); cause and changes are those of the first reader on the
-      deciding side; "material_votes" keeps the votes. A split that no third reader decided gives exit code 3.
+      deciding side; "material_votes" keeps the votes. Where the first two do not agree or one has no vote,
+      the third reader decides; an item it did not decide either gives exit code 3.
 Exit codes: 0 ok; 1 a session failed; 2 bad input; 3 batches to redo.
 """
 from __future__ import annotations
@@ -58,9 +59,11 @@ def cmd_combine(a) -> int:
         if not r["finding"] or r.get("how") == "open" or r["verdict"] == "matched" or r.get("cls") == "observation" or r["kind"] not in a.kinds.split(","):
             out.append(r)
             continue
-        yes, no = sum(m for m, _ in said), sum(not m for m, _ in said)
-        n["too_few_readers" if len(said) < 2 else "agree" if min(yes, no) == 0 else "split"] += 1
-        won = next((x for m, x in said if m == (yes > no)), None) if yes != no and len(said) >= 2 else None
+        first, third = votes[:2], votes[2] if len(votes) == 3 else (None, None)
+        agree = first[0][0] is not None and first[0][0] == first[1][0]
+        n["agree" if agree else "split" if all(m is not None for m, _ in first) else "too_few_readers"] += 1
+        # two first readers who agree, else the third one alone, also when a first vote is missing
+        won = first[0][1] if agree else None if third[0] is None else next(x for m, x in said if m == third[0])
         open_ += won is None
         if won is None and a.open_against:  # empty in that arm, not empty in the other one
             won = {"cause": "r", "changes": "nothing" if arm_of[k[:2]] == a.open_against else "claim"}

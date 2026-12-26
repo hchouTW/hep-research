@@ -34,7 +34,7 @@ more findings, so that number does not hold for the present version until it is 
 | C1 | critical | a refuted positive answer appeared nowhere, and the no-defect summary could still be printed | * fixed: listed with the reason, recorded as a suspected conflict, no summary; test |
 | M1 | major | a finding two reviewers disagree on was printed as "not adopted after verification" | * fixed: only with a verifier's refutation; test |
 | M2 | major | rulings of quarantined records and of authors counted as verification | * fixed; test |
-| M3 | major | marked queries were lost when the marker was not at the line start | * fixed: bullets, numbers, emphasis accepted; others are named in a line; test |
+| M3 | major | marked queries were lost when the marker was not at the line start | * fixed with N5: bullets, numbers, emphasis and markers after a sentence are accepted; others are named in a line; test |
 | M4 | major | nothing required a separate verifier | * `assign` refuses a verifier without an invocation id of its own; test. The id is what the coordinator reports, not a proof |
 | M5 | major | the packet allowed refuting a real defect that "changes nothing" | * fixed: such a defect is `supported` with a correction to minor |
 | M6 | major | a claim reassessed after a change of requirements kept the old ones | fixed; test |
@@ -54,9 +54,9 @@ more findings, so that number does not hold for the present version until it is 
 |---|---|---|---|
 | M1 | major | `matched` on a control vanished from the burden | fixed in the grader check and the scorer; test |
 | M2 | major | nothing tied graded outputs to arms, freeze and digests | fixed: `check_run.py`, `freeze.py check` in every command; test |
-| M3 | major | redo and fallback rules were not in the commands | fixed in `steps.sh`, `run-er2.sh`, `run-stats.sh`; tests, and a rehearsal (below) |
+| M3 | major | redo and fallback rules were not in the commands | fixed in the second step (N1, N6) in `steps.sh`, `run-er2.sh`, `run-stats.sh`; tests, and a rehearsal (below) |
 | M4 | major | the planned suite was the minimum, without a reserve | fixed: 3 reserve defect instances; test |
-| M5 | major | the odds rested on an unsupported failure rate | the range is in the E-R2 protocol; lost and killed sessions are rerun once; failed trials now count against arm B in every rule. Whether rule 5 allows a few is for the user (`score.py --max-failed`, default 0) |
+| M5 | major | the odds rested on an unsupported failure rate | the range is in the E-R2 protocol; lost and killed sessions are rerun once; failed trials count against arm B in every rule since N3. The user decided on 2026-12-26 that rule 5 allows two of 90 |
 | M6 | major | materiality was read with queries and findings mixed | fixed; test |
 | m1 | minor | the digest list shows the arm-A plan early | fixed: only its digest is committed |
 | m2 | minor | the base cards were not frozen | fixed: digests in `build.json` |
@@ -65,9 +65,27 @@ more findings, so that number does not hold for the present version until it is 
 | m5 | minor | `launch` went on with an unresolved commit | fixed; one review alone until one has succeeded |
 | m6 | minor | a build could be started on two hosts | fixed: the host is in the lock |
 
+## Re-review of the fixes
+
+A fourth fresh reviewer read `842456308..e9cd9ed75`: 0 critical, 3 major, 6 minor. An automatic check of the commit found one more (S1).
+The task allows one fix round and one re-review, so the corrections below were tested and rehearsed but no further reviewer has read them.
+
+| Id | Grade | Problem | Done |
+|---|---|---|---|
+| N1 | major | items of a grader that stays uncalibrated, or refused by both first graders, were decided against arm B although a third vote existed | fixed: a missing vote is skipped, the third one decides; an uncalibrated grader keeps its votes and `result.json` says so; tests |
+| N2 | major | `suggested_obligations` reach the author and enter no measure | counted per trial and arm, named in the protocol and in the decision sentence. Not graded |
+| N3 | major | a failed arm-B trial helped arm B in rule 4 | fixed: it gets the highest number of rejected majors, and on controls the highest burden, of any review of that paper; test |
+| N4 | minor | the protocol promised an order, intervals, a length and a calibration entry that the commands did not give | fixed in protocol and `score.py` |
+| N5 | minor | markers after a sentence, or before emphasised text, were lost | * fixed in `report` and the evaluation, one pattern; markers inside a sentence are counted; tests |
+| N6 | minor | E-S1 and E-S2 had no way on when the third grader left a split open | fixed: one replacement, then unadjudicated |
+| N7 | minor | a refutation by an author of the material withholds the summary without a reason | limitation; the direction is safe |
+| N8 | minor | `ms-blind` and `ms-stat` may bring true but unimportant findings | looked at in the recheck |
+| N9 | minor | a later reviewer can reuse the invocation id of a verifier | limitation |
+| S1 | - | a review whose symlink was redirected or added after its end passed the digest check | fixed: files and links are compared exactly with the recorded list; test |
+
 ## Rehearsal
 
 `run-er2.sh launch`, `digests` and `grade` ran on 36 development reviews of 18 papers, both arms, with a stand-in for every model
 session (no cost). Planted faults: lost jobs, batches refused for good, a grader that fails its calibration, a third reader
 without an answer, groupings never valid. The run ended with a result each time a fallback exists and stopped with a message where
-none does; a second seed was refused. The verdicts were invented, so its numbers mean nothing.
+none does; a second seed was refused. It was repeated after the re-review, with a grader whose replacement fails too. The verdicts were invented, so its numbers mean nothing.

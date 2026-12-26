@@ -76,7 +76,7 @@ the order of the plan, at most 8 at a time, the first one alone.
 ## 5. Grading
 
 Commands with every option: `run-er2.sh grade`. Their order: `corpus.py`, `grade_items.py` (g1, g2, then g3 on splits), `corpus.py --grades --trials-out`, `classify.py --kinds
-control` (two readers, a third on splits), `crosscheck.py`, `score.py`.
+control` (two readers, a third on splits), `score.py`, `crosscheck.py`.
 
 **Items.** Every finding, query and observation of the exported records, in random order over both arms, without severity,
 verification state, triage or arm. Batches of about 12 with hidden calibration items (pass mark 0.85), two `claude-sonnet-5-5`
@@ -88,8 +88,8 @@ reader on splits, with `codebook.md` and the frozen `adjudication-codebook.md` a
 codebook asks it on all instances; no rule uses it on the others, where it is reported as not read.
 
 **Redo and fallback.** A batch whose quotes or values the script refuses is run again, at most 4 times, picked by that check
-alone. What is still open then has no vote of that reader and goes to the third one; if that fails too, the item counts against arm B: empty in arm B,
-not empty in arm A. A grader that fails the calibration is replaced once; if the replacement fails, the graders count as not calibrated. A
+alone. What is still open then has no vote of that reader and goes to the third one, who decides it; if that fails too, the item counts against arm B: empty in arm B,
+not empty in arm A. A grader that fails the calibration is replaced once; if the replacement fails, its votes stay and `result.json` says that the graders are not calibrated. A
 grouping that does not hold every finding once is run again, at most 4 times; a control without a valid one is left out of that check
 and named. `score.py` runs before it. The seed of the first `grade` is stored and another is refused. `matched` is refused
 for a defect that the paper does not have.
@@ -112,8 +112,12 @@ for a defect that the paper does not have.
 every query that has a false premise or no consequence), all empty items (plus false observations), submitted burden (plus findings not adopted), rejected majors, material findings on
 controls, share of controls with any rejected finding, detection D over MC defects and over SP2 defects apart, majority
 detection, D of arm B minus D of arm A on the 8 shared instances with its interval, hits per defect, precision, items per trial by class, missing inputs named, figures opened, tiers, cost. All of it a second time for the English instances alone.
-A merged entry (one finding with a sound and an empty part) counts once; findings per trial and their length are
+A merged entry (one finding with a sound and an empty part) counts once; findings per trial and the words per finding are
 reported for both arms.
+
+**Not graded:** points a reviewer raises outside its obligations (`suggested_obligations`, printed by arm B's `report` as "Raised outside the plan"),
+and query or observation markers inside a sentence. Both are counted per trial and arm. An empty complaint there does not reach the
+burden, so if arm B has more of the first than arm A, the decision sentence says so.
 
 ## 7. Decision
 
@@ -124,8 +128,8 @@ Arm B is better when all hold (alpha 0.05):
 2. **Sensitivity burden lower**, by the same two tests: writing an empty finding as a query must not help.
 3. **Detection kept**: the lower 95 % bound of arm B's D over MC defect instances (BCa over instances) is at least 0.80.
 4. **Rejected majors not higher**, over instances both arms ran: the within-paper test in the other direction does not reach 0.05.
-5. **Engineering gate** in arm B: every planned trial completes under section 4 with a valid report and a verified export,
-   interruptions at most 10 %, isolation met (from the gate's record of each run).
+5. **Engineering gate** in arm B: at least 88 of the 90 planned trials complete under section 4 with a valid report and a verified
+   export (user's decision of 2026-12-26; each of the at most two others counts against arm B in rules 1 to 4 and 6, see section 8), interruptions at most 10 %, isolation met (from the gate's record of each run).
 6. **Real problems kept**: material findings per control review at least 0.75 times arm A's (point values, as in development).
 
 Rules 2 and 6 are stricter than task 6.7, which asked only that the sensitivity burden is not significantly higher and named no
@@ -142,30 +146,31 @@ change both ways and the mean stays, it passes in 13 to 21 % of simulated evalua
 
 `simulate_er2.py`, 2,000 evaluations per cell ([configuration](sim/config.json), [result](sim/result.json)). From the 8 development
 controls: burdens and material findings of arm A, 0.86 times as many material findings in arm B (the lower of two full passes).
+Rule 5 allows two failed arm-B trials.
 Assumed: 0.4 empty queries per arm-B review (none seen in 8), an arm-B trial fails for good with chance 0.002, 11 MC instances,
 spread of the ratio between papers 0.35. "All" is rules 1 to 6; isolation and grader errors are not simulated.
 
 | Burden ratio | D of arm B | Other change | Rules 1-4 and 6 | All |
 |---|---|---|---|---|
-| 0.45 (seen: 0.44) | 0.95 | - | 0.84 | 0.71 |
-| 0.45 | 0.98 | - | 0.94 | 0.79 |
-| 0.45 | 0.90 | - | 0.51 | 0.44 |
-| 0.45 | 0.80 | - | 0.06 | 0.05 |
-| 0.45 | 0.95 | spread 0.6 | 0.80 | 0.69 |
-| 0.45 | 0.95 | spread 0.8 | 0.74 | 0.63 |
-| 0.45 | 0.95 | trials vary more (cv 0.4) | 0.76 | 0.64 |
-| 0.45 | 0.95 | 2 empty queries per review | 0.85 | 0.72 |
-| 0.45 | 0.95 | a trial fails with chance 0.01 | 0.79 | 0.34 |
-| 0.60 | 0.95 | - | 0.79 | 0.67 |
-| 0.60 | 0.95 | spread 0.6 | 0.64 | 0.55 |
-| 0.75 | 0.95 | - | 0.42 | 0.36 |
+| 0.45 (seen: 0.44) | 0.95 | - | 0.84 | 0.84 |
+| 0.45 | 0.98 | - | 0.94 | 0.94 |
+| 0.45 | 0.90 | - | 0.51 | 0.51 |
+| 0.45 | 0.80 | - | 0.06 | 0.06 |
+| 0.45 | 0.95 | spread 0.6 | 0.80 | 0.80 |
+| 0.45 | 0.95 | spread 0.8 | 0.74 | 0.74 |
+| 0.45 | 0.95 | trials vary more (cv 0.4) | 0.76 | 0.76 |
+| 0.45 | 0.95 | 2 empty queries per review | 0.85 | 0.85 |
+| 0.45 | 0.95 | a trial fails with chance 0.01 | 0.79 | 0.75 |
+| 0.60 | 0.95 | - | 0.79 | 0.79 |
+| 0.60 | 0.95 | spread 0.6 | 0.64 | 0.64 |
+| 0.75 | 0.95 | - | 0.42 | 0.42 |
 
 **No true mean difference:** rule 1 passes in 0.04 of the evaluations, but in 0.06 at spread 0.6 and 0.09 at spread 0.8, above
 the nominal 0.05; rules 1 to 4 and 6 together in 0.04 and 0.06. The simulation therefore ends with "limit not met" for these two
 cells. Development gives a spread of 0.63 with counting noise and about 0.34 without it, so they are unfavourable cases.
 
-**Failed trials.** A failed arm-B trial counts against arm B in every rule: nothing found, no material finding, and on a control the highest
-burden arm A had on that paper. The chance of a failure is not known: 0 of 56 development reviews failed, which allows up to 5 %
+**Failed trials.** A failed arm-B trial counts against arm B in every rule: nothing found, no material finding, the highest number of
+rejected majors that any review of either arm had on that paper, and on a control the highest burden too. The chance of a failure is not known: 0 of 56 development reviews failed, which allows up to 5 %
 (95 %). At 0.002, 0.005, 0.01 and 0.02 all rules hold in 0.71, 0.56, 0.34 and 0.13 of the evaluations when rule 5 allows no failure, and in 0.84,
 0.82, 0.75 and 0.55 when it allows two.
 

@@ -79,7 +79,8 @@ class Score(Tmp):
         self.assertEqual(c["all_empty_per_trial"], 9)
         self.assertEqual((c["rejected_per_trial"], c["immaterial_per_trial"], c["material_per_trial"], c["rejected_majors_per_trial"]), (2, 5, 3, 2))
         self.assertEqual((c["any_rejected"]["k"], c["any_rejected"]["n"]), (1, 1))
-        self.assertEqual(r["arms"]["B"]["per_trial"], {"findings": 10, "not_adopted": 1, "observations": 5, "queries_material": 1, "queries_minor": 1})
+        self.assertEqual(r["arms"]["B"]["per_trial"], {"findings": 10, "not_adopted": 1, "observations": 5, "queries_material": 1, "queries_minor": 1,
+                                                                 "raised_outside_the_plan_not_graded": 0, "marks_not_placed": 0, "words_per_finding": 0})
 
     def test_detection_needs_a_presented_finding(self):
         d = {"kind": "defect", "defects": {"d1": "number-changed", "d2": "cl-changed"}, "defect_rows": {"d2": "ms-stat"}, "triage": {"ms-stat": "not-applicable"}}
@@ -137,6 +138,9 @@ class Score(Tmp):
         by = {k: [{"cls": "finding", "adoption": "unverified", **i} for i in v] for k, v in by.items()}
         got, items, lost = SC.with_failures(ts, by)
         self.assertEqual(lost, 2)
+        by2 = {**by, ("B", "c1", 1): [{"cls": "finding", "adoption": "unverified", **i} for i in item("B", "c1", 1, "rejected", 7, severity="major")]}
+        worst = SC.counts(SC.with_failures(ts, by2)[1]["B", "c1", 2])
+        self.assertEqual((worst["burden"], worst["rejected_majors"]), (7, 7))  # its own worst review, where that is worse than arm A's
         self.assertEqual(SC.counts(items["B", "c1", 2])["burden"], 5)  # arm A's highest on that paper
         self.assertEqual(items["B", "d1", 1], [])  # nothing detected
         self.assertEqual([t["status"] for t in got if t["arm"] == "B"], ["ok"] * 3)

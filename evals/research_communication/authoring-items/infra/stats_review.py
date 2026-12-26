@@ -27,7 +27,6 @@ import argparse
 import io
 import json
 import os
-import re
 import secrets
 import shutil
 import subprocess
@@ -37,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import corpus  # noqa: E402
 import intervals  # noqa: E402
 import run_trials as T  # noqa: E402
 from e0 import panel, window  # noqa: E402
@@ -257,23 +257,23 @@ def cmd_combine(a) -> int:
         wrong = sorted(k for k, v in labels.items() if (got or {}).get(k) != v)
         cal[s], votes[s] = {"pass": not wrong, "mismatched": wrong}, votes_of(runs, used, "scoring.json") or {}
     constant = {v: sum(x == v for x in labels.values()) / len(labels) for v in ("accept", "reject")}
-    combined, split, open_ = {}, 0, []
+    combined, split, open_ = {}, [], []
     for iid in key:
         v1, v2, v3 = (votes.get(s, {}).get(iid) for s in ("g1", "g2", "g3"))
         if v1 == v2 and v1 not in (None, "unsure"):
             combined[iid] = v1
             continue
-        split += 1
+        split.append(iid)
         combined[iid] = v3 if v3 not in (None, "unsure") else "unadjudicated"
         if v3 is None:
             open_.append(iid)
     ok = all(c["pass"] for c in cal.values())
-    write_json(out / "combined.json", {"calibration": cal, "constant_answer_scores": constant, "all_calibrated": ok, "items": combined, "disagreements": split, "third_decided": split - len(open_)})
+    write_json(out / "combined.json", {"calibration": cal, "constant_answer_scores": constant, "all_calibrated": ok, "items": combined, "disagreements": len(split), "third_decided": len(split) - len(open_)})
     write_json(out / "grades-by-trial.json", {k["trial"]: "unsure" if combined[i] == "unadjudicated" else combined[i] for i, k in key.items() if k["kind"] == "defect"})
-    if open_:
-        write_json(out / "items-third.json", [x for x in load_json(out / "items-forward.json", "items") if x["item"] in open_])
-    code = FAIL if not ok and not a.final else INCOMPLETE if open_ else OK
-    return emit({"status": {OK: "ok", FAIL: "calibration-failed", INCOMPLETE: "needs-third"}[code], "all_calibrated": ok, "failed": sorted(s for s, c in cal.items() if not c["pass"]), "calibration": cal, "constant_answer_scores": constant, "splits": split, "open": len(open_)}, code)
+    if split:  # all of them, so that a second third grader answers the same questions as the first
+        write_json(out / "items-third.json", [x for x in load_json(out / "items-forward.json", "items") if x["item"] in split])
+    code = FAIL if not ok and not a.final else INCOMPLETE if open_ and not a.give_up_open else OK
+    return emit({"status": {OK: "ok", FAIL: "calibration-failed", INCOMPLETE: "needs-third"}[code], "all_calibrated": ok, "failed": sorted(s for s, c in cal.items() if not c["pass"]), "calibration": cal, "constant_answer_scores": constant, "splits": len(split), "open": len(open_)}, code)
 
 
 def cmd_score(a) -> int:
@@ -283,9 +283,6 @@ def cmd_score(a) -> int:
     res = drive(tree, a.suite, "score", "--run", a.run, *argv)
     write_json(out / "score.json", res)
     return emit({"status": "ok", "engineering_gate": res["engineering_gate"]["pass"], "known_defect_level": res["known_defect_level"], "out": str(out / "score.json")}, OK)
-
-
-QUERY = re.compile(r"^\s*\[query:\s*(material|minor)\]", re.M)
 
 
 def cmd_extra(a) -> int:
@@ -311,7 +308,7 @@ def cmd_extra(a) -> int:
             case, k = t.rsplit("-t", 1)
             texts = [x["reasoning"] for f in (Path(a.outputs) / f"{case}__trial{k}" / "review-run" / "exports").glob("*.json")
                      for c in load_json(f, "export")["commits"] for o in c["objects"] if o.get("record_kind") == "record" for x in o["answers"]]
-            found = [m for x in texts for m in QUERY.findall(x)]
+            found = [(m[2] or "material").lower() for x in texts for m in corpus.marked(x)[0] if m[1]]
             q[t] = {"material": found.count("material"), "minor": found.count("minor"), "answers": len(texts)}
     res["queries_on_correct"] = {"trials": len(q), "with_a_material_query": sum(x["material"] > 0 for x in q.values()), "no_record": sorted(t for t, x in q.items() if not x["answers"]), "by_trial": q}
     write_json(out / "extra.json", res)
@@ -330,6 +327,7 @@ def main(argv=None) -> int:
         p[c] = sub.add_parser(c)
         for n in names:
             p[c].add_argument(f"--{n}", required=True, **({"choices": sorted(SUITES)} if n == "suite" else {"choices": ["g1", "g2", "g3", "g1r", "g2r", "g3r"]} if n == "slot" else {}))
+    p["combine"].add_argument("--give-up-open", action="store_true", help="after the third grader and its replacement: items without a verdict stay unadjudicated")
     p["combine"].add_argument("--final", action="store_true", help="after the one replacement: go on with a grader that is not calibrated (the result says so)")
     p["run"].add_argument("--prompt", help="coordinator prompt with @PACKET@ (default prompts/stats-coordinator.md)")
     p["run"].add_argument("--host-profile", default="claude-code-cli-linux")

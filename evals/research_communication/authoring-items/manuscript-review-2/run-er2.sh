@@ -69,7 +69,7 @@ grade)
   }
   read_by sonnet $SONNET $(($2+3)); read_by opus $OPUS $(($2+4)); read_by third $OPUS $(($2+5)) --splits "$D/causes-sonnet.jsonl,$D/causes-opus.jsonl"
   $PY "$INFRA/classify.py" combine --readers "$D/causes-sonnet.jsonl,$D/causes-opus.jsonl,$D/causes-third.jsonl" --kinds control --open-against B --trials "$D/trials.jsonl" --out "$D/items.jsonl"
-  $PY "$INFRA/score.py" --items "$D/items.jsonl" --trials "$D/trials.jsonl" --out "$D/result.json" --seed 1 --boot 9999 --alpha 0.05
+  $PY "$INFRA/score.py" --items "$D/items.jsonl" --trials "$D/trials.jsonl" --out "$D/result.json" --seed 1 --boot 9999 --alpha 0.05 --max-failed 2
   once "$D/groups" $PY "$INFRA/crosscheck.py" groups-plan --items "$D/items.jsonl" --seed $(($2+6))
   for n in 1 2 3 4 5; do
     $PY "$INFRA/crosscheck.py" groups-score --items "$D/items.jsonl" --trials "$D/trials.jsonl" --groups "$D/groups" --out "$D/groups.json" && break

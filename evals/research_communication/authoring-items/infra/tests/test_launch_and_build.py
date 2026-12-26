@@ -104,6 +104,23 @@ class Check(Tmp):
         self.assertEqual(self.check()[1]["differences"], {"B: other commit": 1, "reviews that differ from the list": 2})
         self.assertEqual(self.check("--write")[0], 2)
 
+    def test_symlinks_are_checked_by_their_target(self):
+        d = Path(self.tmp) / "B/r1__trial1"
+        (d / "sub").mkdir()
+        (d / "file-link").symlink_to("record.json")
+        (d / "folder-link").symlink_to("sub")
+        self.put()
+        self.assertEqual(self.check("--write")[0], 0)
+        self.assertEqual(self.check()[0], 0)
+        for name, was in (("file-link", "record.json"), ("folder-link", "sub")):
+            (d / name).unlink()
+            (d / name).symlink_to("elsewhere")
+            self.assertEqual(self.check()[1]["differences"], {"B: changed after its end": 1}, name)
+            (d / name).unlink()
+            (d / name).symlink_to(was)
+        (d / "new-link").symlink_to("record.json")
+        self.assertEqual(self.check()[1]["differences"], {"B: changed after its end": 1})
+
     def test_reviews_that_are_left_stop_it(self):
         (Path(self.tmp) / "B/r1__trial1/record.json").unlink()
         self.assertEqual(self.check("--write")[0], 3)

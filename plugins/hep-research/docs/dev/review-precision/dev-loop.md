@@ -160,6 +160,18 @@ models used for the findings: 54 material, 50 not. With 7 false-premise ones, 57
 flagged material, 37 of 61 valid ones matter; flagged minor, 17 of 43. Burden plus empty queries per control: 16.38 -> 14.50 (0.89, 0.66 to 1.35;
 sign flips over 8 papers p = 0.32). Reading and problem check together: USD 12.12.
 
+## Recheck after the independent review, fixed before it (2026-12-26)
+
+The user on 2026-12-26: "approve the USD 100 recheck". The review changed what reviewers are asked ([dispositions](review-dispositions.md)), so the
+last pass no longer describes the plugin. One fresh review of each of the 8 controls, no second try. Limits, unchanged: empty findings plus empty
+queries per control at most 9.83; material findings at least 18.47; rejected majors at most 0.375; observations plus missing
+inputs at most 46.4. If one fails, nothing is frozen and the user decides.
+
+Not tested: detection, since controls have no planted defect. Reported beside the limits: points raised outside the plan (not graded, as in
+E-R2), and the findings of `ms-blind` and `ms-stat`. Graders, readers and codebook are those of the last pass. Items are read from the
+records with the present `corpus.py`, whose wider pattern can only add queries and observations. The 8 papers are those the rules were
+written on, and one review per paper is a small sample.
+
 ## Rule for the pass on queries, fixed before it (2026-12-25)
 
 The user on 2026-12-25: "raise the cap to USD 820 and run one more pass". One change to the plugin, one full pass over the 18 papers, no

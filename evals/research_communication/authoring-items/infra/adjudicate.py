@@ -187,8 +187,9 @@ def read_adj(folder: Path):
     return doc.get("trials") if isinstance(doc.get("trials"), dict) else {}
 
 
-def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
-    """Majority decisions for one instance. ADJ {slot: {trial: entry}}. Returns ({trial: decided entry},
+def decided(adj: dict, defects: list, use_codex: bool, per_item: bool = False) -> tuple:
+    """PER_ITEM: every grader was asked item by item, so an item without its vote was refused or not asked, and is skipped;
+    otherwise a finding that one adjudicator did not list is a vote against it. Majority decisions for one instance. ADJ {slot: {trial: entry}}. Returns ({trial: decided entry},
     [(what, how)] for every decision that was not unanimous, or that is missing)."""
     trials = sorted({t for v in adj.values() for t in v})
     out, notes = {}, []
@@ -197,7 +198,7 @@ def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
         votes = {}
         for s, v in adj.items():
             x = get(v)
-            if x is Missing and s == "g3":
+            if x is Missing and (s == "g3" or per_item):
                 continue
             votes[s] = x
         if any(x is Missing for x in votes.values()):
@@ -217,11 +218,11 @@ def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
             def cat(v, k=k):
                 f = _get(v, t, "findings", k)
                 if f is Missing:
-                    return "absent"  # a finding one adjudicator did not list: a disagreement, decided by the rule
+                    return Missing if per_item else "absent"  # a finding one adjudicator did not list: a disagreement, decided by the rule
                 return [f.get("verdict"), f.get("defect") if f.get("verdict") == "matched" else None]
             val, how = vote(cat)
             sev, how_s = vote(lambda v, k=k: (_get(v, t, "findings", k, "severity")
-                                              if _get(v, t, "findings", k) is not Missing else "absent"))
+                                              if _get(v, t, "findings", k) is not Missing else Missing if per_item else "absent"))
             if how != "agree":
                 notes.append((f"{t}:finding:{k}", how))
             if val == "absent":  # the rule says the finding is not one (listed by a minority only)
