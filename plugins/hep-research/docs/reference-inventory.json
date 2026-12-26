@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 633204,
+   "bytes": 633529,
    "uncited": 0
   },
   "hep-theory": {
@@ -3994,7 +3994,7 @@
     "skills/hep-detector/references/triggers-luminosity-pileup.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f3915d7e7 2026-12-26"
+   "last_commit": "cbeb26ad8 2026-12-26"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -5788,8 +5788,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 248112,
-   "lines": 2541,
+   "bytes": 248437,
+   "lines": 2543,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5837,7 +5837,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "e79f545ea 2026-12-26"
+   "last_commit": "6fcb7c04d 2026-12-26"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
