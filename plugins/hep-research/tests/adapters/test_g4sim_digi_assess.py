@@ -472,7 +472,14 @@ class WithBinary(Isolated):
         code, out, folder = self.assess(plan, extra=("--threshold-core-min", "0", "--apply", "{DIR}/applied.json"))
         self.assertEqual((code, out["recommendation"], out["first_failed"]), (0, "g4sim_digi", None), out["reasons"])
         self.assertTrue(out["self_check"]["passed"])
-        self.assertGreater(out["projection"]["saving_core_minutes"], 0)
+        # both times are measured here, so the sign of the saving depends on the load of the node: its definition is
+        # tested here, and its value for given times in tests/core/test_simcal_design_g4sim_digitizer.py
+        cost = {k: out["projection"][f"{k}_core_minutes"] for k in ("python", "g4sim_digi", "saving")}
+        self.assertGreater(min(cost["python"], cost["g4sim_digi"]), 0)
+        self.assertEqual(cost["saving"], cost["python"] - cost["g4sim_digi"])
+        for k in ("python", "g4sim_digi"):                # each cost comes from its own measured time
+            self.assertAlmostEqual(cost[k] / out["measurement"][f"{k}_ms_per_event"],
+                                   out["projection"]["events_per_evaluate"] * out["projection"]["evaluations"] / 60000.0)
         written = json.loads((folder / "applied.json").read_text())
         self.assertEqual(written["evaluator"]["digitizer"], "g4sim_digi")
         self.assertEqual(written["digi_jobs"][0]["implementation"], "g4sim_digi")
