@@ -318,7 +318,7 @@
      "value": 10.0,
      "unit": "GeV"
     },
-    "budget_share": 0.05,
+    "budget_share": 0.3,
     "evidence_ids": [
      "arxiv:2610.00001"
     ]
@@ -885,6 +885,7 @@
      "online_muon_pt"
     ],
     "paths": [
+     "hw_muon",
      "sw_muon"
     ],
     "analysis_range": {
@@ -966,6 +967,61 @@
     "turn_on_applied": true,
     "shape_uncertainty": 0.01,
     "object_multiplicity": 1,
+    "evidence_ids": [
+     "arxiv:2610.00001"
+    ]
+   },
+   {
+    "id": "muon_pt_tight",
+    "variable": "offline_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "online_muon_pt"
+    ],
+    "paths": [
+     "sw_muon_tight"
+    ],
+    "analysis_range": {
+     "low": 10.0,
+     "high": 200.0
+    },
+    "cut": {
+     "low": 38.0
+    },
+    "object_multiplicity": 1,
+    "turn_on": {
+     "model": {
+      "ref": "files/turn_on_fit.json",
+      "sha256": "65221bc897fa3a883a82fa73aae8fd56612695de1db781595aa1790107c69d32"
+     },
+     "bins": [
+      {
+       "bin": "all",
+       "curve": [
+        {
+         "x": 10.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 29.0,
+         "efficiency": 0.45
+        },
+        {
+         "x": 36.0,
+         "efficiency": 0.9
+        },
+        {
+         "x": 200.0,
+         "efficiency": 0.9
+        }
+       ]
+      }
+     ]
+    },
+    "plateau_threshold": {
+     "value": 36.0,
+     "margin": 1.0
+    },
     "evidence_ids": [
      "arxiv:2610.00001"
     ]

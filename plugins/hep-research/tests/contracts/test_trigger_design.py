@@ -150,7 +150,7 @@ class RateTable(unittest.TestCase):
                 values.append(passing / (passing + failing))
             mean = sum(values) / len(values)
             spread = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
-            _, sigma = sizing_sigma({"prescale": 1, "background_estimate": estimate, "sideband_width_ratio": ratio}, row)
+            sigma = sizing_sigma({"prescale": 1, "background_estimate": estimate, "sideband_width_ratio": ratio}, row)
             self.assertAlmostEqual(spread / sigma, 1.0, delta=0.03)
 
 

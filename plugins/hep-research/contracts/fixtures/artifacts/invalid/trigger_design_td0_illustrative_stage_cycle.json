@@ -321,7 +321,7 @@
      "value": 10.0,
      "unit": "GeV"
     },
-    "budget_share": 0.05,
+    "budget_share": 0.3,
     "evidence_ids": [
      "arxiv:2610.00001"
     ]

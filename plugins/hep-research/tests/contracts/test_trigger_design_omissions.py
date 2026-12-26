@@ -22,7 +22,7 @@ from test_trigger_design_limits import (OPEN_SHARE, SHARE, TARGET, coincidence, 
 from trigger_design_fixtures import (BOTH_COLUMNS, all_of, binding, drop, path, plan, put, rate_entry, sized_by_column,  # noqa: E402
                                      stage, threshold, trigger_design)
 
-FAR = "warning td5_variable_not_bound"
+FAR, UNBOUND = "warning td5_variable_not_bound", "error td5_variable_not_bound"
 DEPENDENT = "error td1_reference_not_independent"
 OFF_FIRES = "error td3_switched_off_path_fires"
 VETO = {"op": "external", "signal": "veto counter", "cut_variables": []}
@@ -267,11 +267,11 @@ CASES = {
     "path that is switched off and in no pattern": (fixtures.switched_off("sw_jet", 0, 1), {"error td2_path_switched_off"}),
     # F3: a binding without a link
     "binding without a link to a hidden cut": (all_of(extension(hidden_muon_cut), drop(binding, "trigger_variables")),
-                                               {"unresolved td5_binding_not_linked", FAR}),
+                                               {"unresolved td5_binding_not_linked", UNBOUND}),
     "binding linked to a hidden cut": (extension(hidden_muon_cut), {"error td5_off_plateau", "warning td5_plateau_threshold_not_stated"}),
-    "binding that states no trigger variable": (put(binding, trigger_variables=[]), {FAR}),
+    "binding that states no trigger variable": (put(binding, trigger_variables=[]), {UNBOUND}),
     "binding to a variable no bound path cuts on": (put(binding, trigger_variables=["online_muon_pt", "other"]), {"unresolved td5_binding_not_linked"}),
-    "binding whose paths cut on something else": (put(binding, paths=["hw_coincidence"]), {"unresolved td5_binding_not_linked", FAR}),
+    "binding whose paths cut on something else": (put(binding, paths=["hw_coincidence"]), {"unresolved td5_binding_not_linked", UNBOUND}),
     # F4: vetoes
     "veto on k-of-n without its losses": (put(coincidence, veto=VETO), {"error td7_statement_missing"}),
     "veto on k-of-n with one loss": (put(coincidence, veto=VETO, random_veto_loss=0.01), {"error td7_statement_missing"}),
@@ -367,7 +367,7 @@ CASES = {
     "physics path switched off in every column": (extension(lambda e: path(e, "sw_muon_tight").update(prescale=0)),
                                                   {"warning td1_physics_path_switched_off", OFF_FIRES}),
     "physics path switched off in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_muon_tight=0)),
-                                                {"warning td2_prescale_assumed", OFF_FIRES}),
+                                                {OFF_FIRES}),
     "variation without any number": (extension(no_limits), {"unresolved td4_variation_without_numbers"}),
     "variation without any number, other verdict": (extension(lambda e: (no_limits(e), e["robustness"][0].update(must_hold=False))),
                                                     {"unresolved td4_variation_without_numbers"}),
@@ -378,11 +378,11 @@ CASES = {
     "nested chain, reference that any path seeds": (put(lambda e: path(e, "sw_muon_loose"), seeds=[]), set()),
     "nested chain, measured path with another seed": (put(lambda e: path(e, "sw_muon_tight"), seeds=["hw_muon", "hw_random"]),
                                                       {"warning td1_chain_not_nested"}),
-    "nested chain, measured path that any path seeds": (put(lambda e: path(e, "sw_muon_tight"), seeds=[]), {"warning td1_chain_not_nested"}),
-    "nested chain, both with every path": (extension(lambda e: [path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")]), set()),
+    "nested chain, measured path that any path seeds": (put(lambda e: path(e, "sw_muon_tight"), seeds=[]), {"warning td1_chain_not_nested", FAR}),
+    "nested chain, both with every path": (extension(lambda e: [path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")]), {FAR}),
     "nested chain, reference cut that one of two seeds has": (extension(lambda e: (
         path(e, "sw_muon_loose").update(seeds=[], logic={"op": "and", "terms": [threshold("online_muon_pt", 10.0), {
-            "op": "external", "signal": "timing", "cut_variables": ["time_difference"]}]}), path(e, "sw_muon_tight").update(seeds=[]))), {"warning td1_chain_not_nested"}),
+            "op": "external", "signal": "timing", "cut_variables": ["time_difference"]}]}), path(e, "sw_muon_tight").update(seeds=[]))), {"warning td1_chain_not_nested", FAR}),
     "nested chain, measured path seeded by the reference": (extension(lambda e: (path(e, "sw_muon_tight").update(seeds=["sw_muon_loose"]), path(
         e, "sw_muon_loose").update(logic={"op": "and", "terms": [threshold("online_muon_pt", 10.0), HIDDEN]}))), {"unresolved td1_path_cuts_not_stated"}),
     "physics path behind a seed with unstated cuts": (extension(lambda e: (path(e, "sw_muon").update(seeds=["sw_muon_loose"]), path(
@@ -390,16 +390,16 @@ CASES = {
         {"unresolved td1_path_cuts_not_stated"}),
     "nested chain, unselected events reach the measured path only": (extension(lambda e: (stage(e, "software")["after"].append("front_end"), path(
         e, "sw_muon_tight").update(seeds=[]), path(e, "sw_muon_loose").update(seeds=["hw_muon", "hw_coincidence", "hw_random"]))),
-        {"warning td1_chain_not_nested"}),
+        {"warning td1_chain_not_nested", FAR}),
     "nested chain, reference that names every path": (extension(lambda e: (path(e, "sw_muon_tight").update(seeds=[]), path(
-        e, "sw_muon_loose").update(seeds=["hw_muon", "hw_coincidence", "hw_random"]))), set()),
+        e, "sw_muon_loose").update(seeds=["hw_muon", "hw_coincidence", "hw_random"]))), {FAR}),
     "stage cycle behind which a path has seeds []": (extension(lambda e: (stage(e, "front_end").update(after=["idle"]), e["graph"]["stages"].append(
         dict(copy.deepcopy(stage(e, "front_end")), id="idle", kind="hardware", after=["front_end"])), path(e, "hw_random").update(seeds=[]))),
         {"error td0_cycle"}),
     "absent feeding stage of a path with seeds []": (extension(lambda e: (stage(e, "software")["after"].append("absent"), path(e, "sw_jet").update(
         seeds=[]))), {"error td0_unresolved_id"}),
     "nested chain, unselected events reach both": (extension(lambda e: (stage(e, "software")["after"].append("front_end"), [
-        path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")])), set()),
+        path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")])), {FAR}),
     "nested chain, a gate of every seed, with unselected events beside them": (extension(gate_beside_unselected), {
         "warning td1_chain_not_nested", "warning td1_cut_not_probed", FAR}),
     "nested chain, measured path behind another path of the same seed": (put(lambda e: path(e, "sw_muon_tight"), seeds=["sw_muon"]), set()),
@@ -410,7 +410,7 @@ CASES = {
     "seed before the stage in between": (all_of(behind([(RANDOM, 1)], [(MUON, 1)]), put(lambda e: path(e, "late_reference"), seeds=["filter_0_0"])),
                                          {"unresolved td0_seed_skips_stage"}),
     "seed before a stage without paths": (all_of(behind([(RANDOM, 1)], []), put(lambda e: path(e, "late_reference"), seeds=["filter_0_0"])), set()),
-    "path that a path with seeds [] writes": (extension(lambda e: (path(e, "hw_coincidence").pop("streams"), path(e, "sw_muon").update(seeds=[]))), set()),
+    "path that a path with seeds [] writes": (extension(lambda e: (path(e, "hw_coincidence").pop("streams"), path(e, "sw_muon").update(seeds=[]))), {FAR}),
     "seeds [] behind a filter and a stage without paths side by side": (beside_unselected([(JET, 10)]), {OPEN_SHARE}),
     "seeds [] behind a muon filter and a stage without paths side by side": (beside_unselected([(MUON, 1)]), {DEPENDENT}),
     "nested chain, reference with an upper cut": (put(lambda e: path(e, "sw_muon_loose"), logic={"op": "and", "terms": [
@@ -516,7 +516,7 @@ CASES = {
         source_class="enhanced-bias-weighted"), muon(e)["sizing"].pop("weight_inflation"))), {"warning td2_weight_inflation_not_stated"}),
     "farm cores as the only limit of the processing time": (drop(lambda e: stage(e, "software")["budget"], "cpu_s_per_event"), set()),
     "variation with targets only": (extension(lambda e: ([e["robustness"][0].pop(k) for k in ("columns", "live_time")], e["robustness"][0].update(
-        must_hold=False))), {"warning td4_column_missing", "warning td4_live_time_missing"}),
+        must_hold=False))), {"warning td4_variation_not_complete"}),
     "categories of the search left out": (extension(lambda e: e["optimization"]["search_space"].append({"name": "isolation", "kind": "categorical"})),
                                           {"warning td6_search_not_stated"}),
     "uncertainty of the figure of merit is zero": (extension(lambda e: (e["optimization"].update(figure_of_merit_uncertainty=0.0), e["objective"][
@@ -729,8 +729,9 @@ REVIEWED = {  # edit (a regular expression for the whole name) -> why no finding
     r"without samples\.[^.]+\.(observables_read|regions_read)\.[^.]+": EMPTIED,
     r"without samples\.[^.]+\.observables_read\.cos_theta\.low": "no limit reads as the whole range, the stricter statement",
     r"without optimization\.search_space\.isolation(\.values\..*)?": EMPTIED,
+    r"without .*\.stages\.hardware\.bandwidth_taken_from_existing_Bps": "no new path runs in the hardware stage",
     r"without existing_menu\.paths\.sw_muon": "the path then counts as new, and the unique rate of a new path is required",
-    r"without offline_binding\.muon_pt\.turn_on\.bins\.(central|forward)(\.curve\.1)?": "no other field names the bins or the points of the fit",
+    r"without offline_binding\.muon_pt(_tight)?\.turn_on\.bins\.(central|forward|all)(\.curve\.1)?": "no other field names the bins or the points of the fit",
     r"without efficiency_plan\.muon_orthogonal\.sizing\.bins\.all\.columns\.high_intensity": "fewer probes are counted: the stricter sizing",
     r"without robustness\.rate_up\.targets.*": "a variation may test budgets alone; one without any number is unresolved",
     # rows of the rates

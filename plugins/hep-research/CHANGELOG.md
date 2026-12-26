@@ -17,7 +17,11 @@ Software checks establish contract consistency only, not physical validity.
   limits, the record of the search, input rates that do not match) is a warning. The pattern table holds the paths of its
   stage and no others. Seeds `[]` name no particular seed: every path of the stages before then counts as one, with its cuts
   and prescales. A reference whose prescale differs between the prescale columns is sized by column
-  (`sizing.bins[].columns`). `contracts/trigger_design.py check` adds the parts that need other files (rate-table
+  (`sizing.bins[].columns`), and may be off where no path that it measures runs. Every physics path has its own offline
+  binding for the variables that it and its seeds cut on. Where all paths of a stage are off, no rate or live time is needed. A
+  listed `unknown` is unresolved and never an error. Errors are also budget shares of a stage above 1 in total, an offline cut
+  outside the analysis range, and an optimization data sample that reads a signal region. `contracts/trigger_design.py check`
+  adds the parts that need other files (rate-table
   file, registration before the search, evidence ids, exposure record, blinded data); `rate-table` validates the new
   `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
   (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with

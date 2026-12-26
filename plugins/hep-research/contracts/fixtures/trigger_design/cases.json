@@ -80,6 +80,16 @@
     "trigger_design.td13_blinded_data_read"
    ]
   },
+  "td13_signal_region_read_unblinded": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td13_signal_region_optimized"
+   ]
+  },
+  "td13_signal_region_read_by_evaluation": {
+   "status": "ok",
+   "codes": []
+  },
   "td13_reads_not_declared": {
    "status": "unresolved",
    "codes": [
@@ -97,6 +107,13 @@
    "codes": [
     "trigger_design.validated_label_unsupported",
     "trigger_design.td13_sample_not_in_exposure_record"
+   ]
+  },
+  "validated_label_with_open_order": {
+   "status": "error",
+   "codes": [
+    "trigger_design.validated_label_unsupported",
+    "trigger_design.td6_order_not_established"
    ]
   }
  }

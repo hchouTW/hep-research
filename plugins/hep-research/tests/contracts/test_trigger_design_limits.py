@@ -14,7 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 import trigger_design_fixtures as fixtures  # noqa: E402
-from contracts.trigger_design import PROJECT_CHECK, USAGE_COMPONENTS, check_project, check_rate_table  # noqa: E402
+from contracts.trigger_design import (PROJECT_CHECK, USAGE_COMPONENTS, DesignRules, check_project, check_rate_table, exceeds,  # noqa: E402
+                                       intervals_overlap)  # noqa: E402
+from contracts.schema import Report  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 from tests.protected_fixture import ProtectedProject  # noqa: E402
 from trigger_design_fixtures import (all_of, binding, drop, path, plan, put, rate_entry, stage, threshold,  # noqa: E402
@@ -199,7 +201,9 @@ def upper_threshold(cut_high: float, seed: str = ">="):
         path(ext, "hw_muon")["streams"] = ["main"]
         path(ext, "sw_muon_loose").update(logic=dict(threshold("online_muon_pt", 120.0), comparison="<="), seeds=["hw_random"])
         falling = [{"x": x, "efficiency": e} for x, e in ((10.0, 0.95), (90.0, 0.95), (110.0, 0.0), (200.0, 0.0))]
-        binding(ext).update(cut={"high": cut_high}, plateau_threshold={"value": 85.0, "margin": 3.0})
+        ext["offline_binding"][-1].update(turn_on_applied=True, shape_uncertainty=0.01)
+        binding(ext).update(cut={"high": cut_high}, plateau_threshold={"value": 85.0, "margin": 3.0}, paths=["sw_muon"])
+        ext["offline_binding"].append(dict(copy.deepcopy(ext["offline_binding"][-1]), id="muon_pt_hardware", paths=["hw_muon"]))
         for row in binding(ext)["turn_on"]["bins"]:
             row["curve"] = copy.deepcopy(falling)
     return extension(edit)
@@ -209,6 +213,8 @@ def bootstrap(reference: float, comparison: str = ">=", tight: float = 28.0):
     def edit(ext: dict) -> None:
         path(ext, "sw_muon_loose")["logic"] = dict(threshold("online_muon_pt", reference), comparison=comparison)
         path(ext, "sw_muon_tight")["logic"] = dict(threshold("online_muon_pt", tight), comparison=comparison)
+        if comparison == "<=":
+            ext["offline_binding"][-1].update(turn_on_applied=True, shape_uncertainty=0.01)
     return extension(edit)
 
 
@@ -265,6 +271,92 @@ def plan_combination(kind: str, **extra):
     return put(muon, combination={"built_from": kind, **extra})
 
 
+def off_with_reference(ext: dict) -> None:
+    """sw_muon_tight and its reference sw_muon_loose run at low intensity only, and the sizing counts that column only."""
+    for name in ("sw_muon_tight", "sw_muon_loose"):
+        ext["prescale_columns"][1]["prescales"][name] = 0
+    entry = rate_entry(ext, 1)
+    entry["pattern_table"]["patterns"] = [{"paths": [p], "rate_hz": r, "bandwidth_Bps": 1000.0 * r} for p, r in (("sw_muon", 180.0), ("sw_jet", 4.0))]
+    entry.update(or_rate_hz=184.0, bandwidth_Bps=1.84e5, paths=[])
+    sizing = plan(ext, "tight_bootstrap")["sizing"]
+    sizing.pop("prescale")
+    sizing["bins"][0]["columns"] = [{"column": "low_intensity", "prescale": 10, "signal_probes": sizing["bins"][0].pop("signal_probes")}]
+
+
+def standby(edit=None, also: bool = False):
+    """A third column in which every path is switched off: the design states no rates, live time or wall-clock time there.
+    also: it states them, with a rate of 0 and nothing else."""
+    def add(ext: dict) -> None:
+        ext["conditions"]["variables"][0]["high"] = 30.0
+        interval = {"instantaneous_intensity": {"low": 20.0, "high": 30.0}}
+        ext["prescale_columns"].append({"id": "standby", "intervals": interval, "prescales": dict.fromkeys((p["id"] for p in ext["paths"]), 0)})
+        ext["conditions"]["bins"].append({"id": "off", "intervals": interval})
+        if also:
+            ext["rate_estimate"]["columns"].append({"column": "standby", "stages": [
+                {"stage": s, "or_rate_hz": 0.0, "bandwidth_Bps": 0.0, "or_rate_uncertainty_hz": 0.0, "bandwidth_uncertainty_Bps": 0.0}
+                for s in ("hardware", "software")]})
+            ext["rate_estimate"]["live_time"].append({"stage": "hardware", "condition_bin": "off", "input_rate_hz": 1.0e6})
+        if edit:
+            edit(ext)
+    return extension(add)
+
+
+def on_in_standby(ext: dict) -> None:
+    """The muon trigger runs in the third column after all."""
+    for name in ("hw_muon", "sw_muon"):
+        ext["prescale_columns"][2]["prescales"][name] = 1
+
+
+def seed_not_measured(role: str, both: bool = False):
+    """sw_muon behind a hardware seed of this role that cuts on a variable of its own; both: it seeds the reference too."""
+    def edit(ext: dict) -> None:
+        ext["paths"].append({"id": "hw_tower", "stage": "hardware", "class": "event", "role": role, "logic": threshold("tower_et", 5.0)})
+        silent_seeds(ext, "hw_tower")
+        path(ext, "sw_muon")["seeds"] = ["hw_muon", "hw_tower"]
+        if both:
+            path(ext, "sw_jet")["seeds"] = ["hw_tower"]
+        binding(ext)["trigger_variables"].append("tower_et")
+    return extension(edit)
+
+
+def spare_readout(ext: dict, *off: int) -> None:
+    """A self-triggered stage of its own whose only path is off in these columns; it keeps no unreduced sample."""
+    stage(ext, "front_end")["after"] = []
+    ext["graph"]["stages"].append({"id": "spare", "kind": "front-end-self-trigger", "after": [], "budget": "not-applicable", "dead_time": {"model": "none"}})
+    ext["paths"].append({"id": "spare_hits", "stage": "spare", "class": "self-trigger-channel", "role": "monitoring", "streams": ["monitor"],
+                         "logic": threshold("spare_charge", 1.0)})
+    for i in off:
+        ext["prescale_columns"][i]["prescales"]["spare_hits"] = 0
+
+
+def coincidence_off(ext: dict) -> None:
+    """hw_coincidence is off everywhere and states no accidentals."""
+    path(ext, "hw_coincidence")["prescale"] = 0
+    coincidence(ext).pop("accidentals")
+    for i, factor in ((0, 1.0), (1, 2.0)):
+        entry = rate_entry(ext, i, 0)
+        del entry["pattern_table"]["patterns"][3], entry["pattern_table"]["patterns"][1]
+        entry.update(or_rate_hz=910.0 * factor, bandwidth_Bps=9.1e5 * factor)
+        rate_entry(ext, i)["usage"]["input_rate_hz"] = 910.0 * factor
+
+
+def standby_unknown(leaf: str):
+    """The third column with an open prescale of hw_muon, or an open end of its interval."""
+    def edit(doc: dict, ext: dict) -> None:
+        doc["unresolved_inputs"] = [leaf]
+        row = ext["prescale_columns"][2]
+        (row["prescales"] if leaf == "hw_muon" else row["intervals"]["instantaneous_intensity"])[leaf] = "unknown"
+    return edit
+
+
+def rounded_edges(ext: dict, cut: dict) -> None:
+    """A plateau from 1.1 with the margin 2.2: their sum in binary is above 3.3."""
+    binding(ext).update(analysis_range={"low": 1.0, "high": 200.0}, cut=cut, plateau_threshold={"value": 1.1, "margin": 2.2})
+    for row in binding(ext)["turn_on"]["bins"]:
+        row["curve"] = [{"x": x, "efficiency": e} for x, e in ((1.0, 0.0), (1.1, 0.9), (200.0, 0.9))]
+
+
+OFF, NOT_PROBED = "error td2_path_switched_off", "warning td1_cut_not_probed"
 PROBED, NO_THRESHOLD = "warning td5_variable_not_bound", "warning td5_plateau_threshold_not_stated"
 PARAMETER, ROLES = "warning td0_logic_parameter_not_stated", "warning td13_sample_roles_differ"
 SIGMA = (0.95 * 0.05 / 1.0e4) ** 0.5  # muon_orthogonal: efficiency 0.95 with 10000 probes
@@ -274,6 +366,7 @@ LIVE, PLATEAU, STATED = "error td4_live_fraction_below_target", "error td5_off_p
 BROKEN, REPEATED = "error td0_unresolved_id", "error td0_repeated_row"
 OPEN_SHARE, OPEN_FRACTION = "unresolved td2_kept_share_not_stated", "unresolved td8_kept_share_not_stated"
 NOT_KEPT, MARGIN = "error td8_fraction_not_kept", "error td5_margin_not_kept"
+OPEN = "unresolved input_unresolved"
 
 CASES = {
     # TD0
@@ -283,6 +376,9 @@ CASES = {
                                  {"error td0_condition_interval"}),
     "interval of an unknown variable": (extension(lambda e: e["prescale_columns"][0]["intervals"].update(other={"low": 0.0})),
                                         {"error td0_condition_interval"}),
+    "column edges from products": (extension(lambda e: (e["conditions"]["variables"][0].update(low=0.0, high=0.9), [b["intervals"].update(
+        instantaneous_intensity={"low": low, "high": high}) for rows in (e["prescale_columns"], e["conditions"]["bins"]) for b, (low, high) in zip(
+            rows, ((0.0, 0.3), (0.3 * (1.0 + 1e-15), 0.9)))])), set()),
     "empty interval": (extension(lambda e: e["prescale_columns"][0]["intervals"]["instantaneous_intensity"].update(low=10.0)),
                        {"error td0_condition_interval"}),
     "live time of an absent bin": (extension(lambda e: e["rate_estimate"]["live_time"][0].update(condition_bin="absent")), {BROKEN}),
@@ -341,6 +437,8 @@ CASES = {
     "calibration source not described": (extension(lambda e: (plan(e, "coincidence_injection").update(method="calibration-source"),
                                                              plan(e, "coincidence_injection").pop("injection"))), {"error td1_injection_missing"}),
     "calibration source": (put(lambda e: plan(e, "coincidence_injection"), method="calibration-source"), set()),
+    "score cut at a computed working point": (all_of(fixtures.complete, extension(lambda e: (path(e, "sw_score")["logic"]["terms"][0].update(value=0.7), path(
+        e, "sw_score")["score"].update(working_point=0.7 * (1.0 + 2e-16))))), set()),
     "chain not declared": (drop(lambda e: plan(e, "tight_bootstrap"), "chain"), {"error td1_chain_missing"}),
     "chain on another variable": (put(lambda e: plan(e, "tight_bootstrap")["chain"], variable="other"), {LOOSER}),
     "measured non-nested term": (put(lambda e: plan(e, "tight_bootstrap")["chain"], nested=False,
@@ -358,6 +456,13 @@ CASES = {
     "bias at three standard deviations": (put(lambda e: muon(e)["bias_check"], result={"difference": 0.375, "uncertainty": 0.125}), set()),
     "negative bias above three standard deviations": (put(lambda e: muon(e)["bias_check"], result={"difference": -0.376, "uncertainty": 0.125}),
                                              {"warning td1_bias_check_significant"}),
+    "bias at three times a rounded uncertainty": (put(lambda e: muon(e)["bias_check"], result={"difference": 0.9, "uncertainty": 0.3}), set()),
+    "cut of a seed that no plan measures": (seed_not_measured("monitoring"), {NOT_PROBED}),
+    "cut of a seed that the reference shares": (seed_not_measured("monitoring", both=True), {NOT_PROBED}),
+    "cut of a seed that only names its probes": (all_of(seed_not_measured("monitoring"), put(lambda e: path(e, "hw_tower"), probed_variables=["tower_et"])),
+                                                 {NOT_PROBED}),
+    "cut of a seed that a plan of its own measures": (all_of(seed_not_measured("monitoring"), extension(lambda e: (path(e, "hw_tower").update(
+        probed_variables=["tower_et"]), e["efficiency_plan"].append(dict(copy.deepcopy(plan(e, "coincidence_unbiased")), id="tower", path="hw_tower"))))), set()),
     "bias check without its file": (drop(lambda e: muon(e)["bias_check"], "file"), {"error td1_bias_check_result_missing"}),
     "no rule for events that fire both": (drop(muon, "both_fired_rule"), {"warning td1_both_fired_rule_missing"}),
     # TD2
@@ -368,8 +473,10 @@ CASES = {
                                      {TARGET, "error td2_too_few_events"}),
     "fraction enough": (put(injection_bin, signal_probes=3.7e5), set()),
     "fraction not enough": (put(injection_bin, signal_probes=3.5e5), {TARGET}),
+    "no probes at all": (put(muon_bin, signal_probes=0.0, required_reference_events=0), {TARGET}),
     "weights within the target": (put(lambda e: muon(e)["sizing"], weight_inflation=5.2), set()),
     "weights above the target": (put(lambda e: muon(e)["sizing"], weight_inflation=5.3), {TARGET}),
+    "weight inflation one, rounded": (put(lambda e: muon(e)["sizing"], weight_inflation=1.0 - 2e-16), set()),
     "weight inflation one": (put(lambda e: muon(e)["sizing"], weight_inflation=1.0), set()),
     "weight inflation below one": (put(lambda e: muon(e)["sizing"], weight_inflation=0.999), {"error td2_weight_inflation"}),
     "required events reached": (put(muon_bin, required_reference_events=10000), set()),
@@ -393,7 +500,7 @@ CASES = {
     "prescale above the sized fraction": (all_of(bins("unreduced_fraction", 0.001), put(lambda e: path(e, "sw_jet"), prescale=1001)), {SHARE}),
     "prescale at the sized prescale": (all_of(bins("prescale", 1000), put(lambda e: path(e, "sw_jet"), prescale=1000)), set()),
     "prescale above the sized one in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_jet=2)), {SHARE, "warning td2_prescale_assumed"}),
-    "seed of a reference switched off": (extension(lambda e: seeded(e, "sw_jet", 0)), {"error td2_path_switched_off"}),
+    "seed of a reference switched off": (extension(lambda e: seeded(e, "sw_jet", 0)), {OFF, "error td3_switched_off_path_fires"}),
     "unbiased path that no plan uses switched off": (extension(lambda e: (
         e["efficiency_plan"].remove(plan(e, "coincidence_unbiased")), path(e, "hw_random").update(prescale=0), other_random(e))),
         {"error td2_path_switched_off", "unresolved td2_path_not_sized", "error td3_switched_off_path_fires"}),
@@ -426,7 +533,7 @@ CASES = {
     "two seeds, one switched off, at the bound": (sized_behind_seeds(0.1, 10, 0), {OPEN_SHARE}),
     "two seeds, one switched off, stated": (sized_behind_seeds(0.05, 10, 0, stated=(0.05, 0.05)), set()),
     "two seeds, one switched off, above": (sized_behind_seeds(0.1001, 10, 0), {SHARE}),
-    "two seeds, both switched off": (sized_behind_seeds(0.1, 0, 0), {"error td2_path_switched_off"}),
+    "two seeds, both switched off": (sized_behind_seeds(0.1, 0, 0), {OFF, "error td3_switched_off_path_fires"}),
     "two seeds, larger prescale in one column": (all_of(sized_behind_seeds(0.1, 10, 5), extension(
         lambda e: e["prescale_columns"][1].update(prescales={"seed_1": 20, "sw_muon_loose": 20}))), {OPEN_SHARE}),
     "stated share, reached": (sized_behind_seeds(0.25, 10, 5, stated=(0.25, 0.26)), set()),
@@ -435,7 +542,71 @@ CASES = {
     "stated share at the bound": (sized_behind_seeds(0.1, 10, 5, stated=(0.3, 0.3)), set()),
     "stated share above the bound": (sized_behind_seeds(0.1, 10, 5, stated=(0.3001, 0.3)), {"error td2_stated_share_too_large"}),
     "share stated for an absent path": (extension(lambda e: e["prescale_columns"][0].update(kept_shares={"absent": 0.1})), {BROKEN}),
+    # TD2, a reference that is off in a column
+    "path and reference off, the column not sized": (extension(off_with_reference), set()),
+    "reference off where its path runs, the column not sized": (extension(lambda e: (off_with_reference(e), e["prescale_columns"][1]["prescales"].update(
+        sw_muon_tight=1), rate_entry(e, 1)["pattern_table"]["patterns"].extend(fixtures.silent("sw_muon_tight")))), {"warning td2_column_not_measured"}),
+    "reference off where its path runs, the column sized": (extension(lambda e: (off_with_reference(e), e["prescale_columns"][1]["prescales"].update(
+        sw_muon_tight=1), rate_entry(e, 1)["pattern_table"]["patterns"].extend(fixtures.silent("sw_muon_tight")), plan(e, "tight_bootstrap")["sizing"][
+            "bins"][0]["columns"].append({"column": "high_intensity", "prescale": 20, "signal_probes": 1.0e4}))), {OFF, SHARE}),
+    "reference off where its path runs, no probes there": (extension(lambda e: (off_with_reference(e), e["prescale_columns"][1]["prescales"].update(
+        sw_muon_tight=1), rate_entry(e, 1)["pattern_table"]["patterns"].extend(fixtures.silent("sw_muon_tight")), plan(e, "tight_bootstrap")["sizing"][
+            "bins"][0]["columns"].append({"column": "high_intensity", "prescale": 20, "signal_probes": 0}))), {"warning td2_column_not_measured"}),
+    "reference off where its path runs, no sizing": (extension(lambda e: (off_with_reference(e), e["prescale_columns"][1]["prescales"].update(
+        sw_muon_tight=1), rate_entry(e, 1)["pattern_table"]["patterns"].extend(fixtures.silent("sw_muon_tight")), plan(e, "tight_bootstrap").pop(
+            "sizing"))), {OFF, "error td2_sizing_missing"}),
+    "reference off, prescale of its path open": (lambda d, e: (d.update(unresolved_inputs=["sw_muon_tight"]), off_with_reference(e), e["prescale_columns"][1][
+        "prescales"].update(sw_muon_tight="unknown")), {OPEN, "unresolved td2_input_unknown", "unresolved td3_input_unknown"}),
+    "reference that keeps the share 0 in a column": (extension(lambda e: e["prescale_columns"][1].update(kept_shares={"sw_jet": 0.0})), {OFF}),
+    "path and reference off, probes counted there": (extension(lambda e: (off_with_reference(e), plan(e, "tight_bootstrap")["sizing"]["bins"][0][
+        "columns"].append({"column": "high_intensity", "prescale": 20, "signal_probes": 1.0e4}))), {SHARE}),
+    "path and reference off, no probes there": (extension(lambda e: (off_with_reference(e), plan(e, "tight_bootstrap")["sizing"]["bins"][0][
+        "columns"].append({"column": "high_intensity", "prescale": 20, "signal_probes": 0.0}))), set()),
+    "path and reference off in every column": (all_of(*(put(lambda e, n=n: path(e, n), prescale=0) for n in ("sw_muon_tight", "sw_muon_loose")), extension(
+        lambda e: [(c["prescales"].clear(), rate_entry(e, i).update(pattern_table={"prescale_state": "after-prescale", "patterns": [
+            {"paths": ["sw_muon"], "rate_hz": 90.0, "bandwidth_Bps": 9.0e4}, *fixtures.silent("sw_jet")]}, paths=[], or_rate_hz=90.0, bandwidth_Bps=9.0e4))
+                   for i, c in enumerate(e["prescale_columns"])])), {OFF, "warning td1_physics_path_switched_off"}),
+    "column without any path": (standby(), set()),
+    "column without any path, rates of zero stated": (standby(also=True), set()),
+    "column without any path, budget left out": (standby(lambda e: stage(e, "software").pop("budget")), {"unresolved td4_budget_not_stated"}),
+    "column without any path, live fraction left out of the objective": (all_of(simulated_live_fraction(1.0), standby(also=True), extension(
+        lambda e: (e["rate_estimate"]["live_time"][-1].update(live_fraction=0.5), e["objective"].pop("live_fraction")))), set()),
+    "column with an open prescale, live fraction left out of the objective": (all_of(simulated_live_fraction(1.0), standby(also=True), standby_unknown(
+        "hw_muon"), extension(lambda e: (e["rate_estimate"]["live_time"][-1].update(live_fraction=0.5), e["objective"].pop("live_fraction")))), {
+            OPEN, "unresolved td2_input_unknown", "unresolved td3_input_unknown", "unresolved td4_input_unknown", "unresolved td11_input_unknown"}),
+    "column with an open interval": (all_of(standby(), standby_unknown("low")), {OPEN, "warning td11_sum_not_stated", "unresolved td0_input_unknown", "unresolved td4_input_unknown"}),
+    "third column with a path and no rates": (standby(on_in_standby), {OFF, "error td4_column_missing", "error td4_live_time_missing",
+                                                                         "warning td11_sum_not_stated"}),
+    "switched off in one column, not prescaled in the other": (extension(lambda e: (off_with_reference(e), [c["prescales"].pop("sw_muon_tight", None)
+                                                                                                              for c in e["prescale_columns"][:1]])), set()),
+    # TD2, the budget shares of a stage
+    "share of zero": (put(lambda e: path(e, "sw_jet"), budget_share=0.0), {"error td2_budget_share_missing"}),
+    "shares of a stage add up to one": (put(lambda e: path(e, "sw_jet"), budget_share=0.7), set()),
+    "shares of a stage add up to more than one": (put(lambda e: path(e, "sw_jet"), budget_share=0.7001), {"error td2_budget_shares_above_one"}),
+    "shares above one beside an unknown share": (lambda d, e: (d.update(unresolved_inputs=["budget_share"]), path(e, "sw_jet").update(budget_share="unknown"),
+                                                               path(e, "sw_muon_loose").update(budget_share=0.6), path(e, "sw_muon").update(budget_share=0.6)),
+                                                 {"error td2_budget_shares_above_one", "unresolved input_unresolved", "unresolved td2_input_unknown"}),
+    "shares of two stages": (all_of(put(lambda e: path(e, "sw_jet"), budget_share=0.7), put(lambda e: path(e, "hw_random"), budget_share=1.0)), set()),
+    "share at the rate": (put(lambda e: path(e, "sw_muon_loose"), budget_share=36.0 / 300.0), set()),
+    "share below the rate": (put(lambda e: path(e, "sw_muon_loose"), budget_share=0.119), {"warning td2_budget_share_below_rate"}),
+    "share below the rate of the path list, table in a file": (extension(lambda e: (path(e, "sw_jet").update(budget_share=0.01), rate_entry(e).update(
+        pattern_table=fixtures.file_ref("table.json"), paths=[{"path": "sw_jet", "rate_hz": 4.0, "uncertainty_hz": 1.0}]), rate_entry(e, 1).update(
+            pattern_table=fixtures.file_ref("table.json"), paths=[]))), {"warning td2_budget_share_below_rate"}),
+    "share of a stage without a rate limit": (extension(lambda e: (path(e, "sw_muon_loose").update(budget_share=1e-9),
+                                                                  stage(e, "software")["budget"].update(rate_hz="not-applicable"))), set()),
     # TD3
+    "path behind switched-off seeds, no pattern": (extension(lambda e: (e["prescale_columns"][1]["prescales"].update(hw_random=0), rate_entry(e, 1, 0)[
+        "pattern_table"]["patterns"].pop(2), rate_entry(e, 1)["usage"].update(input_rate_hz=1980.0), rate_entry(e, 1, 0).update(or_rate_hz=1980.0, bandwidth_Bps=1.98e6), rate_entry(e, 1)["pattern_table"][
+            "patterns"].pop(3), rate_entry(e, 1).update(or_rate_hz=196.0, bandwidth_Bps=2.16e5))), {OFF}),
+    "path behind switched-off seeds, with a rate": (extension(lambda e: (e["prescale_columns"][1]["prescales"].update(hw_random=0), rate_entry(e, 1, 0)[
+        "pattern_table"]["patterns"].pop(2), rate_entry(e, 1)["usage"].update(input_rate_hz=1980.0), rate_entry(e, 1, 0).update(or_rate_hz=1980.0, bandwidth_Bps=1.98e6))), {
+            OFF, "error td3_switched_off_path_fires"}),
+    "new path that is off in a column": (all_of(fixtures.incremental, extension(lambda e: (off_with_reference(e), rate_entry(e, 1).pop(
+        "bandwidth_taken_from_existing_Bps"), rate_entry(e, 0, 0).pop("bandwidth_taken_from_existing_Bps")))), set()),
+    "one new path off, another without the bandwidth it takes": (all_of(fixtures.incremental, extension(lambda e: (off_with_reference(e), e["existing_menu"][
+        "paths"].remove("sw_muon"), rate_entry(e, 1).update(paths=[{"path": "sw_muon", "rate_hz": 180.0, "uncertainty_hz": 1.0, "unique_rate_hz": 180.0,
+                                                                   "unique_uncertainty_hz": 1.0}]), rate_entry(e, 1).pop("bandwidth_taken_from_existing_Bps")))),
+        {"error td3_unique_rate_missing"}),
     "rate inside 1e-9": (put(rate_entry, or_rate_hz=100.0 * (1.0 + 8e-10)), set()),
     "rate outside 1e-9": (put(rate_entry, or_rate_hz=100.0 * (1.0 + 1.2e-9)), {RATE}),
     "rate inside the declared rounding": (all_of(put(rate_entry, or_rate_hz=100.09), extension(lambda e: e["rate_estimate"].update(declared_rounding=1e-3))),
@@ -488,6 +659,33 @@ CASES = {
     "no rates of a stage whose budget is left out": (extension(lambda e: (stage(e, "software").pop("budget"), [c["stages"].pop() for b in (
         e["rate_estimate"], e["robustness"][0]) for c in b["columns"]])), {"unresolved td4_budget_not_stated", "unresolved td4_stage_rates_not_stated"}),
     "empty robustness block": (extension(lambda e: e.update(robustness=[])), {"error schema.any_of"}),
+    "variation without rates": (extension(lambda e: e["robustness"][0].pop("columns")), {"warning td4_variation_not_complete"}),
+    "variation without rates or live times, nothing limited": (extension(lambda e: (hardware_dead_time(e).clear(), hardware_dead_time(e).update(model="none"), [
+        s.update(budget="not-applicable") for s in e["graph"]["stages"]], [e["robustness"][0].pop(k) for k in ("columns", "live_time")])), set()),
+    "variation without live times": (extension(lambda e: e["robustness"][0].pop("live_time")), {"warning td4_variation_not_complete"}),
+    "variation with the rates of one column": (extension(lambda e: e["robustness"][0]["columns"].pop()), {"error td4_column_missing"}),
+    # TD5, every physics path has its own binding
+    "path without a binding, cut stated for another": (extension(lambda e: e["offline_binding"].pop()), {"error td5_variable_not_bound"}),
+    "path without a binding, no cut on the variable": (extension(lambda e: (e["offline_binding"].pop(), binding(e).pop("cut"), binding(e).pop(
+        "plateau_threshold"), binding(e).update(turn_on_applied=True, shape_uncertainty=0.01))), {PROBED}),
+    "path without a binding, only an upper cut stated": (extension(lambda e: (e["offline_binding"].pop(), binding(e).update(
+        cut={"high": 150.0}, turn_on_applied=True, shape_uncertainty=0.01))), {"error td5_variable_not_bound"}),
+    "binding without paths covers every physics path": (extension(lambda e: (e["offline_binding"].pop(), binding(e).pop("paths"))), set()),
+    "binding of the seed alone": (extension(lambda e: (e["offline_binding"].pop(), binding(e).update(paths=["hw_muon"]))), {"error td5_variable_not_bound"}),
+    "path without a binding, switched off in every column": (extension(lambda e: (e["offline_binding"].pop(), off_with_reference(e), e["prescale_columns"][0][
+        "prescales"].update(sw_muon_tight=0), rate_entry(e)["pattern_table"]["patterns"].pop(1), rate_entry(e)["pattern_table"]["patterns"][0].update(
+            rate_hz=80.0, bandwidth_Bps=8.0e4), rate_entry(e).update(paths=[]))), {"warning td1_physics_path_switched_off"}),
+    # TD5, rounding in binary and the analysis range
+    "computed margin at the start": (extension(lambda e: rounded_edges(e, {"low": 3.3})), set()),
+    "computed margin at the end": (all_of(both_sides(high=0.3, low=0.2, plateau_threshold={"value": 0.15, "margin": 0.05}, plateau_end={"value": 0.4, "margin": 0.1000000000000001}),
+                                          extension(lambda e: [r.update(curve=[{"x": 0.1, "efficiency": 0.9}, {"x": 0.5, "efficiency": 0.9}]) for r in binding(e)[
+                                              "turn_on"]["bins"]]), put(binding, analysis_range={"low": 0.1, "high": 0.5})), set()),
+    "curve that ends at a computed edge": (put(binding, analysis_range={"low": 10.0, "high": 200.0 * (1.0 + 3e-16)}), set()),
+    "curve that starts at a computed edge": (extension(lambda e: (binding(e).update(analysis_range={"low": 0.3, "high": 200.0}), [r["curve"][0].update(
+        x=0.1 * 3) for r in binding(e)["turn_on"]["bins"]])), set()),
+    "cut below the analysis range": (put(binding, analysis_range={"low": 40.0, "high": 200.0}), {"error td5_cut_outside_range"}),
+    "cut above the analysis range": (put(binding, cut={"low": 32.0, "high": 201.0}), {"error td5_cut_outside_range"}),
+    "cut at both ends of the analysis range": (put(binding, cut={"low": 32.0, "high": 200.0}), set()),
     # TD5: plateau 0.95 (central) and 0.90 (forward)
     "end of the range inside 0.01": (end_of_curve(1, 0.9 * 0.9901), set()),
     "end of the range outside 0.01": (end_of_curve(1, 0.9 * 0.9899), {PLATEAU}),
@@ -502,10 +700,11 @@ CASES = {
     "curve ends early": (extension(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][-1].update(x=199.0)), {"error td5_curve_incomplete"}),
     "curve starts late": (extension(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][0].update(x=11.0)), {"error td5_curve_incomplete"}),
     "curve not in order": (extension(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][1].update(x=31.0)), {"error td5_curve_incomplete"}),
+    "bootstrap thresholds that differ by rounding": (bootstrap(28.0, tight=28.0 * (1.0 + 3e-16)), {LOOSER}),
     "empty selection": (put(binding, cut={"low": 200.0}), {"error td5_selected_range_empty"}),
     "offline variable named like the trigger variable": (extension(lambda e: (binding(e).pop("trigger_variables"), binding(e).pop("plateau_threshold"),
                                                                             binding(e).update(variable="online_muon_pt", cut={"low": 26.0}))), {PLATEAU, NO_THRESHOLD}),
-    "variable that no binding follows": (drop(binding, "trigger_variables"), {PROBED, "unresolved td5_binding_not_linked"}),
+    "variable that no binding follows": (drop(binding, "trigger_variables"), {"error td5_variable_not_bound", "unresolved td5_binding_not_linked"}),
     "cut at the margin": (put(binding, cut={"low": 31.0}), set()),
     "cut inside the margin": (put(binding, cut={"low": 30.99}), {"error td5_margin_not_kept"}),
     "upper cut at the margin": (upper_threshold(82.0), set()),
@@ -519,6 +718,11 @@ CASES = {
     "both sides, the curve alone": (both_sides(plateau_end=None, plateau_threshold=None), {NO_THRESHOLD}),
     "end of the plateau with >= cuts only, at the margin": (put(binding, plateau_end={"value": 205.0, "margin": 5.0}), set()),
     "end of the plateau with >= cuts only, inside the margin": (put(binding, plateau_end={"value": 205.0, "margin": 5.1}), {MARGIN}),
+    "upper cut on the offline variable, lower cut on its online partner": (extension(lambda e: path(e, "sw_muon").update(logic={"op": "and", "terms": [
+        threshold("online_muon_pt", 20.0), {**threshold("offline_muon_pt", 150.0), "comparison": "<="}]}, probed_variables=[
+            "online_muon_pt", "offline_muon_pt"])), {"unresolved td5_plateau_side_not_stated"}),
+    "path that cuts on the offline variable and on its online partner": (extension(lambda e: path(e, "sw_muon").update(logic={"op": "and", "terms": [
+        threshold(v, 20.0) for v in ("online_muon_pt", "offline_muon_pt")]}, probed_variables=["online_muon_pt", "offline_muon_pt"])), set()),
     "turn-on applied": (put(binding, turn_on_applied=True, shape_uncertainty=0.02, cut={"low": 20.0}), set()),
     # TD6
     "measurement sample in the optimization": (extension(lambda e: e["samples"][0]["roles"].append("measurement")), {"error td6_measurement_sample_used"}),
@@ -529,6 +733,10 @@ CASES = {
     # TD7
     "validity at 0.01": (put(accidentals, validity_variable=0.01, relative_bound=0.02), set()),
     "validity above 0.01": (put(accidentals, validity_variable=0.0101, relative_bound=0.0202, within_validity=False), {"error td7_formula_outside_validity"}),
+    "validity 0.01 from a product": (put(accidentals, validity_variable=15 * (0.01 / (15 * 2e-8)) * 2e-8, relative_bound=0.02), set()),
+    "validity just above the rounding margin": (put(accidentals, validity_variable=0.01 * (1.0 + 2e-9), relative_bound=0.0201), {
+        "error td7_formula_outside_validity", "error td7_validity_flag_wrong"}),
+    "window from a product": (put(coincidence, window_s=4 * 2.5e-8 * (1.0 + 3e-16)), set()),
     "flag true above 0.01": (put(accidentals, treatment="exact", validity_variable=0.0101), {"error td7_validity_flag_wrong"}),
     "bound too small": (put(accidentals, relative_bound=0.0079), {"error td7_bound_too_small"}),
     "formula without its variable": (extension(lambda e: (accidentals(e).pop("validity_variable"), accidentals(e).update(within_validity=False))),
@@ -541,11 +749,14 @@ CASES = {
     "no independence test": (drop(lambda e: coincidence(e)["channel_independence"], "test"), {STATED}),
     "independence test without a result": (drop(lambda e: coincidence(e)["channel_independence"]["test"], "result"), {STATED}),
     **{f"veto without {key}": (all_of(fixtures.veto, drop(coincidence, key)), {STATED}) for key in ("random_veto_loss", "veto_self_inefficiency")},
+    "coincidence that is off in every column": (extension(coincidence_off), {"warning td1_physics_path_switched_off"}),
     "coincidence inside an or": (extension(nested_coincidence), {STATED}),
-    "coincidence written as and": (all_of(extension(coincidence_as_and), extension(lambda e: e["offline_binding"].pop())), {
+    "coincidence written as and": (all_of(extension(coincidence_as_and), extension(lambda e: e["offline_binding"].pop(1))), {
         "warning td7_window_without_coincidence", PROBED}),
     # TD8
     "self-triggered channel": (extension(self_trigger_stage), {"error td8_unreduced_sample_missing"}),
+    "readout that is off in every column": (extension(lambda e: spare_readout(e, 0, 1)), set()),
+    "readout that is off in one column": (extension(lambda e: spare_readout(e, 0)), {"error td8_unreduced_sample_missing"}),
     "unreduced fraction zero": (put(lambda e: stage(e, "front_end")["unreduced_sample"], fraction=0), {"error td8_unreduced_sample_missing"}),
     "unreduced fraction just below the sizing": (put(lambda e: stage(e, "front_end")["unreduced_sample"], fraction=0.00999), {"error td8_fraction_too_small"}),
     "fraction sized as a prescale": (extension(lambda e: (plan(e, "coincidence_injection")["sizing"].pop("unreduced_fraction"),
@@ -571,6 +782,8 @@ CASES = {
     "synthetic zero-bias sample": (extension(lambda e: (e["rate_estimate"].update(source_class="zero-bias"), e["samples"][0].update(origin="synthetic"))), set()),
     # TD11
     "live fraction 0.99 left out of the objective": (all_of(simulated_live_fraction(0.99), put(lambda e: e["objective"], live_fraction={"included": False})), set()),
+    "two stages whose product is 0.99": (all_of(second_stage_dead_time(0.99, included=False), extension(lambda e: [r.update(live_fraction=1.0 - 1e-17 if r[
+        "stage"] == "software" else 0.99 * (1.0 - 2e-16)) for r in e["rate_estimate"]["live_time"]])), set()),
     "live fraction 0.9899 left out of the objective": (all_of(simulated_live_fraction(0.9899), put(lambda e: e["objective"], live_fraction={"included": False})),
                                                        {"error td11_live_fraction_missing"}),
     "live fraction low in the first bin only": (all_of(simulated_live_fraction(1.0), extension(
@@ -611,6 +824,7 @@ UNKNOWN_LEAVES = {  # leaf -> (mutation, the rule that needs it)
     "comparison": (put(lambda e: path(e, "sw_muon_loose")["logic"], comparison="unknown"), "unresolved td1_input_unknown"),
     "prescale": (sized_behind_seeds(0.05, 10, "unknown"), "unresolved td2_input_unknown"),
     "sw_jet": (sized_behind_seeds(0.05, 10, 5, stated=("unknown", 0.3)), "unresolved td2_input_unknown"),
+    "nested": (put(lambda e: plan(e, "tight_bootstrap")["chain"], nested="unknown"), "unresolved td1_input_unknown"),
     "budget_share": (put(lambda e: path(e, "sw_jet"), budget_share="unknown"), "unresolved td2_input_unknown"),
     "signal_probes": (put(muon_bin, signal_probes="unknown"), "unresolved td2_input_unknown"),
     "background_pass": (put(tag_bin, background_pass="unknown"), "unresolved td2_input_unknown"),
@@ -637,6 +851,49 @@ class SingleFileLimits(unittest.TestCase):
                 self.assertEqual(found(trigger_design(edit, unresolved=[leaf])), {"unresolved input_unresolved"} | expected)
                 self.assertIn("error unresolved_not_listed", found(trigger_design(edit)))
 
+    def test_rounding(self):
+        self.assertTrue(exceeds(1.0, 1.0 - 1e-11))
+        self.assertFalse(exceeds(1.0, 1.0 - 1e-13))
+        self.assertFalse(exceeds(0.3, 10000.3 - 10000.0, 10000.3, 10000.0))
+        self.assertTrue(exceeds(0.3, 10000.3 - 10000.0))
+        self.assertTrue(exceeds(float("inf"), 1.0) and not exceeds(1.0, float("inf")))
+        low, high = {"low": 0.0, "high": 0.3}, {"low": 0.3 * (1.0 - 3e-16), "high": 1.0}
+        self.assertFalse(intervals_overlap(low, high) or intervals_overlap(high, low))
+
+    def test_off_and_idle(self):
+        """True, False or, when an unknown prescale decides, None."""
+        def edit(_doc, ext):
+            first, second = (c["prescales"] for c in ext["prescale_columns"])
+            first.update(hw_random=0, sw_jet="unknown", hw_muon="unknown", hw_coincidence=1)
+            second.update(hw_random=1, sw_jet="unknown", hw_muon=0, sw_muon_loose=1, hw_coincidence=0)
+            path(ext, "sw_muon_loose")["seeds"] = ["hw_muon", "hw_random"]
+        rules = DesignRules(trigger_design(edit), Report())
+        off = {(p, c): rules.off(p, c) for p in rules.paths for c in rules.columns}
+        low, high = "low_intensity", "high_intensity"
+        self.assertEqual({k for k, v in off.items() if v is True}, {("hw_random", low), ("sw_jet", low), ("hw_muon", high), ("hw_coincidence", high),
+                                                                   ("sw_muon", high), ("sw_muon_tight", high)})
+        self.assertEqual({k for k, v in off.items() if v is None}, {("hw_muon", low), ("sw_muon", low), ("sw_muon_tight", low), ("sw_muon_loose", low),
+                                                                   ("sw_jet", high)})
+        self.assertEqual([rules.idle(s, c) for s in ("front_end", "hardware", "software") for c in (low, high)], [False, False, False, False, None, False])
+        self.assertEqual([rules.idle_bin("software", b) for b in ("low", "high")], [None, False])
+
+    def test_unprobed_cut_of_a_physics_seed_is_reported_once(self):
+        rep = validate_artifact(trigger_design(put(lambda e: path(e, "hw_muon"), logic={"op": "and", "terms": [
+            threshold("online_muon_pt", 20.0), threshold("station_count", 2.0, "1")]})))
+        self.assertEqual([f.path for f in rep.findings if f.code.endswith("cut_not_probed")], ["$.extension.paths.hw_muon"])
+
+    def test_open_names(self):
+        """Two unknown names are not one variable, and an open block says so once."""
+        def both(_doc, ext):
+            path(ext, "sw_jet")["logic"]["variable"] = "unknown"
+            path(ext, "sw_muon")["probed_variables"] = ["unknown"]
+            for row in binding(ext)["turn_on"]["bins"]:
+                row["bin"] = "unknown"
+        self.assertEqual(found(trigger_design(both, unresolved=["variable", "probed_variables", "bin"])), {
+            "unresolved input_unresolved", "unresolved td1_reference_cuts_not_stated"})
+        rep = validate_artifact(trigger_design(put(hardware_dead_time, model="unknown"), unresolved=["model"]))
+        self.assertEqual([f.path for f in rep.findings if f.code.endswith("td4_input_unknown")], ["$.extension.graph.stages.hardware.dead_time"])
+
     def test_unknown_inputs_of_a_kept_share(self):
         """Each rule that needs an unknown prescale or stated share reports it at its own place."""
         def places(edit, leaf):
@@ -646,6 +903,16 @@ class SingleFileLimits(unittest.TestCase):
                          {"td2_input_unknown efficiency_plan.coincidence_unbiased", "td8_input_unknown graph.stages.front_end"})
         self.assertEqual(places(sized_behind_seeds(0.05, 10, 5, stated=("unknown", 0.3)), "sw_jet"),
                          {"td2_input_unknown efficiency_plan.muon_orthogonal", "td2_input_unknown prescale_columns.low_intensity.kept_shares"})
+
+    def test_unknown_inputs_of_a_binding(self):
+        """An unknown followed variable leaves the paths of the binding open; an unknown curve point only the binding."""
+        def places(edit, leaf):
+            rep = validate_artifact(trigger_design(edit, unresolved=[leaf]))
+            self.assertFalse([f.code for f in rep.findings if f.severity == "error"])
+            return {f.path.removeprefix("$.extension.") for f in rep.findings if f.code.endswith("td5_input_unknown")}
+        self.assertEqual(places(put(binding, trigger_variables=["unknown"]), "trigger_variables"), {"paths.hw_muon", "paths.sw_muon"})
+        self.assertEqual(places(put(lambda e: binding(e)["turn_on"]["bins"][0]["curve"][1], efficiency="unknown"), "efficiency"),
+                         {"offline_binding.muon_pt"})
 
     def test_unknown_accidentals_are_warnings(self):
         for key in ("rate_hz", "treatment", "validity_variable"):
