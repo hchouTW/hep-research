@@ -1,7 +1,7 @@
-# Coverage of the weighted efficiency intervals: change and study plan (DRAFT, not frozen)
+# Coverage of the weighted efficiency intervals: change and study plan (frozen)
 
-Status: draft of 2026-12-26. Nothing is changed or run yet. The change of the default and the study need the user's
-approval; after it, this file, the code and the study script are committed before the first toy of the new seed.
+Status: frozen 2026-12-26. The user approved the new default and the study (limit 45 core-hours) on 2026-12-26. This
+file, the changed tool and the study script are committed together before the first toy of the registered seed.
 
 ## Problem
 
@@ -36,7 +36,7 @@ Price: the default interval is 1.04 to 2.8 times as wide as now (exploration), a
 - 10,000 toys per point, 2,000 bootstrap replicates, levels 0.6827 and 0.95, seed 20261226. The tool is called as
   released, with its routing and warnings.
 - Floor: level - 0.03. The binomial error of a rate is at most 0.005. A rate below the floor counts as below, without an
-  allowance.
+  allowance. A toy whose total weight is not positive has no interval (the tool refuses it) and counts as not covering.
 
 | Criterion | Must hold at both levels |
 |---|---|
@@ -52,4 +52,5 @@ criterion most likely to fail.
 ## Cost
 
 Measured: 9, 24 and 77 ms per bootstrap at 100, 300 and 1000 events. 144 points x 10,000 toys x 2 levels is about 30
-core-hours. Limit: 45. A pilot of 50 toys per point with another seed checks the time only.
+core-hours. Limit: 45. The pilot (50 toys per point, seed 77) took 530 s, which projects to 29 core-hours; its coverages
+were not looked at.
