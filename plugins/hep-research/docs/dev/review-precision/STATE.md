@@ -40,12 +40,12 @@ steps:
     go_signal_2b_R: go
     dev_loop_confirmed_on_full_set: yes
     markers: "69 of 69, WR/checks/content_check.py"
-  T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: TBD, pool_start_date: TBD,
+  T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: done, pool_start_date: "2026-07-01",
        pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: TBD,
-       control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: TBD, mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
-       simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: TBD, protocol_commit: TBD}
-  T7: {status: pending, content_head: TBD}
-  T8: {status: pending, final_head: TBD, findings: {}, fixed: [], not_fixed: [], re_review: TBD}
+       control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: "approved 2026-12-26", mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
+       simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: TBD, protocol_commit: "the commit that adds FREEZE.sha256, 2026-12-26"}
+  T7: {status: done, content_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad}
+  T8: {status: done, final_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad, findings: "review-dispositions.md", re_review: done, suite: "Slurm 9097622, 9 of 9 parts exit 0", recheck: "4 of 4 limits"}
   T9:
     status: pending
     freeze_check: TBD
@@ -67,9 +67,9 @@ steps:
            graders_calibrated: TBD, claim_state: TBD}
   T10: {status: pending, host_requirements: {}, applicability: {}, claims_changed: []}
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
-fix_rounds_used: {T8: 0}
+fix_rounds_used: {T8: 1}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T6: wait for the user on the queries (another development pass, or go on as it is). Then: simulation again, commands.md and build configurations for E-R2, freeze E-S1 and E-S2, H1(b-prime). No E-R2 case build, no pool titles or ids read"
+next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (infra/custody.sh). Then: commitments committed, E-S1, E-S2 and E-R2 on final_head. No frozen file changes any more"
 ```
 
 ## Log
@@ -171,4 +171,5 @@ next_action: "T6: wait for the user on the queries (another development pass, or
 2026-12-26 user: "approve USD 110, grade all eight, and add the rerun rule": grading of all 8 started (WR/dev/loop/recheck8; r03f371cd as a marked copy, original kept; cost watch stops at USD 107); E-R2 section 4: a review ending on an API call without a response is rerun once, both arms, by error type alone (run_trials.py --rerun-no-response, set only by run-er2.sh; E-S1 and E-S2 unchanged)
 2026-12-26 user: "add the rerun rule to E-S1 and E-S2 too": same rule in both protocols, stats_review.py --rerun-no-response set by run-stats.sh
 2026-12-26 recheck graded, USD 104.00 in all: empty items 8.88 (limit 9.83), material 25.00 (18.47), rejected majors 0 (0.375), observations plus missing 37.5 (46.4); all four hold, also without r03f371cd; corpus.py reads the tier from the kernel's text
+2026-12-26 T6-T8: suite 9 of 9 parts and all gates pass on 96a9ca554 = FINAL_HEAD; protocols, tools and prompts of E-R2, E-S1 and E-S2 frozen (FREEZE.sha256 in both folders); no case built before this
 ```
