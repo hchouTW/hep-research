@@ -32,8 +32,8 @@ Subcommands (each is an operation of contracts/tool_contracts/sky_anisotropy.jso
                matrix: under partial coverage the coefficients are not independent, so all a_lm up to the declared
                --lmax are fitted together). --lmax has no default (fix it before looking); the dipole is conditional
                on it, and the fit is repeated at lmax - 1 (if >= 1) and lmax + 1: the shifts of the dipole vector and
-               their chi2 (Gaussian limit, covariance difference of the nested fits) are reported
-               (lmax-sensitivity); with --toys that chi2 is calibrated with the same isotropic toys (p_toys, the
+               their chi2 (Gaussian limit, covariance difference of the nested fits) are reported; lmax-sensitivity
+               judges the refit at lmax + 1 only (a shift at lmax - 1 says that l = lmax is needed); with --toys that chi2 is calibrated with the same isotropic toys (p_toys, the
                p checked), otherwise its p is valid only in the Gaussian limit. gaussian-limit warns when
                sigma(a_00) / a_00 of the joint fit is above 0.03 [Proposal] (the contract threshold; the dipole is a
                ratio to a_00). --method inverse-exposure: Sommers' estimator d = 3 sum (u/omega) / sum (1/omega),
@@ -62,7 +62,8 @@ MAX_TOYS (partition beyond), correlation events <= MAX_PAIR_EVENTS, scales <= MA
 Output JSON: status, label, operation, frame, settings, and per operation the result; multipole: n_events,
 coefficients [{l, m, value}], dipole {vector, amplitude, ra_deg / dec_deg (longitude, latitude of the direction),
 covariance_isotropic, covariance_fitted, sigma_component_rms_isotropic (sqrt(tr C / 3), the rms of the component sds,
-not the sd of the amplitude)}, coupling {condition_number, sky_fraction}, lmax_sensitivity (per refit: shift,
+not the sd of the amplitude)}, coupling {condition_number, sky_fraction,
+dipole_error_growth (per lmax 1 ... L: the dipole error relative to lmax 1; dipole-error-growth warns)}, lmax_sensitivity (per refit: shift,
 chi2_shift, p_gaussian_limit valid only in the Gaussian limit, and with --toys p_toys from the same toys),
 null {p_value, method, n_toys, k_exceed, interval}, upper_limit (not computed: see the command
 reference); with --upper-limit-cl CL (method joint) also amplitude_upper_limit {upper_limit, neyman_limit,
@@ -751,6 +752,12 @@ def run_multipole(args) -> dict:
             return ctx.finish(out)
         ctx.check("coupling-matrix-regular", True)
         ctx.check("coupling-conditioning", fit["condition_number"], evidence={"condition_number": fit["condition_number"]})
+        growth = dipole_error_growth(emap, args.lmax)
+        largest = growth[-1]["largest_ratio"]
+        ctx.check("dipole-error-growth", largest, evidence={"largest_ratio": largest, "lmax": args.lmax},
+                  message=f"at lmax = {args.lmax} the dipole error along its worst direction is {largest:.3g} times that "
+                          "of a fit at lmax = 1 on this map: the coverage determines the dipole poorly at this lmax "
+                          "(coupling.dipole_error_growth gives the ratio at each lmax)")
         ctx.check("intensity-positive", fit["intensity_positive"],
                   message="the fitted intensity is negative in an exposed pixel: the fitted-intensity covariance is "
                           "not computed (only the isotropic one); the truncation at lmax may not describe the sky")
@@ -771,7 +778,8 @@ def run_multipole(args) -> dict:
                                  f"conditional on lmax = {args.lmax} (lmax_sensitivity); covariances are Gaussian-limit "
                                  "(gaussian-limit); sigma_component_rms_isotropic = sqrt(tr C / 3) is the rms of the "
                                  "three component sds at isotropy, not the sd of the amplitude"}
-        out["coupling"] = {"condition_number": fit["condition_number"], "sky_fraction": desc["sky_fraction"]}
+        out["coupling"] = {"condition_number": fit["condition_number"], "sky_fraction": desc["sky_fraction"],
+                           "dipole_error_growth": growth}
         out["lmax_sensitivity"] = _lmax_sensitivity(emap, counts, args.lmax, fit)
         shift_stat = ShiftStatistic(emap, args.lmax)
     # isotropy test of the dipole amplitude
@@ -826,9 +834,13 @@ def run_multipole(args) -> dict:
         out["upper_limit"]["note"] = ("not a limit of this key: the dipole amplitude limit is amplitude_upper_limit "
                                       "(--upper-limit-cl); never a symmetric Wald interval on the amplitude")
     if "lmax_sensitivity" in out:
+        # judged apart: only the refit at lmax + 1 can show that higher multipoles shift the dipole of the declared fit;
+        # a shift at lmax - 1 shows that l = lmax is needed there, which is expected of a well-chosen lmax
         key = "p_toys" if toys else "p_gaussian_limit"
-        worst = min((r[key] for r in out["lmax_sensitivity"] if r.get(key) is not None), default=None)
-        ctx.check("lmax-sensitivity", worst, evidence={"smallest_p": worst, "p": key})
+        p_of = {r["lmax"]: r.get(key) for r in out["lmax_sensitivity"]}
+        above = p_of.get(args.lmax + 1)
+        ctx.check("lmax-sensitivity", above, evidence={"p": key, "refit_lmax": args.lmax + 1, "p_value": above,
+                                                       "p_value_lmax_minus_1_not_judged": p_of.get(args.lmax - 1)})
     return ctx.finish(out)
 
 
@@ -852,6 +864,23 @@ def _amplitude_upper_limit(dipole: dict, cl: float) -> dict:
             "note": "Gaussian limit (gaussian-limit) with the isotropic-null covariance of d, the same at every true "
                     "amplitude; conditional on lmax; declare before looking that this limit is reported whatever the "
                     "isotropy p-value (flip-flopping); never a symmetric Wald interval"}
+
+
+def dipole_error_growth(emap, lmax: int) -> list:
+    """The dipole errors of joint fits at 1 ... lmax relative to the fit at lmax 1, on the same map with the same number
+    of events, at isotropy: Cov(d) is proportional to the dipole block of K^-1, so the ratios depend on the map alone.
+    component_ratio is per x, y, z; largest_ratio the largest over all directions (generalized eigenvalue)."""
+    np = _np()
+    k = coupling_matrix(emap, lmax)[1]   # ordered by l: the matrix of a lower lmax is its leading block
+    idx, rows, root = [3, 1, 2], [], None
+    for order in range(1, lmax + 1):
+        size = (order + 1) ** 2
+        cov = np.linalg.inv(k[:size, :size])[np.ix_(idx, idx)]
+        if root is None:
+            first, root = np.diag(cov).copy(), np.linalg.inv(np.linalg.cholesky(cov))
+        rows.append({"lmax": order, "component_ratio": [float(v) for v in np.sqrt(np.diag(cov) / first)],
+                     "largest_ratio": math.sqrt(float(np.linalg.eigvalsh(root @ cov @ root.T)[-1]))})
+    return rows
 
 
 def _lmax_sensitivity(emap, counts, lmax, fit) -> list:
@@ -881,7 +910,9 @@ def _lmax_sensitivity(emap, counts, lmax, fit) -> list:
         chi2 = float(sum((v[:, i] @ shift) ** 2 / w[i] for i in range(3) if keep[i]))
         dof = int(keep.sum())
         p = _chi2_sf(chi2, dof) if dof else None
-        rows.append({"lmax": other, "dipole_vector": [float(x) for x in d2], "amplitude": f2["dipole"]["amplitude"],
+        tests = ("whether multipoles above the declared lmax shift its dipole (judged by lmax-sensitivity)" if other > lmax
+                 else "whether lmax - 1 would have sufficed (a shift is expected if l = lmax is needed; not judged)")
+        rows.append({"lmax": other, "tests": tests, "dipole_vector": [float(x) for x in d2], "amplitude": f2["dipole"]["amplitude"],
                      "shift": [float(x) for x in shift], "chi2_shift": chi2, "dof": dof, "p_gaussian_limit": p,
                      "p_gaussian_limit_note": "valid only in the Gaussian limit (gaussian-limit); with --toys the "
                                               "toy-calibrated p_toys is the one checked",

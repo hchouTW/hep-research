@@ -2175,8 +2175,9 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together
   with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
   Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
-  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
-  than isotropy allows (p < 0.01 `[Proposal]`). The shift chi2 uses the covariance difference of the nested fits. With
+  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole at L + 1 shifts
+  more than isotropy allows (p < 0.01 `[Proposal]`). The shift at L - 1 is reported, not judged: it says that l = L is
+  needed. The shift chi2 uses the covariance difference of the nested fits. With
   `--toys` it is calibrated with the same isotropic toys as the amplitude (`p_toys`, the p that is checked; at least
   99 toys are needed to reach 0.01). Without toys its `p_gaussian_limit` is valid only in the Gaussian limit: at
   1000 events on a partial sky (Sommers map at latitude -35 deg, zenith 60 deg, nside 8, L = 2), the smaller of the
@@ -2185,7 +2186,10 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
   pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
   coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
-  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
+  `[Proposal]`. `coupling.dipole_error_growth` gives the dipole error at each lmax up to L relative to lmax 1, per
+  component and along the worst direction, and `dipole-error-growth` warns when the latter exceeds 10 `[Proposal]`: for
+  latitude -35 deg and zenith angles up to 60 deg it is 5.9 at L = 3, 16 at L = 4 and 124 at L = 6, where the condition
+  number is still below its limit. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
   `sigma_component_rms_isotropic` = sqrt(tr C / 3) is the rms of the three component standard deviations at isotropy.
   It is not the standard deviation of the amplitude, which is Rice-like and biased upward. The isotropy p-value of the
   dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100
