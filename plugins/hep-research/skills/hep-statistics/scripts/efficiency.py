@@ -19,7 +19,14 @@ weighted-bootstrap event-level Poisson bootstrap percentile interval (signed wei
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
                    (--input JSON {"points": [...]}), A fixed (--plateau, default 1) or free (--free-plateau); inverse
                    Fisher covariance; deviance goodness of fit (asymptotic p-value only when every expected count is
-                   at least 5 [Proposal]).
+                   at least 5 [Proposal]). Opt-in extension (any of --shape, --with-falling-edge, --range,
+                   --threshold-fraction, --shape-spread, --secondary-bins, --weighted-events; without them nothing
+                   changes): eps(x) = A G((x - mu)/sigma) with G erf, logistic or Gompertz exp(-exp(-z)), times
+                   1 - Phi((x - mu_high)/sigma_high) with a falling edge, 0 < A <= 1. With --range LOW HIGH also the
+                   fitted curve as a table, the plateau value (maximum of the curve over that range, not A), the
+                   threshold where the rising side reaches the fraction (default 0.99) of it with a profile-likelihood
+                   interval, the inverse-Fisher interval labelled beside it, and with --shape-spread the largest
+                   deviation of the logistic and Gompertz thresholds from the erf one, combined in quadrature per side.
 turn-on-chi2       the same model by a Neyman chi2 fit to the efficiency points; when any point has fewer than 10
                    [Proposal] passing or failing events it routes to turn-on (the binomial likelihood).
 corrected-yield    N = sum_b n_b / eps_b and its variance: the counts (Poisson, or binomial with --count-model binomial)
@@ -42,6 +49,8 @@ Usage: efficiency.py interval --k K --n N [--cl 0.6827 --method wilson|jeffreys|
        efficiency.py weighted --input FILE [--cl --method ess-wilson|ess-jeffreys|normal --n-boot 2000 --seed 1]
        efficiency.py weighted-bootstrap --input FILE [--cl --n-boot 2000 --seed 1]
        efficiency.py turn-on --input FILE [--cl --plateau 1 | --free-plateau]
+                     [--shape erf|logistic|gompertz --with-falling-edge --range LOW HIGH --threshold-fraction 0.99
+                      --shape-spread --secondary-bins --weighted-events]
        efficiency.py turn-on-chi2 --input FILE [--cl --plateau 1 | --free-plateau]
        efficiency.py corrected-yield --input FILE [--count-model poisson|binomial]
        efficiency.py ratio --x X --sx SX --y Y --sy SY --overlap disjoint|shared|subset [--rho 0 --cl 0.6827]
@@ -73,9 +82,9 @@ from pathlib import Path
 
 try:  # --help works without them; main() refuses to run without them
     import numpy as np
-    from scipy import optimize, stats
+    from scipy import optimize, special, stats
 except ImportError:  # pragma: no cover
-    np = optimize = stats = None  # type: ignore[assignment]
+    np = optimize = special = stats = None  # type: ignore[assignment]
 
 LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/efficiency.py"  # key of the declarations in the applicability table
@@ -490,6 +499,422 @@ def turn_on(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, free: bool
     return out
 
 
+# ------------------------------------------------------------------------ turn-on, opt-in extension (gate C3)
+TURN_ON_SHAPES = ("erf", "logistic", "gompertz")
+TURN_ON_OPTIONS = ("shape", "with_falling_edge", "range", "threshold_fraction", "shape_spread", "secondary_bins",
+                   "weighted_events")
+TURN_ON_CLIP = 1e-12   # the efficiency lies in [1e-12, 1 - 1e-12] inside the likelihood
+MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors
+
+
+class _NoRoot(Exception):
+    """An endpoint of the profile-likelihood interval was not found."""
+
+
+def _log_rise(shape, z):
+    """log G(z) and its derivative; G = Phi(z), 1/(1 + exp(-z)) or exp(-exp(-z))."""
+    if shape == "erf":
+        value = special.log_ndtr(z)
+        return value, np.exp(-0.5 * z * z - value) / math.sqrt(2 * math.pi)
+    if shape == "logistic":
+        return special.log_expit(z), special.expit(-z)
+    tail = np.exp(np.minimum(-z, 700.0))
+    return -tail, tail
+
+
+def _log_curve(shape, v, x):
+    """log of eps(x)/A, its slope in x and its derivatives in v = (mu, log sigma[, mu_high, log sigma_high])."""
+    s = math.exp(v[1])
+    z = (x - v[0]) / s
+    value, d = _log_rise(shape, z)
+    slope, grad = d / s, [-d / s, -d * z]
+    if len(v) == 4:
+        s = math.exp(v[3])
+        y = (v[2] - x) / s
+        fall, d = _log_rise("erf", y)
+        value, slope = value + fall, slope - d / s
+        grad += [d / s, -d * y]
+    return value, slope, grad
+
+
+def _peak(shape, v, low, high):
+    """Where the curve is largest in [low, high]; log eps is concave, so its slope changes sign at most once."""
+    def slope(x):
+        return _log_curve(shape, v, x)[1]
+    if len(v) == 2 or slope(high) >= 0:
+        return high
+    return low if slope(low) <= 0 else optimize.brentq(slope, low, high, xtol=1e-13 * (high - low))
+
+
+def _bracketed_root(f, start, step, limit=None):
+    """Root of f going from start (f > 0) in the direction of step, with a doubling step; None if there is none."""
+    a = b = start
+    for _ in range(80):
+        a, b = b, b + step
+        if limit is not None and (b - limit) * step >= 0:
+            b = limit
+        if f(b) <= 0:
+            return optimize.brentq(f, a, b, xtol=1e-13 * abs(step))
+        if b == limit:
+            return None
+        step *= 2
+    return None
+
+
+def _crossing(shape, v, low, high, fraction, side=-1):
+    """x where the curve is `fraction` of its largest value in [low, high], left (-1) or right (+1) of the peak, and
+    its derivatives in v. None right of the peak when the curve stays above that level inside the range."""
+    top = _peak(shape, v, low, high)
+    level, _, at_top = _log_curve(shape, v, top)
+    level += math.log(fraction)
+    x = None
+    if side < 0 or top < high:
+        x = _bracketed_root(lambda t: _log_curve(shape, v, t)[0] - level, top, side * math.exp(v[1]),
+                            high if side > 0 else None)
+    if x is None:
+        return None, None
+    _, slope, grad = _log_curve(shape, v, x)
+    return x, (np.array(at_top, float) - np.array(grad, float)) / slope
+
+
+def _location(shape, v, t, low, high, fraction):
+    """mu that puts the threshold at t for the other entries of v, and its derivatives in them; None if there is none."""
+    def excess(mu):
+        w = [mu, *v[1:]]
+        return _log_curve(shape, w, t)[0] - _log_curve(shape, w, _peak(shape, w, low, high))[0] - math.log(fraction)
+    step = 0.25 * math.exp(v[1])
+    if excess(v[0]) > 0:
+        mu = _bracketed_root(excess, v[0], step)
+    else:
+        mu = _bracketed_root(lambda m: -excess(m), v[0], -step)
+    if mu is None:
+        return None, None
+    w = [mu, *v[1:]]
+    top = _peak(shape, w, low, high)
+    if t >= top:  # the falling side
+        return None, None
+    d = np.array(_log_curve(shape, w, t)[2], float) - np.array(_log_curve(shape, w, top)[2], float)
+    return mu, -d[1:] / d[0]
+
+
+def _likelihood(shape, x, k, n, theta, clip=TURN_ON_CLIP):
+    """Efficiency, its derivatives in theta = (A, mu, log sigma, ...), signed deviance residuals and score weights."""
+    value, _, grad = _log_curve(shape, theta[1:], x)
+    raw = theta[0] * np.exp(value)
+    p = np.clip(raw, clip, 1 - max(clip, 1e-15))
+    dp = np.where((raw == p)[:, None], raw[:, None] * np.stack([np.full_like(x, 1 / theta[0]), *grad], axis=1), 0.0)
+    var = p * (1 - p)
+    score = (k - n * p) / var
+    deviance = 2 * (special.xlogy(k, k / (n * p)) + special.xlogy(n - k, (n - k) / (n * (1 - p))))
+    near = deviance < 1e-8  # there the deviance is lost to rounding and equals the Pearson term
+    root = np.where(near, (k - n * p) * np.sqrt(1 / (n * var)), np.sign(k - n * p) * np.sqrt(np.maximum(deviance, 0.0)))
+    weight = np.where(near, np.sqrt(n / var), score / np.where(near, 1.0, root))
+    return p, dp, root, weight, score
+
+
+def _minimize(shape, x, k, n, start, expand, bounded, clip):
+    """Least squares of the signed deviance residuals (their sum of squares is the binomial deviance, so this is the
+    maximum-likelihood fit). expand(u) gives (theta, d theta/d u) or (None, None); bounded: u[0] is A <= 1."""
+    cache: dict = {}
+
+    def evaluate(u):
+        key = u.tobytes()
+        if key not in cache:
+            cache.clear()
+            theta, chain = expand(u)
+            if theta is None or not np.all(np.isfinite(theta)) or abs(theta[2]) > 700:
+                cache[key] = (np.full(len(x), np.inf), None)
+            else:
+                _, dp, root, weight, _ = _likelihood(shape, x, k, n, theta, clip)
+                cache[key] = (root, -weight[:, None] * (dp @ chain))
+        return cache[key]
+    start = np.asarray(start, float)
+    if not np.all(np.isfinite(evaluate(start)[0])):
+        return None
+    lower, upper = np.full(len(start), -np.inf), np.full(len(start), np.inf)
+    if bounded:
+        lower[0], upper[0] = 0.0, 1.0
+    return optimize.least_squares(lambda u: evaluate(u)[0], start, jac=lambda u: evaluate(u)[1], bounds=(lower, upper),
+                                  x_scale="jac", ftol=1e-15, xtol=1e-14, gtol=1e-13, max_nfev=300).x
+
+
+def _solve_turn_on(shape, x, k, n, theta0, free, fixed_threshold=None, clip=TURN_ON_CLIP):
+    """Binomial fit of theta = (A, mu, log sigma[, mu_high, log sigma_high]); A fixed unless free. fixed_threshold
+    (t, low, high, fraction): mu follows from the condition that the threshold is t. Returns a dict or None."""
+    theta0 = np.asarray(theta0, float)
+
+    def attempt(first, a_free):
+        kept = [j for j in range(len(first)) if (j > 0 or a_free) and (j != 1 or fixed_threshold is None)]
+        last_mu = [first[1]]
+
+        def expand(u):
+            theta, chain = np.array(first), np.zeros((len(first), len(u)))
+            theta[kept] = u
+            chain[kept, range(len(u))] = 1.0
+            if fixed_threshold is not None:
+                if abs(theta[2]) > 700:
+                    return None, None
+                theta[1] = last_mu[0]
+                mu, d = _location(shape, list(theta[1:]), *fixed_threshold)
+                if mu is None:
+                    return None, None
+                theta[1] = last_mu[0] = mu
+                chain[1, [kept.index(j) for j in range(2, len(first))]] = d
+            return theta, chain
+        u = _minimize(shape, x, k, n, first[kept], expand, a_free, clip)
+        if u is None:
+            return None
+        best = None
+        for _ in range(30):  # Newton steps on the score, which rounding of the deviance does not limit
+            theta, chain = expand(u)
+            if theta is None:
+                break
+            p, dp, root, _, score = _likelihood(shape, x, k, n, theta, clip)
+            d = dp @ chain
+            info, gradient = d.T @ ((n / (p * (1 - p)))[:, None] * d), d.T @ score
+            scale = np.sqrt(np.maximum(np.diag(info), 0.0))
+            distance, step = math.inf, None  # distance: length of the Newton step in standard errors
+            if np.all(scale > 0):
+                eigen, axes = np.linalg.eigh(info / np.outer(scale, scale))
+                if eigen[0] > 1e-12:
+                    along = (axes.T @ (gradient / scale)) / np.sqrt(eigen)
+                    distance, step = float(np.linalg.norm(along)), (axes @ (along / np.sqrt(eigen))) / scale
+            if best is None or distance < best[0]:
+                best = (distance, theta, p, dp, root, score)
+            if step is None or distance > best[0] or distance < 0.1 * MAX_DISTANCE or (a_free and not 0 < u[0] + step[0] < 1):
+                break
+            u = u + step
+        if best is None:
+            return None
+        distance, theta, p, dp, root, score = best
+        full = dp.T @ ((n / (p * (1 - p)))[:, None] * dp)
+        return {"theta": theta, "deviance": float(root @ root), "efficiency": p, "information": full, "free": free,
+                "converged": distance < MAX_DISTANCE, "distance": distance, "at_bound": bool(free and not a_free),
+                "amplitude_score": float(dp[:, 0] @ score), "largest_term": float(np.max(root ** 2))}
+
+    fit = attempt(theta0, free)
+    if free and fit is not None and fit["theta"][0] > 0.999:  # the bound A = 1 holds when the likelihood still rises there
+        on_bound = attempt(np.array([1.0, *fit["theta"][1:]]), False)
+        if on_bound is not None and on_bound["converged"] and on_bound["amplitude_score"] >= 0:
+            return on_bound
+    return fit
+
+
+def _turn_on_start(shape, x, k, n, plateau, free, falling):
+    """The most likely point of a coarse grid in the positions and widths, with A from the total counts."""
+    def grid(points, widths):
+        at = np.interp(np.linspace(0, 1, points), np.linspace(0, 1, len(x)), x)
+        return np.array([(m, math.log(s)) for m in at for s in (x[-1] - x[0]) * np.geomspace(0.005, 1.0, widths)])
+    rise = grid(13, 6) if falling else grid(30, 12)
+    curve = np.exp(_log_rise(shape, (x - rise[:, :1]) / np.exp(rise[:, 1:]))[0])
+    if falling:
+        fall = grid(13, 6)
+        down = np.exp(_log_rise("erf", (fall[:, :1] - x) / np.exp(fall[:, 1:]))[0])
+        curve = (curve[:, None, :] * down[None, :, :]).reshape(-1, len(x))
+        rise = np.concatenate([np.repeat(rise, len(fall), axis=0), np.tile(fall, (len(rise), 1))], axis=1)
+    amplitude = np.clip(k.sum() / np.maximum(curve @ n, 1e-300), 0.01, 0.999) if free else np.full(len(curve), plateau)
+    p = np.clip(amplitude[:, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+    best = int(np.argmax(np.log(p) @ k + np.log1p(-p) @ (n - k)))
+    return np.array([amplitude[best], *rise[best]])
+
+
+def _best_turn_on(shape, x, k, n, plateau, free, falling):
+    """The free fit. A point with events costs the same wherever the curve is clipped there, so a fit that leaves such a
+    point out and one that reaches it can both be minima. When one point costs that much, the fit is repeated from the
+    minima for almost no clipping and for stronger clipping, and the lowest minimum counts."""
+    fits = [_solve_turn_on(shape, x, k, n, _turn_on_start(shape, x, k, n, plateau, free, falling), free)]
+    if fits[0] is not None and fits[0]["largest_term"] > 20:
+        for clip in (1e-300, 1e-6):
+            other = _solve_turn_on(shape, x, k, n, fits[0]["theta"], free, clip=clip)
+            fits.append(None if other is None else _solve_turn_on(shape, x, k, n, other["theta"], free))
+    return min((f for f in fits if f is not None), key=lambda f: f["deviance"], default=None)
+
+
+def _covariance(fit):
+    """Inverse expected Fisher information in (A, mu, log sigma, ...); a fixed A has zero variance, a fitted A on its
+    bound is treated as free (the bound is ignored)."""
+    keep = np.arange(0 if fit["free"] else 1, len(fit["theta"]))
+    cov = np.zeros_like(fit["information"])
+    cov[np.ix_(keep, keep)] = np.linalg.inv(fit["information"][np.ix_(keep, keep)])
+    return cov
+
+
+def _profile_endpoint(shape, x, k, n, fit, t, error, z, bounds, side):
+    """t where the profile deviance lies z^2 above its minimum, below (-1) or above (+1) the fitted threshold."""
+    warm = [fit["theta"]]
+
+    def excess(at):
+        if at == t:
+            return -z
+        inner = _solve_turn_on(shape, x, k, n, warm[0], fit["free"], (at, *bounds))
+        if inner is None or not inner["converged"]:
+            raise _NoRoot("a fit at a fixed threshold did not converge")
+        rise = inner["deviance"] - fit["deviance"]
+        if rise < -1e-6 - 1e-14 * float(n.sum()):  # beyond the rounding of the deviance
+            raise _NoRoot("a fit at a fixed threshold is better than the free fit")
+        warm[0] = inner["theta"]
+        return math.sqrt(max(rise, 0.0)) - z
+    inside, step = t, z * error
+    for _ in range(40):
+        outside = inside + side * step
+        if outside >= bounds[1]:  # the threshold cannot pass the end of the range
+            outside = 0.5 * (inside + bounds[1])
+        if excess(outside) >= 0:
+            return optimize.brentq(excess, inside, outside, xtol=1e-7 * error)
+        inside, step = outside, 0.3 * z * error
+    raise _NoRoot("the likelihood does not limit the threshold on this side inside the range")
+
+
+def _threshold_block(shape, x, k, n, fit, z, bounds):
+    """Plateau value, threshold with both intervals, high end of the plateau and the tabulated curve."""
+    low, high, fraction = bounds
+    v, cov = list(fit["theta"][1:]), _covariance(fit)
+    top = _peak(shape, v, low, high)
+    value, _, grad = _log_curve(shape, v, top)
+    plateau = float(fit["theta"][0] * math.exp(value))
+    g = plateau * np.array([1 / fit["theta"][0], *grad], float)
+
+    def crossing(side):
+        at, d = _crossing(shape, v, low, high, fraction, side)
+        if at is None:
+            return None, None
+        return float(at), math.sqrt(max(float(d @ cov[1:, 1:] @ d), 0.0))
+    t, error = crossing(-1)
+    end, end_error = crossing(+1)
+    ends, reasons = [], []
+    for side in (-1, 1):
+        try:
+            ends.append(float(_profile_endpoint(shape, x, k, n, fit, t, error, z, bounds, side)))
+        except (_NoRoot, ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
+            ends.append(None)
+            reasons.append(f"{'lower' if side < 0 else 'upper'} endpoint: {exc}")
+    xs = sorted({*np.linspace(low, high, 201).tolist(), float(top), *(q for q in (t, end) if q is not None and low < q < high)})
+    curve = fit["theta"][0] * np.exp(_log_curve(shape, v, np.array(xs))[0])
+    return {"plateau_value": {"value": plateau, "x": float(top), "sigma": math.sqrt(max(float(g @ cov @ g), 0.0)),
+                              "definition": "maximum of the fitted curve over the declared range"},
+            "threshold": {"value": t, "fraction": fraction, "interval": None if reasons else ends,
+                          "interval_method": "profile likelihood", "sigma_inverse_fisher": error,
+                          "interval_inverse_fisher": [t - z * error, t + z * error],
+                          "definition": "x on the rising side where the fitted curve reaches fraction * plateau_value"},
+            "plateau_end": (None if end is None else {"value": end, "sigma_inverse_fisher": end_error}),
+            "curve": [{"x": q, "efficiency": float(e)} for q, e in zip(xs, curve)]}, reasons
+
+
+def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, free: bool = False, shape: str = "erf",
+                     falling: bool = False, declared_range=None, fraction: float = 0.99, spread: bool = False) -> dict:
+    """Binomial fit of eps(x) = A G((x - mu)/sigma)[1 - Phi((x - mu_high)/sigma_high)]; k and n may be effective
+    counts. A fit or an interval endpoint that was not found is counted in "failures" and its result is null."""
+    cl = _cl(cl)
+    if not 0 < plateau <= 1:
+        raise EfficiencyError(f"--plateau must lie in (0, 1], got {plateau}")
+    if shape not in TURN_ON_SHAPES:
+        raise EfficiencyError(f"unknown shape {shape!r}; one of {', '.join(TURN_ON_SHAPES)}")
+    if not 0 < fraction < 1:
+        raise EfficiencyError(f"--threshold-fraction must lie in (0, 1), got {fraction}")
+    if spread and (declared_range is None or shape != "erf"):
+        raise EfficiencyError("--shape-spread needs --range and the erf shape: it is defined as the largest deviation of "
+                              "the logistic and Gompertz thresholds from the erf threshold")
+    if declared_range is not None:
+        low, high = (float(q) for q in declared_range)
+        if not (math.isfinite(low) and math.isfinite(high) and low < high):
+            raise EfficiencyError("--range needs two finite numbers LOW < HIGH")
+    x, k, n = (np.asarray(q, float) for q in (xs, ks, ns))
+    ratio = k / n
+    half = 0.5 * (float(ratio.max()) if free else plateau)
+    out = {"label": LABEL, "model": "eps(x) = A G((x - mu)/sigma)" + (" [1 - Phi((x - mu_high)/sigma_high)]" if falling else ""),
+           "shape": shape, "points": len(x), "cl": cl, "amplitude": "free, 0 < A <= 1" if free else plateau,
+           "scan_crosses_midpoint": bool(ratio.max() > 0 and ratio[:int(np.argmax(ratio)) + 1].min() <= half <= ratio.max())}
+    names = ["mu", "sigma"] + ["amplitude"] * free + ["mu_high", "sigma_high"] * falling
+    if not out["scan_crosses_midpoint"]:
+        return out
+    if len(set(x.tolist())) < len(names):
+        raise EfficiencyError(f"{len(names)} parameters need at least as many distinct x")
+    z = float(stats.norm.ppf(0.5 + cl / 2))
+
+    def fitted(which):
+        with np.errstate(all="ignore"):
+            try:
+                fit = _best_turn_on(which, x, k, n, plateau, free, falling)
+                return fit, bool(fit is not None and fit["converged"] and np.all(np.diag(_covariance(fit))[1:] > 0))
+            except (np.linalg.LinAlgError, ValueError, FloatingPointError):
+                return None, False
+    fit, ok = fitted(shape)
+    out.update({"method": "binomial maximum likelihood", "fit_converged": ok, "parameter_order": names,
+                "parameters": None, "covariance": None, "goodness_of_fit": None,
+                "distance_to_minimum": fit["distance"] if fit is not None and math.isfinite(fit["distance"]) else None,
+                "failures": {"fits": int(not ok), "interval_roots": 0, "reasons": [] if ok else [f"{shape} fit"]}})
+    if not ok:
+        return out
+    theta, p = fit["theta"], fit["efficiency"]
+    order = [1, 2] + [0] * free + [3, 4] * falling
+    width = np.array([1.0, 1.0, math.exp(theta[2])] + ([1.0, math.exp(theta[4])] if falling else []))
+    value = np.where(np.isin(np.arange(len(theta)), (2, 4)), width, theta)
+    cov = (_covariance(fit) * np.outer(width, width))[np.ix_(order, order)]
+    expected = np.minimum(n * p, n * (1 - p))
+    dof = len(x) - len(names)
+    out.update({"parameters": {nm: {"value": float(value[j]), "sigma": math.sqrt(cov[i, i])}
+                               for i, (nm, j) in enumerate(zip(names, order))},
+                "covariance": cov.tolist(), "amplitude_at_bound": fit["at_bound"],
+                "covariance_source": "inverse expected Fisher information at the fit (the bound A <= 1 is ignored)",
+                "goodness_of_fit": {"statistic": "binomial deviance", "value": fit["deviance"], "dof": dof,
+                                    "p_value_asymptotic": float(stats.chi2.sf(fit["deviance"], dof)) if dof > 0 else None},
+                "min_expected_count": float(expected.min()), "fitted_efficiency": p.tolist()})
+    if falling:
+        out["scan_reaches_falling_midpoint"] = bool(ratio[int(np.argmax(ratio)):].min() <= half)
+    if declared_range is None:
+        return out
+    gap = np.diff(np.unique(x))
+    out["declared_range"] = [low, high]
+    out["range_covered_by_points"] = bool(low >= x[0] - gap[0] and high <= x[-1] + gap[-1])
+    with np.errstate(all="ignore"):
+        block, reasons = _threshold_block(shape, x, k, n, fit, z, (low, high, fraction))
+    out.update(block)
+    out["plateau_to_amplitude"] = out["plateau_value"]["value"] / float(theta[0])
+    out["failures"]["interval_roots"], out["failures"]["reasons"] = len(reasons), reasons
+    if spread:
+        others = {}
+        for name in TURN_ON_SHAPES[1:]:
+            other, good = fitted(name)
+            others[name] = _crossing(name, list(other["theta"][1:]), low, high, fraction)[0] if good else None
+            if not good:
+                out["failures"]["fits"] += 1
+                reasons.append(f"{name} fit")
+        t, ends = out["threshold"]["value"], out["threshold"]["interval"]
+        size = None if None in others.values() else max(abs(q - t) for q in others.values())
+        out["shape_systematic"] = {
+            "definition": "largest |threshold - erf threshold| of the logistic and Gompertz fits",
+            "thresholds": {"erf": t, **others}, "spread": size,
+            "combined_interval": (None if size is None or ends is None else
+                                  [t - math.hypot(t - ends[0], size), t + math.hypot(ends[1] - t, size)]),
+            "combination": "statistical distance and spread in quadrature, per side; the spread need not cover the bias of a wrong shape"}
+    return out
+
+
+def _fixed_amplitude_cost(xs, ks, ns, shape, falling, deviance):
+    """How much the deviance falls when A is left free, 0 < A <= 1; None when that fit was not found."""
+    x, k, n = np.array([xs, ks, ns], float)
+    try:
+        with np.errstate(all="ignore"):
+            fit = _best_turn_on(shape, x, k, n, 1.0, True, falling)
+    except (np.linalg.LinAlgError, ValueError, FloatingPointError):
+        return None
+    return max(0.0, deviance - fit["deviance"]) if fit is not None and fit["converged"] else None
+
+
+def _weighted_points(doc):
+    """Points {x, passed: [0/1 ...], weights: [...]} as effective counts (eps n_eff, n_eff) of `weighted`."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("points"), list) or len(doc["points"]) < 3:
+        raise EfficiencyError("the input is a JSON object with a list points of at least 3 {x, passed, weights}")
+    rows = []
+    for pt in doc["points"]:
+        s = weighted_summary(*_weighted_input(pt))
+        rows.append((_num(pt.get("x"), "x"), s["estimate"], s["n_eff"], s["all_weights_positive"]))
+    if len({r[0] for r in rows}) < 3:
+        raise EfficiencyError("at least 3 distinct x are needed")
+    rows.sort(key=lambda r: r[0])
+    return ([r[0] for r in rows], [min(r[1], 1.0) * r[2] for r in rows], [r[2] for r in rows], all(r[3] for r in rows))
+
+
 # ------------------------------------------------------------------------------------------ corrected yield
 def _num(v, what, positive=False) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or (positive and v <= 0):
@@ -680,6 +1105,9 @@ def run_weighted(a, opts):
 def run_turn_on(a, opts, method="binomial"):
     op = "turn-on" if method == "binomial" else "turn-on-chi2"
     ctx = _context(op, opts)
+    given = [getattr(a, name, None) for name in TURN_ON_OPTIONS]
+    if method == "binomial" and any(v is not None and v is not False for v in given):
+        return run_turn_on_extended(a, ctx)
     xs, ks, ns = _points(_read_json(a.input))
     if method == "chi2":
         mpf = min(min(k, n - k) for k, n in zip(ks, ns))
@@ -696,6 +1124,72 @@ def run_turn_on(a, opts, method="binomial"):
             out["goodness_of_fit"]["note"] = "withheld: an expected count is below the threshold of the chi2 approximation"
     if not out["fit_converged"]:
         out["status"] = "failed"
+    return ctx.finish(out)
+
+
+def run_turn_on_extended(a, ctx):
+    """turn-on with any opt-in option: one fit, or one per secondary bin (--secondary-bins)."""
+    doc = _read_json(a.input)
+    if a.threshold_fraction is not None and a.range is None:
+        raise EfficiencyError("--threshold-fraction needs --range: the plateau value is the maximum over the declared range")
+    if a.secondary_bins:
+        rows = doc.get("bins") if isinstance(doc, dict) else None
+        if not isinstance(rows, list) or not rows or any(not isinstance(r, dict) for r in rows):
+            raise EfficiencyError("with --secondary-bins the input is a JSON object with a list bins of {bin, points}")
+        names = [r.get("bin") for r in rows]
+        if any(not isinstance(q, str) or not q.strip() for q in names) or len(set(names)) < len(names):
+            raise EfficiencyError("every secondary bin needs its own text label bin")
+    else:
+        rows, names = [doc], [None]
+    points = []
+    for name, row in zip(names, rows):
+        try:
+            points.append(_weighted_points(row) if a.weighted_events else (*_points(row), True))
+        except EfficiencyError as exc:
+            raise EfficiencyError(str(exc) if name is None else f"bin {name!r}: {exc}") from None
+    if a.weighted_events:
+        ctx.check("event-weights-positive", all(q[3] for q in points))
+        if "event-weights-positive" in ctx.fired:
+            return ctx.finish({"label": LABEL, "error": "signed or zero weights have no effective binomial counts"}, base="refused")
+        ctx.check("turn-on-effective-trials", min(min(q[2]) for q in points))
+    fits = [turn_on_extended(*q[:3], a.cl, a.plateau, a.free_plateau, a.shape or "erf", a.with_falling_edge, a.range,
+                             0.99 if a.threshold_fraction is None else a.threshold_fraction, a.shape_spread) for q in points]
+
+    def every(key):
+        return all(f[key] for f in fits if f.get(key) is not None)
+    ctx.check("scan-crosses-midpoint", every("scan_crosses_midpoint"))
+    ctx.check("fit-converged", all(f["failures"]["fits"] == 0 for f in fits))
+    good = [f for f in fits if f["fit_converged"]]
+    if good:
+        ctx.check("deviance-gof-asymptotic", min(f["min_expected_count"] for f in good))
+        for f in good:
+            if f["min_expected_count"] < ctx.threshold("deviance-gof-asymptotic"):
+                f["goodness_of_fit"].update(p_value_asymptotic=None, note="withheld: an expected count is below the "
+                                                                          "threshold of the chi2 approximation")
+        if not a.free_plateau and a.range is not None:
+            costs = []
+            for f, q in zip(fits, points):
+                if f["fit_converged"]:
+                    f["fixed_amplitude_deviance_cost"] = _fixed_amplitude_cost(*q[:3], a.shape or "erf", a.with_falling_edge,
+                                                                               f["goodness_of_fit"]["value"])
+                    costs.append(f["fixed_amplitude_deviance_cost"])
+            if any(c is not None for c in costs):
+                ctx.check("fixed-amplitude-supported", max(c for c in costs if c is not None))
+        if a.with_falling_edge:
+            ctx.check("falling-edge-in-data", every("scan_reaches_falling_midpoint"))
+        if a.range is not None:
+            ctx.check("threshold-interval-found", all(f["failures"]["interval_roots"] == 0 for f in good))
+            ctx.check("range-covered-by-points", every("range_covered_by_points"))
+            ctx.check("plateau-reached", min(f["plateau_to_amplitude"] for f in good))
+    if a.weighted_events:
+        for f, q in zip(fits, points):
+            f["effective_counts"] = [{"x": u, "k_eff": v, "n_eff": w} for u, v, w in zip(*q[:3])]
+            f["binomial_likelihood"] = "approximate: effective counts (eps n_eff, n_eff) of the weighted events"
+    if a.secondary_bins:
+        out = {"label": LABEL, "cl": a.cl, "bins": [{"bin": name, **f} for name, f in zip(names, fits)],
+               "failures": {key: sum(f["failures"][key] for f in fits) for key in ("fits", "interval_roots")}}
+    else:
+        out = fits[0]
     return ctx.finish(out)
 
 
@@ -765,6 +1259,12 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--input", required=True)
         p.add_argument("--plateau", type=float, default=1.0)
         p.add_argument("--free-plateau", action="store_true")
+        if name == "turn-on":  # no new flag may start with a letter that abbreviates an old one (i, p, f, c, a, h)
+            p.add_argument("--shape", choices=TURN_ON_SHAPES, default=None)
+            p.add_argument("--range", type=float, nargs=2, metavar=("LOW", "HIGH"), default=None)
+            p.add_argument("--threshold-fraction", type=float, default=None)
+            for flag in ("--with-falling-edge", "--shape-spread", "--secondary-bins", "--weighted-events"):
+                p.add_argument(flag, action="store_true")
         common(p)
     p = sub.add_parser("corrected-yield")
     p.add_argument("--input", required=True)
