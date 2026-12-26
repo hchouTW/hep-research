@@ -392,7 +392,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `resampling.md` | hep-statistics | 16.6 | no | 10 | hep-measurement | d8ae89478 2026-12-25 |
 | `resonance-searches.md` | hep-statistics | 13.1 | no | 2 | - | 25f6b114b 2026-12-25 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
-| `simcal.md` | hep-statistics | 4.9 | yes | 3 | - | 55e0394d0 2026-12-20 |
+| `simcal.md` | hep-statistics | 4.9 | yes | 5 | - | 55e0394d0 2026-12-20 |
 | `skill-scripts.md` | hep-statistics | 15.0 | no | 6 | - | e5c5bb7f4 2026-12-24 |
 | `state-space-models.md` | hep-statistics | 9.6 | no | 4 | - | b5f00c25d 2026-12-17 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
