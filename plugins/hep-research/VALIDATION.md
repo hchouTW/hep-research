@@ -8565,3 +8565,42 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## TRIGSEL-T1 (2026-12-26, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
+
+Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and
+limits were registered before the tools were written (`docs/dev/trigger-selection/registrations.md`). All data are synthetic.
+
+| Gate | Tool | Result at the merge with 0.91.0 (`e79f545ea`) | Seeds |
+|---|---|---|---|
+| C1 rates, bandwidth | `trigger_rate.py` | eight mean pulls, largest 0.029 (limit 0.11); all variance ratios inside their limits; 15 planted faults caught | 26122601, 26122612 |
+| C2 accidentals, efficiency | `coincidence_logic.py` | every grid point within its bound; simulation within 4 sigma at three points in both conventions; efficiency agrees | 7201, 7202, 7204, 7208 |
+| C3 turn-on | `efficiency.py turn-on` | coverage 1351/2000; combined interval out of family 1029/2000 (at least 0.469 needed); falling-edge mean pull +0.0075; per-toy fits within 4.2e-5 standard errors of the reference; no failed fit | 7301 to 7304 |
+| C4 emulation | `trigger_emulation_check.py` | coverage 1950/2000 (at least 1871); 23 of 2000 null toys flagged; shift found in 1994 of 2000 (at least 1980) | 7205 to 7207 |
+| C6 sizing | `reference_sizing.py` | realized over predicted uncertainty 0.9985 to 1.0201 | 26122606, 26122617 |
+
+The gate modules run in the slow tier (`HEP_SLOW_TESTS=1`), 0.1 to 262 s each on a cluster node; `tools/module_timings.json` holds
+their time in the fast tier, where they are skipped.
+
+An independent review (four reviewers, no part in the work) of the first version found eight major defects. All are fixed, with the reviewers' cases as tests:
+
+| Defect in the first version | Now |
+|---|---|
+| a recording menu of several stages was undone as one flat OR | undone through its chain of stages |
+| a path that was off while recording got a rate | `unknown`, with the reason |
+| a negative extrapolated rate passed a budget | `unknown`, budget not judged |
+| simulated live fraction wrong at a large rate times dead time (-40 % at 1 MHz, 3 ms) | agrees with the closed forms for any load |
+| pulse-overlap simulation missed rare channels with long gates (0.0198 instead of 0.0377 Hz) | the exact rate is reported, the simulation stands beside it |
+| the C2 simulation gate called an inner function | it judges the report of the command; new seed 7208, the run with 7203 had passed |
+| scans with a partly covered falling edge crashed or failed | fitted, or a counted failure when the points do not determine the edge |
+| `--free-plateau` failed at a true plateau of 1 (22 of 1800 toys) | 0 of 1800 |
+
+No registered limit was changed. The shift clause of C4 runs in two halves that together pass exactly when the registered clause holds.
+Without the new options the output of 169 `efficiency.py` calls is byte-identical to 0.91.0.
+
+Full test run at `e79f545ea`: units in 4 shards (Slurm 9096766), static checks and the 15 slow modules (Slurm 9096767), no failure.
+
+Known limits: weighted turn-on intervals cover too little for very unequal weights (0.58 to 0.61 instead of 0.68 for weights 1 or 10;
+a warning is given); some `--shape-spread` fits of an undetermined alternative shape fail and are counted; what a recording could hold is
+taken from its declaration. Not tested: ROOT input with the real uproot; recorded data. Passing checks show software consistency, not
+physical validity.
