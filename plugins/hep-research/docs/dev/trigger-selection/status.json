@@ -1,9 +1,9 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-25T12:07:56Z",
+ "updated": "2026-12-26T11:59:59Z",
  "phases": {
   "T0": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T0",
    "branch": "trigsel/T0",
    "task_card": "tasks/T0.md",
@@ -109,6 +109,54 @@
    "commit": "ef930d674",
    "state": "COMPLETED, 4 of 4",
    "result": "three failing tests, all from this phase, fixed in round 1"
+  },
+  {
+   "id": "9031128",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "a1311d993",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9036704",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "07ac3037c",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9036815",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "07ac3037c",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9040381",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "a4b31b5ec",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9047548",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "548751ef4",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9079958",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "b9886c3af",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
   }
  ],
  "decisions": [
@@ -207,6 +255,42 @@
    "by": "executor",
    "topic": "review round 1",
    "decision": "R2 review of ef930d674: no critical, 11 major findings, all fixed; submissions and export in the work root under T0/review"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "empty seed list",
+   "decision": "seeds [] stand for every path of the direct upstream stages"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "signal region",
+   "decision": "an optimization data sample that reads a signal region is an error without exemption"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 3",
+   "decision": "a third and last regular fix round and a fourth review"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 4",
+   "decision": "one more fix round for TD1 (bootstrap) and TD8, reviewed for these rules only"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 5",
+   "decision": "one more fix of the three major findings and two crashes; other silent misses are recorded as known limits"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 6",
+   "decision": "four repairs, checked by the executor, no further review in T0 (T6 covers it); T0 closes and T1 starts"
   }
  ],
  "fact_check": {
