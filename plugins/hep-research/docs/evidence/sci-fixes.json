@@ -17476,6 +17476,287 @@
     "date": "2026-12-25",
     "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+   "title": "hepdata_export.py left covariance matrices out of the HEPData submission without a message (exit 0, status written): with several covariance-only components only the last matrix was written, and a covariance_ref beside per-bin values (the form hepdata_record.py writes) was ignored; and a file named by several components without per-bin values gave each of them its whole diagonal as an error. Every named file is now written once with the names of its components, the shared diagonal enters once, a file shared by components with and without per-bin values is refused, and a covariance of the record that no component names is reported (not_written)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "HEPData adapter, open item O5 of FIX-HEPDATA-EXPORT-O3O4"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_beside_per_bin_values_is_written",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_of_an_asymmetric_pair_is_written",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_outside_the_folder_is_refused",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_that_no_component_names_is_reported",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_every_covariance_is_written",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_import_and_export_keep_the_covariance",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_missing_covariance_beside_values_is_refused",
+    "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once",
+    "tests/contracts/test_permits.py::FormalEntryPointTests::test_the_permit_covers_the_covariance_file"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+     "basis": "exhaustive",
+     "detail": "all 216 ways to give three components one of six forms (per-bin values or not, one of three files or none); the expected tables, the sum of the squared errors in each bin and the refusals are counted in the test from the forms and the input matrices alone",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "6d73900b9804afec9dce1f2490ae91ee580c45ff",
+    "fix": "c480e0be12ef75bde280bed49c7fb72b59ecec38",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_beside_per_bin_values_is_written",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_of_an_asymmetric_pair_is_written",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_outside_the_folder_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_that_no_component_names_is_reported",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_every_covariance_is_written",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_import_and_export_keep_the_covariance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_missing_covariance_beside_values_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_permits.py::FormalEntryPointTests::test_the_permit_covers_the_covariance_file",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPDATA-EXPORT-COVARIANCES-DROPPED",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_errors",
+     "mutation": "revert",
+     "detail": "the parent's file: one matrix, replaced at each covariance-only component",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_beside_per_bin_values_is_written",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_of_an_asymmetric_pair_is_written",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_outside_the_folder_is_refused",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_that_no_component_names_is_reported",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_covariance_is_written",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_import_and_export_keep_the_covariance",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_missing_covariance_beside_values_is_refused",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once",
+      "tests/contracts/test_permits.py::FormalEntryPointTests::test_the_permit_covers_the_covariance_file"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_covariances",
+     "mutation": "other",
+     "detail": "only the last matrix is returned",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_covariance_is_written"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_covariances",
+     "mutation": "other",
+     "detail": "a covariance_ref beside per-bin values is ignored",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_beside_per_bin_values_is_written",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_of_an_asymmetric_pair_is_written",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_import_and_export_keep_the_covariance",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_missing_covariance_beside_values_is_refused",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_covariances",
+     "mutation": "other",
+     "detail": "a file shared by components with and without per-bin values is accepted",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_errors",
+     "mutation": "other",
+     "detail": "every component of a shared file gets the diagonal",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_shared_covariance_is_counted_once"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::build_tables",
+     "mutation": "other",
+     "detail": "all covariance tables get the same file name",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_combination_of_three_components",
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_every_covariance_is_written"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_not_written",
+     "mutation": "other",
+     "detail": "nothing is reported",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_that_no_component_names_is_reported"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::_covariances",
+     "mutation": "other",
+     "detail": "a file outside the artifact's folder is read",
+     "killed_by": [
+      "tests/adapters/test_hepdata_export.py::ExportTests::test_covariance_outside_the_folder_is_refused"
+     ]
+    },
+    {
+     "function": "adapters/hepdata/assets/hepdata_export.py::build_tables",
+     "mutation": "other",
+     "detail": "the permit is not checked for the covariance files",
+     "killed_by": [
+      "tests/contracts/test_permits.py::FormalEntryPointTests::test_the_permit_covers_the_covariance_file"
+     ]
+    }
+   ],
+   "gaps": [
+    "the diagonal of a matrix is not compared with the per-bin values beside it",
+    "that a shared file describes its components together is the package's own rule (covariance_fit.py adds each file once; hepdata_record.py --covariance-of), not a rule of the record contract",
+    "synthetic data only; no submission was uploaded to HEPData"
+   ],
+   "note": "Introduced with the exporter (b41c2e80d, first release 0.4.0). The last-matrix loss was recorded as open item O5 of FIX-HEPDATA-EXPORT-O3O4; the other two were found while fixing it. The fix also refuses a covariance_ref that resolves outside the artifact's folder, and in protected mode the formal-use permit must cover the covariance files, whose numbers are published. All 109 committed dataset-record and prediction files give the same exit code and the same files byte for byte before and after; 5 of them now print not_written. VALIDATION HEPDATA-EXPORT-COVARIANCES-DROPPED. Advisory SFA-2026-102.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

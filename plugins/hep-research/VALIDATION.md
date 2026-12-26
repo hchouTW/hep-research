@@ -8435,3 +8435,34 @@ Of the other 12 misses, four missed in most or all earlier runs (`c-det-atlas-1`
 and no regression is shown; two repeats per case cannot exclude a small one. USD 23.11. Runs: `evals/routing/README.md`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPDATA-EXPORT-COVARIANCES-DROPPED (2026-12-26, login node, E6): the HEPData export writes every covariance
+
+`_errors` of `adapters/hepdata/assets/hepdata_export.py` kept one matrix and replaced it at each covariance-only component,
+and did not look at a `covariance_ref` beside per-bin values. The parent is `6d73900b9` (main), the fix `c480e0be1`.
+
+| Record | Parent, exit 0 without a message | Fix |
+|---|---|---|
+| several covariance-only components | only the last matrix | one table per file |
+| per-bin values and a `covariance_ref` (as `hepdata_record.py` writes) | no matrix | the matrix, with the names of its components |
+| one file named by several components without per-bin values | its diagonal once per component | its diagonal once |
+| one file, per-bin values on some of its components only | diagonal added to the per-bin values | refused, exit 1 |
+| `extension.covariance` that no component names | not written | not written, reported in `not_written` |
+| a file outside the artifact's folder (`..`, absolute, symbolic link) | read and written | refused, exit 1 |
+| protected mode, a permit for the record without the covariance file | written | refused, exit 3 |
+
+That one file describes its components together is the package's own rule: `covariance_fit.py` adds each file once, and
+`hepdata_record.py --covariance-of` gives one file to all the labels it names.
+
+| Check | Result |
+|---|---|
+| 10 new tests on the parent (full checkout, the two test files copied in) | all fail by assertion |
+| the same tests on the fix | pass |
+| exhaustive: 216 combinations of three components and six forms, through the command line | parent 209 wrong, fix 0 |
+| mutants: the parent's file put back, and 8 changes of the fix by hand | 9 of 9 killed |
+| hepdata-validator 0.3.6, one and two covariance tables, plain and hepdata_lib 0.21.1 engines | accepted |
+| export of all 109 committed dataset-record and prediction files, before and after | same exit codes; the files of the 40 written submissions are equal byte for byte; 5 now print `not_written` |
+
+Not tested: whether the diagonal of a matrix agrees with the per-bin values beside it; an upload to HEPData. All data are
+synthetic. Grade C2 D3; signed off by the maintainer on 2026-12-26 as recorded. Passing checks show software
+consistency, not physical validity.
