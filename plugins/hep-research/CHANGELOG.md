@@ -24,7 +24,8 @@ Software checks establish contract consistency only, not physical validity.
     once per component. If only some of them have per-bin values, the export is refused.
   A covariance of the record that no component names is still not written, but the output now says so (`not_written`). A
   covariance file outside the artifact's folder is refused. In protected mode the formal-use permit must also cover the
-  covariance files. One matrix keeps its file name, and no committed record gives a different submission. Not signed off yet.
+  covariance files. One matrix keeps its file name, and no committed record gives a different submission. Signed off by
+  the maintainer on 2026-12-26.
 
 ## 0.90.1 (2026-12-25)
 

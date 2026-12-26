@@ -17749,10 +17749,14 @@
    "gaps": [
     "the diagonal of a matrix is not compared with the per-bin values beside it",
     "that a shared file describes its components together is the package's own rule (covariance_fit.py adds each file once; hepdata_record.py --covariance-of), not a rule of the record contract",
-    "synthetic data only; no submission was uploaded to HEPData",
-    "no maintainer sign-off (review)"
+    "synthetic data only; no submission was uploaded to HEPData"
    ],
-   "note": "Introduced with the exporter (b41c2e80d, first release 0.4.0). The last-matrix loss was recorded as open item O5 of FIX-HEPDATA-EXPORT-O3O4; the other two were found while fixing it. The fix also refuses a covariance_ref that resolves outside the artifact's folder, and in protected mode the formal-use permit must cover the covariance files, whose numbers are published. All 109 committed dataset-record and prediction files give the same exit code and the same files byte for byte before and after; 5 of them now print not_written. VALIDATION HEPDATA-EXPORT-COVARIANCES-DROPPED. Advisory SFA-2026-102."
+   "note": "Introduced with the exporter (b41c2e80d, first release 0.4.0). The last-matrix loss was recorded as open item O5 of FIX-HEPDATA-EXPORT-O3O4; the other two were found while fixing it. The fix also refuses a covariance_ref that resolves outside the artifact's folder, and in protected mode the formal-use permit must cover the covariance files, whose numbers are published. All 109 committed dataset-record and prediction files give the same exit code and the same files byte for byte before and after; 5 of them now print not_written. VALIDATION HEPDATA-EXPORT-COVARIANCES-DROPPED. Advisory SFA-2026-102.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-26",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

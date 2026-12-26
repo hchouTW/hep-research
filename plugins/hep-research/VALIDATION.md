@@ -8464,5 +8464,5 @@ That one file describes its components together is the package's own rule: `cova
 | export of all 109 committed dataset-record and prediction files, before and after | same exit codes; the files of the 40 written submissions are equal byte for byte; 5 now print `not_written` |
 
 Not tested: whether the diagonal of a matrix agrees with the per-bin values beside it; an upload to HEPData. All data are
-synthetic. Grade C2 D3; the entry waits for the maintainer's sign-off. Passing checks show software consistency, not
-physical validity.
+synthetic. Grade C2 D3; signed off by the maintainer on 2026-12-26 as recorded. Passing checks show software
+consistency, not physical validity.
