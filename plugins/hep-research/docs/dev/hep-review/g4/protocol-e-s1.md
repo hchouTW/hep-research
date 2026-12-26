@@ -20,7 +20,8 @@ One trial per instance (the pilots had three): the spread between trials is not 
 with the snapshot of `FINAL_HEAD`, `claude-opus-5-5`, prompt `infra/prompts/stats-coordinator.md`, host profile
 `claude-code-cli-linux`, E0 sandbox with `--network api-only`, contexts `s1-<instance>-t1`, `--budget-usd 5` per trial. The host prepares, assigns and
 ingests with the suite's own driver; the session dispatches one fresh reviewer. A failure before the first model turn, an
-interruption by a usage limit, a session killed from outside and a job lost with its node are rerun once; any other failure counts, and so does a second interruption.
+interruption by a usage limit, a session killed from outside and a job lost with its node are rerun once. So is a session that ends because the API gave no
+response, by the error type `no_response` of the main session alone, whatever was already written (user's decision of 2026-12-26, before the freeze). Any other failure counts, and so does a second interruption.
 
 ## 3. Grading and measures
 

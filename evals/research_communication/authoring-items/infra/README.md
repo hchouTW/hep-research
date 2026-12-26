@@ -73,7 +73,7 @@ credential blocked, self-test failed, isolation stop at init, no init event, an 
 (401/403, expired OAuth token, invalid key) before any model turn, a kill before the first turn. A run whose model
 session started and then failed, timed out or was killed (`killed`, `runner-error`) counts as it is and is never
 repeated. Two endings after the first turn are interruptions, rerun once with two attempts in all: a usage limit before the report is whole, a stop
-from outside; with `run_trials.py run --rerun-no-response` (E-R2) also a session that ends because the API gave no response,
+from outside; with `--rerun-no-response` of `run_trials.py run` and `stats_review.py run` (E-R2, E-S1, E-S2) also a session that ends because the API gave no response,
 whatever it had written. An export error after an E-R session is recorded (`after_error`), the trial's outputs are kept. A
 destination without a record is reported and the plan goes on. Run folders left by a SIGKILL (owner process gone)
 make the runners refuse to start until `--sweep` moves each beside its destination as `<dest>.stale-<hex>` and

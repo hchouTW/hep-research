@@ -13,7 +13,7 @@ this file is silent. It must be committed before the suite exists.
 | Coordinator | the developer's session | a fresh headless session per trial, `infra/prompts/stats-coordinator.md` |
 | Graders | two Claude and Codex, unanimous | two sonnet graders (forward, reversed), opus on splits; two agreeing graders decide |
 | Defects per instance | exactly 2 in effect | 2 to 4, at least 6 instances with more than two |
-| Interrupted trials | not foreseen | a usage-limit interruption, a failure before the first model turn, a session killed from outside and a job lost with its node are rerun once; both attempts kept; a second interruption is a failed trial |
+| Interrupted trials | not foreseen | a usage-limit interruption, a failure before the first model turn, a session killed from outside, a job lost with its node and a session that ends because the API gave no response (error type `no_response` of the main session alone, whatever was already written; user's decision of 2026-12-26, before the freeze) are rerun once; both attempts kept; a second interruption is a failed trial |
 | Plugin | the version of G3 | `FINAL_HEAD` |
 | What a reviewer may write | findings | findings, queries, observations |
 | Calibration items | written by Codex, held out | 12 written by the developer, public in `gen_stats.py`; the best constant answer scores 0.5 |

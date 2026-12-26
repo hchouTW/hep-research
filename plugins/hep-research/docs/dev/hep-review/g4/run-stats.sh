@@ -18,7 +18,7 @@ instances) mkdir -p "$S"; $PY "$PILOT/make_pilot_instances.py" --seed 14b0e3a9d3
 launch)
   $PY "$INFRA/freeze.py" check; mkdir -p "$O"; chmod 700 "$O"; C=$(git -C "$REPO" rev-parse --verify "$3^{commit}")
   [ -f "$S/plan.json" ] || $PY "$INFRA/run_trials.py" plan --cases "$(cd "$INST"; command ls | paste -sd,)" --trials $TRIALS --seed $PLANSEED $HELD --out "$S/plan.json"
-  printf '{"order":null,"arms":{"B":{"script":"stats_review.py","plan":"%s","outputs":"%s","args":["--suite","%s","--instances","%s","--repo","%s","--commit","%s","--model","%s","--host-profile","claude-code-cli-linux","--store-root","/var/tmp","--budget-usd","5","--budget-cap-usd","%s","--wall-s","1800","--credential","token-file","--network","api-only"]}}}\n' \
+  printf '{"order":null,"arms":{"B":{"script":"stats_review.py","plan":"%s","outputs":"%s","args":["--suite","%s","--instances","%s","--repo","%s","--commit","%s","--model","%s","--host-profile","claude-code-cli-linux","--store-root","/var/tmp","--budget-usd","5","--budget-cap-usd","%s","--wall-s","1800","--credential","token-file","--network","api-only","--rerun-no-response"]}}}\n' \
     "$S/plan.json" "$O" "$SUITE" "$INST" "$REPO" "$C" "$OPUS" $CAP > "$S/launch.json.new"
   same_launch "$S/launch.json"
   $PY "$INFRA/launch_trials.py" submit --launch "$S/launch.json" --step "$4" --wr "$WR" --concurrency 8 ;;

@@ -154,7 +154,7 @@ def cmd_run(a) -> int:
                           python_inside=r["python_inside"], wall_s=a.wall_s, env_extra={"HEP_REVIEW_HOST_PROFILE": a.host_profile},
                           meta={"case": e["case"], "trial": e["trial"], "kind": "stats-review", "suite": a.suite, "commit": snap["commit"], "model_requested": a.model, "budget_usd": a.budget_usd,
                                 "host_profile": a.host_profile, "coordinator_prompt_sha256": sha256_file(template), "adapter_sha256": sha256_file(__file__)},
-                          after=after, complete=lambda _rd, x: (x.get("review") or {}).get("state") == "completed")
+                          after=after, complete=lambda _rd, x: (x.get("review") or {}).get("state") == "completed", rerun_no_response=a.rerun_no_response)
         finally:
             shutil.rmtree(root, ignore_errors=True)
         window.note(r["wr"], (rec.get("facts") or {}).get("rate_limits") or [])
@@ -332,6 +332,7 @@ def main(argv=None) -> int:
     p["run"].add_argument("--prompt", help="coordinator prompt with @PACKET@ (default prompts/stats-coordinator.md)")
     p["run"].add_argument("--host-profile", default="claude-code-cli-linux")
     p["run"].add_argument("--store-root", default="/var/tmp")
+    p["run"].add_argument("--rerun-no-response", action="store_true", help="as in run_trials.py: rerun once, two attempts in all")
     p["run"].add_argument("--budget-cap-usd", type=float)
     p["run"].add_argument("--start", type=int, default=0)
     p["run"].add_argument("--count", type=int, default=0)

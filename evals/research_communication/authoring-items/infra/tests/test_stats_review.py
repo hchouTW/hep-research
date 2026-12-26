@@ -47,6 +47,27 @@ class Run(Tmp):
         self.assertEqual({k: v["success"] for k, v in rows.items()}, {f"{ctrl}-t1": True, f"{ctrl}-t2": False})
 
 
+@needs_bwrap
+class NoResponse(Tmp):
+    def test_an_unanswered_api_call_is_rerun_once_only_with_the_option(self):
+        gen = subprocess.run([sys.executable, "-B", str(DEV / "pilot/make_pilot_instances.py"), "--seed", "dummy", "--out", str(self.tmp / "g"), "--per-type", "1"], capture_output=True)
+        self.assertEqual(gen.returncode, 0)
+        case = sorted(p.stem for p in (self.tmp / "g/expected").glob("*.json"))[0]
+        plan = write(self.tmp / "plan.json", json.dumps({"plan": [{"case": case, "trial": 1}]}))
+        prompt = write(self.tmp / "stall.md", "FAKE:stall-mid @PACKET@")
+        stores = tempfile.TemporaryDirectory(dir="/var/tmp")
+        self.addCleanup(stores.cleanup)
+
+        def run(out, *extra):
+            code, doc, _ = self.run_cli("stats_review.py", "run", "--suite", "g2", "--repo", REPO, "--commit", "HEAD", "--plan", plan, "--instances", self.tmp / "g/instances", "--outputs", self.tmp / out,
+                                        "--model", "m", "--prompt", prompt, "--store-root", stores.name, "--wr", self.wr, "--work-root", self.work, "--claude-bin", make_fake_claude(self.tmp),
+                                        "--interp-prefix", python_prefix(), "--credential", "none", "--network", "api-only", *extra)
+            return code, doc["runs"][0]["status"]
+        self.assertEqual(run("o1"), (1, "error"))
+        self.assertEqual([run("o2", "--rerun-no-response") for _ in range(3)], [(3, "interrupted"), (3, "interrupted"), (3, "blocked")])
+        self.assertTrue((self.tmp / f"o2/{case}__trial1.interrupted-1/record.json").exists())
+
+
 class Prefix(Tmp):
     def test_every_driver_gets_the_prefix_of_its_evaluation(self):
         gen = subprocess.run([sys.executable, "-B", str(DEV / "pilot/make_pilot_instances.py"), "--seed", "p", "--out", str(self.tmp / "g"), "--per-type", "1"], capture_output=True)
