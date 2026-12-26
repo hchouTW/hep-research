@@ -98,6 +98,10 @@ class Suite(Tmp):
         f = next((root / "private/gold").glob("*.json"))
         f.write_text(f.read_text() + " ")
         self.assertEqual(self.run_cli("seal_stats.py", "verify", "--author", root, "--commitments", out / "commitments.json")[1]["mismatched"], [f"gold/{f.name}"])
+        f.write_text(f.read_text()[:-1])
+        next((root / "public/instances").glob("*/material/data.json")).unlink()  # commitments still hold, answers cannot be recomputed
+        code, doc, _ = self.run_cli("seal_stats.py", "verify", "--author", root, "--commitments", out / "commitments.json")
+        self.assertEqual((code, doc["status"], doc["mismatched"]), (1, "answers-not-reproduced", []))
 
     def test_seeds(self):
         for bad in (("--seed", "test-a"), ("--seed", "secret"), ("--seed", "secret", "--test"), ("--test",)):

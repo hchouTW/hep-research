@@ -76,6 +76,8 @@ class Build:
         with open(self.w / "log.txt", "a", encoding="utf-8") as f, contextlib.redirect_stdout(f):
             rc = main([str(x) for x in argv])
         if rc not in allow:
+            if argv[0] == "collect" and rc == INCOMPLETE and main is E.main:
+                raise Stop(rc, "some sheets have no valid answer after ANSWER: (see the sheets in private/audit), then start the same command again")
             raise Stop(FAIL if rc == FAIL else INCOMPLETE if rc == INCOMPLETE else rc, "the step did not finish; the reason is in log.txt of the work folder")
         return rc
 
@@ -152,9 +154,9 @@ def er2_draft(b: Build) -> None:
         author = w / "zh"
         author.mkdir(exist_ok=True, mode=0o700)
         t = (HERE / "prompts" / "zh-base-writer.md").read_text(encoding="utf-8")
-        (w / "zh-brief.md").write_text(t.replace("@N@", str(len(c["genres"]))).replace("@EVAL@", "eval").replace("@GENRES@", "、".join(c["genres"])), encoding="utf-8")
+        (author / "brief.md").write_text(t.replace("@N@", str(len(c["genres"]))).replace("@EVAL@", "eval").replace("@GENRES@", "、".join(c["genres"])), encoding="utf-8")
         if not (author / "eval" / "bases").is_dir():
-            b.jobs("zh-write", "author_mode.py", ["start", "--author", author, "--evaluation", "eval", "--brief", w / "zh-brief.md", "--engine", "claude", "--model", c["writer"]], 1, True)
+            b.jobs("zh-write", "author_mode.py", ["start", "--author", author, "--evaluation", "eval", "--brief", author / "brief.md", "--engine", "claude", "--model", c["writer"]], 1, True)
         b.call(E.main, "bases", "--bases", author / "eval" / "bases", "--out", w / "zh-papers")
     b.step("chinese-bases", bases)
     vetted("zh", w / "zh-papers", 0)

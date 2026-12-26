@@ -102,8 +102,9 @@ def cmd_verify(author: Path, commitments_file: Path) -> dict:
            if not (author / "private" / rel).is_file() or not hmac.compare_digest(
                hashlib.sha256(bytes.fromhex(nonces[rel]) + (author / "private" / rel).read_bytes()).hexdigest(), c)]
     extra = sorted(set(private_files(author)) - set(record))
-    return {"status": "ok" if not bad else "mismatch", "verified": len(record) - len(bad), "mismatched": bad,
-            "uncommitted_extra_files": extra, **run_oracles(author)}
+    oracles = run_oracles(author)
+    return {"status": "mismatch" if bad else "answers-not-reproduced" if oracles["oracles_failed"] else "ok", "verified": len(record) - len(bad),
+            "mismatched": bad, "uncommitted_extra_files": extra, **oracles}
 
 
 def main(argv=None) -> int:
