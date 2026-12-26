@@ -223,10 +223,10 @@ class YieldAtZeroWithNuisancesTests(unittest.TestCase):
 
     SIGMA = 0.1
 
-    def document(self, mc=1e6, data=(100, 30)):
+    def document(self, mc=1e6, counts=(100, 30)):
         """The data are steeper than the template `steep`, so the yield of `flat` is best at 0."""
         rows = {"steep": [2 * mc, mc], "flat": [mc, 2 * mc]}
-        return {"data": list(data), "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
+        return {"data": list(counts), "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
                 "nuisances": [{"kind": "norm", "template": "steep", "sigma": self.SIGMA, "name": "scale"},
                               {"kind": "shape", "template": "flat", "up": [1.1 * mc, 2 * mc], "down": [0.9 * mc, 2 * mc],
                                "name": "tilt"}]}
@@ -271,9 +271,9 @@ class YieldAtZeroWithNuisancesTests(unittest.TestCase):
         for d in (doc, other):
             out = self.run_fit(tf.wbb_fit, d)
             self.assertEqual(out["status"], "ok", out)
-            names, data, w, c, t_tot, nuis = tf._load_w(d)
-            ln_l = lambda x: tf._ll_w(data, w, t_tot, c, nuis, x, "bb")  # noqa: E731
-            top = 3.0 * sum(data)
+            names, counts, w, c, t_tot, nuis = tf._load_w(d)
+            ln_l = lambda x: tf._ll_w(counts, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+            top = 3.0 * sum(counts)
             grid = [1e-9] + [top * i / 60 for i in range(1, 61)]
             best = max(ln_l([p, q, r / 4]) for p in grid for q in grid for r in range(-12, 13))
             found = ln_l([out["barlow_beeston"][n]["yield"] for n in names]
@@ -281,7 +281,7 @@ class YieldAtZeroWithNuisancesTests(unittest.TestCase):
             self.assertGreater(found, best - 1e-6)
 
     def test_toys_with_a_yield_at_zero(self):
-        doc = dict(self.document(mc=200, data=(20, 10)), true_yields={"steep": 30, "flat": 1})
+        doc = dict(self.document(mc=200, counts=(20, 10)), true_yields={"steep": 30, "flat": 1})
         for function, key in ((tf.wbb_toys, "barlow_beeston"), (tf.eff_toys, "effective_likelihood")):
             out = self.run_fit(function, doc, 40, 11)
             self.assertGreaterEqual(out["toys_used"], 36)
@@ -292,19 +292,19 @@ class YieldAtZeroWithNuisancesTests(unittest.TestCase):
     def test_the_higher_of_two_maxima_is_reported(self):
         """Unweighted templates without nuisances: the likelihood has a maximum at each edge, and the fit from the naive
         yields stopped at the lower one. The scan is over both yields."""
-        for data, a, b in (([40, 10, 0], [3, 7, 8], [0, 1, 4]), ([0, 40, 40], [3, 0, 10], [8, 3, 5]),
+        for counts, a, b in (([40, 10, 0], [3, 7, 8], [0, 1, 4]), ([0, 40, 40], [3, 0, 10], [8, 3, 5]),
                            ([40, 0, 10], [10, 5, 4], [2, 0, 6])):
-            doc = {"data": data, "templates": {"a": {"sumw": a, "sumw2": a}, "b": {"sumw": b, "sumw2": b}},
+            doc = {"data": counts, "templates": {"a": {"sumw": a, "sumw2": a}, "b": {"sumw": b, "sumw2": b}},
                    "nuisances": []}
             out = self.run_fit(tf.wbb_fit, doc)
             names, counts, w, c, t_tot, nuis = tf._load_w(doc)
             ln_l = lambda x: tf._ll_w(counts, w, t_tot, c, nuis, x, "bb")  # noqa: E731
-            grid = [1e-9] + [2.0 * sum(data) * i / 40 for i in range(1, 41)]
+            grid = [1e-9] + [2.0 * sum(counts) * i / 40 for i in range(1, 41)]
             best = max(ln_l([p, q]) for p in grid for q in grid)
             self.assertEqual(out["status"], "ok")
             self.assertGreater(ln_l([out["barlow_beeston"][n]["yield"] for n in names]), best - 1e-3)
-            weighted = {"data": data, "templates": doc["templates"]}
-            pair = self.run_fit(tf.bb_fit, {"data": data, "templates": {"a": a, "b": b}})["barlow_beeston"]
+            weighted = {"data": counts, "templates": doc["templates"]}
+            pair = self.run_fit(tf.bb_fit, {"data": counts, "templates": {"a": a, "b": b}})["barlow_beeston"]
             for n in names:   # the unweighted fit has the same likelihood and its own starts
                 self.assertAlmostEqual(self.run_fit(tf.wbb_fit, weighted)["barlow_beeston"][n]["yield"],
                                        pair[n]["yield"], delta=0.05)
@@ -312,10 +312,10 @@ class YieldAtZeroWithNuisancesTests(unittest.TestCase):
     def test_the_other_parameters_move_while_a_yield_is_at_zero(self):
         """All data in the second bin, and both templates have more in the first. The best yields leave one template at
         0; the shape nuisance of the other must still be fitted, which a search stopped at the yield's edge cannot do."""
-        for data, a, b, moved in (([0, 40], [9, 4], [3, 1], "b"), ([40, 0], [8, 3], [1, 7], "a")):
+        for counts, a, b, moved in (([0, 40], [9, 4], [3, 1], "b"), ([40, 0], [8, 3], [1, 7], "a")):
             rows = {"a": a, "b": b}
             first, second = rows[moved]
-            doc = {"data": data, "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
+            doc = {"data": counts, "templates": {n: {"sumw": r, "sumw2": r} for n, r in rows.items()},
                    "nuisances": [{"kind": "shape", "template": moved, "up": [first + 1, second],
                                   "down": [first - 0.5, second]}]}
             out = self.run_fit(tf.wbb_fit, doc)
@@ -372,8 +372,8 @@ class EmptyBinWithNegativeMeanTests(unittest.TestCase):
         doc = {"data": [3, 0, 0, 1], "templates": {"t": {"sumw": [0.3, 0.1, 0.3, 0.2], "sumw2": [0.03, 0.01, 0.03, 0.02]}},
                "nuisances": [{"kind": "shape", "template": "t", "up": [0.04, 0.19, 0.38, 0.1],
                               "down": [0.0024, 0.17, 0.038, 0.33]}]}
-        _names, data, w, c, t_tot, nuis = tf._load_w(doc)
-        ln_l = lambda x: tf._ll_w(data, w, t_tot, c, nuis, x, "bb")  # noqa: E731
+        _names, counts, w, c, t_tot, nuis = tf._load_w(doc)
+        ln_l = lambda x: tf._ll_w(counts, w, t_tot, c, nuis, x, "bb")  # noqa: E731
         out = tf.wbb_fit(doc)
         found = ln_l([out["barlow_beeston"]["t"]["yield"], *out["nuisance_values_barlow_beeston"].values()])
         best = max(ln_l([y / 10, r / 50]) for y in range(1, 200, 2) for r in range(-150, 151, 2))
