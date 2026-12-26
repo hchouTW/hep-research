@@ -2,6 +2,7 @@
 computed here from the logic trees and prescales alone, with no function of contracts/trigger_design.py."""
 from __future__ import annotations
 
+import functools
 import itertools
 import random
 import sys
@@ -180,17 +181,35 @@ def worlds(ext: dict) -> list:
     return out
 
 
+def size_by_column(rng: random.Random, ext: dict) -> None:
+    """Give the plan a sizing by column: one or two bins that leave columns out, or count no probes there, or an unknown number."""
+    names = [c["id"] for c in ext["prescale_columns"]]
+    ext["efficiency_plan"][0]["sizing"] = {"bins": [{"bin": str(i), "columns": [
+        {"column": c, "prescale": 1, "signal_probes": rng.choice((0, 0, 1.0e5, "unknown"))} for c in rng.sample(names, rng.randint(1, len(names)))]}
+        for i in range(rng.randint(1, 2))]}
+
+
+def counted(ext: dict) -> set:
+    """The columns with probes; all of them when the sizing names none."""
+    rows = [r for b in ext["efficiency_plan"][0].get("sizing", {"bins": []})["bins"] for r in b["columns"]]
+    return {r["column"] for r in rows if r["signal_probes"]} or {c["id"] for c in ext["prescale_columns"]}
+
+
 def expected(ext: dict, events: Events, conditions: dict, channels: int = 0) -> set:
-    """What holds in some column whatever its unknown prescales are; open: what depends on them."""
+    """What holds in some column whatever its unknown prescales are; open: what depends on them. One warning stands for the errors and
+    open answers of the columns that the sizing does not count."""
     out: set = set()
     known: dict = {}
-    for column in worlds(ext):
+    for name, column in zip((c["id"] for c in ext["prescale_columns"]), worlds(ext)):
         for off in column:
             if off not in known:
                 known[off] = expected_when_off(ext, events, conditions, channels, off)
-        out |= set.intersection(*(known[off] for off in column))
+        here = set.intersection(*(known[off] for off in column))
         if len({frozenset(known[off]) for off in column}) > 1:
-            out.add("unresolved input_unknown")
+            here.add("unresolved input_unknown")
+        if name not in counted(ext):
+            here = {f if f.startswith("warning") else "warning column_not_counted" for f in here}
+        out |= here
     return out
 
 
@@ -236,15 +255,18 @@ class BootstrapOracle(unittest.TestCase):
             triggers = fired_at_random(ext)
             if not seeds_bring_events(ext) or (len(variables) == 3 and len(triggers) > 1):
                 continue
+            if rng.random() < 0.3:
+                size_by_column(rng, ext)
             events = Events({**{v: POINTS for v in variables}, **{t: (0, 1) for t in triggers}})
             want = expected(ext, events, {t: events.where(t, bool) for t in triggers})
             self.assertEqual(judged(ext), want, ext)
             seen[frozenset(want)] += 1
+            seen["not counted"] += "warning column_not_counted" in want
             seen["open"] += "unresolved input_unknown" in want
             seen["columns differ"] += len({frozenset(expected_when_off(ext, events, {t: events.where(t, bool) for t in triggers}, 0, off))
                                            for column in worlds(ext) for off in column}) > 1 if done < 1000 else 0
             done += 1
-        self.assertGreater(min(seen["open"], seen["columns differ"]), 100, seen)
+        self.assertGreater(min(seen["open"], seen["columns differ"], seen["not counted"]), 100, seen)
         self.assertGreater(min(seen[k] for k in (frozenset(), frozenset({"error chain_not_nested"}), frozenset({"error reference_not_looser"}),
                                                  frozenset({"warning chain_not_nested"}),
                                                  frozenset({"error reference_not_looser", "error chain_not_nested"}))), 50, seen)
@@ -312,10 +334,10 @@ class BootstrapOracle(unittest.TestCase):
             for p in ext["paths"]:
                 if scored(p["logic"]):
                     p["score"] = {"model": models[0] if same else rng.choice(models), "working_point": points[0] if same else rng.choice(points)}
-                    if not same and rng.random() < 0.1:
-                        p["score"][rng.choice(("model", "working_point")) if form is node else "model"] = "unknown"
-                    elif not same and form is node and rng.random() < 0.05:
-                        del p["score"]["working_point"]
+                    if not same and rng.random() < 0.15:
+                        p["score"][rng.choice(("model", "working_point"))] = "unknown"
+                    if (not same or form is cut) and rng.random() < 0.15:
+                        p["score"].pop("working_point")
             got = judged(ext)
             is_open = any(f.startswith("unresolved") for f in got)
             seen["same score, " * same + ("open" if is_open else "decided")] += 1
@@ -377,14 +399,14 @@ class UnreducedSampleOracle(unittest.TestCase):
 
     def design(self, rng: random.Random) -> tuple:
         """(extension, {column: (assumed share, least and largest kept share, whether TD2 reports that the trigger is off)} of the
-        columns in which the stage runs). Beside the random trigger the stage has the path that it measures and a third one."""
+        columns in which the stage can run, those in which an unknown prescale decides whether it does). Beside the random trigger the stage has the path that it measures and a third one."""
         columns = [f"column{i}" for i in range(rng.randint(1, 3))]
         seeds = [f"seed{i}" for i in range(rng.choice((0, 0, 1, 2)))]
         same = rng.random() < 0.4
         prescales = {c: {p: rng.choice(self.PRESCALES[1:] if p != "random" else self.PRESCALES) for p in ("random", *seeds)} for c in columns}
         if same:
             prescales = dict.fromkeys(columns, prescales[columns[0]])
-        others = {c: {p: rng.choice((0, 1, 1, 7)) for p in ("measured", "third")} for c in columns}
+        others = {c: {p: rng.choice((0, 0, 1, 7, "unknown")) for p in ("measured", "third")} for c in columns}
         rows = [{"id": c, "intervals": {}, "prescales": dict(prescales[c])} for c in columns]
         kept, assumed = {}, {}
         for row in rows:
@@ -411,10 +433,11 @@ class UnreducedSampleOracle(unittest.TestCase):
         for row in rows:
             row["prescales"].update(others[row["id"]])
         runs = [c for c in columns if prescales[c]["random"] or any(others[c].values())]
+        perhaps = [c for c in runs if not prescales[c]["random"] and not {1, 7} & set(others[c].values())]
         nowhere = not any(prescales[c]["random"] for c in columns)
         one_share = "prescale" in sizing
         needed = {c: one_share or assumed[c] or not any(assumed.values()) for c in columns}
-        reported = {c: not prescales[c]["random"] and bool(nowhere or (others[c]["measured"] and needed[c]) or (not one_share and assumed[c]))
+        reported = {c: not prescales[c]["random"] and bool(nowhere or (others[c]["measured"] in (1, 7) and needed[c]) or (not one_share and assumed[c]))
                     for c in columns}
         sample = {"kind": rng.choice(("random-trigger", "random-trigger", "unreduced")), "sizing_plan": "plan"}
 
@@ -431,20 +454,37 @@ class UnreducedSampleOracle(unittest.TestCase):
                 ("random", "unbiased"), ("measured", "physics"), ("third", "monitoring"))]
         return ({"mode": "new", "conditions": {"variables": []}, "prescale_columns": rows, "graph": {"streams": [], "stages": stages}, "paths": paths,
                  "efficiency_plan": [{"id": "plan", "path": "measured", "method": "unbiased-stream", "reference_path": "random", "sizing": sizing}]},
-                {c: (assumed[c], *kept[c], reported[c]) for c in runs})
+                {c: (assumed[c], *kept[c], reported[c]) for c in runs}, perhaps)
+
+    @staticmethod
+    def wrong(sample: dict, runs: dict, fraction: float, column: str) -> set:
+        near = 1e-10  # float against fraction
+        assumed, low, high, _ = runs[column]
+        out = {"error fraction_too_small"} if fraction < assumed - near else set()
+        if sample["kind"] == "random-trigger" and fraction > high + near:
+            out.add("error fraction_not_kept")
+        elif sample["kind"] == "random-trigger" and fraction > low + near:
+            out.add("unresolved kept_share_not_stated")
+        return out
+
+    def judged_when_open(self, sample: dict, runs: dict, perhaps: list) -> set:
+        """What is wrong only if the stage runs in a column in which that is unknown is one open input."""
+        want = self.expected(sample, runs)
+        if "error unreduced_sample_missing" in want or not perhaps:
+            return want
+        fractions = {r["column"]: r["fraction"] for r in sample["columns"]} if "columns" in sample else dict.fromkeys(runs, sample["fraction"])
+
+        def errors(columns) -> set:
+            """What is wrong in one of these columns, without an off trigger that TD2 reports."""
+            return {f for c in columns if c in fractions for f in self.wrong(sample, runs, fractions[c], c) if f.startswith("error") and not (
+                "columns" not in sample and f == "error fraction_not_kept" and not runs[c][2] and runs[c][3])}
+        given = {f for f in want if f.startswith("error")}
+        certain = self.expected(sample, {c: v for c, v in runs.items() if c not in perhaps})
+        return want - (given - certain) | ({"unresolved input_unknown"} if given & errors(perhaps) else set())
 
     def expected(self, sample: dict, runs: dict) -> set:
         random_trigger = sample["kind"] == "random-trigger"
-        near = 1e-10  # float against fraction
-
-        def wrong(fraction: float, column: str) -> set:
-            assumed, low, high, _ = runs[column]
-            out = {"error fraction_too_small"} if fraction < assumed - near else set()
-            if random_trigger and fraction > high + near:
-                out.add("error fraction_not_kept")
-            elif random_trigger and fraction > low + near:
-                out.add("unresolved kept_share_not_stated")
-            return out
+        wrong = functools.partial(self.wrong, sample, runs)
         stated = {r["column"]: r["fraction"] for r in sample.get("columns", [])}
         if not any(stated.values() or [sample.get("fraction")]):
             return {"error unreduced_sample_missing"}
@@ -464,13 +504,13 @@ class UnreducedSampleOracle(unittest.TestCase):
     def test_against_the_shares_of_each_column(self):
         rng, seen = random.Random(3), Counter()
         for _ in range(4000):
-            ext, runs = self.design(rng)
+            ext, runs, perhaps = self.design(rng)
             if not runs:
                 continue  # the stage never runs
             rep = Report()
             DesignRules({"extension": ext}, rep).unreduced_samples()
             got = {f"{f.severity} {f.code.rsplit('td8_', 1)[-1]}" for f in rep.findings}
-            want = self.expected(ext["graph"]["stages"][1]["unreduced_sample"], runs)
+            want = self.judged_when_open(ext["graph"]["stages"][1]["unreduced_sample"], runs, perhaps)
             self.assertEqual(got, want, (ext, runs))
             of_sizing = Report()
             rules = DesignRules({"extension": ext}, of_sizing)
@@ -482,9 +522,10 @@ class UnreducedSampleOracle(unittest.TestCase):
                     self.assertEqual(f"'{column}'" in messages, reported, (column, messages, ext))
             seen["columns" in ext["graph"]["stages"][1]["unreduced_sample"], frozenset(want)] += 1
             silent = [c for c, (_, _, high, reported) in runs.items() if not high and not reported]
-            seen["the trigger is off, the stage runs"] += bool(silent)
+            seen["the trigger is off, the stage runs"] += bool(set(silent) - set(perhaps))
+            seen["open whether the stage runs"] += "unresolved input_unknown" in want
         self.assertGreater(sum(seen.values()), 2000)
-        self.assertGreater(seen["the trigger is off, the stage runs"], 100)
+        self.assertGreater(min(seen["the trigger is off, the stage runs"], seen["open whether the stage runs"]), 100)
         for form in (True, False):
             self.assertGreater(seen[form, frozenset()], 100, seen)
 

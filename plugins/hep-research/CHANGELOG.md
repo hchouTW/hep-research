@@ -20,7 +20,8 @@ Software checks establish contract consistency only, not physical validity.
   (`sizing.bins[].columns`), and may be off where no path that it measures runs. Every physics path has its own offline
   binding for the variables that it and its seeds cut on. For a bootstrap, "the reference is looser" and "T2 implies T1" are
   decided in each prescale column on the events that both paths accept by their logic, their scores (model and working point) and
-  the seeds that are on there; what an unstated condition leaves open is unresolved.
+  the seeds that are on there; what an unstated condition leaves open is unresolved, and what
+  fails only in columns that the sizing does not count is a warning.
   An unreduced fraction is compared with the sizing and with the random trigger in each prescale column
   (`unreduced_sample.columns` where the share differs), also where the stage runs and the random trigger is off. Where all paths of a stage are off, no rate or live time is needed. A
   listed `unknown` is unresolved and never an error. Errors are also budget shares of a stage above 1 in total, an offline cut

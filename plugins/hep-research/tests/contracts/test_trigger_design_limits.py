@@ -264,6 +264,29 @@ def seed_by_column(prescale, *others: str):
         dict.fromkeys(("hw_muon_5", *others), prescale))))
 
 
+def bootstrap_counts(**probes: float):
+    """The bootstrap sized by column: {column: probes}."""
+    def edit(ext: dict) -> None:
+        sizing = plan(ext, "tight_bootstrap")["sizing"]
+        sizing.pop("prescale")
+        sizing["bins"][0].pop("signal_probes")
+        sizing["bins"][0]["columns"] = [{"column": c, "prescale": 20, "signal_probes": n} for c, n in probes.items()]
+    return extension(edit)
+
+
+def seed_with_a_score(point: dict):
+    """Both paths cut on network 1 with a threshold, the reference behind a seed that cuts on network 2 and is off at high intensity."""
+    def edit(doc: dict, ext: dict) -> None:
+        cut = threshold("network_score", 0.5, "1")
+        scored(dict(NETWORK, **point), dict(NETWORK, **point), cut)(doc, ext)
+        ext["paths"].append({"id": "hw_score", "stage": "hardware", "class": "event", "role": "monitoring", "streams": ["main"], "logic": dict(cut),
+                             "score": dict({"model": "network 2", "working_point": 0.5}, **point)})
+        silent_seeds(ext, "hw_score")
+        path(ext, "sw_muon_loose")["seeds"] = ["hw_muon", "hw_score"]
+        ext["prescale_columns"][1]["prescales"]["hw_score"] = 0
+    return edit
+
+
 def scored(of_path: dict, of_reference: dict, node: dict | None = None):
     """The bootstrap with a cut on a network output in both paths; the score blocks, and the logic node of that cut."""
     cut = node or {"op": "score", "cut_variables": ["network_score"]}
@@ -504,6 +527,9 @@ MISSED, FAR = "error td1_chain_not_nested", "warning td5_variable_not_bound"
 NOT_KEPT, MARGIN = "error td8_fraction_not_kept", "error td5_margin_not_kept"
 OPEN = "unresolved input_unresolved"
 NETWORK = {"model": "network 1", "working_point": 0.5}
+SCORE_CUT = threshold("network_score", 0.5, "1")
+NOT_COUNTED = "warning td1_column_not_counted"
+OPEN_RUN = {"unresolved td8_input_unknown"}
 RANDOM_OFF = {"warning td2_column_not_measured", "error td3_switched_off_path_fires"}
 
 CASES = {
@@ -599,6 +625,13 @@ CASES = {
         OPEN_SHARE, "error td3_switched_off_path_fires"}),
     "low seed switched off where the reference states that it keeps nothing": (all_of(seed_by_column(0), extension(
         lambda e: e["prescale_columns"][1].update(kept_shares={"sw_muon_loose": 0.0}))), {OFF}),
+    "low seed switched off where the sizing counts nothing": (all_of(seed_by_column(0), bootstrap_counts(low_intensity=4.0e5)), {NOT_COUNTED}),
+    "low seed switched off where the sizing counts no probes": (all_of(seed_by_column(0), bootstrap_counts(low_intensity=4.0e5, high_intensity=0)), {
+        NOT_COUNTED}),
+    "low seed switched off where the sizing counts": (all_of(seed_by_column(0), bootstrap_counts(low_intensity=0, high_intensity=4.0e5)), {
+        LOOSER, MISSED, OPEN_SHARE}),
+    "scores of two models where the sizing counts nothing": (all_of(scored(NETWORK, dict(NETWORK, model="network 2")), bootstrap_counts(
+        low_intensity=4.0e5)), {FAR, UNDECIDED, NOT_COUNTED}),
     "low seed of the reference prescaled in one column": (seed_by_column(5), {OPEN_SHARE, "warning td2_prescale_assumed"}),
     "the same score in both paths": (scored(NETWORK, NETWORK), {FAR}),
     "scores of two models": (scored(NETWORK, dict(NETWORK, model="network 2")), {FAR, UNDECIDED}),
@@ -607,6 +640,13 @@ CASES = {
         FAR, "unresolved td1_input_unknown", "warning td0_logic_parameter_not_stated"}),
     "scores of two models as thresholds on one name": (scored(NETWORK, dict(NETWORK, model="network 2"), threshold("network_score", 0.5, "1")),
                                                        {FAR, UNDECIDED}),
+    "scores of two models as thresholds, no working point": (scored({"model": "network 1"}, {"model": "network 2"}, SCORE_CUT), {FAR, UNDECIDED}),
+    "scores of two models as thresholds, one working point": (scored(NETWORK, {"model": "network 2"}, SCORE_CUT), {FAR, UNDECIDED}),
+    "one model as a threshold, no working point": (scored({"model": "network 1"}, {"model": "network 1"}, SCORE_CUT), {FAR}),
+    "thresholds of which one path names a score": (all_of(scored({"model": "network 1"}, {"model": "network 2"}, SCORE_CUT), extension(
+        lambda e: path(e, "sw_muon_loose").pop("score"))), {FAR}),
+    "scores of two models without a working point, no variable in common": (all_of(scored({"model": "network 1"}, {"model": "network 2"}, SCORE_CUT), put(
+        lambda e: path(e, "sw_muon_loose"), logic=threshold("online_jet_et", 1.0))), {FAR, "warning td1_chain_not_nested"}),
     "another cut than the score that both paths name": (scored(NETWORK, dict(NETWORK, model="network 2"), threshold("network_score", 0.7, "1")), {FAR}),
     "veto on the same score": (all_of(vetoed("wall", "wall"), veto_on_a_score("network 1", "network 1")), {FAR}),
     "veto on the scores of two models": (all_of(vetoed("wall", "wall"), veto_on_a_score("network 1", "network 2")), {FAR, UNDECIDED}),
@@ -1168,6 +1208,60 @@ class SingleFileLimits(unittest.TestCase):
         self.assertEqual(undecided(sum(needed.values()), long, short), [])
         self.assertEqual(undecided(sum(needed.values()) - 1, long, short), ["high_intensity"])
         self.assertEqual(undecided(needed[long] - 1, long, short), ["low_intensity", "high_intensity"])
+
+    def test_unknown_prescales_of_other_paths_do_not_count(self):
+        names = [f"hw_muon_{v}" for v in (5, 6, 7, 8, 9)]
+
+        def edit(doc, ext):
+            backup_seeds(10.0, [4.0, 5.0, 6.0, 7.0, 8.0, 9.0], [20.0])(doc, ext)
+            path(ext, "sw_muon_loose")["seeds"] = ["hw_muon_4"]
+            ext["prescale_columns"][1]["prescales"].update(dict.fromkeys(names, "unknown"))
+        self.assertEqual({f for f in found(trigger_design(edit, unresolved=names)) if "td1_" in f}, set())
+
+    def test_counted_and_uncounted_columns_are_named_apart(self):
+        rows = validate_artifact(trigger_design(all_of(bootstrap(40.0), bootstrap_counts(low_intensity=4.0e5)))).findings
+        self.assertEqual({short(f.code): re.findall(r"'(\w+_intensity)'", f.message) for f in rows if ".td1_" in f.code}, {
+            "td1_reference_not_looser": ["low_intensity"], "td1_chain_not_nested": ["low_intensity"], "td1_column_not_counted": ["high_intensity"]})
+
+    def test_a_score_node_hides_no_error_of_the_thresholds(self):
+        def edit(doc, ext):
+            scored({"model": "network 1"}, {"model": "network 2"})(doc, ext)
+            path(ext, "sw_muon_loose")["logic"]["terms"][0]["value"] = 40.0
+            path(ext, "sw_muon_tight")["logic"] = threshold("online_muon_pt", 28.0)
+        self.assertIn(LOOSER, found(trigger_design(edit)))
+
+    def test_a_score_of_a_seed_counts_where_the_seed_runs(self):
+        for point in ({}, {"working_point": "unknown"}):
+            rows = [f for f in validate_artifact(trigger_design(seed_with_a_score(point), unresolved=["working_point"])).findings if ".td1_" in f.code]
+            self.assertEqual([(short(f.code), f.message.rsplit("(columns", 1)[1][:19]) for f in rows if "same score" in f.message],
+                             [("td1_input_unknown" if point else "td1_chain_not_decided", " ['low_intensity'])")])
+
+    def test_unknown_models_of_two_thresholds(self):
+        for blocks in (({"model": "unknown"}, {"model": "network 1"}), ({"model": "unknown"}, {"model": "unknown"}),
+                       (NETWORK, {"model": "network 2", "working_point": "unknown"})):
+            got = found(trigger_design(scored(*blocks, SCORE_CUT), unresolved=["model", "working_point"]))
+            self.assertEqual(got, {OPEN, FAR, "unresolved td1_input_unknown"}, blocks)
+        same = scored({"model": "network 1"}, {"model": "network 1", "working_point": "unknown"}, SCORE_CUT)
+        self.assertEqual(found(trigger_design(same, unresolved=["working_point"])), {OPEN, FAR})
+
+    def test_an_unknown_answer_where_the_sizing_counts_nothing(self):
+        def edit(doc, ext):
+            all_of(seed_by_column(1), bootstrap_counts(low_intensity=4.0e5))(doc, ext)
+            ext["prescale_columns"][1]["prescales"]["hw_muon_5"] = "unknown"
+        self.assertEqual({f for f in found(trigger_design(edit, unresolved=["hw_muon_5"])) if "td1_" in f}, {NOT_COUNTED})
+
+    def test_an_unknown_prescale_decides_whether_the_stage_runs(self):
+        """The random trigger is off, and the only other path of the stage has an unknown prescale: the fraction is no error."""
+        for prescale, fraction, expected in (("unknown", 0.01, OPEN_RUN), ("unknown", [0.01, 0.01], OPEN_RUN), (1, 0.01, {NOT_KEPT}), (1, [0.01, 0.01], {NOT_KEPT}),
+                                             (0, 0.01, set()), (0, [0.01, 0.01], set()), ("unknown", [0.01, 0.0], set())):
+            def edit(doc, ext):
+                random_off_at_high_intensity(fraction)(doc, ext)
+                ext["prescale_columns"][1]["prescales"].update({p["id"]: 0 for p in ext["paths"]}, hw_coincidence=prescale)
+                stage(ext, "hardware")["unreduced_sample"] = stage(ext, "front_end").pop("unreduced_sample")
+                stage(ext, "hardware")["kind"] = "front-end-self-trigger"
+                stage(ext, "front_end")["kind"] = "hardware"
+            got = found(trigger_design(edit, unresolved=["hw_coincidence"]))
+            self.assertEqual({f for f in got if "td8_" in f}, expected, (prescale, fraction))
 
     def test_an_unknown_prescale_of_a_seed(self):
         """Unresolved when the answer depends on it, silent when it does not."""

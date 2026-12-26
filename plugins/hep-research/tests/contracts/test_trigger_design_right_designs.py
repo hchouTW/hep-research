@@ -441,6 +441,21 @@ def seeds_by_column() -> dict:
                   [follows("muon_momentum", "tight", low=20.0, plateau=32.0, cut=35.0, high=200.0)])
 
 
+def seeds_off_where_nothing_is_counted() -> dict:
+    """At high luminosity only the highest seed runs, and the reference is no looser there. It stays on, but the plan counts its
+    probes at low luminosity only."""
+    seeds = [menu_path(f"seed_{v:g}", threshold("energy", v), "monitoring", "first") for v in (5.0, 20.0, 30.0)]
+    return design([ranged("luminosity", 0.0, 2.0)], [dict(column("low", prescales={"loose": 10}, luminosity=(0.0, 1.0)), kept_shares={"loose": 0.1}),
+                                                     column("high", ("seed_5", "seed_20"), {"loose": 10}, luminosity=(1.0, 2.0))],
+                  [hardware("first", rate_hz=1.0e5), hardware("second", ("first",), kind="software", rate_hz=1000.0)],
+                  [*seeds, menu_path("loose", threshold("energy", 10.0), "reference", "second", ("seed_5", "seed_20", "seed_30")),
+                   menu_path("tight", threshold("energy", 28.0), stage="second", seeds=("seed_20", "seed_30"))],
+                  {"low": [fired("first", {"seed_5+seed_20+seed_30": 1000.0}), fired("second", {"loose": 50.0, "tight": 100.0})],
+                   "high": [fired("first", {"seed_30": 1000.0}), fired("second", {"loose": 20.0, "tight": 100.0})]},
+                  [measured("tight", "loose", "bootstrap", sized(columns=(("low", 10, 1.0e6),)), chain={"variable": "energy", "nested": True})],
+                  [follows("energy", "tight", low=20.0, plateau=32.0, cut=35.0, high=200.0)])
+
+
 def one_score_in_both_paths() -> dict:
     """A bootstrap in the energy; both paths need the same network at the same working point."""
     def identified(name: str, energy: float, role: str = "physics") -> dict:
@@ -520,7 +535,8 @@ RIGHT = {  # design -> its findings; none is an error
     tag_and_probe_pair: set(), bootstrap_chain: {"warning td2_column_not_measured"}, energy_window: set(), shower_array: set(), calibration_mode: set(),
     new_path_in_one_column: set(), two_references: set(), silent_detector_part: set(), measured_seed: set(),
     any_level_one_seed: {"warning td1_cut_not_probed", "warning td5_variable_not_bound"}, upward_tracks: set(), two_front_ends: set(),
-    backup_seeds: set(), seeds_by_column: set(), one_score_in_both_paths: set(), majority_bootstrap: set(), random_trigger_by_column: set(),
+    backup_seeds: set(), seeds_by_column: set(), one_score_in_both_paths: set(),
+    seeds_off_where_nothing_is_counted: {"warning td1_column_not_counted"}, majority_bootstrap: set(), random_trigger_by_column: set(),
     simulated_study: set(), variation_of_one_kind: {"warning td4_variation_not_complete"},
     early_stage: {OPEN, "unresolved td0_input_unknown", "unresolved td1_input_unknown", "unresolved td1_reference_cuts_not_stated", "unresolved td2_input_unknown",
                   "unresolved td3_input_unknown", "unresolved td4_input_unknown", "unresolved td12_input_unknown"}}

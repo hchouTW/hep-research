@@ -8,7 +8,8 @@ in the file; a verdict written in the artifact is ignored. Finding codes are tri
        physics paths reach an output stream, prescale columns (and condition bins) cover the operating range once
   TD1  every physics path has an efficiency plan that meets its method's requirement, with a measured bias check; a
        check that is planned but not run is unresolved. The reference of a bootstrap accepts the events of the path and reaches
-       further on the chain variable, by the logic and scores of both with the seeds that are on, in every prescale column
+       further on the chain variable, by the logic and scores of both with the seeds that are on, in every prescale column; what
+       fails only in columns that the sizing does not count is a warning
   TD2  reference and unbiased paths have a budget share, and run wherever a plan counts on them; the sizing meets the target
        sigma in every bin
   TD3  OR rate and bandwidth of every stage equal the values recomputed from the exclusive bit-pattern table, which holds
@@ -836,7 +837,8 @@ class DesignRules:
         self.samples = {s["id"]: s for s in ext.get("samples", [])}
         self.plans = {p["id"]: p for p in ext.get("efficiency_plan", [])}
         self.rates = ext.get("rate_estimate") or {}
-        for name in ("sources", "active_seeds", "with_seeds", "runs", "region", "seed_region", "share_bounds", "stage_paths", "off"):
+        for name in ("sources", "prescales", "switched", "active_seeds", "with_seeds", "runs", "feeding", "seeds_feeding", "region",
+                     "seed_region", "share_bounds", "stage_paths", "off"):
             # each path asks for its seeds again
             setattr(self, name, functools.lru_cache(maxsize=None)(getattr(self, name)))
 
@@ -1184,6 +1186,10 @@ class DesignRules:
     def path_streams(self) -> dict:
         return {k: p.get("streams", []) for k, p in self.paths.items()}
 
+    def switched(self, column_id: str, state) -> frozenset:
+        """The paths with this prescale in a column: 0 or 'unknown'."""
+        return frozenset(k for k, d in self.prescales(column_id).items() if d == state)
+
     def sources(self, stage_id: str) -> tuple[list, bool]:
         """(the paths whose events reach a stage, whether unselected events reach it too): every path of the stages that feed
         it. A stage without paths passes on what reaches it; the first stage reads everything."""
@@ -1269,12 +1275,12 @@ class DesignRules:
         """Whether the path keeps events when these paths are switched off."""
         return path_id not in off and (self.reads_unselected(path_id) or any(self.runs(s, off) for s in self.seeds(path_id)))
 
-    def feeding(self, path_id: str, off: frozenset = frozenset()) -> set:
+    def feeding(self, path_id: str, off: frozenset = frozenset()) -> frozenset:
         """The path and every path that seeds it, directly or through another seed, when these paths are switched off."""
-        found = [path_id]
-        for current in found:
-            found += [s for s in self.seeds(current) if self.runs(s, off) and s not in found]
-        return set(found)
+        return self.seeds_feeding(tuple(self.seeds(path_id)), off) | {path_id}
+
+    def seeds_feeding(self, seeds: tuple, off: frozenset) -> frozenset:
+        return frozenset().union(*(self.feeding(s, off) for s in seeds if self.runs(s, off)))
 
     def region(self, path_id: str, off: frozenset) -> list:
         """The events that the path accepts by the stated logic when these paths are switched off: its own cuts, and those of at
@@ -1419,11 +1425,13 @@ class DesignRules:
         if chain["nested"] is False and "non_nested_term" not in chain:
             self.add(1, "non_nested_term_missing", where, "T2 does not imply T1: give the measured non-nested term")
 
-        self.bootstrap(where, plan["path"], reference, chain)
+        self.bootstrap(where, plan, chain)
 
-    def bootstrap(self, where: str, path_id: str, reference: str, chain: dict) -> None:
+    def bootstrap(self, where: str, plan: dict, chain: dict) -> None:
         """Whether the reference is looser on the chain variable, and whether T2 implies T1 when the chain says so, in each prescale
-        column in which the path runs with the seeds that are on there. Where the reference is off, TD2 reports it."""
+        column in which the path runs with the seeds that are on there. Where the reference is off, TD2 reports it. In a column that
+        the sizing does not count, an error or an open answer is a warning."""
+        path_id, reference, counted = plan["path"], plan["reference_path"], self.counted(plan)
         feeding = self.feeding(path_id) | self.feeding(reference)
         judged: dict = {}                                 # the paths that are off -> what is found then
         columns: dict = {}                                # a finding -> the columns that give it
@@ -1431,18 +1439,18 @@ class DesignRules:
         for column in self.columns:
             if self.no_reference(reference, column):
                 continue
-            prescales = self.prescales(column)
-            off, still_open = ({k for k in feeding if prescales[k] == state} for state in (0, "unknown"))
+            still_open = feeding & self.switched(column, "unknown")
             if len(still_open) > MAX_OPEN_PRESCALES:
                 columns.setdefault(("input_unknown", "", "whether the reference is looser and T2 implies T1"), []).append(column)
                 continue
             answers = []
             for chosen in itertools.product((False, True), repeat=len(still_open)):
-                state = frozenset(off | set(itertools.compress(sorted(still_open), chosen)))
+                off = self.switched(column, 0) | set(itertools.compress(sorted(still_open), chosen))
+                state = off & feeding
                 if state not in judged:
                     judged[state] = {}
-                    if self.runs(path_id, state) and self.runs(reference, state):
-                        judged[state], steps = self.compare_regions(path_id, reference, chain, state, steps)
+                    if self.runs(path_id, off) and self.runs(reference, off):
+                        judged[state], steps = self.compare_regions(path_id, reference, chain, off, steps)
                 answers.append(set(judged[state]))
                 details.update(judged[state])
             certain = set.intersection(*answers)
@@ -1451,8 +1459,14 @@ class DesignRules:
             if set.union(*answers) - certain:
                 columns.setdefault(("input_unknown", "", "whether the reference is looser and T2 implies T1 with the prescales of "
                                     f"{sorted(still_open)}"), []).append(column)
+        uncounted: set = set()
         for finding, found in sorted(columns.items()):
             name, severity, message = finding
+            if severity != "warning":
+                uncounted |= set(found) - counted
+                found = [c for c in found if c in counted]
+                if not found:
+                    continue
             message += f"{details.get(finding, '')} (columns {found})"
             if name == "input_unknown":
                 self.unknown(1, where, message)
@@ -1460,6 +1474,9 @@ class DesignRules:
                 self.omitted(1, name, where, message)
             else:
                 self.add(1, name, where, message, severity)
+        if uncounted:
+            self.add(1, "column_not_counted", where, f"'{reference}' is not shown to be looser than '{path_id}' and to hold its events in "
+                     f"columns {sorted(uncounted)}; the sizing of the plan does not count them", "warning")
         if "unknown" in (chain["variable"], chain["nested"]):
             self.unknown(1, where, "chain")
 
@@ -1473,6 +1490,20 @@ class DesignRules:
                     out.setdefault(node["variable"], set()).add(path["score"]["model"])
         return out
 
+    def scores_in_thresholds(self, path_ids: frozenset) -> dict:
+        """{variable: {(model, path, working point)}} of the thresholds of the paths that have a score block and no score node. The path
+        is named with an unknown model only, which is another one in every path; of the working point only whether it is stated."""
+        out: dict = {}
+        for path in (self.paths[k] for k in path_ids if "score" in self.paths[k]):
+            nodes, score = list(logic_nodes(path.get("logic"))), path["score"]
+            if any(n["op"] == "score" for n in nodes):
+                continue
+            point = score.get("working_point")
+            row = score["model"], path["id"] if score["model"] == "unknown" else None, point if point in (None, "unknown") else "stated"
+            for name in {n["variable"] for n in nodes if n["op"] == "threshold"}:
+                out.setdefault(name, set()).add(row)
+        return out
+
     def compare_regions(self, path_id: str, reference: str, chain: dict, off: frozenset, steps: int) -> tuple[dict, int]:
         """({(finding, severity, message): further detail}, comparisons of boxes) when these paths are switched off."""
         variable, left, found = chain["variable"], [], {}
@@ -1482,6 +1513,13 @@ class DesignRules:
             if len(models) > 1 or "unknown" in models:
                 return {("input_unknown" if "unknown" in models else "chain_not_decided", "", f"whether '{name}' is the same score in both "
                          f"paths: their score blocks name the models {sorted(models)}; give the scores of two models two variables"): ""}, steps
+        tight, loose = (self.scores_in_thresholds(self.feeding(k, off)) for k in (path_id, reference))
+        pairs = [(name, a, b) for name in set(tight) & set(loose) for a in tight[name] for b in loose[name]
+                 if a[:2] != b[:2] and {a[2], b[2]} != {"stated"}]
+        if pairs:
+            return {("input_unknown" if any("unknown" in a + b for _, a, b in pairs) else "chain_not_decided", "",
+                     f"whether {sorted({name for name, _, _ in pairs})} are the same scores in both paths: their score blocks name different or "
+                     "unknown models; state the working_point of each, or give the scores of two models two variables"): ""}, steps
         pair = None
         try:
             pair = RegionPair(self.region(path_id, off), self.region(reference, off), steps)
@@ -1574,6 +1612,12 @@ class DesignRules:
                 except UnknownInput:
                     self.unknown(2, where, f"kept share of '{path_id}'")
 
+    def counted(self, plan: dict) -> set:
+        """The columns that the sizing of a plan counts: those with probes, or all of them when it does not go by column."""
+        sized = {part.get("column") for row in plan.get("sizing", {}).get("bins", []) for part, _ in sizing_parts({}, row)
+                 if part.get("signal_probes") != 0}
+        return set(self.columns) if None in sized or not sized else sized
+
     def columns_without(self, path_id: str) -> tuple[set, set]:
         """The columns in which a reference is off and a plan needs it (an error of TD2), and those in which a path that it measures
         runs and the sizing counts nothing."""
@@ -1583,9 +1627,7 @@ class DesignRules:
         for plan in self.plans.values():
             if plan.get("reference_path") == path_id:
                 active = {c for c in off if self.off(plan["path"], c) is False}
-                sized = {part.get("column") for row in plan.get("sizing", {}).get("bins", []) for part, _ in sizing_parts({}, row)
-                         if part.get("signal_probes") != 0}
-                missed |= active if None in sized or not sized else active & sized
+                missed |= active & self.counted(plan)
                 open_columns |= active - missed
         return missed, open_columns
 
@@ -2110,10 +2152,12 @@ class DesignRules:
             if not sizing or sizing_form(sizing):
                 self.add(8, "fraction_not_sized", where, f"plan '{sample['sizing_plan']}' sizes no unreduced fraction")
                 continue
-            self.unreduced_fractions(where, sample, stated, sizing, [c for c in self.columns if not self.idle(stage["id"], c)])
+            states = {c: self.idle(stage["id"], c) for c in self.columns}
+            self.unreduced_fractions(where, sample, stated, sizing, [c for c in states if not states[c]], {c for c in states if states[c] is None})
 
-    def unreduced_fractions(self, where: str, sample: dict, stated: dict, sizing: dict, columns: list) -> None:
-        """In each column in which the stage runs: share that the sizing assumes <= fraction <= share that the random trigger keeps."""
+    def unreduced_fractions(self, where: str, sample: dict, stated: dict, sizing: dict, columns: list, perhaps: set) -> None:
+        """In each column in which the stage runs: share that the sizing assumes <= fraction <= share that the random trigger keeps.
+        perhaps: those of the columns in which an unknown prescale decides whether it runs; what is wrong only there is open."""
         trigger = self.plans[sample["sizing_plan"]].get("reference_path") if sample["kind"] == "random-trigger" else None
         needed, kept, shares = dict.fromkeys(columns, 0.0), {}, {}
         try:
@@ -2131,8 +2175,10 @@ class DesignRules:
             if stated[column] == "unknown":
                 self.unknown(8, where, f"unreduced fraction in column '{column}'")
                 continue
-            self.fraction_sized(where, stated[column], {column: needed[column]})
-            if column in kept:
+            self.fraction_sized(where, stated[column], {column: needed[column]}, perhaps)
+            if column in kept and column in perhaps and stated[column] > 0:
+                self.unknown(8, where, f"whether the stage runs in column '{column}', where '{trigger}' is off")
+            elif column in kept:
                 self.compare_kept_share(8, "fraction_not_kept", where, stated[column], trigger, [column])
         if stated:
             left = [c for c in columns if c not in stated and (c not in kept or c in on)]
@@ -2149,15 +2195,22 @@ class DesignRules:
             on = [c for c in on if fraction > kept[c][1] * (1.0 + SAME_VALUE)] if all(
                 fraction > kept[c][1] * (1.0 + SAME_VALUE) for c in on) else []
             needed = needed if all(fraction < n * (1.0 - SAME_VALUE) for n in needed.values()) else {}
-        self.fraction_sized(where, fraction, needed)
+        self.fraction_sized(where, fraction, needed, perhaps)
         # the columns in which the trigger keeps nothing, without those for which TD2 already reports that
         reported = self.columns_without(trigger)[0] | {c for c, share in shares.items() if share > 0} if kept else set()
-        on += [c for c in kept if kept[c][1] == 0 and c not in reported]
+        nothing = [c for c in kept if kept[c][1] == 0 and c not in reported]
+        on += [c for c in nothing if c not in perhaps]
+        if perhaps & set(nothing):
+            self.unknown(8, where, f"whether the stage runs in columns {sorted(perhaps & set(nothing))}, where '{trigger}' is off")
         if on:
             self.compare_kept_share(8, "fraction_not_kept", where, fraction, trigger, on)
 
-    def fraction_sized(self, where: str, fraction: float, needed: dict) -> None:
+    def fraction_sized(self, where: str, fraction: float, needed: dict, perhaps: set) -> None:
         below = {c: n for c, n in needed.items() if fraction < n * (1.0 - SAME_VALUE)}
+        if perhaps & set(below):
+            self.unknown(8, where, f"whether the stage runs in columns {sorted(perhaps & set(below))}, where fraction {fraction:g} is below the "
+                                   "share that the sizing assumes")
+        below = {c: n for c, n in below.items() if c not in perhaps}
         if below:
             self.add(8, "fraction_too_small", where, f"fraction {fraction:g} is below the share {max(below.values()):g} that the sizing "
                                                      f"assumes in columns {sorted(below)}")
