@@ -17,7 +17,9 @@ Software checks establish contract consistency only, not physical validity.
   `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
   `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
-  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged.
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. A fit whose points do not
+  determine every position and width is a counted failure, and one bad secondary bin does not discard the others. New warnings
+  `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
