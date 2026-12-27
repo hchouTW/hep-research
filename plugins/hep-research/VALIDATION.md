@@ -8798,14 +8798,23 @@ Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; 
 prediction only with `corrections[]` of the data. An effect that the data list only in `observable.included_corrections` could be
 applied to the prediction too without a message. Found by the review of PR #532.
 
+An independent review of the first version found a remaining case (a radiative step in another spelling, both sides at one stated
+level), statements that were too general, and five mutants that no test caught. All are fixed in `7d4c73592`.
+
 | Check | Result |
 |---|---|
-| `tests/contracts/test_comparison.py` | six new tests fail by assertion on the parent and pass on the fix |
-| 384 combinations of levels and lists, expected result by set operations | equal |
-| six local mutants of `_gate`, one of them the revert | all killed |
-| 4,061 pairs of committed predictions and measurements, no plan | same result before and after |
-| 6,000 random plans on data without `included_corrections` | same result before and after |
+| `tests/contracts/test_comparison.py` | 9 tests fail by assertion on the parent and pass on the fix |
+| 384 combinations of levels and lists, 432 of spellings and radiative levels; expected results from set operations and a rule written in the test | equal |
+| 13 local mutants of `_gate`, one of them the revert | all killed |
+| 4,061 pairs of committed predictions and measurements, no plan | same result before and after (shows only that nothing else changed) |
+| 6,000 random plans on data without `included_corrections` | same result before and after (the same limit) |
 
 Two observables that both list an effect stay comparable with a note: the package also uses the gate to compare two datasets of
-one observable (`combination.py`). Limits: names are free text apart from case and separators, and the corrected levels are those of
-the existing rule. Passing checks show software consistency, not physical validity.
+one observable (`combination.py`). Open, in `follow-ups.md`: whether `top-of-atmosphere` and `top-of-instrument` count as corrected
+levels, and the notes of the gate in the output of the fitters.
+
+**Record of a change in 0.92.0**, GATE-RADIATIVE-CATEGORY-NOT-READ (S2, C2 D3, advisory SFA-2026-131; sign-off pending). The category rule
+of MEASUREMENT-DECISIONS changed a verdict for valid input and had no record. Both evidence tests fail by assertion on the parent
+`a654e0d2e` and pass now; one of them (192 combinations) is new; two mutants of `_effects` are killed.
+
+Passing checks show software consistency, not physical validity.
