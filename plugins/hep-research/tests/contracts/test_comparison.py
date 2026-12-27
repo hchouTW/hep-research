@@ -328,6 +328,57 @@ class GateTests(unittest.TestCase):
         self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
         self.assertNotIn("corrections", [n["field"] for n in gate(p, meas(**DET), FOLD, [], COND)["notes"]])
 
+    def test_every_spelling_and_level_statement_of_an_included_radiative_correction(self):
+        """Refused unless both sides end at one stated level without radiation and the one step that gets there names its levels."""
+        spellings, count = ("radiative_correction", "Radiative-Correction", "radiative correction"), 0
+        levels = (None, "born", "non-radiative", "with-radiation")
+        steps: list[dict] = [{}, {"from": "non-radiative", "to": "born"}, {"from": "born", "to": "non-radiative"}]
+        for listed, applied, p_rad, m_rad, named in itertools.product(spellings, spellings, levels, levels, steps):
+            res = self._included("unfolded", [listed], applied, p_rad=p_rad, m_rad=m_rad, named=named)
+            moved = (applied == "radiative_correction" and p_rad and named.get("from") == p_rad and named["to"] == m_rad)
+            self.assertIs(res["comparable"], bool(moved), (listed, applied, p_rad, m_rad, named))
+            count += 1
+        self.assertEqual(count, 3 * 3 * 4 * 4 * 3)
+
+    def test_a_shared_radiative_level_excuses_no_other_effect(self):
+        for level in ("born", "non-radiative"):
+            with self.subTest(level=level):
+                self.assertEqual(self.fields(self._included("unfolded", ["efficiency"], "efficiency", p_rad=level, m_rad=level)),
+                                 ["corrections"])
+
+    def test_included_corrections_outside_the_four_corrected_levels(self):
+        for level in ("top-of-atmosphere", "top-of-instrument", "detector"):
+            with self.subTest(level=level):
+                res = self._included(level, ["efficiency"], "efficiency")
+                self.assertTrue(res["comparable"])
+                self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
+        # data that state 'with radiation' contradict a radiative correction, at every level and in every spelling
+        for listed in ("radiative_correction", "Radiative-Correction"):
+            res = self._included("detector", [listed], "radiative_correction", p_rad="born", m_rad="with-radiation",
+                                 named={"from": "born", "to": "with-radiation"})
+            self.assertEqual(self.fields(res), ["corrections"])
+
+    def test_included_names_that_name_no_applied_effect(self):
+        self.assertTrue(self._included("unfolded", ["normalization"], "normalization")["comparable"])
+        no_effect = {k: v for k, v in self._step().items() if k != "effect"}
+        for listed, step in (("none", no_effect), ("-", {**no_effect, "effect": ""})):
+            with self.subTest(listed=listed):
+                res = gate(pred(level="unfolded"), meas(level="unfolded", included_corrections=[listed]), [step], [], COND)
+                self.assertNotIn("corrections", self.fields(res) + [n["field"] for n in res["notes"]])
+
+    def test_every_name_and_category_of_a_correction_entry(self):
+        """The data's entry blocks its own effect_id, and radiative_correction by category; nothing else."""
+        names, count = ("qed-radiation", "radiative_correction", "efficiency", "acceptance"), 0
+        for level in ("unfolded", "particle-fiducial", "parton", "detector"):
+            for eid, category, applied in itertools.product(names, ("radiative_correction", "efficiency", "acceptance"), names):
+                doc = {"artifact_type": "measurement-spec", "extension": {
+                    "observable": obs(level=level), "corrections": [{"effect_id": eid, "category": category}]}}
+                res = gate(pred(level=level), side_from_artifact(doc), [self._step(effect=applied)], [], COND)
+                blocked = {eid} | ({"radiative_correction"} if category == "radiative_correction" else set())
+                self.assertIs(res["comparable"], level == "detector" or applied not in blocked, (level, eid, category, applied))
+                count += 1
+        self.assertEqual(count, 4 * 4 * 3 * 4)
+
     def test_a_parameter_level_counts_as_corrected(self):
         p, m = pred(level="parameter"), meas(level="parameter")
         m["corrections"] = ["efficiency"]
