@@ -138,7 +138,7 @@ def command(document, *options, folder=None):
     with tempfile.TemporaryDirectory() as made:
         path = Path(folder or made) / "problem.json"
         path.write_text(json.dumps(document), encoding="utf-8")
-        done = subprocess.run([sys.executable, str(SCRIPT), "--input", str(path), *options], capture_output=True, text=True, check=False)
+        done = subprocess.run([sys.executable, str(SCRIPT), "--input", str(path), *options], capture_output=True, text=True, timeout=300, check=False)
     return done.returncode, json.loads(done.stdout)
 
 
@@ -348,7 +348,7 @@ class SharedEvents(unittest.TestCase):
 
 class Figures(unittest.TestCase):
     def reference(self, script, *arguments):
-        done = subprocess.run([sys.executable, str(PLUGIN / "skills" / "hep-statistics" / "scripts" / script), *map(str, arguments)], capture_output=True, text=True, check=True)
+        done = subprocess.run([sys.executable, str(PLUGIN / "skills" / "hep-statistics" / "scripts" / script), *map(str, arguments)], capture_output=True, text=True, timeout=300, check=True)
         return json.loads(done.stdout)
 
     def test_asimov_against_hep_statistics(self):
@@ -652,7 +652,7 @@ class EdgeCases(unittest.TestCase):
             self.assertEqual((code, status), (2, "rejected"), change)
 
     def test_missing_input_file(self):
-        done = subprocess.run([sys.executable, str(SCRIPT), "--input", "does_not_exist.json"], capture_output=True, text=True, check=False)
+        done = subprocess.run([sys.executable, str(SCRIPT), "--input", "does_not_exist.json"], capture_output=True, text=True, timeout=300, check=False)
         self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (2, "rejected"))
 
     def test_status_labels(self):

@@ -158,7 +158,7 @@ def run_tool(document, folder, *options):
     """(exit code, report) of the command line."""
     path = Path(folder) / "problem.json"
     path.write_text(json.dumps(document), encoding="utf-8")
-    done = subprocess.run([sys.executable, str(SCRIPT), "--input", str(path), *options], capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, str(SCRIPT), "--input", str(path), *options], capture_output=True, text=True, timeout=900, check=False)
     if not done.stdout:
         raise AssertionError(done.stderr)
     return done.returncode, json.loads(done.stdout)

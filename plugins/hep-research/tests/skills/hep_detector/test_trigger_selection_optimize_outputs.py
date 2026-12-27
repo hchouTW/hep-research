@@ -15,7 +15,7 @@ STATISTICS = PLUGIN / "skills" / "hep-statistics" / "scripts"
 
 
 def output_of(*arguments):
-    done = subprocess.run([sys.executable, *map(str, arguments)], capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, *map(str, arguments)], capture_output=True, text=True, timeout=300, check=False)
     return done.returncode, json.loads(done.stdout)
 
 
