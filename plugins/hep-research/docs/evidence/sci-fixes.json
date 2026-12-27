@@ -18599,6 +18599,193 @@
     "date": "2026-12-26",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+   "title": "contracts/comparison/gate.py compared the effects applied to the prediction only with corrections[] of the data. An effect that the data list only in observable.included_corrections (already inside the measured observable, for example radiative_correction after an unfolding to the Born level) and that the plan applies to the prediction too gave 'comparable' without a message, although the gate states that double counting is blocked. It is a mismatch now, as for corrections[]; at a level without that rule, and when both observables list the effect, it is a note",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "comparison gate, included_corrections (review of PR #532)"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+    "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+    "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+    "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+    "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+    "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "basis": "exhaustive",
+     "detail": "all 384 combinations of six levels and all subsets of two effects included in the data, in their correction chain and applied by the plan; the expected mismatches are (included | chain) & plan at a corrected level and none elsewhere, by set operations in the test",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "4966fafb226acfa6356db141caba50b59fed62ed",
+    "fix": "0eb73da1d638ea1da56befcc844a5d7a3460c26a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "revert",
+     "detail": "included_corrections of the data are not read",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exact spelling is required",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the level of the data is ignored",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exception for one stated radiative level is dropped",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "an effect in both descriptions is refused",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "an effect listed in both places of the data is reported twice",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects"
+     ]
+    }
+   ],
+   "gaps": [
+    "which levels count as corrected is the gate's existing rule for corrections[]; it is taken over, not tested against a source",
+    "names are free text: an included correction under another name (for example 'QED' for radiative_correction) is still not recognized",
+    "synthetic inputs only; no committed measurement lists an included correction"
+   ],
+   "note": "Present since the gate was added (351029c0b, 0.3.0). No committed comparison changes: 4,061 pairs of committed predictions and measurements and 6,000 random plans without the field give the same result before and after. No field changes and no artifact changes its validator outcome. VALIDATION GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-130."
   }
  ],
  "documentation_fixes": [

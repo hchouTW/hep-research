@@ -8791,3 +8791,21 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
+
+Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; sign-off pending). The gate compared the effects applied to the
+prediction only with `corrections[]` of the data. An effect that the data list only in `observable.included_corrections` could be
+applied to the prediction too without a message. Found by the review of PR #532.
+
+| Check | Result |
+|---|---|
+| `tests/contracts/test_comparison.py` | six new tests fail by assertion on the parent and pass on the fix |
+| 384 combinations of levels and lists, expected result by set operations | equal |
+| six local mutants of `_gate`, one of them the revert | all killed |
+| 4,061 pairs of committed predictions and measurements, no plan | same result before and after |
+| 6,000 random plans on data without `included_corrections` | same result before and after |
+
+Two observables that both list an effect stay comparable with a note: the package also uses the gate to compare two datasets of
+one observable (`combination.py`). Limits: names are free text apart from case and separators, and the corrected levels are those of
+the existing rule. Passing checks show software consistency, not physical validity.
