@@ -319,7 +319,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
         # a step on top of it stays a double correction, also in another spelling
         res = self._included("unfolded", ["efficiency"], "efficiency", prediction=["Efficiency"])
-        self.assertEqual(self.fields(res), ["corrections"])
+        self.assertEqual(self.fields(res), ["transformations[0]"])
 
     def test_an_included_correction_of_detector_level_data_is_a_note(self):
         p, m = pred(), meas(**DET, included_corrections=["efficiency"])
@@ -345,7 +345,7 @@ class GateTests(unittest.TestCase):
         p["observable"]["radiative_level"], m["observable"]["radiative_level"] = "non-radiative", "born"
         to_born = self._step(**{"from": "non-radiative", "to": "born"})
         self.assertTrue(gate(p, m, [to_born], [], COND)["comparable"])
-        self.assertEqual(self.fields(gate(p, m, [to_born, self._step(effect="Radiative-Correction")], [], COND)), ["corrections"])
+        self.assertEqual(self.fields(gate(p, m, [to_born, self._step(effect="Radiative-Correction")], [], COND)), ["transformations[1]"])
 
     def test_a_shared_radiative_level_excuses_no_other_effect(self):
         for level in ("born", "non-radiative"):
@@ -385,6 +385,40 @@ class GateTests(unittest.TestCase):
                 self.assertIs(res["comparable"], level == "detector" or applied not in blocked, (level, eid, category, applied))
                 count += 1
         self.assertEqual(count, 4 * 4 * 3 * 4)
+
+    def test_every_spelling_of_an_effect_in_the_correction_chain(self):
+        """The data's corrections[], the plan and the prediction's own list: case and separators never decide."""
+        spellings, count = ("trigger_efficiency", "Trigger-Efficiency", "trigger efficiency"), 0
+        for level in ("parton", "particle-fiducial", "unfolded", "parameter"):
+            for listed, applied in itertools.product((*spellings, "acceptance"), repeat=2):
+                same = (listed == "acceptance") == (applied == "acceptance")
+                with self.subTest(level=level, listed=listed, applied=applied):
+                    self.assertIs(self._included(level, [], applied, corrections=[listed])["comparable"], not same)
+                    # already inside the prediction: the data's chain corrects it once more
+                    self.assertIs(self._included(level, [], prediction=[applied], corrections=[listed])["comparable"], not same)
+                    # the plan applies what the prediction already contains
+                    twice = self._included(level, [], applied, prediction=[listed])
+                    self.assertEqual(self.fields(twice), ["transformations[0]"] if same else [])
+                    count += 1
+        self.assertEqual(count, 4 * 4 * 4)
+
+    def test_a_folding_that_includes_an_applied_effect_in_another_spelling(self):
+        t = copy.deepcopy(FOLD)
+        t.insert(2, self._step(effect="Efficiency"))
+        self.assertFalse(gate(pred(), meas(**DET), t, [], COND)["comparable"])
+        t[2] = self._step(effect="Acceptance")
+        self.assertTrue(gate(pred(), meas(**DET), t, [], COND)["comparable"])
+
+    def test_a_radiative_step_in_another_spelling_and_the_correction_chain(self):
+        """At a shared level without radiation only a step that names its levels is excused, as for an included correction."""
+        for level in ("born", "non-radiative"):
+            args = {"corrections": ["radiative_correction"], "p_rad": level, "m_rad": level}
+            self.assertTrue(self._included("unfolded", [], **args)["comparable"])
+            self.assertEqual(self.fields(self._included("unfolded", [], "Radiative-Correction", **args)), ["corrections"])
+        self.assertTrue(self._included("unfolded", [], "radiative_correction", corrections=["Radiative-Correction"], p_rad="non-radiative",
+                                       m_rad="born", named={"from": "non-radiative", "to": "born"})["comparable"])
+        self.assertEqual(self.fields(self._included("detector", [], "Radiative-Correction", corrections=["radiative_correction"],
+                                                    m_rad="with-radiation")), ["corrections"])
 
     def test_a_parameter_level_counts_as_corrected(self):
         p, m = pred(level="parameter"), meas(level="parameter")
