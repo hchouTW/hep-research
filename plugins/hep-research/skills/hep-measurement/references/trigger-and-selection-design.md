@@ -131,7 +131,9 @@ listed as unresolved.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
   `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
   design; `unresolved_inputs` lists what stays open in it, for example reference paths, efficiency plan, robustness and
-  registration.
+  registration. What the design uses of other limits goes into `rate_estimate.columns[].stages[].usage` (`cpu_s_per_event` with
+  `input_rate_hz`, `latency_s`, buffers). A stage has one budget in the artifact: if the columns have different ones, enter the
+  strictest if every column meets it; else leave it unresolved and name the optimizer's report. Never enter the loosest.
 - **Mistake**: the trigger first and the cuts afterwards. The budget then pays for events that the offline cuts remove.
 
 <!-- example: LHCb; IceCube DeepCore -->
@@ -203,7 +205,8 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
   optimizer judges budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an
   `event_key`; without it, copies of an event cannot be told from equal values.
 - **Artifact**: `optimization.evaluation_samples` or `cross_fitting` (`folds`, `minimum_effective_size`, `effective_size`), `optimism`,
-  `figure_of_merit_uncertainty`. A value from the sample that made the choice carries `optimization_label: optimization-biased`.
+  `figure_of_merit_uncertainty`. A value from the sample that made the choice has the status
+  `optimization-biased` (in the optimizer's report it is a label).
 - **Mistake**: changing the design after a look at the evaluation sample, which is then an optimization sample. Events that give the
   final result are in neither.
 
