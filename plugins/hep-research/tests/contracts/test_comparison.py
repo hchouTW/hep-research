@@ -340,6 +340,13 @@ class GateTests(unittest.TestCase):
             count += 1
         self.assertEqual(count, 3 * 3 * 4 * 4 * 3)
 
+    def test_a_second_radiative_step_in_another_spelling_is_refused(self):
+        p, m = pred(level="unfolded"), meas(level="unfolded", included_corrections=["radiative_correction"])
+        p["observable"]["radiative_level"], m["observable"]["radiative_level"] = "non-radiative", "born"
+        to_born = self._step(**{"from": "non-radiative", "to": "born"})
+        self.assertTrue(gate(p, m, [to_born], [], COND)["comparable"])
+        self.assertEqual(self.fields(gate(p, m, [to_born, self._step(effect="Radiative-Correction")], [], COND)), ["corrections"])
+
     def test_a_shared_radiative_level_excuses_no_other_effect(self):
         for level in ("born", "non-radiative"):
             with self.subTest(level=level):

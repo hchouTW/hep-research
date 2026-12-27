@@ -18900,14 +18900,14 @@
     }
    ],
    "gaps": [
-    "which levels count as corrected is the gate's existing rule for corrections[], taken over and not tested against a source: at top-of-atmosphere, top-of-instrument, detector and profile levels an effect applied on both sides is only a note",
+    "which levels count as corrected is the gate's existing rule for corrections[], taken over and not tested against a source: at top-of-atmosphere, top-of-instrument, detector and profile levels an included effect that the plan applies is only a note, and one in corrections[] is not compared",
     "covariance_fit.py and propagation_fit.py read the verdict and the mismatches of the gate, not its notes, so such a note does not reach their output",
-    "names are free text: an included correction under another name (for example 'QED' for radiative_correction, 'efficiency' for trigger_efficiency) is not recognized, and corrections[] still needs the exact spelling",
+    "names are free text: an included correction under another name (for example 'QED' for radiative_correction, 'efficiency' for trigger_efficiency) is not recognized, and corrections[] still needs the exact spelling (radiative_correction there with a step Radiative-Correction and both sides at born is still comparable)",
     "normalization in included_corrections is not judged",
     "the comparisons before and after on committed files have no plan, so they show that nothing else changed, not that the rule is right",
     "synthetic inputs only; no valid committed measurement lists an included correction"
    ],
-   "note": "Present since the gate was added (351029c0b, 0.3.0). A first version let a step in another spelling pass when both sides state one radiative level; an independent review found it and the follow-up commit closes it. 4,061 pairs of committed predictions and measurements (no plan) and 6,000 random plans on data without the field give the same result before and after. No field changes and no artifact changes its validator outcome. VALIDATION GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-130."
+   "note": "Present since the gate was added (351029c0b, 0.3.0). A first version let a step in another spelling pass when both sides state one radiative level; an independent review found it and the follow-up commit closes it. 4,061 pairs of committed predictions and measurements (no plan) and 6,000 random plans on data without the field give the same result before and after. No field changes and no artifact changes its validator outcome. VALIDATION GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-130. The evidence tests pass on the fix with its follow-up; on the fix commit alone the test of every spelling fails."
   },
   {
    "id": "GATE-RADIATIVE-CATEGORY-NOT-READ",
@@ -19002,7 +19002,7 @@
     "the exhaustive test was written after the release; the other one was released with the change",
     "synthetic inputs only"
    ],
-   "note": "Affected since 0.89.0, the first release with the category (8346444b5). The CHANGELOG of 0.92.0 describes the change but says that no science correction is included; by docs/maintenance.md a changed verdict for a valid input is one. VALIDATION MEASUREMENT-DECISIONS and GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-131."
+   "note": "Affected since 0.89.0, the first release with the category (8346444b5). The CHANGELOG of 0.92.0 describes the change but says that no science correction is included; by docs/maintenance.md a changed verdict for a valid input is one. VALIDATION MEASUREMENT-DECISIONS and GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-131. The evidence tests pass from the follow-up commit on: the fix commit alone lost the effect_id of the entry. Releases before 0.89.0 behave the same for a record that used this category name as free text. The other changed verdict of 0.92.0, two stated radiative levels that differ, has no entry: releases 0.89.0 to 0.91.3 stated that the gate does not read that field (dis-measurements.md), so it was a documented limit and not a defect."
   }
  ],
  "documentation_fixes": [

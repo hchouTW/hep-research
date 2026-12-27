@@ -10,10 +10,10 @@ mismatch, one stated level is a note), normalization kind, included corrections,
 representation. Declared transformations are applied in order to a description of the prediction (never to
 numbers), each is recorded with the state before and after, and double counting is blocked: for data at level unfolded,
 particle-fiducial, parton or parameter, the plan cannot apply an effect that the data list in corrections (same
-spelling) or in observable.included_corrections (case and separators ignored). At other levels (detector,
+spelling; radiative_correction also by category) or in observable.included_corrections (case and separators ignored). At other levels (detector,
 top-of-atmosphere, ...) an included effect that the plan applies is only a note, and so is one that both observables
 include. A radiative correction is also refused for data 'with-radiation' at any level, and allowed when both sides end at
-one stated level without radiation. The effect normalization is not judged here. Nothing is inferred:
+one stated level without radiation (for an included one: by a single step with the effect radiative_correction). The effect normalization is not judged here. Nothing is inferred:
 a transformation, mapping or assumption the caller does not declare does not exist.
 
 Process, species and phase-space definitions are free text unless the phase space lists structured "cuts"

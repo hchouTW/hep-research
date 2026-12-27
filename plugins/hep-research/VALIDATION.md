@@ -8803,7 +8803,7 @@ level), statements that were too general, and five mutants that no test caught. 
 
 | Check | Result |
 |---|---|
-| `tests/contracts/test_comparison.py` | 9 tests fail by assertion on the parent and pass on the fix |
+| `tests/contracts/test_comparison.py` | 9 tests fail by assertion on the parent and pass on the fix with its follow-up |
 | 384 combinations of levels and lists, 432 of spellings and radiative levels; expected results from set operations and a rule written in the test | equal |
 | 13 local mutants of `_gate`, one of them the revert | all killed |
 | 4,061 pairs of committed predictions and measurements, no plan | same result before and after (shows only that nothing else changed) |
@@ -8815,6 +8815,6 @@ levels, and the notes of the gate in the output of the fitters.
 
 **Record of a change in 0.92.0**, GATE-RADIATIVE-CATEGORY-NOT-READ (S2, C2 D3, advisory SFA-2026-131; sign-off pending). The category rule
 of MEASUREMENT-DECISIONS changed a verdict for valid input and had no record. Both evidence tests fail by assertion on the parent
-`a654e0d2e` and pass now; one of them (192 combinations) is new; two mutants of `_effects` are killed.
+`a654e0d2e` and pass from the follow-up `75af58319` on; one of them (192 combinations) is new; two mutants of `_effects` are killed.
 
 Passing checks show software consistency, not physical validity.

@@ -29,7 +29,7 @@
    "database_specific": {
     "introduced_commit": "8346444b520803104997a18bb3446906f9a1010c",
     "fixed_commit": "75af583198c1d5276cfc6c555288ed8f8986de44",
-    "introduced_basis": "the category radiative_correction was added in this commit and the gate did not read it; first release that contains it",
+    "introduced_basis": "the category radiative_correction was added in this commit and the gate did not read it; first release that contains it; earlier releases behave the same for a record that used this name as free text",
     "fixed_basis": "fixed on feat/measurement-decisions (PR #532), released in 0.92.0"
    }
   }
