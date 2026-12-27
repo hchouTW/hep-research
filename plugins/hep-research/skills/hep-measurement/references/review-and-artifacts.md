@@ -63,7 +63,10 @@ One line each; every item maps to an invariant of the skill and, where one exist
   (`measurement.background_constraint_missing`, `measurement.background_closure_missing`).
 - Each systematic names its physical effect and `applied_via` (`measurement.applied_via_missing`).
 - The blinding mask is defined and respected in plots, ratios, logs, caches and reports
-  (`measurement.blinding_mask_missing`); rules in [analysis design](analysis-design.md#blinding).
+  (`measurement.blinding_mask_missing`); rules in [analysis design](analysis-design.md#blinding). With `blinding.mode`
+  `hidden-offset` or `salting`: the hidden parameter or the procedure is named, and the hidden value is nowhere in the
+  spec (`measurement.blinding_hidden_parameter_missing`, `measurement.blinding_procedure_missing`,
+  `measurement.blinding_value_given`).
 - If declared: the disposition of each cross-check fits its outcome (`crosscheck.passed_folded_into_systematic`,
   `crosscheck.disposition_mismatch`); each entry of the method validation plan has a threshold, and a blinded spec plans
   an injection or closure test (`methodval.threshold_missing`, `methodval.injection_plan_missing`).

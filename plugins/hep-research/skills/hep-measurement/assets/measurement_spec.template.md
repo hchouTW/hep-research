@@ -30,13 +30,31 @@ profile namespace (`<ns>:<field>`), never as new top-level keys.
 | `backgrounds[]` | `name`, `estimator`, `control_region` or `constraint`, `closure` | Non-empty, or `no_backgrounds_reason`; missing closure is unresolved |
 | `corrections[]` | `effect_id`, `category`, `applied_in`, optional `value`, `exact_zero`, `extrapolation {variable, fit_families, validation_region, start, max_range, basis}` (a data/simulation factor beyond its control sample; `start` and `max_range` are values of the variable; see `references/correction-chain.md`, "Extrapolating a correction factor"), `proxy_species` (a name or a list: the species with a control sample that support this factor for a signal species without one; write `unknown` if it is still open, a text such as `TBD` is not reported; see `references/rare-signal-efficiency.md`), `evidence_ids` | Each effect once (case and `-`/`_` ignored); category from `response_corrections`, a `<x>_efficiency` or a namespaced term; distinct factors (`trigger_efficiency`, `reconstruction_efficiency`, `selection_efficiency`) are allowed, a repeated category or a bare `efficiency` next to a `<x>_efficiency` is not; no `luminosity`, `exposure` or `livetime` correction next to a normalization of the same kind; Review: `start` and `max_range` present in an `extrapolation` (`sfextrap.range_undeclared`, an error); a `proxy_species` without `evidence_ids` is a warning (`signal.efficiency_unvalidated`) |
 | `systematics[]` | `name`, `source`, `effect` (`normalization`, `shape`, `migration`, `mixed`), `applied_via`, optional `correlation_evidence`, `proposed_scheme` (text, or a list of `{model, its parameter, basis, variance_fraction}` for `build_covariance.py`; see `references/systematics.md`, "A correlation model for each source"), `scaling` (`statistical-like`, `floor`, `mixed`; see `references/systematics.md`), `era_correlation` (`correlated`, `uncorrelated`, `partial`; with eras) | Non-empty; unique names; `applied_via` non-blank; Review: a `proposed_scheme` list with an unknown model, a missing or foreign parameter key, or fractions that do not add up to 1 is a warning (`covscheme.model_invalid`) |
-| `blinding` | `blinded`, `mask` (`regions` or `intervals`), `unblinding_record_ref`; for a value hidden by an unknown offset, name the offset as a region (see `references/measurements-and-unfolding.md`, "Parameter measurements") | A blinded spec needs a mask and cannot carry `observed` status |
+| `blinding` | `blinded`, `mask` (`regions` or `intervals`), `unblinding_record_ref`; optional `mode` (contracts 3.39.0; see below): `region`, `hidden-offset` with `hidden_parameter`, `salting` with `procedure_ref` | A blinded spec needs a mask (not with `hidden-offset`) and cannot carry `observed` status |
 | `ratio` | `numerator`, `denominator`, `cancellations[] {effect, treatment, correlation_model, verification}` (for different losses in the material: `effect` `survival`, see `references/correction-chain.md`, "Survival in the material") | Numerator differs from denominator; at least one cancellation entry; `cancels` without `verification` is a warning |
 
 Unknown is never zero: a value that is not known is `unknown` or `not-provided`, and every field that carries such a
 marker is named in the envelope's `unresolved_inputs`, at the start of an entry or by its path (the validator reports it as `unresolved`; an unlisted marker is
 an error). `unblinding_record_ref` points to a record kept outside the agent session by an authorized person; the
 agent never fills it, and no field authorizes unblinding.
+
+`blinding.mode` says how the result is hidden. Without it, or with `region`, the mask says it.
+
+| `mode` | Needs | Findings while the spec is blinded |
+|---|---|---|
+| `region` | `mask` | `measurement.blinding_mask_missing` |
+| `hidden-offset` | `hidden_parameter`: the hidden parameter or the offset, by name; a `mask` only if regions are hidden too (see `references/measurements-and-unfolding.md`, "Parameter measurements") | `measurement.blinding_hidden_parameter_missing` |
+| `salting` | `mask`, and `procedure_ref`: a reference to the collaboration's procedure (see `references/rare-event-and-neutrino-measurements.md`, "Blinding and salting") | `measurement.blinding_mask_missing`, `measurement.blinding_procedure_missing` |
+
+- **Never write the hidden value** (the offset, its seed, the number of salt events) anywhere in the spec. With
+  `hidden-offset`, `salting` or a mode that is still `unknown`, a number in `blinding` is
+  `measurement.blinding_value_given`; the bounds of a mask, references and digits in names such as X(3872) are allowed.
+  Elsewhere in the spec the check finds only a number next to words such as "hidden offset". No finding is not proof
+  that nothing leaks.
+- **The mode protects no data.** It describes the analysis. An offset on the result alone does not blind the inputs:
+  whoever can run the analysis on them can compute the result. The project's `blinding` block and the custodian's
+  release protect the data, and neither reads the mode.
+- Specs of older contracts name the hidden offset as a region of the mask. They stay valid.
 
 Unknown keys in ledger items are warnings; a key that looks like a misspelling of a known key (for example
 `conditonal_denominator`) is an error, because the field it was meant to fill is then missing.
