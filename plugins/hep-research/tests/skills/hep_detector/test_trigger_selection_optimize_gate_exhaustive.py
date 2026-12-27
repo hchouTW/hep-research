@@ -29,6 +29,14 @@ class ExhaustiveGate(unittest.TestCase):
                             if value != []:
                                 np.testing.assert_allclose(fresh[key], value, rtol=1e-12, err_msg=f"{candidate['label']}, {role}, {key}")
 
+    def test_registered_volumes_with_the_reference_at_zero(self):
+        for name in ("continuous", "categorical", "knapsack"):
+            for registered, found in zip(inputs.volumes_at_zero()[name], inputs.scanned_volumes_at_zero(name), strict=True):
+                with self.subTest(problem=name, registered=registered):
+                    self.assertEqual(registered is None, found is None)
+                    if found is not None:
+                        self.assertAlmostEqual(registered / found, 1.0, delta=1e-11)              # 12 digits are registered
+
     def test_grid(self):
         tolerance = inputs.gate.VALUE_TOLERANCE
         for name, levels in GRID_LEVELS.items():
@@ -36,12 +44,13 @@ class ExhaustiveGate(unittest.TestCase):
                 code, report = inputs.run_tool(inputs.gate_input(name, folder, {"method": "grid"}, levels=levels), folder)
                 self.assertEqual(code, 0, report.get("error"))
                 expected = inputs.registered()[name]["grid"]
-                judged = inputs.judge_search(name, report, expected["optimum"], expected["hypervolume"])
+                judged = inputs.judge_search(name, report, expected["optimum"], expected["hypervolume"], inputs.volumes_at_zero()[name][1])
                 print("grid", name, report["search"]["evaluations"], judged)
                 self.assertEqual(report["search"]["distinct_candidates"], expected["designs"])
                 self.assertAlmostEqual(judged["design"]["share"], 1.0, delta=tolerance)
                 self.assertTrue(judged["design"]["feasible"] and judged["front"]["feasible"])
                 self.assertAlmostEqual(judged["front"]["share"], 1.0, delta=1e-6)
+                self.assertAlmostEqual(judged["front"]["share_at_zero"], 1.0, delta=1e-6)
                 self.assertLessEqual(judged["largest_difference"], tolerance)
                 self.assertTrue(inputs.labels_are_right(report, evaluated=False))
 
@@ -54,6 +63,7 @@ class ExhaustiveGate(unittest.TestCase):
         print("knapsack", judged, bound)
         self.assertTrue(judged["design"]["passes"] and judged["front"]["feasible"])
         self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)
+        self.assertGreaterEqual(judged["front"]["share_at_zero"], gate.REQUIRED)
         self.assertLessEqual(judged["largest_difference"], gate.VALUE_TOLERANCE)
         value = report["chosen"]["optimization"]["figure_of_merit"]
         checks = gate.judge_bound(value, bound["upper_bound"], bound["gap"], expected["optimum"], expected["one_column_relaxation"])
