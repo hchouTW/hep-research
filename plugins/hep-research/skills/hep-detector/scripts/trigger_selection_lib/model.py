@@ -334,7 +334,7 @@ def number_column(table, name, where) -> np.ndarray:
 
 
 def row_keys(columns) -> np.ndarray:
-    """One 64-bit number per event from its values, rounded to float32 so that a copy with fewer digits is found."""
+    """One 64-bit number per event from its values, rounded to float32 so that a copy with fewer digits is found; unsigned integers are used as they are."""
     key = np.zeros(columns[0].size, np.uint64)
     for values in columns:
         bits = values if values.dtype.kind == "u" else (values.astype(np.float32) + np.float32(0)).view(np.uint32)
@@ -427,16 +427,20 @@ class Sample:
         return self.known_rows[columns]
 
     def repeated_rows(self) -> int:
-        """Number of events whose values and weight, as float32, are those of an earlier one; only values that occur twice in every column are compared."""
+        """Number of events whose values and weight, with all digits, are those of an earlier one; only values that occur twice in every column are compared."""
+        def digits(name) -> np.ndarray:
+            values = self.column(name)[left]
+            return values if values.dtype == np.float32 else (values + 0.0).view(np.uint64)
         left = np.arange(self.weight.size)
         for name in (*self.values, None):
-            values = np.sort(row_keys([self.column(name)[left]]))
+            keys = row_keys([digits(name)])
+            values = np.sort(keys)
             repeated = values[1:][values[1:] == values[:-1]]
             if repeated.size < left.size / 2:             # else the column has few values and excludes little
-                left = left[np.isin(row_keys([self.column(name)[left]]), repeated)]
+                left = left[np.isin(keys, repeated)]
             if not left.size:
                 return 0
-        return left.size - np.unique(row_keys([self.column(name)[left] for name in (*sorted(self.values), None)])).size
+        return left.size - np.unique(row_keys([digits(name) for name in (*sorted(self.values), None)])).size
 
     def full_rows(self, names) -> np.ndarray:
         """The rows with all their digits, without those that occur twice, and those with short numbers only."""

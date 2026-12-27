@@ -949,7 +949,7 @@
   "tests.skills.hep_detector.test_trigger_selection_optimize_outputs": 12.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_project": 22.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_toys": 35.0,
-  "tests.skills.hep_detector.test_trigger_selection_optimize_verdicts": 3.0,
+  "tests.skills.hep_detector.test_trigger_selection_optimize_verdicts": 24.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_gate_categorical": 1.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_gate_continuous": 1.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_gate_exhaustive": 1.0,

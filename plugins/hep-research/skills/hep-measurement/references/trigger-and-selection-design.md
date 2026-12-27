@@ -131,9 +131,13 @@ listed as unresolved.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
   `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
   design; `unresolved_inputs` lists what stays open in it, for example reference paths, efficiency plan, robustness and
-  registration. What the design uses of other limits goes into `rate_estimate.columns[].stages[].usage` (`cpu_s_per_event` with
-  `input_rate_hz`, `latency_s`, buffers). A stage has one budget in the artifact: if the columns have different ones, enter the
-  strictest if every column meets it; else leave it unresolved and name the optimizer's report. Never enter the loosest.
+  registration. Enter other limits in `graph.stages[].budget`, and what the design uses of them in
+  `rate_estimate.columns[].stages[].usage` and again in the columns of every variation (step 6): `cpu_s_per_event` with
+  `input_rate_hz`, `latency_s`, buffers, `storage_or_downlink_Bps`. A limit without an entry is not tested.
+- **Budgets that differ between columns**: a stage has one budget in the artifact. For each quantity take the column
+  with the smallest limit x (1 - headroom) and enter its limit and headroom (with different headrooms: that product as the limit and
+  headroom 0), if every column meets it, also in every variation that must hold. Else leave it unresolved and name the optimizer's
+  report. Never enter the loosest.
 - **Mistake**: the trigger first and the cuts afterwards. The budget then pays for events that the offline cuts remove.
 
 <!-- example: LHCb; IceCube DeepCore -->
@@ -154,6 +158,7 @@ it. Limits that the tool does not know had already restricted the search space. 
 - **Compute** the flatness: the figure of merit at neighbouring points relative to the chosen one, on the evaluation sample. On a
   flat optimum a simpler or cheaper design is as good; the rule can say so in advance, and then acts on the front of the optimization
   sample. The flatness is a report, not a second choice. With cross-fitting the tool gives no flatness.
+  If no trigger event tests the chosen design, the optimizer names the best design whose limits can be judged, but does not choose it.
 - **Artifact**: `optimization.pareto_file`, `selection_rule`, `flatness`.
 - **Mistake**: a new rule after seeing the front. If the rule must change, write a new decision record that says what was seen.
 
@@ -199,6 +204,8 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
 
 - **Decide** before the search between two ways. Either split the events into disjoint optimization and evaluation samples, or cross-fit:
   divide them into folds and evaluate each fold with the design chosen on the others. State the smallest effective size of a fold.
+  Cross-fitting uses every event, but leaves uncertainties and flatness `unknown`: the project check, and a `measurement-spec` that
+  names the design, then stay unresolved. For a design that a measurement will use, set evaluation events aside if they suffice.
 - **Compute** the figure of merit on the evaluation sample, its uncertainty from the finite samples, and the optimism: the value on the
   optimization sample minus the value on the evaluation sample. For disjoint samples the two variances add. Folds share events, and
   when a budget decides between designs a small fluctuation changes the choice: no resampling tried here gave an error that holds, so
@@ -238,6 +245,7 @@ Then run `contracts/validate.py`, and the project check, which also reads the de
 `python3 "<plugin root>/contracts/trigger_design.py" check --root PROJECT --artifacts DIR --decisions DIR --exposure FILE`.
 
 **Check:** The plan gives back the known efficiency, a planted correlation is found, and both commands end without errors or unresolved findings.
+After cross-fitting only the flatness and the two uncertainties of steps 5 and 8 may stay unresolved; do not delete these fields.
 
 ## Sources
 
