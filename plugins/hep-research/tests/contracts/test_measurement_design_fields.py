@@ -20,6 +20,7 @@ ENUM_FIELDS = {
     ("cross_checks", "outcome"): ("passed", "inconclusive", "failed"),
     ("cross_checks", "disposition"): ("passed-no-action", "investigated-resolved", "real-effect-corrected",
                                       "folded-into-systematic", "inconclusive-recorded"),
+    ("method_validation_plan", "outcome"): ("passed", "inconclusive", "failed"),
     ("method_validation_plan", "test"): ("signal-injection", "spurious-signal", "chain-closure", "blinding-compatibility")}
 MODEL_PARAMETERS = {"none": None, "full": None, "length": "length", "log10-gauss": "length", "antisymmetric": "pivot",
                     "ar1": "rho", "exp-time": "tau", "matrix": "correlation"}  # as PARAM of build_covariance.py
@@ -40,10 +41,12 @@ def probe():
         {"model": "length", "length": 0.3, "basis": "slow trend", "variance_fraction": 0.5}]
     ext["cross_checks"] = [{"name": "second selection", "kind": "independent-analysis",
                             "sigma_delta_method": "poisson-bootstrap", "n_checks_in_family": 4,
-                            "result_ref": "split.json", "outcome": "passed", "disposition": "passed-no-action"}]
+                            "result_ref": "split.json", "outcome": "passed", "disposition": "passed-no-action",
+                            "evidence_ids": ["synthetic-check-1"], "notes": "SYNTHETIC"}]
     ext["method_validation_plan"] = [{"test": "signal-injection", "sample": "simulated background", "injected_values": [0, 1, 3],
                                       "metric": "bias over statistical sigma", "threshold": 0.2, "action": "add as systematic",
-                                      "fixed_before_unblinding": True}]
+                                      "fixed_before_unblinding": True, "result_ref": "injection.json",
+                                      "outcome": "passed", "evidence_ids": ["synthetic-test-1"], "notes": "SYNTHETIC"}]
     return doc
 
 

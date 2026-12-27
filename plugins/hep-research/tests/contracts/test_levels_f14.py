@@ -14,7 +14,7 @@ SPEC = ROOT / "skills" / "hep-measurement" / "assets" / "worked-spec.cosmic-ray.
 class Levels(unittest.TestCase):
     def test_core_levels(self):
         levels = json.loads((ROOT / "contracts/vocab/core.json").read_text())["vocabularies"]["levels"]
-        for term in ("top-of-instrument", "top-of-atmosphere"):
+        for term in ("top-of-instrument", "top-of-atmosphere", "parameter"):
             self.assertIn(term, levels)
         for old in ("parton", "particle-fiducial", "detector", "unfolded"):
             self.assertIn(old, levels)
@@ -47,7 +47,8 @@ class UnfoldedTarget(unittest.TestCase):
         return [(f.severity, f.path) for f in rep.findings if f.code == self.CODE]
 
     def test_unfolded_without_target_warns(self):
-        for definition in ("SYNTHETIC: rigidity 2-100 GV", "unfolded to detector level", "unfolded, see note"):
+        for definition in ("SYNTHETIC: rigidity 2-100 GV", "unfolded to detector level", "unfolded, see note",
+                           "unfolded; impact parameter below 2 mm"):  # `parameter` is a level, but no target
             with self.subTest(definition=definition):
                 self.assertEqual(self.run_with("unfolded", definition),
                                  [("warning", "$.extension.observable.level")])

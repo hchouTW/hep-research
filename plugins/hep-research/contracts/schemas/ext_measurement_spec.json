@@ -493,6 +493,15 @@
        "unknown",
        "not-provided"
       ]
+     },
+     "evidence_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "notes": {
+      "type": "string"
      }
     }
    }
@@ -541,6 +550,30 @@
      },
      "fixed_before_unblinding": {
       "type": "boolean"
+     },
+     "result_ref": {
+      "type": "string",
+      "$comment": "output of the tool that made the test, once it has run; the numbers stay there"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "passed",
+       "inconclusive",
+       "failed",
+       "unknown",
+       "not-provided"
+      ],
+      "$comment": "left out until the test has run"
+     },
+     "evidence_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "notes": {
+      "type": "string"
      }
     }
    }

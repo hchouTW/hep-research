@@ -8738,3 +8738,30 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.3.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## MEASUREMENT-DECISIONS (2026-12-27, E6): contracts 3.38.0, the radiative level in the comparison gate, a parameter level, results in the plan
+
+Five open decisions of the hep-measurement task (`docs/dev/hep-measurement/follow-ups.md`), settled by the maintainer on 2026-12-27.
+Three are implemented, two are declined for now (a field for the blinding mode; a ledger result "not applicable").
+
+1. **Comparison gate.** Two stated QED radiative levels that differ are a mismatch, one stated level is a note, none leaves the
+   result as it was. A step that applies `radiative_correction` may name its levels (`from`, `to`). Two independent reviewers
+   read the first version. It let a wrong comparison pass in several ways: a level step followed by a response or a second step
+   with the same effect, and data corrected too although they stated no level. Such cases are refused now, each with a test. Data
+   and prediction may both be corrected only when they end at one stated level without radiation. A step without levels makes
+   a stated level unresolved. A correction of the data is found by its `effect_id` and its `category`. Known gap: an effect that the
+   data list only in `included_corrections` is not compared (`follow-ups.md`).
+2. **Level `parameter`** for masses, lifetimes and frequencies. The gate treats it as corrected, like `particle-fiducial`, which was
+   the placeholder. It is not accepted as the target of an unfolding (`observable.unfolded_target_undeclared`): the comparison
+   below showed that the word in a definition ("impact parameter") would have silenced that warning.
+3. **Keys** `evidence_ids`, `notes` (checks and plan), `result_ref`, `outcome` (plan).
+
+Old (0.91.3) against new code on the committed files: 762 artifacts keep their validator outcome, and every finding is the same
+except for the text of `vocab.unknown_term`, which lists the allowed levels (57 artifacts, validated without their profile).
+The gate gives the same result for 4,061 pairs (31 sampled predictions with 131 measurements, no
+plan), and for 6,000 random synthetic pairs with random plans and no stated radiative level. No committed artifact states a radiative level, so the new mismatch is tested on synthetic pairs only.
+
+The gate compares the words. That two sides which both say `born` mean the same content is not checked
+(`dis-measurements.md`, "Radiative level").
+
+Passing checks show software consistency, not physical validity.

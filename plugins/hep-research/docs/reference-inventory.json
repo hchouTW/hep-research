@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 216281,
+   "bytes": 216688,
    "uncited": 0
   },
   "hep-ml": {
@@ -4058,8 +4058,8 @@
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
    "owner": "hep-measurement",
-   "bytes": 17646,
-   "lines": 215,
+   "bytes": 17771,
+   "lines": 216,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/python-hep-coding-patterns.md",
@@ -4082,7 +4082,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "c5d4be4c1 2026-12-24"
+   "last_commit": "86c361b4f 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4203,8 +4203,8 @@
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 24515,
-   "lines": 340,
+   "bytes": 24797,
+   "lines": 342,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/dis-kinematic-reconstruction.md",
@@ -4220,7 +4220,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "c5d4be4c1 2026-12-24"
+   "last_commit": "b933c462c 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",

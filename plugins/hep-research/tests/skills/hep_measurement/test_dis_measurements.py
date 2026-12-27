@@ -18,6 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "skills" / "hep-measurement" / "scripts"),
                 str(ROOT / "skills" / "hep-theory" / "scripts")]
 import review_measurement_spec as rms  # noqa: E402
 import structure_functions_lo as sf_lo  # noqa: E402
+from contracts.comparison import gate as comparison_gate  # noqa: E402
 from core import constants  # noqa: E402
 
 SKILL = ROOT / "skills" / "hep-measurement"
@@ -152,9 +153,10 @@ class Rule(unittest.TestCase):
                 self.assertEqual(rms.draft(copy.deepcopy(doc)), rms.draft(doc, radiative_level_checks=False), path)
         self.assertGreater(count, 10)
 
-    def test_the_comparison_gate_does_not_read_the_level(self):
-        self.assertIn("`contracts/comparison/gate.py` does not read this field", PAGE)
-        self.assertNotIn("radiative_level", (ROOT / "contracts" / "comparison" / "gate.py").read_text(encoding="utf-8"))
+    def test_the_comparison_gate_reads_the_level(self):
+        """Contracts 3.38.0; tests/contracts/test_comparison.py tests the rule itself."""
+        self.assertIn("`contracts/comparison/gate.py` refuses two stated levels that differ", PAGE)
+        self.assertEqual(comparison_gate.RADIATIVE_LEVELS, LEVELS)
 
     def test_the_page_and_the_code_name_the_same_levels(self):
         table = re.findall(r"^\| `([a-z-]+)` \|", RAW_PAGE, re.M)
