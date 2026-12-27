@@ -1,5 +1,5 @@
 {
- "contract_version": "3.38.0",
+ "contract_version": "3.39.0",
  "artifact_id": "fixture-synthetic-measurement-spec",
  "artifact_type": "measurement-spec",
  "objective": "SYNTHETIC structural fixture; values are placeholders, not physics",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.6.17",
-  "contracts": "3.38.0",
+  "contracts": "3.39.0",
   "profiles": {}
  },
  "provenance": {
@@ -21,7 +21,7 @@
   {
    "ref": "artifacts/trigger_design.json",
    "artifact_type": "trigger-design",
-   "sha256": "0d729c3c514cd5501abf9b95c92abb97741d74be01608444c17fbb9c74e2ef99",
+   "sha256": "7fb14564e7566c6ddd4e1980c61ac47d5a1a073770d790d1f18b0c4b2ffa3c83",
    "status": [
     "synthetic",
     "unvalidated"

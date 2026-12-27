@@ -41,7 +41,8 @@ gaussian_sigma, note}, "handover", "warnings", "method_kind", "label".
 core/stats/applicability_table.json; --applicability FILE): nominal-validated (fail: the nominal model's fit converged
 and it passed its validation), extrapolation-within-declared-maximum (warn) and model-uncertainty-assessed (warn: at
 least two models passed, so the envelope has a width), sf-range-within-max-range (refuse) and sf-fit-describes-factors (warn),
-both for target sf only and always true for a background tail; the warnings are the ones listed above.
+both for target sf only: a background tail has no correction factor, so for it their pass means "does not apply", not that a
+check was made; the warnings are the ones listed above.
 
 Target sf. A correction factor SF(x) = eff_data / eff_MC, or any other factor with a covariance, is fitted in the
 control region and extrapolated to points up to a declared end; there is no signal region and no count.

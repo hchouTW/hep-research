@@ -2205,7 +2205,7 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
 - `map --exposure-map FILE`: validates and describes the map (sky fraction, uniformity, pixel area);
   `exposure-provenance` warns when the map states no provenance. With `--ground-latitude-deg A --max-zenith-deg Z
   --nside N --out FILE` it writes the declination-only exposure of an Earth-fixed detector with full duty cycle
-  (Sommers 2001, eq. 4), a planning model.
+  (Sommers 2001, arXiv:astro-ph/0004016 pp. 6-7), a planning model.
 - `multipole --exposure-map FILE --events CSV --lmax L [--method joint|inverse-exposure] [--toys N --seed S]`: the
   events (`--lon-column`, `--lat-column`, default `ra_deg`, `dec_deg`) are binned into the map's pixels; an event in a
   pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together

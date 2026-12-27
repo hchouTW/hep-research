@@ -5,7 +5,7 @@
  "operations": [
   {
    "operation_id": "map",
-   "summary": "validate and describe a sky-exposure-map/1 HEALPix exposure map (sky fraction, uniformity, pixel area), or write the declination-only exposure of an Earth-fixed detector (Sommers 2001 eq. 4, a planning model)",
+   "summary": "validate and describe a sky-exposure-map/1 HEALPix exposure map (sky fraction, uniformity, pixel area), or write the declination-only exposure of an Earth-fixed detector (Sommers 2001, a planning model)",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",

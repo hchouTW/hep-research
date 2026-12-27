@@ -955,7 +955,7 @@ def write_review_fixtures() -> None:
     (REVIEW_OUT / "cases.json").write_text(json.dumps(cases, indent=1) + "\n")
 
 
-# trigger-design (contracts 3.38.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
+# trigger-design (contracts 3.39.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
 from trigger_design_fixtures import INVALID as TRIGGER_INVALID, UNRESOLVED as TRIGGER_UNRESOLVED  # noqa: E402
 from trigger_design_fixtures import CAPABILITY, VALID as TRIGGER_VALID, WARNING as TRIGGER_WARNING  # noqa: E402
 VALID.update({f"{k}.json": d for k, d in TRIGGER_VALID.items()})

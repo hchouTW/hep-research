@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.38.0"
+CONTRACTS_VERSION = "3.39.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,7 +235,7 @@ CONTRACTS_VERSION = "3.38.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
-# 3.38.0 (minor; trigger-selection task, phase T0; unreleased, the number is provisional until the task's final merge):
+# 3.39.0 (minor; trigger-selection task, phase T0; unreleased, the number is provisional until the task's final merge):
 # new artifact type trigger-design (contracts/schemas/ext_trigger_design.json, schema trigger-design/1-rc, a release
 # candidate that becomes /1 before any release) with the rules TD0 to TD13 of contracts/trigger_design.py, run whatever
 # the validation mode; the standalone schema trigger-rate-table/1 (trigger_rate_table.json); the project check
@@ -244,10 +244,20 @@ CONTRACTS_VERSION = "3.38.0"
 # the warning dependency.provisional_source one hop downstream). New capability measurement:trigger-design-v1: a
 # measurement-spec may bind a design with trigger_design_ref and corrections[].trigger_plan_ref; without the capability
 # the keys are an error. Only the content rule of that binding is gated by the version (TRIGGER_BINDING_FROM). An older
-# reader refuses the type, the statuses and the capability; every 3.37 artifact keeps its outcome.
+# reader refuses the type, the statuses and the capability; every 3.38 artifact keeps its outcome.
+# 3.38.0 (minor; follow-ups of the hep-measurement strengthening): the level `parameter`; optional measurement-spec keys
+# evidence_ids and notes in cross_checks[] and method_validation_plan[], result_ref and outcome in the latter; the
+# comparison gate reads observable.radiative_level (two stated levels that differ: mismatch; one stated: note), and a
+# step that applies the effect radiative_correction may name its levels in from and to. No capability and no rule
+# gated by the version. The result of a comparison changes only where a radiative level is stated, or where the data
+# have a correction of category radiative_correction under another effect_id and the prediction applies it too (now a
+# double correction). An older artifact keeps its outcome unless it already used one of the new key names with another
+# type or value: that was the warning measurement.unknown_key and is now a schema error. A 3.37 reader refuses the new
+# level (vocabulary), warns about the new keys and compares two radiative levels without a message. catalog_version is
+# unchanged.
 # 3.37.0 (minor; hep-measurement strengthening, called CV-MEAS during the work): optional measurement-spec fields
 # cross_checks[], method_validation_plan[], corrections[].extrapolation, corrections[].proxy_species and
-# observable.radiative_level (also valid in a prediction or dataset-record, where nothing judges it yet);
+# observable.radiative_level (also valid in a prediction or dataset-record, where nothing judges it before 3.38.0);
 # systematics[].proposed_scheme may be a list with one entry per covariance block; correction effects
 # radiative_correction and relative_luminosity. No capability and no rule gated by the version: the new review rules
 # run only on a declared field. A 3.36 reader warns about the new keys of the extension and of

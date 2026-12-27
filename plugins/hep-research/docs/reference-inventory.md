@@ -268,7 +268,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | a11144ef5 2026-11-29 |
 | `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.6 | no | 21 | - | 1121f8582 2026-11-29 |
 | `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | ef0881a68 2026-11-29 |
-| `nuclear-interactions-in-detector-material.md` | hep-detector | 7.3 | yes | 8 | hep-measurement, hep-theory | 5f05ecd82 2026-12-24 |
+| `nuclear-interactions-in-detector-material.md` | hep-detector | 7.4 | yes | 8 | hep-measurement, hep-theory | 5f05ecd82 2026-12-24 |
 | `operating-conditions-and-environmental-corrections.md` | hep-detector | 16.8 | no | 3 | - | eadcd460d 2026-12-26 |
 | `particle-identification.md` | hep-detector | 19.9 | yes | 38 | hep-measurement | a11144ef5 2026-11-29 |
 | `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | ef0881a68 2026-11-29 |
@@ -304,11 +304,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `trigger-system-design.md` | hep-detector | 24.7 | yes | 5 | hep-measurement | 68a656f46 2026-12-27 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.6 | yes | 22 | hep-measurement | eadcd460d 2026-12-26 |
 | `analysis-design.md` | hep-measurement | 16.9 | yes | 28 | hep-computing, hep-detector, hep-review, hep-statistics | 72dd0429b 2026-12-27 |
-| `analysis-validation.md` | hep-measurement | 17.6 | yes | 15 | hep-computing, hep-detector | c5d4be4c1 2026-12-24 |
+| `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | c5d4be4c1 2026-12-24 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 23.1 | yes | 31 | hep-detector, hep-statistics, hep-theory | 815ab1fd1 2026-12-24 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | 8cfd31152 2026-12-26 |
-| `dis-measurements.md` | hep-measurement | 24.5 | no | 8 | hep-detector, hep-theory | c5d4be4c1 2026-12-24 |
+| `dis-measurements.md` | hep-measurement | 24.8 | no | 8 | hep-detector, hep-theory | c5d4be4c1 2026-12-24 |
 | `hep-measurement-guide.md` | hep-measurement | 15.7 | yes | 12 | hep-detector | 72dd0429b 2026-12-27 |
 | `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 17 | hep-computing, hep-detector, hep-statistics | 0ca070e90 2026-12-26 |
 | `measurements-and-unfolding.md` | hep-measurement | 18.8 | yes | 14 | hep-detector, hep-statistics | c5d4be4c1 2026-12-24 |

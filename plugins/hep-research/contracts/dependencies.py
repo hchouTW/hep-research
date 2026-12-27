@@ -201,7 +201,7 @@ class _Checker:
             for s in sorted(actual - consumer_status):
                 self.add("error", where, "dependency.status_not_propagated",
                          f"{ref!r} carries '{s}'; the consuming artifact must carry it too")
-            if "provisional" in sdoc.get("status", []):  # 3.38.0: not sticky, so this hop is the only reminder
+            if "provisional" in sdoc.get("status", []):  # 3.39.0: not sticky, so this hop is the only reminder
                 self.add("warning", where, "dependency.provisional_source",
                          f"{ref!r} is provisional: its rates come from simulation")
             if "failed" in actual:

@@ -95,7 +95,7 @@ EXTENSION_SCHEMAS = {
 # Statuses that must survive every handoff: a consumer of such an input carries the label.
 STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied",
                    "optimization-biased", "component-unclosed",  # these two since contracts 3.32.0 (R6b), appended
-                   "illustrative"]  # since contracts 3.38.0: a structure-only encoding; no evidence clears it
+                   "illustrative"]  # since contracts 3.39.0: a structure-only encoding; no evidence clears it
 # The two labels of contracts 3.32.0 may be dropped by a consumer only beside the matching evidence item of its
 # assumption_ledger (result pass, action none, a resolvable evidence_ref; the publication gate checks the file).
 LABEL_EVIDENCE = {"optimization-biased": "optimization-bias", "component-unclosed": "component-closure"}
@@ -184,13 +184,17 @@ def _level_text(text) -> str:
     return " ".join(re.sub(r"[-_]", " ", str(text).lower()).split())
 
 
+# levels that nothing is unfolded to; "parameter" (3.38.0) is also an ordinary word ("impact parameter") in a definition
+NO_UNFOLDING_TARGET = {"unfolded", "detector", "parameter"}
+
+
 def unfolded_target(obs: dict, vocab: Vocabulary) -> str | None:
-    """The target level an 'unfolded' observable declares: a level term other than 'unfolded' and 'detector' (core or
-    profile) named in phase_space.definition (case, '-', '_' and spaces ignored), or None. The vocabulary says the
+    """The target level an 'unfolded' observable declares: a level term (core or profile) outside
+    NO_UNFOLDING_TARGET named in phase_space.definition (case, '-', '_' and spaces ignored), or None. The vocabulary says the
     target of 'unfolded' is declared separately; contracts 3.3.0 has no field for it, so the definition carries it."""
     ps = obs.get("phase_space")
     text = _level_text(ps.get("definition", "")) if isinstance(ps, dict) else ""
-    for term in sorted(vocab.terms("levels") - {"unfolded", "detector"}):
+    for term in sorted(vocab.terms("levels") - NO_UNFOLDING_TARGET):
         if re.search(rf"(?<![a-z0-9]){re.escape(_level_text(term))}(?![a-z0-9])", text):
             return term
     return None
@@ -203,7 +207,7 @@ OBSERVABLE_AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
 def check_observable(obs: dict, vocab: Vocabulary, rep: Report, path: str) -> None:
     check_conventions(obs.get("conventions", {}), vocab, rep, f"{path}.conventions")
     if obs.get("level") == "unfolded" and unfolded_target(obs, vocab) is None:  # triage T36: a warning, no new field
-        targets = ", ".join(sorted(vocab.terms("levels") - {"unfolded", "detector"}))
+        targets = ", ".join(sorted(vocab.terms("levels") - NO_UNFOLDING_TARGET))
         rep.add("warning", f"{path}.level", "observable.unfolded_target_undeclared",
                 f"level 'unfolded' does not say which level it was unfolded to: name the target level ({targets}) in "
                 "phase_space.definition, e.g. 'unfolded to particle-fiducial: ...'")
@@ -251,7 +255,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.status", "status.not_propagated", f"an input carries '{s}' but this artifact does not")
     if "observed" in status and ({"synthetic", "asimov"} & status):
         rep.add("error", "$.status", "status.conflict", "'observed' cannot be combined with 'synthetic' or 'asimov'")
-    if "illustrative" in status and (UPGRADED & status):  # contracts 3.38.0
+    if "illustrative" in status and (UPGRADED & status):  # contracts 3.39.0
         rep.add("error", "$.status", "status.conflict", "'illustrative' cannot be combined with 'observed' or 'validated-in-scope'")
 
     if isinstance(ext.get("observable"), dict):
@@ -373,7 +377,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
         validate_extension(doc, vocab, rep)
     elif t == "literature-record":
         _literature_semantics(ext, rep)
-    elif t == "trigger-design":  # contracts 3.38.0: rules TD0 to TD13
+    elif t == "trigger-design":  # contracts 3.39.0: rules TD0 to TD13
         from contracts.trigger_design import validate_extension as validate_trigger_design
         validate_trigger_design(doc, rep)
 
@@ -1987,9 +1991,10 @@ MEASUREMENT_KEYS = {
     "eras": {"id", "start", "end", "kind", "source", "corrections", "shared_corrections", "versions", "evidence_ids",
              "notes"},
     "coupled_backgrounds": {"background", "species", "treatment", "source", "evidence_ids", "notes"},
-    "cross_checks": {"name", "kind", "sigma_delta_method", "n_checks_in_family", "result_ref", "outcome", "disposition"},
+    "cross_checks": {"name", "kind", "sigma_delta_method", "n_checks_in_family", "result_ref", "outcome", "disposition",
+                     "evidence_ids", "notes"},
     "method_validation_plan": {"test", "sample", "injected_values", "metric", "threshold", "action",
-                               "fixed_before_unblinding"},
+                               "fixed_before_unblinding", "result_ref", "outcome", "evidence_ids", "notes"},
     "extrapolation": {"variable", "fit_families", "validation_region", "start", "max_range", "basis"},
     "proposed_scheme": {"model", "length", "tau", "rho", "pivot", "correlation", "basis", "variance_fraction"},
 }
@@ -2000,10 +2005,10 @@ CORRECTION_KEYS_CAPABILITY = "measurement:correction-keys-v1"
 CORRECTION_KEY_PATTERNS = {"target_scope": r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,127}", "calibration_digest": r"[0-9a-f]{64}|none",
                            "variation_id": r"[a-z0-9][a-z0-9_-]{0,63}", "stage": r"[a-z0-9][a-z0-9_-]{0,63}",
                            "application_id": r"[a-z0-9][a-z0-9_-]{0,63}"}
-# contracts 3.38.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
+# contracts 3.39.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
 # keys are an error (not a warning, as for the correction keys), so no reader ignores the binding.
 TRIGGER_DESIGN_CAPABILITY = "measurement:trigger-design-v1"
-TRIGGER_BINDING_FROM = "3.38.0"  # the rule on what a bound measurement-spec carries applies from this version
+TRIGGER_BINDING_FROM = "3.39.0"  # the rule on what a bound measurement-spec carries applies from this version
 _ISO_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$")
 
 
@@ -2056,6 +2061,16 @@ def _listed(path: str, unresolved) -> bool:
     return any(rel in e or re.search(rf"(^|[^A-Za-z0-9_]){re.escape(key)}([^A-Za-z0-9_]|$)", e) for e in entries)
 
 
+def _named(path: str, unresolved: list) -> bool:
+    """An entry names this field and not only a word like its key: it starts with the key (after an optional [tag]) or
+    holds the end of the path from at least the parent on."""
+    parts = path.replace("$.extension.", "").split(".")
+    key = re.sub(r"\[\d+\]", "", parts[-1])
+    start = re.compile(rf"\W*(\[[^\]]*\]\s*)?(extension\.)?{re.escape(key)}([^A-Za-z0-9_]|$)")
+    tail = ".".join(parts[-2:]) if len(parts) > 1 else None
+    return any(start.match(str(e)) or (tail is not None and tail in str(e)) for e in unresolved)
+
+
 def _is_zero(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == 0
 
@@ -2078,7 +2093,7 @@ def _mask_names_something(mask: dict) -> bool:
 
 
 def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
-    """contracts 3.38.0: trigger_design_ref (the trigger-design file, relative to the project root) and
+    """contracts 3.39.0: trigger_design_ref (the trigger-design file, relative to the project root) and
     corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
     measurement:trigger-design-v1 in a spec of any version. A bound spec lists the design in inputs[] with its sha256, and its
     trigger_efficiency correction names its plan entry; a plan entry without a design is an error.
@@ -2270,6 +2285,10 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
     for path, marker in _markers(ext, x):
         if _listed(path, doc.get("unresolved_inputs")):
             rep.add("unresolved", path, "measurement.input_unresolved", f"'{marker}': listed in unresolved_inputs")
+            if not _named(path, doc["unresolved_inputs"]):
+                rep.add("warning", path, "measurement.unresolved_entry_ambiguous",
+                        "an entry of unresolved_inputs only mentions this field's key as a word: start the entry with the "
+                        "field or its path, for example 'period: not provided yet'")
         else:
             rep.add("error", path, "measurement.unresolved_not_listed",
                     f"'{marker}' is not named in unresolved_inputs: list every open input explicitly")
@@ -3006,7 +3025,7 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
 
     failed: the artifact has errors under strict validation, carries the 'failed' status, carries 'synthetic' or
     'asimov' (gate.not_observed_data, contracts 2.6.0: nothing makes such a result publishable as data) or 'projection'
-    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.38.0) or 'outside-validated-range' without a valid inline extension.validation_record
+    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.39.0) or 'outside-validated-range' without a valid inline extension.validation_record
     (gate.outside_validated_range, gate.validation_record_invalid, S7), its fit failed
     or was not run, its fit diagnostics failed, or toy coverage is short: the upper end of the 68.27% Clopper-Pearson
     interval of round(coverage x n_toys) of n_toys lies below the nominal level by more than 0.01 (gate.undercoverage;

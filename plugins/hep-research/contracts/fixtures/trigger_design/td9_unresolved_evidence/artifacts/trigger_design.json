@@ -1,5 +1,5 @@
 {
- "contract_version": "3.38.0",
+ "contract_version": "3.39.0",
  "artifact_id": "fixture-synthetic-trigger-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC structural fixture; values are placeholders, not physics",
@@ -14,7 +14,7 @@
  },
  "versions": {
   "plugin": "0.89.0",
-  "contracts": "3.38.0",
+  "contracts": "3.39.0",
   "profiles": {}
  },
  "provenance": {

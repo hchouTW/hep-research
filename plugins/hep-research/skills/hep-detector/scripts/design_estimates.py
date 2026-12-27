@@ -12,7 +12,7 @@ Operations:
 - straight-line-acceptance: the geometric acceptance (m^2 sr) of coaxial circular apertures for an isotropic flux in
   the straight-line limit, A = 2 pi integral sin(theta) cos(theta) S(theta) dtheta, with S the area of the overlap of
   the apertures projected along the direction (theta) onto the first plane; for two apertures it reproduces Sullivan's
-  closed form (Nucl. Instrum. Meth. 95 (1971) 5). The straight-line limit ignores bending, nuclear interactions and
+  closed form (Nucl. Instrum. Meth. 95 (1971) 5; attribution to-verify). The straight-line limit ignores bending, nuclear interactions and
   detection efficiency, so it is an upper bound only for apertures on one straight axis: lateral offsets are echoed
   and must be zero for that (with an offset, bending can raise one charge sign's acceptance).
 - pid-rejection: the background rejection 1/P(misidentified) of a Gaussian discriminant at a signal working-point

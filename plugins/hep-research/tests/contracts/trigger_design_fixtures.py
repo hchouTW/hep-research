@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SYNTHETIC trigger-design fixtures (contracts 3.38.0, rules TD0 to TD13 of contracts/trigger_design.py). Every number is
+"""SYNTHETIC trigger-design fixtures (contracts 3.39.0, rules TD0 to TD13 of contracts/trigger_design.py). Every number is
 a placeholder chosen so that the totals can be added up by hand; none is an experiment's.
 
 trigger_design() is the design that passes every rule. VALID, INVALID, UNRESOLVED and WARNING hold one-defect variants for

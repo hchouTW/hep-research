@@ -22,7 +22,7 @@ Exposure-map format sky-exposure-map/1 (a JSON object; the data-format import of
 Subcommands (each is an operation of contracts/tool_contracts/sky_anisotropy.json):
   map          validates an exposure map and describes it (sky fraction, uniformity, pixel area); with
                --ground-latitude-deg and --max-zenith-deg writes the declination-only exposure of an Earth-fixed
-               detector with full duty cycle (Sommers 2001, Astropart. Phys. 14, 271, eq. 4; a planning model) at
+               detector with full duty cycle (Sommers 2001, Astropart. Phys. 14, 271; arXiv:astro-ph/0004016 pp. 6-7; a planning model) at
                --nside, with --out.
   multipole    the events (CSV, longitude and latitude columns in degrees) are binned into the map's pixels and the
                intensity Phi(u) = sum_{l <= lmax} a_lm Y_lm(u) (real orthonormal harmonics) is fitted jointly with
@@ -369,7 +369,7 @@ def read_exposure_map(doc) -> ExposureMap:
 
 def sommers_ground_exposure(nside: int, latitude_deg: float, max_zenith_deg: float, frame: str = "equatorial") -> dict:
     """Relative exposure of an Earth-fixed detector at latitude a0 with full efficiency up to zenith angle theta_m and
-    a uniform duty cycle in sidereal time (Sommers 2001, eq. 4): omega(delta) = cos a0 cos delta sin alpha_m + alpha_m
+    a uniform duty cycle in sidereal time (Sommers 2001, arXiv:astro-ph/0004016 pp. 6-7): omega(delta) = cos a0 cos delta sin alpha_m + alpha_m
     sin a0 sin delta, alpha_m = 0 if xi > 1, pi if xi < -1, else arccos(xi), xi = (cos theta_m - sin a0 sin delta) /
     (cos a0 cos delta). Evaluated at the pixel centres; a planning model, not a measured exposure."""
     np = _np()
@@ -388,7 +388,7 @@ def sommers_ground_exposure(nside: int, latitude_deg: float, max_zenith_deg: flo
     w = np.where(w > 1e-12 * np.max(w), w, 0.0)
     w = w / np.max(w)
     return {"format": FORMAT, "nside": nside, "ordering": "ring", "frame": frame, "exposure": [float(x) for x in w],
-            "provenance": f"Sommers 2001 eq. 4 planning model: latitude {latitude_deg:g} deg, max zenith "
+            "provenance": f"Sommers 2001 planning model: latitude {latitude_deg:g} deg, max zenith "
                           f"{max_zenith_deg:g} deg, full duty cycle (sky_anisotropy.py map)"}
 
 
@@ -699,7 +699,7 @@ def run_map(args) -> dict:
               message="the map states no provenance: say whether the exposure is simulated (acceptance times live "
                       "time per direction) or data-driven, and what that method cannot see")
     out = {"status": "ok", "label": LABEL, "operation": "map", "map": desc, "written": written,
-           "note": "a planning model (Sommers 2001 eq. 4), not a measured exposure" if written else None}
+           "note": "a planning model (Sommers 2001), not a measured exposure" if written else None}
     return ctx.finish(out)
 
 

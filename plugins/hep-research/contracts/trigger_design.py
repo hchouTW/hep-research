@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rules TD0 to TD13 of the trigger-design artifact (contracts 3.38.0, schema trigger-design/1-rc), the
+"""Rules TD0 to TD13 of the trigger-design artifact (contracts 3.39.0, schema trigger-design/1-rc), the
 trigger-rate-table/1 reader, and the project-level check. Standard library only.
 
 contracts/validate.py calls validate_extension() for every trigger-design. Budget verdicts are derived from the numbers
@@ -92,7 +92,7 @@ from contracts.vocab import Vocabulary  # noqa: E402
 from core.protected.guard import protected_main  # noqa: E402
 
 ARTIFACT_TYPE = "trigger-design"
-CONTRACT_FROM = "3.38.0"                  # the first contracts version that has the type
+CONTRACT_FROM = "3.39.0"                  # the first contracts version that has the type
 RATE_TABLE_SCHEMA = "trigger_rate_table.json"
 PROJECT_CHECK = "trigger_design.project_check_required"
 ILLUSTRATIVE_WARNINGS = frozenset({1, 2, 4, 5, 7, 8, 10, 11, 12})  # rules an illustrative design gets as warnings

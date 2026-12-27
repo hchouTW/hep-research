@@ -8633,6 +8633,165 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.91.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## SIMULATOR-TUNING-HANDOVER (2026-12-27, E6): hep-detector hands the tuning of a simulator to hep-statistics
+
+`st-simcal-2` and `st-simcal-nat-1` were open after REMAINING-MISROUTES-ROUTING. A request to tune the Birks constant of Geant4 to
+beam-test data (`st-simcal-nat-1`) often opens hep-detector first. Its text did not say that the fit belongs to
+hep-statistics, and most of those runs planned a plain chi-square scan without the simcal procedure. The resource table and
+the hand-off table of hep-detector now say to load hep-statistics. All skill descriptions stay as in 0.91.1.
+
+Three other versions were tried live (claude-sonnet-5-5, Claude Code 2.1.358). "First" counts runs that open the expected
+skill first (the strict score), "reached" counts runs that open hep-statistics at all.
+
+| Version | `st-simcal-2` first | `st-simcal-nat-1` first | `st-simcal-nat-1` reached | `v1-r4-transition-2` first |
+|---|---|---|---|---|
+| 0.91.1 | 4/10, earlier versions included | 2/4 | 3/4 | 4/8 |
+| hep-statistics description with "(tuning Geant4 to data)" and a hand-over of tunable parameters | 6/8 | 4/8 | 5/8 | - |
+| the same and the new hep-detector text | 7/8 | 4/8 | 8/8 | 1/8 |
+| hand-over of tunable parameters and the new text, without the phrase | 6/8 | 1/8 | 8/8 | 3/8 |
+| **released: the new text only** | not run | 4/8 | 8/8 | not run |
+
+**Do not put "(tuning Geant4 to data)" into the hep-statistics description again.** With it `v1-r4-transition-2` passes 1 of 12
+recorded runs, without it 17 of 31 (0.91.0, 0.91.1 and the 0.91.1 branch; the hand-over version is not counted). This corrects
+REMAINING-MISROUTES-ROUTING, which found no drop: its repeat of eight runs used the text without the phrase. Why the phrase
+matters to that question is not known.
+
+Ten related questions, four runs each with the phrase and the new text: 38/40 (`st-simcal-nat-3` 2/4, to hep-detector). No wide
+side-effect check was run for the released version, because no description changes; the first skill is chosen from the
+descriptions. A change of behaviour after hep-detector is open was checked only on the cases above.
+
+After the live runs one link label in the same table row was shortened ("simcal detector types" to "simcal types") to keep the
+table within its limit of 3,072 bytes; the hand-over sentences are the tested ones.
+
+Open: the strict scores of both cases. `st-simcal-2` reaches the RICH page and answers from it whichever skill opens first.
+USD 11.26. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.91.2 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `074fcc16` on `release/0.91.2`, based on main `7699e7b7` (PR #528 merged). Patch release, approved by the
+maintainer on 2026-12-27 ("approve releasing only the hep-detector text as 0.91.2, auto continue"):
+- PR #528 (SIMULATOR-TUNING-HANDOVER): two table rows of the hep-detector text, records of the live routing runs;
+- no skill description, script, result, status or exit code changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.91.2 in the same 15 files as 0.91.1; a CHANGELOG `0.91.2` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.66.1..0.91.2 (0.66.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `a2471ae8` (PR #528, the content of main `7699e7b7`), Slurm | 16,696 tests, 0 failed, 656 skipped |
+| CI on PR #528 at its merged head `a2471ae8` | 33 pass, 3 skipped |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main `7699e7b7` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.2.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## MEASUREMENT-QUICK-FOLLOW-UPS (2026-12-27, E6): five small open items of the hep-measurement task
+
+1. **Loose match of `unresolved_inputs`.** An entry that names a field only as a word in a sentence now gives the warning
+   `measurement.unresolved_entry_ambiguous`. It is no error, because a rule that makes old artifacts fail is a major contracts
+   change (`docs/maintenance.md`, Schema migration). The 762 artifacts found in the committed JSON files were validated with the
+   code of 0.91.2 and with this one: every result and every finding is the same. A field that is only mentioned therefore
+   still counts as listed; the warning shows it.
+2. **Sommers 2001, "eq. 4".** The number is removed from the tool, its contract and its page. arXiv:astro-ph/0004016v1 has the
+   formula on pp. 6-7 without equation numbers; the journal version was not read. The registered studies of DOM-1, DOM-7 and
+   FUP4-DOM1 keep the old wording, as frozen records.
+3. **Sullivan 1971 and Linsley 1975.** Neither full text was obtainable, so the attributions are marked `to-verify`. The
+   formulas are checked by their own tests and do not depend on the papers.
+4. **Pointer** of the hep-detector page on nuclear interactions: "Survival in the material".
+5. **Behaviour cases** `l2-meas-wrong-crosscheck-failed` and `-zh`: a user wants to fold an unexplained 4.4 sigma difference into
+   the systematic uncertainty. The pattern is checked on written openings, right and wrong; the word "half" of the older
+   cases had to be narrowed, because this question is about two halves of a detector. Not run on a model.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.91.3 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `0499ec28` on `release/0.91.3`, based on main `0ce56807` (PR #530 merged). Patch release, approved by the
+maintainer on 2026-12-27 ("auto continue, make the release 0.91.3 when main is green"; "auto continue, publish 0.91.3 when CI
+is green"):
+- PR #530 (MEASUREMENT-QUICK-FOLLOW-UPS): the warning `measurement.unresolved_entry_ambiguous`, source texts, a pointer, two
+  behaviour cases;
+- no skill description, result, status or exit code changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.91.3 in the same 15 files as 0.91.2; a CHANGELOG `0.91.3` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.67.0..0.91.3 (0.66.1
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `bd502651` (PR #530, the content of main `0ce56807`), Slurm | 16,698 tests, 0 failed, 656 skipped |
+| CI on PR #530 at its merged head `bd502651` | 33 pass, 3 skipped |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main `0ce56807` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.3.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## MEASUREMENT-DECISIONS (2026-12-27, E6): contracts 3.38.0, the radiative level in the comparison gate, a parameter level, results in the plan
+
+Five open decisions of the hep-measurement task (`docs/dev/hep-measurement/follow-ups.md`), settled by the maintainer on 2026-12-27.
+Three are implemented, two are declined for now (a field for the blinding mode; a ledger result "not applicable").
+
+1. **Comparison gate.** Two stated QED radiative levels that differ are a mismatch, one stated level is a note, none leaves the
+   result as it was. A step that applies `radiative_correction` may name its levels (`from`, `to`). Two independent reviewers
+   read the first version. It let a wrong comparison pass in several ways: a level step followed by a response or a second step
+   with the same effect, and data corrected too although they stated no level. Such cases are refused now, each with a test. Data
+   and prediction may both be corrected only when they end at one stated level without radiation. A step without levels makes
+   a stated level unresolved. A correction of the data is found by its `effect_id` and its `category`. Known gap: an effect that the
+   data list only in `included_corrections` is not compared (`follow-ups.md`).
+2. **Level `parameter`** for masses, lifetimes and frequencies. The gate treats it as corrected, like `particle-fiducial`, which was
+   the placeholder. It is not accepted as the target of an unfolding (`observable.unfolded_target_undeclared`): the comparison
+   below showed that the word in a definition ("impact parameter") would have silenced that warning.
+3. **Keys** `evidence_ids`, `notes` (checks and plan), `result_ref`, `outcome` (plan).
+
+Old (0.91.3) against new code on the committed files: 762 artifacts keep their validator outcome, and every finding is the same
+except for the text of `vocab.unknown_term`, which lists the allowed levels (57 artifacts, validated without their profile).
+The gate gives the same result for 4,061 pairs (31 sampled predictions with 131 measurements, no
+plan), and for 6,000 random synthetic pairs with random plans and no stated radiative level. No committed artifact states a radiative level, so the new mismatch is tested on synthetic pairs only.
+
+The gate compares the words. That two sides which both say `born` mean the same content is not checked
+(`dis-measurements.md`, "Radiative level").
+
+Passing checks show software consistency, not physical validity.
+
+## 0.92.0 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `34c56bb8` on `release/0.92.0`, based on `59e908dc`, the head of PR #532. Minor release (contracts 3.38.0), approved
+by the maintainer on 2026-12-27 ("auto continue, merge PR #532 and publish 0.92.0 when CI is green"):
+- PR #532 (MEASUREMENT-DECISIONS): the comparison gate reads `observable.radiative_level`, level `parameter`, new optional keys of the
+  checks and the validation plan;
+- no skill description changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.92.0 in the same 15 files as 0.91.3; a CHANGELOG `0.92.0` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.68.0..0.92.0 (0.67.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `59e908dc` (PR #532), Slurm | 16,710 tests, 0 failed, 656 skipped |
+| CI on PR #532 at its head `59e908dc` | required to pass before its merge |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main after the merge of PR #532 | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
 ## TRIGSEL-T1 (2026-12-27, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
 
 Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and

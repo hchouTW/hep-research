@@ -1,5 +1,5 @@
 {
- "contracts_version": "3.38.0",
+ "contracts_version": "3.39.0",
  "note": "Core vocabularies. Profiles extend them only with namespaced terms '<namespace>:<term>' declared in profile.json vocabulary_extensions. Unknown un-namespaced terms are rejected.",
  "vocabularies": {
   "levels": {
@@ -8,7 +8,8 @@
    "detector": "Reconstructed quantities, including detector effects",
    "unfolded": "Detector effects removed by an unfolding procedure; the target level must be declared separately",
    "top-of-instrument": "Flux or rate at the entrance of the instrument (space or balloon), detector effects corrected, before any propagation outside the instrument",
-   "top-of-atmosphere": "Flux or rate at the top of the atmosphere, corrected for the atmosphere above the instrument (balloon) or with none to cross (space)"
+   "top-of-atmosphere": "Flux or rate at the top of the atmosphere, corrected for the atmosphere above the instrument (balloon) or with none to cross (space)",
+   "parameter": "Value of a physical parameter (mass, lifetime, frequency) that does not refer to a phase space; a measured value is corrected for calibration and resolution"
   },
   "normalization_kinds": {
    "integrated-luminosity": "Collider luminosity (e.g. pb^-1)",
@@ -53,8 +54,8 @@
    "outside-validated-range": "Produced beyond a tool's validated-range cap with --allow-outside-validated-range (S7); fails the publication gate without a validation record",
    "optimization-biased": "A result whose selection or binning was optimized on the same data it is evaluated on, without held-out or full-procedure calibration; unresolved at the publication gate until the calibration is attached (contracts 3.32.0)",
    "component-unclosed": "Produced with a user-defined model, prior, statistic or other registered component whose injection-and-recovery closure is not attached; unresolved at the publication gate (contracts 3.32.0)",
-   "illustrative": "A structure-only encoding, never a result; sticky, fails the publication gate (contracts 3.38.0)",
-   "provisional": "A trigger design or rate table whose rates come from simulation; not sticky, no gate (contracts 3.38.0)"
+   "illustrative": "A structure-only encoding, never a result; sticky, fails the publication gate (contracts 3.39.0)",
+   "provisional": "A trigger design or rate table whose rates come from simulation; not sticky, no gate (contracts 3.39.0)"
   },
   "dataset_statuses": {
    "published": "Formally published",
