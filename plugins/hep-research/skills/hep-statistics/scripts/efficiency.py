@@ -30,6 +30,7 @@ turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/si
                    threshold where the rising side reaches the fraction (default 0.99) of it with a profile-likelihood
                    interval, the inverse-Fisher interval labelled beside it, and with --shape-spread the largest
                    deviation of the logistic and Gompertz thresholds from the erf one, combined in quadrature per side.
+                   At most 10000 distinct x (1500 with a falling edge): fill more events into bins of x.
 turn-on-chi2       the same model by a Neyman chi2 fit to the efficiency points; when any point has fewer than 10
                    [Proposal] passing or failing events it routes to turn-on (the binomial likelihood).
 corrected-yield    N = sum_b n_b / eps_b and its variance: the counts (Poisson, or binomial with --count-model binomial)
@@ -389,7 +390,7 @@ def weighted_bootstrap(p, w, cl: float = DEFAULT_CL, n_boot: int = 2000, seed: i
 
 # ------------------------------------------------------------------------------------------------- turn-on
 class _ShortScan(EfficiencyError):
-    """Too few points: bad input for one scan (exit 2), a failed fit for one of several secondary bins."""
+    """Too few or too many points: bad input for one scan (exit 2), a failed fit for one of several secondary bins."""
 
 
 def _points(doc) -> tuple[list[float], list[int], list[int]]:
@@ -526,6 +527,9 @@ TURN_ON_OPTIONS = ("shape", "with_falling_edge", "range", "threshold_fraction", 
                    "weighted_events")
 TURN_ON_CLIP = 1e-12   # the efficiency lies in [1e-12, 1 - 1e-12] inside the likelihood
 MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors
+LONG_SCAN = 300        # with more points the scan of the cells adds up the points far from the edge; the result is the same
+MAX_DISTINCT_X = {False: 10000, True: 1500}  # more are refused, without and with a falling edge: minutes per fit
+FAR_OFFSET = 1e6       # from this max |x| / (length of the scan) on, a failure names the rounding of x - mu as a cause
 MAX_WIDTH_ERROR = 3.0  # largest standard error of a log width in a result; positions: the length of the scan
 
 
@@ -758,6 +762,26 @@ def _profiled_amplitude(curve, k, n):
     return a
 
 
+def _blocks(rows, points):
+    """Slices that cut a table rows x points into parts of about 1 MB, so that its size does not limit the scan. Their
+    length is a multiple of 64 rows: then every row gets bit for bit the sums that it gets in one large table."""
+    step = 64 * max(1, 2 ** 17 // (64 * points))
+    return [slice(i, i + step) for i in range(0, rows, step)]
+
+
+def _near_the_edge(x, k, n, other, cells, falling):
+    """x, k, n and other for these cells with the points more than 28 widths from every edge as one point at each end: at
+    -inf and +inf, where the curve is 0 and 1. Points of equal efficiency have the likelihood of their sums, and 1 - G is
+    below 1e-12 there for every shape. Points on the high side stay single when the other edge gives them different values."""
+    reach = 28 * np.exp(cells[:, 1])
+    first, last = np.searchsorted(x, (np.min(cells[:, 0] - reach), np.max(cells[:, 0] + reach)))
+    if np.ndim(other):
+        first, last = (0, last) if falling else (first, len(x))
+        other = np.r_[1.0, other[first:last], 1.0]
+    k, n = (np.r_[q[:first].sum(), q[first:last], q[last:].sum()] for q in (k, n))
+    return np.r_[-math.inf, x[first:last], math.inf], k, n, other
+
+
 def _scan(shape, x, k, n, plateau, free, other=1.0, falling=False, count=24):
     """Dense scan in position and width of one edge, the curve of the other edge given as `other` at the points. The widths
     go from a step between two points to several times the scan; the positions follow the points in units of the width, so
@@ -774,11 +798,15 @@ def _scan(shape, x, k, n, plateau, free, other=1.0, falling=False, count=24):
                     (at[:, None] + width * offsets).ravel())
         cells.append(np.stack([position, np.full(len(position), math.log(width))], axis=1))
     cells = np.concatenate(cells)
-    z = (x - cells[:, :1]) / np.exp(cells[:, 1:])
-    curve = np.exp(_log_rise("erf", -z)[0] if falling else _log_rise(shape, z)[0]) * other
-    a = _profiled_amplitude(curve, k, n) if free else np.full(len(curve), plateau)
-    p = np.clip(a[:, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
-    size = -(np.log(p) @ k + np.log1p(-p) @ (n - k))
+    a, size = np.full(len(cells), float(plateau)), np.empty(len(cells))
+    for part in _blocks(len(cells), min(len(x), LONG_SCAN)):
+        xs, ks, ns, held = (x, k, n, other) if len(x) <= LONG_SCAN else _near_the_edge(x, k, n, other, cells[part], falling)
+        z = (xs - cells[part, :1]) / np.exp(cells[part, 1:])
+        curve = np.exp(_log_rise("erf", -z)[0] if falling else _log_rise(shape, z)[0]) * held
+        if free:
+            a[part] = _profiled_amplitude(curve, ks, ns)
+        p = np.clip(a[part, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+        size[part] = -(np.log(p) @ ks + np.log1p(-p) @ (ns - ks))
     chosen = []
     while len(chosen) < count and np.isfinite(size).any():
         c = int(np.argmin(size))
@@ -853,16 +881,20 @@ def _coarse_starts(shape, x, k, n, plateau, free, falling, count):
         return (np.array([(m, math.log(s)) for m in at for s in span * np.geomspace(0.005, 1.0, widths)]),
                 np.array([(i, j) for i in range(len(at)) for j in range(widths)]))
     rise, cells = grid(13, 6) if falling else grid(30, 12)
-    curve = np.exp(_log_rise(shape, (x - rise[:, :1]) / np.exp(rise[:, 1:]))[0])
+    up, down = np.exp(_log_rise(shape, (x - rise[:, :1]) / np.exp(rise[:, 1:]))[0]), np.ones((1, 1))
     if falling:
         fall, more = grid(13, 6, (0.03, 0.08, 0.15, 0.3))
         down = np.exp(_log_rise("erf", (fall[:, :1] - x) / np.exp(fall[:, 1:]))[0])
-        curve = (curve[:, None, :] * down[None, :, :]).reshape(-1, len(x))
         rise, cells = (np.concatenate([np.repeat(a, len(b), axis=0), np.tile(b, (len(a), 1))], axis=1)
                        for a, b in ((rise, fall), (cells, more)))
-    amplitude = np.clip(k.sum() / np.maximum(curve @ n, 1e-300), 0.01, 0.999) if free else np.full(len(curve), plateau)
-    p = np.clip(amplitude[:, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
-    likelihood = np.log(p) @ k + np.log1p(-p) @ (n - k)
+    amplitude, likelihood = np.full(len(rise), float(plateau)), np.empty(len(rise))
+    for part in _blocks(len(rise), len(x)):
+        first, second = np.divmod(np.arange(len(rise))[part], len(down))
+        curve = up[first] * down[second]
+        if free:
+            amplitude[part] = np.clip(k.sum() / np.maximum(curve @ n, 1e-300), 0.01, 0.999)
+        p = np.clip(amplitude[part, None] * curve, TURN_ON_CLIP, 1 - TURN_ON_CLIP)
+        likelihood[part] = np.log(p) @ k + np.log1p(-p) @ (n - k)
     chosen: list = []
     while len(chosen) < count and np.any(likelihood > -np.inf):
         chosen.append(int(np.argmax(likelihood)))
@@ -1135,6 +1167,12 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
         return out
     if len(set(x.tolist())) < len(names):
         raise _ShortScan(f"{len(names)} parameters need at least as many distinct x")
+    if len(set(x.tolist())) > MAX_DISTINCT_X[falling]:
+        raise _ShortScan(f"{len(set(x.tolist()))} distinct x, more than the {MAX_DISTINCT_X[falling]} that this fit takes: add up "
+                         "k and n in bins of x (x: the mean of a bin); bins much narrower than the edges lose nothing")
+    offset = float(np.max(np.abs(x))) / (x[-1] - x[0])
+    far = "" if offset < FAR_OFFSET else (f"; x lies {offset:.1g} times the length of the scan away from 0, so rounding of x - mu "
+                                          "can be the cause: subtract a constant from x and from the range")
     z = float(stats.norm.ppf(0.5 + cl / 2))
 
     def fitted(which, start=None):
@@ -1143,8 +1181,9 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
                 fit = (_best_turn_on(which, x, k, n, plateau, free, falling) if start is None else
                        _solve_turn_on(which, x, k, n, start, free))
                 if fit is not None and not fit["converged"]:
-                    return fit, False, (f"{which} fit: the lowest deviance belongs to a curve whose position and width the "
-                                        "points do not determine, such as a step between two points")
+                    return fit, False, (f"{which} fit: " + (f"the search did not converge{far}" if far else
+                                        "the lowest deviance belongs to a curve whose position and width the points do not "
+                                        "determine, such as a step between two points"))
                 for held in (False, True) if fit is not None and fit["at_bound"] else (False,) if fit is not None else ():
                     fit["held"] = held
                     try:
@@ -1154,10 +1193,10 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
                     if np.all(errors[::2] < x[-1] - x[0]) and np.all(errors[1::2] < MAX_WIDTH_ERROR):  # False for NaN
                         return fit, True, None
                 if fit is not None:
-                    return fit, False, f"{which} fit: the points do not determine every position and width"
+                    return fit, False, f"{which} fit: the points do not determine every position and width{far}"
             except (np.linalg.LinAlgError, ArithmeticError, ValueError):
                 fit = None
-        return fit, False, f"{which} fit: no minimum was found with every parameter determined"
+        return fit, False, f"{which} fit: no minimum was found with every parameter determined{far}"
     fit, ok, why = fitted(shape)
     block, reasons = None, []
     for _ in range(4 if ok and declared_range is not None else 0):
@@ -1199,6 +1238,7 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
         out["scan_reaches_falling_midpoint"] = bool(ratio[rising + int(np.argmax(ratio[rising:])):].min() <= half)
     if declared_range is None:
         return out
+    reasons = [why + far for why in reasons]
     gap = np.diff(np.unique(x))
     out["declared_range"] = [low, high]
     out["range_covered_by_points"] = bool(low >= x[0] - gap[0] and high <= x[-1] + gap[-1])
@@ -1452,7 +1492,11 @@ def run_turn_on(a, opts, method="binomial"):
     ctx = _context(op, opts)
     given = [getattr(a, name, None) for name in TURN_ON_OPTIONS]
     if method == "binomial" and any(v is not None and v is not False for v in given):
-        return run_turn_on_extended(a, ctx)
+        try:
+            return run_turn_on_extended(a, ctx)
+        except MemoryError:
+            return ctx.finish({"label": LABEL, "fit_converged": False, "parameters": None, "failures": {
+                "fits": 1, "interval_roots": 0, "reasons": ["not enough memory: use fewer points, e.g. bins of x"]}}, base="failed")
     xs, ks, ns = _points(_read_json(a.input))
     if method == "chi2":
         mpf = min(min(k, n - k) for k, n in zip(ks, ns))

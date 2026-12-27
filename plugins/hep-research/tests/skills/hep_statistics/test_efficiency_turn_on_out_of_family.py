@@ -1,6 +1,7 @@
 """Gate C3, out-of-family clause (slow tier): for a Gompertz truth fitted with the error function the combined interval
 (statistical and shape spread in quadrature) covers the true threshold in at least 0.469 of 2000 toys, with no failed
-fit or root; the statistical interval alone does not. New gate seed (turn_on_gate.SEEDS). About 400 s."""
+fit or root; the statistical interval alone does not. New gate seed (turn_on_gate.SEEDS). About 250 s on a
+cluster node, up to 560 s on a busy login node."""
 import os
 import unittest
 

@@ -79,8 +79,8 @@ class SizingGate(unittest.TestCase):
         module = load_script()
         for number, (eff, probes, *_) in enumerate(list(CHECKS.values())[:3]):
             report = sized(module, eff, probes, 0.0, None, 1, width="clopper-pearson-half-width", confidence_level=LEVEL)
-            predicted = module.half_width(eff, probes, LEVEL)
-            self.assertEqual(report["width"], "clopper-pearson-half-width")
+            predicted = report["bins"][0]["predicted_width"]
+            self.assertEqual((report["width"], report["bins"][0]["kept_signal_probes"]), ("clopper-pearson-half-width", probes))
             counts = np.random.default_rng([GATE_SEED, 10 + number]).binomial(probes, eff, design.TOYS)
             low, high = design.interval("clopper-pearson", counts, probes, LEVEL)
             quotient = float(np.mean(high - low)) / 2 / predicted

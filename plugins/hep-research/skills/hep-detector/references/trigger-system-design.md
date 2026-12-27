@@ -1,9 +1,9 @@
 # Trigger System Design
 
-What to state and compute when designing a trigger, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity and dead time are in
-[triggers, luminosity and pileup](triggers-luminosity-pileup.md); the efficiency methods and the choice of a figure of merit are
+What to state and compute for a trigger, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity and dead time are in
+[triggers, luminosity and pileup](triggers-luminosity-pileup.md); efficiency methods and the choice of a figure of merit are
 hep-measurement's ([analysis design](../../hep-measurement/references/analysis-design.md)). A design is recorded as a
-`trigger-design` artifact (`contracts/schemas/ext_trigger_design.json`); names in code font are its terms.
+`trigger-design` artifact (`contracts/schemas/ext_trigger_design.json`); names in code font are its terms or a tool's.
 
 A path is one selection with its prescale and output streams. Environment codes: COL collider; FXT fixed target; SPC space
 and balloon; UGD underground, neutrino and rare-event; GND ground-based arrays; NUC nuclear and low-energy.
@@ -162,13 +162,13 @@ A buffer of 72 h at 10 GB/s and 60 % beam availability needs 1.6 PB (arXiv:2202.
   readout; that lowers T10. Real background (spallation, radon chains, noise) comes in clusters: use measured background
   periods, or simulate the clusters; shuffled hit times hide them.
 - **Efficiency** against the number of signal hits, then against distance (`1/D^2`) or fluence, for a stated time profile and spectrum.
-- **Mistake**: `P(N >= m)` per fixed window used for a sliding one; it is too low.
+- **Mistake**: `P(N >= m)` per fixed window used for a sliding one: too low.
 
 <!-- example: synthetic numbers; DUNE -->
 Synthetic: with a mean of 2 per window and `m = 10`, a sliding window triggers 6.6 times as often as fixed windows if each burst
 counts once, and 8.2 times by T10. At 0.1 background hits per s and 10 s, `m = 8` gives 19 fakes per month; the same rate in clusters of
-three gives about 3500. DUNE designs for one fake supernova burst per month and more than 95 % efficiency for 60
-interactions above 10 MeV in 10 s (arXiv:2002.03010, p. 434).
+three: about 3500. DUNE designs for one fake supernova burst per month and more than 95 % efficiency for 60
+interactions above 10 MeV in 10 s in 12 kt (arXiv:2002.03010, p. 434).
 <!-- /example -->
 
 **Check:** The window convention is stated, and the fake rate comes from measured background.
@@ -216,13 +216,13 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
 - **State** for each physics path the method, the reference path, a bias check with a result, and the target width per bin. Methods and the
   bias of a reference are in [reference samples](detector-inputs-to-absolute-measurements.md#efficiency-from-independent-reference-samples)
   and [trigger efficiency from data](../../hep-measurement/references/analysis-design.md#trigger-efficiency-from-data).
-- **Compute** the number of probes from T11. The prescale is the largest integer that meets the target in every bin; one bin
-  decides, often the one with fewest probes. Near `eps = 1` use the Clopper-Pearson width. Near the plateau, background among the failing probes dominates.
-- **Events that fire both** the reference and a physics path: fix the rule in advance. In `N(both)/N(reference)` they count in both. In
-  `N_phys/(N_phys + d N_only)`, with physics paths not prescaled, `N_only` holds only the kept reference events that fired no
-  physics path; its relative uncertainty is about `(1 - eps)/sqrt(N_only)`.
+- **Compute** the number of probes from T11. The prescale is the largest integer that meets the target in every bin; often the
+  bin with fewest probes decides. Near `eps = 1` use the Clopper-Pearson width. Near the plateau, background among failing probes dominates.
+- **Events that fire both** the reference and a physics path: fix the rule. In `N(both)/N(reference)` they count in both. In
+  `N_phys/(N_phys + d N_only)`, without physics prescales, `N_phys` counts only events that also meet the reference condition,
+  `N_only` the kept reference events that fired no physics path; relative uncertainty about `(1 - eps)/sqrt(N_only)`.
 - **Tool**: `reference_sizing.py`. The reference gets its own share of the budget.
-- **Mistake**: `(S + B)/S` as the inflation; a prescale chosen from the total number of events.
+- **Mistake**: `(S + B)/S` as the inflation; a prescale from the total number of events.
 
 <!-- example: synthetic numbers; AMS-02, Belle II -->
 Synthetic: `eps = 0.99 +- 0.003` needs 1100 clean probes. With 10 % background, T11 inflates the variance by 5.95 if it is split
@@ -255,7 +255,7 @@ The fit is hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statist
   paths and look at the unique signal efficiency of each per bandwidth.
 - **Reduce the event, not the threshold**: bandwidth is rate times size. Online objects alone cannot be reprocessed later.
 - **Unknown signals**: a score path needs a fixed working point and a test that its rate is stable with conditions; training: hep-ml.
-- **Normalize through the same chain** where possible, so that common efficiencies cancel. A random-veto loss cancels only if both pass the same veto.
+- **Normalize through the same chain** where possible, so common efficiencies cancel. A random-veto loss cancels only if both pass the same veto.
 - **Mistake**: tuning on the events of the search; a path without a reference.
 
 <!-- example: CMS, NA62 -->

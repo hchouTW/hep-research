@@ -1091,7 +1091,9 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_efficiency.py",
-     "tests/skills/hep_statistics/test_efficiency_turn_on.py"
+     "tests/skills/hep_statistics/test_efficiency_turn_on.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_minima.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_outputs.py"
     ]
    }
   },

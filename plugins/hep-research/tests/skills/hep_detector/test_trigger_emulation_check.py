@@ -124,7 +124,10 @@ class Bits(Folder):
         self.assertEqual(out["disagreeing_events"], [{"key": {"run": 2, "event": 1}, "paths": {"A": {"recorded": 1, "emulation": 0}}}])
         self.assertEqual((a["among_events_fired_in_either"]["events"], b["among_events_fired_in_either"]["result"]), (2, "no-events"))
         self.assertTrue(any("no event fired ['B']" in w for w in out["warnings"]))
-        self.assertEqual(out["any_path"]["disagreeing_events"], 1)
+        self.assertEqual({k: v for k, v in a.items() if k in out["any_path"]}, out["any_path"])  # B agrees everywhere: any path is A
+        self.assertEqual((out["any_path"]["events"], out["any_path"]["disagreement_rate"]), (4, 0.25))
+        np.testing.assert_allclose(out["any_path"]["interval"], stats.binomtest(1, 4).proportion_ci(0.95, "exact"), rtol=1e-9)
+        self.assertAlmostEqual(out["any_path"]["upper_limit"], stats.beta.isf(0.05, 2, 3), places=9)
         # row by row, without the key, three of four events would disagree
         self.assertEqual(sum(x != y for x, y in zip(self.RECORDED["A"], self.EMULATION["A"])), 3)
 
@@ -238,6 +241,37 @@ class Bits(Folder):
         for numbers in ([1.0, 2.0], [1, 2.5], [2**53, 2**53 + 1, 0.5]):
             for kind in ("json", "npz"):
                 self.assertRegex(compare(numbers, numbers, (kind, kind))[1]["error"], "decimal numbers")
+
+    def test_byte_string_keys(self):
+        """decoded as UTF-8, so that they match the same text and no other one; anything else is refused with the cause"""
+        def compare(first, second, name="b.npz"):
+            files = [self.write(file, {"id": np.array(labels) if file.endswith("npz") else labels, "A": np.arange(len(labels)) % 2})
+                     for file, labels in (("a.npz", first), (name, second))]
+            return run("bits", "--recorded", files[0], "--emulation", files[1], "--key", "id", "--unmatched", "report")
+        labels = ["1_23", "007", "7", " 7", "a", "A", "\u00e9", "e\u0301", "\uff17"]  # e acute in two spellings, a full-width 7
+        raw = [text.encode() for text in labels]
+        for other, name in ((raw, "b.npz"), (labels, "b.npz"), (labels, "b.json")):
+            code, out = compare(raw, other, name)
+            self.assertEqual((code, out["events_compared"], out["disagreeing_events_total"]), (0, len(labels), 0), out)
+        for one, two in itertools.permutations(range(len(labels)), 2):  # every label finds itself only
+            out = compare([raw[one], b"x"], [labels[two], "x"])[1]
+            self.assertEqual((out["events_compared"], out["unmatched_events"]["data_only"]), (1, 1), (labels[one], labels[two]))
+        code, out = compare([b"a", b"\xe9"], [b"a", b"\xe9"])  # Latin-1
+        self.assertEqual((code, "'id' holds byte strings that are not UTF-8" in out["error"]), (2, True), out)
+        code, out = compare([b"5", b"6"], [5, 6])
+        self.assertEqual((code, "integers in one file and texts in the other" in out["error"]), (2, True), out)
+
+    def test_object_columns_of_a_root_file(self):
+        """uproot gives text branches as object columns"""
+        for values, error in (([b"a", b"b"], None), (["a", "b"], None), ([b"a\0", b"b"], "null character"), ([b"a", "b"], "must be a list"), ([b"a", 1], "must be a list"),
+                              ([b"\xff", b"b"], "not UTF-8")):
+            doc = {"id": np.array(values, dtype=object)}
+            with self.subTest(values=values):
+                if error is None:
+                    self.assertEqual(tool._keys(doc, ["id"], "f.root")["id"].tolist(), ["a", "b"])
+                else:
+                    with self.assertRaisesRegex(tool.InputError, error):
+                        tool._keys(doc, ["id"], "f.root")
 
     def test_one_file_of_numbers_and_one_of_texts(self):
         for text, listed, events in (("event,A\n5,1\n 6,0\n", [5, 6], 2), ("event,A\n5,1\n6,0\n", ["5", "6"], 2), ("event,A\n05,1\n6,0\n", ["05", "6"], 2),
@@ -446,8 +480,63 @@ class OnlineInputs(Folder):
                                                                                                             "--samples", "independent"))[1]["warnings"]))
 
     def test_tied_values_are_named(self):
+        """the statement about the p-value holds only if both files round alike: values cut to other steps are flagged"""
         digits = {"pt": np.repeat(np.arange(10.0), 50)}
-        self.assertTrue(any("tied values" in w for w in self.compare(digits, digits, "--input", "pt")[1]["warnings"]))
+        self.assertTrue(any("tied values" in w and "if both files round in the same way" in w for w in self.compare(digits, digits, "--input", "pt")[1]["warnings"]))
+        values = np.random.default_rng(92).uniform(0, 10, (2, 5000))
+        self.assertTrue(self.compare({"pt": np.floor(values[0])}, {"pt": np.floor(2 * values[1]) / 2}, "--input", "pt")[1]["tests"][0]["flagged"])
+
+    def stored(self, name, values, kind):
+        """file with the values (doubles) stored in one of the ways a number reaches the tool"""
+        kind, _, form = kind.partition(" ")
+        values = values.astype(kind)
+        if form == "npz":
+            return self.write(name + ".npz", {"pt": values, "x": values})
+        if form == "json":
+            return self.write(name + ".json", {"pt": values, "x": values})
+        texts = [str(v) if form == "short csv" else f"{v:.18e}" for v in values]
+        return self.write(name + ".csv", "pt,x\n" + "".join(f"{v},{v}\n" for v in texts))
+
+    def test_the_same_numbers_in_other_precisions(self):
+        """found in review: 0.1 k as float32 and as float64 gave a distance of 0.10 and p = 5e-236. Both files hold the same numbers here, so the
+        distance is 0, also in bins whose edges are such numbers; a real difference of three steps in every second event is still flagged"""
+        numbers = np.repeat(np.arange(10) * 0.1, 60)
+        moved = np.where(np.arange(numbers.size) % 2, numbers + 0.3, numbers)
+        double = ("f8 npz", "f8 json", "f8 short csv")
+        single = ("f4 npz", "f4 json", "f4 short csv", "f4 long csv")
+        pairs = [*itertools.product(single, double), *itertools.product(["f2 npz"], [*single[:2], *double]), *itertools.combinations(single, 2)]
+        for pair in pairs:
+            for kinds in (pair, pair[::-1]):
+                with self.subTest(kinds=kinds):
+                    files = [self.stored(name, numbers, kind) for name, kind in zip(("a", "b"), kinds)]
+                    arguments = ("--input", "pt", "--bin-by", "x=0,0.3,0.7,0.9,1", *self.REQUIRED)
+                    code, out = run("online-inputs", "--recorded", files[0], "--emulation", files[1], *arguments)
+                    self.assertEqual((code, [t["distance"] for t in out["tests"]]), (0, [0.0] * 4))
+                    self.assertEqual([t["data_events"] for t in out["tests"]], [180, 240, 120, 60])
+                    self.assertEqual([t["emulation_events"] for t in out["tests"]], [180, 240, 120, 60])
+                    lower = "float16" if "f2 npz" in pair else "float32"
+                    self.assertEqual(any(f"only {lower} precision" in w for w in out["warnings"]), pair != ("f4 npz", "f4 json") and pair != ("f4 npz", "f4 long csv")
+                                     and pair != ("f4 json", "f4 long csv"))
+                    other = self.stored("b", moved, kinds[1])
+                    self.assertTrue(run("online-inputs", "--recorded", files[0], "--emulation", other, *arguments[:2], *self.REQUIRED)[1]["tests"][0]["flagged"])
+
+    def test_precision_is_lowered_only_where_it_must_be(self):
+        """continuous doubles, whole numbers and times with many digits stay as they are; values beyond the range of the lower type are kept"""
+        generator = np.random.default_rng(93)
+        doubles, times = generator.normal(size=300), 1.7e9 + np.arange(300) / 8
+        for first, second in ((doubles, doubles + 1e-12), (np.arange(300), doubles), (np.arange(300.0), doubles), (times, times + 0.01)):
+            out = self.compare({"pt": first}, {"pt": second}, "--input", "pt")[1]
+            self.assertFalse(any("precision" in w for w in out["warnings"]))
+            self.assertGreater(out["tests"][0]["distance"], 0)
+        large = np.array([1e39, 1e300, 7e4, 1.5])
+        for kind, kept in ((np.float32, [1e39, 1e300]), (np.float16, [1e39, 1e300, 7e4])):
+            self.assertEqual(tool._rounded(large, kind).tolist()[:len(kept)], kept)
+        out = self.compare({"pt": np.full(50, 1.5, dtype=np.float32)}, {"pt": np.full(50, 1e300)}, "--input", "pt")[1]
+        self.assertAlmostEqual(out["tests"][0]["distance"], 1.0, places=12)
+        self.assertTrue(out["tests"][0]["flagged"])
+        doubles = generator.normal(size=(2, 4000))  # nothing but the precision differs, and a real shift
+        for shift, flagged in ((0.0, False), (0.2, True)):
+            self.assertEqual(self.compare({"pt": doubles[0].astype(np.float32)}, {"pt": doubles[1] + shift}, "--input", "pt")[1]["tests"][0]["flagged"], flagged)
 
 
 class ContractBlock(Folder):

@@ -22,7 +22,9 @@ Method, with S, B_pass and B_fail the kept probes, summed over the columns after
   one column. In trigger_design_sizing, fitted_background_variance is V_fit d, the value of the kept sample, as the contract defines it.
 - largest prescale: the largest integer d >= 1 with width(d) <= target (1 + 1e-12) in every bin. If d = 1 misses a target, no prescale
   is allowed: prescale null and ok false. smallest unreduced fraction (one column): sigma(1)^2/target^2, the largest over the bins.
-- V is a first-order formula: a warning says when fewer than about 10 effective passing or failing signal probes are expected to be kept.
+- V is a first-order formula: a warning says when fewer than about 10 effective passing or failing signal probes are expected to be kept,
+  or when the subtracted background makes the number of signal probes uncertain by more than 10 % [Proposal]: for a relative uncertainty u
+  the realized standard deviation is larger by about 1.5 u^2 to 4 u^2 (1 to 5 % at u = 0.1).
 - width clopper-pearson-half-width: half the central Clopper-Pearson interval at the expected count, for n = eff (1 - eff)/V effective
   probes, continued to n that is not an integer. It is an approximation with background or weights. No acceptance test is registered for a
   prescale searched with this width (its definition for a non-integer number of kept probes is a choice of this tool); the registered tests
@@ -70,6 +72,7 @@ WIDTHS = ("standard-deviation", "clopper-pearson-half-width")
 ESTIMATES = ("none", "known", "sideband", "fitted")
 COUNTS = {"signal": "signal", "passing": "background_pass", "failing": "background_fail"}  # S, B_pass, B_fail
 FEW_PROBES = 10.0             # expected kept passing or failing probes below which the first-order variance is flagged
+LARGE_BACKGROUND = 0.1        # [Proposal] relative uncertainty of the subtracted signal probes above which the first-order variance is flagged
 EDGE_MARGIN = 1e-12           # relative, on the width: rounding only, as in the rule TD2 of the trigger-design contract
 LARGEST_PRESCALE = 10 ** 15
 ONE_SIGMA = 0.682689492137086
@@ -89,6 +92,16 @@ def variance(row, shares, plan) -> float:
     background = plan["background_factor"] * ((1.0 - eff) ** 2 * passing + eff ** 2 * failing)
     value = plan["weight_inflation"] * (eff * (1.0 - eff) / signal + background / signal ** 2)
     return value + row["fitted_variance"] / shares[0] if row["fitted_variance"] else value
+
+
+def background_uncertainty(row, shares, plan, kept) -> float:
+    """Relative uncertainty that the subtracted background gives to the number of kept signal probes, the denominator of the efficiency.
+
+    Of a fitted background only the effect on the efficiency is known; it stands for at least fitted_variance / max(eff, 1 - eff)^2.
+    """
+    background = math.fsum((p + f) * share for p, f, share in zip(row["passing"], row["failing"], shares, strict=True))
+    counted = plan["weight_inflation"] * plan["background_factor"] * background / kept ** 2
+    return math.sqrt(counted + row["fitted_variance"] / shares[0] / max(row["efficiency"], 1.0 - row["efficiency"]) ** 2)
 
 
 def half_width(eff, probes, level) -> float:
@@ -382,6 +395,9 @@ def reference_sizing(doc, base=".") -> dict:
         if plan["width"] == "standard-deviation" and scarce < FEW_PROBES:
             warnings.append(f"bin {row['bin']}: only {scarce:.3g} effective {'failing' if row['efficiency'] >= 0.5 else 'passing'} signal probes are expected; the "
                             f"formula is a first-order one and needs about {FEW_PROBES:g}, so the predicted width is not reliable")
+        if kept > 0 and (relative := background_uncertainty(row, shown, plan, kept)) > LARGE_BACKGROUND:
+            warnings.append(f"bin {row['bin']}: the subtracted background makes the number of signal probes uncertain by {100 * relative:.3g} %; the first-order formula "
+                            f"needs less than about {100 * LARGE_BACKGROUND:g} %, so the realized width is larger than the predicted one")
         entry = {"bin": row["bin"], "efficiency": row["efficiency"], "target": row["target"], "predicted_sigma": sigma, "predicted_width": width,
                  "width_over_target": width / row["target"], "meets_target": meets(row, shown, plan), "kept_signal_probes": kept,
                  "required_reference_events": events}

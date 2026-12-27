@@ -338,6 +338,44 @@ class SampleTests(unittest.TestCase):
             with self.assertRaisesRegex(rate.InputError, "count twice"):
                 rate.trigger_rates(doc, base)
 
+    def test_only_the_same_events_are_refused(self):
+        """Runs x and y: 5 events in 4 s. Two trees of a file, and equal contents of two files, are two samples; one tree is not."""
+        from scipy import stats  # noqa: F401  before sys.modules is patched
+        runs = {"run1": {"a": np.array([1, 1, 0]), "b": np.array([0, 1, 1])}, "dir/run2": {"a": np.array([1, 0]), "b": np.array([1, 1])}, "copy": {"a": np.array([1, 1, 0]), "b": np.array([0, 1, 1])}}
+
+        class Branches(dict):
+            def arrays(self, names, library):
+                return {n: self[n] for n in names}
+
+        class File:
+            __enter__ = lambda self: self  # noqa: E731
+            __exit__ = lambda self, *error: None  # noqa: E731
+            __getitem__ = lambda self, tree: Branches(runs[tree.split(";")[0]])  # noqa: E731
+
+        def report(first, second):
+            doc = menu_document({}, prescales={"a": 1, "b": 1}, streams={"a": ["main"], "b": ["main"]}, live_time=2.0)
+            del doc["samples"][0]["events"]
+            doc["samples"] = [{**doc["samples"][0], "id": name, **place} for name, place in (("x", first), ("y", second))]
+            doc["columns"][0]["samples"] = ["x", "y"]
+            return rate.trigger_rates(doc, folder)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sys.modules, {"uproot": mock.Mock(open=lambda path: File())}):
+            base = Path(folder)
+            (base / "f.root").write_bytes(b"root")
+            for name in ("r1.csv", "r2.csv"):
+                (base / name).write_text("a,b\n1,0\n0,1\n")
+            (base / "link.csv").symlink_to(base / "r1.csv")
+            two = report({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "dir/run2"})
+            self.assertEqual((two["status"], two["columns"][0]["stages"][0]["or_rate_hz"]), ("ok", 5 / 4))
+            self.assertFalse(any("equal contents" in w for w in two["warnings"]))
+            for first, second, rate_hz in (({"file": "r1.csv"}, {"file": "r2.csv"}, 4 / 4), ({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "copy"}, 6 / 4)):
+                equal = report(first, second)
+                self.assertEqual((equal["status"], equal["columns"][0]["stages"][0]["or_rate_hz"]), ("ok", rate_hz))
+                self.assertEqual(len([w for w in equal["warnings"] if "samples x and y have equal contents" in w]), 1)
+            for first, second in (({"file": "r1.csv"}, {"file": "r1.csv"}), ({"file": "r1.csv"}, {"file": "./r1.csv"}), ({"file": "r1.csv"}, {"file": "link.csv"}),
+                                  ({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "run1"}), ({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "run1;1"})):
+                with self.assertRaisesRegex(rate.InputError, "x and y read the same file.*count twice"):
+                    report(first, second)
+
     @unittest.skipUnless(__import__("importlib").util.find_spec("uproot"), "uproot is not installed")
     def test_root_file(self):
         import uproot
@@ -737,6 +775,63 @@ class ZeroEventTests(unittest.TestCase):
         self.assertAlmostEqual(stage["streams"]["main"]["bandwidth_Bps"], 350, 9)
         self.assertTrue(any("tight" in w and "upper limit" in w for w in report["warnings"]))
 
+    def test_limits_against_the_enumeration_of_all_events(self):
+        """Random menus without events, recorded by random menus with raw bits. The limit is -ln(0.05)/T times the largest kept share of any possible event, over its chance
+        to be recorded; it is given exactly when that chance is the same for all events that can be recorded."""
+        generator, given, withheld, below_own = np.random.default_rng(26122682), 0, 0, 0
+        for trial in range(150):
+            menu, model = SyntheticMenu(generator), rate.MODELS[generator.integers(2)]
+            writer, recording_model, d = int(generator.integers(len(menu.stages))), rate.MODELS[generator.integers(2)], int(generator.integers(1, 4))
+            recorded = {p: d if s == writer else 1 for s in range(writer + 1) for p in menu.stages[s]} if trial % 2 else menu.prescales(generator, writer)
+            chances = {sum(p for p, kept in menu.outcomes(b, recorded, recording_model, writer) if kept & set(menu.stages[writer])) for b in menu.patterns} - {0}
+            recording = {"trigger": "menu", "stage": f"stage_{writer}", "bits": "raw", "prescales": recorded, "prescale_model": recording_model,
+                         **({"later_stage_bits": "every-event"} if len(menu.stages) > 1 else {})}
+            sample = {"id": "none", "status": ["synthetic"], "source_class": "zero-bias", "live_time_s": 2.0, "weight_column": None, "recording": recording, "events": {p: [] for p in menu.paths}}
+            prescales = menu.prescales(generator)
+            stages = rate.trigger_rates({"table_id": "none", "streams": {k: {"bytes": v} for k, v in SIZES.items()}, "stages": menu.stage_documents(), "samples": [sample],
+                                         "columns": [{"id": "target", "samples": ["none"], "prescales": prescales, "prescale_model": model}]})["columns"][0]["stages"]
+            for s, stage in enumerate(stages):
+                each = [quantities(menu, s, menu.outcomes(b, prescales, model, s)) for b in menu.patterns]
+                limits = {("or",): stage.get("or_rate_upper_limit_95_hz"), ("bandwidth",): stage.get("bandwidth_upper_limit_95_Bps"),
+                          **{("stream", k): v.get("bandwidth_upper_limit_95_Bps") for k, v in stage["streams"].items()},
+                          **{("path", p["path"]): p.get("upper_limit_95_hz") for p in stage["paths"]}, **{("unique", p["path"]): p.get("unique_upper_limit_95_hz") for p in stage["paths"]}}
+                for key, limit in limits.items():
+                    if limit is None:  # off, or not held by the sample
+                        continue
+                    self.assertEqual(limit == "unknown", len(chances) != 1, (trial, s, key, chances))
+                    if limit == "unknown":
+                        withheld += 1
+                        continue
+                    given += 1
+                    exact = -math.log(0.05) / 2 / float(next(iter(chances))) * float(max(e.get(key, 0) for e in each))
+                    self.assertGreaterEqual(limit, exact * (1 - 1e-12), (trial, s, key))
+                    if key[0] not in ("unique", "bandwidth"):  # for these two only a bound is used
+                        self.assertTrue(math.isclose(limit, exact, rel_tol=1e-12), (trial, s, key, limit, exact))
+                    below_own += key[0] == "path" and limit < 0.99 * -math.log(0.05) / 2 / float(next(iter(chances))) / prescales[key[1]]
+        self.assertGreater(min(given, withheld, below_own), 20)
+
+    def test_the_limit_behind_prescaled_seeds(self):
+        """The input of the review, 0.01498 Hz in both stages; two seeds with prescale 2 keep 3/4 when both fire, not 1/2; and 13 of them, too many to enumerate."""
+        def limits(seeds, paths, prescales):
+            doc = menu_document({p: [0] * 5 for p in prescales}, {"trigger": "random", "prescale": 1, "later_stage_bits": "every-event"}, prescales, live_time=2.0)
+            doc["stages"] = [{"id": "L1", "event_size": {"bytes": 1}, "paths": [{"id": p, "streams": []} for p in seeds]},
+                             {"id": "HLT", "paths": [{"id": p, "streams": ["main"], "seeds": s} for p, s in paths.items()]}]
+            stages = rate.trigger_rates(doc)["columns"][0]["stages"]
+            return [s["or_rate_upper_limit_95_hz"] * 2 / -math.log(0.05) for s in stages] + [p["upper_limit_95_hz"] * 2 / -math.log(0.05) for p in stages[1]["paths"]]
+        np.testing.assert_allclose(limits(["l1"], {"hlt": ["l1"]}, {"l1": 100, "hlt": 1}), [0.01, 0.01, 0.01], rtol=1e-12)
+        np.testing.assert_allclose(limits(["s", "t"], {"hlt": ["s", "t"]}, {"s": 2, "t": 2, "hlt": 1}), [0.75, 0.75, 0.75], rtol=1e-12)
+        many = [f"s{i}" for i in range(13)]
+        found = limits(many, {"h": many, "k": ["s0"]}, {**dict.fromkeys(many, 2), "h": 3, "k": 5})
+        np.testing.assert_allclose(found, [1 - 0.5 ** 13, 1 / 3 + 1 / 10, 1 / 3, 1 / 10], rtol=1e-12)
+
+    def test_a_recording_menu_gives_a_limit_only_with_one_weight(self):
+        for prescales, model, weight in (((1, 1), "independent-random", 1), ((4, 4), "coherent", 4), ((4, 0), "independent-random", 4), ((4, 4), "independent-random", None), ((1, 2), "coherent", 1)):  # the last: b never fires without a, which keeps every event
+            recording = {"trigger": "menu", "bits": "raw", "prescales": dict(zip("ab", prescales)), "prescale_model": model}
+            doc = menu_document({"a": [1, 1], "b": [0, 0]}, recording, {"a": 1, "b": 1}, streams={"a": ["main"], "b": ["main"]}, live_time=2.0)
+            doc["stages"][0]["paths"][1]["always_with"] = ["a"]  # so that b is known also where it was off
+            limit = only_stage(doc)["paths"][1]["upper_limit_95_hz"]
+            self.assertEqual(limit if weight is None else round(limit, 12), "unknown" if weight is None else round(-math.log(0.05) * weight / 2, 12), (prescales, model))
+
     def test_unequal_weights_give_no_limit(self):
         doc = menu_document({**{p: [0] for p in PATHS}, "w": [2.0]})
         doc["samples"][0]["weight_column"] = "w"
@@ -834,6 +929,7 @@ class ExtrapolatedSignTests(unittest.TestCase):
         self.assertAlmostEqual(stage["bandwidth_uncertainty_Bps"], 10 * spread, 6)
         block = stage["extrapolation"]
         self.assertAlmostEqual(block["statistical_relative_uncertainty"], spread / value, 10)
+        self.assertEqual(rate.trigger_rates(doc)["columns"][0]["live_time_s"], 1 + 1 + 3)
         largest = max(abs(v / value - 1) for v in block["alternatives_hz"].values())
         self.assertEqual(len(block["alternatives_hz"]), 2)
         self.assertAlmostEqual(block["form_relative_uncertainty"], largest, 10)
@@ -890,6 +986,8 @@ class ScalingTests(unittest.TestCase):
         for limit, holds in ((used + 50, "unknown"), (used + 150, True), (used - 50, "unknown"), (used - 150, False)):
             doc["stages"][0]["budget"] = {"headroom": 0.0, "rate_hz": limit}
             self.assertEqual(self.result(doc)[1]["budget"]["rate_hz"]["holds"], holds, limit - used)
+        doc["columns"][0]["prescales"]["b"] = 4  # a quarter of path b, and of its shift
+        self.assertAlmostEqual(self.result(doc)[1]["extrapolation"]["scaling"]["possible_shift"]["or_rate_hz"], 25, 2)
 
     def patterns_document(self, laws, size, **changes):
         """laws: {paths that fire together: number of events at x}."""
@@ -1022,7 +1120,7 @@ class ScalingTests(unittest.TestCase):
     def test_pooled_samples_that_disagree(self):
         """The same menu recorded with prescale 10, stated as 1 for the second run: the mean is given, with a warning."""
         columns = {p: [1] * 300 for p in PATHS}
-        for second, warned in ((30, True), (290, False)):
+        for second, warned in ((30, True), (220, True), (290, False)):  # p = 4.5e-4 for 220
             doc = menu_document(columns, live_time=1.0)
             doc["samples"].append({**copy.deepcopy(doc["samples"][0]), "id": "second_run", "events": {p: [1] * second for p in PATHS}})
             doc["columns"][0]["samples"].append("second_run")
@@ -1031,6 +1129,15 @@ class ScalingTests(unittest.TestCase):
 
 
 class SeedsOffTests(unittest.TestCase):
+    def test_the_spread_of_an_overlap_behind_a_prescaled_seed(self):
+        """9 events that fire all, kept by both paths with the probability 1/2 * 1/3 each: sum 9/6, spread sqrt(9)/6."""
+        doc = menu_document({p: [1] * 9 for p in ("s", "a", "b")}, {"trigger": "random", "prescale": 1, "later_stage_bits": "every-event"}, {"s": 2, "a": 3, "b": 1}, live_time=1.0)
+        doc["stages"] = [{"id": "L1", "event_size": {"bytes": 1}, "paths": [{"id": "s", "streams": []}]}, {"id": "H", "paths": [{"id": p, "streams": ["main"], "seeds": ["s"]} for p in "ab"]}]
+        menu = rate.read_menu(doc)
+        estimate = rate.stage_estimate([rate.read_sample(doc["samples"][0], menu, ".", 0)], [1.0], menu["stages"][1], menu, np.array([1 / 2, 1 / 3, 1.0]), "independent-random")
+        self.assertAlmostEqual(estimate["overlap_matrix_hz"][0][1], 9 / 6, 12)
+        self.assertAlmostEqual(estimate["spreads"]["overlaps"][0, 1], 3 / 6, 12)
+
     def test_a_path_with_all_its_seeds_off_has_the_rate_zero(self):
         doc = menu_document({"a": [1, 0], "b": [1, 1], "ha": [1, 1]}, {"trigger": "random", "prescale": 1, "later_stage_bits": "every-event"}, {"a": 0, "b": 1, "ha": 1}, live_time=10.0)
         doc["stages"] = [{"id": "L1", "event_size": {"bytes": 1}, "paths": [{"id": "a", "streams": []}, {"id": "b", "streams": []}]},

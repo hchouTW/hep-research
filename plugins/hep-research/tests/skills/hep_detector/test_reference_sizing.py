@@ -259,6 +259,29 @@ class WidthDefinitionTests(unittest.TestCase):
             report = sizing.reference_sizing(document([reference.make_bin(0.99, [reference.column(50_000, 0, 0)], target=target)], 0))
             self.assertEqual(any("first-order" in w for w in report["warnings"]), flagged, target)
 
+    def test_a_large_subtracted_background_is_flagged(self):
+        """Toys (20000 each, seed 26122681) show a width more than 5 % above the prediction in every flagged case, and none in the others."""
+        design = load_evidence("sizing_gate_design")
+        for number, (eff, signal, passing, failing, ratio, flagged) in enumerate(((0.9, 1000, 0, 20_000, None, True), (0.9, 1000, 0, 20_000, 2.0, True), (0.9, 2000, 0, 40_000, 2.0, True),
+                                                                                 (0.9, 1000, 500, 500, None, False), (0.9, 3000, 0, 40_000, 2.0, False), (0.3, 2000, 15_000, 0, None, False))):
+            b = reference.make_bin(eff, [reference.column(10 * signal, 10 * passing, 10 * failing, 10)], target=1.0, ratio=ratio)
+            report = sizing.reference_sizing(document([b]))
+            row = report["bins"][0]
+            self.assertEqual((report["status"], row["predicted_sigma"]), ("ok", math.sqrt(sizing.variance({"efficiency": eff, "signal": [signal], "passing": [passing], "failing": [failing], "fitted_variance": 0.0},
+                                                                                                    [1.0], {"weight_inflation": 1.0, "background_factor": 1.0 + (1 / ratio if ratio else 0)}))))
+            toys = design.estimates(np.random.default_rng([26122681, number]), 20_000, eff, signal, passing / signal, failing / signal, ratio)
+            with self.subTest(case=number):
+                self.assertEqual(toys.std(ddof=1) / row["predicted_sigma"] > 1.05, flagged)
+                self.assertEqual(any("subtracted background" in w for w in report["warnings"]), flagged)
+        # weights, a fit (sigma 60 of 500 signal probes: V_fit = (0.9 * 60/500)^2, at prescale 4), and the other width; 0.12 in each
+        for changes, given in (({"kish": 1.44}, {}), ({"fitted": (0.9 * 0.12) ** 2 / 4}, {}), ({"kish": 1.44}, {"width": "clopper-pearson-half-width", "confidence_level": 0.6827})):
+            for scale, flagged in ((1.0, True), (0.6, False)):
+                failing = 0 if "fitted" in changes else 10_000 * scale
+                b = reference.make_bin(0.9, [reference.column(4 * 1000, 0, 4 * failing, 4)], target=0.4, **{k: v * (scale if k == "fitted" else 1) for k, v in changes.items()})
+                report = sizing.reference_sizing({**document([b]), **given})
+                self.assertEqual(any("uncertain by 12 %" in w for w in report["warnings"]), flagged, (changes, given))
+                self.assertEqual(any("subtracted background" in w for w in report["warnings"]), flagged, (changes, given))
+
     def test_help_and_output_state_the_conventions(self):
         flat = " ".join(sizing.__doc__.split())
         for text in ("V_fit is the variance that the background fit adds to the efficiency for the sample WITHOUT prescale", "No acceptance test is registered for a"):

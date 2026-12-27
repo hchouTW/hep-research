@@ -9,19 +9,22 @@ Software checks establish contract consistency only, not physical validity.
   `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
   budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
   not have kept; every extrapolated quantity is tested against the form at its own points: a contradicted one is `unknown`, one that the
-  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
-  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin), `coincidence_logic.py` (k-of-n efficiency,
+  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; 95 % upper limits for quantities without
+  events, prescales of the seeds included; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin; a warning where the subtracted background makes the
+  first-order width too small `[Proposal]`), `coincidence_logic.py` (k-of-n efficiency,
   accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
   veto losses, live fraction, burst triggers) and
   `trigger_emulation_check.py` (decisions matched by event key, equal only as the same integer or the same text, with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
-  in declared bins), each tested against independent references on synthetic data only. New reference
+  in declared bins, at the lower floating-point precision of the two files), each tested against independent references on synthetic data only. New reference
   `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
   hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
   `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
   `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. The fit is the lowest minimum
   of a scan over all positions and widths, however good the first fit looks. A lowest minimum whose position and width the points do
   not determine, such as a step between two points, is a counted failure, and one bad secondary bin does not discard the others.
-  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. New warnings
+  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. The
+  extension takes up to 10000 distinct x (1500 with a falling edge); more are refused with the advice to use bins of x. New warnings
   `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.

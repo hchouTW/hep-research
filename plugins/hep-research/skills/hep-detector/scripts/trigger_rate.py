@@ -29,6 +29,7 @@ Input (JSON, --input; file names are relative to its folder):
 A stage whose paths write to no stream needs event_size. Nothing has a silent default: what is missing is an error, and only
 a size or a budget limit may be "unknown" (the results that need it are then "unknown").
 A run without any event is a sample too: give its columns with no values, so that its live time counts.
+The same file (of a ROOT file: the same tree) in two samples is an error; two files or trees with equal contents give a warning.
 
 Method: rate = sum(w f)/T and its uncertainty sqrt(sum((w f)^2))/T, for the live time T, the event weight w (bias-undoing
 weight, times d of a random trigger, or over the probability that the recording menu kept the event through all its stages) and the probability f that the
@@ -42,8 +43,11 @@ menu of the column keeps the event. T is the sum over the samples of a column.
 - what a sample cannot hold is "unknown", with the reason in unknown_because: a rate that needs events which the recording could not have
   kept (a path that was off or not covered, a stage before the writing one). This is decided from the declared menu, never from the events seen.
   A path is safe if its seeds, or a path of always_with, were certain to give its events a chance. Every sample of a column must cover it.
-- a quantity without any event has the value 0 with the uncertainty "unknown" and, when all events have the same weight, the 95 %
-  upper limit -ln(0.05) w/T; a path that is switched off, itself or with all its seeds, has the rate 0 exactly.
+- a quantity without any event has the value 0 with the uncertainty "unknown" and the 95 % upper limit -ln(0.05) w p/T; p is the largest
+  probability to keep an event through all stages, that of an event which fires every path. A path that is off, itself or with all its
+  seeds, has the rate 0 exactly. The limit needs one weight w for every possible event, also for those not seen; otherwise it is
+  "unknown": with a weight_column, with a recording menu (raw bits) that keeps some events more often than others (equal weights are
+  certain if each path has the prescale 1, or all have one coherent prescale), and for an extrapolation.
 - extrapolation in one condition variable x: proportional (a x), quadratic-through-origin (a x + b x^2), linear-with-constant
   (c + a x, c for noise) or quadratic-with-constant. Generalized least squares on the OR rates of the points; the same point coefficients are
   applied to every quantity, so that patterns, paths and OR stay consistent. The statistical uncertainty is propagated from the points;
@@ -473,8 +477,53 @@ def read_sample(sample, menu, base, place) -> dict:
                 raise InputError(f"{where}: {path['id']} fires in an event without a path of its always_with")
     return {"id": name, "labels": sorted(labels), "source_class": source_class, "live_time_s": live_time, "bits": bits,
             "weight": weight * factor, "sizes": {k: columns[k] for k in size_columns}, "record": record,
-            "common_weight": factor if weight_column is None and np.ndim(factor) == 0 else None,
-            "digest": hashlib.sha256(source.read_bytes()).hexdigest() if source and len(bits) else None}
+            "common_weight": None if weight_column is not None else factor if np.ndim(factor) == 0 else menu_weight(record, menu),
+            "origin": origin(source, sample.get("tree")) if source and len(bits) else None,
+            "digest": content_digest(source, columns) if source and len(bits) else None}
+
+
+def origin(path, tree) -> tuple:
+    """What two samples share if they hold the same events: the file, by any name, and the tree of a ROOT file, in any cycle."""
+    status = path.stat()
+    return status.st_dev, status.st_ino, re.sub(r";\d+", "", tree).strip("/") if path.suffix.lower() == ".root" else None
+
+
+def content_digest(path, columns) -> str:
+    """Equal for a copy of a file, read with the same columns."""
+    digest = hashlib.sha256(path.read_bytes())
+    for name in sorted(columns):
+        digest.update(columns[name].tobytes())
+    return digest.hexdigest()
+
+
+def equal_contents(samples) -> list:
+    """Warnings on samples that hold equal events in different files or trees; the same events listed twice are an error."""
+    origins, digests, warnings = {}, {}, []
+    for sample in samples:
+        if sample["origin"] is None:
+            continue
+        first = origins.setdefault(sample["origin"], sample["id"])
+        if first != sample["id"]:
+            raise InputError(f"samples: {first} and {sample['id']} read the same file, so their events would count twice")
+        first = digests.setdefault(sample["digest"], sample["id"])
+        if first != sample["id"]:
+            warnings.append(f"the samples {first} and {sample['id']} have equal contents in different files or trees; if one is a copy of the other, its events count twice")
+    return warnings
+
+
+def menu_weight(record, menu) -> float | None:
+    """The weight of every event that a recording menu can write, seen or not; None if events can have different ones.
+
+    More fired paths raise the probability to be written, so it is the same for all events if it is for the smallest ones and for the one that fires every path.
+    """
+    writer = next(s for s in menu["stages"] if s["id"] == record["stage"])
+    try:
+        patterns = smallest_events(writer, menu, record["shares"], False)
+        smallest = menu_acceptance(patterns, writer, menu, record["shares"], record["model"])["any"]
+        most = largest_share(writer["members"], menu, record["shares"], record["model"])
+    except Refusal:  # too many ways through the seeds
+        return None
+    return 1.0 / most if len(smallest) and most <= smallest.min() * (1 + ROUNDING) else None
 
 
 # ------------------------------------------------------------------------------------------ what a column keeps
@@ -523,15 +572,15 @@ def subset_shares(eligible, shares, model) -> dict:
     return out
 
 
-def kept_patterns(fired, chain, paths, shares, model) -> dict:
-    """{kept paths of the last stage of the chain: probability} for one raw pattern, stage after stage."""
+def kept_patterns(fired, chain, paths, shares, model, every_stage=False) -> dict:
+    """{kept paths of the last stage of the chain, or of every stage: probability} for one raw pattern, stage after stage."""
     states = {frozenset(): 1.0}
     for stage in chain:
         following = {}
         for upstream, probability in states.items():
             eligible = [i for i in stage["members"] if fired[i] and (not paths[i]["seeds"] or upstream & set(paths[i]["seeds"]))]
             for kept, factor in subset_shares(eligible, shares, model).items():
-                key = kept if stage is chain[-1] else upstream | kept
+                key = kept if stage is chain[-1] and not every_stage else upstream | kept
                 following[key] = following.get(key, 0.0) + probability * factor
         states = following
         if len(states) > MAX_OUTCOMES:
@@ -564,6 +613,24 @@ def menu_acceptance(bits, stage, menu, shares, model) -> dict:
         if seeds:
             live[:, i] &= np.any(live[:, seeds] & (shares[seeds] > 0), axis=1)
     return closed_form(*distinct_rows(live[:, members]), stage, shares[members], model)
+
+
+def largest_share(members, menu, shares, model) -> float:
+    """Largest probability with which one of these paths of a stage keeps an event, whatever it fires.
+
+    It is that of an event which fires every path: for given prescale decisions, one more fired path never makes a menu drop an event.
+    With too many outcomes of the seeds, a bound that is not smaller: the prescales of the paths alone, or the sum over the paths.
+    """
+    paths = menu["paths"]
+    needed = seed_closure(members, paths)
+    chain = [{"members": [i for i in s["members"] if i in needed]} for s in menu["stages"]]
+    try:
+        states = kept_patterns(dict.fromkeys(needed, True), chain, paths, shares, model, every_stage=True)
+    except Refusal:
+        alone = float(kept_share(np.ones((1, len(members)), bool), shares[members], model)[0])
+        return alone if len(members) == 1 else min(alone, math.fsum(largest_share([i], menu, shares, model) for i in members))
+    ready = np.array([[not paths[i]["seeds"] or not kept.isdisjoint(paths[i]["seeds"]) for i in members] for kept in states])
+    return float(np.array(list(states.values())) @ kept_share(ready, shares[members], model))
 
 
 def closed_form(rows, row, stage, own, model) -> dict:
@@ -707,7 +774,7 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
     lost_rows = row[events:-1][np.any(list(missing.values()), axis=0)]
     lost = {k: np.any(acceptance[k][lost_rows] > 0, axis=0) for k in ("any", "path", "sole", "target")}
     ids = [menu["paths"][i]["id"] for i in stage["members"]]
-    own = able_to_keep(stage, menu, shares) * (1.0 if after else shares[stage["members"]])
+    able = able_to_keep(stage, menu, shares)
     sizes = []
     for target in stage["targets"]:
         size = menu["sizes"][target]
@@ -717,31 +784,32 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
     zero_limit = "unknown" if extrapolated or None in weights else ZERO_EVENTS_95 / sum(s["live_time_s"] / w for s, w in zip(samples, weights, strict=True))
     unknown_because: dict = {}
 
-    def settled(name, total, spread, seen, largest, is_lost, volume=1.0) -> tuple:
-        """(value, uncertainty, 95 % upper limit); largest: the largest share of an event that the menu can keep, 0 when it is off."""
+    def settled(name, total, spread, seen, keepers, is_lost, volume=1.0) -> tuple:
+        """(value, uncertainty, 95 % upper limit); keepers: which paths of the stage add to the quantity."""
         if is_lost:
             unknown_because[name] = (f"the recording of {', '.join(lacking)} cannot hold all events that this needs (paths off or not covered, or a stage other "
                                      "than the one that wrote the events)")
         elif total < 0:
             unknown_because[name] = "the extrapolation gives a negative value"
         else:
-            if seen or largest == 0:
+            if seen or not np.any(able & keepers):
                 return total, spread, None
-            return total, "unknown", "unknown" if "unknown" in (zero_limit, volume) else zero_limit * largest * volume
+            if "unknown" in (zero_limit, volume):
+                return total, "unknown", "unknown"
+            share = 1.0 if after else largest_share([i for i, k in zip(stage["members"], keepers, strict=True) if k], menu, shares, model)
+            return total, "unknown", zero_limit * share * volume
         return "unknown", "unknown", None
 
-    def quantity(name, share, largest, is_lost, size=None, volume=1.0) -> dict:
+    def quantity(name, share, keepers, is_lost, size=None, volume=1.0) -> dict:
         total, spread = weighted_sum(value * share[row] * (1.0 if size is None else size))
-        known, uncertainty, limit = settled(name, total, spread, bool(np.any(share[row[:events]] > 0)), largest, is_lost, volume)
+        known, uncertainty, limit = settled(name, total, spread, bool(np.any(share[row[:events]] > 0)), keepers, is_lost, volume)
         return {"value": known, "uncertainty": uncertainty, "limit": limit, "effective_events": "unknown" if known == "unknown" else (total / spread) ** 2 if spread else 0.0}
-
-    def largest_share(writers) -> float:
-        return float(kept_share(writers[None, :], own, "coherent" if after else model)[0])
 
     def constant_size(target):
         size = menu["sizes"][target]
         return size["bytes"] if isinstance(size, dict) and "bytes" in size else "unknown"
-    rate = quantity("or_rate_hz", acceptance["any"], largest_share(np.ones(len(ids), bool)), lost["any"])
+    each, everyone = np.eye(len(ids), dtype=bool), np.ones(len(ids), bool)
+    rate = quantity("or_rate_hz", acceptance["any"], everyone, lost["any"])
     result = {"stage": stage["id"], "or_rate_hz": rate["value"], "or_rate_uncertainty_hz": rate["uncertainty"], "effective_events": rate["effective_events"],
               "events": int(np.sum(acceptance["any"][row[:events]] > 0)), "bandwidth_Bps": "unknown", "bandwidth_uncertainty_Bps": "unknown"}
     if rate["limit"] is not None:
@@ -751,7 +819,7 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
         for t, size in enumerate(sizes):
             written += acceptance["target"][row, t] * size
         volumes = [constant_size(t) for t in stage["targets"]]
-        total, spread, limit = settled("bandwidth_Bps", *weighted_sum(value * written), result["events"] > 0, largest_share(np.ones(len(ids), bool)), bool(np.any(lost["target"])),
+        total, spread, limit = settled("bandwidth_Bps", *weighted_sum(value * written), result["events"] > 0, everyone, bool(np.any(lost["target"])),
                                        "unknown" if "unknown" in volumes else math.fsum(volumes))
         result.update(bandwidth_Bps=total, bandwidth_uncertainty_Bps=spread)
         if limit is not None:
@@ -760,13 +828,13 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
     for t, target in enumerate(stage["targets"]):
         if target[0] == "stream":
             q = {"value": "unknown", "uncertainty": "unknown", "limit": None} if sizes[t] is None else \
-                quantity(f"streams.{target[1]}.bandwidth_Bps", acceptance["target"][:, t], largest_share(stage["writers"][t]), lost["target"][t], sizes[t], constant_size(target))
+                quantity(f"streams.{target[1]}.bandwidth_Bps", acceptance["target"][:, t], stage["writers"][t], lost["target"][t], sizes[t], constant_size(target))
             result["streams"][target[1]] = {"bandwidth_Bps": q["value"], "bandwidth_uncertainty_Bps": q["uncertainty"],
                                             **({} if q["limit"] is None else {"bandwidth_upper_limit_95_Bps": q["limit"]})}
     result["paths"] = []
     for i, name in enumerate(ids):
-        alone = quantity(f"paths.{name}.rate_hz", acceptance["path"][:, i], own[i], lost["path"][i])
-        single = quantity(f"paths.{name}.unique_rate_hz", acceptance["sole"][:, i], own[i], lost["sole"][i])
+        alone = quantity(f"paths.{name}.rate_hz", acceptance["path"][:, i], each[i], lost["path"][i])
+        single = quantity(f"paths.{name}.unique_rate_hz", acceptance["sole"][:, i], each[i], lost["sole"][i])
         limits = {k: q["limit"] for k, q in (("upper_limit_95_hz", alone), ("unique_upper_limit_95_hz", single)) if q["limit"] is not None}
         result["paths"].append({"path": name, "rate_hz": alone["value"], "uncertainty_hz": alone["uncertainty"], "unique_rate_hz": single["value"],
                                 "unique_uncertainty_hz": single["uncertainty"], "effective_events": alone["effective_events"], **limits})
@@ -788,7 +856,7 @@ def stage_estimate(samples, factors, stage, menu, shares, model, extrapolated=Fa
     if np.any(pairs < 0):
         unknown_because["overlap_matrix_hz"] = "the extrapolation gives a negative value"
     result["unknown_because"] = unknown_because
-    result["pattern_table"], pattern_spreads = pattern_table(acceptance, value, sizes, stage, ids, model, own > 0, lost_paths)
+    result["pattern_table"], pattern_spreads = pattern_table(acceptance, value, sizes, stage, ids, model, able, lost_paths)
     result["spreads"] = {"overlaps": pair_spreads, "patterns": pattern_spreads}
     return result
 
@@ -1193,15 +1261,13 @@ def trigger_rates(doc, base=".") -> dict:
     menu = read_menu(doc)
     samples = [read_sample(s, menu, base, i) for i, s in enumerate(items(doc["samples"], "samples"))]
     distinct([s["id"] for s in samples], "samples")
-    digests = [s["digest"] for s in samples if s["digest"]]
-    if len(set(digests)) < len(digests):
-        raise InputError("samples: two samples have the same file content, so their events would count twice")
+    copies = equal_contents(samples)
     if len({tuple(s["labels"]) for s in samples}) > 1:
         raise Refusal("samples with different status labels are not mixed: " + ", ".join(f"{s['id']} {s['labels']}" for s in samples))
     if len({s["source_class"] for s in samples}) > 1:
         raise Refusal("samples of different source classes are not mixed: " + ", ".join(f"{s['id']} {s['source_class']}" for s in samples))
     available = {s["id"]: s for s in samples}
-    labels, warnings = list(samples[0]["labels"]), []
+    labels, warnings = list(samples[0]["labels"]), copies
     if samples[0]["source_class"] == "simulation" and "provisional" not in labels:
         labels.append("provisional")
         warnings.append("the rates come from simulation: the label provisional is added")

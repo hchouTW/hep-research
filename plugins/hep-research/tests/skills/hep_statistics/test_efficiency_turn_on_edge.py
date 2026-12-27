@@ -1,6 +1,6 @@
 """Gate C3, falling-edge pull (slow tier): the mean of (fitted edge position - truth)/sigma_true over 2000 toys lies within
 0.11, with sigma_true from a separate ensemble of 4000 toys of the same tool.
-New gate seeds (turn_on_gate.SEEDS). About 200 s."""
+New gate seeds (turn_on_gate.SEEDS). About 300 s on a cluster node, up to 560 s on a busy login node."""
 import os
 import unittest
 

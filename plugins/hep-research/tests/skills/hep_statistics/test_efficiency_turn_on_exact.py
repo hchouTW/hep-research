@@ -1,7 +1,8 @@
 """Gate C3, deterministic clause (slow tier): on all 200 registered toys of designs A to D the fitted threshold, both
 endpoints of the profile-likelihood interval, the shape spread and the combined interval (D: position and width of the
 falling edge) agree with the independent reference within 1e-3 standard errors, with no failed fit or root.
-docs/dev/trigger-selection/registrations.md; seeds 6101 to 6104 (registered). About 170 s."""
+docs/dev/trigger-selection/registrations.md; seeds 6101 to 6104 (registered). About 160 s on a cluster node, up to 320 s on a
+busy login node."""
 import os
 import unittest
 

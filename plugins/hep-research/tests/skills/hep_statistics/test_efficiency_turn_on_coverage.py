@@ -1,5 +1,6 @@
 """Gate C3, coverage band (slow tier): the profile-likelihood interval of the plateau threshold covers the truth in
-0.629 to 0.714 of 2000 toys of design A, with no failed fit or root. New gate seed (turn_on_gate.SEEDS). About 250 s."""
+0.629 to 0.714 of 2000 toys of design A, with no failed fit or root. New gate seed (turn_on_gate.SEEDS).
+About 130 s on a cluster node, up to 310 s on a busy login node."""
 import os
 import unittest
 

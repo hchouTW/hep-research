@@ -10,7 +10,7 @@ bits: --recorded FILE --emulation FILE --key run --key event [--path NAME ...] [
   text, character by character. A CSV key column is read as integers only if every entry is a plain integer of 64 bits
   (5, -3); with any other entry (355100_1_23, 007, +5, -0) the whole column is text, and nothing is converted. It is
   also read as text if the other file holds texts. Refused, with the reason: decimal numbers (1.5, 1e5, nan), empty entries, texts with blanks at the start or end, and a column of
-  integers in one file and of texts in the other.
+  integers in one file and of texts in the other. Byte strings (NumPy, ROOT) are read as UTF-8 text, or refused.
   An event in one file only makes the comparison incomplete: it is refused, unless --unmatched report leaves such events
   out and counts them.
   Per path: agreeing and disagreeing events, the disagreement rate with its central Clopper-Pearson interval, and a
@@ -23,8 +23,11 @@ online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --dat
   of the data makes the test blind, compare those with 'bits' or event by event. The data must be unbiased (zero-bias or
   an unbiased stream); weighted events are not supported (hep-statistics two_sample.py takes weights, for small samples).
   Statistic from core/stats/distribution_tests.py; p-value: exact up to 10000 events in the larger sample, above that the
-  Kolmogorov distribution at n m/(n + m) events. With ties (digitized inputs) the p-value is an upper bound: such a
-  test flags too rarely. flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the
+  Kolmogorov distribution at n m/(n + m) events. With ties (digitized inputs) the p-value is an upper bound where both
+  files round a value in the same way: such a test flags too rarely. Other steps or another rounding in one file are flagged.
+  A column stored in single or half precision in one file is compared at that precision in both, with a warning if this
+  changed a number; the edges of --bin-by are rounded alike. Single precision is also recognized in doubles and text
+  that need no more digits, half precision only by the type of a .npz or ROOT column. flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the
   run. critical_distance is the smallest distance that is flagged in one test (exact up to 1e6 pairs of events, else the
   large-sample law): an unflagged test excludes nothing smaller. It is null, with can_flag false, when the samples are too
   small to flag any difference.
@@ -230,6 +233,21 @@ def status_labels(given: str | None, documents) -> tuple[str, list]:
     return labels[0], labels
 
 
+def _decoded(column, name, path):
+    """Byte strings, or Python texts in an object column, as a text column. Different byte strings give different texts."""
+    values = column.ravel().tolist()
+    if all(isinstance(value, bytes) for value in values):
+        try:
+            values = [value.decode("utf-8") for value in values]
+        except UnicodeDecodeError:
+            raise InputError(f"{path}: column '{name}' holds byte strings that are not UTF-8 text: decode them before, or write integers") from None
+    elif not all(isinstance(value, str) for value in values):
+        return column
+    if any("\0" in value for value in values):  # NumPy drops them at the end
+        raise InputError(f"{path}: column '{name}' holds a text with a null character")
+    return np.array(values, dtype=str).reshape(column.shape)
+
+
 def _columns(doc, names, path):
     missing = [name for name in names if name not in doc]
     if missing:
@@ -244,6 +262,8 @@ def _columns(doc, names, path):
             raise InputError(f"{path}: column '{name}' holds integers outside 64 bits: write them as text") from None
         except ValueError:
             column = np.empty(0, dtype=object)
+        if column.dtype.kind in "SO" and column.size:
+            column = _decoded(column, name, path)
         if column.ndim != 1 or column.dtype.kind not in "biufU":
             if isinstance(doc[name], (list, np.ndarray)) and len(doc[name]) == 0:
                 column = np.empty(0)
@@ -293,6 +313,28 @@ def _numbers(column, name, path):
     if column.dtype.kind not in "iuf" or not np.all(np.isfinite(column)):
         raise InputError(f"{path}: column '{name}' must hold finite numbers")
     return column.astype(float)
+
+
+def _precision(column):
+    """Floating-point type of the numbers in a column: its own, or float32 for doubles that need no more (0.10000000149011612, the float32 next to
+    0.1, or 0.1, its shortest text). Whole numbers are the same in every type and do not count."""
+    if column.dtype.kind == "f" and column.dtype.itemsize < 8:
+        return np.dtype(f"f{column.dtype.itemsize}")
+
+    def fits(values):
+        with np.errstate(over="ignore"):
+            single = values.astype(np.float32)
+        return np.all((single == values) | (single.astype(str).astype(float) == values))
+    single = column.dtype.kind == "f" and np.any(column % 1 != 0) and fits(column[:1000]) and fits(column)
+    return np.dtype(np.float32 if single else np.float64)
+
+
+def _rounded(values, precision):
+    """values as doubles, rounded to the numbers of a floating-point type; those beyond its range stay as they are."""
+    values = np.asarray(values, dtype=float)
+    with np.errstate(over="ignore"):
+        rounded = values.astype(precision).astype(float)
+    return np.where(np.isfinite(rounded), rounded, values)
 
 
 def _decisions(doc, column, name, path):
@@ -496,20 +538,31 @@ def run_online_inputs(args, recorded, emulation):
     bins = _bin_declarations(args.bin_by)
     if len(set(args.input)) != len(args.input):
         raise InputError("--input names a column twice")
-    samples = []
-    for doc, path in ((recorded, args.recorded), (emulation, args.emulation)):
-        names = list(dict.fromkeys([*args.input, *bins]))
-        samples.append({name: _numbers(column, name, path) for name, column in _columns(doc, names, path).items()})
+    names = list(dict.fromkeys([*args.input, *bins]))
+    files = [(_columns(doc, names, path), path) for doc, path in ((recorded, args.recorded), (emulation, args.emulation))]
+    samples = [{name: _numbers(column, name, path) for name, column in columns.items()} for columns, path in files]
+    # the same number stored in single and in double precision differs: compare at the lower of the two precisions
+    warnings, rounded_edges = [], {}
+    for name in names:
+        precision = min((_precision(columns[name]) for columns, _ in files), key=lambda kind: kind.itemsize)
+        rounded = [_rounded(sample[name], precision) for sample in samples]
+        if not all(np.array_equal(sample[name], values) for sample, values in zip(samples, rounded)):
+            warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision, those of the other have more: both were rounded to "
+                            f"{precision.name} before the comparison, and relative differences below {np.finfo(precision).eps:.0e} are not seen")
+        for sample, values in zip(samples, rounded):
+            sample[name] = values
+        if name in bins:
+            rounded_edges[name] = _rounded(bins[name], precision)
     # bin number of every event in the product of the declared bins, -1 outside
     shape = [len(edges) - 1 for edges in bins.values()]
     cells = []
     for sample in samples:
         cell = np.zeros(sample[args.input[0]].size, dtype=np.int64)
-        for (name, edges), size in zip(bins.items(), shape):
+        for (name, edges), size in zip(rounded_edges.items(), shape):
             index = np.searchsorted(edges, sample[name], side="right") - 1
             cell = np.where((cell < 0) | (index < 0) | (index >= size), -1, cell * size + index)
         cells.append(cell)
-    tests, not_tested, warnings = [], [], []
+    tests, not_tested = [], []
     for number, position in enumerate(itertools.product(*map(range, shape))):
         where = {name: [edges[i], edges[i + 1]] for (name, edges), i in zip(bins.items(), position)}
         chosen = [cell == number for cell in cells]
@@ -539,7 +592,8 @@ def run_online_inputs(args, recorded, emulation):
     if not bins:
         warnings.append("no --bin-by: only the inclusive distributions are compared; opposite shifts in two conditions can cancel")
     if any(t["tied_fraction"] > 0.01 for t in tests):
-        warnings.append("tied values (digitized inputs): the p-values are upper bounds, and the test flags less often than alpha")
+        warnings.append("tied values (digitized inputs): if both files round in the same way, the p-values are upper bounds and the test flags less often than "
+                        "alpha; other steps or another rounding in one file count as a difference")
     if args.data_source == "unknown":
         warnings.append("the source of the data is unknown: a trigger bias in the data would look like, or hide, a mismatch")
     return {"alpha": args.alpha, "data_source": args.data_source, "samples": args.samples, "statistic": "two-sample Kolmogorov-Smirnov distance",

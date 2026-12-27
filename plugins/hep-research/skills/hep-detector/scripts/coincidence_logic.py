@@ -38,7 +38,8 @@ dead-time: dead_time_model, input_rates_hz [input rate per condition bin, not th
   (wall-clock time per bin; gives the time-weighted live fraction, summed over bins, never taken at the mean rate).
   non-paralyzable 1/(1 + n tau) and paralyzable exp(-n tau) need dead_time_s; simulated [--seed S] [--hits ACCEPTED] needs dead_time_s
   after each accepted event, buffer_depth (events held, the one being read out included), readout_time_s and
-  readout_distribution (fixed or exponential). Poisson arrivals throughout: bunched beams and spills are not described.
+  readout_distribution (fixed or exponential). With fewer than 20 separate periods of a full buffer in the run the loss also has a
+  95 % upper limit, and the uncertainty reaches up to it. Poisson arrivals throughout: bunched beams and spills are not described.
 burst [--seed S] [--hits N] [--toys N]: window_s, minimum_multiplicity (m), window_type; background_model: poisson (background_rate_hz),
   clusters (background_rate_hz of clusters, cluster_sizes, cluster_probabilities: hits of a cluster are simultaneous), or
   recorded-times (background_times_s, live_time_s; times whose floating-point spacing is above 0.001 window_s are refused:
@@ -538,7 +539,7 @@ def run_accidentals(inputs, args):
                                              target_relative_error=args.target_relative_error)
         except Refusal as limit:
             if exact is None:
-                raise Refusal(f"{limit}. No exact rate is known for this convention; the leading order, {formula:.4g} Hz, is not valid at "
+                raise Refusal(f"{limit}. This tool has no exact rate for this convention; the leading order, {formula:.4g} Hz, is not valid at "
                               f"{size:.4g}") from None
             not_run = str(limit)
             warnings.append(f"{limit}; the exact rate is given without that check")
@@ -635,7 +636,7 @@ def run_veto(inputs, _args):
 # ----------------------------------------------------------------------------------------------------- dead time
 def simulate_live_fraction(rate, dead_time, depth, readout_time, exponential, generator, accepted):
     """(arrivals lost per accepted event, its uncertainty, accepted events, accepted events after which a full buffer
-    kept the stage closed beyond the dead time).
+    kept the stage closed beyond the dead time, independent groups of these: between two groups the buffer was empty).
 
     The run goes from one accepted event to the next, so its length does not depend on how many arrivals are lost in between. After an
     accepted event the stage is closed until dead_time has passed and fewer than depth events are held; it is then open until the next
@@ -652,22 +653,27 @@ def simulate_live_fraction(rate, dead_time, depth, readout_time, exponential, ge
     finished[::2] = 0.0
     lane, oldest = np.arange(LANES), 0
     now = np.zeros(LANES)
-    closed, blocked = np.zeros(LANES), 0
+    closed, blocked, groups = np.zeros(LANES), 0, 0
+    emptied = np.ones(LANES, dtype=bool)  # since the last full buffer
     for step in range(warm_up + steps):
         opens = np.maximum(finished[:, oldest], now + (dead if step else 0.0))
         shut = np.maximum(opens - now, 0.0)
-        full = np.count_nonzero(finished[:, oldest] > now + dead)
+        full = finished[:, oldest] > now + dead
+        if step == warm_up:
+            emptied[:] = True
         now = np.maximum(opens, now) + generator.standard_exponential(LANES)
         last = finished[lane, oldest - 1]
         finished[:, oldest] = np.maximum(now, last) + readout(LANES)
         oldest = (oldest + 1) % depth
         if step >= warm_up:
             closed += shut
-            blocked += int(full)
+            blocked += int(np.count_nonzero(full))
+            groups += int(np.count_nonzero(full & emptied))
+        emptied = (emptied & ~full) | (last <= now)
     lost = closed / steps
     from_empty, from_full = lost[::2], lost[1::2]
     scatter = math.sqrt((from_empty.var(ddof=1) + from_full.var(ddof=1)) / LANES * 0.5)
-    return float(lost.mean()), math.hypot(scatter, 0.5 * float(abs(from_full.mean() - from_empty.mean()))), LANES * steps, blocked
+    return float(lost.mean()), math.hypot(scatter, 0.5 * float(abs(from_full.mean() - from_empty.mean()))), LANES * steps, blocked, groups
 
 
 def run_dead_time(inputs, args):
@@ -689,21 +695,23 @@ def run_dead_time(inputs, args):
         if model == "simulated":
             if not math.isfinite(rate * (dead_time + depth * readout) * 1e10):
                 raise Refusal(f"input rate {rate:g} Hz: the numbers of lost arrivals are too large to be simulated")
-            lost, error, events, blocked = (0.0, 0.0, 0, 0) if rate == 0 else simulate_live_fraction(
+            lost, error, events, blocked, groups = (0.0, 0.0, 0, 0, 0) if rate == 0 else simulate_live_fraction(
                 rate, dead_time, depth, readout, distribution == "exponential",
                 np.random.default_rng([args.seed, number]), args.hits or READOUT_EVENTS)
             row |= {"live_fraction": 1.0 / (1.0 + lost), "relative_uncertainty": error / (1.0 + lost), "lost_fraction": lost / (1.0 + lost),
                     "accepted_events": events, "accepted_events_followed_by_a_full_buffer": blocked}
             load = rate * readout / (1.0 + lost)  # of the read-out, by the accepted events
-            if blocked == 0 and load > 0 and not (distribution == "fixed" and readout <= dead_time):
-                # no full buffer was seen, but one can occur. It closes the stage for at most one read-out (its mean, if exponential); below full
-                # load full buffers come in groups of about 1/(1 - load)
-                limit = min(1.0, -math.log(0.05) / events * load / max(1.0 - load, 1.0 / events))
-                row["relative_uncertainty"] += limit
-                row["lost_fraction_upper_limit_95"] = min(1.0, row["lost_fraction"] + limit)
-            elif 0 < blocked < 20:
-                warnings.append(f"input rate {rate:g} Hz: the buffer was full fewer than 20 times in the simulation, the uncertainty of the loss is "
-                                "itself uncertain")
+            if groups < 20 and load > 0 and not (distribution == "fixed" and readout <= dead_time):
+                # too few full buffers for the scatter to be an uncertainty: Poisson upper limit on their groups, added to the loss from the dead
+                # time alone. A full buffer closes the stage for at most one read-out (its mean, if exponential); below full load they come in
+                # groups of about 1/(1 - load)
+                limit = stats.chi2.isf(0.05, 2 * groups + 2) / 2 / events * load / max(1.0 - load, 1.0 / events)
+                highest = min(1.0, max(row["lost_fraction"], rate * dead_time / (1.0 + rate * dead_time) + limit))
+                row["relative_uncertainty"] += highest - row["lost_fraction"]
+                row["lost_fraction_upper_limit_95"] = highest
+                if groups:
+                    warnings.append(f"input rate {rate:g} Hz: the buffer was full in fewer than 20 separate periods of the simulation: use the upper limit of "
+                                    "the loss, or more --hits")
         else:
             row["live_fraction"] = 1.0 / (1.0 + rate * dead_time) if model == "non-paralyzable" else math.exp(-rate * dead_time)
         row["recorded_rate_hz"] = rate * row["live_fraction"]
