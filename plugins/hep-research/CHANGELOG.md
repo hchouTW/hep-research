@@ -5,12 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- Contracts 3.38.0 (minor; every older artifact keeps its validator outcome):
+- Contracts 3.38.0 (minor; an older artifact keeps its validator outcome unless it already used a new key name with another type
+  or value, which was a warning; no committed artifact does):
   - The comparison gate reads `observable.radiative_level`. A prediction and a measurement that state different QED radiative
     levels (for example `born` and `with-radiation`) are no longer comparable; before, the gate said nothing. A level stated on
-    one side only is a note. An `apply-correction` step with effect `radiative_correction` may name its levels in `from` and
-    `to`, which brings the prediction to the level of the data. Without a stated level the result is unchanged.
+    one side only is a note. A step that applies the effect `radiative_correction` (`apply-correction`, or a `forward-fold`
+    that includes it) may name its levels in `from` and `to`, which brings the prediction to the level of the data; a step
+    without them leaves a stated level unresolved.
+  - The gate finds a radiative correction of the data also by its `category`, so applying it to the prediction too is refused when
+    the entry has an `effect_id` of its own, as in the documented example. It is allowed when both sides end at the same stated
+    level without radiation.
   - New level `parameter` for a mass, a lifetime or a frequency, in place of the placeholder `particle-fiducial`.
+    The two do not compare: declare a `level-identification` step for a record written with the placeholder.
   - `cross_checks[]` and `method_validation_plan[]` accept `evidence_ids` and `notes`, and a plan entry also `result_ref` and
     `outcome` once its test has run.
 - hep-statistics: the help of `tail_extrapolation.py` says that its two scale-factor conditions do not apply to a background tail,

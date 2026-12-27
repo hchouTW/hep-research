@@ -237,11 +237,14 @@ CONTRACTS_VERSION = "3.38.0"
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
 # 3.38.0 (minor; follow-ups of the hep-measurement strengthening): the level `parameter`; optional measurement-spec keys
 # evidence_ids and notes in cross_checks[] and method_validation_plan[], result_ref and outcome in the latter; the
-# comparison gate reads observable.radiative_level (two stated levels that differ: mismatch; one stated: note) and an
-# apply-correction step with effect radiative_correction may name its levels in from and to. No capability and no rule
-# gated by the version: a comparison is judged differently only when both sides state a radiative level. A 3.37 reader
-# refuses the new level (vocabulary), warns about the new keys (measurement.unknown_key) and compares two radiative
-# levels without a message. catalog_version is unchanged.
+# comparison gate reads observable.radiative_level (two stated levels that differ: mismatch; one stated: note), and a
+# step that applies the effect radiative_correction may name its levels in from and to. No capability and no rule
+# gated by the version. The result of a comparison changes only where a radiative level is stated, or where the data
+# have a correction of category radiative_correction under another effect_id and the prediction applies it too (now a
+# double correction). An older artifact keeps its outcome unless it already used one of the new key names with another
+# type or value: that was the warning measurement.unknown_key and is now a schema error. A 3.37 reader refuses the new
+# level (vocabulary), warns about the new keys and compares two radiative levels without a message. catalog_version is
+# unchanged.
 # 3.37.0 (minor; hep-measurement strengthening, called CV-MEAS during the work): optional measurement-spec fields
 # cross_checks[], method_validation_plan[], corrections[].extrapolation, corrections[].proxy_species and
 # observable.radiative_level (also valid in a prediction or dataset-record, where nothing judges it before 3.38.0);

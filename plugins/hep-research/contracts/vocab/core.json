@@ -9,7 +9,7 @@
    "unfolded": "Detector effects removed by an unfolding procedure; the target level must be declared separately",
    "top-of-instrument": "Flux or rate at the entrance of the instrument (space or balloon), detector effects corrected, before any propagation outside the instrument",
    "top-of-atmosphere": "Flux or rate at the top of the atmosphere, corrected for the atmosphere above the instrument (balloon) or with none to cross (space)",
-   "parameter": "Value of a fitted physical parameter (mass, lifetime, frequency), corrected for calibration and resolution; it does not refer to a phase space"
+   "parameter": "Value of a physical parameter (mass, lifetime, frequency) that does not refer to a phase space; a measured value is corrected for calibration and resolution"
   },
   "normalization_kinds": {
    "integrated-luminosity": "Collider luminosity (e.g. pb^-1)",

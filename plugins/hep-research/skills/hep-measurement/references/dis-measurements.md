@@ -27,7 +27,7 @@ Charged leptons radiate photons. Declare in `observable.radiative_level` what th
 - Declare the level before a comparison with hep-theory, whose predictions are at Born level by default.
   `contracts/comparison/gate.py` refuses two stated levels that differ, and only notes a level stated on one side. To
   bring the prediction to the level of the data, declare an `apply-correction` step with `effect` `radiative_correction`,
-  `from` and `to`. Equal words do not show equal content: see the first item.
+  `from` and `to`; a response that contains the radiation names them in its `forward-fold` step. Equal words do not show equal content: see the first item.
 - The review reports any other value, and a blank one, as `dis.radiative_level_invalid` (error). No spec field marks a
   measurement as DIS, so the review cannot notice that the level is absent.
 
