@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
+  event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
+  `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
+  not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples are
+  refused as shared only on a probability that holds for any distribution, a few equal events give a warning, and an `event_key` decides. A figure from the
+  sample that chose it is labelled `optimization-biased`, and every output carries the labels of all inputs that enter it. The plateau condition is rule TD5 of
+  the contract. The uncertainties of a cross-fitted figure and of its optimism are always `unknown`, because no rule tested on toys holds when a
+  budget decides between designs; an evaluation sample gives them. Limits that no rate event can test are `unknown`. No file is written over
+  another one, and files of others or hand-edited ones stay; use one output folder for each run. Writes a draft `trigger-design`, a
+  `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data only. New hep-measurement reference `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the
+  `trigger-design` fields it fills. The hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.
 - trigger-selection, tools and reference page (phase T1). hep-detector:
   `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
   budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could

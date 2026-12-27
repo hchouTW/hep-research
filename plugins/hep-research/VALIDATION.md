@@ -8684,3 +8684,24 @@ Known limits: weighted turn-on intervals cover too little for very unequal weigh
 as are more than 10000 distinct x (1500 with a falling edge); some `--shape-spread` fits of an undetermined alternative shape fail and are counted; what a recording could hold is
 taken from its declaration; half-precision numbers written as text can give a false mismatch in `trigger_emulation_check.py`. Not tested: ROOT input with the real uproot; recorded data. Passing checks show software consistency, not
 physical validity.
+
+## TRIGSEL-T2 (2026-12-27, Slurm and login node, E6): joint optimizer of triggers and offline cuts, workflow page
+
+`trigger_selection_optimize.py` and the page `trigger-and-selection-design.md`. The three problems, their optima from an exhaustive
+search, seeds and limits were registered before the first run of the tool (`docs/dev/trigger-selection/registrations.md`, E1 and P1)
+and made stricter after review rounds 1 to 4. All data are synthetic.
+
+| Gate | Result at `a3664ecf4` | Seeds |
+|---|---|---|
+| E1 optimum | share of the exhaustive optimum at least 0.9992 for `nsga2` (three problems, five seeds), `grid` and `knapsack` (0.99 needed) | 7301 to 7305 |
+| E1 front | hypervolume over that of the exhaustive front at least 0.9993 with the reference point at half of the optimum and 0.9994 at figure 0 (0.99 needed) | same |
+| P1 | 0.17 times the kernel, 29 s, 452 MB; with all events kept 0.57, 97 s, 535 MB (limits 2 times the kernel, 600 s, 2 GB; one core) | registered problem |
+
+Uncertainty of the figure on evaluation events: spread over stated value 0.94 to 1.02 in 500 toys for each of three figures (independent
+review). **No uncertainty is given for a cross-fitted figure or its optimism:** in 1900 toys with a budget at the true rate of one of two
+designs, a bootstrap over events stated 0.67 +- 0.01 of the true spread, and a rule that keeps only stable choices 0.21. Without a deciding
+budget the bootstrap was right to 20 %, but the tool cannot tell the cases apart. The value is `unknown`; an evaluation sample gives an uncertainty.
+Known limits: a design that no rate event tests can win the search (the verdict is then `unknown` and the best design that can be judged is
+named); `knapsack` can stay far below the optimum if paths share events (it states the gap; 21 % in one case); fewer than about 14 shared
+events without a key are not seen; two runs in one output folder can stop each other. Not tested: ROOT input with the real uproot;
+recorded data. Passing checks show software consistency, not physical validity.

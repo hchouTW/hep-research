@@ -36,6 +36,7 @@ below. Child seeds are derived from the default seed inside each script. `slurm-
 | `sizing_formula_reference.py` | none (required by C6) | **Importable reference (d).** Closed form of the sizing, exact comparison points, largest integer prescale, planted wrong formulas |
 | `objective_margin_design.py` | none (arithmetic of E2 and E3) | margins and the f_live identities |
 | `trigger_kernel_benchmark.py` | `bench.py` | **Importable reference (c).** P1 kernel |
+| `optimizer_gate_design.py` | none (required by E1 and P1; written in T2, before the optimizer) | **Importable reference (e).** Three toy problems with exhaustive optima and fronts, the judge of E1, search difficulty, planted wrong implementations; the P1 problem and its measurement. Never imports the optimizer; uses the shipped `design_search_lib` for the difficulty study. About 17 minutes with 2 processes, 2.1 GB |
 | `evidence_common.py` | none | command line, JSON, process pool |
 
 ## Numbers: coincidences and bursts

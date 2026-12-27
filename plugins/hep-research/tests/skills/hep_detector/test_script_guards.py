@@ -429,6 +429,7 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
             ('trigger_rate.py', '--input', self.write('rate_nan.json', '{"table_id": "t", "streams": {"s": {"bytes": NaN}}, "stages": [], "samples": [], "columns": []}')),
             ('reference_sizing.py', '--input', self.write('sizing_nan.json', '{"width": "standard-deviation", "weight_inflation": NaN, "background": {"estimate": "none"}, "columns": [], "bins": []}')),
             ('coincidence_logic.py', 'accidentals', '--input', self.write('cl_nan.json', '{"rates_hz": [NaN]}')),
+            ('trigger_selection_optimize.py', '--input', self.write('tso_nan.json', '{"problem_id": "p", "condition_bins": [{"id": "all", "prescale_column": "all", "wall_clock_s": NaN}]}')),
             ('trigger_emulation_check.py', 'bits', '--recorded', self.write('te_nan.json', '{"event": [NaN]}'), '--emulation', self.write('te_nan.json', '{"event": [NaN]}'), '--key', 'event'),
             ('stress_screening.py', 'yield', '--input', self.write('ss_nan.json', '{"tested": 10, "passed": 9, "confidence_level": NaN}')),
             ('stress_screening.py', 'yield', '--input', self.write('ss_more.json', '{"tested": 10, "passed": 11, "confidence_level": 0.95}')),

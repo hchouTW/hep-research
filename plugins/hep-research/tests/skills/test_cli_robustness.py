@@ -85,6 +85,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/trigger_emulation_check.py": [["bits", "--recorded", M, "--emulation", M, "--key", "event"],
                                                                ["online-inputs", "--recorded", M, "--emulation", M, "--input", "pt", "--alpha", "0.01",
                                                                 "--data-source", "zero-bias", "--samples", "independent"]],
+    "skills/hep-detector/scripts/trigger_selection_optimize.py": ["--input", M],
     "skills/hep-detector/scripts/environment_response.py": ["fit", "--input", M],
     "skills/hep-detector/scripts/survival_feeddown.py": ["compute", "--layers", M, "--species", M, "--xs", M],
     "skills/hep-detector/scripts/detector_atlas.py": ["audit", M],
