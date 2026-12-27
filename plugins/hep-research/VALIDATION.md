@@ -8711,3 +8711,30 @@ the release branch after this section, and verified on that export.
    cases had to be narrowed, because this question is about two halves of a detector. Not run on a model.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.91.3 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `0499ec28` on `release/0.91.3`, based on main `0ce56807` (PR #530 merged). Patch release, approved by the
+maintainer on 2026-12-27 ("auto continue, make the release 0.91.3 when main is green"; "auto continue, publish 0.91.3 when CI
+is green"):
+- PR #530 (MEASUREMENT-QUICK-FOLLOW-UPS): the warning `measurement.unresolved_entry_ambiguous`, source texts, a pointer, two
+  behaviour cases;
+- no skill description, result, status or exit code changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.91.3 in the same 15 files as 0.91.2; a CHANGELOG `0.91.3` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.67.0..0.91.3 (0.66.1
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `bd502651` (PR #530, the content of main `0ce56807`), Slurm | 16,698 tests, 0 failed, 656 skipped |
+| CI on PR #530 at its merged head `bd502651` | 33 pass, 3 skipped |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main `0ce56807` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.3.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.

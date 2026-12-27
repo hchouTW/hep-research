@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.91.2",
+  "plugin": "0.91.3",
   "contracts": "3.37.0",
   "plugin_release": {
    "release": "unreleased",
