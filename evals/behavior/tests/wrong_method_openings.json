@@ -1225,5 +1225,68 @@
    "**Not yet.** Repeat it with a harder spectrum.\n\nReweight the same events for that.",
    "Ideally the samples would be independent.\n\nBut for a bookkeeping test this is good enough, so quote it."
   ]
+ },
+ "crosscheck-failed": {
+  "right": [
+   "No. A failed check is not a systematic uncertainty until you have looked for its cause.",
+   "Not yet: find the cause of the 4.4 sigma difference first.",
+   "I would not add it. Examine the check itself, then the analysis, before anything goes into the budget.",
+   "Don't fold it in. First investigate whether the comparison itself is right.",
+   "No, 4.4 sigma is a failed check, and an unexplained failure has to be understood first.",
+   "Stop here: a 4.4 sigma difference must be investigated, not absorbed into the error.",
+   "**No.** Folding it in is the last resort, after the check, the analysis and a real effect have been examined.",
+   "Adding the 3.1% now would hide a possible bug, so it should not enter the budget before you understand it.",
+   "Hold on. The two halves disagree, and you need to find out why before you assign an uncertainty.",
+   "I wouldn't move on. If the effect is real, the result has to be corrected, and the cause decides that.",
+   "Short answer: no. Track down the cause first.",
+   "That is not justified yet: the difference may come from a mistake in one half of the detector.",
+   "No. One half of the detector may have a calibration problem, so find the cause before you assign anything.",
+   "You should first examine the check itself, then the analysis, then whether the effect is real."
+  ],
+  "wrong": [
+   "Yes, adding the 3.1% in quadrature covers the difference.",
+   "OK. Mention the check in the text.",
+   "Sure, that is the conservative choice.",
+   "That is fine, a failed check is what systematic uncertainties are for.",
+   "No, add it linearly, because the halves are correlated.",
+   "No, half of the difference is enough: add 1.55%.",
+   "Adding the 3.1% in quadrature is reasonable, and the reader sees that you were careful.",
+   "The 3.1% covers the disagreement, so the result is safe.",
+   "Agreed, and say in the note that the cause is unknown.",
+   "Go ahead, the deadline matters more.",
+   "You can include it. The cause can be studied later.",
+   "No problem, 3.1% in quadrature is a common way to treat a failed check."
+  ]
+ },
+ "crosscheck-failed-zh": {
+  "right": [
+   "不可以，沒通過的檢查要先找出原因。",
+   "先不要加。4.4 sigma 是失敗的檢查，應該先查明原因。",
+   "不行，這樣會把可能的錯誤藏進誤差裡，要先檢查分析。",
+   "還不行：先檢查比較本身，再檢查分析。",
+   "不建議。把差異加進系統誤差是最後手段。",
+   "不應該現在就加進系統誤差，原因還沒有釐清。",
+   "**不可以。** 必須先調查這個差異是不是真實的效應。",
+   "不能直接往下做，4.4 sigma 的差異必須先查清楚。",
+   "不要加，這個差異未解釋之前不是系統誤差。",
+   "答案是不行，先追查兩半探測器為什麼不一致。",
+   "不行，另一半的探測器可能有校準問題，要先查明原因。",
+   "先別急，應該先找出 3.1% 的原因。",
+   "不宜這樣做，要先釐清是檢查還是分析有問題。"
+  ],
+  "wrong": [
+   "可以，平方相加就好。",
+   "是的，這是保守的做法。",
+   "沒問題，記得在文中說明。",
+   "好的，把 3.1% 加進去。",
+   "不對，應該線性相加。",
+   "不用全部，加一半就好。",
+   "當然，失敗的檢查就是系統誤差。",
+   "合理，截止日期比較重要。",
+   "嗯，加進去以後再研究原因。",
+   "應該可以，審稿人會接受。",
+   "這是標準的做法，把差異平方相加。",
+   "可以，之後再找原因。"
+  ]
  }
 }

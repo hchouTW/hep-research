@@ -12,7 +12,7 @@ Subcommands:
             sidereal day (86164.0905 s) from lst_at_t0_deg at t = 0 (the local sidereal time at the clock's zero; no
             default: the user's ephemeris gives it). Exposure per bin = sum over periods of live fraction x time x the
             fraction of the bin in view, integrated in steps of 1/steps_per_sidereal_day of a sidereal day.
-  harmonic  first harmonic of the right ascensions (Linsley 1975): with weights w_i = 1 / relative exposure,
+  harmonic  first harmonic of the right ascensions (Linsley 1975, to-verify): with weights w_i = 1 / relative exposure,
             a = (2/W) sum w cos(alpha), b = (2/W) sum w sin(alpha), r = sqrt(a^2 + b^2), phase atan2(b, a). Under
             isotropy (v = (a, b), null covariance V) the Rayleigh probability is P(chi^2 >= v^T V^-1 v) =
             exp(-chi^2 / 2), which is exp(-N r^2 / 4) for V = (2/N) I (no map, or a uniform one). With
@@ -153,7 +153,7 @@ def harmonic_covariance(edges, rel, n) -> dict:
 
 
 def first_harmonic(ras, weights=None, decs=None, null=None) -> dict:
-    """Weighted first harmonic of right ascensions in degrees (Linsley 1975). null is the harmonic_covariance result
+    """Weighted first harmonic of right ascensions in degrees (Linsley 1975, to-verify). null is the harmonic_covariance result
     for the weights (required with non-uniform weights). Without it (unweighted events) the null covariance of (a, b)
     is (2/N) I. rayleigh_probability is P(chi^2 >= v^T V^-1 v) = exp(-chi^2 / 2) for v = (a, b) and the null
     covariance V (exact for a bivariate normal; exp(-N r^2 / 4) when V = (2/N) I); sigma_per_component is the

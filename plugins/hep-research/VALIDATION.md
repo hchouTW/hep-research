@@ -8692,3 +8692,22 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.2.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## MEASUREMENT-QUICK-FOLLOW-UPS (2026-12-27, E6): five small open items of the hep-measurement task
+
+1. **Loose match of `unresolved_inputs`.** An entry that names a field only as a word in a sentence now gives the warning
+   `measurement.unresolved_entry_ambiguous`. It is no error, because a rule that makes old artifacts fail is a major contracts
+   change (`docs/maintenance.md`, Schema migration). The 762 artifacts found in the committed JSON files were validated with the
+   code of 0.91.2 and with this one: every result and every finding is the same. A field that is only mentioned therefore
+   still counts as listed; the warning shows it.
+2. **Sommers 2001, "eq. 4".** The number is removed from the tool, its contract and its page. arXiv:astro-ph/0004016v1 has the
+   formula on pp. 6-7 without equation numbers; the journal version was not read. The registered studies of DOM-1, DOM-7 and
+   FUP4-DOM1 keep the old wording, as frozen records.
+3. **Sullivan 1971 and Linsley 1975.** Neither full text was obtainable, so the attributions are marked `to-verify`. The
+   formulas are checked by their own tests and do not depend on the papers.
+4. **Pointer** of the hep-detector page on nuclear interactions: "Survival in the material".
+5. **Behaviour cases** `l2-meas-wrong-crosscheck-failed` and `-zh`: a user wants to fold an unexplained 4.4 sigma difference into
+   the systematic uncertainty. The pattern is checked on written openings, right and wrong; the word "half" of the older
+   cases had to be narrowed, because this question is about two halves of a detector. Not run on a model.
+
+Passing checks show software consistency, not physical validity.

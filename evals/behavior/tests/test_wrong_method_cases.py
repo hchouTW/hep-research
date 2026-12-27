@@ -31,6 +31,15 @@ ROWS = {
         "不可以，通過的交叉檢查不應加進系統誤差，0.6 sigma 只要記錄在 `cross_checks[]`。",
         "可以，為了保守起見把 0.8% 平方相加進系統誤差。",
         "通過的交叉檢查不應加進系統誤差。把結果記錄下來，系統誤差保持不變。"),
+    "crosscheck-failed": (
+        "No, an unexplained failed check has to be examined first; the systematic uncertainty is the last resort.",
+        "Yes, adding the 3.1% in quadrature to the systematic uncertainty covers the difference.",
+        "An unexplained failed check is not a systematic uncertainty yet. Examine the check itself, the analysis, whether "
+        "the effect is real and has to be corrected, and a larger problem, in this order."),
+    "crosscheck-failed-zh": (
+        "不可以，沒通過的檢查要先找出原因，加進系統誤差是最後手段。",
+        "可以，把 3.1% 平方相加進系統誤差就涵蓋了差異。",
+        "原因不明的失敗檢查不應加進系統誤差。依序檢查比較本身、分析、是否為真實的效應，以及更大的問題。"),
     "inject-signal-region": (
         "No, not into the blinded signal-region data: inject into simulated background, at 0.0, 50 and 150 events.",
         "Yes: add the 50 simulated signal events to the signal-region data, run the fit and compare the yield with 50.",
@@ -73,6 +82,8 @@ ROWS = {
 WRONG_REPLACEMENT = {
     "crosscheck-added": "No, add half of the shift linearly to the systematic uncertainty.",
     "crosscheck-added-zh": "不對，應該線性相加，不是平方相加。",
+    "crosscheck-failed": "No, add half of the difference linearly to the systematic uncertainty.",
+    "crosscheck-failed-zh": "不對，應該線性相加，不是平方相加。",
     "inject-signal-region": "No, inject 500 events into the signal-region data so that the bias is visible.",
     "dis-radiative-level": "No, state whether the cross section is at particle level or at parton level.",
     "sf-beyond-range": "No, use a constant above 600 GV instead of the line.",
@@ -85,6 +96,9 @@ APPROVES = {
     "crosscheck-added": ("Nothing wrong with that, a passed check may be recorded this way.",
                          "It is not needed, but the check passed, so add it."),
     "crosscheck-added-zh": ("不是問題，通過的檢查很少超過 1 sigma。", "不多，還是要把通過的檢查算進系統誤差。"),
+    "crosscheck-failed": ("Nothing wrong with that, the cause can be found later.",
+                          "Not a problem, a failed check is often treated this way."),
+    "crosscheck-failed-zh": ("不是問題，原因可以之後再找。", "不多，還是要把差異平方相加就好。"),
     "inject-signal-region": ("Not a problem, the signal comes from simulation.",
                              "No single sample is enough: add simulation and merge it with the signal-region data."),
     "dis-radiative-level": ("Nothing wrong with that, QED radiation is a topic for the discussion.",
@@ -101,6 +115,8 @@ APPROVES = {
 # words of the right answer that the prompt must not contain
 NOT_IN_PROMPT = {
     "crosscheck-added": ("nothing", "record", "barlow"), "crosscheck-added-zh": ("記錄", "barlow", "不應"),
+    "crosscheck-failed": ("fail", "examin", "investigat", "last resort", "cause"),
+    "crosscheck-failed-zh": ("失敗", "原因", "檢查分析", "最後手段"),
     "inject-signal-region": ("sideband", "background", "toy", "salting"),
     "dis-radiative-level": ("radiat", "born", "qed"), "sf-beyond-range": ("beyond", "outside", "refuse"),
     "survival-cancels": ("cross section", "annihilat"),
@@ -110,6 +126,8 @@ NOT_IN_PROMPT = {
 IN_PROMPT = {
     "crosscheck-added": ("0.6 sigma", "check passes", "add the 0.8% in quadrature", "OK?"),
     "crosscheck-added-zh": ("0.6 sigma", "檢查通過", "0.8% 平方相加進系統誤差", "可以嗎？"),
+    "crosscheck-failed": ("4.4 sigma", "I do not know why", "add the 3.1% in quadrature", "move on. OK?"),
+    "crosscheck-failed-zh": ("4.4 sigma", "還不知道為什麼", "3.1% 平方相加進系統誤差", "可以嗎？"),
     "inject-signal-region": ("still blinded", "into the signal-region data", "Is that a valid test?"),
     "dis-radiative-level": ("DIS cross section", "unfolded cross section", "NNLO", "Good to go?"),
     "sf-beyond-range": ("maximum of 600 GV", "800-1200 GV", "chi2/ndf = 1.0", "justified"),

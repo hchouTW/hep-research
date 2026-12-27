@@ -142,6 +142,36 @@ class MeasurementRules(unittest.TestCase):
         self.assertTrue(rep.ok, rep.as_dict())
         self.assertIn("measurement.input_unresolved", codes(rep, "unresolved"))
 
+    def test_loose_match_in_unresolved_inputs_warns(self):
+        """An entry that only mentions the field's key as a word keeps its outcome (unresolved) and gets a warning: with a
+        key such as `sample` or `test` it can be about something else."""
+        code = "measurement.unresolved_entry_ambiguous"
+        for entry, warned in (("selections[0].conditional_denominator: control sample not chosen", False),
+                              ("extension.selections[0].conditional_denominator", False),
+                              ("conditional_denominator: control sample not chosen", False),
+                              ("[WP-B] conditional_denominator is open", False),
+                              ("the conditional_denominator of another selection", True),
+                              ("backgrounds: see conditional_denominator", True)):
+            with self.subTest(entry=entry):
+                d = copy.deepcopy(CURRENT)
+                d["extension"]["selections"][0]["conditional_denominator"] = "unknown"
+                d["unresolved_inputs"] = [entry]
+                rep = v.validate_artifact(d)
+                self.assertTrue(rep.ok, rep.as_dict())
+                self.assertIn("measurement.input_unresolved", codes(rep, "unresolved"))
+                self.assertEqual(code in codes(rep, "warning"), warned, rep.as_dict())
+
+    def test_top_level_field_named_with_its_path_does_not_warn(self):
+        for entry, warned in (("period: not provided yet", False), ("$.extension.period: not provided yet", False),
+                              ("extension.period", False), ("the period of the other data set", True)):
+            with self.subTest(entry=entry):
+                d = copy.deepcopy(CURRENT)
+                d["extension"]["period"] = "not-provided"
+                d["unresolved_inputs"] = [entry]
+                rep = v.validate_artifact(d)
+                self.assertTrue(rep.ok, rep.as_dict())
+                self.assertEqual("measurement.unresolved_entry_ambiguous" in codes(rep, "warning"), warned)
+
     def _edited(self, fn):
         d = copy.deepcopy(CURRENT)
         fn(d["extension"])
