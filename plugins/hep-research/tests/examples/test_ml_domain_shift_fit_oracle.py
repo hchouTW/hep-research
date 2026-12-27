@@ -19,7 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def reference_interval(counts, signal, background, background_var, shifted):
     """Best fit and Delta(-2 ln L) = 1 interval of the signal strength, with SciPy only. Poisson bins with mean
     mu s_i + g_i b_i(theta); b_i(theta) is linear in theta through the shifted template at theta = 1; theta has a unit
-    Gaussian constraint and g_i a Gaussian constraint of the relative MC error (g_i: root of a quadratic)."""
+    Gaussian constraint and g_i a Gaussian constraint of the relative MC error (g_i: root of a quadratic).
+    Review of Particle Physics 2025, Statistics: likelihood with control measurements of the nuisance parameters and
+    profile likelihood, eqs. (40.40)-(40.41), p. 12; interval from 2 Delta ln L = 1.00 at 68.27%, eq. (40.78) and
+    Table 40.1, pp. 29-30 (docs/evidence/scifix-claims.json, C1202 and C1203)."""
     from scipy import optimize
 
     n, s, b, up = (np.asarray(v, dtype=float) for v in (counts, signal, background, shifted))
