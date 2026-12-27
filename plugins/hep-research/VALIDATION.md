@@ -8566,12 +8566,12 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.91.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
-## TRIGSEL-T1 (2026-12-26, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
+## TRIGSEL-T1 (2026-12-27, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
 
 Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and
 limits were registered before the tools were written (`docs/dev/trigger-selection/registrations.md`). All data are synthetic.
 
-| Gate | Tool | Result at the merge with 0.91.0 (`e79f545ea`) | Seeds |
+| Gate | Tool | Result at `532c19a00` | Seeds |
 |---|---|---|---|
 | C1 rates, bandwidth | `trigger_rate.py` | eight mean pulls, largest 0.029 (limit 0.11); all variance ratios inside their limits; 15 planted faults caught | 26122601, 26122612 |
 | C2 accidentals, efficiency | `coincidence_logic.py` | every grid point within its bound; simulation within 4 sigma at three points in both conventions; efficiency agrees | 7201, 7202, 7204, 7208 |
@@ -8579,7 +8579,7 @@ limits were registered before the tools were written (`docs/dev/trigger-selectio
 | C4 emulation | `trigger_emulation_check.py` | coverage 1950/2000 (at least 1871); 23 of 2000 null toys flagged; shift found in 1994 of 2000 (at least 1980) | 7205 to 7207 |
 | C6 sizing | `reference_sizing.py` | realized over predicted uncertainty 0.9985 to 1.0201 | 26122606, 26122617 |
 
-The gate modules run in the slow tier (`HEP_SLOW_TESTS=1`), 0.1 to 262 s each on a cluster node; `tools/module_timings.json` holds
+The gate modules run in the slow tier (`HEP_SLOW_TESTS=1`), 0.1 to 280 s each on a cluster node; `tools/module_timings.json` holds
 their time in the fast tier, where they are skipped.
 
 An independent review (four reviewers, no part in the work) of the first version found eight major defects. All are fixed, with the reviewers' cases as tests:
@@ -8595,12 +8595,25 @@ An independent review (four reviewers, no part in the work) of the first version
 | scans with a partly covered falling edge crashed or failed | fitted, or a counted failure when the points do not determine the edge |
 | `--free-plateau` failed at a true plateau of 1 (22 of 1800 toys) | 0 of 1800 |
 
+A second review by four new reviewers found three more major defects:
+
+| Defect in the second version | Now |
+|---|---|
+| an extrapolated bandwidth or path rate was given as good where only the OR rate had been tested against the form | every extrapolated quantity is tested at its own points: `unknown`, named as assumed, or supported |
+| event keys were converted, so `355100_1_23` and `355100_12_3` were one event | equal only as the same integer or the same text |
+| the turn-on fit could stay in a local minimum with status ok | a scan over all positions and widths always runs; an undetermined lowest minimum is a counted failure |
+
+A third review by four new reviewers of `a46833a7e` found no critical and no major defect and 18 minor ones. These were repaired afterwards
+(`532c19a00`) and checked by the executor, not by a new reviewer.
+
 No registered limit was changed. The shift clause of C4 runs in two halves that together pass exactly when the registered clause holds.
 Without the new options the output of 169 `efficiency.py` calls is byte-identical to 0.91.0.
 
-Full test run at `e79f545ea`: units in 4 shards (Slurm 9096766), static checks and the 15 slow modules (Slurm 9096767), no failure.
+Full test run at `6717340c6`: units in 4 shards (Slurm 9110149) and static checks, no failure. The 15 slow modules ran at `532c19a00` (Slurm 9110110),
+no failure; the only change after it is the name of a variable in a fast test.
 
-Known limits: weighted turn-on intervals cover too little for very unequal weights (0.58 to 0.61 instead of 0.68 for weights 1 or 10;
-a warning is given); some `--shape-spread` fits of an undetermined alternative shape fail and are counted; what a recording could hold is
-taken from its declaration. Not tested: ROOT input with the real uproot; recorded data. Passing checks show software consistency, not
+Known limits: weighted turn-on intervals cover too little for very unequal weights (0.584 +- 0.011 instead of 0.683 for exponential weights,
+0.364 +- 0.011 when 5 % of the events have weight 20; a warning is given); turn-on scans with few events often have no determined minimum and are refused,
+as are more than 10000 distinct x (1500 with a falling edge); some `--shape-spread` fits of an undetermined alternative shape fail and are counted; what a recording could hold is
+taken from its declaration; half-precision numbers written as text can give a false mismatch in `trigger_emulation_check.py`. Not tested: ROOT input with the real uproot; recorded data. Passing checks show software consistency, not
 physical validity.

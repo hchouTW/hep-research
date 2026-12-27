@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-26T12:13:26Z",
+ "updated": "2026-12-27T01:06:34Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -11,7 +11,7 @@
    "blocked_on": []
   },
   "T1": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T1",
    "branch": "trigsel/T1",
    "task_card": "tasks/T1.md",
@@ -67,14 +67,16 @@
  "work_root": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration/.trigsel-work",
  "merged_origin_main": [
   "0f172843eaefd67e2a446636d8410dada9c26566",
-  "eaffbe616d3c7b69ac210596a53a346841856873"
+  "eaffbe616d3c7b69ac210596a53a346841856873",
+  "422d0a05d"
  ],
  "upload_entries": {
   "E0": 3940,
   "limit_for_task": 4040,
   "max_upload_entries": 5000,
   "T0_end": 3943,
-  "T1_start": 3946
+  "T1_start": 3946,
+  "T1_end": 3958
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -167,6 +169,70 @@
    "commit": "eaffbe616",
    "state": "COMPLETED, 4 of 4",
    "result": "reconcile ok, no failing test id, static part passed"
+  },
+  {
+   "id": "9096766",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "e79f545ea",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9096767",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "e79f545ea",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9107809",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "6fcb7c04d",
+   "state": "COMPLETED, 4 of 4",
+   "result": "two generated lists were stale, regenerated"
+  },
+  {
+   "id": "9107810",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "6fcb7c04d",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9108477",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "a46833a7e",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9110109",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "532c19a00",
+   "state": "COMPLETED, 4 of 4",
+   "result": "units pass; static part: one variable name, renamed"
+  },
+  {
+   "id": "9110110",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "532c19a00",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9110149",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "6717340c6",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
   }
  ],
  "decisions": [
@@ -301,6 +367,24 @@
    "by": "user",
    "topic": "review round 6",
    "decision": "four repairs, checked by the executor, no further review in T0 (T6 covers it); T0 closes and T1 starts"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "T1 review round 1",
+   "decision": "fix all eight major findings and the minor points, then a new review"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "T1 review round 2",
+   "decision": "fix the three major findings and their minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T1 review round 3",
+   "decision": "no critical or major finding; the 18 minor points are repaired and checked by the executor; T1 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
   }
  ],
  "fact_check": {
