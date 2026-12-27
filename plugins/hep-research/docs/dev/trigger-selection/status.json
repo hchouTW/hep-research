@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-27T01:11:05Z",
+ "updated": "2026-12-27T18:07:55Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -19,7 +19,7 @@
    "blocked_on": []
   },
   "T2": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T2",
    "branch": "trigsel/T2",
    "task_card": "tasks/T2.md",
@@ -75,7 +75,9 @@
   "max_upload_entries": 5000,
   "T0_end": 3943,
   "T1_start": 3946,
-  "T1_end": 3958
+  "T1_end": 3958,
+  "T2_start": 3958,
+  "T2_end": 3964
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -240,6 +242,102 @@
    "commit": "53046a1e2",
    "state": "COMPLETED, 3 of 3",
    "result": "median 19.9 to 22.7 ms per evaluation, peak 173 MB, AMD EPYC 9654"
+  },
+  {
+   "id": "9115723",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9115724",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9115725",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9128995",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9128996",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9128997",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9133853",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9133854",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9133855",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9149346",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149347",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9149348",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "pass"
   }
  ],
  "decisions": [
@@ -398,6 +496,54 @@
    "by": "executor",
    "topic": "P1 time limit",
    "decision": "at 2 times the kernel 1e4 evaluations take 6.6 to 7.6 minutes on a compute node, inside the 10 minutes: no decision of the user needed"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 1",
+   "decision": "fix all major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 2",
+   "decision": "fix all major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 shared events",
+   "decision": "refusal only on a probability valid for any distribution; a few equal events without a key give a warning"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 3",
+   "decision": "fix all three major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 cross-fitting",
+   "decision": "the uncertainties of a cross-fitted figure and of its optimism are always unknown; reason in gates/T2.md"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 4",
+   "decision": "fix the major finding and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 front rule",
+   "decision": "the front has the hypervolume of all evaluated designs at both reference points, also for the method knapsack (stricter)"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 review round 5",
+   "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
   }
  ],
  "fact_check": {
