@@ -20,12 +20,12 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1530009,
+   "bytes": 1530003,
    "uncited": 0
   },
   "hep-measurement": {
-   "references": 14,
-   "bytes": 216281,
+   "references": 15,
+   "bytes": 233208,
    "uncited": 0
   },
   "hep-ml": {
@@ -3984,16 +3984,19 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 24576,
-   "lines": 312,
+   "bytes": 24570,
+   "lines": 313,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
-    "skills/hep-detector/references/triggers-luminosity-pileup.md"
+    "skills/hep-detector/references/triggers-luminosity-pileup.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
    "last_commit": "532c19a00 2026-12-27"
   },
   {
@@ -4034,8 +4037,8 @@
   {
    "path": "skills/hep-measurement/references/analysis-design.md",
    "owner": "hep-measurement",
-   "bytes": 16722,
-   "lines": 186,
+   "bytes": 16936,
+   "lines": 188,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -4058,6 +4061,7 @@
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/references/core-stats-commands.md",
@@ -4169,6 +4173,7 @@
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
     "skills/hep-measurement/references/systematics.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-measurement/scripts/acceptance_from_generation.py",
     "skills/hep-measurement/scripts/collection_time.py",
@@ -4244,8 +4249,8 @@
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 16058,
-   "lines": 115,
+   "bytes": 15726,
+   "lines": 114,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -4284,6 +4289,7 @@
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/scripts/efficiency.py",
@@ -4455,6 +4461,26 @@
     "hep-theory"
    ],
    "last_commit": "61b14e2cc 2026-12-24"
+  },
+  {
+   "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
+   "owner": "hep-measurement",
+   "bytes": 17045,
+   "lines": 220,
+   "linked_from_skill_md": true,
+   "cited_by": [
+    "skills/hep-detector/references/trigger-system-design.md",
+    "skills/hep-measurement/README.md",
+    "skills/hep-measurement/SKILL.md",
+    "skills/hep-measurement/references/analysis-design.md",
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "tests/skills/hep_measurement/test_trigger_and_selection_design.py",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [
+    "hep-detector"
+   ],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5805,6 +5831,7 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",

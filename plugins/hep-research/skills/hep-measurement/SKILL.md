@@ -46,7 +46,7 @@ description: "Use when the deliverable is the design or review of an experimenta
 | Request | Read or run |
 |---|---|
 | Any measurement question: check-first proposals, invariants, routing | [analysis guide](references/hep-measurement-guide.md) |
-| Design, triggers, optimization, blinding | [analysis design](references/analysis-design.md); `mask_blinded_bins.py` (synthetic only) |
+| Design, triggers, optimization, blinding | [analysis design](references/analysis-design.md), [trigger with selection](references/trigger-and-selection-design.md); `mask_blinded_bins.py` (synthetic only) |
 | Estimand, fiducial definitions, result levels | [measurements and unfolding](references/measurements-and-unfolding.md) |
 | Efficiencies, acceptance from generation, exposure, live/collection time, luminosity, POT | [correction chain](references/correction-chain.md); `acceptance_from_generation.py`, `collection_time.py` |
 | Backgrounds: control regions, ABCD, sidebands | [backgrounds](references/backgrounds.md) |

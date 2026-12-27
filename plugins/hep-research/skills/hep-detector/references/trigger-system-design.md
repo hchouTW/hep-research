@@ -1,8 +1,9 @@
 # Trigger System Design
 
-What to state and compute for a trigger, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity and dead time are in
-[triggers, luminosity and pileup](triggers-luminosity-pileup.md); efficiency methods and the choice of a figure of merit are
-hep-measurement's ([analysis design](../../hep-measurement/references/analysis-design.md)). A design is recorded as a
+What to state and compute for a trigger, and the samples that measure its efficiency. Tag and probe, prescale weights, luminosity, dead time:
+[triggers, luminosity and pileup](triggers-luminosity-pileup.md). hep-measurement has efficiency methods, figures of merit
+([analysis design](../../hep-measurement/references/analysis-design.md)) and the
+[design with offline cuts](../../hep-measurement/references/trigger-and-selection-design.md). A design is a
 `trigger-design` artifact (`contracts/schemas/ext_trigger_design.json`); names in code font are its terms or a tool's.
 
 A path is one selection with its prescale and output streams. Environment codes: COL collider; FXT fixed target; SPC space
@@ -91,7 +92,7 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 - **State** the input rate, the steps with mean time and fraction reached, the hardware, and the conditions of the timing sample.
 - **Compute** with T4. Among independent filters of one chain, run first the one with the smallest `t/(1 - kept fraction)`. Measure on
   events accepted by the stage before, at the target condition: times grow with occupancy. A disk buffer lets
-  the farm follow the average instead of the peak rate.
+  the farm follow the average, not the peak rate.
 - **Mistake**: the median time, or the time of one path alone when paths share reconstruction. Set a timeout for the tail and
   say what happens then.
 
@@ -99,7 +100,7 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 235 ms per event at 80 kHz loads 67 % of 28 000 cores (arXiv:1611.09661, p. 14; T4 gives the same).
 <!-- /example -->
 
-**Check:** Mean times come from events at the stage's input and at the target condition.
+**Check:** Mean times come from events at the stage's input at the target condition.
 
 ## Coincidence, majority and veto logic
 
@@ -114,7 +115,7 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
 - **Test independence.** T8 often exceeds the purely random rate, and afterpulses, bursts and common noise break the Poisson model.
   Measure accidentals on unbiased data with one channel delayed by more than any correlation time, or correlate pairs of singles.
 - **Veto**: give two losses. The random loss (T9) follows the rate of the veto counters. The self-veto is the signal
-  that fires the veto by its own secondaries, for example backsplash from a calorimeter; it grows with energy, and segmentation reduces
+  that fires the veto by its own secondaries, e.g. backsplash from a calorimeter; it grows with energy, and segmentation reduces
   it. Measure both on events taken without the veto.
 - **Tool**: `coincidence_logic.py` takes the convention and reports `v`, flag and bound. Outside the validity range it gives the exact
   pulse-overlap rate, `sum_i R_i exp(-R_i tau_i) P(k-1 other gates up)` with `P(up) = 1 - exp(-R tau)`, and simulates the first-hit window.
@@ -139,8 +140,8 @@ veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
   pipeline (cells times sampling period). An average does not help: late means lost.
 - **Buffers**: size = input rate times holding time, at the peak rate and the longest decision time. For event buffers, simulate the arrival
   times of the real beam, spill or burst structure; a Poisson model at the mean rate can underestimate the overflow.
-- **Dead time**: models and measurement are in [dead time and live time](triggers-luminosity-pileup.md#dead-time-and-live-time). For a design,
-  the rate in the model is that of all accepts that block the stage, reference and calibration triggers included. Sum
+- **Dead time**: models and measurement: [dead time and live time](triggers-luminosity-pileup.md#dead-time-and-live-time).
+  The rate in the model is that of all accepts that block the stage, reference and calibration triggers included. Sum
   signal times live fraction over the conditions; the live fraction at the mean rate is biased. Periods of high rate:
   [operating conditions](operating-conditions-and-environmental-corrections.md#periods-of-high-rate-or-high-background).
 - **Mistake**: raising one signal's accept rate and ignoring the live time lost for all others.
@@ -213,9 +214,9 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
 
 ## Reference samples and their size
 
-- **State** for each physics path the method, the reference path, a bias check with a result, and the target width per bin. Methods and the
-  bias of a reference are in [reference samples](detector-inputs-to-absolute-measurements.md#efficiency-from-independent-reference-samples)
-  and [trigger efficiency from data](../../hep-measurement/references/analysis-design.md#trigger-efficiency-from-data).
+- **State** for each physics path the method, the reference path, a bias check with a result, and the target width per bin. Methods and
+  reference bias: [reference samples](detector-inputs-to-absolute-measurements.md#efficiency-from-independent-reference-samples)
+  and [efficiency from data](../../hep-measurement/references/analysis-design.md#trigger-efficiency-from-data).
 - **Compute** the number of probes from T11. The prescale is the largest integer that meets the target in every bin; often the
   bin with fewest probes decides. Near `eps = 1` use the Clopper-Pearson width. Near the plateau, background among failing probes dominates.
 - **Events that fire both** the reference and a physics path: fix the rule. In `N(both)/N(reference)` they count in both. In
@@ -238,7 +239,7 @@ trigger efficiency (arXiv:1402.0467, pp. 5-6). An event kept by two unbiased tri
 ## Turn-on
 
 Why the cut belongs on the plateau: [turn-on curves](triggers-luminosity-pileup.md#trigger-turn-on-curves-and-plateau-requirements).
-The fit is hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statistics/references/core-stats-commands.md#efficiencies-and-ratios-efficiencypy)). For a design:
+Fit: hep-statistics' `efficiency.py turn-on` ([commands](../../hep-statistics/references/core-stats-commands.md#efficiencies-and-ratios-efficiencypy)). For a design:
 
 - **State** the `plateau` as the largest fitted efficiency in the analysis range, not the asymptote, and the distance `delta_plateau` from it that is
   accepted (default 0.01, relative). The whole selected range must lie inside, also at the upper end: saturation, isolation
