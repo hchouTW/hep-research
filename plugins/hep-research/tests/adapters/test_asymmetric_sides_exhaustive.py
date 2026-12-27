@@ -134,9 +134,9 @@ class CovarianceMatrix(unittest.TestCase):
             c = {"name": f"energy ({s})", "kind": "systematic", "values": self.VALUE[s], "correlation": "unknown",
                  "x:time_class": "time-dependent" if series else "not-applicable: time-integrated table (one period)"}
             comps.append(c if flag is None else dict(c, gaussian=flag))
-        data = {"edges": self.EDGES, "values": [100.0, 50.0, 20.0, 8.0, 3.0], "unit": "u", "uncertainties": comps}
-        rec = {"extension": {"x:periods": [{"period": f"br{b}", "bartels_rotation": b, "data": data}
-                                           for b in (2426, 2427)]} if series else {"data": data}}
+        spectrum = {"edges": self.EDGES, "values": [100.0, 50.0, 20.0, 8.0, 3.0], "unit": "u", "uncertainties": comps}
+        rec = {"extension": {"x:periods": [{"period": f"br{b}", "bartels_rotation": b, "data": spectrum}
+                                           for b in (2426, 2427)]} if series else {"data": spectrum}}
         lengths = {"kernel": "log10-gauss", "assumptions": ["synthetic"], "components": {
             "statistical": {"length": 0, "basis": "test"}, "energy (+)": {"length": "inf", "basis": "test"},
             "energy (-)": {"length": "inf", "basis": "test"}}}
@@ -211,15 +211,15 @@ class Geant4Table(unittest.TestCase):
                     "table", "--reco-record", d / "reco.json", "--figure-of-merit", "charge-confusion-rate",
                     "--observable", "flip", "--out", d / "t.json", "--id", "t", "--created", "2026-12-27"])
                 self.assertEqual(code, 0, out)
-                data = json.loads((d / "t.json").read_text())["extension"]["data"]
-                self.assertAlmostEqual(data["values"][0], k / self.N, places=12)
-                sides = {m.group(2): c["values"][0] for c in data["uncertainties"]
+                written = json.loads((d / "t.json").read_text())["extension"]["data"]
+                self.assertAlmostEqual(written["values"][0], k / self.N, places=12)
+                sides = {m.group(2): c["values"][0] for c in written["uncertainties"]
                          for m in [SIDE.fullmatch(c["name"])] if m}
                 ci = binomtest(k, self.N).proportion_ci(0.90, method="exact")
                 want = {"+": ci.high - k / self.N, "-": k / self.N - ci.low}
-                if set(sides) != set(want) or len(data["uncertainties"]) != 2 or any(
+                if set(sides) != set(want) or len(written["uncertainties"]) != 2 or any(
                         abs(sides[s] - want[s]) > 1e-9 for s in want):
-                    wrong.append((k, [(c["name"], c["values"]) for c in data["uncertainties"]], want))
+                    wrong.append((k, [(c["name"], c["values"]) for c in written["uncertainties"]], want))
         self.assertEqual(wrong, [], f"{len(wrong)} of {self.N + 1} tables wrong")
 
 
