@@ -8667,3 +8667,28 @@ Open: the strict scores of both cases. `st-simcal-2` reaches the RICH page and a
 USD 11.26. Runs: `evals/routing/README.md`.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.91.2 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `074fcc16` on `release/0.91.2`, based on main `7699e7b7` (PR #528 merged). Patch release, approved by the
+maintainer on 2026-12-27 ("approve releasing only the hep-detector text as 0.91.2, auto continue"):
+- PR #528 (SIMULATOR-TUNING-HANDOVER): two table rows of the hep-detector text, records of the live routing runs;
+- no skill description, script, result, status or exit code changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.91.2 in the same 15 files as 0.91.1; a CHANGELOG `0.91.2` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.66.1..0.91.2 (0.66.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `a2471ae8` (PR #528, the content of main `7699e7b7`), Slurm | 16,696 tests, 0 failed, 656 skipped |
+| CI on PR #528 at its merged head `a2471ae8` | 33 pass, 3 skipped |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main `7699e7b7` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.91.2.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
