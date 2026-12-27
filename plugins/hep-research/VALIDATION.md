@@ -8861,3 +8861,24 @@ An effect that the plan applies on top of the prediction's own list is refused a
 grid fits now also show the older note on an absent covariance. Limits: names are free text, and a profile's own level gives a note only.
 
 Passing checks show software consistency, not physical validity.
+
+## BLINDING-MODE (2026-12-27, E6): contracts 3.39.0, optional `blinding.mode` in a measurement-spec
+
+Follow-up T7-2 of the hep-measurement task. The maintainer first declined the field and reversed that decision the same day.
+
+1. **Outcome of older specs.** Old (0.92.1, b4f9ccbd9) against new code: 2,767 comparisons on the 746 committed artifacts, all identical, messages
+   included (validator, normal and strict, without profiles; the review for measurement-specs), and for each
+   measurement-spec eight variants of the blinding block without `mode`, among them the offset named as a region and the new
+   key names without a mode.
+2. **New rules.** `tests/contracts/test_blinding_mode.py` (21 tests) failed before the code (57 failures, subtests counted)
+   and passes after it. Seven new fixtures `measurement_v339_*`.
+3. **Mask with salting.** Kept. Salt hides which events are real, not the events, and the page asks for a blinded region first.
+4. **No protection relaxed.** `blinded_observed` and the injection-plan rule hold in every mode. No release, scan or project
+   check reads the mode, and the closed `blinding` block of the project config refuses a `mode` key.
+
+Limits: the search for the hidden value is by pattern. It misses numbers in words, and outside `blinding` it needs words such as
+"hidden offset" or "salt events" next to the number. A number in a name it does not know is
+reported although it is no value; particle counts such as "4-lepton" are known. A reader of contracts 3.38 ignores the new keys: it still blocks a hidden offset without a
+mask, but does not check a salting spec for its procedure. The full test suite was not run for this entry.
+
+Passing checks show software consistency, not physical validity.

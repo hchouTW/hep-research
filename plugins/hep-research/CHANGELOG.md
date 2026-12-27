@@ -14,6 +14,18 @@ Software checks establish contract consistency only, not physical validity.
   note. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
 - hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
   under `gate`. Results and exit codes are unchanged.
+- Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
+  measurement-spec, with the values `region`, `hidden-offset` and `salting`.
+  - `hidden-offset`: needs `blinding.hidden_parameter`, the name of the hidden parameter or offset
+    (`measurement.blinding_hidden_parameter_missing`). A mask is no longer needed for it. An offset named as a region of the
+    mask, the form used until now, stays valid.
+  - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
+    (`measurement.blinding_procedure_missing`), and still needs its mask.
+  - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
+    `measurement.blinding_value_given`. The message does not repeat the value. The search is partial: no finding is not proof.
+  - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
+- hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
+  parameter measurements, on salting and on the review describe the modes.
 
 ## 0.92.1 (2026-12-27)
 
