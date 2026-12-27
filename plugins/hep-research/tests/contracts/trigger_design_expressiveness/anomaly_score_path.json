@@ -16,6 +16,7 @@
   "producer_skill": "hep-measurement",
   "created": "2026-12-27",
   "evidence_ids": [
+   "arxiv:2006.10165",
    "arxiv:2312.10009"
   ]
  },
@@ -40,7 +41,6 @@
   "graph.stages[2].dead_time.model: not stated in the sources read",
   "graph.streams[0].event_size_bytes: not stated in the sources read",
   "graph.streams[1].event_size_bytes: not stated in the sources read",
-  "paths[0].logic.value: the source gives the name of the algorithm, not its threshold",
   "paths[1].prescale: the source gives no prescale value",
   "paths[2].prescale: the source gives no prescale value",
   "paths[3].prescale: the source gives no prescale value",
@@ -51,17 +51,21 @@
   "samples[2].file: no file is published with the source",
   "samples[3].file: no file is published with the source",
   "samples[4].file: no file is published with the source",
-  "rate_estimate.columns[0].stages[0].or_rate_hz: not stated in the sources read",
+  "rate_estimate.source_class: no class describes rates monitored online",
+  "rate_estimate.columns[0].stages[0].or_rate_hz: shown in a figure only",
   "rate_estimate.columns[0].stages[0].bandwidth_Bps: not stated in the sources read",
-  "rate_estimate.columns[0].stages[0].bandwidth_taken_from_existing_Bps: the source does not state what the new paths take from the menu",
   "rate_estimate.columns[0].stages[0].paths[0].rate_hz: shown in a figure only",
-  "rate_estimate.columns[0].stages[0].paths[0].unique_rate_hz: the source gives no unique rate",
-  "rate_estimate.columns[0].stages[0].paths[1].rate_hz: shown in a figure only",
-  "rate_estimate.columns[0].stages[0].paths[1].unique_rate_hz: the source gives no unique rate",
-  "rate_estimate.columns[0].stages[0].paths[2].rate_hz: shown in a figure only",
-  "rate_estimate.columns[0].stages[0].paths[2].unique_rate_hz: the source gives no unique rate",
-  "rate_estimate.columns[0].stages[0].paths[3].rate_hz: shown in a figure only",
-  "rate_estimate.columns[0].stages[0].paths[3].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: not stated in the sources read",
+  "rate_estimate.columns[0].stages[1].bandwidth_Bps: not stated in the sources read",
+  "rate_estimate.columns[0].stages[1].bandwidth_taken_from_existing_Bps: the source does not state what the new paths take from the menu",
+  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[0].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[1].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[2].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[3].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[3].unique_rate_hz: the source gives no unique rate",
   "objective.aggregation: not stated in the sources read",
   "objective.live_fraction.included: not stated in the sources read",
   "online_inputs.emulator_agreement[0].agreeing_events: the source gives fired events and mismatches, not the events compared",
@@ -126,7 +130,8 @@
       "model": "unknown"
      },
      "evidence_ids": [
-      "arxiv:2312.10009"
+      "arxiv:2312.10009",
+      "arxiv:2006.10165"
      ],
      "notes": "Calorimeter and muon triggers that build the objects."
     },
@@ -225,7 +230,7 @@
      "op": "threshold",
      "variable": "hardware_muon_pt",
      "comparison": ">=",
-     "value": "unknown",
+     "value": 22,
      "unit": "GeV"
     },
     "prescale": 1,
@@ -233,7 +238,8 @@
      "main"
     ],
     "evidence_ids": [
-     "arxiv:2312.10009"
+     "arxiv:2312.10009",
+     "arxiv:2006.10165"
     ],
     "notes": "The only algorithm of the existing menu that the source names besides the unbiased trigger; used there as the reference rate."
    },
@@ -252,7 +258,8 @@
      "cut_variables": []
     },
     "evidence_ids": [
-     "arxiv:2312.10009"
+     "arxiv:2312.10009",
+     "arxiv:2006.10165"
     ]
    },
    {
@@ -448,14 +455,26 @@
    }
   ],
   "rate_estimate": {
-   "source_class": "zero-bias",
-   "samples": [
-    "unbiased_thresholds"
-   ],
+   "source_class": "unknown",
    "columns": [
     {
      "column": "monitored_fill",
      "stages": [
+      {
+       "stage": "global_trigger",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_single_muon",
+         "rate_hz": "unknown"
+        }
+       ],
+       "evidence_ids": [
+        "arxiv:2312.10009"
+       ],
+       "notes": "Overall rate of the existing menu and rate of its single-muon path, shown in a figure only."
+      },
       {
        "stage": "global_trigger_test_crate",
        "or_rate_hz": "unknown",
@@ -500,7 +519,7 @@
    "evidence_ids": [
     "arxiv:2312.10009"
    ],
-   "notes": "The source shows the rates of the four paths in a figure only, and gives no unique rate."
+   "notes": "Time-averaged rates read online from the monitoring of the test crate, with a score model trained on 2018 data. The source shows them in a figure only, and gives no unique rate. No sample is named, because the rates come from no recorded sample."
   },
   "objective": {
    "family": "signal-family-coverage-per-bandwidth",

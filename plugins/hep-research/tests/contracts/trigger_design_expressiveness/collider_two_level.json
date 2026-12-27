@@ -68,13 +68,11 @@
   "graph.stages[0].budget.headroom: no headroom is stated",
   "graph.stages[0].budget.bandwidth_Bps: not given for this stage and column",
   "graph.stages[0].dead_time.model: not stated in the sources read",
-  "graph.stages[0].dead_time.live_fraction_target: not stated in the sources read",
   "graph.stages[1].budget.headroom: no headroom is stated",
   "graph.stages[1].budget.rate_hz: not stated in the sources read",
   "graph.stages[1].budget.bandwidth_Bps: not given for this stage and column",
   "graph.stages[1].dead_time.model: not stated in the sources read",
   "graph.stages[2].budget.headroom: no headroom is stated",
-  "graph.stages[2].budget.buffer_bytes: not stated in the sources read",
   "graph.stages[2].budget.buffer_s: not stated in the sources read",
   "graph.stages[2].dead_time.model: not stated in the sources read",
   "graph.streams[1].event_size_bytes: not stated in the sources read",
@@ -326,8 +324,11 @@
      },
      "dead_time": {
       "model": "unknown",
-      "live_fraction_target": "unknown",
-      "notes": "The source keeps the dead time of the subdetector readout below about 1 percent; no model is given."
+      "live_fraction_target": 0.99,
+      "evidence_ids": [
+       "arxiv:2403.16134"
+      ],
+      "notes": "Approximate: one minus the largest dead time of the readout for which the thresholds are tuned. No model is given."
      },
      "evidence_ids": [
       "arxiv:2403.16134",
@@ -368,13 +369,14 @@
      ],
      "budget": {
       "headroom": "unknown",
-      "buffer_bytes": "unknown",
+      "buffer_bytes": 500000000000000.0,
       "buffer_s": "unknown",
       "storage_or_downlink_Bps": 3000000000.0,
       "evidence_ids": [
-       "arxiv:2403.16134"
+       "arxiv:2403.16134",
+       "arxiv:2309.05466"
       ],
-      "notes": "Weekly average over all streams, of which the source allocates 2 GB/s to parking and 1 GB/s to the core streams. While data are taken the transfer limit is 2 GB/s."
+      "notes": "Weekly average over all streams, of which the source allocates 2 GB/s to parking and 1 GB/s to the core streams. While data are taken the transfer limit is 2 GB/s. The capacity is the value of the storage system in Run 2; source unit TB, taken as 1e12 bytes."
      },
      "dead_time": {
       "model": "unknown"
@@ -442,17 +444,29 @@
     "class": "event",
     "role": "physics",
     "logic": {
-     "op": "threshold",
-     "variable": "hardware_muon_pt",
-     "comparison": ">=",
-     "value": 22,
-     "unit": "GeV"
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 22,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
     },
     "prescale": 1,
     "probed_variables": [
      "hardware_muon_pt"
     ],
-    "notes": "Tight quality (hits in at least 3 muon stations) is also required.",
+    "notes": "Both cuts apply to the same muon candidate.",
     "evidence_ids": [
      "arxiv:2006.10165"
     ]
@@ -478,6 +492,13 @@
        "comparison": ">=",
        "value": 7,
        "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 2,
+       "notes": "Medium quality, required of each muon of the path."
       }
      ]
     },
@@ -510,6 +531,13 @@
       },
       {
        "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
        "variable": "hardware_dimuon_mass",
        "comparison": ">=",
        "value": 7,
@@ -522,13 +550,10 @@
        "value": 18,
        "unit": "GeV"
       }
-     ],
-     "cut_variables": [
-      "hardware_dimuon_charge_product"
-     ],
-     "notes": "Opposite charge of the two muons is also required; charge is stated in cut_variables only."
+     ]
     },
     "prescale": "unknown",
+    "notes": "The sources state no muon quality for this path.",
     "evidence_ids": [
      "arxiv:2403.16134"
     ]
@@ -556,16 +581,26 @@
       },
       {
        "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
        "variable": "hardware_dimuon_mass",
        "comparison": ">=",
        "value": 7,
        "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
       }
-     ],
-     "cut_variables": [
-      "hardware_dimuon_charge_product"
-     ],
-     "notes": "Opposite charge of the two muons is also required; charge is stated in cut_variables only."
+     ]
     },
     "prescale": 1,
     "evidence_ids": [
@@ -596,15 +631,25 @@
       },
       {
        "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
        "variable": "hardware_dimuon_delta_r",
        "comparison": "<=",
        "value": 1.4
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
       }
-     ],
-     "cut_variables": [
-      "hardware_dimuon_charge_product"
-     ],
-     "notes": "Opposite charge of the two muons is also required; charge is stated in cut_variables only."
+     ]
     },
     "prescale": 1,
     "evidence_ids": [
@@ -635,15 +680,25 @@
       },
       {
        "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
        "variable": "hardware_dimuon_delta_r",
        "comparison": "<=",
        "value": 1.2
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
       }
-     ],
-     "cut_variables": [
-      "hardware_dimuon_charge_product"
-     ],
-     "notes": "Opposite charge of the two muons is also required; charge is stated in cut_variables only."
+     ]
     },
     "prescale": 1,
     "evidence_ids": [
@@ -679,6 +734,13 @@
        "comparison": ">=",
        "value": 3,
        "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_trimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 2,
+       "notes": "Medium quality, required of each muon of the path."
       }
      ]
     },
@@ -1491,8 +1553,9 @@
     "reference_path": "sw_isolated_muon",
     "tag_and_probe": {
      "tag": "isolated offline muon from preselected Drell-Yan events, matched to the muon of the isolated single-muon software path",
-     "probe": "second offline muon, separated from the tag, matched to a hardware muon of the triggering bunch crossing",
-     "event_fired_by": "tag"
+     "probe": "second offline muon, separated from the tag",
+     "event_fired_by": "tag",
+     "notes": "A probe passes when a hardware muon of the triggering bunch crossing matches it."
     },
     "evidence_ids": [
      "arxiv:2006.10165"

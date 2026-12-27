@@ -28,34 +28,35 @@
   "illustrative"
  ],
  "unresolved_inputs": [
-  "$.extension.graph.stages[1].budget.headroom",
-  "$.extension.graph.stages[1].budget.storage_or_downlink_Bps",
-  "$.extension.graph.stages[1].dead_time.model",
-  "$.extension.graph.stages[1].dead_time.tau_s",
-  "$.extension.graph.streams[0].event_size_bytes",
-  "$.extension.paths[3].logic.random_veto_loss",
-  "$.extension.paths[3].logic.veto_self_inefficiency",
-  "$.extension.paths[4].logic.random_veto_loss",
-  "$.extension.paths[4].logic.veto_self_inefficiency",
-  "$.extension.paths[5].logic.random_veto_loss",
-  "$.extension.paths[5].logic.veto_self_inefficiency",
-  "$.extension.paths[9].budget_share",
-  "$.extension.paths[10].budget_share",
-  "$.extension.efficiency_plan[0].bias_check.result.difference",
-  "$.extension.efficiency_plan[0].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[1].bias_check.result.difference",
-  "$.extension.efficiency_plan[1].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[2].bias_check.result.difference",
-  "$.extension.efficiency_plan[2].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[3].bias_check.result.difference",
-  "$.extension.efficiency_plan[3].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[4].bias_check.result.difference",
-  "$.extension.efficiency_plan[4].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[5].bias_check.result.difference",
-  "$.extension.efficiency_plan[5].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[6].bias_check.result.difference",
-  "$.extension.efficiency_plan[6].bias_check.result.uncertainty",
-  "$.extension.efficiency_plan[7].both_fired_rule"
+  "graph.stages[1].budget.headroom: the sources state no reserve",
+  "graph.stages[1].budget.storage_or_downlink_Bps: the sources give the average output, not the limit of the link",
+  "graph.stages[1].dead_time.model: the sources describe a busy time and a measured live fraction, no model",
+  "graph.stages[1].dead_time.tau_s: only the decision time, one part of the dead time, is given",
+  "graph.streams[0].event_size_bytes: the source gives the size before the onboard reduction, not the size that is sent",
+  "paths[3].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[3].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[4].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[4].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[5].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[5].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[9].budget_share: the sources give the prescale of the path, not its share of the rate",
+  "paths[10].budget_share: the sources give the prescale of the path, not its share of the rate",
+  "efficiency_plan[0].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[0].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[1].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[1].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[2].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[2].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[3].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[3].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[4].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[4].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[5].bias_check.result.difference: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[5].bias_check.result.uncertainty: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[6].bias_check.result.difference: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[6].bias_check.result.uncertainty: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[7].bias_check.result.difference: the comparison is shown in a figure only",
+  "efficiency_plan[7].bias_check.result.uncertainty: the comparison is shown in a figure only"
  ],
  "extension": {
   "schema": "trigger-design/1-rc",
@@ -417,7 +418,9 @@
      "random_veto_loss": "unknown",
      "veto_self_inefficiency": "unknown"
     },
-    "seeds": [],
+    "seeds": [
+     "fast_charged"
+    ],
     "probed_variables": [
      "tof_plane_1_amplitude",
      "tof_plane_2_amplitude",
@@ -482,7 +485,9 @@
      "random_veto_loss": "unknown",
      "veto_self_inefficiency": "unknown"
     },
-    "seeds": [],
+    "seeds": [
+     "fast_charged"
+    ],
     "probed_variables": [
      "tof_plane_1_amplitude",
      "tof_plane_2_amplitude",
@@ -547,7 +552,9 @@
      "random_veto_loss": "unknown",
      "veto_self_inefficiency": "unknown"
     },
-    "seeds": [],
+    "seeds": [
+     "fast_charged"
+    ],
     "probed_variables": [
      "tof_plane_1_amplitude",
      "tof_plane_2_amplitude",
@@ -684,7 +691,9 @@
       }
      ]
     },
-    "seeds": [],
+    "seeds": [
+     "fast_charged"
+    ],
     "probed_variables": [
      "tof_plane_1_amplitude",
      "tof_plane_2_amplitude",
@@ -734,7 +743,7 @@
     "evidence_ids": [
      "arxiv:2007.08392"
     ],
-    "notes": "Calorimeter only; the source says 'less than'. arXiv:1402.0437 also requires that the four-plane coincidence is absent.",
+    "notes": "Calorimeter only; the source says 'less than' and names no fast path, so any of them can open the gate. arXiv:1402.0437 also requires that the four-plane coincidence is absent; arXiv:2006.13210 asks for energy deposits in both views instead of the angle.",
     "streams": [
      "downlinked_events"
     ]
@@ -780,7 +789,9 @@
      ],
      "window_s": 2.4e-07
     },
-    "seeds": [],
+    "seeds": [
+     "fast_charged"
+    ],
     "prescale": 100,
     "streams": [
      "downlinked_events"
@@ -819,7 +830,9 @@
       }
      ]
     },
-    "seeds": [],
+    "seeds": [
+     "fast_calorimeter"
+    ],
     "prescale": 1000,
     "streams": [
      "downlinked_events"
@@ -853,7 +866,7 @@
      "arxiv:2006.13210",
      "arxiv:2007.08392"
     ],
-    "notes": "The published efficiency is that of the OR of all physics paths for a selected particle species, not of this path alone."
+    "notes": "arXiv:1402.0467 publishes the efficiency of the OR of all physics paths; arXiv:2007.08392 (p. 105) also gives that of this path alone, with the same denominator."
    },
    {
     "id": "fast_ion_five_from_unbiased",
@@ -940,7 +953,7 @@
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
-     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given. arXiv:2007.08392 (sections 4.3.4, pp. 103 and 105) contradicts this for the unbiased calorimeter path, which it calls not fully efficient in data and in simulation",
      "result": {
       "difference": "unknown",
       "uncertainty": "unknown"
@@ -948,7 +961,8 @@
     },
     "evidence_ids": [
      "arxiv:1402.0437",
-     "arxiv:2006.13210"
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
     ],
     "notes": "Used together with the plan before."
    },
@@ -960,7 +974,7 @@
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
-     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given. arXiv:2007.08392 (sections 4.3.4, pp. 103 and 105) contradicts this for the unbiased calorimeter path, which it calls not fully efficient in data and in simulation",
      "result": {
       "difference": "unknown",
       "uncertainty": "unknown"
@@ -977,11 +991,19 @@
     "path": "photon",
     "method": "subsystem-orthogonal",
     "reference_path": "single_charge",
-    "both_fired_rule": "unknown",
+    "both_fired_rule": "efficiency = events with both the photon path and the four-plane path over all events with the four-plane path",
+    "bias_check": {
+     "status": "done",
+     "method": "simulated photons compared with simulated electrons: they differ because of bremsstrahlung, and agree well after a cut on a bremsstrahlung classifier (arXiv:2007.08392, section 4.8, figure 4.49)",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
     "evidence_ids": [
      "arxiv:2007.08392"
     ],
-    "notes": "Electron showers stand in for photon showers; the electrons are triggered by the time-of-flight planes. The source does not name the path; single_charge is the one without a calorimeter condition."
+    "notes": "Electron showers stand in for photon showers. The source uses the four-of-four time-of-flight trigger, which is not prescaled, as the tag; section 4.3.4 calls the single-charge path by that name."
    }
   ],
   "notes": "Published flight configuration of AMS-02 (arXiv:1402.0467, 1402.0437, 2006.13210, 2007.08392). A third, software stage exists but is not in use, so it is left out. Gaps are in the encoding note of phase T3."

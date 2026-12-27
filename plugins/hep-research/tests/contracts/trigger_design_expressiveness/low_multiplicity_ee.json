@@ -23,23 +23,23 @@
   "illustrative"
  ],
  "unresolved_inputs": [
-  "prescale_columns[2].prescales.ecl_two_cluster_bhabha: not stated in the sources",
-  "graph.stages[0].budget.headroom: not stated in the sources",
-  "graph.stages[1].budget.headroom: not stated in the sources",
-  "graph.streams[0].event_content: not stated in the sources",
-  "paths[0].prescale: not stated in the sources",
-  "paths[2].prescale: not stated in the sources",
-  "paths[3].prescale: not stated in the sources",
-  "paths[3].budget_share: not stated in the sources",
-  "paths[4].prescale: not stated in the sources",
-  "paths[5].prescale: not stated in the sources",
-  "paths[6].prescale: not stated in the sources",
-  "paths[7].logic.cut_variables[0]: not stated in the sources",
-  "paths[7].prescale: not stated in the sources",
-  "paths[7].budget_share: not stated in the sources",
-  "efficiency_plan[3].combination.independence_test: not stated in the sources",
-  "efficiency_plan[4].combination.independence_test: not stated in the sources",
-  "efficiency_plan[5].combination.independence_test: not stated in the sources"
+  "prescale_columns[2].prescales.ecl_two_cluster_bhabha: the source says that every trigger bit has a prescale factor and gives no value",
+  "graph.stages[0].budget.headroom: the source gives maximum rates, but no reserved fraction",
+  "graph.stages[1].budget.headroom: the source gives maximum rates, but no reserved fraction",
+  "graph.streams[0].event_content: the source does not describe what is recorded",
+  "paths[0].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[2].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[3].prescale: stated only as different from one for the reference triggers (gap B11)",
+  "paths[3].budget_share: the source gives no rate or share of the reference triggers",
+  "paths[4].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[5].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[6].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[7].logic.cut_variables[0]: the source says only that the criteria are looser than those of the analysis",
+  "paths[7].prescale: stated only as different from one for the reference triggers (gap B11)",
+  "paths[7].budget_share: the source gives no rate or share of the reference triggers",
+  "efficiency_plan[3].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
+  "efficiency_plan[4].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
+  "efficiency_plan[5].combination.independence_test: the source multiplies the factors of the two levels and reports no test"
  ],
  "extension": {
   "schema": "trigger-design/1-rc",
@@ -632,7 +632,8 @@
     "paths": [
      "ecl_single_cluster",
      "ecl_two_cluster_bhabha",
-     "software_digamma"
+     "software_digamma",
+     "software_bhabha"
     ],
     "analysis_range": {
      "low": 2.5,
@@ -641,7 +642,7 @@
     "cut": {
      "low": 4
     },
-    "object_multiplicity": 2,
+    "object_multiplicity": 1,
     "combination": {
      "built_from": "event-level-measurement"
     },
@@ -666,7 +667,7 @@
     "cut": {
      "low": 3
     },
-    "object_multiplicity": 2,
+    "object_multiplicity": 1,
     "combination": {
      "built_from": "event-level-measurement"
     },
@@ -734,7 +735,9 @@
     ],
     "paths": [
      "ecl_two_cluster_bhabha",
-     "ecl_two_cluster_dimuon"
+     "ecl_two_cluster_dimuon",
+     "software_bhabha",
+     "software_dimuon"
     ],
     "cut": {
      "high": 5
@@ -757,7 +760,9 @@
     ],
     "paths": [
      "ecl_two_cluster_bhabha",
-     "ecl_two_cluster_dimuon"
+     "ecl_two_cluster_dimuon",
+     "software_bhabha",
+     "software_dimuon"
     ],
     "cut": {
      "high": 5
@@ -790,6 +795,38 @@
     "evidence_ids": [
      "arxiv:2407.00965"
     ]
+   },
+   {
+    "id": "subleading_energy",
+    "variable": "offline_subleading_energy_cm",
+    "unit": "GeV",
+    "trigger_variables": [
+     "subleading_cluster_energy",
+     "subleading_cluster_energy_cm",
+     "subleading_track_momentum_cm"
+    ],
+    "paths": [
+     "ecl_two_cluster_bhabha",
+     "software_bhabha",
+     "software_digamma",
+     "software_dimuon"
+    ],
+    "analysis_range": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "cut": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "The offline range starts at the threshold of ecl_two_cluster_bhabha and of software_dimuon."
    }
   ]
  }

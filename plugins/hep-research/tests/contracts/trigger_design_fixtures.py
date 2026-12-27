@@ -511,7 +511,7 @@ SINGLE_FILE = {
     "td12_independence_not_tested": (drop(lambda e: binding(e)["combination"], "independence_test"), [CODE + "td12_independence_not_tested"]),
     "td12_combination_missing": (drop(binding, "combination"), [CODE + "td12_combination_missing"]),
     "unknown_not_listed": (lambda _d, e: path(e, "sw_jet").update(budget_share="unknown"), [CODE + "unresolved_not_listed"]),
-    "contract_too_old": (lambda d, _e: (d.update(contract_version="3.37.0"), d["versions"].update(contracts="3.37.0")), [CODE + "contract_too_old"]),
+    "contract_too_old": (lambda d, _e: (d.update(contract_version="3.38.0"), d["versions"].update(contracts="3.38.0")), [CODE + "contract_too_old"]),
     "illustrative_observed": (all_of(illustrative, lambda d, _e: d["status"].append("observed")), ["status.conflict"]),
     "provisional_validated": (all_of(simulated, lambda d, _e: d.update(status=["provisional", "validated-in-scope"])), ["status.conflict"]),
     "validated_with_unresolved": (lambda d, e: (d.update(status=["validated-in-scope"]), plan(e, "muon_orthogonal")["bias_check"].update(status="planned")),

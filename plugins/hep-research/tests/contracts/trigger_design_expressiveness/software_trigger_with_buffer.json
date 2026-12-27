@@ -23,55 +23,54 @@
   "illustrative"
  ],
  "unresolved_inputs": [
-  "graph.stages[0].budget.headroom: not stated in the sources",
-  "graph.stages[0].budget.bandwidth_Bps: not stated in the sources",
-  "graph.stages[1].budget.headroom: not stated in the sources",
-  "graph.stages[2].budget.headroom: not stated in the sources",
-  "graph.stages[2].budget.cpu_s_per_event: not stated in the sources",
-  "graph.stages[2].budget.farm_cores: not stated in the sources",
-  "graph.stages[3].budget.headroom: not stated in the sources",
-  "paths[0].logic.terms[0].value: not stated in the sources",
-  "paths[0].logic.terms[0].unit: not stated in the sources",
-  "paths[0].logic.terms[1].value: not stated in the sources",
-  "paths[0].score.working_point: not stated in the sources",
-  "paths[1].logic.terms[0].value: not stated in the sources",
-  "paths[1].logic.terms[0].unit: not stated in the sources",
-  "paths[2].logic.terms[0].value: not stated in the sources",
-  "paths[2].logic.terms[0].unit: not stated in the sources",
-  "paths[2].logic.terms[2].value: not stated in the sources",
-  "paths[2].logic.terms[2].unit: not stated in the sources",
-  "paths[2].logic.terms[3].value: not stated in the sources",
-  "paths[2].logic.terms[3].unit: not stated in the sources",
-  "paths[3].logic.terms[0].value: not stated in the sources",
-  "paths[3].logic.terms[0].unit: not stated in the sources",
-  "paths[3].logic.terms[2].value: not stated in the sources",
-  "paths[3].logic.terms[2].unit: not stated in the sources",
-  "paths[3].logic.terms[3].value: not stated in the sources",
-  "paths[3].logic.terms[3].unit: not stated in the sources",
-  "paths[4].logic.terms[0].value: not stated in the sources",
-  "paths[4].logic.terms[0].unit: not stated in the sources",
-  "paths[5].logic.terms[1].value: not stated in the sources",
-  "paths[5].logic.terms[1].unit: not stated in the sources",
-  "paths[6].logic.cut_variables[0]: not stated in the sources",
-  "paths[7].logic.cut_variables[0]: not stated in the sources",
-  "paths[7].probed_variables[0]: not stated in the sources",
-  "paths[8].logic.cut_variables[0]: not stated in the sources",
-  "paths[8].probed_variables[0]: not stated in the sources",
-  "paths[9].logic.cut_variables[0]: not stated in the sources",
-  "paths[10].logic.cut_variables[0]: not stated in the sources",
-  "paths[10].probed_variables[0]: not stated in the sources",
-  "paths[11].probed_variables[0]: not stated in the sources",
-  "rate_estimate.source_class: not stated in the sources",
-  "rate_estimate.columns[0].stages[0].bandwidth_Bps: not stated in the sources",
-  "rate_estimate.columns[0].stages[1].or_rate_hz: not stated in the sources",
-  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: not stated in the sources",
-  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: not stated in the sources",
-  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: not stated in the sources",
-  "objective.signals[0].weight: not stated in the sources",
-  "objective.signals[1].weight: not stated in the sources",
-  "objective.signals[2].weight: not stated in the sources",
-  "objective.signals[3].weight: not stated in the sources",
-  "optimization.method: not stated in the sources"
+  "graph.stages[0].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[0].budget.bandwidth_Bps: no limit is given; the data flow states a range of 70 to 200 GB/s for the output, and a leaf holds one number (gap S14)",
+  "graph.stages[1].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[2].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[2].budget.cpu_s_per_event: given only as a throughput of 296.2 Hz for one server, which is not a CPU time without the number of cores (gap S3)",
+  "graph.stages[2].budget.farm_cores: given only as a number of servers (more than 3000; about 3500 nodes), not of cores (gap S3)",
+  "graph.stages[3].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "paths[0].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[0].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[0].logic.terms[1].value: the threshold is tuned by the bandwidth division; the chosen value is not given",
+  "paths[0].score.working_point: the threshold is tuned by the bandwidth division; the chosen value is not given",
+  "paths[1].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[1].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[2].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[2].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[2].logic.terms[2].value: described only as relaxed compared with the lines without muon identification",
+  "paths[2].logic.terms[2].unit: no threshold is given, so no unit",
+  "paths[2].logic.terms[3].value: described only as relaxed; for selections in general the source says two or three standard deviations at least",
+  "paths[2].logic.terms[3].unit: no threshold is given, so no unit",
+  "paths[3].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[3].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[3].logic.terms[2].value: described only as relaxed compared with the lines without muon identification",
+  "paths[3].logic.terms[2].unit: no threshold is given, so no unit",
+  "paths[3].logic.terms[3].value: described only as relaxed; for selections in general the source says two or three standard deviations at least",
+  "paths[3].logic.terms[3].unit: no threshold is given, so no unit",
+  "paths[4].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[4].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[5].logic.terms[1].value: described only as very high transverse momentum",
+  "paths[5].logic.terms[1].unit: no threshold is given, so no unit",
+  "paths[6].logic.cut_variables[0]: the source names the decays and detector regions, not the variables that are cut",
+  "paths[7].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[7].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[8].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[8].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[9].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[10].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[10].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "rate_estimate.source_class: known, but not in the list of the schema: a nominal rate beside bandwidths measured on recorded collisions (gap S13)",
+  "rate_estimate.columns[0].stages[0].bandwidth_Bps: stated as a range of 70 to 200 GB/s, and a leaf holds one number (gap S14)",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
+  "objective.signals[0].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[1].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[2].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[3].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "optimization.method: known, but not in the list of the schema: a gradient search with adaptive moments (gap S10)"
  ],
  "extension": {
   "schema": "trigger-design/1-rc",
@@ -251,10 +250,11 @@
     },
     {
      "id": "calibration_tape",
-     "event_content": "selected candidates with raw detector information",
+     "event_content": "entire reconstructed event with raw detector information",
      "event_size_bytes": 176900,
      "evidence_ids": [
-      "arxiv:2506.20309"
+      "arxiv:2506.20309",
+      "arxiv:2305.10515"
      ]
     },
     {
@@ -644,12 +644,11 @@
     "streams": [
      "turbo_disk"
     ],
-    "probed_variables": [
-     "unknown"
-    ],
+    "probed_variables": [],
     "evidence_ids": [
      "arxiv:2506.20309"
-    ]
+    ],
+    "notes": "No selection, so there is nothing to probe."
    },
    {
     "id": "offline_calibration_reduction",
@@ -712,7 +711,7 @@
    "samples": [
     "recorded_collisions_autumn_2024"
    ],
-   "notes": "The first stage has nominal values, the offline stage measured ones; the measured total holds small technical streams too.",
+   "notes": "The first stage has nominal values, the offline stage measured ones; the measured total holds small technical streams too. The two do not belong to one operating point: when the offline bandwidths were measured, the first stage had been loosened to give 20% more output.",
    "columns": [
     {
      "column": "proton_proton",

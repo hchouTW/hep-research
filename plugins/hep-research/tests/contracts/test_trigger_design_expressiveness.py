@@ -25,7 +25,7 @@ ENCODINGS = {
     "neutrino_telescope": ({"G2", "G3", "G9"}, {"1109.6096", "0810.4930"}),
     "lartpc_burst": ({"G1", "G2", "G3"}, {"2002.03010"}),
     "self_triggered_xenon": ({"G3", "G5"}, {"1906.00819", "2212.11032"}),
-    "anomaly_score_path": ({"G3", "G4", "G8"}, {"2312.10009"}),
+    "anomaly_score_path": ({"G3", "G4", "G8"}, {"2312.10009", "2006.10165"}),
 }
 LIMITS = {"rate_hz", "bandwidth_Bps", "cpu_s_per_event", "farm_cores", "latency_s", "buffer_s", "buffer_bytes", "storage_or_downlink_Bps"}
 
@@ -38,24 +38,39 @@ def stated(block, key) -> bool:
     return isinstance(block, dict) and block.get(key) not in (None, "unknown", "not-applicable", [], {})
 
 
+def prescale_changes(ext: dict) -> bool:
+    """A path has two prescales in two columns, or is off in one and not in the other. A path that a column leaves out keeps its own prescale."""
+    for path in ext["paths"]:
+        values = {column.get("prescales", {}).get(path["id"], path.get("prescale", 1)) for column in ext["prescale_columns"]}
+        if len(values - {"unknown"}) >= 2 or values == {0, "unknown"}:
+            return True
+    return False
+
+
+def combines_objects(bindings: list, plans: list) -> bool:
+    """A binding of several objects states how they are combined, and it, or a plan of one of its paths, states the independence assumption
+    with its test."""
+    def tested(block) -> bool:
+        return stated(block.get("combination"), "independence_assumption") and "independence_test" in block["combination"]
+
+    return any(isinstance(b.get("object_multiplicity"), int) and b["object_multiplicity"] >= 2 and stated(b.get("combination"), "built_from")
+               and (tested(b) or any(tested(p) for p in plans if p.get("path") in b["paths"])) for b in bindings)
+
+
 def constructs(ext: dict) -> set:
     """The constructs G1 to G9 of the task that a design uses (docs/dev/trigger-selection/tasks/T3.md)."""
-    stages, streams, columns = ext["graph"]["stages"], ext["graph"].get("streams", []), ext["prescale_columns"]
+    stages, streams = ext["graph"]["stages"], ext["graph"].get("streams", [])
     kinds = {s["id"]: s["kind"] for s in stages}
     plans, bindings = ext.get("efficiency_plan", []), ext.get("offline_binding", [])
     bindings = bindings if isinstance(bindings, list) else []     # "not-applicable"
-    prescales = [c.get("prescales", {}) for c in columns]
     found = {
         "G1": any(isinstance(s.get("budget"), dict) and len(LIMITS & set(s["budget"])) >= 2 and any(stated(s["budget"], k) for k in LIMITS) for s in stages),
         "G2": len(stages) >= 2 and any(kinds[before] != s["kind"] for s in stages for before in s.get("after", [])),
         "G3": any(p["class"] not in ("event", "unknown") for p in ext["paths"]),
         "G4": (ext.get("objective") or {}).get("family") in ("multi-signal", "signal-family-coverage-per-bandwidth"),
         "G5": any(stated(p, "method") and (stated(p, "reference_path") or stated(p, "injection")) for p in plans),
-        "G6": len(columns) >= 2 and any(set(a) & set(b) for i, a in enumerate(prescales) for b in prescales[:i]),
-        # several objects with a stated combination, and an independence assumption with its test: of the objects, or of the paths of a plan
-        "G7": any(isinstance(b.get("object_multiplicity"), int) and b["object_multiplicity"] >= 2 and stated(b.get("combination"), "built_from")
-                  for b in bindings)
-              and any(stated(b.get("combination"), "independence_assumption") and "independence_test" in b["combination"] for b in [*bindings, *plans]),
+        "G6": prescale_changes(ext),
+        "G7": combines_objects(bindings, plans),
         "G8": ext["mode"] == "incremental" and bool((ext.get("existing_menu") or {}).get("paths"))
               and bool({p["id"] for p in ext["paths"]} - set(ext["existing_menu"]["paths"])),
         "G9": len({s["event_content"] for s in streams if stated(s, "event_content") and "event_size_bytes" in s}) >= 2,
@@ -138,6 +153,17 @@ class Expressiveness(unittest.TestCase):
                 before = constructs(ext)
                 edit(ext)
                 self.assertEqual(before - constructs(ext), {construct})
+
+    def test_a_construct_needs_its_content(self):
+        """Columns with the same prescales are no G6; an independence statement of another path is no G7."""
+        ext = load("collider_two_level")["extension"]
+        for column in ext["prescale_columns"]:
+            column["prescales"] = dict(ext["prescale_columns"][0]["prescales"])
+        self.assertNotIn("G6", constructs(ext))
+        ext = load("low_multiplicity_ee")["extension"]
+        for binding in ext["offline_binding"]:
+            binding["paths"] = ["cdc_track_reference"]
+        self.assertNotIn("G7", constructs(ext))
 
 
 if __name__ == "__main__":

@@ -25,45 +25,45 @@
   "illustrative"
  ],
  "unresolved_inputs": [
-  "graph.stages[0].budget.headroom: the source does not state it",
-  "graph.stages[0].budget.buffer_bytes: the source does not state it",
-  "graph.stages[1].budget.headroom: the source does not state it",
-  "graph.stages[1].budget.bandwidth_Bps: the source does not state it",
-  "graph.stages[1].budget.latency_s: the source does not state it",
-  "graph.stages[1].unreduced_sample.fraction: the source does not state it",
-  "graph.stages[2].budget.headroom: the source does not state it",
-  "graph.stages[2].budget.cpu_s_per_event: the source does not state it",
-  "graph.stages[2].budget.farm_cores: the source does not state it",
-  "graph.stages[2].budget.latency_s: the source does not state it",
-  "graph.stages[3].budget.headroom: the source does not state it",
-  "graph.stages[3].budget.latency_s: the source does not state it",
-  "graph.stages[4].budget.headroom: the source does not state it",
-  "graph.stages[4].budget.rate_hz: the source does not state it",
-  "graph.stages[4].budget.cpu_s_per_event: the source does not state it",
-  "graph.stages[4].budget.latency_s: the source does not state it",
-  "graph.stages[5].budget.headroom: the source does not state it",
-  "graph.stages[5].budget.buffer_bytes: the source does not state it",
-  "graph.stages[5].budget.bandwidth_Bps: the source does not state it",
-  "graph.stages[6].budget.headroom: the source does not state it",
-  "graph.stages[6].budget.buffer_bytes: the source does not state it",
-  "graph.stages[7].budget.headroom: the source does not state it",
-  "graph.stages[7].budget.cpu_s_per_event: the source does not state it",
-  "graph.streams[2].event_size_bytes: the source gives a range",
-  "paths[0].logic.terms[0].value: the source does not state it",
-  "paths[0].logic.terms[0].unit: the source does not state it",
-  "paths[0].logic.terms[1].value: the source does not state it",
-  "paths[0].logic.terms[1].unit: the source does not state it",
-  "paths[2].logic.value: the source does not state it",
-  "paths[6].budget_share: the source does not state it",
-  "paths[7].logic.value: the source does not state it",
-  "paths[9].prescale: the source does not state it",
-  "paths[10].logic.minimum_multiplicity: the source does not state it",
-  "paths[13].budget_share: the source does not state it",
-  "paths[15].class: the source does not state it",
-  "paths[16].class: the source does not state it",
+  "graph.stages[0].budget.headroom: the source states no headroom",
+  "graph.stages[0].budget.buffer_bytes: the source gives the size for one readout unit, not for the module",
+  "graph.stages[1].budget.headroom: the source states no headroom",
+  "graph.stages[1].budget.bandwidth_Bps: the source gives the expected data rate of the primitives, not a limit",
+  "graph.stages[1].budget.latency_s: the source states no latency of this stage",
+  "graph.stages[1].unreduced_sample.fraction: the source gives the number of random triggers per day, not a share of the events",
+  "graph.stages[2].budget.headroom: the source states no headroom",
+  "graph.stages[2].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.stages[2].budget.farm_cores: the source gives the number of servers, not of cores",
+  "graph.stages[2].budget.latency_s: under study in the source, no value",
+  "graph.stages[3].budget.headroom: the source states no headroom",
+  "graph.stages[3].budget.latency_s: the source states no latency of this stage",
+  "graph.stages[4].budget.headroom: the source states no headroom",
+  "graph.stages[4].budget.rate_hz: the source limits the readout rate of four modules together, not of this stage",
+  "graph.stages[4].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.stages[4].budget.latency_s: under study in the source, no value",
+  "graph.stages[5].budget.headroom: the source states no headroom",
+  "graph.stages[5].budget.buffer_bytes: the source gives the capacity as a number of burst records",
+  "graph.stages[5].budget.bandwidth_Bps: the source gives two statements that do not agree: the full data rate, and a lower rate in Tbit/s (7.3.2)",
+  "graph.stages[6].budget.headroom: the source states no headroom",
+  "graph.stages[6].budget.buffer_bytes: the source gives a rough lower bound for all modules together",
+  "graph.stages[7].budget.headroom: the source states no headroom",
+  "graph.stages[7].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.streams[2].event_size_bytes: the source gives a range for one primitive",
+  "paths[0].logic.terms[0].value: configurable in the source, no value",
+  "paths[0].logic.terms[0].unit: the source defines the threshold relative to the noise level and names no unit",
+  "paths[0].logic.terms[1].value: configurable in the source, no value",
+  "paths[0].logic.terms[1].unit: the source gives no value and so no unit for the minimum time",
+  "paths[2].logic.value: the source gives an upper bound only",
+  "paths[6].budget_share: the source reserves no share of a rate budget for random triggers",
+  "paths[9].prescale: the source says that a prescale is used and gives no value",
+  "paths[10].logic.minimum_multiplicity: the source says 'a suitable number' and gives no value",
+  "paths[10].logic.accidentals.rate_hz: the source allots one fake burst per month; a rate in Hz would need a length of the month that it does not give",
+  "paths[13].budget_share: the source reserves no share of a rate budget for random triggers",
+  "paths[15].class: the source is still studying the algorithm",
+  "paths[16].class: the source is still studying the algorithm",
   "rate_estimate.source_class: the source gives an expected rate and not the kind of sample",
   "efficiency_plan[0].method: the source uses simulated events, for which the schema has no method",
-  "efficiency_plan[0].reference_path: the source does not state it",
+  "efficiency_plan[0].reference_path: the source names no reference sample",
   "efficiency_plan[1].method: the source uses simulated events, for which the schema has no method",
   "efficiency_plan[2].method: the source uses simulated events, for which the schema has no method"
  ],
@@ -97,7 +97,7 @@
    "evidence_ids": [
     "arxiv:2002.03010"
    ],
-   "notes": "One detector module. Raw data wait in the raw data buffer while primitives, candidates and the module-level decision are formed; the trigger command then reads the selected channels and times back from it.",
+   "notes": "One detector module. Raw data wait in the raw data buffer while primitives, candidates and the module-level decision are formed; the trigger command then reads the selected channels and times back from it. Only the branch of the time projection chamber is encoded: the photon detectors have their own primitives and candidates in parallel, and both branches are combined at the module-level trigger.",
    "stages": [
     {
      "id": "raw_data_buffer",
@@ -286,7 +286,8 @@
      "id": "burst_store",
      "kind": "buffer",
      "after": [
-      "module_level_trigger"
+      "module_level_trigger",
+      "raw_data_buffer"
      ],
      "evidence_ids": [
       "arxiv:2002.03010"
@@ -298,7 +299,7 @@
       "evidence_ids": [
        "arxiv:2002.03010"
       ],
-      "notes": "Solid-state storage beside the raw data buffer that takes the full stream after a burst trigger and is read out slowly."
+      "notes": "Solid-state storage beside the raw data buffer that takes the full stream after a burst trigger and is read out slowly. bandwidth_Bps: the source asks for the full data rate and also names a rate that is lower than its full stream."
      },
      "dead_time": {
       "model": "none",
@@ -312,6 +313,7 @@
      "kind": "buffer",
      "after": [
       "module_level_trigger",
+      "raw_data_buffer",
       "burst_store"
      ],
      "evidence_ids": [
@@ -355,7 +357,7 @@
       "evidence_ids": [
        "arxiv:2002.03010"
       ],
-      "notes": "Average storage throughput of one module."
+      "notes": "Average storage throughput that the source requires of one module; not a limit of the filter itself."
      },
      "dead_time": {
       "model": "none",
@@ -363,7 +365,7 @@
        "arxiv:2002.03010"
       ]
      },
-     "notes": "Optional down-selection and reduction of event records."
+     "notes": "Optional down-selection and reduction of event records. One passage of the source puts the filter before the output buffer."
     }
    ],
    "streams": [
@@ -565,8 +567,11 @@
      "op": "threshold",
      "variable": "candidate_visible_energy",
      "comparison": ">=",
-     "value": "unknown",
-     "unit": "MeV"
+     "value": 10,
+     "unit": "MeV",
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
     },
     "probed_variables": [
      "candidate_visible_energy"
@@ -574,7 +579,7 @@
     "evidence_ids": [
      "arxiv:2002.03010"
     ],
-    "notes": "The source states the energy at which the efficiency is required, not the cut."
+    "notes": "Effective threshold, approximate. The trigger cuts on the summed charge of a candidate, and the source gives no value for that cut; full efficiency is required at a higher energy."
    },
    {
     "id": "beam_coincidence",
@@ -657,6 +662,10 @@
      "cut_variables": [
       "candidate_multiplicity"
      ],
+     "accidentals": {
+      "rate_hz": "unknown",
+      "treatment": "simulated"
+     },
      "evidence_ids": [
       "arxiv:2002.03010"
      ],

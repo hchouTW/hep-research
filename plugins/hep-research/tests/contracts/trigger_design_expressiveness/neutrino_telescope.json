@@ -26,24 +26,25 @@
   "illustrative"
  ],
  "unresolved_inputs": [
-  "$.extension.graph.stages[0].dead_time.model",
-  "$.extension.graph.stages[0].dead_time.tau_s",
-  "$.extension.graph.stages[3].budget.headroom",
-  "$.extension.graph.stages[3].budget.storage_or_downlink_Bps",
-  "$.extension.graph.streams[0].event_size_bytes",
-  "$.extension.graph.streams[1].event_size_bytes",
-  "$.extension.paths[0].logic.value",
-  "$.extension.paths[1].logic.n",
-  "$.extension.paths[4].logic.random_veto_loss",
-  "$.extension.paths[4].logic.veto_self_inefficiency",
-  "$.extension.rate_estimate.source_class",
-  "$.extension.rate_estimate.columns[0].stages[0].bandwidth_Bps",
-  "$.extension.rate_estimate.columns[0].stages[0].pattern_table",
-  "$.extension.rate_estimate.columns[0].stages[1].or_rate_hz",
-  "$.extension.rate_estimate.columns[0].stages[1].bandwidth_Bps",
-  "$.extension.rate_estimate.columns[0].stages[1].pattern_table",
-  "$.extension.efficiency_plan[0].method",
-  "$.extension.efficiency_plan[1].method"
+  "graph.stages[0].dead_time.model: the source gives two dead times for single modules and a bound on the total, no model for the stage",
+  "graph.stages[0].dead_time.tau_s: there are two components (50 ns, up to 22.5 us) and no single time constant",
+  "graph.stages[3].budget.headroom: the source states no reserve",
+  "graph.stages[3].budget.storage_or_downlink_Bps: the source gives the share of the link that one filter uses, not the limit",
+  "graph.streams[0].event_size_bytes: the source gives no event size",
+  "graph.streams[1].event_size_bytes: the source gives no event size",
+  "paths[0].logic.value: the source gives the lowest possible setting, not the one in use",
+  "paths[1].logic.n: the source names the neighbours, not the number of modules of a group",
+  "paths[4].logic.random_veto_loss: the source gives the signal efficiency of the filter as a whole",
+  "paths[4].logic.veto_self_inefficiency: the source gives the signal efficiency of the filter as a whole",
+  "rate_estimate.source_class: the rates are those of the running triggers, which is none of the classes",
+  "rate_estimate.columns[0].stages[0].bandwidth_Bps: the source gives rates of the triggers only",
+  "rate_estimate.columns[0].stages[0].pattern_table: the source gives no overlaps of the paths",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: the source gives the rate of one filter, not of all",
+  "rate_estimate.columns[0].stages[1].bandwidth_Bps: the source gives the bandwidth of one filter, not of all",
+  "rate_estimate.columns[0].stages[1].pattern_table: the source gives no overlaps of the paths",
+  "rate_estimate.columns[0].stages[1].usage.storage_or_downlink_Bps: the source gives the volume of one filter; the other filters use the same link",
+  "efficiency_plan[0].method: the efficiency comes from simulated events, for which the list has no method",
+  "efficiency_plan[1].method: the efficiency comes from simulated events, for which the list has no method"
  ],
  "extension": {
   "schema": "trigger-design/1-rc",
@@ -108,7 +109,7 @@
      "dead_time": {
       "model": "unknown",
       "tau_s": "unknown",
-      "notes": "Dead time occurs inside single modules, independently of each other, not in the whole stage (arXiv:0810.4930, section 4.6)."
+      "notes": "Dead time occurs inside single modules, independently of each other, not in the whole stage. In the baseline mode: 50 ns at the end of a coincidence window, up to 22.5 us when both digitizers are busy, in total an estimated fraction of at most about 1e-4 (arXiv:0810.4930, section 4.6)."
      }
     },
     {
@@ -156,7 +157,7 @@
      "budget": {
       "headroom": "unknown",
       "storage_or_downlink_Bps": "unknown",
-      "notes": "The satellite link limits this stage. The source gives a daily volume and its share of the link, not a limit."
+      "notes": "The satellite link limits this stage. The source gives the daily volume of one filter and its share of the link, not a limit."
      }
     }
    ],
@@ -198,7 +199,7 @@
     "evidence_ids": [
      "arxiv:0810.4930"
     ],
-    "notes": "One threshold per module, a fraction of a photoelectron."
+    "notes": "A configurable threshold for each module, a fraction of a photoelectron; the source gives the lowest setting only (about 0.25 photoelectron in section 2.2, as low as 1/6 in section 2.4.6)."
    },
    {
     "id": "hard_local_coincidence",
@@ -216,13 +217,19 @@
      "cut_variables": [
       "neighbour_hit_time_difference"
      ],
+     "accidentals": {
+      "window_convention": "first-hit-opens-window",
+      "window_s": 1e-06,
+      "notes": "A module that has a hit opens a receptive window and waits for the tag of a neighbour (arXiv:0810.4930, section 4.4)."
+     },
      "notes": "Two or more modules among nearest and next-nearest neighbours on one string, hits within +-1 us; window_s holds the largest time difference."
     },
     "probed_variables": [
      "neighbour_hit_time_difference"
     ],
     "evidence_ids": [
-     "arxiv:1109.6096"
+     "arxiv:1109.6096",
+     "arxiv:0810.4930"
     ],
     "notes": "Acts on hits, not on events."
    },
@@ -373,12 +380,18 @@
        "or_rate_hz": "unknown",
        "bandwidth_Bps": "unknown",
        "pattern_table": "unknown",
+       "usage": {
+        "storage_or_downlink_Bps": "unknown"
+       },
        "paths": [
         {
          "path": "surrounding_veto_filter",
-         "rate_hz": 17.5
+         "rate_hz": 17.5,
+         "bandwidth_Bps": 46300,
+         "notes": "About 4 GB/day, an average: 4e9 B / 86400 s = 4.63e4 B/s. About 5 % of the satellite bandwidth of the experiment."
         }
-       ]
+       ],
+       "notes": "The rate and the bandwidth are those of one filter; the other filters share the link."
       }
      ]
     }

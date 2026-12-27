@@ -1,9 +1,9 @@
 # collider_two_level
 
 Main source: arXiv:2403.16134 (CMS), the 2018 data taking. arXiv:2006.10165 (CMS, Run 2) gives the unprescaled hardware seeds, the latency and the tag-and-probe method;
-arXiv:2309.05466 (CMS) gives one number, the 2018 threshold of the isolated-muon path. All three are the same experiment. arXiv:2007.12539 and 1611.09661 (ATLAS) were downloaded and searched by keyword only; nothing
+arXiv:2309.05466 (CMS) gives two numbers, the 2018 threshold of the isolated-muon path and the Run 2 capacity of the storage system. All three are the same experiment. arXiv:2007.12539 and 1611.09661 (ATLAS) were downloaded and searched by keyword only; nothing
 in the file comes from them. Read in full text: the passages cited below, not the whole papers. The page is the printed page number.
-Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB to bytes (1e6, 1e3; the sources do not define KB). Luminosity keeps the source unit 1e34 cm^-2 s^-1.
+Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and KB to bytes (1e12, 1e6, 1e3; the sources do not define KB). Luminosity keeps the source unit 1e34 cm^-2 s^-1.
 
 ## 1. Numbers
 
@@ -53,36 +53,48 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB 
 | `prescale_columns[5].intervals.instantaneous_luminosity.high` | 0.9 | arxiv:2403.16134 | Table 11 (p. 68) | row: 0.9 / 24.3 / 7 / 7 / 4 / 53 / 5.4 / 59 ± 3 |
 | `graph.stages[0].budget.rate_hz` | 90000.0 | arxiv:2403.16134 | sec. 5.2.3 (p. 65) | the total L1 trigger rate was restricted to 90 kHz to maintain acceptable dead time from the subdetector readout systems |
 | `graph.stages[0].budget.latency_s` | 4e-06 | arxiv:2006.10165 | sec. 1 (p. 1) | select up to 100 kHz of the most interesting events with a latency of 4 µs |
+| `graph.stages[0].dead_time.live_fraction_target` | 0.99 | arxiv:2403.16134 | sec. 5.2.4 (p. 66) | but not beyond so as to keep dead time from the subdetector readout systems to below ≈1% |
 | `graph.stages[1].budget.cpu_s_per_event` | 0.6 | arxiv:2403.16134 | sec. 1.3 (p. 4) | In 2018, it corresponded to a limit of about 600 ms per event assuming 100 kHz of L1 throughput. |
 | `graph.stages[1].budget.farm_cores` | 30000 | arxiv:2403.16134 | sec. 3.1 (p. 19) | total HLT farm resources, which in 2018 featured approximately 30,000 CPU cores |
+| `graph.stages[2].budget.buffer_bytes` | 500000000000000.0 | arxiv:2309.05466 | Table 12 (p. 147), column Run 2 | Storage system capacity: 300 TB / 500 TB / 1.2 PB |
 | `graph.stages[2].budget.storage_or_downlink_Bps` | 3000000000.0 | arxiv:2403.16134 | sec. 5.2.7 (p. 70) | for instance, a total of 3 GB/s when averaged over the timescale of a week |
 | `graph.streams[0].event_size_bytes` | 1000000.0 | arxiv:2403.16134 | sec. 3.2 (p. 21) | about 10 KB per event, compared to roughly 1 MB in a typical standard event |
 | `graph.streams[2].event_size_bytes` | 8900.0 | arxiv:2403.16134 | Table 3 (p. 21) | Scouting Calo muons and Calo HT / 5970 / 8.9 KB / 45 |
 | `graph.streams[3].event_size_bytes` | 14800.0 | arxiv:2403.16134 | Table 3 (p. 21) | Scouting PF jets and PF HT / 1766 / 14.8 KB / 25 |
-| `paths[0].logic.value` | 22 | arxiv:2006.10165 | Table 2 (p. 8) | Single µ: pT > 22 & Tight quality |
+| `paths[0].logic.terms[0].value` | 22 | arxiv:2006.10165 | Table 2 (p. 8) | Single µ: pT > 22 & Tight quality |
+| `paths[0].logic.terms[1].value` | 3 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Tight quality: muons with hits in at least 3 different muon stations. |
 | `paths[0].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[1].logic.terms[0].value` | 15 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 15/7 GeV |
 | `paths[1].logic.terms[1].value` | 7 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 15/7 GeV |
+| `paths[1].logic.terms[2].value` | 2 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Medium quality: muons with hits in at least 2 different muon stations. |
 | `paths[1].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[2].logic.terms[0].value` | 4.5 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
 | `paths[2].logic.terms[1].value` | 2.0 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
-| `paths[2].logic.terms[2].value` | 7 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
-| `paths[2].logic.terms[3].value` | 18 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
+| `paths[2].logic.terms[2].value` | -1 | arxiv:2403.16134 | Table 2 (p. 21) | caption: OS stands for opposite-sign muon pairs |
+| `paths[2].logic.terms[3].value` | 7 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
+| `paths[2].logic.terms[4].value` | 18 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, 7 < mµµ < 18 GeV |
 | `paths[3].logic.terms[0].value` | 4.5 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, mµµ > 7 GeV (not in 2017) |
 | `paths[3].logic.terms[1].value` | 2.0 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, mµµ > 7 GeV (not in 2017) |
-| `paths[3].logic.terms[2].value` | 7 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, mµµ > 7 GeV (not in 2017) |
+| `paths[3].logic.terms[2].value` | -1 | arxiv:2403.16134 | Table 2 (p. 21) | caption: OS stands for opposite-sign muon pairs |
+| `paths[3].logic.terms[3].value` | 7 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4.5 GeV, \|η\| < 2.0, OS, mµµ > 7 GeV (not in 2017) |
+| `paths[3].logic.terms[4].value` | 3 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Tight quality: muons with hits in at least 3 different muon stations. |
 | `paths[3].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[4].logic.terms[0].value` | 0 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 0 GeV, \|η\| < 1.5, OS, ∆R < 1.4 |
 | `paths[4].logic.terms[1].value` | 1.5 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 0 GeV, \|η\| < 1.5, OS, ∆R < 1.4 |
-| `paths[4].logic.terms[2].value` | 1.4 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 0 GeV, \|η\| < 1.5, OS, ∆R < 1.4 |
+| `paths[4].logic.terms[2].value` | -1 | arxiv:2403.16134 | Table 2 (p. 21) | caption: OS stands for opposite-sign muon pairs |
+| `paths[4].logic.terms[3].value` | 1.4 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 0 GeV, \|η\| < 1.5, OS, ∆R < 1.4 |
+| `paths[4].logic.terms[4].value` | 3 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Tight quality: muons with hits in at least 3 different muon stations. |
 | `paths[4].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[5].logic.terms[0].value` | 4 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4 GeV, \|η\| < 2.5, OS, ∆R < 1.2 |
 | `paths[5].logic.terms[1].value` | 2.5 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4 GeV, \|η\| < 2.5, OS, ∆R < 1.2 |
-| `paths[5].logic.terms[2].value` | 1.2 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4 GeV, \|η\| < 2.5, OS, ∆R < 1.2 |
+| `paths[5].logic.terms[2].value` | -1 | arxiv:2403.16134 | Table 2 (p. 21) | caption: OS stands for opposite-sign muon pairs |
+| `paths[5].logic.terms[3].value` | 1.2 | arxiv:2403.16134 | Table 2 (p. 21) | 2µ, pT > 4 GeV, \|η\| < 2.5, OS, ∆R < 1.2 |
+| `paths[5].logic.terms[4].value` | 3 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Tight quality: muons with hits in at least 3 different muon stations. |
 | `paths[5].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[6].logic.terms[0].value` | 5 | arxiv:2403.16134 | Table 2 (p. 21) | 3µ, pT > 5/3/3 GeV |
 | `paths[6].logic.terms[1].value` | 3 | arxiv:2403.16134 | Table 2 (p. 21) | 3µ, pT > 5/3/3 GeV |
 | `paths[6].logic.terms[2].value` | 3 | arxiv:2403.16134 | Table 2 (p. 21) | 3µ, pT > 5/3/3 GeV |
+| `paths[6].logic.terms[3].value` | 2 | arxiv:2006.10165 | Table 2 (p. 8), terms used | Medium quality: muons with hits in at least 2 different muon stations. |
 | `paths[6].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
 | `paths[7].logic.value` | 360 | arxiv:2403.16134 | Table 2 (p. 21) | HT > 360 GeV (200 GeV in 2016) |
 | `paths[7].prescale` | 1 | arxiv:2006.10165 | Table 2 (p. 8), sec. 4 (p. 7) | List of the most used unprescaled Level-1 trigger algorithms (seeds) during Run 2 |
@@ -161,9 +173,9 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB 
 | 7 | Peak rates of a setting (Table 11 p. 68) | `rate_estimate.columns[].stages[].paths[].rate_hz` with a note | a rate has no statistic: peak, mean, or at a stated luminosity | optional `rate_statistic` enum on `column_rates` or `path_rate` | loses information |
 | 8 | Rates measured online during a fill (Table 11 p. 68, Fig. 40 p. 68) | `source_class` unknown | the enum describes samples, not the rate monitoring of a running trigger | add `online-monitoring` to `source_class` | loses information |
 | 9 | Two scouting seeds have no software threshold, '-' (Table 2 p. 21) | path without `logic` (warning `td1_path_logic_not_stated`) | no operator says that the path accepts every seeded event; absent logic means not stated | add the operator `accept` | loses information |
-| 10 | Opposite charge; muon quality Tight or Medium (2403.16134 Table 2; 2006.10165 Table 2 p. 8) | `cut_variables` and a note | a threshold compares numbers only: no equality and no categories | add an operator `category` {variable, values} | loses information |
+| 10 | withdrawn, not a gap: opposite charge and muon quality are numeric, a charge product of -1 and at least 3 (Tight) or 2 (Medium) muon stations (2006.10165 Table 2 p. 8) | thresholds in `paths[0..6].logic` | nothing | none | withdrawn |
 | 11 | pT and \|eta\| cuts apply to the same muon (5.2.4 p. 65) | `and` of two thresholds and a note | `and` does not say that its terms bind to one object; the pT and \|eta\| of different muons would satisfy it | optional `object` id on a node, equal for cuts on one candidate | loses information |
-| 12 | Dead time from readout throttling, below about 1 percent at 90 kHz (5.2.4 p. 66; Fig. 38, 40 captions) | `dead_time.model` unknown, note | no model for throttling, and `live_fraction_target` is a target, not an observed or bounded dead time | add `throttled` to the models, or a `dead_time_limit` | loses information |
+| 12 | Dead time from readout throttling (Fig. 38 and 40 captions, p. 65, 68) | `dead_time.model` unknown; the design target of 0.99 is stated | no model for throttling | add `throttled` to the models | loses information |
 | 13 | The parking part is optimised for the number of recorded bb events, the rest of the menu has other aims (5.2.3 p. 65, 5.2.5 p. 67) | objective left out | one objective for each design; none for a stream or a set of paths | optional `paths` in `objective`, or a list of objectives | loses information |
 | 14 | Pair efficiency in two dimensions because the muons are correlated (3.4.1 p. 28); no independence test reported | `built_from` event-level-measurement; text and `independence_test` unknown | `independence_test` allows a file or `unknown`, not 'not needed, because the pair is measured' | allow `not-applicable` in `independence_test` | cosmetic |
 | 15 | The lowest setting holds below 0.9e34 without a lower end (Table 11 p. 68) | `low` unknown | no open interval; one unknown edge switches off the cover check of all columns | allow an `open` limit, and check the edges that are known | loses information |
@@ -175,7 +187,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB 
 
 | severity | finding | count |
 | --- | --- | --- |
-| unresolved | `trigger_design.input_unresolved` | 96 |
+| unresolved | `trigger_design.input_unresolved` | 94 |
 | unresolved | `trigger_design.td0_input_unknown` | 1 |
 | warning | `trigger_design.online_inputs_not_stated` | 1 |
 | warning | `trigger_design.project_check_required` | 1 |
@@ -186,6 +198,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB 
 | warning | `trigger_design.td12_multiplicity_not_stated` | 2 |
 | warning | `trigger_design.td13_rate_samples_not_stated` | 1 |
 | warning | `trigger_design.td1_bias_check_missing` | 2 |
+| warning | `trigger_design.td1_cut_not_probed` | 1 |
 | warning | `trigger_design.td1_input_unknown` | 1 |
 | warning | `trigger_design.td1_path_logic_not_stated` | 1 |
 | warning | `trigger_design.td1_plan_missing` | 26 |
@@ -209,4 +222,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), MB and KB 
 - The text says that the single-muon seed adds up to 40 kHz (p. 66), while Table 11 lists peak rates up to 53 kHz. The file uses Table 11.
 - `prescale` 0 stands for "no dedicated trigger enabled"; the source writes no 0. `prescale` 1 stands for "unprescaled" (2006.10165 p. 7: "a prescale value of one in all columns").
 - Fig. 3 of 2006.10165 shows prescale columns for 1.5, 1.7 and 2.0e34; the prescales in them are not published there.
+- `live_fraction_target` 0.99 is one minus the "below ≈1%" of the source. The charge product of -1 is the numeric form of "opposite sign"; the source writes no number.
+- Muon quality comes from 2006.10165 Table 2, for the seeds that both papers list. The scouting table (2403.16134 Table 2) states no quality; `hw_dimuon_mass_window` is in that table only, and has none.
+- The probe of the tag-and-probe plan is any second offline muon separated from the tag; it passes when a hardware muon of the triggering bunch crossing matches it (2006.10165 p. 16).
 - The hardware seeds of the standard dimuon path are not named in the passages read; `seeds` is left out.

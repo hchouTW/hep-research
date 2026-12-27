@@ -1,7 +1,7 @@
 # self_triggered_xenon.json
 
 Sources, read on 2026-12-27 from the text layer of the PDFs: arXiv:1906.00819 ("The XENON1T Data Acquisition System", full text); arXiv:2212.11032 ("The
-Triggerless Data Acquisition System of the XENONnT Experiment", sections 1 to 6.2; 6.3 to 7 not read). Pages are the printed ones. Figures: captions only.
+Triggerless Data Acquisition System of the XENONnT Experiment", sections 1 to 6.3 and the start of 6.4; the rest not read). Pages are the printed ones. Figures: captions only.
 
 The two papers describe **two systems**. The first has self-triggered channels, a database buffer and a software trigger that discards the data between
 events. The second removed the software trigger: all pulses above the channel threshold are stored and events are found later. One file cannot hold both, so the file
@@ -9,7 +9,7 @@ encodes the first. The second is cited once (stage pulse_database, its section 2
 
 Nothing is **injected**: the source compares simulated waveforms with radon-220 data. `waveform-injection` is the nearest method (gap 1).
 
-Validator: ok, 0 errors, 75 warnings, 41 unresolved (all listed unknowns). 56 numeric leaves: 18 values and 38 settings 0 or 1.
+Validator: ok, 0 errors, 75 warnings, 41 unresolved (all listed unknowns, each with its reason). 56 numeric leaves: 18 values and 38 settings 0 or 1.
 
 ## 1. Numbers
 
@@ -45,7 +45,7 @@ The 0 and 1 are on/off settings read from the sentences; the source has no presc
 the rate and data stream of one sentence; Table 1 gives 6 Hz as the maximum for that mode. The other columns are maxima.
 
 Text values that are not in the file: single-photoelectron acceptance (93 ± 3) %, efficiency over 98 % at 200 PE, high-energy veto of about 1.5e5 PE and 10 ms,
-event window 1 ms, merging up to 10 ms, dead time below 1 % (see the gaps).
+radon-220 data volume (150 GB per hour without and 35 GB with the high-energy veto, 2.3, p. 6: one column cannot hold both), event window 1 ms, merging up to 10 ms, dead time below 1 % (see the gaps).
 
 Warnings: td1 (plan_missing x2, bias_check_missing x2, input_unknown x2), td2 (sizing_missing x3, path_switched_off, input_unknown),
 td3 rate_uncertainty_not_stated, td4 (column_missing x28, input_unknown x16, usage_without_limit x4, usage_missing, robustness_not_stated), td5
@@ -73,11 +73,11 @@ input_unknown, td11 objective_not_stated, td12 multiplicity_not_stated, td13 rat
 | 3. High-energy veto: a pulse above about 1.5e5 PE inhibits all digitizers for 10 ms, in radon and neutron-generator runs only (2.3, p. 6) | words in dead_time.notes, latency_s | `veto` is allowed on k-of-n and coincidence-veto only; no veto that acts on a whole stage, has a length, or is on in some columns | optional `stage.vetoes [{logic, length_s, columns, random_loss}]` | loses information |
 | 4. Busy: one full digitizer memory blocks all boards until it is read (2.3, pp. 5-6); measured dead time below 1 % in dark matter mode (1, p. 2) | dead_time.model unknown | models none, non-paralyzable, paralyzable, simulated; none is buffer occupancy, and a measured live fraction has no place | enum values `buffer-full` and `measured`, with live_time.live_fraction read for both | loses information |
 | 5. Event window of 1 ms around each trigger; overlapping windows are merged up to 10 ms, then cut (3.2, p. 10) | words in event_content | no readout window, no merging rule | `readout_window {before_s, after_s, merge_overlaps, maximum_s}` (same field as in lartpc_burst gap 2) | loses information |
-| 6. The software trigger reads time and channel only; the file builder then fetches the waveforms from the buffer (3.2, pp. 9-10) | stage order, inputs, notes | same as lartpc_burst gap 1: no edge for held data that a later stage reads back | `stage.holds_data_for` | loses information |
+| 6. The software trigger reads time and channel only; the file builder then fetches the waveforms from the buffer (3.2, pp. 9-10) | event_file_building has both software_trigger and pulse_database in `after`; inputs, notes | narrower than first stated: the read-back edge exists and is now used. Missing is only that the buffer holds the data until the decision (lartpc_burst gap 1) | `stage.holds_data_for` | loses information |
 | 7. The count is of self-triggers of many channels (3.2, p. 9) | `seeds` | seeds select events; a single pulse is not an event. The hits that a multiplicity counts cannot be named | `counted_paths` on the node (same as lartpc_burst gap 12) | loses information |
 | 8. Pulse groups are first classified by their spread in time as prompt or delayed, then compared with 50 or 60 (3.2, p. 9) | two paths with their own variables | no classification step that makes two paths exclusive | optional `exclusive_with: [paths]` | cosmetic |
 | 9. Threshold of 15 ADC counts, up to 30 for 30 noisy channels (2.1, p. 4) | value of the majority, note | one value per node, no map over channels | optional `value_by_group [{group, value}]` | loses information |
-| 10. Trigger-disabled runs as unreduced data (3, p. 8; 3.2, p. 9) | operating-mode column with fraction 1, path all_pulses | the fraction is a share of events inside a column; runs taken at another time have a share of the run time. `sizing_plan` is required, and the source has no sizing: the plan trigger_disabled_sample exists only to fill it. TD2 also calls the reference switched off where the paths run | `sizing_plan: unknown` allowed; optional `time_fraction` | loses information |
+| 10. Trigger-disabled runs as unreduced data (3, p. 8; 3.2, p. 9). The source uses them to study signals below the threshold; it does not say that the trigger efficiency is measured in them | operating-mode column with fraction 1, path all_pulses | corrected: no rule refuses this. The TD2 error `path_switched_off` outside `illustrative` comes from the missing sizing; with sizing by column (`sizing.bins[].columns`) it becomes the warning `column_not_measured` (tried). What remains: the fraction is a share of events inside a column, while separate runs have a share of the run time; and `sizing_plan` is required although the source has no sizing, so the plan trigger_disabled_sample exists only to fill it | `sizing_plan: unknown` allowed; optional `time_fraction` | loses information |
 | 11. "Keep everything" path (same place) | class event, no logic | no operator that accepts all; `random` needs a rate | operator `all` | cosmetic |
 | 12. Buffer time six hours in dark matter mode, under two minutes in calibration; deletion stops at a supernova warning (3.1, p. 9) | value of the first mode, note | budgets do not depend on the column; no external hold of a buffer | optional `budget.columns`; `stage.hold_on: [paths]` | loses information |
 | 13. Event size from 0.30 to 2.84 MB by operating mode (Table 1, p. 3), as a function of the signal size (eq. 2.1) | size of the dark matter mode | one event_size_bytes per stream | optional `event_size_by_column` | loses information |
@@ -85,5 +85,6 @@ input_unknown, td11 objective_not_stated, td12 multiplicity_not_stated, td13 rat
 | 15. The muon veto has its own trigger and the data are combined in the analysis (2.5, p. 8) | parallel first stage and stream | no statement that two branches are matched offline by time | optional `streams[].combined_with` | cosmetic |
 | 16. The successor stores all pulses; events are found later and can be found again with other settings (arXiv:2212.11032, 2.2, pp. 4-5; 4.3, p. 14) | not encoded | an online decision and a repeatable offline one look alike in the graph | optional `stage.reversible: true` (nothing is discarded) | loses information |
 | 17. The successor's event condition: a peak above 100 PE with fewer than 8 other large peaks in a 100 ms window (arXiv:2212.11032, 4.3, p. 14) | not encoded | window-multiplicity has a minimum only | optional `maximum_multiplicity` | loses information |
+| 18. A system without a trigger decision: every pulse above the channel threshold is stored, events are found later from the stored data (arXiv:2212.11032, 2.2, pp. 4-5; 4.3, p. 14) | not encoded; tried as three stages (self-trigger, storage, event finding) with a status other than illustrative | the storage step accepts everything and still gets `td1_plan_missing` and `td1_probed_variables_missing` as a physics path (lartpc_burst gap 15); as an unbiased path it gets `td2_budget_share_missing`, a share of a budget that nothing limits; and `td8_unreduced_sample_missing` at the storage stage when it is stated as streaming, though it discards nothing (lartpc_burst gap 21). Not meant: the errors at the channel threshold (TD1 plan, TD8) and the plan of the event finding, which are fair questions to such a system | operator that accepts every event, with TD1, TD2 and TD8 exempting a path or stage that reduces nothing | blocks such an architecture outside `illustrative` |
 
-No gap blocks the first system. For a system without any trigger decision (the second paper) TD1, TD2 and TD8 ask for things that do not apply.
+No gap blocks the first system. Gap 18 concerns the second system, which is not encoded.
