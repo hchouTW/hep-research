@@ -548,7 +548,10 @@ class GridFit(unittest.TestCase):
     def test_tabulated_grid_recovers_d0(self):
         with tempfile.TemporaryDirectory() as td:
             out = grid_fit_c4(td)
-        self.assertEqual(out["gate"], {"predictions_gated": len(GRID), "comparable": len(GRID)})
+        gate = out["gate"]
+        self.assertEqual((gate["predictions_gated"], gate["comparable"]), (len(GRID), len(GRID)))
+        self.assertEqual({note["field"]: note["predictions"] for note in gate["notes"]},
+                         {"covariance": len(GRID), "validity_range": len(GRID)})
         par = out["fits"][0]["parameters"][0]
         rec = RESULTS["C4-grid-fit"]
         self.assertAlmostEqual(par["best_fit"], rec["D0_fit"], delta=1e-6 * rec["D0_fit"])

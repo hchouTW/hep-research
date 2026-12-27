@@ -3,6 +3,18 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
+  of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
+  applied twice under two spellings (`efficiency`, `Efficiency`) is not comparable; before, the gate said nothing.
+- sci-fix GATE-TOP-LEVELS-NOT-CORRECTED (S2, advisory SFA-2026-133; affected since 0.14.0): data at `top-of-instrument` and
+  `top-of-atmosphere` count as corrected, as the core vocabulary defines them. **Changed results**: a plan that applies an effect
+  which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
+  note. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+- hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
+  under `gate`. Results and exit codes are unchanged.
+
 ## 0.92.1 (2026-12-27)
 
 Patch release (PR #534): one science correction of the comparison gate (S2) and the late record of another one from 0.92.0.
