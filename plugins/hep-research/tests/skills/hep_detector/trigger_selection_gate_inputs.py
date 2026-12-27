@@ -17,7 +17,8 @@ SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "trigger_selection_opt
 EVIDENCE = PLUGIN / "docs" / "dev" / "trigger-selection" / "evidence"
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 # runs the script and writes what its search evaluated, seen where the events are read; arguments: script, its folder, file for the record, "all" to keep
-# all events, arguments of the script. The search works on one event collection, the first one; a repeated design counts once.
+# all events, arguments of the script. The search works on one event collection, the first one; a repeated design counts once. The first 100 designs show
+# where a search starts.
 RECORDED_RUN = """import atexit, json, pathlib, runpy, sys
 script, folder, record_file, events, *rest = sys.argv[1:]
 sys.path.insert(0, folder)
@@ -35,7 +36,8 @@ if events == "all":
 def write():
     sets = list(collections[0].values()) if collections else []
     share = sum(s.reached for s in sets) / sum(s.weight.size for s in sets) if sets else None
-    pathlib.Path(record_file).write_text(json.dumps({"designs": len(points), "points": list(points.values()), "share_of_events_kept": share}))
+    pathlib.Path(record_file).write_text(json.dumps({"designs": len(points), "first_designs": list(points)[:100], "points": list(points.values()),
+                                                    "share_of_events_kept": share}))
 atexit.register(write)
 sys.argv = [script, *rest]
 runpy.run_path(script, run_name="__main__")"""
@@ -60,6 +62,27 @@ problem_of = functools.cache(gate.toy_problem)
 @functools.cache
 def registered():
     return json.loads((EVIDENCE / "results" / "optimizer_gate_design.json").read_text(encoding="utf-8"))
+
+
+@functools.cache
+def volumes_at_zero():
+    """{problem: hypervolumes of the exhaustive front and of the coarse grid (None without one)} with the reference point at figure 0, registration text."""
+    text = (EVIDENCE.parent / "registrations.md").read_text(encoding="utf-8")
+    rows = [re.search(rf"^\| {label}, reference point at figure 0 \| (.+) \|$", text, re.M).group(1).split(" | ") for label in ("exhaustive hypervolume", "coarse grid: hypervolume")]
+    return {name: tuple(None if v == "-" else float(v) for v in pair) for name, *pair in zip(("continuous", "categorical", "knapsack"), *rows, strict=True)}
+
+
+def scanned_volumes_at_zero(name):
+    """The same two numbers from every possible selection, with the scan of the evidence script; the grid takes every 5th or 8th step of the scan."""
+    problem = problem_of(name)
+    if name == "knapsack":
+        cost, value = gate.relative_costs(problem)
+        return gate.front_hypervolume(np.maximum(*(gate.subset_sums(row) for row in cost)), gate.subset_sums(value), 0.0), None
+    tables = gate.scan_tables(problem)
+    figure, use = gate.figure_table(problem, tables), gate.largest(gate.use_tables(problem, tables).values())
+    trigger = [slice(None, None, 5)] * 3 if name == "continuous" else [slice(None, None, 8)] * 2
+    grid = (*[slice(None)] * (figure.ndim - len(trigger) - 1), *trigger, slice(None, None, 8))
+    return gate.front_hypervolume(use, figure.max(axis=-1), 0.0), gate.front_hypervolume(use[grid[:-1]], figure[grid].max(axis=-1), 0.0)
 
 
 def cut(variable, value):
@@ -239,13 +262,15 @@ def share_of_evaluated(name, report, record):
     return gate.front_hypervolume([p["use"] for p in front], [p["figure"] for p in front], floor) / gate.front_hypervolume(use, figure, floor)
 
 
-def judge_search(name, report, optimum=None, volume=None):
-    """Clauses 1 and 2 for the chosen design and the front, with every design evaluated again by the evidence script."""
+def judge_search(name, report, optimum=None, volume=None, volume_at_zero=None):
+    """Clauses 1 and 2 for the chosen design and the front, with every design evaluated again by the evidence script. The front is judged with the
+    reference point at half of the optimum (share) and at figure 0 (share_at_zero)."""
     reference, problem = registered()[name], problem_of(name)
     optimum, volume = optimum or reference["optimum"], volume or reference["hypervolume"]
     chosen = gate.judge_design(problem, to_evidence(name, report["chosen"]["design"]), optimum)
     designs = [to_evidence(name, block["design"]) for block in report["front"]]
     points = [gate.evaluate(problem, design) for design in designs]
-    share = gate.front_hypervolume([p["use"] for p in points], [p["figure"] for p in points], gate.REFERENCE_FRACTION * optimum) / volume
-    return {"design": chosen, "front": {"designs": len(designs), "share": share, "feasible": all(p["use"] <= 1.0 for p in points)},
+    share, at_zero = (gate.front_hypervolume([p["use"] for p in points], [p["figure"] for p in points], floor) / whole
+                      for floor, whole in ((gate.REFERENCE_FRACTION * optimum, volume), (0.0, volume_at_zero or volumes_at_zero()[name][0])))
+    return {"design": chosen, "front": {"designs": len(designs), "share": share, "share_at_zero": at_zero, "feasible": all(p["use"] <= 1.0 for p in points)},
             "largest_difference": judge_values(name, [(b, "optimization") for b in [*report["front"], report["chosen"]["optimization"]]])}

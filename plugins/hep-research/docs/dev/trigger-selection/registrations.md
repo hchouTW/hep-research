@@ -447,6 +447,13 @@ trusts a number of the tool. All five clauses must hold:
   The library's NSGA-II reaches both 99 % on the knapsack problem in 10 of 10 runs with 20,000 evaluations.
 - Amended 2026-12-27 after review round 2, stricter: the evaluations of `nsga2` are counted independently of the tool, and the reported front must have
   the hypervolume of all evaluated designs. Problems, seeds and thresholds are unchanged.
+- Amended 2026-12-27 after review round 3, stricter: wherever clause 2 is judged, the hypervolume of the front must also be at least 0.99 of the
+  exhaustive one with the reference point at use = 1 and **figure = 0** (for `grid`: of the front of the same grid). The reason first given for the
+  reference point was wrong: half of the optimum is not always stricter than 0. With figure = 0 the large area below the front can hide a poor front;
+  with half of the optimum the designs below it do not count, so a front that lacks them is not seen. The exhaustive front cut at half of the optimum
+  has the share 1 with the reference at half, but 1.000, 0.937 and 0.890 (continuous, categorical, knapsack) with the reference at 0.
+  The first 100 designs that `nsga2` evaluates are recorded outside the tool and must differ between the seeds.
+  Problems, seeds, budgets and the existing thresholds are unchanged.
 
 **Choices made here, because the task does not fix them**
 
@@ -454,8 +461,8 @@ trusts a number of the tool. All five clauses must hold:
 |---|---|---|
 | meaning of "optimal objective" | the best figure of merit with every budget kept, on the optimization sample | only this optimum is known exactly |
 | second axis of the front | the use: largest (rate or bandwidth)/(budget x (1 - headroom)) over quantities and columns | one number for all budgets, 1 at the limit |
-| reference point | use = 1 and figure = half of the optimum | stricter than figure = 0, where the empty area below the front hides a poor front |
-| hypervolume axes | both linear; designs with use > 1 or a figure below half of the optimum add nothing | - |
+| reference point | use = 1 and figure = half of the optimum; since review round 3 also figure = 0 | each can see a fault that the other hides |
+| hypervolume axes | both linear; designs with use > 1 or a figure below the reference point add nothing | - |
 | front that is judged | the one the tool reports; it should come from **all** evaluated designs | the last population alone can miss 0.99: smallest share 66.2 % with population 50 |
 | `grid` | its own coarse design space, given as lists of levels, and an exact result | a grid is meant for small spaces. The coarse grids reach only 98.0 % and 91.3 % of the optimum of the full problem. Corrected after review round 2: finer grids that are still affordable reach 99 % of the optimum (41154 points 99.83 %, 181656 points 99.12 %) but not 0.99 of the hypervolume (0.968 and 0.933) |
 | values to 1e-9, bound, refusal of equal samples | added | wrong formulas that hardly move the optimum are seen only there |
@@ -584,9 +591,11 @@ rounding: at 300 random designs the scan and the event-by-event evaluation diffe
 | points of the exhaustive front | 114 | 116 | 136 |
 | reference point (use; figure) | 1; 2.303445799 | 1; 0.01536650316 | 1; 2.253706667 |
 | exhaustive hypervolume | 2.01576102608 | 0.00890648880901 | 0.937696023592 |
+| exhaustive hypervolume, reference point at figure 0 | 4.25015412609 | 0.0237912833192 | 2.99505097329 |
 | share of all selections within 1 % of the optimum | 2.0e-05 | 2.3e-06 | second best subset: 99.19 % |
 | coarse grid: optimum | 4.51493911335 | 0.0280581893215 | - |
 | coarse grid: hypervolume (reference point: half of the grid's optimum) | 1.9354854482 | 0.00814851613321 | - |
+| coarse grid: hypervolume, reference point at figure 0 | 4.10861024957 | 0.0217129972357 | - |
 | one-column relaxation (loosest bound allowed) | - | - | 4.66901780209 |
 
 In the categorical problem each column limits another quantity: the bandwidth in column 1 and the rate in column 2. The best design of any other content, path set or k reaches at most 94.7 % of the optimum, so each

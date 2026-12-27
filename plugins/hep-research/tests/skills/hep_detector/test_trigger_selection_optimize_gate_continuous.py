@@ -12,7 +12,7 @@ class SearchGate:
     problem = ""
 
     def test_five_seeds(self):
-        gate, histories = inputs.gate, set()
+        gate, histories, starts = inputs.gate, set(), set()
         budget = {**gate.EVALUATION_BUDGET, "knapsack": 12_000}[self.problem]
         self.assertEqual(*inputs.judge_hashes(self.problem))
         with tempfile.TemporaryDirectory() as folder:
@@ -25,6 +25,8 @@ class SearchGate:
                     judged = inputs.judge_search(self.problem, report)
                     print(self.problem, seed, judged)
                     histories.add(json.dumps(report["search"]["hypervolume"]["history"]))
+                    self.assertEqual(len(record["first_designs"]), 100)
+                    starts.add(json.dumps(record["first_designs"]))
                     self.assertLessEqual(record["designs"], budget)              # counted here, not by the tool
                     self.assertEqual(record["designs"], report["search"]["distinct_candidates"])
                     self.assertLessEqual(report["search"]["evaluations"], budget)
@@ -32,11 +34,13 @@ class SearchGate:
                     self.assertTrue(judged["design"]["passes"])
                     self.assertTrue(judged["front"]["feasible"])
                     self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)
+                    self.assertGreaterEqual(judged["front"]["share_at_zero"], gate.REQUIRED)
                     self.assertLessEqual(judged["largest_difference"], gate.VALUE_TOLERANCE)
                     self.assertLessEqual(inputs.judge_values(self.problem, [(report["chosen"]["evaluation"], "evaluation")]), gate.VALUE_TOLERANCE)
                     self.assertTrue(inputs.labels_are_right(report, evaluated=True))
                     self.assertEqual((code, report["feasible"]), (0, True) if report["chosen"]["evaluation"]["use"] <= 1.0 else (1, False))
         self.assertEqual(len(histories), len(gate.GATE_SEEDS), "different seeds must give different runs")
+        self.assertEqual(len(starts), len(gate.GATE_SEEDS), "different seeds must start from different designs")
 
 
 @unittest.skipUnless(inputs.SLOW, "slow gate; run with HEP_SLOW_TESTS=1")
