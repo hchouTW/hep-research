@@ -3172,7 +3172,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "5f05ecd82 2026-12-24"
+   "last_commit": "4ed1a28d0 2026-12-27"
   },
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
@@ -4105,7 +4105,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "c5d4be4c1 2026-12-24"
+   "last_commit": "86c361b4f 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4244,7 +4244,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "c5d4be4c1 2026-12-24"
+   "last_commit": "b933c462c 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -5864,7 +5864,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "532c19a00 2026-12-27"
+   "last_commit": "489fd2e76 2026-12-27"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
