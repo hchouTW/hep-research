@@ -2266,33 +2266,46 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_printed_sealed_value_is_found_in_every_text_encoding",
+    "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_low_count_is_reported_alone_and_not_inside_a_name",
     "tests/core/test_blinding.py::RenderingOracleTests::test_every_claimed_rendering_is_found_in_every_claimed_encoding",
     "tests/core/test_blinding.py::LowCountAndEncodingTests::test_low_counts_need_a_standalone_token",
     "tests/core/test_blinding.py::LowCountAndEncodingTests::test_undecodable_text_is_incomplete_never_pass"
    ],
    "oracle_kinds": [
     "behavioral",
+    "exhaustive",
     "independent-implementation"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope (F-23, rerun 2026-10-22): the oracle RenderingOracleTests::test_every_claimed_rendering_is_found_in_every_claimed_encoding errors on parent d7148901 (_significant_digits, added later) and fails on fix b6334c04 (it encodes the later rounding-zeros rule), so it has no parent record; only the regression tests do: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 9 killed local mutants without naming them; not transcribed"
    ],
    "note": "per-test parent record of fix b6334c04 (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); later evidence tests were not run on the parent; every claimed rendering, generated independently, found in all seven claimed encodings; the printed-precision rule against exact Decimal arithmetic, with tokens that must not alarm; the pre-fix UTF-8 decoding and short-value rule as negative controls; 9 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20); the rounding-zeros gap found by these tests is fixed as BLINDING-ROUNDING-ZEROS",
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/core/test_blinding.py::RenderingOracleTests::test_every_claimed_rendering_is_found_in_every_claimed_encoding",
+     "test": "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_printed_sealed_value_is_found_in_every_text_encoding",
      "basis": "third-party",
-     "detail": "renderings from Python repr()/format(); encodings by str.encode for the seven codecs",
+     "detail": "renderings from Python format(), files written with str.encode in seven encodings, read back by scan_paths()",
      "requires": {
       "core": [],
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_low_count_is_reported_alone_and_not_inside_a_name",
+     "basis": "exhaustive",
+     "detail": "counts 0 to 99 in 7 embedded and 5 standalone contexts",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
     }
    ],
    "commits": {
@@ -2335,6 +2348,32 @@
      "env": "E2v",
      "adapted_parent": false,
      "validation": "SCIFIX-PARENT-RECORDS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_printed_sealed_value_is_found_in_every_text_encoding",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_blinding_scan_oracle.py::ScanPathsOracle::test_a_low_count_is_reported_alone_and_not_inside_a_name",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
      "requires": {
       "core": [],
       "backend": []
@@ -2490,6 +2529,8 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_no_chunk_is_sent_to_the_scheduler_twice_after_a_kill",
+    "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_a_merge_is_the_sum_of_finite_numbers_or_nothing",
     "tests/core/test_partition_safety.py::IndependentClosureTests::test_merged_campaign_equals_the_closed_form",
     "tests/core/test_partition_safety.py::MergeGuardTests::test_non_finite_results_are_refused",
     "tests/core/test_partition_safety.py::MergeGuardTests::test_strings_are_not_concatenated",
@@ -2498,27 +2539,37 @@
    "oracle_kinds": [
     "behavioral",
     "closure",
-    "independent-implementation"
+    "exhaustive"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "D scope (F-23, rerun 2026-10-22): the closed-form oracle IndependentClosureTests::test_merged_campaign_equals_the_closed_form passes on parent f5070718 (the merge was right before the fix; the defect was the unlocked, unrecorded submit), so it does not catch the defect; only the regression tests do: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 3 killed local mutants without naming them; not transcribed"
    ],
    "note": "the label T15 also names an unrelated convergence study in VALIDATION.md; per-test parent record of fix f7b677c9 (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); later evidence tests were not run on the parent; the merged campaign equals closed forms that do not use engine merging, also after an interrupted then confirmed submit; a file-forced two-process test refuses the second submit with campaign.locked; 3 local mutants killed, including a _sum error that the single_run reference misses (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
    "independence": [
     {
-     "kind": "independent-implementation",
-     "test": "tests/core/test_partition_safety.py::IndependentClosureTests::test_merged_campaign_equals_the_closed_form",
-     "basis": "third-party",
-     "detail": "the expected sum from Python's built-in sum(range(n)), no chunks, no engine code",
+     "kind": "exhaustive",
+     "test": "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_no_chunk_is_sent_to_the_scheduler_twice_after_a_kill",
+     "basis": "exhaustive",
+     "detail": "campaigns of 1 to 5 chunks killed after every possible number of accepted jobs (20 cases); jobs counted by the scripted scheduler",
      "requires": {
       "core": [],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_a_merge_is_the_sum_of_finite_numbers_or_nothing",
+     "basis": "exhaustive",
+     "detail": "all 16 two-chunk results from 2, 0.5, NaN and infinity, and two texts, against math.fsum",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
     }
    ],
    "commits": {
@@ -2579,6 +2630,32 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_no_chunk_is_sent_to_the_scheduler_twice_after_a_kill",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_partition_scheduler_oracle.py::SchedulerCountOracle::test_a_merge_is_the_sum_of_finite_numbers_or_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -2593,32 +2670,32 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_value_passes_only_when_the_passage_prints_that_number",
     "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2NumbersGenerated::test_tokens_equal_the_numbers_put_into_generated_passages",
     "tests/skills/hep_authoring/test_communication_audit.py::ManuscriptOccurrences::test_value_not_in_passage_is_an_error_compared_as_a_number"
    ],
    "oracle_kinds": [
     "behavioral",
-    "independent-implementation"
+    "exhaustive"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the oracle test_tokens_equal_the_numbers_put_into_generated_passages does not import on parent 2b439e74 (communication_lib.numbers is new in a later commit) and fails on fix ffd7804e (it reads the later tokenizer), so it has no parent record; the fix commit's own regression test fails on the parent: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 7 killed local mutants without naming them; not transcribed"
    ],
    "note": "tokens and contains_value against 3000 generated passages with numbers known by construction (values as fractions, digits counted); the pre-fix substring rule as negative control (3368 of 14,344 checks wrong); 7 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
    "independence": [
     {
-     "kind": "independent-implementation",
-     "test": "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2NumbersGenerated::test_tokens_equal_the_numbers_put_into_generated_passages",
-     "basis": "third-party",
-     "detail": "numbers chosen by construction, grouped with format(n, ','), compared as fractions.Fraction",
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_value_passes_only_when_the_passage_prints_that_number",
+     "basis": "exhaustive",
+     "detail": "173 displays against the two numbers of the passage, integer counts of thousandths, through audit_communication()",
      "requires": {
       "core": [],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "exhaustive"
     }
    ],
    "commits": {
@@ -2648,6 +2725,19 @@
      "env": "ci-lock",
      "adapted_parent": false,
      "validation": "SCIFIX-PLAN-B3-B6",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_value_passes_only_when_the_passage_prints_that_number",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
      "requires": {
       "core": [],
       "backend": []
@@ -2722,6 +2812,7 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_without_a_rule_a_display_that_is_no_rounding_of_the_source_is_an_error",
     "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_no_rule_classification_exhaustively_against_integer_arithmetic",
     "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_no_rule_accepts_only_a_rounding_of_the_source"
    ],
@@ -2730,19 +2821,18 @@
     "exhaustive"
    ],
    "correctness": "C4",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the exhaustive oracle errors on parent 111585dd (ImportError: _rounds_somehow is new in the fix); only the regression test test_no_rule_accepts_only_a_rounding_of_the_source has a parent record: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 4 killed local mutants without naming them; not transcribed"
    ],
    "note": "rule-less display classification exhaustive over 111,581 source and display cells (three-decimal sources in [-2, 2], displays with 0 to 4 decimals within two last-digit steps) against integer arithmetic, 12 cells end to end through audit_claims; the pre-fix 'never an error' rule as negative control; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_no_rule_classification_exhaustively_against_integer_arithmetic",
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_without_a_rule_a_display_that_is_no_rounding_of_the_source_is_an_error",
      "basis": "exhaustive",
-     "detail": "111,581 cells; a sampled check of 4000 sources with 4-7 decimals beyond the grid",
+     "detail": "408 source and display pairs in integer arithmetic, through audit_claims()",
      "requires": {
       "core": [],
       "backend": []
@@ -2781,6 +2871,19 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_without_a_rule_a_display_that_is_no_rounding_of_the_source_is_an_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -2795,6 +2898,7 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_rule_rounds_half_up",
     "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_rounding_rules_exhaustively_against_integer_arithmetic",
     "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_default_rounding_is_half_up_and_half_even_is_opt_in"
    ],
@@ -2802,18 +2906,16 @@
     "exhaustive"
    ],
    "correctness": "C4",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
-   "gaps": [
-    "D scope: the exhaustive oracle errors on parent 111585dd (the rule syntax decimals:n:mode is new in the fix, so the parent's _round returns None); only the regression test test_default_rounding_is_half_up_and_half_even_is_opt_in has a parent record: D1 (VALIDATION SCIFIX-PLAN-B3-B6)"
-   ],
+   "gaps": [],
    "note": "exhaustive integer-arithmetic check on a stated domain added 2026-10-18",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/skills/hep_authoring/test_review_fixes2.py::ReviewFixes2Rounding::test_rounding_rules_exhaustively_against_integer_arithmetic",
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_rule_rounds_half_up",
      "basis": "exhaustive",
-     "detail": "both modes over the stated domain; a sampled check of 4000 values beyond it",
+     "detail": "101 sources under four rules with both neighboring displays in integer arithmetic, through audit_claims()",
      "requires": {
       "core": [],
       "backend": []
@@ -2852,6 +2954,19 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_authoring/test_display_value_oracles.py::DisplayedValues::test_a_declared_rule_rounds_half_up",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -2866,6 +2981,7 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_ml/test_split_group_cli_oracle.py::SplitGroupCommandLine::test_a_run_shared_between_splits_leaks_in_every_pair_of_numeric_forms",
     "tests/skills/hep_ml/test_audit_split_tools.py::GroupKeyTests::test_numeric_forms_of_an_integer_are_one_group_exhaustively",
     "tests/skills/hep_ml/test_audit_split_tools.py::GroupKeyTests::test_a4_check_reports_leakage_across_numeric_spellings",
     "tests/skills/hep_ml/test_audit_split_tools.py::GroupKeyTests::test_a4_numeric_group_values_are_one_group",
@@ -2882,23 +2998,23 @@
    ],
    "oracle_kinds": [
     "behavioral",
-    "invariant",
-    "exhaustive"
+    "exhaustive",
+    "invariant"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the exhaustive oracle calls canonical_key, new in the fix (import error on parent 2b439e74; with the import guarded it cannot run); only the regression tests have parent records: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
-    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 4 killed local mutants without naming them; not transcribed"
+    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 4 killed local mutants without naming them; not transcribed",
+    "the counted oracle covers the group keys; the chronology checks have behavioral tests only"
    ],
    "note": "per-test parent record of fix 811f02b6, adapted: the new canonical_key import guarded (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); canonical_key against an independent decimal and string-splitting reading of its rule over a generated domain, an integer/float/text one-key invariant, the pre-fix str().strip().casefold() as negative control; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20); the zero-fraction gap found by these tests is fixed as CANONICAL-KEY-ZERO-FRACTION",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/skills/hep_ml/test_audit_split_tools.py::GroupKeyTests::test_numeric_forms_of_an_integer_are_one_group_exhaustively",
+     "test": "tests/skills/hep_ml/test_split_group_cli_oracle.py::SplitGroupCommandLine::test_a_run_shared_between_splits_leaks_in_every_pair_of_numeric_forms",
      "basis": "exhaustive",
-     "detail": "every integer in [-9999, 9999] in 7 forms gives one key, distinct across integers",
+     "detail": "every integer in [-500, 500] in all 49 ordered pairs of 7 forms through check_split_integrity.py: shared runs leak, separate runs do not",
      "requires": {
       "core": [],
       "backend": []
@@ -3092,6 +3208,19 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_split_group_cli_oracle.py::SplitGroupCommandLine::test_a_run_shared_between_splits_leaks_in_every_pair_of_numeric_forms",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -3210,8 +3339,9 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/skills/hep_ml/test_audit_calibration_identity.py::SampleIdentityPropertyTests::test_event_id_check_is_exhaustively_right_over_all_subset_pairs",
-    "tests/skills/hep_ml/test_audit_calibration_identity.py::SampleIdentityPropertyTests::test_validator_names_one_sample_under_every_spelling_of_its_path"
+    "tests/skills/hep_ml/test_calibration_sample_oracle.py::CalibrationSamplePairs::test_artifact_is_refused_exactly_when_fit_and_evaluation_hold_the_same_events",
+    "tests/skills/hep_ml/test_audit_calibration_identity.py::SampleIdentityPropertyTests::test_validator_names_one_sample_under_every_spelling_of_its_path",
+    "tests/skills/hep_ml/test_audit_calibration_identity.py::SampleIdentityPropertyTests::test_event_id_check_is_exhaustively_right_over_all_subset_pairs"
    ],
    "oracle_kinds": [
     "behavioral",
@@ -3219,19 +3349,18 @@
     "independent-implementation"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the exhaustive oracle test_event_id_check_is_exhaustively_right_over_all_subset_pairs passes on parent 811f02b6, so it is not shown to catch the defect: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 5 killed local mutants without naming them; not transcribed"
    ],
    "note": "the event-id check exhaustively right over all 4096 subset pairs of six ids; the validator's sample-name rule fires exactly for same-file spellings (PurePosixPath); the pre-fix exact-string comparison as negative control; 5 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20); the middle './' gap found by these tests is fixed as SAMPLE-NAME-DOT-SEGMENTS",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/skills/hep_ml/test_audit_calibration_identity.py::SampleIdentityPropertyTests::test_event_id_check_is_exhaustively_right_over_all_subset_pairs",
+     "test": "tests/skills/hep_ml/test_calibration_sample_oracle.py::CalibrationSamplePairs::test_artifact_is_refused_exactly_when_fit_and_evaluation_hold_the_same_events",
      "basis": "exhaustive",
-     "detail": "all 4096 subset pairs of 6 ids; a sampled check on 200-id sets beyond the domain",
+     "detail": "all 16 (fit, evaluation) pairs of four files whose events are known by construction, through calibration.py and write_ml_artifact.py",
      "requires": {
       "core": [
        "numpy"
@@ -3283,6 +3412,21 @@
      "validation": "SCIFIX-PLAN-B3-B6",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_calibration_sample_oracle.py::CalibrationSamplePairs::test_artifact_is_refused_exactly_when_fit_and_evaluation_hold_the_same_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
       "backend": []
      }
     }
@@ -3381,6 +3525,7 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/examples/test_ml_domain_shift_fit_oracle.py::DomainShiftReachesTheFit::test_reported_signal_strength_carries_the_measured_shift",
     "tests/skills/hep_ml/test_domain_shift_report.py::ShiftCarriedByNuisance::test_fit_against_pyhf",
     "tests/contracts/test_ml_mutation_probe.py::MutationProbe::test_legacy_artifacts_keep_their_outcome_and_strict_reports",
     "tests/contracts/test_ml_mutation_probe.py::MutationProbe::test_report_silent_count",
@@ -3392,29 +3537,33 @@
     "independent-implementation"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the oracle ShiftCarriedByNuisance::test_fit_against_pyhf errors on parent 879e0733 (TypeError: shape_model's b_up argument is new in the fix); only the fix commit's mutation-probe tests have parent records: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
-    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 5 killed local mutants without naming them; not transcribed"
+    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 5 killed local mutants without naming them; not transcribed",
+    "the counted oracle's likelihood is a transcribed formula (enough for C2, not for C3)"
    ],
    "note": "J9's shape_model and fit_mu with the shift nuisance against an independent profile likelihood (SciPy) on a synthetic three-bin template; without the nuisance (pre-fix) the shifted Asimov interval misses mu = 1, with it the interval covers it; 5 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/skills/hep_ml/test_domain_shift_report.py::ShiftCarriedByNuisance::test_fit_against_pyhf",
-     "basis": "third-party",
-     "detail": "pyhf HistFactory (normfactor, staterror, histosys) with its own likelihood and fitter, 2e-9 (required stats-backends gate)",
+     "test": "tests/examples/test_ml_domain_shift_fit_oracle.py::DomainShiftReachesTheFit::test_reported_signal_strength_carries_the_measured_shift",
+     "basis": "locator",
+     "detail": "a profile likelihood written with scipy.optimize (own per-bin solution, no core/stats code) with the shifted template as a nuisance, against results.json of the example",
      "requires": {
       "core": [
+       "matplotlib",
        "numpy",
        "scipy"
       ],
-      "backend": [
-       "pyhf"
-      ]
+      "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "transcribed-formula",
+     "source_id": "scifix:S1201",
+     "locator_id": [
+      "scifix:C1202",
+      "scifix:C1203"
+     ]
     }
    ],
    "commits": {
@@ -3477,6 +3626,23 @@
      "validation": "SCIFIX-PLAN-B3-B6",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/examples/test_ml_domain_shift_fit_oracle.py::DomainShiftReachesTheFit::test_reported_signal_strength_carries_the_measured_shift",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "matplotlib",
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -3923,29 +4089,28 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_ml/test_small_corrections_oracles.py::SmallSeedIntervalOracle::test_small_seed_interval_and_verdict_match_scipy_t_tests",
     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_scipy_and_the_published_table",
     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_false_improvement_rate_is_at_most_nominal_with_few_seeds",
     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_false_improvement_rate_is_the_t_test_size_and_the_bootstrap_rate_is_not"
    ],
    "oracle_kinds": [
-    "independent-implementation",
-    "behavioral"
+    "behavioral",
+    "independent-implementation"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "the NIST/SEMATECH t-table is cited without a table locator",
-    "D scope: the oracle test_student_t_quantile_against_scipy_and_the_published_table errors on parent f5cc59a7 (AttributeError: student_t_quantile is new in the fix); only the regression test test_false_improvement_rate_is_at_most_nominal_with_few_seeds has a parent record: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-S2 records 4 killed local mutants for the former ML-SMALL without naming them; not transcribed"
    ],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); compare_model_runs.py: fix fd637dcc (exact permutation test below 10 seeds) over-corrected (false-improvement rate 0 at 3 and 5 seeds) and follow-up db40e842 decides with a Student-t interval (advisory SFA-2026-025's fixed_commit); the t quantile against scipy.stats.t and the NIST/SEMATECH e-Handbook t-table; the false-improvement rate equals the exact t-test size (two-sided, 2000 trials per n) against the pre-fix bootstrap; that test fails by assertion on parent f5cc59a7 (rate 0.22 at n = 3) and on fix fd637dcc (rate 0 at n <= 5) and passes on db40e842 (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_scipy_and_the_published_table",
+     "test": "tests/skills/hep_ml/test_small_corrections_oracles.py::SmallSeedIntervalOracle::test_small_seed_interval_and_verdict_match_scipy_t_tests",
      "basis": "third-party",
-     "detail": "scipy.stats.t.ppf",
+     "detail": "scipy.stats.ttest_rel and ttest_ind (Welch) confidence intervals for 3 to 9 seeds, and the verdict of four fixed cases",
      "requires": {
       "core": [
        "numpy",
@@ -4009,6 +4174,22 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_small_corrections_oracles.py::SmallSeedIntervalOracle::test_small_seed_interval_and_verdict_match_scipy_t_tests",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -4023,20 +4204,34 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_ml/test_small_corrections_oracles.py::SculptingNoiseLevelOracle::test_noise_baseline_lies_in_the_bulk_of_the_enumerated_split_distribution",
     "tests/skills/hep_ml/test_audit_small_corrections.py::SculptingBaselineTests::test_baseline_is_a_quantile_of_at_least_20_resamplings"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "behavioral",
+    "exhaustive"
    ],
-   "correctness": "C1",
-   "discrimination": "D0",
+   "correctness": "C2",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
-   "gaps": [
-    "C1: no independent oracle kind; S2 needs C2",
-    "D0: the only parent record, test_baseline_is_a_quantile_of_at_least_20_resamplings, errors on parent f5cc59a7 (KeyError: the n_baseline output is new in the fix), so no test is shown to catch the defect (VALIDATION SCIFIX-PARENT-RECORDS, SCIFIX-PLAN-B3-B6)"
-   ],
+   "gaps": [],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); hep_metrics.mass_sculpting_jsd took its noise baseline from one resampling; fix fd637dcc uses the median and 95% quantile of at least 20 (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20)",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_small_corrections_oracles.py::SculptingNoiseLevelOracle::test_noise_baseline_lies_in_the_bulk_of_the_enumerated_split_distribution",
+     "basis": "exhaustive",
+     "detail": "all 1820 splits of 16 failing events, divergence from scipy.spatial.distance.jensenshannon; the reported level of 60 seeds within the exact 10% to 90% points",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "f5cc59a75c9a57d16549c647b7fb31fc773822d1",
     "fix": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
@@ -4054,6 +4249,22 @@
      "requires": {
       "core": [
        "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_small_corrections_oracles.py::SculptingNoiseLevelOracle::test_noise_baseline_lies_in_the_bulk_of_the_enumerated_split_distribution",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -5210,26 +5421,25 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/tools/test_advisory_scan_oracle.py::ScanSaysOnlyWhatAnArtifactShows::test_an_artifact_with_required_keys_only_is_never_called_affected",
     "tests/tools/test_scifix_advisories.py::ThreeValuedMatch::test_every_match_of_up_to_two_groups_of_up_to_two_conditions",
     "tests/tools/test_scifix_advisories.py::AcceptanceMatrix::test_every_advisory_cell_by_cell"
    ],
    "oracle_kinds": [
-    "exhaustive",
-    "behavioral"
+    "behavioral",
+    "exhaustive"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
-   "gaps": [
-    "D scope (maintainer decision 2026-10-22): the exhaustive oracle errors on the parent because match_verdict is new in the fix, which is not a parent failure; the acceptance matrix (behavioral) fails on the parent by assertion; no oracle node has a valid parent failure"
-   ],
+   "gaps": [],
    "note": "fix 5cb720b8; parent c3d9208a (plan PR-4) in a detached worktree with the fix commit's test file and tests/tools/fixtures/advisory_matrix.json copied in (adapted parent tree: only test files added or replaced, no code under test touched); CI lock venv, 2026-10-22; VALIDATION SCIFIX-ADVISORY-V2: on the parent the acceptance matrix fails by assertion for the 11 advisories whose /1 keys could not discriminate (SFA-2026-001, 002, 004, 006, 010, 020, 023, 025, 030, 031, 033: affected where the hand-written verdict is none or possibly affected) and passes for the other 20; the exhaustive three-valued oracle errors on the parent (match_verdict absent: the /1 scan has no undecided state); all pass on the fix. The scan is a shadow-mode report and writes nothing into a project; no released result changes, so no advisory (the waiver field comes with plan PR-8)",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/tools/test_scifix_advisories.py::ThreeValuedMatch::test_every_match_of_up_to_two_groups_of_up_to_two_conditions",
+     "test": "tests/tools/test_advisory_scan_oracle.py::ScanSaysOnlyWhatAnArtifactShows::test_an_artifact_with_required_keys_only_is_never_called_affected",
      "basis": "exhaustive",
-     "detail": "all 156 matches of one or two groups of one or two conditions, each true, false or undecided, and match [], against Kleene's three-valued logic written as min over a group and max over groups on false < undecided < true",
+     "detail": "every advisory, every artifact type with an extension schema and every release 0.5.0 to 0.24.x with a manifest, through the scan command; required keys cannot show which code ran",
      "requires": {
       "core": [],
       "backend": []
@@ -5264,6 +5474,19 @@
      "env": "ci-lock",
      "adapted_parent": false,
      "validation": "SCIFIX-ADVISORY-V2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/tools/test_advisory_scan_oracle.py::ScanSaysOnlyWhatAnArtifactShows::test_an_artifact_with_required_keys_only_is_never_called_affected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
      "requires": {
       "core": [],
       "backend": []

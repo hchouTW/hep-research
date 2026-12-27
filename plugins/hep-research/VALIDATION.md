@@ -8881,4 +8881,18 @@ Limits: the search for the hidden value is by pattern. It misses numbers in word
 reported although it is no value; particle counts such as "4-lepton" are known. A reader of contracts 3.38 ignores the new keys: it still blocks a hidden offset without a
 mask, but does not check a salting spec for its procedure. The full test suite was not run for this entry.
 
+## SCIFIX-EVIDENCE-RAISE-S2A (2026-12-27, E6): independent oracles for eleven S2 science corrections
+
+New tests with expected values that do not come from the code under test. Each fails by assertion on the parent commit of its
+entry and passes on the fix and on the current code. The runs used `git archive` exports with only the test file copied in; on
+older commits the skill and folder names inside the copy were mapped to the old names. No code under test was changed.
+
+Raised to the S2 minimum or above: ML-SMALL-C24, ML-SMALL-C10, ML-SPLITS, ML-CALIBRATION, ML-K05, BLINDING-SCANNER,
+ROBUST-CAMPAIGN, RC-A2, ADVISORY-MATCH-V2 (C2 D2), RC-A5 and RC-A6 (C4 D2). Older oracles that error or pass on the parent stay as
+parent records and leave `independence`, as in SCIFIX-F03-D2.
+
+Not raised: ML-SMALL-C25 and ML-SMALL-C26 (C1 D2). Their tests need PyTorch, which the environment of this work lacks.
+Limits: ML-SPLITS covers the group keys, not the chronology checks. The expected values of ML-K05 come from a formula
+transcribed from the cited review.
+
 Passing checks show software consistency, not physical validity.
