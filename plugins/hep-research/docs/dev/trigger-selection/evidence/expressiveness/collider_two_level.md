@@ -183,6 +183,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and
 | 17 | Cuts are strict: pT > 22 (all tables) | `>=` | no strict comparison | add `>` and `<` | cosmetic |
 | 18 | The software stage reads fully assembled events (2.2 p. 11) | `inputs` left out | input kinds are primitive and object only | add `full-event` | cosmetic |
 | 19 | Processing time of about 600 ms per event at 100 kHz (2403.16134 sec. 1.3 p. 4) and about 30,000 cores (sec. 3.1 p. 19), for 2018; elsewhere less than about 300 ms per CPU core in Run 2 (2309.05466 sec. 11.4 p. 190); processes are given cores or hyperthreads (2309.05466 sec. 9.5.2 p. 154-155) | `cpu_s_per_event` 0.6 and `farm_cores` 30000 | the time has no basis (core or thread) and the farm has no threads per core. TD4 multiplies input rate and time and compares with the cores: the published limits need 60,000, so a design near them gets `td4_budget_exceeded`, an error outside `illustrative` | optional `threads_per_core` beside `farm_cores`, or a basis of `cpu_s_per_event` (core, thread) | loses information; can refuse a correct design outside `illustrative` |
+| 20 | A prescale "can be any value greater than or equal to one" (2007.12539 p. 12) | none of the values used here is fractional | prescales are integers; 1.5 gives a schema error, also with the label `illustrative` | a number that is 0 or at least 1 | refuses a correct design |
 
 ## Validator findings (no error)
 
