@@ -157,6 +157,11 @@ class Space:
             node = node["cases"][value] if "cases" in node else value
         return node
 
+    @classmethod
+    def count(cls, node, design) -> int:
+        """A k or a prescale; the value of a gene with levels is a float, and the contract needs an integer."""
+        return int(cls.resolve(node, design))
+
 
 # ------------------------------------------------------------------------------------------------------- logic
 def read_logic(node, space, where) -> set:
@@ -182,7 +187,7 @@ def bind(node, design) -> tuple:
     if node["op"] == "threshold":
         return "threshold", Space.resolve(node["variable"], design), node["comparison"], Space.resolve(node["value"], design)
     terms = tuple(bind(t, design) for t in node["terms"])
-    extra = {"k-of-n": lambda: Space.resolve(node["k"], design), "coincidence-veto": lambda: bind(node["veto"], design)}.get(node["op"], lambda: None)()
+    extra = {"k-of-n": lambda: Space.count(node["k"], design), "coincidence-veto": lambda: bind(node["veto"], design)}.get(node["op"], lambda: None)()
     return node["op"], terms, extra
 
 
@@ -305,11 +310,6 @@ class EventSet:
         total = abs(float(self.weight.sum()))
         return (max(0.0, self.total - float(self.weight.sum())), float(self.weight @ self.weight) / total) if self.skimmed and total else (0.0, 1.0)
 
-    def resampled(self, copies, generator) -> EventSet:
-        """copies: how often each event of the role is drawn."""
-        weight, (rest, mean) = self.weight * copies[self.ids], self.left_out()
-        return replace(self, weight=weight, weighted_sizes={}, generated=float(weight.sum()) + mean * generator.poisson(rest / mean) if self.skimmed else self.generated)
-
     def blocks(self):
         for start in range(0, self.reached, BLOCK):
             piece = slice(start, min(start + BLOCK, self.reached))
@@ -385,6 +385,15 @@ def chance_of_equal_counts(first, second) -> tuple:
     return int(np.minimum(a, b).sum()), min(0.0, float(total.min()) - sizes)
 
 
+def chance_of_single_pairs(first, second) -> tuple:
+    """(rows that occur once in each sample, upper limit on the number expected by chance, log of the probability of so many): independent events agree
+    between two samples at most as often as inside them, so the number of rows that occur twice or more in one of them measures the chance."""
+    (a, copies), (b, others) = (np.unique(rows, return_counts=True) for rows in (first, second))
+    single, repeated = np.intersect1d(a[copies == 1], b[others == 1], assume_unique=True).size, int((copies > 1).sum() + (others > 1).sum())
+    expected = repeated + 3.0 * math.sqrt(repeated) + 3.0
+    return single, expected, single - expected - single * math.log(single / expected) if single > expected else 0.0
+
+
 def chance_of_equal_order(rows) -> float:
     """Log of the probability that events in random order come in the order of another sample with the same rows."""
     return math.fsum(math.lgamma(n + 1) for n in np.unique(rows, return_counts=True)[1].tolist()) - math.lgamma(rows.size + 1)
@@ -416,6 +425,18 @@ class Sample:
         if columns not in self.known_rows:
             self.known_rows[columns] = row_keys([functools.reduce(rounded, forms, self.column(name)) for name, forms in columns])
         return self.known_rows[columns]
+
+    def repeated_rows(self) -> int:
+        """Number of events whose values and weight, as float32, are those of an earlier one; only values that occur twice in every column are compared."""
+        left = np.arange(self.weight.size)
+        for name in (*self.values, None):
+            values = np.sort(row_keys([self.column(name)[left]]))
+            repeated = values[1:][values[1:] == values[:-1]]
+            if repeated.size < left.size / 2:             # else the column has few values and excludes little
+                left = left[np.isin(row_keys([self.column(name)[left]]), repeated)]
+            if not left.size:
+                return 0
+        return left.size - np.unique(row_keys([self.column(name)[left] for name in (*sorted(self.values), None)])).size
 
     def full_rows(self, names) -> np.ndarray:
         """The rows with all their digits, without those that occur twice, and those with short numbers only."""
@@ -581,7 +602,16 @@ def shared_events(a, b, pairs) -> tuple:
                 found = "open", text
     long = any(a.form(c) is None and b.form(c) is None for c in names)
     equal = np.intersect1d(a.full_rows(names), b.full_rows(names)).size if long and found[0] is None else 0
-    return ("open", f"{equal} pairs of values in {', '.join(names)} that are equal in all digits") if equal else found
+    if equal:
+        return "open", f"{equal} pairs of values in {', '.join(names)} that are equal in all digits"
+    if found[0] is None:
+        for columns in (names, (*names, None)):
+            used = tuple((c, ()) for c in columns)
+            single, expected, chance = chance_of_single_pairs(a.rows(used), b.rows(used))
+            if chance < doubt:
+                return "open", (f"{single} pairs of equal values{' and weights' * (None in columns)} in {', '.join(names)}, rounded to float32; "
+                                f"the repeated rows inside the samples allow at most {expected:.3g} by chance")
+    return found
 
 
 def identify_events(samples) -> list:
@@ -812,7 +842,7 @@ class Problem:
         """The menu, the logic and the sizes of one design."""
         chosen = {*self.fixed_paths, *Space.resolve(self.menu, design)}
         active = [p for p in self.paths if p in chosen]
-        shares = {c: {p: 1.0 / d if d else 0.0 for p in active for d in [Space.resolve(column["prescales"][p], design)]} for c, column in self.columns.items()}
+        shares = {c: {p: 1.0 / d if d else 0.0 for p in active for d in [Space.count(column["prescales"][p], design)]} for c, column in self.columns.items()}
         return {"active": active, "logic": {p: bind(self.paths[p]["logic"], design) for p in active}, "shares": shares,
                 "offline": [bind(c["logic"], design) for c in self.offline],
                 "sizes": {s: self.read_size(Space.resolve(size, design), s) for s, size in self.streams.items() if any(s in self.paths[p]["streams"] for p in active)}}

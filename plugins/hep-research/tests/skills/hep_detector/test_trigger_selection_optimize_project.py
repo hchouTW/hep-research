@@ -249,23 +249,6 @@ class Reported(unittest.TestCase):
             stated.append(skimmed["figure_of_merit_uncertainty"])
         self.assertAlmostEqual(math.sqrt(statistics.fmean(s ** 2 for s in stated)) / statistics.stdev(figures), 1.0, delta=0.2)
 
-    def test_reason_for_no_uncertainty_of_the_optimism(self):
-        """A budget that many resampled event sets cannot keep."""
-        document = small_problem(count=60, roles=("optimization",), cross_fitting={"folds": 3, "seed": 2, "minimum_effective_size": 1, "bootstrap_replicas": 20})
-        rates = [c["rate_hz"] for c in run({**document, "cross_fitting": {**document["cross_fitting"], "bootstrap_replicas": 0}})["chosen"]["optimization"]["columns"]]
-        reasons = set()
-        for factor in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
-            tight = copy.deepcopy(document)
-            for column, rate in zip(tight["prescale_columns"], rates, strict=True):
-                column["budget"] = {"headroom": 0.0, "rate_hz": factor * rate}
-            report = run(tight)
-            used = (report.get("cross_fitting") or {}).get("bootstrap_replicas_used")
-            for warning in report["warnings"]:
-                if "optimism of the cross-fitting has no uncertainty" in warning and used is not None and 0 < used < 18:
-                    self.assertIn(f"only {used} of 20 replicas have a feasible design", warning)
-                    reasons.add(used)
-        self.assertTrue(reasons)
-
     def test_no_event_of_the_evaluation_rate_sample(self):
         document = small_problem()
         for sample in document["samples"]:
@@ -278,8 +261,27 @@ class Reported(unittest.TestCase):
         for column in files["trigger_design.json"]["extension"]["rate_estimate"]["columns"]:
             self.assertEqual(set(column["stages"][0].values()), {"trigger", "unknown"})
 
+    def test_the_draft_lists_what_cross_fitting_does_not_give(self):
+        """Both uncertainties are open items; neither checker finds an error in them."""
+        document = small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 1, "minimum_effective_size": 1})
+        with tempfile.TemporaryDirectory() as folder:
+            report, files = outputs(document, Path(folder))
+            valid = answer(validate.main, Path(folder) / "artifacts" / "trigger_design.json")
+            project = project_findings(Path(folder))
+        draft = files["trigger_design.json"]
+        block = draft["extension"]["optimization"]
+        self.assertEqual((report["status"], valid["ok"]), ("ok", True))
+        self.assertEqual((block["figure_of_merit_uncertainty"], block["optimism"]["uncertainty"]), ("unknown", "unknown"))
+        self.assertEqual(block["optimism"]["value"], report["optimism"]["value"])
+        for place in ("optimization.figure_of_merit_uncertainty", "optimization.optimism.uncertainty"):
+            self.assertIn(place, draft["unresolved_inputs"])
+        self.assertIn("use a separate evaluation sample", str(draft["unresolved_inputs"]))
+        self.assertEqual([f for f in valid["findings"] + project if f["severity"] == "error" and "optimi" in f["path"]], [])
+        open_items = [f for f in project if f["severity"] == "unresolved" and "input_unresolved" in f["code"]]
+        self.assertTrue(open_items)
+
     def test_roles_with_cross_fitting(self):
-        document = small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 1, "minimum_effective_size": 1, "bootstrap_replicas": 0})
+        document = small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 1, "minimum_effective_size": 1})
         with tempfile.TemporaryDirectory() as folder:
             _, files = outputs(document, Path(folder))
             found = {f["code"] for f in answer(validate.main, Path(folder) / "artifacts" / "trigger_design.json")["findings"]}

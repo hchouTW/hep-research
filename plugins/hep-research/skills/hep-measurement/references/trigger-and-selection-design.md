@@ -201,7 +201,7 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
   divide them into folds and evaluate each fold with the design chosen on the others. State the smallest effective size of a fold.
 - **Compute** the figure of merit on the evaluation sample, its uncertainty from the finite samples, and the optimism: the value on the
   optimization sample minus the value on the evaluation sample. For disjoint samples the two variances add. Folds share events, and
-  near a budget or a tie of two designs a small fluctuation changes the choice: no resampling tried here gave an error that holds, so
+  when a budget decides between designs a small fluctuation changes the choice: no resampling tried here gave an error that holds, so
   the optimizer reports the uncertainties of a cross-fitted value and of its optimism as `unknown`. If you need them, set events
   aside for an evaluation sample. A cross-fitted value describes the procedure, not the final design itself: the optimizer judges
   budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an `event_key`;

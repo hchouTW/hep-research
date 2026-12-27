@@ -138,7 +138,7 @@ def random_problem(generator):
         sample["status"] = ["synthetic"] if sample["origin"] == "synthetic" else pick(["preliminary"], ["observed"], ["validated-in-scope"], ["provisional", "unvalidated"], ["illustrative"] if chance(0.2) else ["observed"])
         sample["release_id"] = "release"
     if crossed:
-        document["cross_fitting"] = {"folds": 2, "seed": 1, "minimum_effective_size": pick(1, 30), "bootstrap_replicas": 0}
+        document["cross_fitting"] = {"folds": 2, "seed": 1, "minimum_effective_size": pick(1, 30)}
     return document
 
 
@@ -216,6 +216,25 @@ class Drafts(unittest.TestCase):
         for text in words:
             self.assertIn(text, " ".join([*report["warnings"], *report.get("open_points", []), report.get("reason", "")]))
         return errors
+
+    def test_whole_numbers_from_a_gene(self):
+        """A prescale and a k chosen by a gene of either type are integers in the draft, as the contract needs."""
+        for gene in ({"type": "levels", "levels": [2, 3]}, {"type": "integer", "low": 2, "high": 3}):
+            for place in ("prescale", "k"):
+                document = small_problem(count=60)
+                document["search_space"][1] = {"name": "k", **gene}
+                for column in document["prescale_columns"]:
+                    column["budget"] = LOOSE
+                    if place == "prescale":
+                        column["prescales"]["single"] = {"gene": "k"}
+                if place == "prescale":
+                    document["paths"][2]["logic"]["k"] = 2
+                with tempfile.TemporaryDirectory() as folder:
+                    report, errors = report_and_errors(document, folder)
+                    draft = json.loads((Path(folder) / "out" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+                self.assertEqual((report["status"], errors), ("ok", []), (gene["type"], place))
+                written = [c["prescales"]["single"] for c in draft["prescale_columns"]] if place == "prescale" else [p["logic"]["k"] for p in draft["paths"] if p["id"] == "majority"]
+                self.assertTrue(written and all(type(v) is int for v in written), written)
 
     def test_what_the_contract_needs_is_in_the_report(self):
         plateau = {"id": "cut", "logic": threshold("a", 3.0, ">="), "plateau": {"threshold": 1.0, "abscissa": "offset", "analysis_range": [2.0, 9.0], "trigger_variable": "b",

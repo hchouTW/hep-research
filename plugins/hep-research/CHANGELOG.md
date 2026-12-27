@@ -11,10 +11,11 @@ Software checks establish contract consistency only, not physical validity.
   not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples are
   refused as shared only on a probability that holds for any distribution, a few equal events give a warning, and an `event_key` decides. A figure from the
   sample that chose it is labelled `optimization-biased`, and every output carries the labels of all inputs that enter it. The plateau condition is rule TD5 of
-  the contract. The bootstrap uncertainty of cross-fitting is 1.0 to 1.2 times the true spread in toys. Writes a draft
-  `trigger-design`, a `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data only. New hep-measurement reference
-  `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the `trigger-design` fields it fills. The
-  hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.
+  the contract. The uncertainties of a cross-fitted figure and of its optimism are always `unknown`, because no rule tested on toys holds when a
+  budget decides between designs; an evaluation sample gives them. Limits that no rate event can test are `unknown`; files of others in the output
+  folder are never removed. Writes a draft `trigger-design`, a `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data
+  only. New hep-measurement reference `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the
+  `trigger-design` fields it fills. The hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.
 - trigger-selection, tools and reference page (phase T1). hep-detector:
   `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
   budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could

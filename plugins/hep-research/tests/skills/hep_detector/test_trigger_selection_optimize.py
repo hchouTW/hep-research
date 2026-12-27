@@ -2,6 +2,7 @@
 cases, and planted faults of the mutation list. All events are SYNTHETIC."""
 import contextlib
 import copy
+import dataclasses
 import hashlib
 import importlib.util
 import json
@@ -36,6 +37,12 @@ BIN_EDGES = {"quiet": [0.0, 1.0], "busy": [1.0, 2.0], "peak": [2.0, 3.0]}
 
 def threshold(variable, value, comparison=">"):
     return {"op": "threshold", "variable": variable, "comparison": comparison, "value": value}
+
+
+def resampled(source, copies, generator):
+    """An event set for a bootstrap; copies: how often each event of the role is drawn."""
+    weight, (rest, mean) = source.weight * copies[source.ids], source.left_out()
+    return dataclasses.replace(source, weight=weight, weighted_sizes={}, generated=float(weight.sum()) + mean * generator.poisson(rest / mean) if source.skimmed else source.generated)
 
 
 def draw(generator, count, shift, intensity=(0.0, 3.0)):
@@ -746,7 +753,7 @@ class EdgeCases(unittest.TestCase):
         document = one_path_problem([0.5] * 5, [3.0] * 5, [3.0] * 5)
         document["samples"][0].update(origin="simulation", source_class="simulation", status=["preliminary"])
         document["samples"][1].update(origin="simulation", status=["preliminary"])
-        self.assertEqual(set(run(document)["status_labels"]), {"preliminary", "synthetic", "provisional"})
+        self.assertEqual(set(run(document)["status_labels"]), {"preliminary", "synthetic", "provisional", "unvalidated"})     # no rate event: incomplete
         document["samples"][1]["origin"], document["samples"][1]["status"] = "synthetic", ["preliminary"]
         with self.assertRaisesRegex(model.InputError, "synthetic"):
             run(document)

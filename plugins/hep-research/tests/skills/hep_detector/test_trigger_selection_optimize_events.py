@@ -14,11 +14,11 @@ from unittest import mock
 
 import numpy as np
 
-from tests.skills.hep_detector.test_trigger_selection_optimize import (PLUGIN, SCRIPTS, by_hand, command, fires, knapsack_problem, model, one_path_problem, run,
+from tests.skills.hep_detector.test_trigger_selection_optimize import (PLUGIN, SCRIPTS, by_hand, command, fires, knapsack_problem, model, one_path_problem, resampled, run,
                                                                        small_problem, threshold, tool)
 from tests.skills.hep_detector.test_trigger_selection_optimize_toys import toy_problem
 
-PLAN = {"folds": 5, "seed": 1, "minimum_effective_size": 1, "bootstrap_replicas": 0}
+PLAN = {"folds": 5, "seed": 1, "minimum_effective_size": 1}
 
 
 def yield_problem(signal, weights=None, **changes):
@@ -36,7 +36,7 @@ def bootstrap(document, design, quantity, replicas=600):
     events, generator, values = tool.read_events(document, problem, ".")[0]["optimization"], np.random.default_rng(8), []
     for _ in range(replicas):
         copies = generator.poisson(1.0, 1 + max(int(s.ids.max()) for s in events.values()))
-        values.append(quantity(problem, model.evaluate(problem, {k: s.resampled(copies, generator) for k, s in events.items()}, design)))
+        values.append(quantity(problem, model.evaluate(problem, {k: resampled(s, copies, generator) for k, s in events.items()}, design)))
     return statistics.stdev(values), problem, events
 
 
@@ -52,14 +52,14 @@ class HeldOutEvents(unittest.TestCase):
                 self.assertEqual(any("copies of one event cannot be told" in w for w in report["warnings"]), True)      # the 40 equal rate events
 
     def test_uncertainty_with_repeated_values(self):
-        """Toys: spread of the cross-fitted yield against the stated uncertainty, with half of the values equal and weights."""
+        """Toys: spread of the yield against the stated uncertainty, with half of the values equal and weights."""
         figures, stated = [], []
         for seed in range(150):
             generator = np.random.default_rng([51, seed])
             values = np.where(generator.random(200) < 0.5, 0.0, generator.normal(1.0, 1.0, 200))
-            fitted = run(yield_problem(values, generator.exponential(1.0, 200), cross_fitting=PLAN))["cross_fitting"]
-            figures.append(fitted["figure_of_merit"])
-            stated.append(fitted["uncertainty_for_these_folds"])
+            block = run(yield_problem(values, generator.exponential(1.0, 200)))["chosen"]["optimization"]
+            figures.append(block["figure_of_merit"])
+            stated.append(block["figure_of_merit_uncertainty"])
         self.assertAlmostEqual(statistics.fmean(stated) / statistics.stdev(figures), 1.0, delta=0.25)
 
     def test_copies_of_an_event_stay_in_one_fold(self):
@@ -258,7 +258,10 @@ class Uncertainties(unittest.TestCase):
         self.assertEqual(report["figure_of_merit"], 0.0)
         self.assertAlmostEqual(report["figure_of_merit_uncertainty"], 100 * 1.841 * (300 / 120) / 120, delta=1e-9)
         off = yield_problem([1.0] * 60)
-        off["prescale_columns"][0]["prescales"]["only"] = 0                      # 0 by construction
+        off["paths"].append({**off["paths"][0], "id": "off"})
+        off["menu"].append("off")
+        off["prescale_columns"][0]["prescales"]["off"] = 0
+        off["processes"][0]["paths"] = ["off"]                                   # 0 by construction
         self.assertEqual(run(off)["chosen"]["optimization"]["yield_uncertainties"]["signal"], 0.0)
 
     def test_coverage_near_full_efficiency(self):
@@ -271,7 +274,7 @@ class Uncertainties(unittest.TestCase):
         self.assertGreaterEqual(inside / 200, 0.68)
 
     def test_one_full_bin_of_several_and_other_results(self):
-        """One bin passes completely; punzi with no background event kept; optimism, flatness, folds and bootstrap keep the added part."""
+        """One bin passes completely; punzi with no background event kept; optimism, and flatness keep the added part."""
         document = EventsInSeveralPlaces.two_bins(np.random.default_rng(4), "entries")
         document["samples"][3]["events"] = {"x": [1.0 + i / 200 for i in range(200)]}
         report = run(document)["chosen"]["optimization"]
@@ -286,9 +289,6 @@ class Uncertainties(unittest.TestCase):
         self.assertAlmostEqual(report["chosen"]["evaluation"]["figure_of_merit_uncertainty"], math.hypot(1.841 / 50 / 1.5, 1 / 1.5 - 1 / (1.5 + math.sqrt(missed))), delta=1e-9)
         self.assertGreater(report["optimism"]["uncertainty"], 0.0)
         self.assertTrue(all(r["relative_uncertainty"] > 0 for r in report["flatness"]["neighbours"]))
-        fitted = run(yield_problem([1.0 + i / 60 for i in range(60)], cross_fitting={**PLAN, "bootstrap_replicas": 20}))["cross_fitting"]
-        for key in ("uncertainty_for_these_folds", "figure_of_merit_uncertainty", "optimism_uncertainty"):
-            self.assertAlmostEqual(fitted[key], 100 * 1.841 / 60, delta=1e-9)
 
     def test_no_rate_event_in_the_search(self):
         """The budgets of the search are unknown then, also if the evaluation sample has events."""
@@ -516,11 +516,11 @@ class Labels(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self.write(document, folder)
-            (folder / "cutflow_notes.csv").write_text("of the user\n", encoding="utf-8")
+            (folder / "notes.csv").write_text("of the user\n", encoding="utf-8")
             for column in document["prescale_columns"]:
                 column["budget"] = {"headroom": 0.0, "rate_hz": 1e-9}
             self.write(document, folder, code=1)
-            self.assertEqual([p.name for p in folder.iterdir()], ["cutflow_notes.csv"])
+            self.assertEqual([p.name for p in folder.iterdir()], ["notes.csv"])
 
 
 class SmallFaults(unittest.TestCase):

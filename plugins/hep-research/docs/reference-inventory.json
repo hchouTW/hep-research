@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 236081,
+   "bytes": 236781,
    "uncited": 0
   },
   "hep-ml": {
@@ -4465,8 +4465,8 @@
   {
    "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
    "owner": "hep-measurement",
-   "bytes": 19918,
-   "lines": 244,
+   "bytes": 20618,
+   "lines": 250,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/trigger-system-design.md",
@@ -4480,7 +4480,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "c8f64696c 2026-12-27"
+   "last_commit": "fff453447 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",

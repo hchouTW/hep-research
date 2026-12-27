@@ -106,7 +106,7 @@ class OutputFiles(unittest.TestCase):
         self.assertTrue(any("no trigger_design.json" in w for w in report["warnings"]))
 
     def test_cross_fitted_draft(self):
-        self.write(small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 3, "minimum_effective_size": 1, "bootstrap_replicas": 0}))
+        self.write(small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 3, "minimum_effective_size": 1}))
         self.check_design()
         self.assertEqual(self.read("trigger_design.json")["extension"]["optimization"]["cross_fitting"]["folds"], 2)
 
