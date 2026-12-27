@@ -259,9 +259,9 @@ class GateTests(unittest.TestCase):
             res = gate(pred(level="particle-fiducial"), m, [self._step(effect=effect)], [], COND)
             self.assertEqual(self.fields(res), ["corrections"])
 
-    def _included(self, level, data, step=None, prediction=(), corrections=(), **levels):
-        """A comparison at one level: `data` and `prediction` are the included_corrections of the two observables."""
-        p, m = pred(level=level, included_corrections=list(prediction)), meas(level=level, included_corrections=list(data))
+    def _included(self, level, measured, step=None, prediction=(), corrections=(), **levels):
+        """A comparison at one level: `measured` and `prediction` are the included_corrections of the two observables."""
+        p, m = pred(level=level, included_corrections=list(prediction)), meas(level=level, included_corrections=list(measured))
         m["corrections"] = list(corrections)
         for side, key in ((p, "p_rad"), (m, "m_rad")):
             if levels.get(key):
@@ -306,7 +306,7 @@ class GateTests(unittest.TestCase):
 
     def test_an_unfolding_to_the_born_level_and_a_radiative_step(self):
         """dis-measurements.md, Route 2: the unfolding of the data removed the radiation."""
-        route2 = {"level": "unfolded", "data": ["radiative_correction"], "m_rad": "born"}
+        route2 = {"level": "unfolded", "measured": ["radiative_correction"], "m_rad": "born"}
         self.assertTrue(self._included(**route2, p_rad="born")["comparable"])
         self.assertIn("corrections", self.fields(self._included(**route2, step="radiative_correction")))
         ends_at_born = {"step": "radiative_correction", "p_rad": "non-radiative", "named": {"from": "non-radiative", "to": "born"}}
