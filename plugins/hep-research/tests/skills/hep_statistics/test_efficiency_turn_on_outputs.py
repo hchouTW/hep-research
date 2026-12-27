@@ -164,8 +164,8 @@ class LargeScans(Base):
         for found, single, _ in kinds[:3]:
             np.testing.assert_allclose(found[0], single[0], rtol=1e-12)
         # a falling step: cells narrower than the space between two points tie, and rounding decides which one is taken
-        found, single, data = kinds[3]
-        lowest = [deviance("erf", (q[0, 0], 0.0, 1e-9, q[0, 1], math.exp(q[0, 2])), *data) for q in (found[0], single[0])]
+        found, single, counts = kinds[3]
+        lowest = [deviance("erf", (q[0, 0], 0.0, 1e-9, q[0, 1], math.exp(q[0, 2])), *counts) for q in (found[0], single[0])]
         self.assertAlmostEqual(*lowest, places=8)
 
     def test_memory_of_the_scan(self):
