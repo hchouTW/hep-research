@@ -8660,6 +8660,9 @@ Ten related questions, four runs each with the phrase and the new text: 38/40 (`
 side-effect check was run for the released version, because no description changes; the first skill is chosen from the
 descriptions. A change of behaviour after hep-detector is open was checked only on the cases above.
 
+After the live runs one link label in the same table row was shortened ("simcal detector types" to "simcal types") to keep the
+table within its limit of 3,072 bytes; the hand-over sentences are the tested ones.
+
 Open: the strict scores of both cases. `st-simcal-2` reaches the RICH page and answers from it whichever skill opens first.
 USD 11.26. Runs: `evals/routing/README.md`.
 
