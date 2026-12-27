@@ -58,7 +58,7 @@ description: "Use when the deliverable is how a detector responds: signal format
 | Calibration, alignment, conditions; stability, eras, an added layer | [calibration](references/calibration-and-alignment.md); `stability_monitor.py` |
 | Calibration residual (scale, curvature offset, resolution) | `propagate_scale_distortion.py` |
 | Triggers, luminosity, pileup | [triggers and pileup](references/triggers-luminosity-pileup.md); `pileup_reweight.py` |
-| Simulation (Geant4); simulator calibration per detector type | [simulation](references/detector-simulation.md), [simulator calibration (simcal) specializations](references/simulation-calibration/index.md) |
+| Simulation (Geant4); tunable simulator parameters per detector type | [simulation](references/detector-simulation.md), [simcal types](references/simulation-calibration/index.md); the tuning itself: load hep-statistics |
 | Charge-sign confusion; nuclei in material (survival, feed-down) | [charge confusion](references/charge-confusion.md), [nuclear interactions](references/nuclear-interactions-in-detector-material.md); `charge_confusion_rate.py`, `survival_feeddown.py` |
 | Space-based and balloon instruments | [space-based](references/space-based-direct-detection.md) |
 | Air showers, X_max | [air showers](references/extensive-air-showers.md); `xmax_gaisser_hillas.py` |
@@ -72,6 +72,7 @@ Scripts in `<plugin root>/skills/hep-detector/scripts/` (read `--help` first); e
 |---|---|---|
 | Truth-level prediction to fold | from hep-theory | `prediction` |
 | Unfolding, fits on the response | hep-statistics | `response` |
+| Tuning simulator parameters to data (simcal; for example Geant4 to beam-test data) | hep-statistics: load it before planning the fit or asking for inputs | parameters of the detector type |
 | Tag-and-probe pass/fail fit, pileup systematics | hep-statistics | performance report |
 | Measurement design using these numbers | hep-measurement | `response` / report |
 | Simulation production, conditions code | hep-computing | `computational-run` |

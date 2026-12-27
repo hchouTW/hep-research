@@ -8632,3 +8632,38 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## SIMULATOR-TUNING-HANDOVER (2026-12-27, E6): hep-detector hands the tuning of a simulator to hep-statistics
+
+`st-simcal-2` and `st-simcal-nat-1` were open after REMAINING-MISROUTES-ROUTING. A request to tune the Birks constant of Geant4 to
+beam-test data (`st-simcal-nat-1`) often opens hep-detector first. Its text did not say that the fit belongs to
+hep-statistics, and most of those runs planned a plain chi-square scan without the simcal procedure. The resource table and
+the hand-off table of hep-detector now say to load hep-statistics. All skill descriptions stay as in 0.91.1.
+
+Three other versions were tried live (claude-sonnet-5-5, Claude Code 2.1.358). "First" counts runs that open the expected
+skill first (the strict score), "reached" counts runs that open hep-statistics at all.
+
+| Version | `st-simcal-2` first | `st-simcal-nat-1` first | `st-simcal-nat-1` reached | `v1-r4-transition-2` first |
+|---|---|---|---|---|
+| 0.91.1 | 4/10, earlier versions included | 2/4 | 3/4 | 4/8 |
+| hep-statistics description with "(tuning Geant4 to data)" and a hand-over of tunable parameters | 6/8 | 4/8 | 5/8 | - |
+| the same and the new hep-detector text | 7/8 | 4/8 | 8/8 | 1/8 |
+| hand-over of tunable parameters and the new text, without the phrase | 6/8 | 1/8 | 8/8 | 3/8 |
+| **released: the new text only** | not run | 4/8 | 8/8 | not run |
+
+**Do not put "(tuning Geant4 to data)" into the hep-statistics description again.** With it `v1-r4-transition-2` passes 1 of 12
+recorded runs, without it 17 of 31 (0.91.0, 0.91.1 and the 0.91.1 branch; the hand-over version is not counted). This corrects
+REMAINING-MISROUTES-ROUTING, which found no drop: its repeat of eight runs used the text without the phrase. Why the phrase
+matters to that question is not known.
+
+Ten related questions, four runs each with the phrase and the new text: 38/40 (`st-simcal-nat-3` 2/4, to hep-detector). No wide
+side-effect check was run for the released version, because no description changes; the first skill is chosen from the
+descriptions. A change of behaviour after hep-detector is open was checked only on the cases above.
+
+After the live runs one link label in the same table row was shortened ("simcal detector types" to "simcal types") to keep the
+table within its limit of 3,072 bytes; the hand-over sentences are the tested ones.
+
+Open: the strict scores of both cases. `st-simcal-2` reaches the RICH page and answers from it whichever skill opens first.
+USD 11.26. Runs: `evals/routing/README.md`.
+
+Passing checks show software consistency, not physical validity.
