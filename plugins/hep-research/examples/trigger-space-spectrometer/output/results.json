@@ -1,0 +1,1351 @@
+{
+ "closure": {
+  "bias_check": {
+   "difference": -0.00116287596579,
+   "flagged": false,
+   "uncertainty": 0.00167225028203,
+   "z": -0.695395885585
+  },
+  "high_charge_bias_check": {
+   "difference": -0.000939238724057,
+   "flagged": false,
+   "uncertainty": 0.00151336600563,
+   "z": -0.620628929529
+  },
+  "sigma_check": 0.00168024134777,
+  "unbiased": [
+   {
+    "bin": "cutoff_01",
+    "efficiency": 0.720788175636,
+    "interval": [
+     0.719852289242,
+     0.721722148606
+    ],
+    "passed": 166732,
+    "probes": 231319,
+    "pull": -0.168179136873,
+    "truth": 0.720945013643
+   },
+   {
+    "bin": "cutoff_02",
+    "efficiency": 0.730781722004,
+    "interval": [
+     0.729842884583,
+     0.731718501024
+    ],
+    "passed": 164260,
+    "probes": 224773,
+    "pull": 1.18227097231,
+    "truth": 0.729672335492
+   },
+   {
+    "bin": "cutoff_03",
+    "efficiency": 0.754310905919,
+    "interval": [
+     0.753410868234,
+     0.755208731241
+    ],
+    "passed": 173840,
+    "probes": 230462,
+    "pull": -0.430828024093,
+    "truth": 0.754697089208
+   },
+   {
+    "bin": "cutoff_04",
+    "efficiency": 0.81105432789,
+    "interval": [
+     0.809879004182,
+     0.812224091542
+    ],
+    "passed": 91096,
+    "probes": 112318,
+    "pull": 0.245013749326,
+    "truth": 0.810768049388
+   },
+   {
+    "bin": "cutoff_05",
+    "efficiency": 0.868226207953,
+    "interval": [
+     0.866861127858,
+     0.869579466764
+    ],
+    "passed": 54410,
+    "probes": 62668,
+    "pull": 0.670949648691,
+    "truth": 0.86732136277
+   },
+   {
+    "bin": "cutoff_06",
+    "efficiency": 0.901194940571,
+    "interval": [
+     0.899483935999,
+     0.902880203717
+    ],
+    "passed": 28357,
+    "probes": 31466,
+    "pull": -0.0122586812186,
+    "truth": 0.901215549613
+   },
+   {
+    "bin": "cutoff_07",
+    "efficiency": 0.92373769118,
+    "interval": [
+     0.919699611585,
+     0.927593386651
+    ],
+    "passed": 4409,
+    "probes": 4773,
+    "pull": 1.22368515123,
+    "truth": 0.918857978055
+   },
+   {
+    "bin": "cutoff_08",
+    "efficiency": 0.934010152284,
+    "interval": [
+     0.928937220979,
+     0.938756333823
+    ],
+    "passed": 2576,
+    "probes": 2758,
+    "pull": 0.964573609652,
+    "truth": 0.929207005147
+   },
+   {
+    "bin": "cutoff_09",
+    "efficiency": 0.939781021898,
+    "interval": [
+     0.933326208052,
+     0.945673241311
+    ],
+    "passed": 1545,
+    "probes": 1644,
+    "pull": 0.649082491899,
+    "truth": 0.935844414081
+   },
+   {
+    "bin": "cutoff_10",
+    "efficiency": 0.946990116801,
+    "interval": [
+     0.939392028047,
+     0.953731620114
+    ],
+    "passed": 1054,
+    "probes": 1113,
+    "pull": 0.912565124282,
+    "truth": 0.940388687711
+   },
+   {
+    "bin": "negative_low_cutoff",
+    "efficiency": 0.728278041074,
+    "interval": [
+     0.709443075538,
+     0.746360235299
+    ],
+    "passed": 461,
+    "probes": 633,
+    "pull": -0.52031422389,
+    "truth": 0.7374119894
+   },
+   {
+    "bin": "negative_middle_cutoff",
+    "efficiency": 0.867120954003,
+    "interval": [
+     0.856463333781,
+     0.877126568191
+    ],
+    "passed": 1018,
+    "probes": 1174,
+    "pull": -0.3193313761,
+    "truth": 0.870212416887
+   },
+   {
+    "bin": "negative_high_cutoff",
+    "efficiency": 0.940677966102,
+    "interval": [
+     0.93041506035,
+     0.949597976609
+    ],
+    "passed": 666,
+    "probes": 708,
+    "pull": 0.980647172209,
+    "truth": 0.931230323524
+   }
+  ]
+ },
+ "closure_with_injected_correlation": {
+  "bias_check": {
+   "difference": -0.0123669552161,
+   "flagged": true,
+   "uncertainty": 0.00171633567852,
+   "z": -7.20544085339
+  },
+  "sigma_check": 0.00168024134777,
+  "unbiased": [
+   {
+    "bin": "cutoff_01",
+    "efficiency": 0.690998332306,
+    "interval": [
+     0.690036106342,
+     0.691958908397
+    ],
+    "passed": 160351,
+    "probes": 232057,
+    "pull": -32.1121590914,
+    "truth": 0.720945013643
+   },
+   {
+    "bin": "cutoff_02",
+    "efficiency": 0.70053602643,
+    "interval": [
+     0.699564437128,
+     0.701505818509
+    ],
+    "passed": 156698,
+    "probes": 223683,
+    "pull": -31.0505059203,
+    "truth": 0.729672335492
+   },
+   {
+    "bin": "cutoff_03",
+    "efficiency": 0.727619658879,
+    "interval": [
+     0.72668940304,
+     0.728547935838
+    ],
+    "passed": 167784,
+    "probes": 230593,
+    "pull": -30.2077178301,
+    "truth": 0.754697089208
+   },
+   {
+    "bin": "cutoff_04",
+    "efficiency": 0.809685922352,
+    "interval": [
+     0.808505245044,
+     0.81086104415
+    ],
+    "passed": 90616,
+    "probes": 111915,
+    "pull": -0.926147090309,
+    "truth": 0.810768049388
+   },
+   {
+    "bin": "cutoff_05",
+    "efficiency": 0.867954936877,
+    "interval": [
+     0.866595469993,
+     0.869302707489
+    ],
+    "passed": 54932,
+    "probes": 63289,
+    "pull": 0.469800063554,
+    "truth": 0.86732136277
+   },
+   {
+    "bin": "cutoff_06",
+    "efficiency": 0.89719772315,
+    "interval": [
+     0.895471080969,
+     0.89889929121
+    ],
+    "passed": 28687,
+    "probes": 31974,
+    "pull": -2.38988564733,
+    "truth": 0.901215549613
+   },
+   {
+    "bin": "cutoff_07",
+    "efficiency": 0.915414340919,
+    "interval": [
+     0.911138040396,
+     0.919507594091
+    ],
+    "passed": 4264,
+    "probes": 4658,
+    "pull": -0.863560525346,
+    "truth": 0.918857978055
+   },
+   {
+    "bin": "cutoff_08",
+    "efficiency": 0.924350771547,
+    "interval": [
+     0.918866229955,
+     0.929504228399
+    ],
+    "passed": 2456,
+    "probes": 2657,
+    "pull": -0.975234494983,
+    "truth": 0.929207005147
+   },
+   {
+    "bin": "cutoff_09",
+    "efficiency": 0.934478371501,
+    "interval": [
+     0.927626959718,
+     0.940749009855
+    ],
+    "passed": 1469,
+    "probes": 1572,
+    "pull": -0.225238165101,
+    "truth": 0.935844414081
+   },
+   {
+    "bin": "cutoff_10",
+    "efficiency": 0.955390334572,
+    "interval": [
+     0.94817159,
+     0.961700514295
+    ],
+    "passed": 1028,
+    "probes": 1076,
+    "pull": 2.07379031799,
+    "truth": 0.940388687711
+   },
+   {
+    "bin": "negative_low_cutoff",
+    "efficiency": 0.689381933439,
+    "interval": [
+     0.669868986476,
+     0.708269394227
+    ],
+    "passed": 435,
+    "probes": 631,
+    "pull": -2.73602613008,
+    "truth": 0.7374119894
+   },
+   {
+    "bin": "negative_middle_cutoff",
+    "efficiency": 0.854656222802,
+    "interval": [
+     0.843503648805,
+     0.865165935649
+    ],
+    "passed": 982,
+    "probes": 1149,
+    "pull": -1.60687061463,
+    "truth": 0.870212416887
+   },
+   {
+    "bin": "negative_high_cutoff",
+    "efficiency": 0.93400286944,
+    "interval": [
+     0.923205652032,
+     0.943460755635
+    ],
+    "passed": 651,
+    "probes": 697,
+    "pull": 0.28778494638,
+    "truth": 0.931230323524
+   }
+  ]
+ },
+ "coincidence": {
+  "random_veto_loss_at_mean_veto_rate": {
+   "cutoff_01": 0.271423335228,
+   "cutoff_06": 0.0801568690736,
+   "cutoff_10": 0.0396266471178
+  },
+  "random_veto_loss_true": [
+   0.263605428242,
+   0.254691083438,
+   0.229130059439,
+   0.171857521411,
+   0.114092293549,
+   0.0794717680815,
+   0.061451269581,
+   0.0508804670519,
+   0.044100821147,
+   0.0394591655829
+  ],
+  "regions": {
+   "inside_validity": {
+    "independence_test": {
+     "accidentals_from_delayed_planes_error_hz": 0.0173205080757,
+     "accidentals_from_delayed_planes_hz": 0.07,
+     "accidentals_observed_error_hz": 0.01490711985,
+     "accidentals_observed_hz": 0.0666666666667,
+     "pair_excess_sigma": 131.741187166,
+     "pairs_delayed": 2059,
+     "pairs_in_time": 22852,
+     "seconds": 300.0,
+     "side_pair_rate_hz": 69.31,
+     "true_side_pair_rate_hz": 69.5856772143,
+     "true_side_pair_with_random_hit_hz": 0.0659439464813
+    },
+    "independent_planes": {
+     "notes": "bound: 2 x validity variable; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+     "rate_hz": 0.00169546283175,
+     "relative_bound": 0.00193401125063,
+     "retriggering": true,
+     "treatment": "leading-order-formula",
+     "validity_variable": 0.000967005625314,
+     "window_convention": "first-hit-opens-window",
+     "window_s": 1e-07,
+     "within_validity": true
+    },
+    "orbit_bin": "cutoff_10",
+    "singles_hz": 2417.51406329
+   },
+   "outside_validity": {
+    "independence_test": {
+     "accidentals_from_delayed_planes_error_hz": 16.3496941867,
+     "accidentals_from_delayed_planes_hz": 557.75,
+     "accidentals_observed_error_hz": 11.6886697276,
+     "accidentals_observed_hz": 546.5,
+     "pair_excess_sigma": 159.794845333,
+     "pairs_delayed": 38701,
+     "pairs_in_time": 97722,
+     "seconds": 4.0,
+     "side_pair_rate_hz": 14755.25,
+     "true_side_pair_rate_hz": 14668.0988116,
+     "true_side_pair_with_random_hit_hz": 517.53993417
+    },
+    "independent_planes": {
+     "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+     "rate_hz": 86.7682835264,
+     "relative_bound": 0.114584148281,
+     "retriggering": true,
+     "treatment": "simulated",
+     "validity_variable": 0.0360034371479,
+     "window_convention": "first-hit-opens-window",
+     "window_s": 1e-07,
+     "within_validity": false
+    },
+    "orbit_bin": "cutoff_01",
+    "singles_hz": 90008.5928697
+   }
+  },
+  "self_veto_by_charge": {
+   "charge_one": 0.02,
+   "heavy": 0.6,
+   "helium": 0.06
+  },
+  "why_no_veto_on_high_charge": "with the veto, secondaries of the heavy particles would lose this share of them",
+  "window_convention": "first-hit-opens-window"
+ },
+ "label": "SYNTHETIC and ILLUSTRATIVE: invented spectrometer, orbit and particles; describes no experiment",
+ "online_score_offset": {
+  "uncertainty": 0.00344251383296,
+  "value": -0.00309771182188
+ },
+ "orbit": {
+  "charge_one_hz": [
+   29336.1976232,
+   26843.8237905,
+   20481.1989205,
+   9921.10176849,
+   3519.13073199,
+   1346.29121736,
+   641.098625184,
+   352.401443259,
+   213.733293142,
+   139.171354429
+  ],
+  "cutoff_edges_gv": [
+   0.5,
+   1.0,
+   1.5,
+   2.5,
+   4.0,
+   6.0,
+   8.0,
+   10.0,
+   12.0,
+   14.0,
+   16.0
+  ],
+  "input_rate_hz": [
+   8227.25215865,
+   7590.30374195,
+   5927.72364056,
+   3060.9529223,
+   1142.84358821,
+   450.45410928,
+   228.071422691,
+   126.518108982,
+   77.1824524716,
+   50.4571862662
+  ],
+  "live_fraction": [
+   0.2883360307,
+   0.305148670755,
+   0.359930118423,
+   0.521298734538,
+   0.744683106088,
+   0.880951529093,
+   0.935960263347,
+   0.963432502496,
+   0.977369272767,
+   0.985088560898
+  ],
+  "singles_hz": [
+   90008.5928697,
+   82531.4713714,
+   63443.5967614,
+   31763.3053055,
+   12557.392196,
+   6038.87365208,
+   3923.29587555,
+   3057.20432978,
+   2641.19987943,
+   2417.51406329
+  ],
+  "veto_hz": [
+   316662.422409,
+   303780.674767,
+   267878.189362,
+   192520.448949,
+   122749.171267,
+   83552.1333402,
+   63855.3973366,
+   52514.6786818,
+   45321.924876,
+   40433.1608736
+  ],
+  "wall_clock_s": [
+   700000.0,
+   700000.0,
+   800000.0,
+   900000.0,
+   1000000.0,
+   1100000.0,
+   1200000.0,
+   1200000.0,
+   1200000.0,
+   1200000.0
+  ]
+ },
+ "pass": {
+  "bias check passes without and fails with the correlation": true,
+  "both other points are at least 3 paired sigma worse": true,
+  "chosen design is the best one of the generating model": true,
+  "delayed planes give the observed accidentals within 4 sigma": true,
+  "every budget holds in every orbit bin": true,
+  "every variation passes": true,
+  "live fractions are not below those of the sizing": true,
+  "rates agree with the generating model within 4 sigma": true,
+  "the efficiency alone chooses another point": true,
+  "the live fraction at the mean rate chooses another point": true,
+  "the pair test finds dependent planes": true,
+  "within a bin the spread of the rate changes the yield by less than 0.1 of its uncertainty": true
+ },
+ "prescales": {
+  "high_cutoff": {
+   "calorimeter": 10,
+   "charge_one": 20,
+   "high_charge": 1,
+   "negative": 1,
+   "unbiased": 330
+  },
+  "low_cutoff": {
+   "calorimeter": 85,
+   "charge_one": 200,
+   "high_charge": 1,
+   "negative": 1,
+   "unbiased": 55
+  },
+  "middle_cutoff": {
+   "calorimeter": 32,
+   "charge_one": 50,
+   "high_charge": 1,
+   "negative": 1,
+   "unbiased": 89
+  }
+ },
+ "rates": [
+  {
+   "bandwidth_Bps": 15633933.6182,
+   "orbit_bin": "cutoff_01",
+   "rate_hz": 7971.30286941,
+   "uncertainty_hz": 279.734133217
+  },
+  {
+   "bandwidth_Bps": 13955259.7711,
+   "orbit_bin": "cutoff_02",
+   "rate_hz": 7111.79593104,
+   "uncertainty_hz": 252.570672266
+  },
+  {
+   "bandwidth_Bps": 12120920.4369,
+   "orbit_bin": "cutoff_03",
+   "rate_hz": 6164.65324126,
+   "uncertainty_hz": 205.568389753
+  },
+  {
+   "bandwidth_Bps": 5806109.09326,
+   "orbit_bin": "cutoff_04",
+   "rate_hz": 2933.4166382,
+   "uncertainty_hz": 97.8372547347
+  },
+  {
+   "bandwidth_Bps": 2183231.51404,
+   "orbit_bin": "cutoff_05",
+   "rate_hz": 1101.57644888,
+   "uncertainty_hz": 35.6818327496
+  },
+  {
+   "bandwidth_Bps": 905260.35927,
+   "orbit_bin": "cutoff_06",
+   "rate_hz": 455.92573118,
+   "uncertainty_hz": 14.1707554809
+  },
+  {
+   "bandwidth_Bps": 446111.763636,
+   "orbit_bin": "cutoff_07",
+   "rate_hz": 224.158749242,
+   "uncertainty_hz": 6.80033503576
+  },
+  {
+   "bandwidth_Bps": 252571.854545,
+   "orbit_bin": "cutoff_08",
+   "rate_hz": 126.879038182,
+   "uncertainty_hz": 3.69617618618
+  },
+  {
+   "bandwidth_Bps": 150489.890909,
+   "orbit_bin": "cutoff_09",
+   "rate_hz": 75.6051890909,
+   "uncertainty_hz": 2.3295357091
+  },
+  {
+   "bandwidth_Bps": 100400.090909,
+   "orbit_bin": "cutoff_10",
+   "rate_hz": 50.3702507576,
+   "uncertainty_hz": 1.50736578151
+  }
+ ],
+ "robustness": [
+  {
+   "bins": [
+    {
+     "bandwidth_Bps": 18760720.3418,
+     "bandwidth_uncertainty_Bps": 677278.142849,
+     "or_rate_hz": 9565.56344329,
+     "or_rate_uncertainty_hz": 335.680959861
+    },
+    {
+     "bandwidth_Bps": 16746311.7253,
+     "bandwidth_uncertainty_Bps": 611549.714664,
+     "or_rate_hz": 8534.15511724,
+     "or_rate_uncertainty_hz": 303.084806719
+    },
+    {
+     "bandwidth_Bps": 14545104.5243,
+     "bandwidth_uncertainty_Bps": 497732.705487,
+     "or_rate_hz": 7397.58388951,
+     "or_rate_uncertainty_hz": 246.682067704
+    },
+    {
+     "bandwidth_Bps": 6967330.91191,
+     "bandwidth_uncertainty_Bps": 236201.217713,
+     "or_rate_hz": 3520.09996584,
+     "or_rate_uncertainty_hz": 117.404705682
+    },
+    {
+     "bandwidth_Bps": 2619877.81685,
+     "bandwidth_uncertainty_Bps": 86143.0274527,
+     "or_rate_hz": 1321.89173865,
+     "or_rate_uncertainty_hz": 42.8181992995
+    },
+    {
+     "bandwidth_Bps": 1086312.43112,
+     "bandwidth_uncertainty_Bps": 34215.0863388,
+     "or_rate_hz": 547.110877416,
+     "or_rate_uncertainty_hz": 17.0049065771
+    },
+    {
+     "bandwidth_Bps": 535334.116364,
+     "bandwidth_uncertainty_Bps": 16369.0427523,
+     "or_rate_hz": 268.990499091,
+     "or_rate_uncertainty_hz": 8.16040204291
+    },
+    {
+     "bandwidth_Bps": 303086.225455,
+     "bandwidth_uncertainty_Bps": 8897.0773134,
+     "or_rate_hz": 152.254845818,
+     "or_rate_uncertainty_hz": 4.43541142342
+    },
+    {
+     "bandwidth_Bps": 180587.869091,
+     "bandwidth_uncertainty_Bps": 5606.2829998,
+     "or_rate_hz": 90.7262269091,
+     "or_rate_uncertainty_hz": 2.79544285092
+    },
+    {
+     "bandwidth_Bps": 120480.109091,
+     "bandwidth_uncertainty_Bps": 3629.99092793,
+     "or_rate_hz": 60.4443009091,
+     "or_rate_uncertainty_hz": 1.80883893781
+    }
+   ],
+   "budgets_hold": true,
+   "largest_bandwidth_Bps": 18760720.3418,
+   "largest_rate_hz": 9565.56344329,
+   "lowest_live_fraction": 0.258420033206,
+   "must_hold": true,
+   "passed": true,
+   "variation": "rate_up_20_percent",
+   "yield_over_nominal": 0.974621015951,
+   "yield_target_met": true
+  },
+  {
+   "bins": [
+    {
+     "bandwidth_Bps": 16823814.3182,
+     "bandwidth_uncertainty_Bps": 586594.470482,
+     "or_rate_hz": 8555.30556006,
+     "or_rate_uncertainty_hz": 290.723328484
+    },
+    {
+     "bandwidth_Bps": 15156304.3711,
+     "bandwidth_uncertainty_Bps": 532236.348466,
+     "or_rate_hz": 7701.06933356,
+     "or_rate_uncertainty_hz": 263.762378525
+    },
+    {
+     "bandwidth_Bps": 13034867.7369,
+     "bandwidth_uncertainty_Bps": 430908.061976,
+     "or_rate_hz": 6613.06692648,
+     "or_rate_uncertainty_hz": 213.552219193
+    },
+    {
+     "bandwidth_Bps": 6253283.09326,
+     "bandwidth_uncertainty_Bps": 204903.52252,
+     "or_rate_hz": 3154.17256685,
+     "or_rate_uncertainty_hz": 101.843318268
+    },
+    {
+     "bandwidth_Bps": 2358220.31404,
+     "bandwidth_uncertainty_Bps": 74843.0482499,
+     "or_rate_hz": 1187.93757247,
+     "or_rate_uncertainty_hz": 37.1991496014
+    },
+    {
+     "bandwidth_Bps": 972507.95927,
+     "bandwidth_uncertainty_Bps": 29634.5664045,
+     "or_rate_hz": 489.143271629,
+     "or_rate_uncertainty_hz": 14.7281793859
+    },
+    {
+     "bandwidth_Bps": 481945.763636,
+     "bandwidth_uncertainty_Bps": 14265.7366706,
+     "or_rate_hz": 241.934320152,
+     "or_rate_uncertainty_hz": 7.11099217821
+    },
+    {
+     "bandwidth_Bps": 272179.854545,
+     "bandwidth_uncertainty_Bps": 7741.91254941,
+     "or_rate_hz": 136.630598182,
+     "or_rate_uncertainty_hz": 3.85954774605
+    },
+    {
+     "bandwidth_Bps": 164017.890909,
+     "bandwidth_uncertainty_Bps": 4912.00139159,
+     "or_rate_hz": 82.2804993939,
+     "or_rate_uncertainty_hz": 2.44819326804
+    },
+    {
+     "bandwidth_Bps": 108190.090909,
+     "bandwidth_uncertainty_Bps": 3158.42135787,
+     "or_rate_hz": 54.229769697,
+     "or_rate_uncertainty_hz": 1.57363942783
+    }
+   ],
+   "budgets_hold": true,
+   "largest_bandwidth_Bps": 16823814.3182,
+   "largest_rate_hz": 8555.30556006,
+   "lowest_live_fraction": 0.280379727505,
+   "must_hold": true,
+   "passed": true,
+   "variation": "online_score_shift_up",
+   "yield_over_nominal": 0.989832461282,
+   "yield_target_met": true
+  },
+  {
+   "bins": [
+    {
+     "bandwidth_Bps": 14527553.3182,
+     "bandwidth_uncertainty_Bps": 542941.565632,
+     "or_rate_hz": 7428.41184629,
+     "or_rate_uncertainty_hz": 269.113945199
+    },
+    {
+     "bandwidth_Bps": 13021113.9711,
+     "bandwidth_uncertainty_Bps": 491320.478731,
+     "or_rate_hz": 6653.43547239,
+     "or_rate_uncertainty_hz": 243.510616478
+    },
+    {
+     "bandwidth_Bps": 11497115.1369,
+     "bandwidth_uncertainty_Bps": 403394.248427,
+     "or_rate_hz": 5858.6729015,
+     "or_rate_uncertainty_hz": 199.936216557
+    },
+    {
+     "bandwidth_Bps": 5345175.89326,
+     "bandwidth_uncertainty_Bps": 188163.347908,
+     "or_rate_hz": 2705.64583652,
+     "or_rate_uncertainty_hz": 93.5281239975
+    },
+    {
+     "bandwidth_Bps": 2039837.91404,
+     "bandwidth_uncertainty_Bps": 69176.3512817,
+     "or_rate_hz": 1030.91052079,
+     "or_rate_uncertainty_hz": 34.3887745897
+    },
+    {
+     "bandwidth_Bps": 849067.15927,
+     "bandwidth_uncertainty_Bps": 27539.334581,
+     "or_rate_hz": 428.187519382,
+     "or_rate_uncertainty_hz": 13.6875937233
+    },
+    {
+     "bandwidth_Bps": 418143.763636,
+     "bandwidth_uncertainty_Bps": 13134.1438704,
+     "or_rate_hz": 210.238908788,
+     "or_rate_uncertainty_hz": 6.54747491071
+    },
+    {
+     "bandwidth_Bps": 236383.854545,
+     "bandwidth_uncertainty_Bps": 7131.85160931,
+     "or_rate_hz": 118.843661818,
+     "or_rate_uncertainty_hz": 3.55569928905
+    },
+    {
+     "bandwidth_Bps": 139089.890909,
+     "bandwidth_uncertainty_Bps": 4460.79273272,
+     "or_rate_hz": 69.9451927273,
+     "or_rate_uncertainty_hz": 2.2245096827
+    },
+    {
+     "bandwidth_Bps": 93940.0909091,
+     "bandwidth_uncertainty_Bps": 2909.40525858,
+     "or_rate_hz": 47.1784522727,
+     "or_rate_uncertainty_hz": 1.45014197621
+    }
+   ],
+   "budgets_hold": true,
+   "largest_bandwidth_Bps": 14527553.3182,
+   "largest_rate_hz": 7428.41184629,
+   "lowest_live_fraction": 0.309739106223,
+   "must_hold": true,
+   "passed": true,
+   "variation": "online_score_shift_down",
+   "yield_over_nominal": 1.00909637023,
+   "yield_target_met": true
+  },
+  {
+   "bins": [
+    {
+     "bandwidth_Bps": 15226711.8182,
+     "bandwidth_uncertainty_Bps": 556795.443622,
+     "or_rate_hz": 7771.51697121,
+     "or_rate_uncertainty_hz": 275.969764845
+    },
+    {
+     "bandwidth_Bps": 13392817.9711,
+     "bandwidth_uncertainty_Bps": 498869.082233,
+     "or_rate_hz": 6835.80266798,
+     "or_rate_uncertainty_hz": 247.244755235
+    },
+    {
+     "bandwidth_Bps": 11706629.7369,
+     "bandwidth_uncertainty_Bps": 407391.559582,
+     "or_rate_hz": 5961.61309688,
+     "or_rate_uncertainty_hz": 201.915860805
+    },
+    {
+     "bandwidth_Bps": 5568973.49326,
+     "bandwidth_uncertainty_Bps": 192725.612645,
+     "or_rate_hz": 2816.40664719,
+     "or_rate_uncertainty_hz": 95.7966757582
+    },
+    {
+     "bandwidth_Bps": 2087007.51404,
+     "bandwidth_uncertainty_Bps": 70162.1709832,
+     "or_rate_hz": 1054.00733202,
+     "or_rate_uncertainty_hz": 34.8738909762
+    },
+    {
+     "bandwidth_Bps": 868788.35927,
+     "bandwidth_uncertainty_Bps": 27923.9171051,
+     "or_rate_hz": 437.953881742,
+     "or_rate_uncertainty_hz": 13.8788284004
+    },
+    {
+     "bandwidth_Bps": 430977.763636,
+     "bandwidth_uncertainty_Bps": 13417.3372173,
+     "or_rate_hz": 216.669712273,
+     "or_rate_uncertainty_hz": 6.68927980297
+    },
+    {
+     "bandwidth_Bps": 243823.854545,
+     "bandwidth_uncertainty_Bps": 7290.81520538,
+     "or_rate_hz": 122.533247273,
+     "or_rate_uncertainty_hz": 3.63462404771
+    },
+    {
+     "bandwidth_Bps": 144777.890909,
+     "bandwidth_uncertainty_Bps": 4584.54300007,
+     "or_rate_hz": 72.7773842424,
+     "or_rate_uncertainty_hz": 2.28611251336
+    },
+    {
+     "bandwidth_Bps": 95625.0909091,
+     "bandwidth_uncertainty_Bps": 2950.60348545,
+     "or_rate_hz": 47.9959674242,
+     "or_rate_uncertainty_hz": 1.47022854592
+    }
+   ],
+   "budgets_hold": true,
+   "largest_bandwidth_Bps": 15226711.8182,
+   "largest_rate_hz": 7771.51697121,
+   "lowest_live_fraction": 0.300169137081,
+   "must_hold": true,
+   "passed": true,
+   "variation": "veto_noise",
+   "yield_over_nominal": 0.955421482007,
+   "yield_target_met": true
+  },
+  {
+   "bins": [
+    {
+     "bandwidth_Bps": 14287172.4439,
+     "bandwidth_uncertainty_Bps": 539605.915578,
+     "or_rate_hz": 7283.27189215,
+     "or_rate_uncertainty_hz": 267.445528376
+    },
+    {
+     "bandwidth_Bps": 12690249.9722,
+     "bandwidth_uncertainty_Bps": 485941.14284,
+     "or_rate_hz": 6467.30375688,
+     "or_rate_uncertainty_hz": 240.834846663
+    },
+    {
+     "bandwidth_Bps": 11094905.1754,
+     "bandwidth_uncertainty_Bps": 396890.749835,
+     "or_rate_hz": 5641.73220071,
+     "or_rate_uncertainty_hz": 196.703070561
+    },
+    {
+     "bandwidth_Bps": 5404225.82612,
+     "bandwidth_uncertainty_Bps": 189985.010924,
+     "or_rate_hz": 2730.11240983,
+     "or_rate_uncertainty_hz": 94.4308288809
+    },
+    {
+     "bandwidth_Bps": 2002485.54382,
+     "bandwidth_uncertainty_Bps": 68722.0811206,
+     "or_rate_hz": 1010.74559551,
+     "or_rate_uncertainty_hz": 34.1597404731
+    },
+    {
+     "bandwidth_Bps": 828496.025,
+     "bandwidth_uncertainty_Bps": 27275.5226732,
+     "or_rate_hz": 417.339338483,
+     "or_rate_uncertainty_hz": 13.5559581247
+    },
+    {
+     "bandwidth_Bps": 411916.409091,
+     "bandwidth_uncertainty_Bps": 13103.5279642,
+     "or_rate_hz": 207.112933485,
+     "or_rate_uncertainty_hz": 6.53278835362
+    },
+    {
+     "bandwidth_Bps": 232647.963636,
+     "bandwidth_uncertainty_Bps": 7112.9552028,
+     "or_rate_hz": 116.945074545,
+     "or_rate_uncertainty_hz": 3.54608146937
+    },
+    {
+     "bandwidth_Bps": 136095.612121,
+     "bandwidth_uncertainty_Bps": 4438.08059148,
+     "or_rate_hz": 68.4448969697,
+     "or_rate_uncertainty_hz": 2.21334664273
+    },
+    {
+     "bandwidth_Bps": 93611.2727273,
+     "bandwidth_uncertainty_Bps": 2922.90871674,
+     "or_rate_hz": 46.9758969697,
+     "or_rate_uncertainty_hz": 1.45635279969
+    }
+   ],
+   "budgets_hold": true,
+   "largest_bandwidth_Bps": 14287172.4439,
+   "largest_rate_hz": 7283.27189215,
+   "lowest_live_fraction": 0.313973559583,
+   "must_hold": false,
+   "passed": true,
+   "variation": "dead_plane",
+   "yield_over_nominal": 0.925847690514,
+   "yield_target_met": true
+  }
+ ],
+ "search": {
+  "evaluation_yield": 330681.333909,
+  "evaluation_yield_uncertainty": 2874.53980375,
+  "evaluations": 32,
+  "flatness": {
+   "largest_relative_change": 0.156984319024,
+   "neighbours": [
+    {
+     "figure_of_merit": 278769.549891,
+     "gene": "threshold",
+     "relative_figure": 0.843015680976,
+     "relative_uncertainty": 0.00183951695255,
+     "use": 0.701644265374,
+     "value": 0.0,
+     "within_constraints": true
+    },
+    {
+     "figure_of_merit": 344388.898969,
+     "gene": "threshold",
+     "relative_figure": 1.04145249113,
+     "relative_uncertainty": 0.00609129378793,
+     "use": 0.123643305511,
+     "value": 2.5,
+     "within_constraints": false
+    },
+    {
+     "figure_of_merit": 297950.613279,
+     "gene": "planes",
+     "relative_figure": 0.901020356236,
+     "relative_uncertainty": 0.00864416261929,
+     "use": 0.222127526148,
+     "value": 4,
+     "within_constraints": true
+    },
+    {
+     "figure_of_merit": 332972.271975,
+     "gene": "offline_cut",
+     "relative_figure": 1.00692793282,
+     "relative_uncertainty": 0.00227667756455,
+     "use": 0.249103214669,
+     "value": 0.5,
+     "within_constraints": false
+    },
+    {
+     "figure_of_merit": 284555.72179,
+     "gene": "offline_cut",
+     "relative_figure": 0.860513408561,
+     "relative_uncertainty": 0.00944780265733,
+     "use": 0.249103214669,
+     "value": 3.0,
+     "within_constraints": true
+    }
+   ],
+   "neighbours_without_a_figure": 0,
+   "sample_role": "evaluation",
+   "step": 0.05
+  },
+  "optimism": {
+   "uncertainty": 4154.68935027,
+   "value": -2172.75387598
+  },
+  "optimization_yield": 328508.580033,
+  "paired_differences": {
+   "efficiency_only": {
+    "paired_uncertainty": 0.00283853042825,
+    "relative_difference": 0.149432446898,
+    "sigma": 52.6442998147,
+    "yield": 281266.81304
+   },
+   "mean_rate": {
+    "paired_uncertainty": 0.0100951930322,
+    "relative_difference": 0.0632026258606,
+    "sigma": 6.26066541362,
+    "yield": 309781.405283
+   }
+  },
+  "points": {
+   "binned": {
+    "offline_cut": 1.75,
+    "planes": 3,
+    "threshold": 1.25
+   },
+   "efficiency_only": {
+    "offline_cut": 0.5,
+    "planes": 3,
+    "threshold": 0.0
+   },
+   "mean_rate": {
+    "offline_cut": 3.0,
+    "planes": 3,
+    "threshold": 2.5
+   }
+  },
+  "true_binned_yields": {
+   "binned": 330849.05906,
+   "efficiency_only": 282043.808961,
+   "mean_rate": 308567.964152
+  },
+  "within_bin_term": -175.989637281
+ },
+ "seeds": {
+  "closure": 20261229,
+  "hits": 20261228,
+  "samples": 20261227
+ },
+ "sizing": {
+  "bins": [
+   {
+    "column": "low_cutoff",
+    "path": "unbiased",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_01",
+       "efficiency": 0.720945013643,
+       "required_reference_events": 2011.83300946,
+       "signal_probes": 11031569.9504,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_02",
+       "efficiency": 0.729672335492,
+       "required_reference_events": 1972.50618309,
+       "signal_probes": 10094338.8671,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_03",
+       "efficiency": 0.754697089208,
+       "required_reference_events": 1851.29392749,
+       "signal_probes": 8801989.03409,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "negative, low_cutoff",
+       "efficiency": 0.735994937808,
+       "required_reference_events": 485.765973322,
+       "signal_probes": 27022.9437147,
+       "target_sigma": 0.02
+      },
+      {
+       "bin": "high_charge, low_cutoff",
+       "efficiency": 0.994,
+       "required_reference_events": 238.56,
+       "signal_probes": 1496394.89258,
+       "target_sigma": 0.005
+      }
+     ],
+     "prescale": 55,
+     "weight_inflation": 1.0
+    }
+   },
+   {
+    "column": "low_cutoff",
+    "path": "calorimeter",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_01",
+       "efficiency": 0.720945013643,
+       "required_reference_events": 5588.42502629,
+       "signal_probes": 551578.49752,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_02",
+       "efficiency": 0.729672335492,
+       "required_reference_events": 5479.18384193,
+       "signal_probes": 504716.943354,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_03",
+       "efficiency": 0.754697089208,
+       "required_reference_events": 5142.48313192,
+       "signal_probes": 440099.451705,
+       "target_sigma": 0.006
+      }
+     ],
+     "prescale": 85,
+     "weight_inflation": 1.0
+    }
+   },
+   {
+    "column": "middle_cutoff",
+    "path": "unbiased",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_04",
+       "efficiency": 0.810768049388,
+       "required_reference_events": 1534.2321948,
+       "signal_probes": 9593296.56192,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_05",
+       "efficiency": 0.86732136277,
+       "required_reference_events": 1150.75016453,
+       "signal_probes": 3780949.32733,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_06",
+       "efficiency": 0.901215549613,
+       "required_reference_events": 890.260827489,
+       "signal_probes": 1591098.82138,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "negative, middle_cutoff",
+       "efficiency": 0.862782729682,
+       "required_reference_events": 822.143687809,
+       "signal_probes": 73698.9374038,
+       "target_sigma": 0.012
+      },
+      {
+       "bin": "high_charge, middle_cutoff",
+       "efficiency": 0.994,
+       "required_reference_events": 238.56,
+       "signal_probes": 748267.235531,
+       "target_sigma": 0.005
+      }
+     ],
+     "prescale": 89,
+     "weight_inflation": 1.0
+    }
+   },
+   {
+    "column": "middle_cutoff",
+    "path": "calorimeter",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_04",
+       "efficiency": 0.810768049388,
+       "required_reference_events": 4261.75609666,
+       "signal_probes": 479664.828096,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_05",
+       "efficiency": 0.86732136277,
+       "required_reference_events": 3196.52823481,
+       "signal_probes": 189047.466366,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_06",
+       "efficiency": 0.901215549613,
+       "required_reference_events": 2472.94674302,
+       "signal_probes": 79554.9410689,
+       "target_sigma": 0.006
+      }
+     ],
+     "prescale": 32,
+     "weight_inflation": 1.0
+    }
+   },
+   {
+    "column": "high_cutoff",
+    "path": "unbiased",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_07",
+       "efficiency": 0.918857978055,
+       "required_reference_events": 745.579942198,
+       "signal_probes": 1487798.28217,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_08",
+       "efficiency": 0.929207005147,
+       "required_reference_events": 657.813467329,
+       "signal_probes": 817818.415637,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_09",
+       "efficiency": 0.935844414081,
+       "required_reference_events": 600.396467147,
+       "signal_probes": 496011.087668,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "cutoff_10",
+       "efficiency": 0.940388687711,
+       "required_reference_events": 560.578037361,
+       "signal_probes": 322975.114767,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "negative, high_cutoff",
+       "efficiency": 0.93107397349,
+       "required_reference_events": 641.752293798,
+       "signal_probes": 212252.939723,
+       "target_sigma": 0.01
+      },
+      {
+       "bin": "high_charge, high_cutoff",
+       "efficiency": 0.994,
+       "required_reference_events": 238.56,
+       "signal_probes": 156230.145012,
+       "target_sigma": 0.005
+      }
+     ],
+     "prescale": 330,
+     "weight_inflation": 1.0
+    }
+   },
+   {
+    "column": "high_cutoff",
+    "path": "calorimeter",
+    "sizing": {
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "cutoff_07",
+       "efficiency": 0.918857978055,
+       "required_reference_events": 2071.055395,
+       "signal_probes": 74389.9141085,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_08",
+       "efficiency": 0.929207005147,
+       "required_reference_events": 1827.25963147,
+       "signal_probes": 40890.9207819,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_09",
+       "efficiency": 0.935844414081,
+       "required_reference_events": 1667.7679643,
+       "signal_probes": 24800.5543834,
+       "target_sigma": 0.006
+      },
+      {
+       "bin": "cutoff_10",
+       "efficiency": 0.940388687711,
+       "required_reference_events": 1557.16121489,
+       "signal_probes": 16148.7557384,
+       "target_sigma": 0.006
+      }
+     ],
+     "prescale": 10,
+     "weight_inflation": 1.0
+    }
+   }
+  ],
+  "calorimeter": {
+   "high_cutoff": 10,
+   "low_cutoff": 85,
+   "middle_cutoff": 32
+  },
+  "unbiased": {
+   "high_cutoff": 330,
+   "low_cutoff": 55,
+   "middle_cutoff": 89
+  }
+ }
+}

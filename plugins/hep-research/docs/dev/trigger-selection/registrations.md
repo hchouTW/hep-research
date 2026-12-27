@@ -783,3 +783,63 @@ The kernel compares with thresholds rounded to float32. A comparison in double p
 - The search itself costs 0.22 ms per evaluation. On a compute node 1e4 evaluations at 2 K take 6.7 to 7.7 minutes, so there the factor 2 is the stricter limit and the 10 minutes leave room.
 - Reading the events in blocks leaves more room: without them the kernel took 1.7 times as long in the T0 result file.
 - P1 cannot tell a tool at 1.9 times the kernel from one at the kernel's speed, and it has no toys: its false-fail is the scatter of the timing, against which the 10 % rule protects.
+
+## T4: examples/trigger-space-spectrometer
+
+Written before any gate run. Model, sizes and strengths are constants of `run.py`; ensembles are in
+`tests/examples/test_trigger_space_spectrometer_closure.py` (`python3 -m tests.examples.test_trigger_space_spectrometer_closure ...`).
+
+### Seeds
+| Use | Seed |
+|---|---|
+| Example output: samples, hits, closure (+1, +2) | 20261227, 20261228, 20261229 to 20261231; tool simulation 71 |
+| Ensembles | 90210001 (objectives), 90210012 (closure), 90210013 (weak), 90210014 (strong), 90210020 (optimizer, 240 runs) |
+| Development and smoke tests | 901, 90210002, 5150, 424242, 1, 5 |
+| **Gates, never used so far** | C5 nominal and specificity 61001; C5 weak 61002; C5 strong and flagged share 61003; E3 61004 |
+
+Gates draw replica seeds with `numpy.random.SeedSequence(seed).spawn(200)`; E3 uses `draw_samples(61004, folder)`.
+
+### C5
+- 200 replicas. Bins: 10 cutoff bins of charge one (a quarter of a day) and 3 merged signal bins, one for each prescale column (whole mission); B = 13.
+- Estimator: passed / kept probes of the unbiased path, plain counting. Interval: Clopper-Pearson, 68.27 %.
+- sigma_true: binomial, `sqrt(e (1 - e) / N)` at the expected number of probes N of the generating model. Analytic, not from the ensemble.
+- Bins hold different events, so they are independent and the gate runs without an ensemble. Ensemble of 4000: spread of the mean pull times sqrt(13) = 0.987,
+  largest correlation of two bins 0.041 (78 pairs, standard error 0.016), pull widths 0.988 to 1.026.
+- Expected N min(e, 1 - e) per bin: 6.5e4, 6.1e4, 5.7e4, 2.1e4, 8.4e3, 3.1e3, 380, 188, 105, 64; merged signal bins 165, 156, 47. Without the merging the signal bins
+  have 10.5 to 63: the last ones are at the limit of 10, so they are merged.
+- Dry blocks of 200 from the ensembles: nominal 20 of 20 pass, weak 0 of 10 pass, strong 0 of 10 pass.
+
+### Negative closure
+Hidden variable: orbit position u in [0, 1] inside a bin; veto rate over its mean 0.2 + 1.6 u. Injection: the unbiased path keeps an event with a probability in
+proportion to 1 + c (2u - 1), in the bins of the low-cutoff column only. The calorimeter path is not changed.
+
+| | Weak, c = 0.01 | Strong, c = 0.5 |
+|---|---|---|
+| Affected bins | cutoff_01, 02, 03 and negative_low_cutoff (4 of 13) | the same |
+| Shift per affected bin, in sigma_true | -0.650, -0.627, -0.600, -0.033 | -32.5, -31.4, -30.0, -1.63 |
+| Shift of the mean pull in its standard deviations (200 replicas) | 7.49 | 375 |
+| Power of the bias clause of C5 | 0.99999 | 1 |
+| Bias check, in sigma_check | 0.14 | 6.96 |
+| Expected share flagged | 1.1 % | above 0.9999 |
+
+- Bias check: weighted mean over the 10 cutoff bins of e(unbiased) - e(calorimeter), weights in proportion to 1/(1/N + 1/M) fixed before the data, variance from the
+  pooled efficiency; two-sided 1 %. sigma_check = 0.00168. Ensemble: width of z 1.014, mean 0.000.
+- Specificity: at most 6 of 200 flagged. Ensemble: 40 of 4000 flagged, at most 4 in a block of 200. Strong: 2000 of 2000 flagged.
+
+### E3
+Samples per role: 3000 expected crossing particles and 200 signal events in each of 10 bins. Objectives, on the optimization sample; the binned yield at the three
+points on the evaluation sample, in one run of the optimizer with paired uncertainties of the ratio.
+
+| | Point (threshold, planes, offline cut) | Chosen in 10 000 replicas | True loss in binned yield | Paired sigma | Expected margin | Lower 95 % |
+|---|---|---|---|---|---|---|
+| binned | 1.25, 3, 1.75 | 10 000 | - | - | - | - |
+| efficiency only | 0, 3, 0.5 | 10 000 | 14.75 % | 0.31 % | 48.1 | 47.5 |
+| mean rate | 2.5, 3, 3.0 | 10 000 | 6.73 % | 1.04 % | **6.48** | **6.41** |
+
+- The gate asks for at least 3 times the uncertainty that the tool reports. 240 tool runs: mean 6.55, spread 0.89, smallest 3.67 (mean rate); mean 48.1, smallest 33 (efficiency only).
+  Expected false-fail about 3e-4 for the mean rate, none for the other.
+- The two terms of binned minus mean-rate yield are both positive at all 8 candidates (threshold x planes at the lowest allowed offline cut).
+- Budgets: 40 kHz and 100 MB/s with headroom 0.2 in every orbit bin; live fraction at least 0.1. Expected largest input rate 8.2 kHz at the chosen point, 23 kHz at the loosest.
+- Every variation of `VARIATIONS` that must hold keeps the budgets and 90 % of the nominal yield. Optimism expected near 0, uncertainty about 4000 of 331 000.
+
+E2 does not apply (collider example only).
