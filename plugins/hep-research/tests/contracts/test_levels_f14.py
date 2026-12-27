@@ -47,7 +47,8 @@ class UnfoldedTarget(unittest.TestCase):
         return [(f.severity, f.path) for f in rep.findings if f.code == self.CODE]
 
     def test_unfolded_without_target_warns(self):
-        for definition in ("SYNTHETIC: rigidity 2-100 GV", "unfolded to detector level", "unfolded, see note"):
+        for definition in ("SYNTHETIC: rigidity 2-100 GV", "unfolded to detector level", "unfolded, see note",
+                           "unfolded; impact parameter below 2 mm"):  # `parameter` is a level, but no target
             with self.subTest(definition=definition):
                 self.assertEqual(self.run_with("unfolded", definition),
                                  [("warning", "$.extension.observable.level")])

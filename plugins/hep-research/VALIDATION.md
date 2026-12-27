@@ -8749,12 +8749,14 @@ Three are implemented, two are declined for now (a field for the blinding mode; 
    a wrong start, a missing or an unknown level is refused. Such a step is not counted as a double correction when the
    data were corrected too, because the two levels are compared; a step without levels still is.
 2. **Level `parameter`** for masses, lifetimes and frequencies. The gate treats it as corrected, like `particle-fiducial`, which was
-   the placeholder.
+   the placeholder. It is not accepted as the target of an unfolding (`observable.unfolded_target_undeclared`): the comparison
+   below showed that the word in a definition ("impact parameter") would have silenced that warning.
 3. **Keys** `evidence_ids`, `notes` (checks and plan), `result_ref`, `outcome` (plan).
 
 Old (0.91.3) against new code on the committed files: 762 artifacts keep their validator outcome, and every finding is the same
-except for the text of `vocab.unknown_term`, which lists the allowed levels (58 artifacts, validated without their profile).
-The gate gives the same result for 4,061 pairs (31 sampled predictions with 131 measurements, no plan). No committed artifact states a radiative level, so the new mismatch is tested on synthetic pairs only.
+except for the text of `vocab.unknown_term`, which lists the allowed levels (57 artifacts, validated without their profile).
+The gate gives the same result for 4,061 pairs (31 sampled predictions with 131 measurements, no
+plan). No committed artifact states a radiative level, so the new mismatch is tested on synthetic pairs only.
 
 The gate compares the words. That two sides which both say `born` mean the same content is not checked
 (`dis-measurements.md`, "Radiative level").
