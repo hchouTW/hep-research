@@ -270,7 +270,7 @@ class GateTests(unittest.TestCase):
         return gate(p, m, steps, [], COND)
 
     def test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too(self):
-        for level in ("unfolded", "particle-fiducial", "parton", "parameter"):
+        for level in ("unfolded", "particle-fiducial", "parton", "parameter", "top-of-instrument", "top-of-atmosphere"):
             for effect in ("efficiency", "radiative_correction", "acceptance"):
                 with self.subTest(level=level, effect=effect):
                     self.assertTrue(self._included(level, [effect])["comparable"])
@@ -287,15 +287,16 @@ class GateTests(unittest.TestCase):
         effects = ("efficiency", "acceptance")
         subsets = [set(c) for n in range(3) for c in itertools.combinations(effects, n)]
         count = 0
-        for level in ("parton", "particle-fiducial", "unfolded", "parameter", "detector", "top-of-instrument"):
+        corrected = ("parton", "particle-fiducial", "unfolded", "parameter", "top-of-instrument", "top-of-atmosphere")
+        for level in (*corrected, "detector"):
             for included, chain, plan in itertools.product(subsets, repeat=3):
                 p, m = pred(level=level), meas(level=level, included_corrections=sorted(included))
                 m["corrections"] = sorted(chain)
                 res = gate(p, m, [self._step(effect=e) for e in sorted(plan)], [], COND)
-                twice = (included | chain) & plan if level in ("parton", "particle-fiducial", "unfolded", "parameter") else set()
+                twice = (included | chain) & plan if level in corrected else set()
                 self.assertEqual(sorted(x["measurement"] for x in res["mismatches"]), sorted(twice), (level, included, chain, plan))
                 count += 1
-        self.assertEqual(count, 6 * 4 ** 3)
+        self.assertEqual(count, 7 * 4 ** 3)
 
     def test_an_included_correction_is_matched_as_the_validator_matches_it(self):
         """Case and separators are ignored, as in measurement.correction_in_observable_and_chain."""
@@ -353,12 +354,29 @@ class GateTests(unittest.TestCase):
                 self.assertEqual(self.fields(self._included("unfolded", ["efficiency"], "efficiency", p_rad=level, m_rad=level)),
                                  ["corrections"])
 
-    def test_included_corrections_outside_the_four_corrected_levels(self):
-        for level in ("top-of-atmosphere", "top-of-instrument", "detector"):
-            with self.subTest(level=level):
-                res = self._included(level, ["efficiency"], "efficiency")
-                self.assertTrue(res["comparable"])
-                self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
+    def test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected(self):
+        """contracts/vocab/core.json: every level but 'detector' (which includes detector effects) is one without them."""
+        levels = json.loads((PLUGIN / "contracts/vocab/core.json").read_text(encoding="utf-8"))["vocabularies"]["levels"]
+        self.assertEqual([k for k, text in levels.items() if "including detector effects" in text], ["detector"])
+        for level in ("top-of-instrument", "top-of-atmosphere"):
+            self.assertIn("corrected", levels[level])
+        for level in levels:
+            for args in ({"measured": ["efficiency"]}, {"measured": [], "corrections": ["efficiency"]}):
+                with self.subTest(level=level, **args):
+                    self.assertIs(self._included(level, step="efficiency", **args)["comparable"], level == "detector")
+                    self.assertTrue(self._included(level, step="acceptance", **args)["comparable"])
+
+    def test_corrections_of_data_at_other_levels_are_a_note(self):
+        """Detector level, and a level of a profile, whose meaning the gate does not know: one note, from either list."""
+        for level in ("detector", "crflux:top-of-instrument"):
+            for args in ({"measured": ["efficiency"]}, {"measured": [], "corrections": ["Efficiency"]},
+                         {"measured": ["efficiency"], "corrections": ["Efficiency"]}):
+                with self.subTest(level=level, **args):
+                    res = self._included(level, step="efficiency", **args)
+                    self.assertTrue(res["comparable"])
+                    self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
+                    res = self._included(level, step="acceptance", **args)
+                    self.assertNotIn("corrections", [n["field"] for n in res["notes"]])
         # data that state 'with radiation' contradict a radiative correction, at every level and in every spelling
         for listed in ("radiative_correction", "Radiative-Correction"):
             res = self._included("detector", [listed], "radiative_correction", p_rad="born", m_rad="with-radiation",
