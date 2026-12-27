@@ -102,10 +102,16 @@ def _subset(target, edges) -> bool:
     return all(any(abs(t - e) <= EDGE_TOL * max(1.0, abs(e)) for e in edges) for t in target)
 
 
-def _effect(correction: dict):
-    """The effect of a correction entry: its effect_id, or the category for a radiative correction, whose documented
-    entries carry an effect_id of their own."""
-    return "radiative_correction" if correction.get("category") == "radiative_correction" else correction.get("effect_id")
+def _effects(corrections) -> list:
+    """The effects that the correction entries of an artifact apply: each effect_id, and radiative_correction for an entry
+    of that category, whose documented form has an effect_id of its own."""
+    out = []
+    for c in corrections or []:
+        if isinstance(c, dict):
+            out.append(c.get("effect_id"))
+            if c.get("category") == "radiative_correction" and c.get("effect_id") != "radiative_correction":
+                out.append("radiative_correction")
+    return out
 
 
 def side_from_artifact(doc: dict) -> dict:
@@ -120,9 +126,9 @@ def side_from_artifact(doc: dict) -> dict:
     elif doc.get("artifact_type") == "dataset-record":
         side["uncertainties"] = list((ext.get("data") or {}).get("uncertainties", []))
         side["covariance"] = ext.get("covariance", {}).get("status")
-        side["corrections"] = [_effect(c) for c in ext.get("corrections") or [] if isinstance(c, dict)]
+        side["corrections"] = _effects(ext.get("corrections"))
     elif doc.get("artifact_type") == "measurement-spec":
-        side["corrections"] = [_effect(c) for c in ext.get("corrections") or [] if isinstance(c, dict)]
+        side["corrections"] = _effects(ext.get("corrections"))
     side.setdefault("corrections", [])
     return side
 
@@ -173,6 +179,7 @@ def _state(obs: dict) -> dict:
             "extra_axes": [dict(v) for v in (obs.get("variables") or [])[1:]],
             "quantity": obs.get("quantity"), "unit": obs.get("unit"), "level": obs.get("level"),
             "radiative_level": _radiative_level(obs), "radiative_lost": False,
+            "radiative_end": None, "radiative_unread": [],
             "variable": var.get("name"), "variable_unit": var.get("unit"), "axis": _axis(obs, var),
             "edges": list(var["edges"]) if "edges" in var else None, "points": var.get("points"),
             "bin_semantics": obs.get("bin_semantics"), "fiducial": bool(ps.get("fiducial", False)),
@@ -255,6 +262,8 @@ def _radiative_step(st: dict, t: dict, where: str, mism: list) -> bool:
     """Move the radiative level of the prediction by a step that applies the radiative correction; False when the step
     is refused. A step that names no levels leaves a stated level unknown; without a stated level there is none to move."""
     if st["radiative_level"] is None:
+        end = _norm_text(t.get("to"))
+        st["radiative_end"] = end if end in RADIATIVE_LEVELS else None
         return True
     if not (t.get("from") or t.get("to")):
         st["radiative_level"], st["radiative_lost"] = None, True
@@ -277,6 +286,10 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
     if k not in KINDS:
         _mm(mism, where, k, None, f"unknown transformation kind '{k}'", f"use one of {', '.join(KINDS)}")
         return
+    applied = [t.get("effect")] if k == "apply-correction" else (t.get("includes") or [])
+    if (k in ("apply-correction", "forward-fold") and st["radiative_level"] and "radiative_correction" not in applied
+            and {_norm_text(t.get("from")), _norm_text(t.get("to"))} & set(RADIATIVE_LEVELS)):
+        st["radiative_unread"].append(where)
     if not t.get("owner"):
         _mm(mism, where, k, None, "transformation without an owning skill", "name the skill that owns it (contracts 7.10)")
     if k in ("level-identification", "variable-change", "unit-conversion", "apply-correction") and not t.get("justification"):
@@ -529,6 +542,12 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     if st["radiative_lost"] and m_rad:
         _mm(mism, "radiative_level", None, m_rad, "a step applied the radiative correction without naming its levels",
             "give 'from' and 'to' in that step", "unresolved")
+    elif m_rad and st["radiative_end"] and st["radiative_end"] != m_rad:
+        _mm(mism, "radiative_level", st["radiative_end"], m_rad, "a step of the plan ends at another QED radiative level than the data",
+            "state observable.radiative_level in the prediction and fix the step", "unresolved")
+    elif st["radiative_lost"]:
+        notes.append({"field": "radiative_level", "note": "a step applied the radiative correction without naming its levels: the "
+                                                          "radiative level of the prediction is no longer known"})
     elif p_rad and m_rad and not {p_rad, m_rad} <= set(RADIATIVE_LEVELS):
         _mm(mism, "radiative_level", p_rad, m_rad, "a radiative level outside the vocabulary cannot be compared",
             f"use one of {', '.join(RADIATIVE_LEVELS)}", "unresolved")
@@ -538,8 +557,10 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
             "'radiative_correction' (apply-correction, or a forward-fold that includes it)")
     elif bool(p_rad) != bool(m_rad):
         side, other = ("prediction", "measurement") if p_rad else ("measurement", "prediction")
-        notes.append({"field": "radiative_level", "note": f"the {side} is at QED radiative level '{p_rad or m_rad}', the {other} "
+        notes.append({"field": "radiative_level", "note": f"the {side} states the QED radiative level '{p_rad or m_rad}', the {other} "
                                                           "states none: whether both contain the same QED radiation is not checked"})
+    notes += [{"field": "radiative_level", "note": f"{where} names radiative levels but does not apply the effect "
+                                                   "'radiative_correction': they were not used"} for where in st["radiative_unread"]]
     if st["fiducial"] != ms["fiducial"]:
         _mm(mism, "phase_space.fiducial", st["fiducial"], ms["fiducial"], "fiducial and inclusive phase spaces are not equivalent",
             "restrict the prediction to the measurement's fiducial region (fiducial-restriction) or use an inclusive measurement")
@@ -558,7 +579,9 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
             continue
         if eff == "radiative_correction" and p_rad == m_rad and p_rad in ("born", "non-radiative"):
             continue  # both sides end at one stated level without radiation: two different factors, nothing twice
-        if ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") and eff in applied and eff != "normalization":
+        corrected = ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") or (
+            eff == "radiative_correction" and m_rad == "with-radiation")  # such data have no radiative correction
+        if corrected and eff in applied and eff != "normalization":
             _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and applied to the prediction too",
                 "apply each correction on one side only")
 

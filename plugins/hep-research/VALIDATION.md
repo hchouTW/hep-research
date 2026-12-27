@@ -8749,7 +8749,8 @@ Three are implemented, two are declined for now (a field for the blinding mode; 
    read the first version. It let a wrong comparison pass in several ways: a level step followed by a response or a second step
    with the same effect, and data corrected too although they stated no level. Such cases are refused now, each with a test. Data
    and prediction may both be corrected only when they end at one stated level without radiation. A step without levels makes
-   a stated level unresolved. A correction of the data is found by its `category` too.
+   a stated level unresolved. A correction of the data is found by its `effect_id` and its `category`. Known gap: an effect that the
+   data list only in `included_corrections` is not compared (`follow-ups.md`).
 2. **Level `parameter`** for masses, lifetimes and frequencies. The gate treats it as corrected, like `particle-fiducial`, which was
    the placeholder. It is not accepted as the target of an unfolding (`observable.unfolded_target_undeclared`): the comparison
    below showed that the word in a definition ("impact parameter") would have silenced that warning.

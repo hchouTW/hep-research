@@ -172,7 +172,7 @@ class GateTests(unittest.TestCase):
                 self.assertIn("radiative_level", self.fields(res))
         # a prediction that states no level: 'from' and 'to' are ignored, as before 3.38.0
         for m_level in (None, "born"):
-            for kw in ({"from": "born", "to": "non-radiative"}, {"to": "text"}):
+            for kw in ({"from": "with-radiation", "to": "born"}, {"to": "text"}):
                 plain, named = (self._radiative(None, m_level, [self._step(**k)]) for k in ({}, kw))
                 self.assertTrue(named["comparable"])
                 self.assertEqual(named["mismatches"], plain["mismatches"])
@@ -219,6 +219,30 @@ class GateTests(unittest.TestCase):
         res = self._radiative("non-radiative", "with-radiation", [*FOLD[:2], fold], **DET)
         self.assertIn("transformations[2]", self.fields(res))
 
+    def test_a_step_that_ends_at_another_level_than_the_data(self):
+        """The prediction states no level, but its step does."""
+        res = self._radiative(None, "born", [self._step(**{"from": "born", "to": "with-radiation"})])
+        self.assertEqual((res["status"], self.fields(res)), ("unresolved", ["radiative_level"]))
+
+    def test_what_a_step_leaves_open_is_a_note(self):
+        def notes(res):
+            return [n["note"] for n in res["notes"] if n["field"] == "radiative_level"]
+        lost = self._radiative("born", None, [self._step()])
+        self.assertTrue(lost["comparable"])
+        self.assertIn("no longer known", " ".join(notes(lost)))
+        named = {"from": "born", "to": "with-radiation"}
+        for steps, kw in (([*FOLD[:2], {**FOLD[2], **named}], DET), ([self._step(effect="acceptance", **named)], {})):
+            res = self._radiative("born", "born", steps, **kw)
+            self.assertTrue(res["comparable"])
+            self.assertIn("does not apply the effect", " ".join(notes(res)))
+
+    def test_detector_level_data_with_radiation_are_not_corrected_too(self):
+        fold = {**FOLD[2], "includes": [*FOLD[2]["includes"], "radiative_correction"], "from": "born", "to": "with-radiation"}
+        p, m = pred(), meas(**DET)
+        p["observable"]["radiative_level"], m["observable"]["radiative_level"] = "born", "with-radiation"
+        m["corrections"] = ["radiative_correction"]
+        self.assertIn("corrections", self.fields(gate(p, m, [*FOLD[:2], fold], [], COND)))
+
     def test_a_radiative_level_outside_the_vocabulary_is_unresolved(self):
         for a, b in (("dressed", "dressed"), ("non_radiative", "non-radiative")):
             with self.subTest(prediction=a, measurement=b):
@@ -227,7 +251,12 @@ class GateTests(unittest.TestCase):
     def test_a_correction_is_found_by_its_category(self):
         doc = {"artifact_type": "measurement-spec", "extension": {"observable": obs(), "corrections": [
             {"effect_id": "qed-radiation", "category": "radiative_correction"}, {"effect_id": "eff", "category": "efficiency"}]}}
-        self.assertEqual(side_from_artifact(doc)["corrections"], ["radiative_correction", "eff"])
+        self.assertEqual(side_from_artifact(doc)["corrections"], ["qed-radiation", "radiative_correction", "eff"])
+        # both names count: the entry's own effect_id, and the effect by its category
+        for effect in ("qed-radiation", "radiative_correction"):
+            m = {**side_from_artifact(doc), "observable": obs(level="particle-fiducial")}
+            res = gate(pred(level="particle-fiducial"), m, [self._step(effect=effect)], [], COND)
+            self.assertEqual(self.fields(res), ["corrections"])
 
     def test_a_parameter_level_counts_as_corrected(self):
         p, m = pred(level="parameter"), meas(level="parameter")
