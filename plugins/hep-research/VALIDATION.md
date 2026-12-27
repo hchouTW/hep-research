@@ -8765,3 +8765,29 @@ The gate compares the words. That two sides which both say `born` mean the same 
 (`dis-measurements.md`, "Radiative level").
 
 Passing checks show software consistency, not physical validity.
+
+## 0.92.0 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `34c56bb8` on `release/0.92.0`, based on `59e908dc`, the head of PR #532. Minor release (contracts 3.38.0), approved
+by the maintainer on 2026-12-27 ("auto continue, merge PR #532 and publish 0.92.0 when CI is green"):
+- PR #532 (MEASUREMENT-DECISIONS): the comparison gate reads `observable.radiative_level`, level `parameter`, new optional keys of the
+  checks and the validation plan;
+- no skill description changes, no science correction, no advisory;
+- `CORE_VERSION` 2.6.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.92.0 in the same 15 files as 0.91.3; a CHANGELOG `0.92.0` section made from
+the former `Unreleased` entry; the manifest window of the plugin's `.gitattributes` moves to 0.68.0..0.92.0 (0.67.0
+dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `59e908dc` (PR #532), Slurm | 16,710 tests, 0 failed, 656 skipped |
+| CI on PR #532 at its head `59e908dc` | required to pass before its merge |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main after the merge of PR #532 | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
