@@ -1,0 +1,413 @@
+{
+ "contract_version": "3.39.0",
+ "artifact_id": "expressiveness-neutrino-telescope",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of the published trigger and online-filter architecture of a neutrino telescope; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.39.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:1109.6096",
+   "arxiv:0810.4930"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "$.extension.graph.stages[0].dead_time.model",
+  "$.extension.graph.stages[0].dead_time.tau_s",
+  "$.extension.graph.stages[3].budget.headroom",
+  "$.extension.graph.stages[3].budget.storage_or_downlink_Bps",
+  "$.extension.graph.streams[0].event_size_bytes",
+  "$.extension.graph.streams[1].event_size_bytes",
+  "$.extension.paths[0].logic.value",
+  "$.extension.paths[1].logic.n",
+  "$.extension.paths[4].logic.random_veto_loss",
+  "$.extension.paths[4].logic.veto_self_inefficiency",
+  "$.extension.rate_estimate.source_class",
+  "$.extension.rate_estimate.columns[0].stages[0].bandwidth_Bps",
+  "$.extension.rate_estimate.columns[0].stages[0].pattern_table",
+  "$.extension.rate_estimate.columns[0].stages[1].or_rate_hz",
+  "$.extension.rate_estimate.columns[0].stages[1].bandwidth_Bps",
+  "$.extension.rate_estimate.columns[0].stages[1].pattern_table",
+  "$.extension.efficiency_plan[0].method",
+  "$.extension.efficiency_plan[1].method"
+ ],
+ "extension": {
+  "schema": "trigger-design/1-rc",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "detector_configuration",
+     "values": [
+      "79_strings",
+      "86_strings"
+     ],
+     "notes": "Measured rates are for the first, simulated ones for the second."
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:1109.6096"
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "configuration_79_strings",
+    "intervals": {
+     "detector_configuration": {
+      "values": [
+       "79_strings"
+      ]
+     }
+    },
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "The source describes no prescale."
+   },
+   {
+    "id": "configuration_86_strings",
+    "intervals": {
+     "detector_configuration": {
+      "values": [
+       "86_strings"
+      ]
+     }
+    },
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "The source describes no prescale."
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "optical_module",
+     "kind": "front-end-self-trigger",
+     "after": [],
+     "inputs": [
+      {
+       "name": "photomultiplier pulse",
+       "kind": "primitive"
+      }
+     ],
+     "dead_time": {
+      "model": "unknown",
+      "tau_s": "unknown",
+      "notes": "Dead time occurs inside single modules, independently of each other, not in the whole stage (arXiv:0810.4930, section 4.6)."
+     }
+    },
+    {
+     "id": "local_coincidence",
+     "kind": "hardware",
+     "after": [
+      "optical_module"
+     ],
+     "inputs": [
+      {
+       "name": "coincidence tags exchanged between neighbouring modules",
+       "kind": "primitive"
+      }
+     ]
+    },
+    {
+     "id": "multiplicity",
+     "kind": "software",
+     "after": [
+      "local_coincidence"
+     ],
+     "inputs": [
+      {
+       "name": "time-ordered hits that satisfy the hard local coincidence",
+       "kind": "primitive"
+      }
+     ]
+    },
+    {
+     "id": "online_filter",
+     "kind": "filter",
+     "after": [
+      "multiplicity"
+     ],
+     "inputs": [
+      {
+       "name": "position and time of the centre of gravity of the fiducial hits",
+       "kind": "object"
+      },
+      {
+       "name": "hits with hard local coincidence in the veto region",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "storage_or_downlink_Bps": "unknown",
+      "notes": "The satellite link limits this stage. The source gives a daily volume and its share of the link, not a limit."
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "archive_media",
+     "event_content": "all triggered events: detailed information of hits with hard local coincidence, less detailed information of the other hits",
+     "event_size_bytes": "unknown",
+     "notes": "Written to portable media on site and transported at the end of each austral winter."
+    },
+    {
+     "id": "satellite_transfer",
+     "event_content": "the filtered subset of the triggered events",
+     "event_size_bytes": "unknown",
+     "notes": "Transmitted daily; a second copy of events that are also in archive_media."
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:1109.6096",
+    "arxiv:0810.4930"
+   ]
+  },
+  "paths": [
+   {
+    "id": "module_hit",
+    "stage": "optical_module",
+    "class": "self-trigger-channel",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "photomultiplier_pulse_amplitude",
+     "comparison": ">=",
+     "value": "unknown",
+     "unit": "photoelectrons"
+    },
+    "probed_variables": [
+     "photomultiplier_pulse_amplitude"
+    ],
+    "evidence_ids": [
+     "arxiv:0810.4930"
+    ],
+    "notes": "One threshold per module, a fraction of a photoelectron."
+   },
+   {
+    "id": "hard_local_coincidence",
+    "stage": "local_coincidence",
+    "class": "self-trigger-channel",
+    "role": "physics",
+    "seeds": [
+     "module_hit"
+    ],
+    "logic": {
+     "op": "k-of-n",
+     "k": 2,
+     "n": "unknown",
+     "window_s": 1e-06,
+     "cut_variables": [
+      "neighbour_hit_time_difference"
+     ],
+     "notes": "Two or more modules among nearest and next-nearest neighbours on one string, hits within +-1 us; window_s holds the largest time difference."
+    },
+    "probed_variables": [
+     "neighbour_hit_time_difference"
+    ],
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "Acts on hits, not on events."
+   },
+   {
+    "id": "multiplicity_full_array",
+    "stage": "multiplicity",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "seeds": [
+     "hard_local_coincidence"
+    ],
+    "streams": [
+     "archive_media"
+    ],
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": 8,
+     "window_s": 5e-06,
+     "cut_variables": [
+      "array_local_coincidence_module_count"
+     ]
+    },
+    "probed_variables": [
+     "array_local_coincidence_module_count"
+    ],
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "Eight or more modules anywhere in the array."
+   },
+   {
+    "id": "multiplicity_fiducial",
+    "stage": "multiplicity",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "seeds": [
+     "hard_local_coincidence"
+    ],
+    "streams": [
+     "archive_media"
+    ],
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": 3,
+     "window_s": 2.5e-06,
+     "cut_variables": [
+      "fiducial_local_coincidence_module_count"
+     ]
+    },
+    "probed_variables": [
+     "fiducial_local_coincidence_module_count"
+    ],
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "Three or more modules of the fiducial volume only."
+   },
+   {
+    "id": "surrounding_veto_filter",
+    "stage": "online_filter",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "multiplicity_fiducial"
+    ],
+    "streams": [
+     "satellite_transfer"
+    ],
+    "logic": {
+     "op": "coincidence-veto",
+     "terms": [
+      {
+       "op": "window-multiplicity",
+       "minimum_multiplicity": 3,
+       "window_s": 2.5e-06,
+       "cut_variables": [
+        "fiducial_local_coincidence_module_count"
+       ]
+      }
+     ],
+     "veto": {
+      "op": "and",
+      "terms": [
+       {
+        "op": "threshold",
+        "variable": "veto_region_hit_particle_speed",
+        "comparison": ">=",
+        "value": 0.25,
+        "unit": "m/ns"
+       },
+       {
+        "op": "threshold",
+        "variable": "veto_region_hit_particle_speed",
+        "comparison": "<=",
+        "value": 0.4,
+        "unit": "m/ns"
+       }
+      ],
+      "notes": "Rejected when at least one hit of the veto region lies in this window."
+     },
+     "random_veto_loss": "unknown",
+     "veto_self_inefficiency": "unknown"
+    },
+    "probed_variables": [
+     "veto_region_hit_particle_speed"
+    ],
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "Keeps an event of the seed unless a hit in the surrounding array fits a downward-going particle; the single term repeats the seed."
+   },
+   {
+    "id": "event_topology_filters",
+    "stage": "online_filter",
+    "class": "event",
+    "role": "physics",
+    "seeds": [],
+    "streams": [
+     "satellite_transfer"
+    ],
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "Stands for the other filters of the array, which the source names as a group without their conditions."
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "unknown",
+   "columns": [
+    {
+     "column": "configuration_79_strings",
+     "stages": [
+      {
+       "stage": "multiplicity",
+       "or_rate_hz": 1900,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "paths": [
+        {
+         "path": "multiplicity_fiducial",
+         "rate_hz": 185
+        }
+       ],
+       "notes": "The total is that of all triggers of the experiment; the source does not list every one."
+      },
+      {
+       "stage": "online_filter",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "paths": [
+        {
+         "path": "surrounding_veto_filter",
+         "rate_hz": 17.5
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:1109.6096"
+   ],
+   "notes": "Annual average of recorded data. They are the rates of the triggers in operation, for which no source class exists."
+  },
+  "efficiency_plan": [
+   {
+    "id": "fiducial_multiplicity_from_simulation",
+    "path": "multiplicity_fiducial",
+    "method": "unknown",
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "The source takes the efficiency from simulated neutrino events; no method of the list says that."
+   },
+   {
+    "id": "veto_filter_from_simulation",
+    "path": "surrounding_veto_filter",
+    "method": "unknown",
+    "evidence_ids": [
+     "arxiv:1109.6096"
+    ],
+    "notes": "As above, relative to the fiducial multiplicity trigger."
+   }
+  ],
+  "notes": "Published architecture of IceCube DeepCore (arXiv:1109.6096), with its reference on the data acquisition (arXiv:0810.4930). Gaps are in the encoding note of phase T3."
+ }
+}
