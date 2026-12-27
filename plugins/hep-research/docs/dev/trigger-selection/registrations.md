@@ -30,7 +30,7 @@ its value does not reach the power or false-fail the task states, the stricter v
 | C6 | "maximum integer prescale" not tested | **stricter:** nine cases with an exact integer; d + 1 must miss the target | a smaller prescale than allowed meets the target and passes everything else |
 | E3 | 5.4 sigma per test | 5.58 sigma per test | two tests at 5.4 fail correct code in up to 1.6 % |
 
-P1 is not registered here. The reference kernel reads the events in blocks of 65,536 and takes 40 ms on the login
+P1 was not registered in T0; it is registered in T2, in the last section. The reference kernel reads the events in blocks of 65,536 and takes 40 ms on the login
 node (25.7 ms quoted for another machine), so 1e4 evaluations at kernel speed take 6.7 minutes against the limit of 10.
 Without blocks it took 69 ms; the sums agree to 4e-16. At the allowed 2 times the kernel the run would take
 13.5 minutes there, so on such a machine the 10-minute limit is the stricter one. The kernel is timed on a compute node in
@@ -405,3 +405,358 @@ width is defined for a number of kept probes that is not an integer.
 
 - An estimate of 5.4 meets the task's bound of 5.33 only with about 8600 replicas. Build the orbit for an expected 6 sigma.
 - Open: the orbit itself and the paired evaluation-sample uncertainty (T4).
+
+## E1: optimizer on problems with a known optimum
+
+Registered 2026-12-27 in T2, before `trigger_selection_optimize.py` exists. Script: `evidence/optimizer_gate_design.py`; every
+number: `evidence/results/optimizer_gate_design.json`. The task's thresholds are unchanged: 99 % of the optimal objective, 0.99 of
+the exhaustive hypervolume, each of 5 registered seeds. All events are synthetic.
+
+**What is judged.** The gate reads the report of the tool, evaluates its designs again with `evaluate` of the script, and never
+trusts a number of the tool. All five clauses must hold:
+
+1. *Optimum.* The chosen design keeps every budget (use <= 1, no tolerance) and its figure of merit on the optimization sample is at
+   least 0.99 of the optimum.
+2. *Front.* Every design of the reported Pareto front keeps every budget, and their hypervolume is at least 0.99 of the exhaustive one.
+3. *Values* (stricter than the task). For every candidate listed below, for the chosen design and for every design of the front, the
+   rate, live fraction and bandwidth of each column, the use and the figure of merit equal the reference within a relative 1e-9, on the
+   optimization sample and, for the candidates and the chosen design, on the evaluation sample.
+4. *Knapsack bound.* The tool reports an upper bound U and the gap (U - value)/U, equal to 1e-9. U is at least the known optimum, and at
+   most the one-column relaxation below. An exact claim means U = value.
+5. *Samples and label.* A figure of merit from the optimization sample carries `optimization_label: optimization-biased`; one from the
+   evaluation sample does not. Without an evaluation sample every figure carries the label. A run that gets the same events in both
+   roles is refused, also when they come from two files with equal contents.
+
+**Methods, problems, seeds, budgets.** One seed is one run; no seed may fail.
+
+| Problem | Method | Seeds | Evaluations, at most | Reference optimum |
+|---|---|---|---|---|
+| continuous | `nsga2` | 7301, 7302, 7303, 7304, 7305 | 6000 | exhaustive |
+| categorical | `nsga2` | 7301, 7302, 7303, 7304, 7305 | 12000 | exhaustive |
+| continuous, coarse | `grid` | none | 10368 (all) | best point of the same grid, equal to 1e-9 |
+| categorical, coarse | `grid` | none | 13824 (all) | best point of the same grid, equal to 1e-9 |
+| knapsack | `knapsack` | none | - | exhaustive, 2^24 subsets |
+| all three | `user-candidates` | none | the lists below | candidate 1 |
+
+- The search settings (population, operators, first population) belong to the tool. They are fixed before the first gate run and are the
+  same for all five seeds. A change after a gate run counts as a fix attempt.
+- An evaluation is one call for a candidate; a repeated candidate may be left out of the count. Stopping early is allowed.
+- `nsga2` is not judged on the knapsack problem and `knapsack` not on the others (choice: the card says "each method that applies").
+  The library's NSGA-II reaches both 99 % on the knapsack problem in 10 of 10 runs with 20,000 evaluations.
+
+**Choices made here, because the task does not fix them**
+
+| Point | Choice | Reason |
+|---|---|---|
+| meaning of "optimal objective" | the best figure of merit with every budget kept, on the optimization sample | only this optimum is known exactly |
+| second axis of the front | the use: largest (rate or bandwidth)/(budget x (1 - headroom)) over quantities and columns | one number for all budgets, 1 at the limit |
+| reference point | use = 1 and figure = half of the optimum | stricter than figure = 0, where the empty area below the front hides a poor front |
+| hypervolume axes | both linear; designs with use > 1 or a figure below half of the optimum add nothing | - |
+| front that is judged | the one the tool reports; it should come from **all** evaluated designs | the last population alone can miss 0.99: smallest share 66.2 % with population 50 |
+| `grid` | its own coarse design space, given as lists of levels, and an exact result | a grid is meant for small spaces. The coarse grids reach only 98.0 % and 91.3 % of the optimum of the full problem, which no affordable grid finds |
+| values to 1e-9, bound, refusal of equal samples | added | wrong formulas that hardly move the optimum are seen only there |
+| variables on a grid of 1/16 | digitized as in an online system | the exhaustive scan is then exact |
+
+### Data
+
+Generator: `numpy.random.default_rng([s, 1])` (PCG64), one per sample role, with the seed s of the table. z are standard normal draws
+(`standard_normal`, double), u uniform draws (`random`), each drawn as one array of the shape given, in the order given. Draws of a
+role run on from one sample to the next: rate column 1, rate column 2, signal column 1, 2, background column 1, 2.
+
+- *Digitized* variable: level = floor(16 x) clipped to 0..127 (uint8); value = (level + 0.5)/16 (float32, exact). A cut is value > threshold.
+- *Weight*: round-half-even(1024 w)/1024 (double, `numpy.rint`). Sums of weights and of weight x size are then exact in any order.
+- sha256 of a role: all arrays of its samples, C order, little-endian, samples in the order above, keys of a sample in alphabetical order (`digest`).
+- A second program, written from this text without the script, reproduced all six hashes and the optimal values.
+
+| Problem | s, optimization | s, evaluation |
+|---|---|---|
+| continuous | 7310 | 7311 |
+| categorical | 7324 | 7325 |
+| knapsack | 7350 | 7351 |
+
+| Problem | Role | sha256 |
+|---|---|---|
+| continuous | optimization | aa0b86242d1031a027b2bc18d3f470c0e9f18f89228382dc5d959e6b28a855f0 |
+| continuous | evaluation | d6f347bd42d13ac9c4a258f5246fc078e3bd468c1a3bec6240a80e5105365b22 |
+| categorical | optimization | c5760e43d1bd5148075a38c9fcce207d7c7f48ff59a29f941dd31221e9e757a3 |
+| categorical | evaluation | c82b83892b502a52738fd2cc04ca3a6ffd028acbe6bf007ff2e1346147cfcbba |
+| knapsack | optimization | 1a16bb4c79af56057be24297cecce694fcb9be00afb3c058d3e855aa73a17cb8 |
+| knapsack | evaluation | 006d8ec8fd147f8a70a5f8deae20a40127e6bde154c37016aba7d604fae6514d |
+
+**Continuous.** Two prescale columns (conditions). Paths a, b, c: x_i > threshold_i. Offline cut: y > cut.
+
+- Rate sample, 30,000 events for the input rate F = 4e4 Hz (column 1) and 1.6e5 Hz (column 2): z of shape (4, 30000); add 1 to z0; x_i = 1 +
+  0.9 z0 + sqrt(0.19) z_i, i = 1..3; weight F/30000 x exp(0.5 - z0). This is an enhanced-bias sample with its undoing weight, in Hz.
+- Signal, 10,000 events per column, and background, 20,000: z of shape (5, N), then u of length N. Topology j = (u >= p1) + (u >= p2); x_i = 1.6 +
+  D (if j = i - 1) + 0.64 z0 + 0.48 z_i; y = m + 0.4 z0 + 0.8 sqrt(0.75) z4; weight exp(0.3 z0). Signal: D = 1.2, m = 3.0,
+  (p1, p2) = (0.5, 0.75) and (0.2, 0.7). Background: D = 0.48, m = 2.2, (0.34, 0.67) in both columns.
+- Arrays: `levels` (x1, x2, x3 and, for signal and background, y), `weight`.
+
+**Categorical.** Four layers and an energy.
+
+- Every sample: z of shape (8, N), then u of shape (9, N); add the shift h to z0. A track is present if u0 < f. Layer j = 1..4: 1 + 0.3 z0 + 0.7 z_j + L (if a track is
+  present and u_j < 0.8) + 2 (if u_(4+j) < 0.15: a noise hit). Energy e = 1 + 0.48 z0 + 0.64 z5 + E (if no track). Offline variable for the content v:
+  m + 0.3 z0 + 0.6 z6 + r_v z7 with r = 0, 0.3, 1.2. Size: rint(1000 (60 + 30 max(e, 0))) bytes, from e before it is digitized.
+- Rate sample: N = 20,000, F = 4e4 and 1e5 Hz, h = 1, f = 0.03, L = 2, E = 0, m = 2; weight F/20000 x exp(0.5 - z0), z0 after the shift.
+- Signal: N = 8,000, h = 0, L = 2.2, E = 2.0, m = 3.2, f = 0.65 and 0.75. Background: N = 12,000, h = 0, L = 1.8, E = 1.4, m = 2.3, f = 0.6 and 0.4. Weight exp(0.3 z0).
+- Arrays: `energy`, `layers` (levels sorted in each event, largest first), `offline` (three contents), `size`, `weight`.
+- Paths: `layers` = at least k of 4 layers above the layer threshold; `energy` = energy above its threshold; `layers-and-energy` = both;
+  `pair-and-energy` = at least 2 layers above the layer threshold and energy > 1.5 (fixed). Path sets: 0 {layers, energy}, 1 {layers-and-energy},
+  2 {energy, pair-and-energy}, 3 {layers, energy, pair-and-energy}.
+- Contents: 0 full (the size), 1 reduced (rint of 0.3 x size), 2 minimal (8000 bytes). The content fixes the offline variable that is cut on.
+
+**Knapsack.** 24 paths, each with an output stream of its own, so that an event is counted once per stream and bandwidths add exactly.
+
+- Menu, from `default_rng(7350)` (the bare number, same menu for both roles), 24 draws each, in this order: threshold = rint(16 U(2.6, 4.2))/16; size q = rint(U(20, 120));
+  importance = rint(10 U(0.7, 1.3) sqrt(q exp(-1.2 (threshold - 3.4))))/100; prescale in column 1 = `choice([1, 1, 2])`, in column 2 = `choice([1, 2, 4])`;
+  offset o = U(-0.5, 1.2). U is `uniform`.
+- Rate sample, 20,000 events per column, F = 2e4 and 6e4 Hz: z of shape (29, 20000); add 1 to z0; x_i = 1.5 + 0.8 (0.5 z0 + 0.5 z_(1 + i mod 4) + sqrt(0.5) z_(5+i)), i = 0..23;
+  size factor g = rint(100 exp(0.3 z0)); weight F/20000 x exp(0.5 - z0). Arrays: `levels`, `size_factor`, `weight`.
+- Signal: one sample for both columns, z of shape (24, 500): 500 unweighted events of family i with x_i = threshold_i + o_i + 0.8 z. Array: `levels`.
+- Bandwidth of path i in a column = sum over its events of weight x g x 10 q_i / d_i, in bytes/s. Value v_i = importance x efficiency of path i for its own family x mean over
+  the wall-clock time of 1/d_i. A family counts only through its own path. No dead time and no rate budget.
+
+| Path | Threshold | q | Importance | Prescales | Bandwidth, 1e6 bytes/s, columns 1; 2 | Value |
+|---|---|---|---|---|---|---|
+| 0 | 3.625 | 103 | 0.69 | 1; 1 | 13.7913; 37.704 | 0.42642 |
+| 1 | 4.0625 | 46 | 0.34 | 1; 2 | 1.28849; 1.4127 | 0.106987 |
+| 2 | 3.0625 | 22 | 0.46 | 1; 4 | 16.2072; 12.6025 | 0.1794 |
+| 3 | 3.8125 | 28 | 0.52 | 2; 2 | 0.934267; 2.78627 | 0.21788 |
+| 4 | 3.25 | 43 | 0.91 | 1; 4 | 18.8516; 13.8298 | 0.22932 |
+| 5 | 3.5625 | 55 | 0.75 | 2; 2 | 3.89253; 12.6488 | 0.27975 |
+| 6 | 4.0625 | 85 | 0.64 | 2; 1 | 0.979611; 5.17451 | 0.208 |
+| 7 | 3.375 | 43 | 0.54 | 1; 4 | 12.2349; 9.85123 | 0.23166 |
+| 8 | 4.125 | 69 | 0.6 | 2; 2 | 0.781103; 2.01962 | 0.1518 |
+| 9 | 3.5625 | 120 | 1.24 | 2; 1 | 8.87773; 55.8793 | 0.727467 |
+| 10 | 3.5625 | 26 | 0.54 | 1; 2 | 4.08045; 6.15857 | 0.12024 |
+| 11 | 3.6875 | 84 | 0.8 | 1; 2 | 7.72239; 13.444 | 0.417067 |
+| 12 | 3.5 | 52 | 0.64 | 1; 1 | 10.8938; 30.0836 | 0.36992 |
+| 13 | 3.6875 | 51 | 0.59 | 1; 2 | 5.01095; 7.61679 | 0.250947 |
+| 14 | 3.1875 | 79 | 1.25 | 1; 1 | 39.0406; 119.811 | 0.49 |
+| 15 | 2.875 | 48 | 0.68 | 1; 1 | 58.1596; 178.232 | 0.442 |
+| 16 | 2.9375 | 52 | 0.92 | 2; 1 | 26.9432; 155.703 | 0.378733 |
+| 17 | 4.125 | 118 | 0.85 | 2; 2 | 0.942764; 4.28123 | 0.1666 |
+| 18 | 4.0625 | 42 | 0.31 | 1; 2 | 0.904864; 1.46785 | 0.149627 |
+| 19 | 2.75 | 104 | 1.68 | 1; 4 | 169.018; 133.069 | 0.76272 |
+| 20 | 3.9375 | 112 | 0.89 | 1; 4 | 4.69289; 3.48512 | 0.17177 |
+| 21 | 4.1875 | 96 | 0.74 | 1; 4 | 1.45385; 0.780605 | 0.29748 |
+| 22 | 3.875 | 23 | 0.34 | 2; 4 | 0.534906; 0.856408 | 0.10472 |
+| 23 | 3.25 | 40 | 0.51 | 1; 4 | 17.5859; 13.1757 | 0.18156 |
+
+### Evaluation rules
+
+- Prescales are independent: an event is kept with P = 1 - prod(1 - 1/d_i) over its fired paths. No random number is drawn for them.
+- Rate of a column n_c = sum(weight x P) over its rate sample; bandwidth = sum(weight x P x size). The budget is on n_c, before dead time.
+- f_live(c) = 1/(1 + n_c tau). Efficiency of a class in a column = sum(weight x P x offline)/sum(weight).
+- Expected yields: s = sum_c A_c t_c f_live(c) eps_c, with the wall-clock time t_c and the rate A_c per unit live time; b in the same way.
+- Continuous: Asimov significance sqrt(2((s + b) ln(1 + s/b) - s)). Categorical: Punzi figure (s/sum_c A_c t_c)/(a/2 + sqrt(b)) with a = 3. Knapsack: sum of the values.
+- Headroom 10 %: use = quantity/(0.9 x budget).
+
+| Quantity (columns 1; 2) | Continuous | Categorical | Knapsack |
+|---|---|---|---|
+| prescales | a 1; 1, b 1; 2, c 2; 10 | layers 1; 1, energy 1; 2, layers-and-energy 1; 1, pair-and-energy 1; 2 | table above |
+| wall-clock time t, s | 1e5; 2e5 | 1e5; 2e5 | 1e5; 2e5 |
+| rate budget, Hz | 1000; 2000 | 1100; 640 | none |
+| bandwidth budget, bytes/s | none | 1.0e7; 5.5e7 | 1.2e8; 2.3e8 |
+| dead time tau, s | 1e-3 | 3e-4 | 0 |
+| signal A, 1/s | 2.6e-3; 6e-4 | 3e-3; 1.5e-3 | - |
+| background A, 1/s | 2e-2; 7.5e-3 | 3e-3; 1.5e-3 | - |
+
+Design space. Continuous: three thresholds in [1, 4.5], cut in [1, 3.5], all real. Categorical: content (3), path set (4), k in {2, 3, 4}, layer and energy
+threshold in [1, 4.5], cut in [1, 3.5]. Knapsack: 24 bits. Coarse grids: continuous with thresholds 1 to 4.4375 in steps of 0.3125 and cuts 1 to 3.5 in steps of
+0.5; categorical with all 36 combinations, thresholds 1 to 4.5 and cuts 1 to 3.5 in steps of 0.5.
+
+### Known optima
+
+**How they are found.** The objective is a step function of the thresholds and changes only when a threshold passes a value (level + 1/2)/16. The multiples of 1/16 therefore visit
+every selection that any real threshold can make: 7592913 (57^3 x 41) and 4795524 (36 x 57^2 x 41). The scan fills them from cumulative histograms. **The remaining error of the optimum is zero**, apart from
+rounding: at 300 random designs the scan and the event-by-event evaluation differ by at most 1e-15. The knapsack optimum is the best of all 2^24 subsets.
+
+| | Continuous | Categorical | Knapsack |
+|---|---|---|---|
+| optimal design | thresholds 3.4375, 3.625, 3.8125, cut 2.75 | reduced content, path set 0, k = 3, thresholds 3.375 and 3.4375, cut 3.0625 | paths 0, 1, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 17, 18, 20, 21, 22 |
+| optimal figure of merit | 4.60689159733 | 0.0307330063191 | 4.50741333333 |
+| use of each budget | rate, column 1 0.451; rate, column 2 0.752 | rate, column 1 0.232; rate, column 2 0.965; bandwidth, column 1 0.872; bandwidth, column 2 0.372 | bandwidth, column 1 0.868; column 2 0.982 |
+| points of the exhaustive front | 114 | 116 | 136 |
+| reference point (use; figure) | 1; 2.303445799 | 1; 0.01536650316 | 1; 2.253706667 |
+| exhaustive hypervolume | 2.01576102608 | 0.00890648880901 | 0.937696023592 |
+| share of all selections within 1 % of the optimum | 2.0e-05 | 2.3e-06 | second best subset: 99.19 % |
+| coarse grid: optimum | 4.51493911335 | 0.0280581893215 | - |
+| coarse grid: hypervolume (reference point: half of the grid's optimum) | 1.9354854482 | 0.00814851613321 | - |
+| one-column relaxation (loosest bound allowed) | - | - | 4.66901780209 |
+
+In the categorical problem each column limits another quantity: the bandwidth in column 1 and the rate in column 2. The best design of any other content, path set or k reaches at most 94.7 % of the optimum, so each
+categorical choice must be right.
+
+### How hard it is
+
+"Reached" counts runs with at least 99 %, over all evaluated designs. Calibration runs use other seeds (from 1000) than the gate. Smallest and median shares are given.
+
+| Problem | Search | Runs | Optimum reached | Hypervolume reached | Both | Optimum: smallest; median | Hypervolume: smallest; median |
+|---|---|---|---|---|---|---|---|
+| continuous | library NSGA-II, population 100 | 200 | 200 | 200 | 200 | 99.6; 100.0 % | 99.7; 100.0 % |
+| continuous | library NSGA-II, population 50 | 100 | 100 | 100 | 100 | 99.8; 100.0 % | 99.9; 100.0 % |
+| continuous | library NSGA-II, population 200 | 50 | 49 | 50 | 49 | 99.0; 99.9 % | 99.2; 99.9 % |
+| continuous | library NSGA-II, a tenth of the budget | 100 | 13 | 0 | 0 | 92.9; 97.9 % | 86.2; 92.7 % |
+| continuous | library NSGA-II without mutation | 50 | 29 | 18 | 18 | 96.6; 99.4 % | 94.6; 98.7 % |
+| continuous | random search | 200 | 24 | 0 | 0 | 96.0; 98.2 % | 90.4; 92.8 % |
+| categorical | library NSGA-II, population 100 | 200 | 200 | 200 | 200 | 100.0; 100.0 % | 99.9; 99.9 % |
+| categorical | library NSGA-II, population 50 | 100 | 97 | 96 | 96 | 86.3; 100.0 % | 67.4; 99.9 % |
+| categorical | library NSGA-II, population 200 | 50 | 50 | 50 | 50 | 100.0; 100.0 % | 99.9; 100.0 % |
+| categorical | library NSGA-II, a tenth of the budget | 100 | 10 | 0 | 0 | 74.8; 93.2 % | 51.8; 82.1 % |
+| categorical | library NSGA-II without mutation | 50 | 43 | 44 | 42 | 90.1; 100.0 % | 74.0; 99.8 % |
+| categorical | random search | 200 | 4 | 0 | 0 | 85.3; 92.9 % | 71.3; 79.6 % |
+
+- **Reachable.** "Library NSGA-II" is `design_search_lib.nsga2` used directly: random first population, crossover 0.9, eta_c 15, eta_m 20, mutation 1/(number of genes), front from all evaluated designs. With population 100
+  it fails in 0 of 200 (continuous) and 0 of 200 (categorical) runs: 95 % upper limits 1.5 % and 1.5 % per run. At the five gate seeds it gives, continuous: optimum at least 99.84 %, hypervolume at least 99.90 %; categorical: optimum at least 100.00 %, hypervolume at least 99.95 %. The draws of the tool will differ.
+  For fixed seeds the gate is deterministic; its result is the 5 seeds, no false-fail is assumed.
+- **Power.** Random search with the same budget never passes, nor does a tenth of the budget. Ten points of the exhaustive front give 93.8 % and 92.9 % of the hypervolume and fail.
+- An NSGA-II without mutation passes a single seed with the probabilities of the table, and all ten runs with 0.003. E1 does not test the operators one by one.
+- **The settings matter.** With population 50 the categorical problem fails in 4 of 100 runs, because the whole population settles on one wrong category. With population 200
+  one of 50 continuous runs stops at 98.999 %. Population 100 is the only one of the three without a failure on both problems, in 200 runs each.
+- The categorical problem was made easier before registration. In earlier versions the runner-up in k reached 93 to 99 % at other thresholds, and the library's NSGA-II stopped there in 4 to 20 % of runs even with 10,000 to 20,000 evaluations.
+  Noise hits, another signal mix and the data seed were changed (five seeds tried for the final version); the knapsack seed is one of 22 tried, taken because every greedy rule misses 99 % there and both columns matter. The continuous
+  budget was raised from 4000 to 6000 after one failure in 50 runs with population 200, which stayed. No threshold was touched.
+
+Dynamic program for the knapsack with costs rounded up (feasible) and, for the bound, rounded down; two budgets, so the table has two dimensions:
+
+| Steps per budget | Value/optimum | Bound/optimum | Gap | Hypervolume share |
+|---|---|---|---|---|
+| 200 | 98.44 % | 1.0403 | 5.37 % | 99.73 % |
+| 500 | 100.00 % | 1.0267 | 2.60 % | 99.99 % |
+| 1000 | 100.00 % | 1.0161 | 1.58 % | 99.99 % |
+| 2000 | 100.00 % | 1.0000 | 0.00 % | 99.99 % |
+
+200 steps are too coarse; the tool needs at least 500, better 1000. Its own bound must also stay below the one-column relaxation (1.0359 of the optimum): take the smaller of the two.
+
+### Wrong implementations
+
+"Chosen" is the design that the wrong tool would choose, judged by the reference: share of the optimum and largest use (above 1: a budget is broken). The errors are those of the reported values at the true optimum; the tolerance is 1e-9.
+
+| Wrong implementation | Problem | Chosen design | Error of the figure | Error of the use | Caught by clause |
+|---|---|---|---|---|---|
+| live fraction dropped | continuous | 96.1 %, use 1.00 | +20.05 % | 0 | optimum, values |
+| live fraction at the mean input rate | continuous | 97.6 %, use 0.35 | -15.90 % | 0 | optimum, values |
+| live-time exposure (live fraction twice) | continuous | 96.7 %, use 0.30 | -16.08 % | 0 | optimum, values |
+| live fraction 1 - rate*dead time | continuous | 96.7 %, use 0.30 | -9.22 % | 0 | optimum, values |
+| sum of the path rates instead of the OR | continuous | 99.6 %, use 0.71 | -3.83 % | +13.45 % | values **only** |
+| product of efficiencies | continuous | 99.2 %, use 0.70 | +1.07 % | +13.23 % | values **only** |
+| prescales ignored | continuous | 99.8 %, use 0.75 | +7.15 % | +24.61 % | values **only** |
+| coherent instead of independent prescales | continuous | 100.0 %, use 0.75 | +3.3e-05 | -0.19 % | values **only** |
+| event weights ignored | continuous | 73.5 %, use 0.06 | -47.55 % | +723.44 % | optimum, values |
+| budgets checked at column 1 only | categorical | 106.6 %, use 1.21 | 0 | -9.63 % | optimum, values |
+| budgets checked at column 2 only | categorical | 101.6 %, use 2.35 | 0 | 0 | optimum |
+| budgets checked for the mean of the columns | categorical | 112.7 %, use 1.58 | 0 | -35.57 % | optimum, values |
+| rate budget only | categorical | 107.6 %, use 2.75 | 0 | 0 | optimum |
+| bandwidth budget only | categorical | 106.6 %, use 1.21 | 0 | -9.63 % | optimum, values |
+| headroom ignored | categorical | 103.3 %, use 1.11 | 0 | -10.00 % | optimum, values |
+| budgets compared with the recorded rate | categorical | 106.6 %, use 1.21 | 0 | -14.30 % | optimum, values |
+| bandwidth = rate times mean size | categorical | 100.0 %, use 0.97 | 0 | 0 | values **only** |
+| live fraction dropped | categorical | 99.8 %, use 0.94 | +6.95 % | 0 | values **only** |
+| greedy by value per cost in the fuller column | knapsack | 97.6 %, use 0.95 | 0 | not used | optimum, bound |
+| greedy by value per sum of both costs | knapsack | 97.6 %, use 0.95 | 0 | not used | optimum, bound |
+| greedy by value per cost in column 1 | knapsack | 97.6 %, use 0.95 | 0 | not used | optimum, bound |
+| greedy by value per cost in column 2 | knapsack | 93.0 %, use 0.99 | 0 | not used | optimum, bound |
+| greedy by value | knapsack | 57.2 %, use 1.00 | 0 | not used | optimum, bound |
+| budgets checked at column 1 only | knapsack | 106.0 %, use 1.70 | 0 | wrong column or cost | optimum |
+| budgets checked at column 2 only | knapsack | 102.5 %, use 1.12 | 0 | wrong column or cost | optimum |
+| prescales ignored in the bandwidth | knapsack | 80.3 %, use 0.69 | 0 | wrong column or cost | optimum |
+| an event of several streams counted once | knapsack | - | 0 | bandwidth -15.9 %; -11.6 % | values |
+| greedy choice reported as exact (bound = value) | knapsack | 97.6 % at best | 0 | 0 | optimum, bound |
+| evaluation figure taken from the optimization sample | all | - | +3.2 %; +0.8 %; +0.7 % | - | values on the evaluation sample |
+| the same events accepted in both roles | all | - | as above | - | samples |
+| missing `optimization-biased` | all | - | - | - | label |
+
+- "Bandwidth = rate times mean size" gives a bandwidth wrong by -20.2 % and -17.5 % at the optimum.
+- Fixing the trigger first (largest signal yield) and then the offline cut reaches 97.3 % in the continuous problem and fails: the search must be joint.
+- Why the label matters: over 20 pairs of fresh samples of the categorical problem, the optimum looks better on its own sample than on the other one by 1.7 % +- 0.6 % (spread 2.9 %).
+- The sum of the path rates and the product of efficiencies hardly move the optimum. Only the values clause sees them for certain. It must therefore run on the tool's own report, for the optimum and the other candidates.
+
+### Candidates of `user-candidates` and their values
+
+The tool must choose candidate 1 and give these values (more digits in the result file, `candidates`). In the categorical and knapsack lists several others have a larger figure of merit and break a budget.
+
+Continuous (thresholds a, b, c, cut; rates of columns 1; 2 in Hz):
+
+| No. | Design | Rates | Use | Figure, optimization | Figure, evaluation |
+|---|---|---|---|---|---|
+| 1 | 3.4375, 3.625, 3.8125, 2.75 | 406.0668945; 1353.41748 | 0.7518986003 | 4.606891597 | 4.462651002 |
+| 2 | 3.375, 3.5, 3.1875, 3.0 | 667.1933594; 1793.985547 | 0.9966586372 | 4.4273915 | 4.24578656 |
+| 3 | 3.75, 3.75, 3.8125, 3.0 | 224.8852539; 628.5327637 | 0.3491848687 | 4.497176724 | 4.235693321 |
+| 4 | 3.75, 3.875, 4.125, 3.0 | 172.3681641; 541.2682129 | 0.3007045627 | 4.455660531 | 4.222412283 |
+| 5 | 3.4375, 3.75, 3.8125, 2.75 | 372.1572266; 1270.78501 | 0.7059916721 | 4.588052412 | 4.447640453 |
+| 6 | 3.4375, 3.75, 3.9375, 2.75 | 362.7802734; 1263.277832 | 0.7018210178 | 4.569030926 | 4.43985687 |
+| 7 | 3.4375, 3.625, 3.75, 3.0 | 410.5673828; 1357.28252 | 0.7540458442 | 4.599702137 | 4.419428287 |
+| 8 | 4.3125, 4.25, 4.5, 3.0 | 39.01367188; 105.5830078 | 0.05865722656 | 3.385674787 | 3.32884576 |
+
+Categorical (content, path set, k, layer threshold, energy threshold, cut; rates in Hz, then bandwidths in bytes/s):
+
+| No. | Design | Rates; bandwidths | Use | Figure, optimization | Figure, evaluation |
+|---|---|---|---|---|---|
+| 1 | reduced, set 0, k = 3, 3.375, 3.4375, 3.0625 | 229.2314453; 556.0893555; 7852408.917; 18394519.86 | 0.9654329088 | 0.03073300632 | 0.03049927127 |
+| 2 | reduced, set 0, k = 3, 3.25, 3.625, 3.0625 | 279.7734375; 696.2285156; 8978035.141; 21864753.17 | 1.208730062 | 0.03274782295 | 0.0324468811 |
+| 3 | full, set 0, k = 3, 3.4375, 3.625, 3.125 | 190.9638672; 445.6933594; 21119139.77; 48019372.78 | 2.346571085 | 0.03122424971 | 0.03080205655 |
+| 4 | reduced, set 0, k = 3, 3.125, 3.5625, 3.0625 | 396.9238281; 909.0722656; 12429347.9; 28111887.34 | 1.578250461 | 0.0346454751 | 0.03506586162 |
+| 5 | full, set 0, k = 3, 3.375, 3.5, 3.1875 | 220.6005859; 542.1166992; 24758685.64; 59023204.08 | 2.750965072 | 0.03305995284 | 0.03256744318 |
+| 6 | reduced, set 0, k = 3, 3.3125, 3.5, 3.0625 | 249.5068359; 637.246582; 8313348.344; 20433434.09 | 1.106330872 | 0.03175332816 | 0.03159048838 |
+| 7 | reduced, set 0, k = 3, 3.375, 3.5, 3.3125 | 220.6005859; 542.1166992; 7427613.311; 17706980.61 | 0.941174825 | 0.03068283519 | 0.03030513293 |
+
+Knapsack (paths; bandwidths of columns 1; 2 in bytes/s):
+
+| No. | Paths | Bandwidths | Use | Value, optimization | Value, evaluation |
+|---|---|---|---|---|---|
+| 1 | 0 1 3 4 5 6 7 8 9 11 12 13 17 18 20 21 22 | 93787966.58; 203321800.7 | 0.9822309214 | 4.507413333 | 4.47451 |
+| 2 | 0 1 3 5 6 7 8 9 10 11 12 13 17 18 20 21 22 | 79016792.7; 195650614.6 | 0.9451720514 | 4.398333333 | 4.34814 |
+| 3 | 1 2 3 4 5 6 7 8 9 10 11 13 17 18 20 21 22 23 | 106976433.8; 167470995.1 | 0.9905225353 | 4.192273333 | 4.16627 |
+| 4 | 3 5 9 11 14 18 21 | 62826188.8; 206818015.1 | 0.9991208459 | 2.57927 | 2.591363333 |
+| 5 | 0 1 3 5 6 7 8 9 10 11 12 13 16 17 18 20 21 22 | 105959993.2; 351353786 | 1.697361285 | 4.777066667 | 4.763673333 |
+| 6 | 0 1 2 3 4 5 6 7 8 9 10 11 13 17 18 20 21 22 23 | 120767759.6; 205175031.2 | 1.118219997 | 4.618693333 | 4.58579 |
+| 7 | 1 3 5 6 8 9 11 12 13 17 18 20 21 22 | 48910120.4; 141936778.5 | 0.6856849204 | 3.620013333 | 3.5859 |
+
+Open: a budget kept on the optimization sample can be slightly exceeded on the evaluation sample (knapsack: use 1.0053). E1 judges budgets on the optimization sample only. How the tool treats such a case is not
+fixed here. Flatness and the uncertainties of the figure of merit and of the optimism are not judged by E1; they need tests of their own.
+
+## P1: time and memory of the optimizer
+
+Registered 2026-12-27 in T2. The limits are those of the task: at most 2 times the kernel per evaluation; the full run under 10 minutes on one core with a peak memory under 2 GB. Everything below them is a choice made here. This section replaces the remark "P1 is not registered here" near the top.
+
+**Problem.** The samples of `trigger_kernel_benchmark.make_problem(6)`: 3 x 1e6 events, 8 float32 variables, double weights. Sample 1 gives the rate, 2 the signal, 3 the background.
+
+- Paths: x0 > t0; x1 > t1 and x2 > t2; x3 > t3; x4 > t4 and x5 > t5. Offline: x6 > t6 and x7 > t7.
+- 6 continuous parameters: t0 to t5, each in [0.5, 2.0], the range in which the kernel is timed. 2 categorical parameters: t6 and t7, each one of 0.5, 1.0, 1.5, 2.0. Every candidate then costs one kernel evaluation.
+- Maximize the Asimov significance for s = 0.01 x the selected sum of sample 2 and b = 0.1 x that of sample 3, with the OR sum of sample 1 at most 1.5e5. One column; no prescale, headroom or dead time; no evaluation sample, so every figure is labelled.
+- Method `nsga2`, seed 7301, no early stop. The run must evaluate **at least 10,000 distinct candidates**; a repeated candidate does not count. The budget given to the tool may be larger (about 11,000). In a trial of the library's NSGA-II with population 100, 10503 of 11000 candidates were distinct.
+
+**Measurement.** One job, one node, one process at a time, one core (`sched_setaffinity`, `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`), local disk for the input:
+
+1. the kernel: 200 calls of `time_kernel` after its warm-up call;
+2. the optimizer through its command line, as a child process (`run_measured`): wall time from start to exit, CPU time and `ru_maxrss` from `wait4`;
+3. the kernel again: 200 calls.
+
+- Kernel number K = median of the 400 calls. If the two medians differ by more than 10 %, the node was disturbed: the job says nothing and is repeated, at most twice. This is not a fix attempt.
+- **Time per evaluation = wall time of the whole process / number of distinct candidates.** Start, reading, preparation, search, front, uncertainties and output all count. Passes if it is at most 2 K.
+- **Full run** passes if the wall time is below 600 s and `ru_maxrss` below 2e9 bytes. CPU time above 1.05 x the wall time means more than one core and fails.
+- The job records the CPU model, node, NumPy version and all four numbers.
+
+**Caching.** Anything prepared from the samples (sorted columns, histograms, bit masks of the 4 + 4 offline choices) and anything kept between candidates is allowed, because its time and memory are in the two numbers. Not allowed: fewer events, float16 or
+binned variables, or another candidate's result for a candidate that differs in any gene. This is checked by the values: at the three points below, at the chosen design and at 20 designs of the front, the OR sum and the selected sums equal the kernel's within a relative 1e-9.
+The kernel compares with thresholds rounded to float32. A comparison in double precision can differ by single events, so either result is accepted.
+
+| t0 to t5; choices for t6, t7 (index from 0) | OR sum, sample 1 | Selected, sample 2 | Selected, sample 3 | Use | Significance |
+|---|---|---|---|---|---|
+| 0.75, 1.0, 1.0, 1.25, 0.75, 1.5; choices 0, 1 | 335858.6039 | 16499.87942 | 16484.97267 | 2.239057 | 3.998728571 |
+| 1.5, 1.25, 1.0, 1.75, 1.0, 1.5; choices 2, 0 | 128020.2839 | 2615.282141 | 2690.532906 | 0.853469 | 1.569570664 |
+| 2.0, 1.5, 1.5, 2.0, 1.5, 1.5; choices 1, 1 | 53660.97253 | 1402.932562 | 1392.278988 | 0.357740 | 1.169804071 |
+
+**Expected.** Login node, only an indication (kernel 47 ms here, 20 to 23 ms on a compute node, job 9110171):
+
+| Evaluation | Time/kernel |
+|---|---|
+| library NSGA-II with the kernel inside, all overheads | 1.06 |
+| whole samples without blocks | 1.02 |
+| copies of the selected events for every sum | 1.50 |
+| Python loop over events (from 5000 events per sample) | 59 |
+
+- The search itself costs 0.22 ms per evaluation. On a compute node 1e4 evaluations at 2 K take 6.7 to 7.7 minutes, so there the factor 2 is the stricter limit and the 10 minutes leave room.
+- Reading the events in blocks leaves more room: without them the kernel took 1.7 times as long in the T0 result file.
+- P1 cannot tell a tool at 1.9 times the kernel from one at the kernel's speed, and it has no toys: its false-fail is the scatter of the timing, against which the 10 % rule protects.

@@ -3997,7 +3997,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "532c19a00 2026-12-27"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4076,7 +4076,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "e129325cb 2026-12-11"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
@@ -4269,7 +4269,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "792e7d572 2026-12-25"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4480,7 +4480,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "untracked"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
