@@ -168,7 +168,16 @@ class GridRecovery(unittest.TestCase):
         self.assertEqual(f["degenerate_directions"], [])
         self.assertEqual(self.out["cross_section_uncertainty"]["mode"], "none")
         self.assertIn("synthetic", self.out["carried_statuses"])
-        self.assertEqual(self.out["gate"], {"predictions_gated": len(A_NODES) * len(B_NODES), "comparable": len(A_NODES) * len(B_NODES)})
+        self.assertEqual({k: v for k, v in self.out["gate"].items() if k != "notes"}, {"predictions_gated": len(A_NODES) * len(B_NODES), "comparable": len(A_NODES) * len(B_NODES)})
+
+    def test_notes_of_the_gate_are_reported_once_with_their_count(self):
+        y = model_ab(**TRUTH_AB)
+        data = measurement(y, components(y))
+        data["extension"]["observable"]["radiative_level"] = "born"
+        out = cf.grid_fit({"model": "tabulated-grid", "measurement": data, "predictions": grid_ab(), "grid": AB_GRID})
+        self.assertEqual([(n["field"], n["predictions"]) for n in out["gate"]["notes"]], [(field, len(A_NODES) * len(B_NODES)) for field in ("covariance", "radiative_level")])
+        self.assertIn("born", out["gate"]["notes"][1]["note"])
+        self.assertEqual(out["fits"], self.out["fits"])
 
     def test_toy_pulls(self):
         rows = {}
