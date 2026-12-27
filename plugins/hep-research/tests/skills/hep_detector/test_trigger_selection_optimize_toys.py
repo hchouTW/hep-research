@@ -73,7 +73,7 @@ class Toys(unittest.TestCase):
         stated = tool.size_of(tool.Spread(problem, events, model.evaluate(problem, events, design)).figure_influence())
         generator, figures = np.random.default_rng(8), []
         for _ in range(600):
-            figures.append(model.evaluate(problem, tool.changed_events(events, lambda source: source.resampled(generator)), design)["figure"])
+            figures.append(model.evaluate(problem, tool.changed_events(events, lambda source, copies=generator.poisson(1.0, 3000): source.resampled(copies)), design)["figure"])
         self.assertAlmostEqual(stated / statistics.stdev(figures), 1.0, delta=0.15)
 
     def test_paired_uncertainty_of_the_flatness(self):
@@ -101,6 +101,7 @@ class Toys(unittest.TestCase):
             stated_optimism.append(fitted["optimism_uncertainty"] ** 2)
         ratios = [math.sqrt(statistics.fmean(v)) / statistics.stdev(x) for v, x in ((stated, figures), (stated_optimism, optimism))]
         print("bootstrap over spread", ratios, "mean optimism", statistics.fmean(optimism))
+        self.assertGreater(statistics.fmean(optimism), 3 * statistics.stdev(optimism) / math.sqrt(120))     # held-out figures are lower
         self.assertGreater(ratios[0], 0.75)
         self.assertLess(ratios[0], 1.35)
         self.assertGreater(ratios[1], 0.75)
@@ -115,18 +116,20 @@ class CrossFitting(unittest.TestCase):
         seen = []
         right = model.EventSet.part
 
-        def spy(events, chosen, share):
+        def spy(events, chosen, share, normalized=True):
             seen.append((events.sample, share, chosen.copy()))
-            return right(events, chosen, share)
+            return right(events, chosen, share, normalized)
         with unittest.mock.patch.object(model.EventSet, "part", spy):
             report = run(document)
-        held = [c for name, share, c in seen if name == "optimization_signal" and share < 0.5]
+        signal = [(share, c) for name, share, c in seen if name == "optimization_signal"]
+        held, trained = [c for share, c in signal[-3:]], [c for share, c in signal[:3]]          # held out: one at a time for fold_results, at the end
         np.testing.assert_array_equal(np.sum(held, axis=0), 1)
-        trained = [c for name, share, c in seen if name == "optimization_signal" and share > 0.5]
-        self.assertTrue(all(not np.any(a & b) for a, b in zip(held, trained, strict=True)))
+        self.assertLessEqual(max(map(np.sum, held)) - min(map(np.sum, held)), 1)
+        self.assertEqual({tuple(~c) for c in trained}, {tuple(c) for c in held})
         fitted = report["cross_fitting"]
         self.assertNotIn("optimization_label", str(fitted))
-        self.assertEqual(fitted["figure_of_merit"], math.fsum(f["figure_of_merit"] for f in fitted["fold_results"]) / 3)
+        yields = [math.fsum(f["yields"][k] for f in fitted["fold_results"]) / 3 for k in ("signal", "background")]     # equal live fractions up to the scatter of the rate
+        self.assertAlmostEqual(fitted["figure_of_merit"], model.asimov_significance(*yields), delta=0.02)
         self.assertEqual(report["optimism"]["uncertainty"], "unknown")
 
     def test_smallest_effective_size(self):
@@ -152,9 +155,10 @@ class CrossFitting(unittest.TestCase):
         document["paths"][0]["logic"] = threshold("x", {"gene": "edge"})
         document["prescale_columns"][0]["budget"]["rate_hz"] = 60.0
         report = run(document)
-        row = report["cross_fitting"]["budgets"]["rate_hz, column all"]
+        row = report["cross_fitting"]["limits"]["rate_hz, column all"]
         self.assertEqual(row["verdict"] == "exceeded", row["value"] > 60.0)
-        self.assertEqual(report["feasible"], row["verdict"] == "holds")
+        self.assertEqual(report["feasible"], "not-evaluated" if row["verdict"] == "holds" else False)
+        self.assertIn("the chosen design itself was not tested", report["budget_verdict"])
 
 
 if __name__ == "__main__":

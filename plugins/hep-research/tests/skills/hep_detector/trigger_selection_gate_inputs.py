@@ -4,6 +4,7 @@ import functools
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +16,6 @@ PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "trigger_selection_optimize.py"
 EVIDENCE = PLUGIN / "docs" / "dev" / "trigger-selection" / "evidence"
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
-POPULATION = 100       # fixed before the first gate run
 CONTENT_NAMES, SET_NAMES = ("full", "reduced", "minimal"), ("layers_or_energy", "layers_and_energy", "energy_or_pair", "all_three")
 
 
@@ -181,9 +181,17 @@ def judge_values(name, blocks):
     return max(differences(name, block, role) for block, role in blocks)
 
 
+def judge_hashes(name):
+    """(registered, found) sha256 of both roles, from the registration text and from the events."""
+    text = (EVIDENCE.parent / "registrations.md").read_text(encoding="utf-8")
+    registered_text = {role: re.search(rf"^\| {name} \| {role} \| ([0-9a-f]{{64}}) \|$", text, re.M).group(1) for role in gate.ROLES}
+    return registered_text, {role: gate.digest(problem_of(name)["samples"][role]) for role in gate.ROLES}
+
+
 def labels_are_right(report, evaluated):
     """Clause 5, labels: optimization-biased on every figure from the sample that chose the design, and on nothing else."""
     biased = [*report["front"], report["chosen"]["optimization"], *(c["optimization"] for c in report.get("candidates", []))]
+    biased += [report["search"]["knapsack"]] if "knapsack" in report["search"] else []
     clean = [report["chosen"]["evaluation"], *(c["evaluation"] for c in report.get("candidates", []))] if evaluated else []
     return (all(b.get("optimization_label") == "optimization-biased" for b in biased) and all("optimization_label" not in b for b in clean)
             and json.dumps(report).count("optimization_label") == len(biased) and evaluated == ("evaluation" in report["chosen"]))

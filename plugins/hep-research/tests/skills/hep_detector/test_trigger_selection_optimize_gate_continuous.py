@@ -1,5 +1,6 @@
 """Gate E1 (docs/dev/trigger-selection/registrations.md), continuous toy problem, slow tier (HEP_SLOW_TESTS=1): NSGA-II through the command
 line with the five registered seeds. Clauses 1 to 3 and the labels of clause 5. All events are SYNTHETIC."""
+import json
 import tempfile
 import unittest
 
@@ -11,18 +12,20 @@ class SearchGate:
     problem = ""
 
     def test_five_seeds(self):
-        gate = inputs.gate
-        self.assertEqual(gate.digest(inputs.problem_of(self.problem)["samples"]["optimization"]), inputs.registered()[self.problem]["sha256"]["optimization"])
+        gate, histories = inputs.gate, set()
+        budget = {**gate.EVALUATION_BUDGET, "knapsack": 12_000}[self.problem]
+        self.assertEqual(*inputs.judge_hashes(self.problem))
         with tempfile.TemporaryDirectory() as folder:
             document = inputs.gate_input(self.problem, folder, None, roles=gate.ROLES)
             for seed in gate.GATE_SEEDS:
-                document["search"] = {"method": "nsga2", "seed": seed, "max_evaluations": gate.EVALUATION_BUDGET[self.problem], "population": inputs.POPULATION}
+                document["search"] = {"method": "nsga2", "seed": seed, "max_evaluations": budget}          # population: the default of the tool
                 code, report = inputs.run_tool(document, folder)
                 with self.subTest(seed=seed):
                     self.assertIn(code, (0, 1), report.get("error"))
                     judged = inputs.judge_search(self.problem, report)
                     print(self.problem, seed, judged)
-                    self.assertLessEqual(report["search"]["evaluations"], gate.EVALUATION_BUDGET[self.problem])
+                    histories.add(json.dumps(report["search"]["hypervolume"]["history"]))
+                    self.assertLessEqual(report["search"]["evaluations"], budget)
                     self.assertTrue(judged["design"]["passes"])
                     self.assertTrue(judged["front"]["feasible"])
                     self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)
@@ -30,6 +33,7 @@ class SearchGate:
                     self.assertLessEqual(inputs.judge_values(self.problem, [(report["chosen"]["evaluation"], "evaluation")]), gate.VALUE_TOLERANCE)
                     self.assertTrue(inputs.labels_are_right(report, evaluated=True))
                     self.assertEqual(report["feasible"], report["chosen"]["evaluation"]["use"] <= 1.0)
+        self.assertEqual(len(histories), len(gate.GATE_SEEDS), "different seeds must give different runs")
 
 
 @unittest.skipUnless(inputs.SLOW, "slow gate; run with HEP_SLOW_TESTS=1")

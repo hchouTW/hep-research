@@ -198,7 +198,7 @@ class Values(unittest.TestCase):
         document["paths"][0]["logic"] = {"op": "coincidence-veto", "terms": [threshold("a", {"gene": "edge"})], "veto": threshold("b", {"gene": "edge"})}
         self.assertLess(worst_disagreement(document), 1e-12)
         problem = model.Problem(document, ".")
-        dropped, all_kept = (model.read_sample(document["samples"][3], 3, problem, ".", False, cull=cull) for cull in (True, False))
+        dropped, all_kept = (model.read_sample(document["samples"][3], 3, problem, ".", cull=cull) for cull in (True, False))
         self.assertLess(dropped.parts["quiet"].reached, all_kept.parts["quiet"].reached)
 
     def test_time_average_scope(self):
@@ -285,7 +285,7 @@ class PlantedFaults(unittest.TestCase):
         document["samples"] += [{**s, "id": f"again_{s['id']}", "role": "evaluation"} for s in document["samples"]]
         with self.assertRaisesRegex(model.Refusal, "share events"):
             run(document)
-        with mock.patch.object(tool, "refuse_shared_events", lambda samples: []):
+        with mock.patch.object(tool, "identify_events", lambda samples: []):
             self.assertEqual(run(document)["optimism"]["value"], 0.0)
 
 
@@ -301,7 +301,7 @@ class SharedEvents(unittest.TestCase):
         optimization, evaluation = document["samples"][3]["events"], document["samples"][8]["events"]
         for name in optimization:                           # 5 of 300 events copied, with float32 digits only
             evaluation[name][:5] = [float(np.float32(v)) for v in optimization[name][10:15]]
-        with self.assertRaisesRegex(model.Refusal, "share events: 5 pairs"):
+        with self.assertRaisesRegex(model.Refusal, r"share events \(5 pairs"):
             run(document)
 
     def test_copied_events_with_another_weight(self):
@@ -320,14 +320,45 @@ class SharedEvents(unittest.TestCase):
         document["prescale_columns"][0]["budget"]["rate_hz"] = 1.0e6
         return document
 
-    def test_coarse_values_are_not_refused_by_chance(self):
-        """Independent events with six different values repeat all the time; equal events exceed chance."""
-        excess = []
-        for seed in range(200):
-            first, second = (np.asarray(e["x"], float) for e in self.coarse(seed))
-            excess.append(model.equal_rows(model.row_keys([first]), model.row_keys([second]))[1])
-        self.assertLess(max(excess), model.CHANCE_LIMIT)
+    @staticmethod
+    def shared(first, second):
+        """What shared_events finds for two samples of value columns."""
+        return model.shared_events(*(model.Sample({}, [], {}, None, None, {f"c{i}": np.asarray(c, float) for i, c in enumerate(columns)}, np.ones(len(columns[0]))) for columns in (first, second)))[0]
+
+    def test_independent_digitized_samples_are_not_refused(self):
+        """The stated rate is 1e-4 for a pair of samples; the old test refused 13 to 28 % of the pairs of the first four lines."""
+        for levels, columns, events in ((128, 1, 8), (64, 2, 45), (32, 3, 120), (4096, 1, 100), (2, 1, 2000), (4, 1, 300), (65536, 1, 300), (256, 2, 300), (256, 1, 300), (128, 1, 120)):
+            generator, found = np.random.default_rng([levels, columns, events]), []
+            for _ in range(60):
+                found.append(self.shared(*([(generator.integers(0, levels, events) + 0.5) / 16 for _ in range(columns)] for _ in range(2))))
+            self.assertFalse({"rows", "some"} & set(found), (levels, columns, events))
+
+    def test_the_same_coarse_events_are_found(self):
+        generator = np.random.default_rng(6)
+        for values in (generator.integers(0, 2, 2000), generator.integers(0, 4, 2000), generator.integers(0, 8, 300), generator.poisson(4.0, 2000), generator.integers(0, 4096, 10)):
+            self.assertEqual(self.shared([values], [values]), "rows")
+        for values in (generator.integers(0, 4, 2000), generator.integers(0, 8, 300), generator.poisson(4.0, 2000), generator.integers(0, 4096, 10)):
+            self.assertEqual(self.shared([values], [generator.permutation(values)]), "some")
+        half = generator.integers(0, 4096, 300)
+        self.assertEqual(self.shared([half], [np.concatenate([half[:150], generator.integers(0, 4096, 150)])]), "some")
+        self.assertEqual(self.shared([[1, 2, 1]], [[2, 1, 1]]), "open")     # cannot be decided: a warning
+        first = {"x": generator.integers(0, 4, 2000).tolist()}
+        with self.assertRaisesRegex(model.Refusal, "share events"):
+            run(self.with_two_roles(first, first))
         self.assertEqual(run(self.with_two_roles(*self.coarse(1)))["status"], "ok")
+
+    def test_other_kinds_and_processes_are_compared(self):
+        """Background events of the search that come back as the rate sample of the evaluation; with and without a key."""
+        generator = np.random.default_rng(7)
+        values = [{"x": generator.random(300).tolist(), "event": list(range(300 * i, 300 * i + 300))} for i in range(6)]
+        for key in ({}, {"event_key": ["event"]}):
+            document = self.with_two_roles(values[0], values[1], **key)
+            for sample, events in zip(document["samples"], values, strict=True):
+                sample["events"] = events
+            self.assertEqual(run(document)["status"], "ok")
+            document["samples"][3]["events"] = {**values[2], "x": values[2]["x"] if not key else values[3]["x"]}
+            with self.assertRaisesRegex(model.Refusal, "background_sample .* and evaluation_rate_sample .* share events"):
+                run(document)
 
     def test_event_key_decides(self):
         first, second = self.coarse(2)
@@ -335,7 +366,7 @@ class SharedEvents(unittest.TestCase):
         document = self.with_two_roles(first, second, event_key=["event"])
         self.assertEqual(run(document)["status"], "ok")
         second["event"][7] = 5
-        with self.assertRaisesRegex(model.Refusal, "1 pairs with equal event key"):
+        with self.assertRaisesRegex(model.Refusal, "1 equal event keys"):
             run(document)
 
     def test_measurement_sample_is_refused_unread(self):

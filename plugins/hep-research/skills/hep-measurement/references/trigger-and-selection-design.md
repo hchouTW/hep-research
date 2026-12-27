@@ -18,10 +18,12 @@ with its prescale and output streams. A *prescale* `d` keeps one event in `d`.
   `cutflow/1` document and gives held-out values
   ([commands](../../hep-statistics/references/core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
 - **A trigger choice is open** (threshold, logic, prescale, event content, or a cut on the turn-on): rate, live time and efficiency
-  change together. Use the steps below with `hep-detector/scripts/trigger_selection_optimize.py`.
+  change together. Use the steps below with `hep-detector/scripts/trigger_selection_optimize.py`. It judges rate, bandwidth and a minimum
+  live fraction of **one** stage. Check computing time, latency, buffers and further stages yourself for the front designs.
 - **`mode`**: `new` designs the whole menu, the set of all paths. `incremental` adds paths to an `existing_menu` that stays as it is.
   A new path then costs its unique rate, of events that no other path keeps, and the bandwidth it takes from existing paths
-  (`unique_rate_hz`, `bandwidth_taken_from_existing_Bps`).
+  (`unique_rate_hz`, `bandwidth_taken_from_existing_Bps`). In the optimizer the existing menu goes into `fixed_paths`. Its draft always says
+  `new`: set `mode` and `existing_menu`, and take the two quantities from `trigger_rate.py`.
 
 Typical cases; state your own:
 
@@ -43,8 +45,9 @@ Typical cases; state your own:
   `Y = sum_c eps_c f(n_c) A_c t_c`
 
   `eps_c` is the efficiency of trigger and offline cuts together, `n_c` the **input** rate of all triggers that cause dead time, `A_c` the
-  signal rate per unit of live time (flux times acceptance, and transmission where it applies), and `t_c` the **wall-clock** time. An
-  exposure from the [correction chain](correction-chain.md) already contains the live time; with it `f` would count twice.
+  signal rate per unit of live time, and `t_c` the **wall-clock** time. `A_c` is cross section times acceptance times the delivered luminosity
+  per time or the beam rate and the target particles per area, or flux times acceptance (and transmission where it applies). A recorded luminosity, or an
+  exposure from the [correction chain](correction-chain.md), already contains the live time; with it `f` would count twice.
   Choose bins in which the rate changes little; `within_bin_term` states what remains.
 - **Artifact**: `mode`, `conditions.variables`, `conditions.bins[].wall_clock_s`, `graph.stages[].budget` with `headroom` (the free share
   of a budget), `dead_time`, and `objective` (`family`, `figure_of_merit`, `aggregation`, `signals`, `live_fraction`, `registration`).
@@ -95,7 +98,11 @@ everything above the digitizer thresholds: the large signals that any trigger wo
 - **Compute** rates and bandwidth event by event with `trigger_rate.py`: the total from the OR of all paths, the unique rate, and the table of
   fired patterns. Take signal efficiencies of an OR from the decisions of each event too: those of correlated paths do not multiply.
 - **Artifact**: `samples[]` (`origin`, `roles`, `release_id`, `observables_read`, `regions_read`), `rate_estimate` (`source_class`, `columns[]`,
-  `live_time[]`, `extrapolation`), and `exposure_record`, the record of which data the session has seen.
+  `live_time[]`, `extrapolation`), `exposure_record`, the record of which data the session has seen, and in `paths[].logic`:
+  `accidentals`, `channel_independence`, `random_veto_loss`, `veto_self_inefficiency`.
+- **Coincidences and vetoes**: add the accidental rate and the loss of good events to random vetoes (`coincidence_logic.py`), and test
+  on unbiased data that the channels are independent, for example with a delayed window. A simulation without overlaid noise misses these
+  effects at high rate.
 - **Mistake**: a rate sample that holds the blinded region, read without saying so; the sum of the path rates as the total.
 
 **Check:** Each rate has a source class and an uncertainty, and no blinded observable or region was read.
@@ -107,7 +114,7 @@ everything above the digitizer thresholds: the large signals that any trigger wo
 - **Compute** with `hep-detector/scripts/trigger_selection_optimize.py`. Its inputs are the design space, samples with roles, status and
   weights, conditions and prescale columns, budgets, and the objective, which can come from a hep-statistics evaluator. Methods:
   `grid` for few parameters; `nsga2`, a genetic search, for many or categorical parameters and several objectives; `knapsack` to share
-  bandwidth among many paths, with the gap to the best possible value; `user-candidates` to compare proposed menus.
+  bandwidth among many paths, with an upper limit of the gap to the best value; `user-candidates` to compare proposed menus.
 - **Prescale columns** map an interval of the condition to one integer prescale per path (0 switches it off). Every budget
   holds in every column. A column can span several condition bins; compute the live fraction per bin. Give the reference paths
   their share from the start.
@@ -116,7 +123,8 @@ everything above the digitizer thresholds: the large signals that any trigger wo
   figure of merit. Fit: hep-statistics' `efficiency.py turn-on`.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
   `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
-  design; its reference paths, efficiency plan and robustness stay open.
+  design; `unresolved_inputs` lists what stays open in it, for example reference paths, efficiency plan, robustness and
+  registration.
 - **Mistake**: the trigger first and the cuts afterwards. The budget then pays for events that the offline cuts remove.
 
 <!-- example: LHCb; IceCube DeepCore -->
@@ -127,13 +135,15 @@ IceCube DeepCore set one goal for trigger, online filter and offline veto togeth
 well over half of the contained signal. The satellite bandwidth entered the choice of the filter's cut (arXiv:1109.6096, p. 15).
 <!-- /example -->
 
-**Check:** The search read optimization samples only, and every budget and plateau condition was a constraint in it.
+**Check:** The search read optimization samples only, and every plateau condition and every budget that the tool
+knows was a constraint in it. The other budgets were checked on the front designs.
 
 ## 5. Choose by the registered rule
 
 - **Decide** nothing new. Apply the rule from step 1 to the Pareto front.
 - **Compute** the flatness: the figure of merit at neighbouring points relative to the chosen one, on the evaluation sample. On a
-  flat optimum a simpler or cheaper design is as good; the rule can say so in advance. With cross-fitting the tool gives no flatness.
+  flat optimum a simpler or cheaper design is as good; the rule can say so in advance, and then acts on the front of the optimization
+  sample. The flatness is a report, not a second choice. With cross-fitting the tool gives no flatness.
 - **Artifact**: `optimization.pareto_file`, `selection_rule`, `flatness`.
 - **Mistake**: a new rule after seeing the front. If the rule must change, write a new decision record that says what was seen.
 
@@ -155,7 +165,8 @@ well over half of the contained signal. The satellite bandwidth entered the choi
 - **Decide** the target uncertainty of the efficiency per bin from the uncertainty budget of the measurement.
 - **Compute** the largest integer prescale, or the smallest unreduced fraction, with `reference_sizing.py`. The unreduced fraction is the random
   part of a stream that is kept without reduction; a streaming or self-triggered stage needs one. Count probes after the offline
-  selection, per prescale column, with their background. If the share of the references in the budget changes, return to step 4.
+  selection, per prescale column, with their background. If the share of the references in the budget changes, return to step 4,
+  with new evaluation events if the old ones were looked at (step 8).
 - **Artifact**: `efficiency_plan[].sizing`, `paths[].budget_share`, `graph.stages[].unreduced_sample`.
 - **Mistake**: one prescale for all energies. The bin with the fewest probes decides, and a falling spectrum empties the last bins.
 
@@ -178,7 +189,9 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
   divide them into folds and evaluate each fold with the design chosen on the others. State the smallest effective size of a fold.
 - **Compute** the figure of merit on the evaluation sample, its uncertainty from the finite samples, and the optimism: the value on the
   optimization sample minus the value on the evaluation sample. For disjoint samples the two variances add; folds share events, so
-  repeat the whole procedure on resampled events. A cross-fitted value describes the procedure, not the final design itself.
+  repeat the whole procedure on resampled events. A cross-fitted value describes the procedure, not the final design itself: the
+  optimizer judges budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an
+  `event_key`; without it, copies of an event cannot be told from equal values.
 - **Artifact**: `optimization.evaluation_samples` or `cross_fitting` (`folds`, `minimum_effective_size`, `effective_size`), `optimism`,
   `figure_of_merit_uncertainty`. A value from the sample that made the choice carries `optimization_label: optimization-biased`.
 - **Mistake**: changing the design after a look at the evaluation sample, which is then an optimization sample. Events that give the

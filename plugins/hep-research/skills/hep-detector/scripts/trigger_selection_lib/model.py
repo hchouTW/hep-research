@@ -20,9 +20,8 @@ COMPARISONS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.l
 ROLES = ("physics", "reference", "unbiased", "monitoring")
 FIGURES = ("asimov-significance", "punzi", "yield", "efficiency-at-budget", "evaluator")
 GENE_TYPES = {"real": ("low", "high"), "integer": ("low", "high"), "levels": ("levels",), "categorical": ("options",), "subset": ("options",)}
-COARSER_BITS = 16             # of 23 bits of a float32 value
-CHANCE_PROBABILITY = 1e-4     # of equal rows in samples without repeated rows, below which they are the same events
-CHANCE_LIMIT = 5.0            # standard deviations by which equal rows must exceed chance to count as the same events
+CHANCE_PROBABILITY = 1e-4     # largest probability of agreement by chance at which two samples count as holding the same events
+DOUBTFUL_PROBABILITY = 1e-2   # the same for a warning
 
 
 # ------------------------------------------------------------------------------------------------ search space
@@ -134,6 +133,8 @@ class Space:
                     raise InputError(f"{where}: {part['gene']!r} is not a gene with numbers")
                 if integer and (gene.type == "real" or any(v != int(v) for v in (gene.low, gene.high, *gene.values))):
                     raise InputError(f"{where}: the gene {gene.name} must have whole numbers")
+                if integer and gene.low < 0:
+                    raise InputError(f"{where}: the gene {gene.name} must not be negative")
                 found += [gene.low, gene.high]
             else:
                 found.append(whole(part, where) if integer else number(part, where))
@@ -253,21 +254,24 @@ class EventSet:
     reached: int
     scale: float = 1.0        # rate samples: 1/live time
     generated: float | None = None
-    keys: np.ndarray | None = None
+    skimmed: bool = False     # generated was given: the events that the skim dropped are not here
+    ids: np.ndarray | None = None  # number of each event in its role; equal for the same event in several bins, processes and rate samples
     total: float = 0.0
     weighted_sizes: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.total = float(self.weight.sum()) if self.generated is None else self.generated
 
-    def part(self, chosen, share) -> EventSet:
-        """The chosen events, which stand for a share of the sample."""
+    def part(self, chosen, share, normalized=True) -> EventSet:
+        """The chosen events, which stand for a share of the sample; not normalized: with that share of the whole sum of weights as their total."""
         front = chosen[:self.reached]
+        known = self.generated is not None or not normalized
         return replace(self, columns={k: v[front] for k, v in self.columns.items()}, weight=self.weight[chosen], reached=int(front.sum()), scale=self.scale / share,
-                       generated=None if self.generated is None else self.generated * share, keys=self.keys[chosen], weighted_sizes={})
+                       generated=self.total * share if known else None, ids=self.ids[chosen], weighted_sizes={})
 
-    def resampled(self, generator) -> EventSet:
-        return replace(self, weight=self.weight * generator.poisson(1.0, self.weight.size), weighted_sizes={})
+    def resampled(self, copies) -> EventSet:
+        """copies: how often each event of the role is drawn."""
+        return replace(self, weight=self.weight * copies[self.ids], weighted_sizes={})
 
     def blocks(self):
         for start in range(0, self.reached, BLOCK):
@@ -292,28 +296,51 @@ def number_column(table, name, where) -> np.ndarray:
     return column_values(table, name, where)
 
 
-def row_keys(columns, dropped_bits=0) -> np.ndarray:
-    """One 64-bit number per event from its values, rounded to float32 so that a copy with fewer digits is found, and further by dropped_bits."""
+def row_keys(columns) -> np.ndarray:
+    """One 64-bit number per event from its values, rounded to float32 so that a copy with fewer digits is found."""
     key = np.zeros(columns[0].size, np.uint64)
     for values in columns:
         bits = values if values.dtype.kind == "u" else (values.astype(np.float32) + np.float32(0)).view(np.uint32)
-        key = (key ^ bits.astype(np.uint64) >> np.uint64(dropped_bits)) * np.uint64(0x9E3779B97F4A7C15)
+        key = (key ^ bits.astype(np.uint64)) * np.uint64(0x9E3779B97F4A7C15)
         key ^= key >> np.uint64(29)
     return key
 
 
-def equal_rows(first, second) -> tuple:
-    """(equal pairs between two samples, their excess over chance in standard deviations, equal pairs inside the samples).
+def chance_of_equal_counts(first, second) -> tuple:
+    """(events of the first sample that have an equal partner of their own in the second, log of a limit on the probability that independent samples agree as well as these).
 
-    For independent events a pair is as often equal inside a sample as between the samples; the statistic compares the two.
+    Of m equal rows in both samples together, a binomial number lies in the first. sum (n1 - n2)^2/m is then at least that of binomials with
+    probability 1/2, whatever the two distributions are; copies make it smaller. Chernoff limit on that; the last term is for fixed sample sizes.
     """
     pooled, place = np.unique(np.concatenate([first, second]), return_inverse=True)
     a, b = (np.bincount(p, minlength=pooled.size).astype(float) for p in np.split(place, [first.size]))
-    p, q = first.size / place.size, second.size / place.size
-    between, inside_a, inside_b = float(a @ b), float(a @ (a - 1) / 2), float(b @ (b - 1) / 2)
-    pairs = between + inside_a + inside_b
-    excess = (between - p * q * (inside_a / p ** 2 + inside_b / q ** 2)) / math.sqrt(pairs) if pairs else 0.0
-    return between, excess, inside_a + inside_b
+    both = a + b
+    many = both > 1
+    observed = float(np.sum((a - b)[many] ** 2 / both[many]))
+    tilt = np.logspace(-2, 8, 80)
+    total = observed * tilt
+    for m, repeats in zip(*np.unique(both[many], return_counts=True), strict=True):
+        middle, reach = m // 2, 5 * math.sqrt(m) + 2          # ten standard deviations
+        k = np.arange(max(0, middle - reach // 1), min(m, middle + reach // 1) + 1)
+        steps = np.concatenate([[0.0], np.cumsum(np.log((m - k[:-1]) / (k[:-1] + 1)))])
+        weight = np.exp(steps - steps.max())
+        total += repeats * np.log(np.exp(-np.outer(tilt, (2 * k - m) ** 2 / m)) @ (weight / weight.sum()) + 1e-300)
+    part = first.size / both.sum()
+    spread = 2 * math.pi * part * (1 - part)
+    fixed_sizes = 0.5 * math.log((1 + spread * both.sum()) / (1 + spread * np.sum(both == 1)))
+    return int(np.minimum(a, b).sum()), min(0.0, float(total.min()) + fixed_sizes)
+
+
+def chance_of_equal_values(first, second) -> float:
+    """Probability that two independent events have the same value, from the smallest distance between values and the density, and from the repeated values."""
+    pooled = np.sort(np.concatenate([first, second]))
+    gaps = np.diff(pooled)
+    if not np.any(gaps > 0):
+        return 1.0
+    step, near = float(np.min(gaps[gaps > 0])), max(1, pooled.size // 10)
+    density = float(np.mean(near / pooled.size / (pooled[near:] - pooled[:-near] + step)))
+    repeats = [np.unique(v, return_counts=True)[1].astype(float) for v in (first, second)]
+    return step * density + sum(float(n @ (n - 1)) for n in repeats) / max(1, sum(v.size * (v.size - 1) for v in (first, second)))
 
 
 @dataclass(eq=False)
@@ -323,10 +350,18 @@ class Sample:
     parts: dict               # condition bin: EventSet
     path: Path | None
     sha256: str | None
-    keys: dict                # rows with and without the weight, or the event keys; before any selection
+    values: dict = field(default_factory=dict)   # of all events, for the search for shared events
+    weight: np.ndarray | None = None
+    keys: np.ndarray | None = None               # from event_key
+    known_rows: dict = field(default_factory=dict)
+
+    def rows(self, columns, weighted) -> np.ndarray:
+        if (columns, weighted) not in self.known_rows:
+            self.known_rows[columns, weighted] = row_keys([self.values[c] for c in columns] + [self.weight] * weighted)
+        return self.known_rows[columns, weighted]
 
 
-def read_sample(doc, place, problem, base, keep_keys, cull=True) -> Sample:
+def read_sample(doc, place, problem, base, cull=True) -> Sample:
     """Reads and checks a sample; cull drops the values of events that no design can accept."""
     where = f"samples[{place}]"
     if isinstance(doc, dict) and doc.get("role") == "measurement":
@@ -399,12 +434,7 @@ def read_sample(doc, place, problem, base, keep_keys, cull=True) -> Sample:
         raise InputError(f"{where}: weights that undo a selection are positive")
     if kind == "rate" and any(np.any(values[c] < 0) for c in problem.size_columns):
         raise InputError(f"{where}: an event size is negative")
-    keys = {}
-    if keep_keys:
-        plain_row = [values[k] for k in sorted(values)]
-        keys = {name: (row_keys(row), row_keys(row, COARSER_BITS)) for name, row in (("values", plain_row), ("values and weight", [*plain_row, weight]))}
-        if problem.event_key:
-            keys = {"event key": (event_keys(table, problem.event_key, count, where),)}
+    keys = event_keys(table, problem.event_key, count, where) if problem.event_key else None
     reach = combine("or", [reachable(p["logic"], problem.space, values) for p in paths], None) if paths else np.zeros(count, bool)
     if not cull:
         reach = np.ones(count, bool)
@@ -423,13 +453,13 @@ def read_sample(doc, place, problem, base, keep_keys, cull=True) -> Sample:
             order = np.concatenate([np.flatnonzero(inside & reach), np.flatnonzero(inside & ~reach)])
             reached = int(np.sum(inside & reach))
             whole_set = EventSet(doc["id"], {k: values[k][order[:reached]] for k in wanted}, weight[order], reached, 1.0 / live_times[b] if kind == "rate" else 1.0,
-                                 generated.get(b), next(iter(keys.values()))[0][order] if keys else None)
-        if kind != "rate" and not whole_set.total > 0:
+                                 generated.get(b), b in generated, order)
+        if kind != "rate" and problem.processes[doc["process"]]["expected"][b] > 0 and not whole_set.total > 0:
             raise Refusal(f"{where}, condition bin {b}: no events, or a sum of weights that is not positive; an efficiency is not defined")
         parts[b] = whole_set
     if column and not np.all(placed):
         raise InputError(f"{where}: {int(np.sum(~placed))} events lie in no condition bin")
-    return Sample(doc, names, parts, path, digest, keys)
+    return Sample(doc, names, parts, path, digest, values, weight, keys)
 
 
 def event_keys(table, names, count, where) -> np.ndarray:
@@ -442,28 +472,72 @@ def event_keys(table, names, count, where) -> np.ndarray:
     return row_keys(columns)
 
 
-def refuse_shared_events(samples) -> list:
-    """Refuses samples of both roles that hold the same events; returns warnings on what cannot be decided."""
-    warnings = []
-    for a, b in itertools.product(*([s for s in samples if s.entry["role"] == role] for role in ("optimization", "evaluation"))):
-        names = f"the samples {a.entry['id']} (optimization) and {b.entry['id']} (evaluation)"
-        if a.sha256 and a.sha256 == b.sha256 and a.entry.get("tree") == b.entry.get("tree"):
-            raise Refusal(f"{names} hold the same events (equal files); a value on the events that chose the design is biased")
-        if (a.entry["kind"], a.entry.get("process")) != (b.entry["kind"], b.entry.get("process")):
-            continue
-        for what in a.keys:
-            fine, coarse = zip(a.keys[what], b.keys[what], strict=True) if what != "event key" else ((a.keys[what][0], b.keys[what][0]), None)
-            if not fine[0].size or not fine[1].size:
+def shared_events(a, b) -> tuple:
+    """(what two samples share: "rows" the same events in the same order, "some" events, "open" if chance is not excluded, or None; description)."""
+    if a.sha256 and a.sha256 == b.sha256 and a.entry.get("tree") == b.entry.get("tree"):
+        return "rows", "the same events in equal files"
+    if a.keys is not None:
+        between = np.intersect1d(a.keys, b.keys).size
+        return ("some" if between else None), f"{between} equal event keys"
+    columns = tuple(sorted(set(a.values) & set(b.values)))
+    if not columns or not a.weight.size or not b.weight.size:
+        return None, ""
+    limit, found = math.log(CHANCE_PROBABILITY), (None, "")
+    for weighted in (False, True):
+        first, second = a.rows(columns, weighted), b.rows(columns, weighted)
+        text = f"{'values and weights' if weighted else 'values'} in {', '.join(columns)}"
+        if np.array_equal(first, second):
+            repeats = np.unique(first, return_counts=True)[1] / first.size
+            if first.size * math.log(float(repeats @ repeats)) < limit:
+                return "rows", f"the same events: all rows are equal, {text}"
+            found = "open", f"all rows are equal, {text}"
+        partners, chance = chance_of_equal_counts(first, second)
+        if partners and chance >= limit:   # few equal rows: how probable are they with the resolution of the values?
+            pairs = [(a.values[c], b.values[c]) for c in columns] + [(a.weight, b.weight)] * weighted
+            one = min(chance_of_equal_values(*(v.astype(np.float32) for v in pair)) for pair in pairs)
+            ways = sum(math.lgamma(s + 1) - math.lgamma(s - partners + 1) for s in (a.weight.size, b.weight.size)) - math.lgamma(partners + 1)  # to choose the pairs
+            chance = min(chance, partners * math.log(one) + ways)
+        text = f"{partners} pairs of equal {text}, probability of chance below {math.exp(max(chance, -700)):.1g}"
+        if chance < limit:
+            return "some", text
+        if chance < math.log(DOUBTFUL_PROBABILITY) or first.size == second.size and np.array_equal(np.sort(first), np.sort(second)):
+            found = "open", text
+    return found
+
+
+def identify_events(samples) -> list:
+    """Refuses the same events in both roles, and in two entries of one process whose events cannot be matched; numbers the events of each role, the
+    same event with the same number, so that its effects are added before squaring; returns warnings."""
+    warnings, hint = [], "If they are different events, name an event_key that proves it, with a column that tells the samples apart"
+    numbers, used = {}, {"optimization": 0, "evaluation": 0}
+    for i, sample in enumerate(samples):
+        role = sample.entry["role"]
+        for other in samples[:i]:
+            kind, text = shared_events(other, sample)
+            if kind is None:
                 continue
-            between, excess, inside = equal_rows(*fine)
-            if between and coarse and not inside:  # expect of the close pairs one in 2^COARSER_BITS to be equal by chance
-                chance = sum(equal_rows(*coarse)[::2]) / 2 ** COARSER_BITS
-                excess = math.inf if chance ** between / math.factorial(min(int(between), 20)) < CHANCE_PROBABILITY else CHANCE_LIMIT
-            if between and (what == "event key" or excess > CHANCE_LIMIT):
-                raise Refusal(f"{names} share events: {between:.0f} pairs with equal {what}; use disjoint samples or cross_fitting"
-                              + ("" if what == "event key" else ". If these are different events with coarse values, name an event_key that proves it"))
-            if between and what == "values and weight" and excess > CHANCE_LIMIT / 2:
-                warnings.append(f"{names} have {between:.0f} pairs of equal rows, {excess:.1f} standard deviations above chance: name an event_key to exclude shared events")
+            names = f"the samples {other.entry['id']} ({other.entry['role']}) and {sample.entry['id']} ({role})"
+            if other.entry["role"] != role:
+                if kind != "open":
+                    raise Refusal(f"{names} share events ({text}); a value on events that chose the design is biased: use disjoint samples or cross_fitting. {hint}")
+                warnings.append(f"{names} may share events ({text}): name an event_key to decide")
+            elif kind == "rows":
+                numbers.setdefault(i, numbers[samples.index(other)])
+            elif kind == "some" and sample.keys is None:
+                if (other.entry["kind"], other.entry.get("process")) == (sample.entry["kind"], sample.entry.get("process")):
+                    raise Refusal(f"{names} share events ({text}); give one entry with a list of condition bins, or an event_key. {hint}")
+                warnings.append(f"{names} share events ({text}), which are treated as independent, so uncertainties can be too small: name an event_key")
+        if i not in numbers:
+            numbers[i] = np.arange(sample.weight.size) + used[role]
+            used[role] += sample.weight.size
+    for role in used:
+        chosen = [i for i, s in enumerate(samples) if s.entry["role"] == role]
+        if chosen and samples[chosen[0]].keys is not None:
+            place = np.unique(np.concatenate([samples[i].keys for i in chosen]), return_inverse=True)[1]
+            numbers.update(zip(chosen, np.split(place, np.cumsum([samples[i].weight.size for i in chosen])[:-1]), strict=True))
+    for i, sample in enumerate(samples):
+        for part in {id(p): p for p in sample.parts.values()}.values():
+            part.ids = numbers[i][part.ids]
     return warnings
 
 
@@ -691,9 +765,18 @@ def asimov_significance(signal, background, relative=0.0) -> float | None:
     if signal < 0 or not background > 0:
         return None
     ratio = signal / background
-    if not relative and ratio < 1e-4:  # the closed form loses its digits
-        return math.sqrt(background * ratio ** 2 * (1.0 - ratio / 3.0 + ratio ** 2 / 6.0 - ratio ** 3 / 10.0))
-    return math.sqrt(max(asimov_q0_counting(signal, background, (relative * background) ** 2 if relative else None), 0.0))
+    if ratio >= 0.5:
+        return math.sqrt(max(asimov_q0_counting(signal, background, (relative * background) ** 2 if relative else None), 0.0))
+    # the closed form loses its digits: q = 2 b sum (-1)^(k+1) (1 - r^k) ratio^(k+1)/(k (k+1)) with r = v/(b + v), v the variance of the background
+    share, factor, power, total = relative ** 2 * background / (1.0 + relative ** 2 * background), 0.0, 1.0, 0.0
+    for k in range(1, 60):
+        factor = factor * share + 1.0             # (1 - r^k)/(1 - r)
+        term = factor * power / (k * (k + 1))
+        total += term
+        if abs(term) < 1e-17 * total:
+            break
+        power *= -ratio
+    return signal * math.sqrt(2.0 * total / (background * (1.0 + relative ** 2 * background)))
 
 
 def punzi_figure(efficiency, background, a) -> float | None:

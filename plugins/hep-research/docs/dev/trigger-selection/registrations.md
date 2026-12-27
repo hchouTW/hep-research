@@ -436,12 +436,14 @@ trusts a number of the tool. All five clauses must hold:
 | continuous, coarse | `grid` | none | 10368 (all) | best point of the same grid, equal to 1e-9 |
 | categorical, coarse | `grid` | none | 13824 (all) | best point of the same grid, equal to 1e-9 |
 | knapsack | `knapsack` | none | - | exhaustive, 2^24 subsets |
+| knapsack | `nsga2` | 7301, 7302, 7303, 7304, 7305 | 12000 | exhaustive, 2^24 subsets |
 | all three | `user-candidates` | none | the lists below | candidate 1 |
 
 - The search settings (population, operators, first population) belong to the tool. They are fixed before the first gate run and are the
   same for all five seeds. A change after a gate run counts as a fix attempt.
 - An evaluation is one call for a candidate; a repeated candidate may be left out of the count. Stopping early is allowed.
-- `nsga2` is not judged on the knapsack problem and `knapsack` not on the others (choice: the card says "each method that applies").
+- Amended 2026-12-27 after review round 1, stricter: `nsga2` is now judged on the knapsack problem too. It was left out at first, and the tool, which
+  searched one objective per signal family there, reached only 87.7 % of the optimum. `knapsack` is not judged on the others (the card says "each method that applies").
   The library's NSGA-II reaches both 99 % on the knapsack problem in 10 of 10 runs with 20,000 evaluations.
 
 **Choices made here, because the task does not fix them**
@@ -717,6 +719,9 @@ Open: a budget kept on the optimization sample can be slightly exceeded on the e
 fixed here. Flatness and the uncertainties of the figure of merit and of the optimism are not judged by E1; they need tests of their own.
 
 ## P1: time and memory of the optimizer
+
+Amended 2026-12-27 after review round 1, stricter: the tool leaves out events that no design can accept. The run is therefore made twice in one job, once
+with all events kept, and both must pass. The distinct candidates are counted independently of the tool's own number.
 
 Registered 2026-12-27 in T2. The limits are those of the task: at most 2 times the kernel per evaluation; the full run under 10 minutes on one core with a peak memory under 2 GB. Everything below them is a choice made here. This section replaces the remark "P1 is not registered here" near the top.
 

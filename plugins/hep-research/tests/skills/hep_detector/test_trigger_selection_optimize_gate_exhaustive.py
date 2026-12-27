@@ -15,6 +15,20 @@ GRID_LEVELS = {"continuous": (np.arange(1.0, 4.4376, 0.3125).tolist(), np.arange
 
 @unittest.skipUnless(inputs.SLOW, "slow gate; run with HEP_SLOW_TESTS=1")
 class ExhaustiveGate(unittest.TestCase):
+    def test_registered_events_and_values(self):
+        """All six hashes of the registration text, and the registered values of every candidate against the reference evaluation."""
+        for name in ("continuous", "categorical", "knapsack"):
+            with self.subTest(problem=name):
+                text, found = inputs.judge_hashes(name)
+                self.assertEqual(text, found)
+                self.assertEqual(text, inputs.registered()[name]["sha256"])
+                for candidate in inputs.registered()[name]["candidates"]:
+                    for role in inputs.gate.ROLES:
+                        fresh = inputs.gate.evaluate(inputs.problem_of(name), candidate["design"], role)
+                        for key, value in candidate[role].items():
+                            if value != []:
+                                np.testing.assert_allclose(fresh[key], value, rtol=1e-12, err_msg=f"{candidate['label']}, {role}, {key}")
+
     def test_grid(self):
         tolerance = inputs.gate.VALUE_TOLERANCE
         for name, levels in GRID_LEVELS.items():

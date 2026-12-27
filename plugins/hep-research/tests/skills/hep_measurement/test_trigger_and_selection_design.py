@@ -69,7 +69,7 @@ class ArtifactFields(unittest.TestCase):
                 for value in node:
                     walk(value)
         walk(schema)
-        elsewhere = {"corrections", "trigger_plan_ref", "trigger_design_ref"}  # measurement-spec
+        elsewhere = {"corrections", "trigger_plan_ref", "trigger_design_ref", "unresolved_inputs"}  # measurement-spec, envelope
         blocks = re.findall(r"- \*\*Artifact\*\*: (.*?)(?=\n- \*\*|\n\n)", PAGE, re.S)
         self.assertEqual(len(blocks), 9)
         for block in blocks:
