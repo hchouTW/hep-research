@@ -377,6 +377,12 @@ class GateTests(unittest.TestCase):
                     self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
                     res = self._included(level, step="acceptance", **args)
                     self.assertNotIn("corrections", [n["field"] for n in res["notes"]])
+
+    def test_included_corrections_outside_the_four_corrected_levels(self):
+        """Detector level (the two top levels count as corrected since SFA-2026-133; the name is kept for SFA-2026-130)."""
+        res = self._included("detector", ["efficiency"], "efficiency")
+        self.assertTrue(res["comparable"])
+        self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
         # data that state 'with radiation' contradict a radiative correction, at every level and in every spelling
         for listed in ("radiative_correction", "Radiative-Correction"):
             res = self._included("detector", [listed], "radiative_correction", p_rad="born", m_rad="with-radiation",
