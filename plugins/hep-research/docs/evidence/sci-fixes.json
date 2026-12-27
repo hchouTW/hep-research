@@ -19014,6 +19014,287 @@
     "date": "2026-12-27",
     "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "GATE-CORRECTION-SPELLING-NOT-READ",
+   "title": "contracts/comparison/gate.py compared the effects of the data's corrections[], of the plan and of the prediction's included_corrections with each other in their exact spelling. The same effect in another case or with other separators (efficiency, Efficiency) was taken for another effect, so a correction applied twice gave 'comparable' without a message, also for unfolded data. The names are compared without case and separators now, as for the data's included_corrections",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "comparison gate, spelling of corrections (review of PR #534)"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/contracts/test_comparison.py::GateTests::test_a_folding_that_includes_an_applied_effect_in_another_spelling",
+    "tests/contracts/test_comparison.py::GateTests::test_a_radiative_step_in_another_spelling_and_the_correction_chain",
+    "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain",
+     "basis": "exhaustive",
+     "detail": "all 64 combinations of four corrected levels and four names on each side (three spellings of one effect and another effect), in the data's chain against the plan, the data's chain against the prediction's own list, and the prediction's own list against the plan; refused exactly when both names are spellings of the same effect, which the test states by construction",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "b4f9ccbd9c006920a90e8e2dafaa3ec1d2ba11e9",
+    "fix": "312686632d5a2932276db28e734219ac20cb0b02",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_folding_that_includes_an_applied_effect_in_another_spelling",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_radiative_step_in_another_spelling_and_the_correction_chain",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_contains",
+     "mutation": "revert",
+     "detail": "names are compared in their exact spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain",
+      "tests/contracts/test_comparison.py::GateTests::test_a_folding_that_includes_an_applied_effect_in_another_spelling"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the data's chain is matched in its exact spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain",
+      "tests/contracts/test_comparison.py::GateTests::test_a_radiative_step_in_another_spelling_and_the_correction_chain"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "only the plan's effects are compared, not those of the prediction's own list",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_of_an_effect_in_the_correction_chain"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "a shared radiative level excuses a step in any spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_radiative_step_in_another_spelling_and_the_correction_chain"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_apply",
+     "mutation": "other",
+     "detail": "the effects of a folding are matched in their exact spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_folding_that_includes_an_applied_effect_in_another_spelling"
+     ]
+    }
+   ],
+   "gaps": [
+    "names are free text: another name for one effect ('QED' for radiative_correction, 'efficiency' for trigger_efficiency) is not recognized",
+    "two different identifiers that differ only in case or separators count as one effect",
+    "synthetic inputs only"
+   ],
+   "note": "Present since the gate was added (351029c0b, 0.3.0). A plan that applies an effect which the prediction already lists in another spelling is refused at the step (transformations[i]) and no longer under 'corrections'. A radiative step in another spelling still does not move the radiative level. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-132."
+  },
+  {
+   "id": "GATE-TOP-LEVELS-NOT-CORRECTED",
+   "title": "contracts/comparison/gate.py did not count the levels top-of-instrument and top-of-atmosphere as corrected, although vocab/core.json defines both as corrected for detector effects or the atmosphere. For such data, the usual levels of published cosmic-ray fluxes, an effect in corrections[] that the plan applied to the prediction too gave 'comparable' without a message, and one in included_corrections only a note. Both are a mismatch now. At detector level and at a profile's own level an effect in corrections[] gives a note",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "comparison gate, corrected levels (review of PR #534; maintainer decision 2026-12-27)"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+    "tests/contracts/test_comparison.py::GateTests::test_corrections_of_data_at_other_levels_are_a_note",
+    "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+    "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "basis": "exhaustive",
+     "detail": "all 448 combinations of seven levels and all subsets of two effects included in the data, in their correction chain and applied by the plan; the expected mismatches are (included | chain) & plan at every level but detector, by set operations in the test",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "312686632d5a2932276db28e734219ac20cb0b02",
+    "fix": "c638f6abf6ff50c2883036e909bf587e5b7a4fee",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_corrections_of_data_at_other_levels_are_a_note",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-CORRECTED-LEVELS-AND-SPELLING",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "revert",
+     "detail": "top-of-instrument and top-of-atmosphere are not corrected levels",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "top-of-instrument is not a corrected level",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "top-of-atmosphere is not a corrected level",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "detector is a corrected level",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_corrected_levels_are_those_the_vocabulary_describes_as_corrected",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_corrections_of_data_at_other_levels_are_a_note"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "no note for an effect in corrections[] at another level",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_corrections_of_data_at_other_levels_are_a_note"
+     ]
+    }
+   ],
+   "gaps": [
+    "which levels are corrected follows the definitions of the core vocabulary and a maintainer decision, not an external source",
+    "a level of a profile (for example crflux:top-of-instrument) is not judged: a note only",
+    "the rule does not know which effects belong to which level: every effect the data list and the plan applies is refused",
+    "synthetic inputs only"
+   ],
+   "note": "The levels exist since contracts 2.12.0 (7a5849546), first released in 0.14.0. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-133."
   }
  ],
  "documentation_fixes": [

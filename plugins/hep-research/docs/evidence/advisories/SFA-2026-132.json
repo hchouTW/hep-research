@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-132",
+ "published": "2026-12-27T00:00:00Z",
+ "modified": "2026-12-27T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "GATE-CORRECTION-SPELLING-NOT-READ"
+ ],
+ "summary": "The comparison gate called a prediction and a measurement comparable although one correction was applied twice, when its name was written with another case or other separators.",
+ "affected": [
+  {
+   "paths": [
+    "contracts/comparison/gate.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "312686632d5a2932276db28e734219ac20cb0b02",
+    "introduced_basis": "the gate was added in this commit with this behaviour; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status 'comparable' of contracts/comparison/gate.py and of the tools that call it with a transformation plan"
+  ],
+  "bias": "the correction is applied on both sides, so the prediction is off by the size of that correction and a fit or a comparison built on the verdict inherits it; no number is written by the gate itself",
+  "trigger": "an effect that the plan applies (apply-correction or forward-fold) and that corrections[] of the measurement or included_corrections of the prediction names in another spelling, or one of corrections[] that the prediction's own list names in another spelling; the data are at level unfolded, particle-fiducial, parton or parameter, or the effect is already in the prediction"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "contracts/comparison/gate.py"
+   ],
+   "how_to_recognize": "the gate output says comparable, and final_prediction_state.corrections names an effect that differs only in case, spaces, '-' or '_' from another one there or from one in corrections[] of the measurement"
+  }
+ },
+ "remedy": "Run the gate again with the fixed version. Where it reports the correction, remove the step from the plan, or compare with data without that correction.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/312686632d5a2932276db28e734219ac20cb0b02"
+ ]
+}

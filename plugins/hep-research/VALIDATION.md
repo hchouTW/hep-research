@@ -8843,3 +8843,21 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.92.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## GATE-CORRECTED-LEVELS-AND-SPELLING (2026-12-27, E6): two sci-fixes of the comparison gate, its notes in the fitters
+
+**GATE-CORRECTION-SPELLING-NOT-READ** (S2, C2 D3, advisory SFA-2026-132; sign-off pending): fix `312686632` on parent `b4f9ccbd9`.
+**GATE-TOP-LEVELS-NOT-CORRECTED** (S2, C2 D3, advisory SFA-2026-133; sign-off pending): fix `c638f6abf` on parent `312686632`; the
+maintainer decided on 2026-12-27 that both top levels count as corrected, as `contracts/vocab/core.json` defines them.
+
+| Check | Result |
+|---|---|
+| spelling: three evidence tests, one of them all 64 combinations of names and corrected levels | fail by assertion on the parent, pass on the fix |
+| levels: four evidence tests, one of them all 448 combinations of levels and lists | fail by assertion on the parent, pass on the fix |
+| 18 local mutants of the gate, the reverts of both fixes among them | all killed; three survived at first and got tests |
+| notes in `covariance_fit.py` and `propagation_fit.py` | reported once with their count, or per dataset; the fitted numbers are the same |
+
+An effect that the plan applies on top of the prediction's own list is refused at the step now, also in another spelling. The
+grid fits now also show the older note on an absent covariance. Limits: names are free text, and a profile's own level gives a note only.
+
+Passing checks show software consistency, not physical validity.
