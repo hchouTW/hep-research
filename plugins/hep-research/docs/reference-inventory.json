@@ -4214,6 +4214,7 @@
     "skills/hep-measurement/scripts/review_measurement_spec.py",
     "skills/hep-theory/references/event-generation.md",
     "skills/hep-theory/references/hadron-structure-essentials.md",
+    "tests/contracts/test_comparison.py",
     "tests/skills/hep_measurement/test_dis_measurements.py"
    ],
    "cited_by_other_skills": [

@@ -307,7 +307,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 23.1 | yes | 30 | hep-detector, hep-statistics, hep-theory | 815ab1fd1 2026-12-24 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | 8cfd31152 2026-12-26 |
-| `dis-measurements.md` | hep-measurement | 24.8 | no | 8 | hep-detector, hep-theory | b933c462c 2026-12-27 |
+| `dis-measurements.md` | hep-measurement | 24.8 | no | 9 | hep-detector, hep-theory | b933c462c 2026-12-27 |
 | `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 12 | hep-detector | 792e7d572 2026-12-25 |
 | `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 16 | hep-computing, hep-detector, hep-statistics | 0ca070e90 2026-12-26 |
 | `measurements-and-unfolding.md` | hep-measurement | 18.8 | yes | 14 | hep-detector, hep-statistics | c5d4be4c1 2026-12-24 |
