@@ -60,11 +60,11 @@ steps:
     user_rating: TBD
     user_audit_after_reveal: {agreement: TBD}
     user_audit_minutes: {before_sealing: TBD, after_reveal: TBD}
-    interruptions: {A: TBD, B: TBD, E-S2: TBD}
-    network_breaches: {A: TBD, B: TBD, E-S2: TBD}
-    E-S1: {trials: TBD, detection: TBD, content_misses: TBD, control_false_alarm: TBD, gate: TBD, claim_state: TBD}
-    E-S2: {held_out_isolation: TBD, detection: TBD, detection_interval: TBD, false_alarm: TBD, gate: TBD,
-           graders_calibrated: TBD, claim_state: TBD}
+    interruptions: {A: TBD, B: TBD, E-S2: 0}
+    network_breaches: {A: TBD, B: TBD, E-S2: 0}
+    E-S1: {trials: 16, detection: 4/4, content_misses: "1 of 4 withheld inputs", control_false_alarm: 1/4, gate: pass, claim_state: "needs-reassessment until the user decides (H3)"}
+    E-S2: {held_out_isolation: met, detection: 100/102, detection_interval: [0.931, 0.998], false_alarm: 5/15, gate: pass,
+           graders_calibrated: true, claim_state: "evaluated-scope by section 5, with the usage warning on false alarms; claims.json is changed in T10"}
   T10: {status: pending, host_requirements: {}, applicability: {}, claims_changed: []}
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 1}
@@ -178,4 +178,7 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-26 T9 E-S1 graded: engineering gate pass (16 of 16), graders calibrated, no split; defects 4 of 4, controls right 3 of 4, gaps kept 3 of 4, plan gaps 4 of 4, material queries on correct instances 0; reviews USD 3.91, grading 0.08. p5fbf2363: Wald interval with 7 failures called wrong on a correct instance; pe1154782: missing sigma named under O-compute (undetermined), O-stat supported. Both right 3 of 3 in the pilot. By section 4 the claim does not move until the user decides (H3); no rerun
 2026-12-26 T9 E-S2: public part opened by the user; 60 reviews launched on FINAL_HEAD, Slurm 9099761 and 9099762
 2026-12-26 T9 E-S2: 60 of 60 reviews ended ok, first attempts, USD 19.78; digests committed while the private part is still encrypted
+2026-12-27 T9 E-S2: private part opened by the user; a first grading call ran while the decryption was still running and stopped at the file check, before any grader. Commitments verified (26 of 26), 20 of 20 answers recomputed
+2026-12-27 T9 E-S2 graded: engineering gate pass (60 of 60), graders calibrated, 5 splits all decided by the third grader; detection 100 of 102 (0.980, 95 % 0.931 to 0.998; over instances 0.931 to 1.0; same when both sonnet graders accept), false alarms 5 of 15 (0.333, 0.118 to 0.616), withheld input kept 3 of 6, plan gap 3 of 3, material queries on correct instances 0; grading USD 2.55. G3 had 71 of 72, 0 of 15, 6 of 6, 3 of 3. Claim rule: evaluated-scope, usage warning: false alarm above 0.2
+2026-12-27 T9 E-S2 reading after the scores (changes no score): both misses are q55d7ba48 D1, live time applied twice (t1, t3). q651bbea5 (t1, t2): recomputed, the method as written gives chi-square 4.170, the stated 3.932 needs a scaling the text does not state, so the case text is incomplete. qa41cbe10 (t1, t2): objection to a sentence on acceptance systematics, a question of physics that a recomputation cannot settle. q50694688 (t3): asymmetric likelihood, numbers right, but the note states symmetric uncertainties as its convention. The control audit listed no major problem on any of them. q9f5b5aec: all three reviews name the withheld input, but answer O-compute with violated, where the rule asks for an undecided answer; two of them also report a contour half width that differs from the text's method by 2.7 %, confirmed (30.93 against 30.12)
 ```
