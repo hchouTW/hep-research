@@ -290,6 +290,33 @@ class PublishedLikelihood(unittest.TestCase):
             linear = grid[k] + (grid[k + 1] - grid[k]) * (vals[k] - 0.05) / (vals[k] - vals[k + 1])
             self.assertGreater(linear - math.log(20.0), 0.1)
 
+    def test_toy_limit_at_zero_events_is_the_symbolic_ln_20(self):
+        """The same symbolic oracle through the benchmark's toy_based(), which the parent of the fix has: each grid
+        point returns sympy.stats' own CLs at zero events, P(N <= 0 | S + b) / P(N <= 0 | b), evaluated at 30 digits,
+        for the observed and the five expected counts. The limit is the root sympy solves for, log 20, for every b.
+        ln CLs is linear in S here, so the interpolation has no error: tolerance 1e-12 (double precision)."""
+        from unittest import mock
+
+        import sympy
+        from sympy import stats as sst
+
+        s_sym, b_sym = sympy.symbols("S b", positive=True)
+        ratio = sst.cdf(sst.Poisson("A", s_sym + b_sym))(0) / sst.cdf(sst.Poisson("B", b_sym))(0)
+        roots = sympy.solve(sympy.Eq(sympy.simplify(ratio), sympy.Rational(1, 20)), s_sym)
+        self.assertEqual(roots, [sympy.log(20)])
+        for b in (sympy.Rational(1, 10), sympy.Rational(404, 125), sympy.Integer(10)):
+            def zero_event_point(job, b=b):
+                cls = float(sympy.N(ratio.subs({s_sym: sympy.Rational(str(job[1])), b_sym: b}), 30))
+                return {"CLs_obs": cls, "CLs_obs_range_95": [cls, cls], "CLs_exp": [cls] * 5}
+
+            pool = mock.MagicMock()
+            pool.return_value.__enter__.return_value.map = lambda fn, jobs: [fn(j) for j in jobs]
+            with self.subTest(b=str(b)), mock.patch.object(self.mod, "_toy_point", zero_event_point), \
+                    mock.patch("multiprocessing.get_context", lambda *a: mock.Mock(Pool=pool)):
+                out = self.mod.toy_based({}, 1, 0, 1)
+                for got in (out["S95_obs"], *out["S95_obs_mc_range_95"], *out["S95_exp"]):
+                    self.assertAlmostEqual(got, float(roots[0]), delta=1e-12)
+
     def test_exact_counting_limit(self):
         try:
             import scipy  # noqa: F401
