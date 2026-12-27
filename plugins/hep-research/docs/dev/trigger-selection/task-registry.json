@@ -42,6 +42,13 @@
    "registered_at": "2026-12-27T18:07:55Z",
    "card_commit": "dd276b910ea9da86dcf635f5c897ea666658229d",
    "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T3.md",
+   "sha256": "b13e1255bacbcf015ea660d68f081bb84de8ce9d4a22382747fe3efed4d874e0",
+   "registered_at": "2026-12-27T18:25:15Z",
+   "card_commit": "af62bb02f58272c9a3aab7fd143b791bbeab45f7",
+   "reason": "first registration, before any encoding exists"
   }
  ]
 }

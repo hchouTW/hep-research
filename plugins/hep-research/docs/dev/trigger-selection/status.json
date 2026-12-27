@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-27T18:07:55Z",
+ "updated": "2026-12-27T18:25:15Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -27,7 +27,7 @@
    "blocked_on": []
   },
   "T3": {
-   "state": "not-started",
+   "state": "in-progress",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T3",
    "branch": "trigsel/T3",
    "task_card": "tasks/T3.md",
@@ -67,7 +67,8 @@
   "0f172843eaefd67e2a446636d8410dada9c26566",
   "eaffbe616d3c7b69ac210596a53a346841856873",
   "422d0a05d",
-  "2009eae38"
+  "2009eae38",
+  "4966fafb2"
  ],
  "upload_entries": {
   "E0": 3940,
@@ -544,6 +545,12 @@
    "by": "executor",
    "topic": "T2 review round 5",
    "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main released contracts 3.38.0 (0.92.0); this task's provisional number is 3.39.0 from the merge at the start of T3; the gate records of T0 to T2 name 3.38.0"
   }
  ],
  "fact_check": {
