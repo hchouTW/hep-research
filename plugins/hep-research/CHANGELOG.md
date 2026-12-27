@@ -5,6 +5,29 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, tools and reference page (phase T1). hep-detector:
+  `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
+  budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
+  not have kept; every extrapolated quantity is tested against the form at its own points: a contradicted one is `unknown`, one that the
+  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; 95 % upper limits for quantities without
+  events, prescales of the seeds included; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin; a warning where the subtracted background makes the
+  first-order width too small `[Proposal]`), `coincidence_logic.py` (k-of-n efficiency,
+  accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
+  veto losses, live fraction, burst triggers) and
+  `trigger_emulation_check.py` (decisions matched by event key, equal only as the same integer or the same text, with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
+  in declared bins, at the lower floating-point precision of the two files), each tested against independent references on synthetic data only. New reference
+  `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
+  hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
+  `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. The fit is the lowest minimum
+  of a scan over all positions and widths, however good the first fit looks. A lowest minimum whose position and width the points do
+  not determine, such as a step between two points, is a counted failure, and one bad secondary bin does not discard the others.
+  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. The
+  extension takes up to 10000 distinct x (1500 with a falling edge); more are refused with the advice to use bins of x. New warnings
+  `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
+  Contract: `kept_fraction` is precise for large independent prescales.
+  hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
   Contracts 3.38.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint
   trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
@@ -36,6 +59,28 @@ Software checks establish contract consistency only, not physical validity.
   scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
   The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
   `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
+
+## 0.91.0 (2026-12-26)
+
+Minor release (PRs #520 to #524) with six signed-off science corrections. **Changed results**, check earlier outputs against the
+advisories:
+- `efficiency.py weighted`: the default interval covered too little with few events of the rarer outcome; the new default is
+  wider (WEIGHTED-EFFICIENCY-COVERAGE, S1, SFA-2026-107, affected 0.81.0 to 0.90.1);
+- `template_fit.py`: fits with a yield at 0 could stop with a traceback or report a lower maximum as `ok`
+  (TEMPLATE-FIT-YIELD-AT-ZERO, S2, SFA-2026-104), and weighted fits with a shape nuisance could settle where an empty bin has a
+  negative mean (WBB-NEGATIVE-BIN-MEAN, S2, SFA-2026-103), both affected 0.3.0 to 0.90.1;
+- `rare_event_limits.py rolke` with a binomial efficiency close to 1 (ROLKE-BINOMIAL-EFFICIENCY-COORDINATE, S2, SFA-2026-105,
+  affected 0.82.0 to 0.90.1);
+- `sky_anisotropy.py multipole`: a warning against a right `--lmax` (SKY-LMAX-SENSITIVITY-REFIT, S2, SFA-2026-106, affected
+  0.82.0 to 0.90.1);
+- `hepdata_export.py`: covariance matrices left out without a message (HEPDATA-EXPORT-COVARIANCES-DROPPED, S2, SFA-2026-102,
+  affected 0.4.0 to 0.90.1).
+
+An `--applicability` override of the condition `effective-sample-size` of `efficiency.py weighted` is refused now. Requests for
+charge-sign confusion and DIS event reconstruction reach hep-detector. `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and
+profile versions unchanged. The upload package ships the newest 30 release manifests. No committed output is regenerated by the
+release.
+
 - hep-detector: the skill description names charge-sign confusion (`charge_confusion_rate.py`) and DIS event reconstruction
   (`dis-kinematic-reconstruction.md`). Requests for them went to hep-statistics, hep-measurement or hep-theory. Two routing
   tests corrected: `st-simcal-nat-2` expects hep-detector, which owns the parameters of a detector type, and `t19-turns-3`
@@ -57,6 +102,35 @@ Software checks establish contract consistency only, not physical validity.
   covariance file outside the artifact's folder is refused. In protected mode the formal-use permit must also cover the
   covariance files. One matrix keeps its file name, and no committed record gives a different submission. Signed off by
   the maintainer on 2026-12-26.
+
+- sci-fix WBB-NEGATIVE-BIN-MEAN (S2, advisory SFA-2026-103; affected since 0.3.0): `template_fit.py wbb-fit` and
+  `wbb-toys` with a shape nuisance could report a point where the shape shift makes the mean of an empty data bin negative,
+  because the likelihood left out the constraint of the simulated contents there. **Changed results** for such fits. Signed off by the maintainer on 2026-12-26.
+- sci-fix TEMPLATE-FIT-YIELD-AT-ZERO (S2, advisory SFA-2026-104; affected since 0.3.0): template fits whose best yield is 0.
+  **Changed results**, only for such fits:
+  - `wbb-fit`, `wbb-toys`, `eff-fit`, `eff-toys` with nuisances give a result where they stopped with a traceback;
+  - these and, less often, `bb-fit` and `bb-toys` could report a lower one of several maxima as `ok`; they now start from
+    more points and keep the highest (a fit takes a few times longer);
+  - a yield at 0 has `error: null` instead of about 1e-153, and no pull in the toys.
+  With nuisances a few extreme inputs can still end at a lower maximum (VALIDATION). Signed off by the maintainer on 2026-12-26.
+- sci-fix ROLKE-BINOMIAL-EFFICIENCY-COORDINATE (S2, advisory SFA-2026-105; affected since 0.82.0): `rare_event_limits.py
+  rolke` with a binomial efficiency close to 1 failed, or counted good toys as failed, because the fit stopped at the edge of
+  the efficiency. **Changed results**: such runs now give an interval, and a run with toys can give another one. Ends of
+  runs that worked before change by about 1e-7. Signed off by the maintainer on 2026-12-26.
+- sci-fix SKY-LMAX-SENSITIVITY-REFIT (S2, advisory SFA-2026-106; affected since 0.82.0): `sky_anisotropy.py multipole` no
+  longer warns against a right `--lmax` because the fit at lmax - 1 differs; only the refit at lmax + 1 is judged. New
+  output `coupling.dipole_error_growth` and new warning `dipole-error-growth` (above 10 `[Proposal]`). No fitted number
+  changes. Signed off by the maintainer on 2026-12-26.
+
+- sci-fix WEIGHTED-EFFICIENCY-COVERAGE (S1, advisory SFA-2026-107; affected since 0.81.0): the default interval of
+  `efficiency.py weighted` covered too little with few events of the rarer outcome. **Changed results**:
+  - the default is `ess-clopper-pearson`, 1.04 to 2.8 times as wide as before; `--method ess-wilson` gives the old one;
+  - only signed or zero weights go to the bootstrap, no longer fewer than 10 effective events. The condition
+    `effective-sample-size` is gone, and an override that names it is not accepted any more;
+  - `weighted` and `weighted-bootstrap` warn (`rarer-outcome-effective-count`) when Kish's count of the passing or failing
+    events is below 10 `[Proposal]`. New output keys `n_eff_kish_pass`, `n_eff_kish_fail`, `n_eff_used`.
+  A registered study passed its four criteria. No interval is safe when a rare class of events carries very large
+  weights (histograms-efficiencies.md). Signed off by the maintainer on 2026-12-26.
 
 ## 0.90.1 (2026-12-25)
 

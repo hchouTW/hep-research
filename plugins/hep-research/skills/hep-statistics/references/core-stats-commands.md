@@ -253,7 +253,8 @@ Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hes
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
   scaled-Poisson constraint), shape nuisances (vertical interpolation between down, nominal and up per-bin weight sums)
   and normalization nuisances (a linear factor on a yield), all with a unit Gaussian constraint and fitted jointly
-  with the yields by BFGS.
+  with the yields by BFGS. The likelihood can have several maxima: the fit keeps the highest of several starts, which
+  is no proof with nuisances. A yield at 0 has `at_boundary` true and error null.
 - `wbb-toys --input FILE [--toys --seed]`: toys for the weighted fit (effective counts redrawn at the nominal scale;
   data at the true yields with every nuisance at zero).
 - `eff-fit --input FILE [--mc-bootstrap R --seed S] [--applicability FILE]` (MOD-1): weighted MC with the
@@ -907,13 +908,47 @@ The default level is 0.6827.
   115 efficiencies from 1e-4 to 1 - 1e-4 (or `--efficiencies`). It gives the mean, the minimum and the one-sided
   criterion mean >= cl - 0.02 `[Proposal]`. At 95% CL over n = 2 ... 1000, the modified Wilson minimum is 0.916
   (unmodified: 0.828).
-- `weighted --input FILE` (`passed`, `weights` per event): the effective-sample-size method by default (`ess-wilson`,
-  `ess-jeffreys`), or `normal` on request, which warns. Signed or zero weights, or n_eff below 10 `[Proposal]`, route to
-  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]).
+- `weighted --input FILE` (`passed`, `weights` per event): the Clopper-Pearson form at the smaller of Kish's count and the
+  variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
+  cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
+  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. Measured coverage:
+  [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
   withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
   `turn-on` when any point has fewer than 10 `[Proposal]` passing or failing events.
+- `turn-on`, opt-in extension (without these options the output is unchanged): `--shape erf|logistic|gompertz` and
+  `--with-falling-edge` fit A G((x - mu)/sigma) [1 - Phi((x - mu_high)/sigma_high)] with 0 < A <= 1 (parameter
+  `amplitude`; fixed by `--plateau`, default 1, so give `--free-plateau` unless A is known; with `--range` a fixed A
+  that the data do not support warns, and a check that could not be made is reported as not checked). A fit that did
+  not converge, or whose points do not determine every position and width (for example one point on the falling edge),
+  has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
+  fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
+  between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
+  events or points on the rise. A = 1 at its bound has no error where only the bound determines the other parameters. More than
+  10000 distinct x (1500 with a falling edge) are refused: add up k and n in bins of x much narrower than the edges. A
+  deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
+  which the model does not contain, and the threshold belongs to a wrong curve.
+  - `--range LOW HIGH` (the declared analysis range, not the outer bin centres) adds `plateau_value`, the maximum of the
+    fitted curve over that range and not A; `threshold`, where the rising side reaches `--threshold-fraction` (default
+    0.99) of it; `plateau_end`, the same on a falling edge; and `curve`, the table that a trigger design states.
+    `threshold.interval` is the profile-likelihood interval; `interval_inverse_fisher` is symmetric and beside it. In a
+    sparse scan with a steep rise the profile can jump at the x of a point; the endpoint is then that x. The interval is
+    null, with a reason in `failures`, where the likelihood does not limit the threshold, as when a flat curve is allowed.
+    Warnings: the range does not reach the plateau (`plateau_value` below 0.99 A `[Proposal]`), or leaves the points.
+  - `--shape-spread` (erf only): `shape_systematic.spread` is the largest deviation of the logistic and Gompertz
+    thresholds from the erf one, `combined_interval` adds it in quadrature on each side. It need not cover the bias of a
+    wrong shape: with a Gompertz truth the combined interval covers in about half of the registered toys.
+  - `--secondary-bins`: input `bins`, a list of `{bin, points}`, one independent fit each. A bin that cannot be fitted
+    (too few points, half the plateau not crossed, no determined minimum) is a counted failure with its reason and
+    exit 1; the other bins keep their results. Malformed numbers in any bin are bad input (exit 2).
+  - `--weighted-events`: points `{x, passed, weights}`, fitted as effective counts (eps n_eff, n_eff) with the n_eff of
+    `weighted`. Signed or zero weights are refused; n_eff below 10 `[Proposal]` warns. Very unequal weights in a point,
+    (sum w)^2/(N sum w^2) below 0.8 `[Proposal]`, warn too: that n_eff overstates the information and the interval
+    covers too little. Coverage of the 68.27% interval in 2000 toys each (erf, A 0.97, mu 30, sigma 5, 30 points from 1
+    to 59, 300 events per point; statistical error 0.011): 0.676 for weights uniform in 0.5 to 2, 0.584 for exponential
+    weights, 0.364 when each event has weight 20 with probability 5%, else 1. Another design gives other values.
 - `corrected-yield --input FILE`: N = sum n_b/eps_b with the count variance (`--count-model poisson|binomial`) and
   the efficiency variance g^T V g (g_b = -n_b/eps_b^2, optional `efficiency_covariance`). Events of one efficiency bin
   are treated together. The independence of the efficiency sample is a declared condition.
@@ -1055,7 +1090,8 @@ multistart by default (last item).
   sqrt(0.6827 x 0.3173 / toys_used).
 - **Small effective sample size**: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
   converged-with-warnings) when a weighted template has fewer than 10 `[Proposal]` Kish effective entries
-  (sum w)^2 / sum w^2; `efficiency.py weighted` already routes to the bootstrap below 10.
+  (sum w)^2 / sum w^2; `efficiency.py weighted` warns when the
+  passing or the failing events have fewer than 10.
 - **Asymptotic formula outside its domain**: `look_elsewhere.py` warns when the expected background under the signal at
   the maximum (bins with at least 1% of the template's peak) is below 10 `[Proposal]`: the half-chi2 local p, and the
   Gross-Vitells global p built on it, are then outside their domain (the brute global p comes from toys).
@@ -2175,8 +2211,9 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together
   with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
   Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
-  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
-  than isotropy allows (p < 0.01 `[Proposal]`). The shift chi2 uses the covariance difference of the nested fits. With
+  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole at L + 1 shifts
+  more than isotropy allows (p < 0.01 `[Proposal]`). The shift at L - 1 is reported, not judged: it says that l = L is
+  needed. The shift chi2 uses the covariance difference of the nested fits. With
   `--toys` it is calibrated with the same isotropic toys as the amplitude (`p_toys`, the p that is checked; at least
   99 toys are needed to reach 0.01). Without toys its `p_gaussian_limit` is valid only in the Gaussian limit: at
   1000 events on a partial sky (Sommers map at latitude -35 deg, zenith 60 deg, nside 8, L = 2), the smaller of the
@@ -2185,7 +2222,10 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
   pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
   coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
-  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
+  `[Proposal]`. `coupling.dipole_error_growth` gives the dipole error at each lmax up to L relative to lmax 1, per
+  component and along the worst direction, and `dipole-error-growth` warns when the latter exceeds 10 `[Proposal]`: for
+  latitude -35 deg and zenith angles up to 60 deg it is 5.9 at L = 3, 16 at L = 4 and 124 at L = 6, where the condition
+  number is still below its limit. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
   `sigma_component_rms_isotropic` = sqrt(tr C / 3) is the rms of the three component standard deviations at isotropy.
   It is not the standard deviation of the amplitude, which is Rice-like and biased upward. The isotropy p-value of the
   dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100

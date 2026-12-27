@@ -93,7 +93,8 @@ class MaximumMultipoleOrder(unittest.TestCase):
         item = bullet(reference('cosmic-ray-measurements.md'), 'Partial sky.')
         self.assertIn('a quadrupole leaks into the dipole.', item)
         named = re.findall(r'warns \(`([\w-]+)`\) if the dipole moves too much at L \+ 1 '
-                           r'\(L too low or exposure wrong\) or L - 1 \(L - 1 too low\); silence is no proof', item)
+                           r'\(L too low or exposure wrong\); a shift at L - 1 only means that L - 1 is too low; '
+                           r'silence is no proof', item)
         self.assertEqual(len(named), 1)
         contract = json.loads((ROOT / 'contracts/tool_contracts/sky_anisotropy.json').read_text(encoding='utf-8'))
         conditions = [c for operation in contract['operations'] for c in operation['applicability']['conditions']

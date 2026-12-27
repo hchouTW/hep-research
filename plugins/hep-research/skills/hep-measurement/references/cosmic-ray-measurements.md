@@ -147,8 +147,8 @@ back through a field model, and state the model and epoch.
 - **Partial sky.** With incomplete coverage multipoles couple: a quadrupole leaks into the dipole.
   Our rule: fix the maximum order L before looking; fit all l <= L jointly. If part of the sky is unseen, errors grow
   exponentially with L and the data give no maximum L (Billoir & Deligny, JCAP 02 (2008) 009). `sky_anisotropy.py`
-  warns (`lmax-sensitivity`) if the dipole moves too much at L + 1 (L too low or exposure wrong) or L - 1 (L - 1 too
-  low); silence is no proof.
+  warns (`lmax-sensitivity`) if the dipole moves too much at L + 1 (L too low or exposure wrong); a shift at L - 1 only
+  means that L - 1 is too low; silence is no proof. It also gives the growth of the dipole error (`dipole-error-growth`).
 - **Amplitude bias.** r is positive by construction, so for a small true amplitude it is biased upward: under isotropy
   and uniform exposure its mean is `sqrt(pi/N)`. For a true amplitude s, r follows the Rice distribution with the same
   width; the phase is meaningful only when s is well above that width.

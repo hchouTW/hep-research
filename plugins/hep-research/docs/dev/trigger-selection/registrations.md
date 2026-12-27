@@ -21,6 +21,8 @@ its value does not reach the power or false-fail the task states, the stricter v
 | C3 | tolerance 1e-3 "sigma" | standard error of the threshold | with the turn-on width only 128 of 200 toys reject a Hessian interval |
 | C3 | "shape spread" not defined | largest deviation of the logistic and Gompertz fits from the error-function fit | the only definition tried that leaves the clause a content |
 | C4 | limit written as 0.935 | the exact 0.95 - 3 sqrt(0.95*0.05/2000) = 0.93538: at least 1871 of 2000 toys | the stricter reading |
+| C2 | simulation gate called an inner function (T1, review round 1) | it now judges the report of the `accidentals` command, with the new seed 7208; the run with seed 7203 had passed | points, hits and the 4 sigma limit are unchanged |
+| C4 | shift clause too long for one module (T1) | 2 x 1000 toys of one stream (seed 7207); a half with at most 10 misses passes, otherwise both halves are run (the other one decides by the critical distance, with the same number of misses, 3 and 3, on the gate toys, and faster) and the sum is judged against 20 | passes exactly when the registered clause (at least 1980 of 2000) holds |
 | C5 | power 0.999 at 0.20 | 0.21 on half of the bins | 0.20 gives 0.9988 |
 | C6 | false-fail shown on 1e4 runs | 1e5 runs, N(1 - eps) >= 100 | 1e4 runs cannot show 0.2 % |
 | C6 | number of signal probes not specified | fixed number S; the background counts are Poisson | the formula of section 6 is exact to first order for both; Poisson adds 0.3 % to the variance at S = 1000 |
@@ -152,7 +154,7 @@ Open: `trigger_rate.py` must be run with exactly the registered generators.
 
 | Wrong implementation | Caught by | Pulse-overlap | First hit (reset) |
 |---|---|---|---|
-| no C(n,k) | grid, every point with n > k (at least 28) | 136 | 133 |
+| no C(n,k) | grid, every point with n > k (23; corrected in T1, 28 was a miscount, no limit depends on it) | 136 | 133 |
 | ordered subsets, n!/(n-k)! | grid, every point | 97 | 93 |
 | no factor k | grid, every point | 72 | 68 |
 | other window convention | 3-of-4 unequal, 3 points | 58 | 29 |
