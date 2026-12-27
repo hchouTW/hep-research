@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-detector: the skill text says to load hep-statistics for tuning simulator parameters to data (simcal), before the fit is
+  planned. Requests that opened hep-detector first often got a plain chi-square scan instead of the simcal procedure
+  (VALIDATION SIMULATOR-TUNING-HANDOVER). Skill descriptions unchanged.
+
 ## 0.91.1 (2026-12-26)
 
 Patch release (PR #526): more requests reach the skill that owns them. Two skill descriptions change, those of hep-detector
