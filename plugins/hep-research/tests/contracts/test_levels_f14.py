@@ -14,7 +14,7 @@ SPEC = ROOT / "skills" / "hep-measurement" / "assets" / "worked-spec.cosmic-ray.
 class Levels(unittest.TestCase):
     def test_core_levels(self):
         levels = json.loads((ROOT / "contracts/vocab/core.json").read_text())["vocabularies"]["levels"]
-        for term in ("top-of-instrument", "top-of-atmosphere"):
+        for term in ("top-of-instrument", "top-of-atmosphere", "parameter"):
             self.assertIn(term, levels)
         for old in ("parton", "particle-fiducial", "detector", "unfolded"):
             self.assertIn(old, levels)

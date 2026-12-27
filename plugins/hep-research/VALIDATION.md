@@ -8738,3 +8738,25 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.91.3.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## MEASUREMENT-DECISIONS (2026-12-27, E6): contracts 3.38.0, the radiative level in the comparison gate, a parameter level, results in the plan
+
+Five open decisions of the hep-measurement task (`docs/dev/hep-measurement/follow-ups.md`), settled by the maintainer on 2026-12-27.
+Three are implemented, two are declined for now (a field for the blinding mode; a ledger result "not applicable").
+
+1. **Comparison gate.** Two stated QED radiative levels that differ are a mismatch, one stated level is a note, none leaves the
+   result as it was. A declared `apply-correction` step (`radiative_correction`, `from`, `to`) changes the level of the prediction;
+   a wrong start, a missing or an unknown level is refused. Such a step is not counted as a double correction when the
+   data were corrected too, because the two levels are compared; a step without levels still is.
+2. **Level `parameter`** for masses, lifetimes and frequencies. The gate treats it as corrected, like `particle-fiducial`, which was
+   the placeholder.
+3. **Keys** `evidence_ids`, `notes` (checks and plan), `result_ref`, `outcome` (plan).
+
+Old (0.91.3) against new code on the committed files: 762 artifacts keep their validator outcome, and every finding is the same
+except for the text of `vocab.unknown_term`, which lists the allowed levels (58 artifacts, validated without their profile).
+The gate gives the same result for 4,061 pairs (31 sampled predictions with 131 measurements, no plan). No committed artifact states a radiative level, so the new mismatch is tested on synthetic pairs only.
+
+The gate compares the words. That two sides which both say `born` mean the same content is not checked
+(`dis-measurements.md`, "Radiative level").
+
+Passing checks show software consistency, not physical validity.

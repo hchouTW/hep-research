@@ -5,7 +5,8 @@ Both sides are checked for quantity, process, species, units, the axis (rigidity
 read from a known variable name and unit; contracts 3.30.0, a mismatch is refused), every variable axis and its
 binning, phase space
 (the fiducial flag, structured cuts when both sides give them, otherwise the written definition), frame,
-conventions, level, normalization kind, included corrections, parameter point, validity range and uncertainty
+conventions, level, QED radiative level (observable.radiative_level, contracts 3.38.0: two stated levels that differ are a
+mismatch, one stated level is a note), normalization kind, included corrections, parameter point, validity range and uncertainty
 representation. Declared transformations are applied in order to a description of the prediction (never to
 numbers), each is recorded with the state before and after, and double counting is blocked. Nothing is inferred:
 a transformation, mapping or assumption the caller does not declare does not exist.
@@ -41,7 +42,9 @@ Transformation kinds (each {"kind", "owner", "justification", ...}):
   bin-integrate              {}: bin-averaged -> bin-integrated (x bin width); from 'point' needs "method"
   multiply-by-normalization  {"normalization_kind", "value", "unit_in", "unit_out"}: cross section -> expected counts
   forward-fold               {"truth_edges", "reco_edges", "truth_level", "includes": [...]}: -> detector level
-  apply-correction           {"effect"}: a correction (efficiency, acceptance, ...) applied outside a response
+  apply-correction           {"effect"}: a correction (efficiency, acceptance, ...) applied outside a response. With effect
+                             "radiative_correction" also {"from", "to"}: the QED radiative levels (born, non-radiative,
+                             with-radiation) before and after; without them the prediction's level is not changed
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -69,7 +72,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from contracts.comparison.conventions import compare_conventions  # noqa: E402
-from contracts.validate import SHAPE_ERRORS, STICKY_STATUSES, validate_artifact  # noqa: E402
+from contracts.validate import MISSING_MARKERS, SHAPE_ERRORS, STICKY_STATUSES, validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 from core.protected.guard import ProtectedUseRefused, guard, protected_main  # noqa: E402
 from contracts import KNOWN_CAPABILITIES  # noqa: E402
@@ -79,6 +82,7 @@ KINDS = ("level-identification", "fiducial-restriction", "rebin", "variable-chan
 NON_GAUSSIAN = {"scale-envelope", "model-alternative", "truncation"}
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
+RADIATIVE_LEVELS = ("born", "non-radiative", "with-radiation")  # as in review_measurement_spec.py
 # contracts 3.30.0: the axis of a side, from observable.axis or from a known (variable name, unit) pair
 AXIS_OF_VARIABLE: dict[tuple, str] = {("rigidity", "GV"): "rigidity", ("kinetic_energy_per_nucleon", "GeV/n"): "ekn",
                     ("energy", "GeV"): "energy"}
@@ -140,6 +144,18 @@ def _axis(obs: dict, var: dict):
     return AXIS_OF_VARIABLE.get((var.get("name"), var.get("unit"))) if isinstance(var, dict) else None
 
 
+def _radiative_level(obs: dict) -> str | None:
+    """The stated QED radiative level; None when the field is absent, blank or a missing marker."""
+    level = _norm_text(obs.get("radiative_level"))
+    return None if not level or level in MISSING_MARKERS else level
+
+
+def _described(st: dict) -> dict:
+    """The state before or after a transformation, as recorded; the radiative level only where one is stated."""
+    keys = ("quantity", "unit", "level", "bin_semantics", "fiducial")
+    return {k: st[k] for k in keys + (("radiative_level",) if st["radiative_level"] else ())}
+
+
 def _state(obs: dict) -> dict:
     var = (obs.get("variables") or [{}])[0]
     ps = obs.get("phase_space") or {}  # an explicit null is the same as no phase-space block
@@ -149,6 +165,7 @@ def _state(obs: dict) -> dict:
             "phase_space_definition": _norm_text(ps.get("definition")), "cuts": _cuts(ps),
             "extra_axes": [dict(v) for v in (obs.get("variables") or [])[1:]],
             "quantity": obs.get("quantity"), "unit": obs.get("unit"), "level": obs.get("level"),
+            "radiative_level": _radiative_level(obs),
             "variable": var.get("name"), "variable_unit": var.get("unit"), "axis": _axis(obs, var),
             "edges": list(var["edges"]) if "edges" in var else None, "points": var.get("points"),
             "bin_semantics": obs.get("bin_semantics"), "fiducial": bool(ps.get("fiducial", False)),
@@ -367,6 +384,16 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
         if eff in st["corrections"]:
             _mm(mism, where, eff, None, f"'{eff}' applied twice", "apply each correction once")
             return
+        if eff == "radiative_correction" and (t.get("from") or t.get("to")):
+            if t.get("from") not in RADIATIVE_LEVELS or t.get("to") not in RADIATIVE_LEVELS or t["from"] == t["to"]:
+                _mm(mism, where, t.get("from"), t.get("to"), "a radiative correction between levels needs two different ones",
+                    f"give 'from' and 'to', each one of {', '.join(RADIATIVE_LEVELS)}")
+            elif st["radiative_level"] != t["from"]:
+                _mm(mism, where, st["radiative_level"], t["from"], "the radiative correction starts from a different radiative level",
+                    "state observable.radiative_level in the prediction and fix 'from'")
+            else:  # the levels are compared below, so the step is not also a correction that both sides may share
+                st["radiative_level"] = t["to"]
+            return
         st["corrections"].append(eff)
 
 
@@ -414,8 +441,7 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
         st.pop("edge_map", None)
         st.pop("unit_factor", None)
         _apply(st, t, i, mism)
-        entry = {**t, "ok": len(mism) == n, "before": {k: before[k] for k in ("quantity", "unit", "level", "bin_semantics", "fiducial")},
-                 "after": {k: st[k] for k in ("quantity", "unit", "level", "bin_semantics", "fiducial")}}
+        entry = {**t, "ok": len(mism) == n, "before": _described(before), "after": _described(st)}
         if len(mism) == n and "edge_map" in st:  # the mapped edges are recorded, never taken as new binning unchecked
             entry["edge_map"] = st.pop("edge_map")
             entry["before"]["variable"], entry["after"]["variable"] = before["variable"], st["variable"]
@@ -477,6 +503,15 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
         reason = ("unfolded and detector-level (raw) quantities are not equivalent" if pair == {"unfolded", "detector"}
                   else "levels differ after the declared transformations")
         _mm(mism, "level", st["level"], ms["level"], reason, "forward-fold to detector level, or compare at a common declared level")
+    p_rad, m_rad = st["radiative_level"], ms["radiative_level"]
+    if p_rad and m_rad and p_rad != m_rad:
+        _mm(mism, "radiative_level", p_rad, m_rad, "the QED radiative levels differ",
+            "compare at one radiative level, or declare an apply-correction step with effect 'radiative_correction', "
+            "'from' and 'to'")
+    elif bool(p_rad) != bool(m_rad):
+        side, other = ("prediction", "measurement") if p_rad else ("measurement", "prediction")
+        notes.append({"field": "radiative_level", "note": f"the {side} is at QED radiative level '{p_rad or m_rad}', the {other} "
+                                                          "states none: whether both contain the same QED radiation is not checked"})
     if st["fiducial"] != ms["fiducial"]:
         _mm(mism, "phase_space.fiducial", st["fiducial"], ms["fiducial"], "fiducial and inclusive phase spaces are not equivalent",
             "restrict the prediction to the measurement's fiducial region (fiducial-restriction) or use an inclusive measurement")
@@ -493,7 +528,7 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     for eff in measurement.get("corrections") or []:
         if not isinstance(eff, str):
             continue
-        if ms["level"] in ("unfolded", "particle-fiducial", "parton") and eff in applied and eff != "normalization":
+        if ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") and eff in applied and eff != "normalization":
             _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and applied to the prediction too",
                 "apply each correction on one side only")
 
@@ -540,7 +575,8 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     status = "comparable" if not mism else ("unresolved" if all(x["kind"] == "unresolved" for x in mism) else "not-comparable")
     return {"comparable": not mism, "status": status, "mismatches": mism, "notes": notes, "transformations": record,
             "definition_mappings_applied": applied_defs,
-            "final_prediction_state": {k: st[k] for k in ("quantity", "unit", "level", "edges", "bin_semantics", "fiducial", "corrections")},
+            "final_prediction_state": {k: st[k] for k in ("quantity", "unit", "level", "edges", "bin_semantics", "fiducial", "corrections")
+                                       + (("radiative_level",) if st["radiative_level"] else ())},
             "conventions": conv, "uncertainty_objects": unc, "measurement_covariance": cov, "carried_statuses": statuses}
 
 

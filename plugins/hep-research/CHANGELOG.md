@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Contracts 3.38.0 (minor; every older artifact keeps its validator outcome):
+  - The comparison gate reads `observable.radiative_level`. A prediction and a measurement that state different QED radiative
+    levels (for example `born` and `with-radiation`) are no longer comparable; before, the gate said nothing. A level stated on
+    one side only is a note. An `apply-correction` step with effect `radiative_correction` may name its levels in `from` and
+    `to`, which brings the prediction to the level of the data. Without a stated level the result is unchanged.
+  - New level `parameter` for a mass, a lifetime or a frequency, in place of the placeholder `particle-fiducial`.
+  - `cross_checks[]` and `method_validation_plan[]` accept `evidence_ids` and `notes`, and a plan entry also `result_ref` and
+    `outcome` once its test has run.
+- hep-statistics: the help of `tail_extrapolation.py` says that its two scale-factor conditions do not apply to a background tail,
+  where the ledger lists them as `pass`.
+
 ## 0.91.3 (2026-12-27)
 
 Patch release (PR #530): five small open items of the hep-measurement task. One new warning of the artifact validator; no

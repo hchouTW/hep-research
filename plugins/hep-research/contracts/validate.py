@@ -1980,9 +1980,10 @@ MEASUREMENT_KEYS = {
     "eras": {"id", "start", "end", "kind", "source", "corrections", "shared_corrections", "versions", "evidence_ids",
              "notes"},
     "coupled_backgrounds": {"background", "species", "treatment", "source", "evidence_ids", "notes"},
-    "cross_checks": {"name", "kind", "sigma_delta_method", "n_checks_in_family", "result_ref", "outcome", "disposition"},
+    "cross_checks": {"name", "kind", "sigma_delta_method", "n_checks_in_family", "result_ref", "outcome", "disposition",
+                     "evidence_ids", "notes"},
     "method_validation_plan": {"test", "sample", "injected_values", "metric", "threshold", "action",
-                               "fixed_before_unblinding"},
+                               "fixed_before_unblinding", "result_ref", "outcome", "evidence_ids", "notes"},
     "extrapolation": {"variable", "fit_families", "validation_region", "start", "max_range", "basis"},
     "proposed_scheme": {"model", "length", "tau", "rho", "pivot", "correlation", "basis", "variance_fraction"},
 }

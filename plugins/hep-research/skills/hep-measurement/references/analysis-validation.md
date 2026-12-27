@@ -96,7 +96,8 @@ null test limits effects that differ between the parts, not a common offset.
 A good fit does not show that the method returns the right value. Inject a known truth and see whether it comes back.
 Decide what to inject, into which sample, and what counts as a pass before unblinding, and write it into the spec's
 `method_validation_plan[]` (test, sample, injected values, metric, threshold, action). The toys, the bias and the
-coverage are computed by hep-statistics.
+coverage are computed by hep-statistics. After the test, add `result_ref` (its output, which keeps the numbers) and
+`outcome`; the plan itself stays as it was fixed.
 
 - **Signal injection** (`signal-injection`). Add a known signal to a background sample, at least at zero, at the
   expected strength and at several times it. Metric: the bias of the extracted value in units of its statistical error,

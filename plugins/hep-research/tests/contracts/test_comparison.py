@@ -122,6 +122,74 @@ class GateTests(unittest.TestCase):
              {"kind": "apply-correction", "owner": "hep-theory", "effect": "efficiency", "justification": "test"}]
         self.assertIn("corrections", self.fields(gate(pred(), m, t, [], COND)))
 
+    def _radiative(self, p_level, m_level, steps=(), **kw):
+        p, m = pred(), meas(**kw)
+        for side, level in ((p, p_level), (m, m_level)):
+            if level is not None:
+                side["observable"]["radiative_level"] = level
+        return gate(p, m, list(steps), [], COND)
+
+    def _step(self, **kw):
+        return {"kind": "apply-correction", "owner": "hep-theory", "effect": "radiative_correction",
+                "justification": "test: sigma_rad/sigma_Born of the generator", **kw}
+
+    def test_radiative_levels_that_differ_are_a_mismatch(self):
+        plain = self._radiative(None, None)
+        self.assertNotIn("radiative_level", json.dumps(plain))
+        same = self._radiative("born", " Born ")
+        self.assertEqual((same["comparable"], len(same["mismatches"])), (plain["comparable"], len(plain["mismatches"])))
+        for a, b in (("born", "with-radiation"), ("born", "non-radiative"), ("with-radiation", "born")):
+            with self.subTest(prediction=a, measurement=b):
+                res = self._radiative(a, b)
+                self.assertEqual(res["status"], "not-comparable")
+                found = [x for x in res["mismatches"] if x["field"] == "radiative_level"]
+                self.assertEqual([(x["prediction"], x["measurement"], x["kind"]) for x in found], [(a, b, "mismatch")])
+
+    def test_radiative_level_on_one_side_is_a_note(self):
+        plain = self._radiative(None, None)
+        for a, b in (("born", None), (None, "with-radiation"), ("born", "unknown"), ("not-provided", "born")):
+            with self.subTest(prediction=a, measurement=b):
+                res = self._radiative(a, b)
+                self.assertEqual((res["status"], res["mismatches"]), (plain["status"], plain["mismatches"]))
+                self.assertEqual([n["field"] for n in res["notes"]].count("radiative_level"), 1)
+        for a, b in (("unknown", None), ("unknown", "not-provided")):
+            self.assertNotIn("radiative_level", [n["field"] for n in self._radiative(a, b)["notes"]])
+
+    def test_declared_radiative_step_changes_the_level(self):
+        res = self._radiative("born", "with-radiation", [self._step(**{"from": "born", "to": "with-radiation"})])
+        self.assertNotIn("radiative_level", self.fields(res))
+        self.assertEqual(res["final_prediction_state"]["radiative_level"], "with-radiation")
+        self.assertEqual((res["transformations"][0]["before"]["radiative_level"],
+                          res["transformations"][0]["after"]["radiative_level"]), ("born", "with-radiation"))
+        # without the levels the step does not say where the prediction ends: the difference stays
+        self.assertIn("radiative_level", self.fields(self._radiative("born", "with-radiation", [self._step()])))
+        # a wrong or an incomplete declaration
+        for kw in ({"from": "non-radiative", "to": "with-radiation"}, {"to": "with-radiation"}, {"from": "born"},
+                   {"from": "born", "to": "dressed"}):
+            with self.subTest(step=kw):
+                res = self._radiative("born", "with-radiation", [self._step(**kw)])
+                self.assertFalse(res["transformations"][0]["ok"])
+                self.assertIn("radiative_level", self.fields(res))
+        self.assertFalse(self._radiative(None, "born", [self._step(**{"from": "born", "to": "non-radiative"})])["comparable"])
+
+    def test_radiative_correction_of_the_data_and_a_declared_step_of_the_prediction(self):
+        """Both sides brought to the same stated level is no double correction; without levels it still is one."""
+        kw = {"level": "particle-fiducial"}
+        ident = {"kind": "level-identification", "owner": "hep-theory", "from": "parton", "to": "particle-fiducial",
+                 "justification": "test"}
+        for step, blocked in ((self._step(**{"from": "born", "to": "non-radiative"}), False), (self._step(), True)):
+            p, m = pred(), meas(**kw)
+            p["observable"]["radiative_level"], m["observable"]["radiative_level"] = "born", "non-radiative"
+            m["corrections"] = ["radiative_correction"]
+            res = gate(p, m, [ident, step], [], COND)
+            self.assertIs("corrections" in self.fields(res), blocked)
+
+    def test_a_parameter_level_counts_as_corrected(self):
+        p, m = pred(level="parameter"), meas(level="parameter")
+        m["corrections"] = ["efficiency"]
+        t = [{"kind": "apply-correction", "owner": "hep-detector", "effect": "efficiency", "justification": "test"}]
+        self.assertIn("corrections", self.fields(gate(p, m, t, [], COND)))
+
     def test_parameter_point_and_validity_range(self):
         self.assertIn("parameter_point.sqrt_s_gev", self.fields(gate(pred(), meas(), [], [], {"sqrt_s_gev": 6.0})))
         self.assertIn("parameter_point.sqrt_s_gev", self.fields(gate(pred(), meas(), [], [], {})))

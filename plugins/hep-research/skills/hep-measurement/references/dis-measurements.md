@@ -24,8 +24,10 @@ Charged leptons radiate photons. Declare in `observable.radiative_level` what th
 
 - The word alone does not fix the content: two experiments have used "Born" for different quantities (example below).
   Write the content into `observable.phase_space.definition` or `observable.conventions`.
-- Declare the level before a comparison with hep-theory, whose predictions are at Born level by default, and declare
-  the transformation when the levels differ. `contracts/comparison/gate.py` does not read this field.
+- Declare the level before a comparison with hep-theory, whose predictions are at Born level by default.
+  `contracts/comparison/gate.py` refuses two stated levels that differ, and only notes a level stated on one side. To
+  bring the prediction to the level of the data, declare an `apply-correction` step with `effect` `radiative_correction`,
+  `from` and `to`. Equal words do not show equal content: see the first item.
 - The review reports any other value, and a blank one, as `dis.radiative_level_invalid` (error). No spec field marks a
   measurement as DIS, so the review cannot notice that the level is absent.
 
