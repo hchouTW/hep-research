@@ -25,7 +25,7 @@ of contracts 2.6.0 (an estimand sentence; complete observable with phase space a
 backgrounds with estimator, control region or constraint, and closure; each correction once, from the controlled
 categories, not repeating the normalization or the observable's included corrections; no zero standing for unknown;
 systematics with applied_via and unique names; every missing marker listed in unresolved_inputs; blinded specs with a
-mask and without observed status; ratio blocks; ordered periods; misspelled keys) and the statistical-result hardening
+mask (or, for a hidden offset, the hidden parameter) and without observed status; ratio blocks; ordered periods; misspelled keys) and the statistical-result hardening
 rules of contracts 2.6.0 (coverage level and interval consistent with the toy counts, at least 200 coverage toys, no
 p-value of exactly 0, probability-like results in [0, 1], z consistent with p, construction and test statistic
 compatible, expected bands with an observed limit, recorded seeds for toys, a well-formed model_sha256; Bayesian:
@@ -1989,6 +1989,7 @@ MEASUREMENT_KEYS = {
     "method_validation_plan": {"test", "sample", "injected_values", "metric", "threshold", "action",
                                "fixed_before_unblinding", "result_ref", "outcome", "evidence_ids", "notes"},
     "extrapolation": {"variable", "fit_families", "validation_region", "start", "max_range", "basis"},
+    "blinding": {"blinded", "mask", "unblinding_record_ref", "mode", "hidden_parameter", "procedure_ref"},
     "proposed_scheme": {"model", "length", "tau", "rho", "pivot", "correlation", "basis", "variance_fraction"},
 }
 # v6.3 D05a: correction keys of a measurement-spec, known only when the spec declares the capability (an older reader
@@ -2081,6 +2082,110 @@ def _mask_names_something(mask: dict) -> bool:
         any(isinstance(iv, dict) and not _blank(iv.get("variable")) for iv in (intervals if isinstance(intervals, list) else []))
 
 
+# blinding.mode (contracts 3.39.0). A hidden value (offset, seed, salt) is looked for only while the spec is blinded and
+# states a mode other than region. The search is advisory: numbers written in words, for example, are not found.
+_OFFSET_WORD = re.compile(r"offset|shift", re.I)
+# digits that belong to a name: B0, D*(2010)+, X(3872), psi(2S), sin^2(theta), m^2_{21}
+_NAME_WITH_DIGITS = re.compile(r"[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")
+_WORD_THEN_NUMBER = re.compile(r"(?:offset|shift|value|scale|seed|salt)s?[\W_]*\d", re.I)
+_VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?\s*(?:=|:|\bis\b|\bof\b)\s*[+-]?\.?\d"
+                             r"|\d\s+(?:salt|fake|injected)\s+(?:signal\s+)?events?\b", re.I)
+_HIDDEN_OFFSET = r"(?<![A-Za-z])(?:blind(?:ing|ed)?|hidden|secret)[\s_-]+(?:[A-Za-z0-9]+[\s_-]+){0,2}?(?:offset|shift)s?(?![A-Za-z])"
+_HIDDEN_OFFSET_NAME = re.compile(_HIDDEN_OFFSET, re.I)
+_HIDDEN_OFFSET_VALUE = re.compile(_HIDDEN_OFFSET + r"(?:[\s_]*(?:value\s*)?(?:=|:|\bof\b)?|[^.;\d]{0,60}(?:=|\bis\b|\bwas\b))\s*[+-]?\.?\d"
+                                  r"|\d\s+salt(?:ed)?\s+events?\b", re.I)
+
+
+def _leaves(value, path: str, key: str = ""):
+    """(path, last dict key, scalar) of every scalar inside value."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _leaves(v, f"{path}.{k}", str(k))
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _leaves(v, f"{path}[{i}]", key)
+    else:
+        yield path, key, value
+
+
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _gives_number(v) -> bool:
+    """A number, or a text with a number that is not part of a name such as X(3872)."""
+    if isinstance(v, str):
+        return bool(_WORD_THEN_NUMBER.search(v) or re.search(r"\d", _NAME_WITH_DIGITS.sub(" ", v)))
+    return _is_number(v)
+
+
+def _hidden_values(doc: dict, bl: dict):
+    """Paths where a blinded spec gives the value that its mode hides. In the blinding block every number counts, except
+    the bounds of a mask that is not about the offset, and references; elsewhere only a number tied to the words 'hidden
+    offset' (or blinding, secret; shift) or 'salt events'."""
+    x = "$.extension.blinding"
+    for key, block in bl.items():
+        if key in ("blinded", "mode", "mask"):
+            continue
+        for path, last, leaf in _leaves(block, f"{x}.{key}", key):
+            if last.endswith(("_ref", "_ids")):  # a reference has digits of its own
+                found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
+            else:
+                found = _gives_number(leaf)
+            if found:
+                yield path
+    mask: Any = bl.get("mask") if isinstance(bl.get("mask"), dict) else {}
+    for kind, entries in mask.items():
+        for i, entry in enumerate(entries if isinstance(entries, list) else [entries]):
+            about_offset = any(isinstance(leaf, str) and _OFFSET_WORD.search(leaf) for _, _, leaf in _leaves(entry, ""))
+            for path, last, leaf in _leaves(entry, f"{x}.mask.{kind}[{i}]", kind):
+                if about_offset or (_is_number(leaf) and last not in ("low", "high", "edges")):
+                    found = _gives_number(leaf)
+                else:
+                    found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
+                if found:
+                    yield path
+
+    def walk(value, path, named=False):
+        """named: a key or name above says that the numbers here are those of a hidden offset."""
+        if isinstance(value, dict):
+            own = any(isinstance(value.get(k), str) and _HIDDEN_OFFSET_NAME.search(value[k])
+                      for k in ("name", "id", "effect_id", "source", "parameter"))
+            for k, v in value.items():
+                if path == "$.extension" and k == "blinding":
+                    continue
+                yield from walk(v, f"{path}.{k}", named or bool(_HIDDEN_OFFSET_NAME.search(str(k)))
+                                or (own and k in ("value", "magnitude", "offset", "shift")))
+        elif isinstance(value, list):
+            for i, v in enumerate(value):
+                yield from walk(v, f"{path}[{i}]", named)
+        elif (named and _gives_number(value)) or (isinstance(value, str) and _HIDDEN_OFFSET_VALUE.search(value)):
+            yield path
+    yield from walk(doc, "$")
+
+
+def _names_something(v) -> bool:
+    """A text that states something, or a missing marker (left to the unresolved_inputs rule)."""
+    return isinstance(v, str) and (v in MISSING_MARKERS or not (
+        _blank(v) or _placeholder(v) or v.strip().lower() in ("not-applicable", *MISSING_MARKERS)))
+
+
+def _blinding_mode_rules(doc: dict, bl: dict, rep: Report) -> None:
+    """Rules of a blinded spec with a mode other than region, next to the mask rule and the 'observed' rule."""
+    x, mode = "$.extension.blinding", bl.get("mode")
+    if mode == "hidden-offset" and not _names_something(bl.get("hidden_parameter")):
+        rep.add("error", f"{x}.hidden_parameter", "measurement.blinding_hidden_parameter_missing",
+                "name the parameter or the offset that is hidden, never its value")
+    if mode == "salting" and not _names_something(bl.get("procedure_ref")):
+        rep.add("error", f"{x}.procedure_ref", "measurement.blinding_procedure_missing",
+                "salting needs a reference to the collaboration's procedure (injection, population, removal)")
+    for path in _hidden_values(doc, bl):  # the message never repeats the value
+        rep.add("error", path, "measurement.blinding_value_given",
+                "this entry looks like the value that the blinding hides (offset, seed or salt): remove it from the "
+                "spec, keep only the name, and report that it was seen")
+    _key_checks(bl, MEASUREMENT_KEYS["blinding"], x, rep)
+
+
 def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report) -> None:
     """measurement-spec rules of contracts 2.6.0 (hep-measurement audit 2026-10-13): the SKILL.md invariants. Native for
     artifacts of contract 2.6.0 or later; an older artifact gets them only in strict mode, so its promised outcome is
@@ -2091,8 +2196,9 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
     a '<x>_efficiency', a chain item also in observable.included_corrections, a luminosity/exposure/livetime
     correction next to the normalization of the same kind; a zero normalization or correction value without
     exact_zero, a shape-only normalization with a numeric value; no systematic, a blank applied_via, a repeated
-    systematic name; a missing marker not named in unresolved_inputs; a blinded spec without mask, or blinded with
-    'observed' status; a ratio quantity without ratio block, a ratio of a quantity to itself, no cancellation entry; a
+    systematic name; a missing marker not named in unresolved_inputs; a blinded spec without mask (except
+    mode hidden-offset), or blinded with 'observed' status; a blinded spec with a mode whose hidden_parameter or
+    procedure_ref is missing, or that gives the hidden value; a ratio quantity without ratio block, a ratio of a quantity to itself, no cancellation entry; a
     period ending before it starts; a misspelled key. Unresolved: a listed missing marker, a background without
     closure. Warnings: partial selection validation, a 'cancels' entry without verification, unknown keys; a conditional
     denominator that is not a string or is a placeholder ('n/a', 'none', 'tbd', ...), a placeholder
@@ -2251,12 +2357,17 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
     bl: Any = ext.get("blinding")
     if isinstance(bl, dict) and bl.get("blinded") is True:
         mask: Any = bl.get("mask")
-        if not (isinstance(mask, dict) and (mask.get("regions") or mask.get("intervals"))):
+        mode = bl.get("mode")
+        if mode == "hidden-offset" and mask is None:
+            pass  # hidden_parameter says what is hidden; a missing marker as mode keeps the mask rule
+        elif mode != "hidden-offset" and not (isinstance(mask, dict) and (mask.get("regions") or mask.get("intervals"))):
             rep.add("error", f"{x}.blinding.mask", "measurement.blinding_mask_missing",
                     "a blinded measurement needs its mask (regions or observable intervals)")
         elif not _mask_names_something(mask):
             rep.add("warning", f"{x}.blinding.mask", "measurement.blinding_mask_empty",
                     "the mask names nothing: give a non-blank region name or an interval with its variable")
+        if mode not in (None, "region"):
+            _blinding_mode_rules(doc, bl, rep)
         if "observed" in set(doc.get("status", [])):
             rep.add("error", "$.status", "measurement.blinded_observed",
                     "a blinded spec cannot carry 'observed' results: only an authorized person unblinds, outside the "

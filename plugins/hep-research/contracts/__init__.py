@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.38.0"
+CONTRACTS_VERSION = "3.39.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,6 +235,15 @@ CONTRACTS_VERSION = "3.38.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.39.0 (minor; the blinding mode of a measurement-spec, follow-up T7-2 of the hep-measurement strengthening): optional
+# blinding.mode (region, hidden-offset, salting; a missing marker is allowed). hidden-offset needs
+# blinding.hidden_parameter (the parameter or the offset by name) and no mask; salting needs blinding.procedure_ref and
+# keeps the mask. While a spec with such a mode is blinded, the hidden value anywhere in it is the error
+# measurement.blinding_value_given. No capability and no rule gated by the version: the new rules run only where a mode
+# is stated, so every artifact without `mode` keeps its outcome, also an offset named as a region. The mode describes the
+# analysis; it relaxes no protection of data and authorizes nothing. The project config's blinding block is unchanged
+# (closed, no mode). A 3.38 reader ignores the new keys without a message, so it reports a hidden offset without a mask
+# as measurement.blinding_mask_missing and does not check a salting spec for its procedure. catalog_version is unchanged.
 # 3.38.0 (minor; follow-ups of the hep-measurement strengthening): the level `parameter`; optional measurement-spec keys
 # evidence_ids and notes in cross_checks[] and method_validation_plan[], result_ref and outcome in the latter; the
 # comparison gate reads observable.radiative_level (two stated levels that differ: mismatch; one stated: note), and a

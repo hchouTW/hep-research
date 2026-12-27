@@ -76,11 +76,14 @@ STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'obse
 # Defects that move the central value beyond its quoted uncertainty or break blinding, in impact order.
 BLOCKING = ('measurement.normalization_double_counted', 'measurement.duplicate_correction',
             'measurement.correction_category_repeated', 'measurement.correction_in_observable_and_chain',
-            'measurement.blinding_mask_missing', 'measurement.blinded_observed', 'measurement.zero_value',
+            'measurement.blinding_value_given', 'measurement.blinding_mask_missing',
+            'measurement.blinding_hidden_parameter_missing', 'measurement.blinding_procedure_missing',
+            'measurement.blinded_observed', 'measurement.zero_value',
             'measurement.shape_only_value', 'measurement.ratio_self', 'measurement.ratio_block_missing',
             'measurement.background_constraint_missing', 'measurement.background_estimator_missing',
             'measurement.backgrounds_empty', 'status.conflict', 'status.not_propagated')
 OWNER = {'measurement.blinding_mask_missing': 'hep-measurement (mask from the collaboration policy)',
+         'measurement.blinding_procedure_missing': 'hep-measurement (procedure from the collaboration)',
          'status.conflict': 'hep-measurement', 'measurement.normalization_double_counted': 'hep-measurement'}
 # Dispositions that fit each outcome of a cross-check (references/analysis-validation.md).
 CROSS_CHECK_DISPOSITIONS = {

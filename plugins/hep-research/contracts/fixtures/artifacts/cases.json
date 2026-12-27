@@ -17,6 +17,8 @@
   "measurement_ratio.json",
   "measurement_target_exposure.json",
   "measurement_v26.json",
+  "measurement_v339_hidden_offset.json",
+  "measurement_v339_salting.json",
   "ml_artifact.json",
   "ml_artifact_v25.json",
   "ml_v28_inference_sbi.json",
@@ -321,6 +323,21 @@
   ],
   "measurement_v26_misspelled_key.json": [
    "measurement.misspelled_key"
+  ],
+  "measurement_v339_blinding_mode_unknown.json": [
+   "schema.enum"
+  ],
+  "measurement_v339_hidden_offset_unnamed.json": [
+   "measurement.blinding_hidden_parameter_missing"
+  ],
+  "measurement_v339_hidden_offset_value_given.json": [
+   "measurement.blinding_value_given"
+  ],
+  "measurement_v339_salting_no_mask.json": [
+   "measurement.blinding_mask_missing"
+  ],
+  "measurement_v339_salting_no_procedure.json": [
+   "measurement.blinding_procedure_missing"
   ],
   "statres_v26_coverage_cl_mismatch.json": [
    "stats.coverage_cl_mismatch"
