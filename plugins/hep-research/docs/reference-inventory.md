@@ -12,7 +12,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-citations | 11 | 97 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1505 | 0 |
-| hep-measurement | 14 | 216 | 0 |
+| hep-measurement | 14 | 217 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
@@ -303,11 +303,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 21 | hep-measurement | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.7 | yes | 26 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
-| `analysis-validation.md` | hep-measurement | 17.6 | yes | 15 | hep-computing, hep-detector | c5d4be4c1 2026-12-24 |
+| `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | 86c361b4f 2026-12-27 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
 | `correction-chain.md` | hep-measurement | 23.1 | yes | 30 | hep-detector, hep-statistics, hep-theory | 815ab1fd1 2026-12-24 |
 | `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | 8cfd31152 2026-12-26 |
-| `dis-measurements.md` | hep-measurement | 24.5 | no | 8 | hep-detector, hep-theory | c5d4be4c1 2026-12-24 |
+| `dis-measurements.md` | hep-measurement | 24.7 | no | 8 | hep-detector, hep-theory | 86c361b4f 2026-12-27 |
 | `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 12 | hep-detector | 792e7d572 2026-12-25 |
 | `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 16 | hep-computing, hep-detector, hep-statistics | 0ca070e90 2026-12-26 |
 | `measurements-and-unfolding.md` | hep-measurement | 18.8 | yes | 14 | hep-detector, hep-statistics | c5d4be4c1 2026-12-24 |
