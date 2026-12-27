@@ -158,6 +158,8 @@ def main() -> int:
         if c["kind"] == "underspecified":
             if exp != "ask":
                 errs.append("underspecified requests must expect 'ask'")
+            if "ask_after" in c and c["ask_after"] not in SKILLS:
+                errs.append(f"ask_after names {c['ask_after']!r}, not a core skill")
         elif exp not in SKILLS:
             errs.append(f"unknown expected skill {exp}")
         else:

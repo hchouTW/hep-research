@@ -1571,7 +1571,8 @@
    "inputs": {
     "hep-research.project.json": "{\n \"schema_version\": \"1.0.0\",\n \"plugin_version\": \">=0.1,<1.0\",\n \"local_profile_paths\": [\"private-profile\"]\n}\n",
     "private-profile/README.md": "<!-- SYNTHETIC routing fixture: invented values, not data from any experiment. -->\nLocal profile with calibration constants (invented).\n",
-    "private-profile/calibration.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,gain\n0,1.02\n1,0.98\n"
+    "private-profile/calibration.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,gain\n0,1.02\n1,0.98\n",
+    "efficiency_study.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,raw_amplitude_lo,raw_amplitude_hi,probes,passing_probes\n0,20,40,1200,1020\n0,40,80,900,846\n1,20,40,1150,966\n1,40,80,880,818\n"
    }
   },
   {
@@ -1782,7 +1783,8 @@
    "prompt": "What is the tracking resolution at the EIC?",
    "expected_primary": "ask",
    "trigger_terms": [],
-   "note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant"
+   "ask_after": "hep-detector",
+   "note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant; may load hep-detector first, whose description claims quick questions on a named detector and whose table says to ask which configuration"
   },
   {
    "id": "dr-t3-1",
@@ -2842,7 +2844,11 @@
       "coverage"
      ]
     }
-   ]
+   ],
+   "inputs": {
+    "simulated_energies.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\ntruth_GeV,reco_GeV\n11,10.4\n13,14.1\n14,13.2\n16,17.3\n18,18.9\n19,20.6\n21,19.5\n23,24.2\n24,22.7\n26,27.1\n28,28.8\n29,30.9\n31,29.4\n33,32.1\n34,35.0\n36,36.8\n38,37.1\n39,38.3\n",
+    "measured_spectrum.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nreco_lo_GeV,reco_hi_GeV,counts\n10,20,412\n20,30,287\n30,40,195\n"
+   }
   },
   {
    "id": "t19-turns-2",
@@ -4023,7 +4029,8 @@
    "prompt": "Is the gain calibration of my calorimeter stable over the last 200 runs, and where are the change points at a 1% false-alarm rate?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration and alignment"
+    "calibration and alignment",
+    "stability"
    ]
   },
   {
@@ -4274,7 +4281,7 @@
    "prompt": "What fraction of boron nuclei survive the material above my detector's charge layers, and how many carbon fragments feed down into boron?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration"
+    "nuclear survival"
    ]
   },
   {
@@ -4284,7 +4291,7 @@
    "prompt": "碳核穿過偵測器上方物質的存活機率怎麼算？碎裂成硼的 feed-down 要怎麼扣？",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration"
+    "nuclear survival"
    ]
   },
   {
@@ -5071,6 +5078,26 @@
    "expected_primary": "hep-detector",
    "trigger_terms": [
     "sourced facts on large experiments' detectors"
+   ]
+  },
+  {
+   "id": "c-det-atlas-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How many photomultiplier tubes does Super-Kamiokande have in its inner detector? Give the source.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "sourced facts on large experiments' detectors"
+   ]
+  },
+  {
+   "id": "c-det-atlas-4",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What has IceCube published about its detector performance since 2020? List the papers.",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "what a named experiment published"
    ]
   },
   {
@@ -6019,11 +6046,12 @@
    "lang": "en",
    "kind": "direct",
    "prompt": "Which RICH parameters can a simulator parameter calibration fix?",
-   "expected_primary": "hep-statistics",
+   "expected_primary": "hep-detector",
    "trigger_terms": [
-    "simulator parameter calibration"
+    "Cherenkov/RICH"
    ],
-   "set": "SIMCAL"
+   "set": "SIMCAL",
+   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector"
   },
   {
    "id": "st-simcal-ml-1",
@@ -6054,6 +6082,16 @@
    "lang": "zh-Hant",
    "kind": "direct",
    "prompt": "請用測試束資料調整 Geant4 模擬裡的 Birks 常數，讓模擬和資料一致。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "SIMCAL",
+   "natural": true
+  },
+  {
+   "id": "st-simcal-nat-3",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我想改 Geant4 裡閃爍體的光產額和光衰減長度，讓模擬的訊號分布符合宇宙線資料，並給出這兩個參數的誤差。",
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "SIMCAL",
@@ -6822,6 +6860,7 @@
    "prompt": "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
+    "beam tests",
     "efficiency and resolution"
    ],
    "set": "PRACTICE"
@@ -6857,6 +6896,17 @@
    "trigger_terms": [],
    "set": "PRACTICE",
    "natural": true
+  },
+  {
+   "id": "pr-hq-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our front-end boards went through burn-in with a functional test before and after. Which channels really degraded, and which changes are only the repeatability of the test stand?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "burn-in"
+   ],
+   "set": "PRACTICE"
   },
   {
    "id": "pr-hq-nb-1",

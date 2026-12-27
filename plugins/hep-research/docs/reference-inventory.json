@@ -3994,7 +3994,7 @@
     "skills/hep-detector/references/triggers-luminosity-pileup.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "cbeb26ad8 2026-12-26"
+   "last_commit": "532c19a00 2026-12-27"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -5837,7 +5837,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "6fcb7c04d 2026-12-26"
+   "last_commit": "532c19a00 2026-12-27"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

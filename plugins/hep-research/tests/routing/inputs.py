@@ -95,3 +95,12 @@ INPUTS["t19-turns-3"] = {
 # the multi-turn follow-up of j05 needs the same files: its second turn fits "the folded prediction", which exists only
 # if the first turn has a prediction and a response to fold (without them it measured a missing-input dialogue instead)
 INPUTS["j05-turn-fit"] = INPUTS["j05"]
+# "the efficiency study" of j11: without one the model lists the two constants and has nothing to apply them to
+INPUTS["j11"]["efficiency_study.csv"] = _csv("channel,raw_amplitude_lo,raw_amplitude_hi,probes,passing_probes",
+                                             ["0,20,40,1200,1020", "0,40,80,900,846", "1,20,40,1150,966", "1,40,80,880,818"])
+# t19-turns-1 builds a matrix and then unfolds "the measured spectrum with that matrix": both need events and counts
+INPUTS["t19-turns-1"] = {
+ "simulated_energies.csv": _csv("truth_GeV,reco_GeV", [
+  "11,10.4", "13,14.1", "14,13.2", "16,17.3", "18,18.9", "19,20.6", "21,19.5", "23,24.2", "24,22.7", "26,27.1", "28,28.8", "29,30.9",
+  "31,29.4", "33,32.1", "34,35.0", "36,36.8", "38,37.1", "39,38.3"]),
+ "measured_spectrum.csv": _csv("reco_lo_GeV,reco_hi_GeV,counts", ["10,20,412", "20,30,287", "30,40,195"])}
