@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 87,
-   "bytes": 1505010,
+   "bytes": 1505060,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 630059,
+   "bytes": 630084,
    "uncited": 0
   },
   "hep-theory": {
@@ -3154,8 +3154,8 @@
   {
    "path": "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
    "owner": "hep-detector",
-   "bytes": 7348,
-   "lines": 85,
+   "bytes": 7398,
+   "lines": 86,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -3171,7 +3171,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "5f05ecd82 2026-12-24"
+   "last_commit": "4ed1a28d0 2026-12-27"
   },
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
@@ -5769,7 +5769,7 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 244967,
+   "bytes": 244992,
    "lines": 2513,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5817,7 +5817,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "91f0746f5 2026-12-26"
+   "last_commit": "4ed1a28d0 2026-12-27"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
