@@ -2,6 +2,7 @@
 
 All fixtures are SYNTHETIC and use neutral namespaces ('alpha', 'beta') unless a test is about a profile namespace."""
 import copy
+import itertools
 import json
 import subprocess
 import sys
@@ -257,6 +258,75 @@ class GateTests(unittest.TestCase):
             m = {**side_from_artifact(doc), "observable": obs(level="particle-fiducial")}
             res = gate(pred(level="particle-fiducial"), m, [self._step(effect=effect)], [], COND)
             self.assertEqual(self.fields(res), ["corrections"])
+
+    def _included(self, level, data, step=None, prediction=(), corrections=(), **levels):
+        """A comparison at one level: `data` and `prediction` are the included_corrections of the two observables."""
+        p, m = pred(level=level, included_corrections=list(prediction)), meas(level=level, included_corrections=list(data))
+        m["corrections"] = list(corrections)
+        for side, key in ((p, "p_rad"), (m, "m_rad")):
+            if levels.get(key):
+                side["observable"]["radiative_level"] = levels[key]
+        steps = [self._step(effect=step, **levels.get("named", {}))] if step else []
+        return gate(p, m, steps, [], COND)
+
+    def test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too(self):
+        for level in ("unfolded", "particle-fiducial", "parton", "parameter"):
+            for effect in ("efficiency", "radiative_correction", "acceptance"):
+                with self.subTest(level=level, effect=effect):
+                    self.assertTrue(self._included(level, [effect])["comparable"])
+                    self.assertTrue(self._included(level, [], effect)["comparable"])
+                    res = self._included(level, [effect], effect)
+                    self.assertEqual((res["status"], self.fields(res)), ("not-comparable", ["corrections"]))
+                    # the same verdict as for the same effect in the correction chain of the data, and one finding for both
+                    chain = self._included(level, [], effect, corrections=[effect])
+                    self.assertEqual((chain["status"], self.fields(chain)), (res["status"], self.fields(res)))
+                    self.assertEqual(self.fields(self._included(level, [effect], effect, corrections=[effect])), ["corrections"])
+
+    def test_every_way_to_list_and_apply_two_effects(self):
+        """All levels and all subsets of two effects: included in the data, in their chain, applied by the plan."""
+        effects = ("efficiency", "acceptance")
+        subsets = [set(c) for n in range(3) for c in itertools.combinations(effects, n)]
+        count = 0
+        for level in ("parton", "particle-fiducial", "unfolded", "parameter", "detector", "top-of-instrument"):
+            for included, chain, plan in itertools.product(subsets, repeat=3):
+                p, m = pred(level=level), meas(level=level, included_corrections=sorted(included))
+                m["corrections"] = sorted(chain)
+                res = gate(p, m, [self._step(effect=e) for e in sorted(plan)], [], COND)
+                twice = (included | chain) & plan if level in ("parton", "particle-fiducial", "unfolded", "parameter") else set()
+                self.assertEqual(sorted(x["measurement"] for x in res["mismatches"]), sorted(twice), (level, included, chain, plan))
+                count += 1
+        self.assertEqual(count, 6 * 4 ** 3)
+
+    def test_an_included_correction_is_matched_as_the_validator_matches_it(self):
+        """Case and separators are ignored, as in measurement.correction_in_observable_and_chain."""
+        for written in ("Trigger-Efficiency", "trigger efficiency", "trigger_efficiency"):
+            with self.subTest(written=written):
+                self.assertEqual(self.fields(self._included("unfolded", [written], "trigger_efficiency")), ["corrections"])
+        self.assertTrue(self._included("unfolded", ["trigger_efficiency"], "selection_efficiency")["comparable"])
+
+    def test_an_unfolding_to_the_born_level_and_a_radiative_step(self):
+        """dis-measurements.md, Route 2: the unfolding of the data removed the radiation."""
+        route2 = {"level": "unfolded", "data": ["radiative_correction"], "m_rad": "born"}
+        self.assertTrue(self._included(**route2, p_rad="born")["comparable"])
+        self.assertIn("corrections", self.fields(self._included(**route2, step="radiative_correction")))
+        ends_at_born = {"step": "radiative_correction", "p_rad": "non-radiative", "named": {"from": "non-radiative", "to": "born"}}
+        self.assertTrue(self._included(**route2, **ends_at_born)["comparable"])
+
+    def test_the_same_included_correction_in_both_descriptions_is_no_double_correction(self):
+        """Two descriptions of one observable, as in a combination of two datasets: a note, never a refusal."""
+        res = self._included("unfolded", ["efficiency"], prediction=["efficiency"])
+        self.assertTrue(res["comparable"])
+        self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
+        # a step on top of it stays a double correction, also in another spelling
+        res = self._included("unfolded", ["efficiency"], "efficiency", prediction=["Efficiency"])
+        self.assertEqual(self.fields(res), ["corrections"])
+
+    def test_an_included_correction_of_detector_level_data_is_a_note(self):
+        p, m = pred(), meas(**DET, included_corrections=["efficiency"])
+        res = gate(p, m, FOLD, [], COND)
+        self.assertTrue(res["comparable"])
+        self.assertEqual([n["field"] for n in res["notes"]].count("corrections"), 1)
+        self.assertNotIn("corrections", [n["field"] for n in gate(p, meas(**DET), FOLD, [], COND)["notes"]])
 
     def test_a_parameter_level_counts_as_corrected(self):
         p, m = pred(level="parameter"), meas(level="parameter")

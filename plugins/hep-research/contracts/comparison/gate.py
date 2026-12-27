@@ -8,7 +8,10 @@ binning, phase space
 conventions, level, QED radiative level (observable.radiative_level, contracts 3.38.0: two stated levels that differ are a
 mismatch, one stated level is a note), normalization kind, included corrections, parameter point, validity range and uncertainty
 representation. Declared transformations are applied in order to a description of the prediction (never to
-numbers), each is recorded with the state before and after, and double counting is blocked. Nothing is inferred:
+numbers), each is recorded with the state before and after, and double counting is blocked: an effect that the data
+list in corrections or in observable.included_corrections is not applied to the prediction by the plan too. An effect
+in included_corrections of both sides describes one observable and is a note, as is one of detector-level data that a
+step applies. Nothing is inferred:
 a transformation, mapping or assumption the caller does not declare does not exist.
 
 Process, species and phase-space definitions are free text unless the phase space lists structured "cuts"
@@ -45,7 +48,8 @@ Transformation kinds (each {"kind", "owner", "justification", ...}):
   apply-correction           {"effect"}: a correction (efficiency, acceptance, ...) applied outside a response. With effect
                              "radiative_correction" (here or in "includes" of a forward-fold) also {"from", "to"}: the
                              QED radiative levels (born, non-radiative, with-radiation) before and after; without them
-                             the level of the prediction is no longer known. Read only when the prediction states a level
+                             the level of the prediction is no longer known. When the prediction states no level,
+                             only "to" is read, and compared with the level of the data
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -73,7 +77,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from contracts.comparison.conventions import compare_conventions  # noqa: E402
-from contracts.validate import MISSING_MARKERS, SHAPE_ERRORS, STICKY_STATUSES, validate_artifact  # noqa: E402
+from contracts.validate import MISSING_MARKERS, SHAPE_ERRORS, STICKY_STATUSES, _norm_id, validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 from core.protected.guard import ProtectedUseRefused, guard, protected_main  # noqa: E402
 from contracts import KNOWN_CAPABILITIES  # noqa: E402
@@ -465,6 +469,7 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     if "measurement_conditions" in bad:
         measurement_conditions = None
     st = _state(prediction["observable"])
+    n_described = len(st["corrections"])  # the plan only appends
     allowed = prediction.get("allowed_transformations")
     for i, t in enumerate(transformations):
         if allowed is not None and t.get("kind") not in allowed:
@@ -574,16 +579,39 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
             "use a profile-declared conversion; kinds are never assumed equivalent")
 
     applied = {c for c in st["corrections"] if isinstance(c, str)}
+    described, by_plan = ({_norm_id(c) for c in part} for part in (st["corrections"][:n_described], st["corrections"][n_described:]))
+    same_level = p_rad == m_rad and p_rad in ("born", "non-radiative")
+
+    def corrected(eff):
+        """Whether data that list this effect had it removed; detector-level data with radiation were not corrected for it."""
+        return ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") or (
+            eff == "radiative_correction" and m_rad == "with-radiation")
+
+    twice = set()
     for eff in measurement.get("corrections") or []:
         if not isinstance(eff, str):
             continue
-        if eff == "radiative_correction" and p_rad == m_rad and p_rad in ("born", "non-radiative"):
+        if eff == "radiative_correction" and same_level:
             continue  # both sides end at one stated level without radiation: two different factors, nothing twice
-        corrected = ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") or (
-            eff == "radiative_correction" and m_rad == "with-radiation")  # such data have no radiative correction
-        if corrected and eff in applied and eff != "normalization":
+        if corrected(eff) and eff in applied and eff != "normalization":
+            twice.add(_norm_id(eff))
             _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and applied to the prediction too",
                 "apply each correction on one side only")
+    for name, eff in {_norm_id(c): c for c in ms["corrections"] if isinstance(c, str)}.items():
+        if name in twice or name == "normalization":
+            continue
+        radiative = name == _norm_id("radiative_correction")
+        if radiative and same_level:
+            continue
+        if name in by_plan and corrected("radiative_correction" if radiative else eff):
+            _mm(mism, "corrections", eff, eff, f"'{eff}' is already inside the measured observable (included_corrections) and was "
+                "applied to the prediction too", "apply each correction on one side only")
+        elif name in by_plan:
+            notes.append({"field": "corrections", "note": f"the {ms['level']}-level data include the correction '{eff}' and the plan "
+                                                          "applies it to the prediction: check that it is not applied twice"})
+        elif name in described:
+            notes.append({"field": "corrections", "note": f"both observables include the correction '{eff}': taken as one definition "
+                                                          "of the observable, not as a correction applied twice"})
 
     conv = compare_conventions(prediction["observable"].get("conventions", {}), m_obs.get("conventions", {}), conv_maps, vocab)
     for x in conv["mismatches"]:

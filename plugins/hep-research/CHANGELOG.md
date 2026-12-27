@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix GATE-INCLUDED-CORRECTIONS-NOT-READ (S2, advisory SFA-2026-130; affected since 0.3.0): the comparison gate compared the
+  effects applied to the prediction only with `corrections[]` of the data, not with `observable.included_corrections`.
+  **Changed results**, only for data that list a correction there:
+  - the plan applies the same effect to the prediction, and the data are at a corrected level (`unfolded`, `particle-fiducial`,
+    `parton`, `parameter`): not comparable; before, the gate said nothing. Case and separators of the names are ignored;
+  - the data are at another level, for example `detector`: a note;
+  - both observables list the effect and the plan does not apply it: a note, since both describe one observable.
+  Both sides may still end at one stated radiative level without radiation. No field changes and no artifact changes its
+  validator outcome (contracts stay at 3.38.0), and no committed comparison changes.
+
 ## 0.92.0 (2026-12-27)
 
 Minor release (PR #532): contracts 3.38.0. The comparison gate reads the QED radiative level, masses and lifetimes have a level of
