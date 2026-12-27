@@ -298,7 +298,7 @@
   },
   {
    "operation_id": "straight-line-acceptance",
-   "summary": "Geometric acceptance of coaxial circular apertures for an isotropic flux in the straight-line limit (Sullivan's form for two apertures)",
+   "summary": "Geometric acceptance of coaxial circular apertures for an isotropic flux in the straight-line limit (for two apertures the closed form attributed to Sullivan 1971, to-verify)",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",

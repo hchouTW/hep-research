@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-measurement: new warning `measurement.unresolved_entry_ambiguous`. A field marked `unknown` or `not-provided` counts as
+  listed when an entry of `unresolved_inputs` merely mentions its name as a word, for example `sample` in a sentence about
+  something else. The validator now asks for an entry that starts with the field or gives its path ("period: not provided
+  yet"). Results and exit codes are unchanged: the entry still counts as listed (no contracts step).
+- Sources: `sky_anisotropy.py` no longer cites an equation number of Sommers 2001 that no open version confirms, also in the
+  `provenance` text of its planning exposure map and the `note` of its report; the papers of Sullivan (1971) and Linsley (1975)
+  are marked `to-verify` where the tools name them. Formulas and numbers unchanged.
+- hep-detector: the page on nuclear interactions points to the survival section of the correction chain.
+- Test only: two behaviour cases (English, Chinese) on folding an unexplained failed cross-check into the systematic
+  uncertainty.
+
 ## 0.91.2 (2026-12-27)
 
 Patch release (PR #528): the text of hep-detector hands the tuning of a simulator over to hep-statistics. No skill description,

@@ -2045,6 +2045,16 @@ def _listed(path: str, unresolved) -> bool:
     return any(rel in e or re.search(rf"(^|[^A-Za-z0-9_]){re.escape(key)}([^A-Za-z0-9_]|$)", e) for e in entries)
 
 
+def _named(path: str, unresolved: list) -> bool:
+    """An entry names this field and not only a word like its key: it starts with the key (after an optional [tag]) or
+    holds the end of the path from at least the parent on."""
+    parts = path.replace("$.extension.", "").split(".")
+    key = re.sub(r"\[\d+\]", "", parts[-1])
+    start = re.compile(rf"\W*(\[[^\]]*\]\s*)?(extension\.)?{re.escape(key)}([^A-Za-z0-9_]|$)")
+    tail = ".".join(parts[-2:]) if len(parts) > 1 else None
+    return any(start.match(str(e)) or (tail is not None and tail in str(e)) for e in unresolved)
+
+
 def _is_zero(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == 0
 
@@ -2226,6 +2236,10 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
     for path, marker in _markers(ext, x):
         if _listed(path, doc.get("unresolved_inputs")):
             rep.add("unresolved", path, "measurement.input_unresolved", f"'{marker}': listed in unresolved_inputs")
+            if not _named(path, doc["unresolved_inputs"]):
+                rep.add("warning", path, "measurement.unresolved_entry_ambiguous",
+                        "an entry of unresolved_inputs only mentions this field's key as a word: start the entry with the "
+                        "field or its path, for example 'period: not provided yet'")
         else:
             rep.add("error", path, "measurement.unresolved_not_listed",
                     f"'{marker}' is not named in unresolved_inputs: list every open input explicitly")

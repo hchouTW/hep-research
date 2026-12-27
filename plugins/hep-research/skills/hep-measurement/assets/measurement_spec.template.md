@@ -34,7 +34,7 @@ profile namespace (`<ns>:<field>`), never as new top-level keys.
 | `ratio` | `numerator`, `denominator`, `cancellations[] {effect, treatment, correlation_model, verification}` (for different losses in the material: `effect` `survival`, see `references/correction-chain.md`, "Survival in the material") | Numerator differs from denominator; at least one cancellation entry; `cancels` without `verification` is a warning |
 
 Unknown is never zero: a value that is not known is `unknown` or `not-provided`, and every field that carries such a
-marker is named in the envelope's `unresolved_inputs` (the validator reports it as `unresolved`; an unlisted marker is
+marker is named in the envelope's `unresolved_inputs`, at the start of an entry or by its path (the validator reports it as `unresolved`; an unlisted marker is
 an error). `unblinding_record_ref` points to a record kept outside the agent session by an authorized person; the
 agent never fills it, and no field authorizes unblinding.
 

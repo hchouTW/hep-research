@@ -134,7 +134,7 @@
   },
   {
    "operation_id": "harmonic",
-   "summary": "first harmonic of the right ascensions (Linsley 1975) with exposure weights, Rayleigh probability with the exact null covariance of a binned map, the equatorial dipole projection, the amplitude upper limit (Neyman, power-constrained at the expected limit, from the Rice law or the anisotropic null over every dipole phase), and spurious-modulation checks at the solar, sidereal and anti-sidereal frequencies",
+   "summary": "first harmonic of the right ascensions (Linsley 1975, to-verify) with exposure weights, Rayleigh probability with the exact null covariance of a binned map, the equatorial dipole projection, the amplitude upper limit (Neyman, power-constrained at the expected limit, from the Rice law or the anisotropic null over every dipole phase), and spurious-modulation checks at the solar, sidereal and anti-sidereal frequencies",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
