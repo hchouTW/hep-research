@@ -276,6 +276,7 @@ In `<plugin root>/skills/hep-detector/scripts/`; formats: `--help`.
   and answers `unknown` where the sample cannot tell. Rates are per live time.
 - `coincidence_logic.py`: T5 to T7, T9, dead time, burst triggers, simulation.
 - `trigger_emulation_check.py`, `reference_sizing.py --input SIZING` (T11): above.
+- `trigger_selection_optimize.py --input PROBLEM`: online thresholds, menu, prescales and offline cuts together, under budgets in every column.
 
 ## Environment coverage
 

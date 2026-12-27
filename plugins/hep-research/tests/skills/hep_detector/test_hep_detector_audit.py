@@ -717,6 +717,7 @@ F04_CASES = {
     'efficiency_correction_factors.py': ['--input', ASSETS / 'efficiency-correction-factors.example.json'],
     'environment_response.py': ['fit', '--input', ASSETS / 'environment-response.example.json'],
     'trigger_rate.py': ['--input', ASSETS / 'trigger-menu.example.json'],
+    'trigger_selection_optimize.py': ['--input', ASSETS / 'trigger-selection.example.json'],
     'reference_sizing.py': ['--input', ASSETS / 'reference-sizing.example.json', '--status', 'synthetic'],
     'coincidence_logic.py': ['veto', '--set', 'veto_rate_hz=1e5', '--set', 'veto_width_s=1e-6', '--set', 'veto_channels=1', '--set', 'veto_required_channels=1',
                              '--set', 'self_veto_probability=0'],

@@ -950,6 +950,14 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/trigger_selection_optimize.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector",
+    "hep-measurement"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/xmax_gaisser_hillas.py",
    "depth": 3,
    "skills": [
@@ -2400,12 +2408,6 @@
   },
   {
    "skill": "hep-measurement",
-   "name": "hep-detector/scripts/trigger_selection_optimize.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:21",
-   "matches": []
-  },
-  {
-   "skill": "hep-measurement",
    "name": "multiple_testing.py",
    "source": "skills/hep-measurement/references/analysis-validation.md:49",
    "matches": []
@@ -2419,7 +2421,7 @@
   {
    "skill": "hep-measurement",
    "name": "reference_sizing.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:155",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:156",
    "matches": []
   },
   {
@@ -2437,7 +2439,7 @@
   {
    "skill": "hep-measurement",
    "name": "trigger_emulation_check.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:146",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:147",
    "matches": []
   },
   {
@@ -2795,8 +2797,8 @@
   }
  ],
  "counts": {
-  "scripts": 283,
-  "unresolved": 113,
+  "scripts": 284,
+  "unresolved": 112,
   "named_without_main": 51
  }
 }

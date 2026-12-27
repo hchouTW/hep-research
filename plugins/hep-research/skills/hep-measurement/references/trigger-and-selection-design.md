@@ -115,7 +115,8 @@ everything above the digitizer thresholds: the large signals that any trigger wo
   bin of the turn-on. To cut on the turn-on, set `turn_on_applied`, correct for the curve, and put its `shape_uncertainty` into the
   figure of merit. Fit: hep-statistics' `efficiency.py turn-on`.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
-  `offline_binding[]`. The tool writes a draft design, and the offline selection as `cutflow/1`.
+  `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
+  design; its reference paths, efficiency plan and robustness stay open.
 - **Mistake**: the trigger first and the cuts afterwards. The budget then pays for events that the offline cuts remove.
 
 <!-- example: LHCb; IceCube DeepCore -->
@@ -132,7 +133,7 @@ well over half of the contained signal. The satellite bandwidth entered the choi
 
 - **Decide** nothing new. Apply the rule from step 1 to the Pareto front.
 - **Compute** the flatness: the figure of merit at neighbouring points relative to the chosen one, on the evaluation sample. On a
-  flat optimum a simpler or cheaper design is as good; the rule can say so in advance.
+  flat optimum a simpler or cheaper design is as good; the rule can say so in advance. With cross-fitting the tool gives no flatness.
 - **Artifact**: `optimization.pareto_file`, `selection_rule`, `flatness`.
 - **Mistake**: a new rule after seeing the front. If the rule must change, write a new decision record that says what was seen.
 
