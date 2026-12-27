@@ -291,6 +291,17 @@ class HeldOutLimits(unittest.TestCase):
         self.assertEqual(report["cross_fitting"]["limits"]["rate_hz, column all"]["verdict"], "unknown")
         self.assertEqual((report["status"], report["feasible"]), ("incomplete", "unknown"))
 
+    def test_unknown_only_on_all_events(self):
+        """The mirror case: the choice from all events, threshold 2, keeps no rate event. The fold that holds out all background between the thresholds,
+        and the rate event, takes the threshold 1. The held-out rate is then known, but nothing is known about the chosen design."""
+        document = one_path_problem([1.5], [1.5] * 10 + [2.5] * 60, [1.5] * 40 + [2.5] * 20, cross_fitting=self.PLAN)
+        document["search_space"][0]["levels"] = [1.0, 2.0]
+        report = self.run_with_folds(document, [0] + [1, 2] * 5 + [0, 1, 2] * 20 + [0] * 40 + [0, 1, 2, 1] * 5)
+        self.assertEqual([f["design"]["edge"] for f in report["cross_fitting"]["fold_results"]], [1.0, 2.0, 2.0])
+        self.assertEqual(report["cross_fitting"]["limits"]["rate_hz, column all"]["verdict"], "holds")
+        self.assertEqual((report["chosen"]["design"], report["chosen"]["optimization"]["budgets"]), ({"edge": 2.0}, "unknown"))
+        self.assertEqual((report["status"], report["feasible"], report["budget_verdict"]), ("incomplete", "unknown", "unknown"))
+
     def test_path_that_is_on_in_one_design_only(self):
         """Without a kept event the rate is unknown if the path is on in the design of any fold, and 0 if it is off in all."""
         document = one_path_problem([-1.0], [3.0] * 4, [3.0] * 4, search_space=[{"name": "divide", "type": "integer", "low": 0, "high": 1}])
@@ -301,6 +312,36 @@ class HeldOutLimits(unittest.TestCase):
         for switches, verdict in (((0, 1), "unknown"), ((1, 0), "unknown"), ((1, 1), "unknown"), ((0, 0), "holds")):
             groups = [{"share": share, "events": events, "result": model.evaluate(problem, events, {"divide": d})} for share, d in zip((1 / 3, 2 / 3), switches, strict=True)]
             self.assertEqual(tool.judge_folds(problem, groups)["rate_hz, column all"]["verdict"], verdict, switches)
+
+
+class BestJudgedDesign(unittest.TestCase):
+    def test_menu_that_is_switched_off(self):
+        """The rate of the chosen design is not known. The only other one has prescale 0: its budget holds, but it is no design to propose."""
+        document = one_path_problem([-1.0], [1.0] * 4, [1.0] * 4, objective={"figure_of_merit": "yield"}, search_space=[{"name": "divide", "type": "integer", "low": 0, "high": 1}])
+        document["paths"][0]["logic"]["value"] = 0.0
+        document["prescale_columns"][0]["prescales"]["only"] = {"gene": "divide"}
+        report = run(document)
+        self.assertEqual((report["chosen"]["design"], report["feasible"], report["search"]["feasible_candidates"]), ({"divide": 1}, "unknown", 1))
+        self.assertNotIn("best_judged_design", report)
+
+    def test_fraction_of_the_best_figure_that_can_be_judged(self):
+        """Smallest use with at least 0.6 of the best yield. Yields 80, 60 and 40 for the designs blind, large and small; no rate event of the evaluation
+        sample passes blind. Of the other two, small has less use and 0.67 of the yield of large, but only 0.5 of the yield of blind."""
+        names, generator = ("blind", "large", "small"), np.random.default_rng(9)
+        document = one_path_problem([], [], [], objective={"figure_of_merit": "yield"}, selection_rule={"rule": "smallest-use-within", "fraction": 0.6},
+                                    search_space=[{"name": "design", "type": "categorical", "options": list(names)}])
+        document["paths"][0]["logic"] = {"op": "threshold", "variable": {"gene": "design", "cases": {n: n for n in names}}, "comparison": ">", "value": 0.0}
+        passing = {"rate": (1, 5, 3), "signal": (80, 60, 40), "background": (10, 10, 10)}
+        samples = []
+        for role in ("optimization", "evaluation"):
+            for sample in document["samples"]:
+                counts = (0, 5, 3) if (role, sample["kind"]) == ("evaluation", "rate") else passing[sample["kind"]]
+                events = {n: np.where(np.arange(100) < count, 1.0, -1.0) * generator.uniform(1.0, 2.0, 100) for n, count in zip(names, counts, strict=True)}
+                samples.append({**sample, "id": f"{role}_{sample['kind']}", "role": role, "events": {n: v.tolist() for n, v in events.items()}})
+        report = run({**document, "samples": samples})
+        self.assertEqual((report["chosen"]["design"], report["feasible"]), ({"design": "blind"}, "unknown"))
+        self.assertEqual(report["best_judged_design"]["optimization"]["design"], {"design": "small"})
+        self.assertEqual(report["best_judged_design"]["evaluation"]["within_constraints"], True)
 
 
 class RepeatedEvents(unittest.TestCase):
