@@ -119,14 +119,16 @@ class HiddenOffset(unittest.TestCase):
     def test_names_with_digits_are_no_value(self):
         for name in ("mass of the X(3872)", "sin^2(theta_W)", "Delta m^2_{21}", "lifetime of the B_s^0", "f_0(500) width",
                      "mass difference of the D*(2010)+ and the D0", "psi(2S) mass", "K*(892)0 mass", "sin2beta",
-                     "hidden constant offset on B0 -> J/psi K_S", "offset_B0"):
+                     "hidden constant offset on B0 -> J/psi K_S", "offset_B0",
+                     "4-lepton mass", "invariant mass of the 3-prong tau decay", "2-neutrino half-life"):
             with self.subTest(name=name):
                 self.assertEqual(added({**OFFSET, "hidden_parameter": name}), [])
 
     def test_a_value_in_the_blinding_block_is_a_finding(self):
         for place, extra in (("hidden_parameter", "offset of 3.25 MeV on the mass"), ("hidden_parameter", "mass +3.25"),
                              ("hidden_parameter", "offset3MeV"), ("hidden_parameter", "offset(3)"),
-                             ("hidden_parameter", "3.25"), ("hidden_parameter", 3.25), ("offset", 3.25),
+                             ("hidden_parameter", "3.25"), ("hidden_parameter", "3-MeV offset"),
+                             ("hidden_parameter", "mass +3.25-lepton"), ("hidden_parameter", 3.25), ("offset", 3.25),
                              ("offset_value", "3.25 MeV"), ("seed", 325), ("offset", {"value": -3.25}), ("notes", ["325 keV"]),
                              ("unblinding_record_ref", "offset = 3.25 MeV"), ("procedure_ref", "note 7, offset of 3.25 MeV"),
                              ("mask", {"regions": ["hidden offset 3.25 MeV"]}),

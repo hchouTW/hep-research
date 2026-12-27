@@ -2085,8 +2085,8 @@ def _mask_names_something(mask: dict) -> bool:
 # blinding.mode (contracts 3.39.0). A hidden value (offset, seed, salt) is looked for only while the spec is blinded and
 # states a mode other than region. The search is advisory: numbers written in words, for example, are not found.
 _OFFSET_WORD = re.compile(r"offset|shift", re.I)
-# digits that belong to a name: B0, D*(2010)+, X(3872), psi(2S), sin^2(theta), m^2_{21}
-_NAME_WITH_DIGITS = re.compile(r"[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")
+# digits that belong to a name: B0, D*(2010)+, X(3872), psi(2S), sin^2(theta), m^2_{21}, 4-lepton
+_NAME_WITH_DIGITS = re.compile(r"(?<![\w.+-])\d-(?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b|[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")
 _WORD_THEN_NUMBER = re.compile(r"(?:offset|shift|value|scale|seed|salt)s?[\W_]*\d", re.I)
 _VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?\s*(?:=|:|\bis\b|\bof\b)\s*[+-]?\.?\d"
                              r"|\d\s+(?:salt|fake|injected)\s+(?:signal\s+)?events?\b", re.I)
