@@ -438,6 +438,18 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.fields(self._included("detector", [], "Radiative-Correction", corrections=["radiative_correction"],
                                                     m_rad="with-radiation")), ["corrections"])
 
+    def test_a_normalization_in_the_correction_chain_is_not_judged_but_never_applied_twice(self):
+        for listed in ("normalization", "Normalization"):
+            self.assertTrue(self._included("unfolded", [], "normalization", corrections=[listed])["comparable"])
+            res = gate(pred(included_corrections=[listed]), meas(**DET), FOLD, [], COND)
+            self.assertIn("transformations[1]", self.fields(res))
+
+    def test_one_effect_listed_twice_in_the_chain_is_one_finding(self):
+        twice = ["efficiency", "Efficiency"]
+        self.assertEqual(self.fields(self._included("unfolded", [], "efficiency", corrections=twice)), ["corrections"])
+        notes = self._included("detector", [], "efficiency", corrections=twice)["notes"]
+        self.assertEqual([n["field"] for n in notes].count("corrections"), 1)
+
     def test_a_parameter_level_counts_as_corrected(self):
         p, m = pred(level="parameter"), meas(level="parameter")
         m["corrections"] = ["efficiency"]
