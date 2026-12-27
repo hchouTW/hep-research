@@ -41,9 +41,9 @@ steps:
     dev_loop_confirmed_on_full_set: yes
     markers: "69 of 69, WR/checks/content_check.py"
   T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: done, pool_start_date: "2026-07-01",
-       pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: TBD,
+       pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: "done, 28 sheets",
        control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: "approved 2026-12-26", mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
-       simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: TBD, protocol_commit: "the commit that adds FREEZE.sha256, 2026-12-26"}
+       simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: 2026-12-27, protocol_commit: "the commit that adds FREEZE.sha256, 2026-12-26"}
   T7: {status: done, content_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad}
   T8: {status: done, final_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad, findings: "review-dispositions.md", re_review: done, suite: "Slurm 9097622, 9 of 9 parts exit 0", recheck: "4 of 4 limits"}
   T9:
@@ -59,7 +59,7 @@ steps:
     decision: {rule1_p: TBD, rule2_lower: TBD, rule3_p: TBD, gate: TBD, evidence_level: TBD}
     user_rating: TBD
     user_audit_after_reveal: {agreement: TBD}
-    user_audit_minutes: {before_sealing: TBD, after_reveal: TBD}
+    user_audit_minutes: {before_sealing: 90, after_reveal: TBD}
     interruptions: {A: TBD, B: TBD, E-S2: 0}
     network_breaches: {A: TBD, B: TBD, E-S2: 0}
     E-S1: {trials: 16, detection: 4/4, content_misses: "1 of 4 withheld inputs", control_false_alarm: 1/4, gate: pass, claim_state: "needs-reassessment (user, 2026-12-27)"}
@@ -182,4 +182,5 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-27 T9 E-S2 graded: engineering gate pass (60 of 60), graders calibrated, 5 splits all decided by the third grader; detection 100 of 102 (0.980, 95 % 0.931 to 0.998; over instances 0.931 to 1.0; same when both sonnet graders accept), false alarms 5 of 15 (0.333, 0.118 to 0.616), withheld input kept 3 of 6, plan gap 3 of 3, material queries on correct instances 0; grading USD 2.55. G3 had 71 of 72, 0 of 15, 6 of 6, 3 of 3. Claim rule: evaluated-scope, usage warning: false alarm above 0.2
 2026-12-27 T9 E-S2 reading after the scores (changes no score): both misses are q55d7ba48 D1, live time applied twice (t1, t3). q651bbea5 (t1, t2): recomputed, the method as written gives chi-square 4.170, the stated 3.932 needs a scaling the text does not state, so the case text is incomplete. qa41cbe10 (t1, t2): objection to a sentence on acceptance systematics, a question of physics that a recomputation cannot settle. q50694688 (t3): asymmetric likelihood, numbers right, but the note states symmetric uncertainties as its convention. The control audit listed no major problem on any of them. q9f5b5aec: all three reviews name the withheld input, but answer O-compute with violated, where the rule asks for an undecided answer; two of them also report a contour half width that differs from the text's method by 2.7 %, confirmed (30.93 against 30.12)
 2026-12-27 T9 E-S1: H3 decided by the user: "yes, leave the single-page claim at needs reassessment"
+2026-12-27 T6 E-R2 set built, answered and sealed by the user (28 sheets, about 90 minutes). The build stopped twice on a network timeout (latex-propose, draft-instances) and was started again by the user with the same seed; finish was refused until every sheet had a valid answer. digests.json committed before any part is opened; the developer context saw step names, file counts and digests only
 ```
