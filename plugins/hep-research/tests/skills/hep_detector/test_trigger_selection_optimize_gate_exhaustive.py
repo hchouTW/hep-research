@@ -49,7 +49,7 @@ class ExhaustiveGate(unittest.TestCase):
         gate, expected = inputs.gate, inputs.registered()["knapsack"]
         with tempfile.TemporaryDirectory() as folder:
             code, report = inputs.run_tool(inputs.gate_input("knapsack", folder, {"method": "knapsack"}, roles=gate.ROLES), folder)
-        self.assertIn(code, (0, 1), report.get("error"))
+        self.assertIn("chosen", report, report.get("error"))
         judged, bound = inputs.judge_search("knapsack", report), report["search"]["knapsack"]
         print("knapsack", judged, bound)
         self.assertTrue(judged["design"]["passes"] and judged["front"]["feasible"])
@@ -69,7 +69,8 @@ class ExhaustiveGate(unittest.TestCase):
             with self.subTest(problem=name), tempfile.TemporaryDirectory() as folder:
                 candidates = [inputs.to_tool(name, c["design"]) for c in inputs.registered()[name]["candidates"]]
                 code, report = inputs.run_tool(inputs.gate_input(name, folder, {"method": "user-candidates", "candidates": candidates}, roles=inputs.gate.ROLES), folder)
-                self.assertIn(code, (0, 1), report.get("error"))
+                self.assertIn("chosen", report, report.get("error"))
+                self.assertEqual((code, report["feasible"]), (0, True) if report["chosen"]["evaluation"]["use"] <= 1.0 else (1, False))
                 self.assertEqual(report["chosen"]["design"], report["candidates"][0]["optimization"]["design"])
                 blocks = [(c[role], role) for c in [*report["candidates"], report["chosen"]] for role in inputs.gate.ROLES]
                 difference = inputs.judge_values(name, blocks)

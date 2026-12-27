@@ -18,7 +18,7 @@ Input (JSON, --input; file names are relative to its folder):
    "samples": [{"id", "role": optimization | evaluation, "kind": rate | signal | background, "process": for signal and background,
                 "condition_bin": id | [ids] | {"column": name of the condition column}, "origin": data | simulation | synthetic,
                 "status": [artifact labels], "weight_column": name or null, "file" (.npz .csv .json .root, "tree") or "events": {column: [values]},
-                "source_class", "live_time_s": for kind rate; "generated_weight"?: sum of weights before a skim; "release_id"?}],
+                "source_class", "live_time_s": for kind rate; "generated_weight"?: sum of weights before a skim, not below that of the file; "release_id"?}],
    "event_key"?: [integer columns that identify an event among all samples; add a dataset number if generators count from 1 again],
    "objective": {"figure_of_merit": asimov-significance | punzi | yield | efficiency-at-budget | evaluator, "punzi_a"?, "background_relative_uncertainty"?,
                  "aggregation"?: minimum | weighted | pareto, for several signals; "weights"?: {signal: number}, "evaluator"?: {"file", "sha256"}},
@@ -33,8 +33,9 @@ Input (JSON, --input; file names are relative to its folder):
           {"op": k-of-n, "k": NUMBER, "terms": [LOGIC]} | {"op": coincidence-veto, "terms": [LOGIC], "veto": LOGIC}
   SIZE:   {"bytes": number} | {"column": name, "factor"?, "offset_bytes"?}
   plateau: {"threshold": NUMBER, "abscissa": offset | ratio, "curves": [{"bin", "points": [{"x", "efficiency"}]}], "analysis_range": [low, high],
-          "trigger_variable", "delta_plateau"?: 0.01, "turn_on_applied"?: true with "shape_uncertainty"}: the turn-on measured in the offline variable,
-          at x = offline value - threshold, or offline value / threshold. For an offline cut that is one threshold.
+          "trigger_variable", "delta_plateau"?: 0.01, "turn_on_applied"?: true, "shape_uncertainty" and "delta_plateau_reason", see plateau below}:
+          the turn-on measured in the offline variable, at x = offline value - threshold, or offline value / threshold. For an offline cut that is
+          one threshold.
 A missing entry is an error. No text of the input is executed.
 
 Method:
@@ -48,9 +49,13 @@ Method:
   to sum_c A_c t_c; the yield; a sum of values = efficiency-at-budget with the aggregation weighted. evaluator: a table of hep-statistics
   {"schema": "figure-table/1", "quantity", "better": larger | smaller, "status", "signal_yield", "background_yield", "figure": [rows by signal]},
   linear between its points and undefined outside. A figure without a value (no background, a negative yield) never wins.
-- use = largest quantity/(budget (1 - headroom)); a design is feasible if use <= 1 and every plateau and live-fraction condition holds.
-- plateau: the whole selected range is within delta_plateau of the largest efficiency of the range, in every bin. With turn_on_applied a cut on the
-  turn-on is allowed, and the signal yield in the figure is lowered by the relative shape_uncertainty.
+- use = largest quantity/(budget (1 - headroom)); a design is feasible if use <= 1 and every plateau and live-fraction condition holds. There is no
+  tolerance: a design exactly at its budget can be lost by rounding, which gives a warning, and one of two equal figures can win by rounding.
+- plateau, by rule TD5 of contracts/trigger_design.py: the cut lies inside analysis_range, every curve covers this whole range, and between the cut and
+  the end of the range the efficiency is within delta_plateau of its largest value in analysis_range. Selected events beyond that end are not tested:
+  add a cut there. The condition counts if an active physics path cuts on trigger_variable. With turn_on_applied every cut is allowed.
+  turn_on_applied, or a delta_plateau above 0.01, which also needs a delta_plateau_reason, needs the relative shape_uncertainty: it lowers the signal
+  yield in the figure if the cut does not keep the default 0.01. knapsack takes only cuts on the plateau of every path.
 - Events that no design of the search space can accept are left out before the search; they stay in the sums of weights. The values do not change.
 - grid: every combination, so it finds the best design of the space. nsga2: design_search_lib; without a real gene a design that is already known is
   replaced by a new one. The search and the front are for the combined figure and the use, with the aggregation pareto for the figure of each signal
@@ -60,7 +65,7 @@ Method:
   budget is overfilled; with budget_scope each-condition-bin every condition bin has its own budget. The bound is the smaller one of the program with
   costs rounded down and of the relaxations to one budget. exact is stated only if the value reaches the bound. With too many budgets a greedy rule is
   used, and stated. If paths share events, values and costs do not add; then single costs are upper and marginal costs lower limits, so the choice
-  stays feasible and the bound valid.
+  stays feasible and the bound valid. No figure is above that of the menu with every path.
 - Evaluation: the chosen design on the evaluation samples. Or cross-fitting, which tests the procedure and not the chosen design: the events are split
   at random into folds, equally many of every sample and bin in each; the yields of each fold with the design chosen on the others are added over the
   folds, and the figure comes from the sums. Budgets and minimum_live_fraction are judged on the mean over the folds; feasible is then "not-evaluated"
@@ -68,22 +73,37 @@ Method:
 - Uncertainty of a figure, a rate and a bandwidth: first-order propagation event by event over all samples. What one event does to rate, live fraction
   and yields, in several condition bins or processes, is added before squaring: one entry with a list of bins, equal files or rows in the same order,
   or equal event_key. If all or no events of a sample pass, the spread is 0 but not the uncertainty: 1.84 events of the mean weight are then added,
-  the 84 % limit at 0 observed. A rate sample without a kept event has the uncertainty "unknown", and its budget the verdict "unknown". optimism =
+  the 84 % limit at 0 observed. With generated_weight the lost events count as failed ones, with weights like those in the file. A rate sample without a kept event has the uncertainty "unknown", and its budget the verdict "unknown". optimism =
   figure on the optimization sample - figure on the evaluation sample; its uncertainty is the quadratic sum of both, the spread over repetitions of
   the study. uncertainty_for_this_design holds the evaluation part alone, for the optimism of the design at hand. Cross-fitting shares events, so the
-  whole procedure is repeated, with new folds, on bootstrap_replicas resampled event sets (0: unknown).
+  whole procedure is repeated, with new folds, on bootstrap_replicas resampled event sets (0: unknown). Repeated events there double the variance from the
+  random split into folds; it is measured by as many other splits of the events themselves (spread_over_splits) and taken off once. In toys the stated
+  uncertainty was then 1.0 to 1.2 times the true spread (20 replicas, 2 to 5 folds): the choice of a design varies more in resampled events.
+- The other designs of the front and the live fractions have no uncertainty of their own; the uncertainty of the chosen figure includes that of the live
+  fractions.
 - flatness: figures of designs one step away in one gene, relative to the chosen one, on the evaluation sample, with the paired uncertainty.
-Every value from a sample that chose the design carries optimization_label "optimization-biased". A sample with the role measurement is refused.
-The same events in both roles are refused, whatever the kinds and processes: equal files, equal event_key, or else more equal rows in the columns that
-both samples have than independent events give with a probability of 1e-4. Above that, up to 1e-2, and for equal but too coarse rows, there is a warning.
-Coarse values hide shared events: with 8 levels in one column half of the events can be shared unseen, and 5 shared events are found only in
-continuous values. Only event_key is a proof. In one role, equal rows in another order are refused for one process; between processes they give a warning.
-Status labels are those of all samples; observed is left out if synthetic, asimov or illustrative input was used too.
+Every value from a sample that chose the design carries optimization_label "optimization-biased"; the block search, with its
+hypervolume, comes from these samples too. A sample with the role measurement is refused.
+The same events in both roles are refused, whatever the kinds and processes: equal files, a common event_key, or, without a key, rows in the columns
+that both samples have that agree better than independent events do with a probability of 1e-4 for a whole input. This holds for any distribution, also
+with repeated or rounded values: the counts of every row, or the same rows in the same order. Rows are compared as float32, and rounded to the decimals
+of the file with fewer digits. About 30 equal pairs are needed for a proof. Fewer pairs that are equal in all digits, a probability up to 1e-2, and equal
+sets of rows that prove nothing give a warning only. Coarse values hide shared events: with 8 levels in one column half of the events can be shared
+unseen. Only event_key is a proof: integers of at most 64 bits, in every file format. In one role, equal rows in another order are refused for one
+process; between processes they give a warning.
+Status labels are those of all inputs that enter a result, in every file, the most cautious one first. A yield also depends on the rate samples, by the
+live fraction. observed stays only if all these inputs are data; unvalidated replaces validated-in-scope, which does not cover a new selection;
+provisional is added for simulated rates.
 
 Output: one JSON report. --out DIR also writes pareto.json, cutflow.json (cutflow/1 of the chosen offline selection, with event tables up to 200,000
 events; kind data for samples of origin data, which are separate from simulated ones; one status label for each sample, the most cautious, and all of
 them in description), computational_run.json (its time is the start of the search) and trigger_design.json, a draft whose open leaves are in
 unresolved_inputs. Files with these names, from an earlier run, are removed from DIR at the start.
+To complete the draft: before the search, write the decision record of the objective (category selection) and name it in registration; keep DIR and the
+samples, one file for each role, inside --root. Afterwards replace every "unknown" by a value or a file, add exposure_record, online_inputs and robustness,
+and remove the entries that are done from unresolved_inputs. Do not change rates, prescales or paths by hand: change the input and search again. Then run
+contracts/trigger_design.py check --root PROJECT --artifacts DIR.
+The draft has the source class of every column; if samples differ, it is simulation if one of them is simulated, and otherwise unknown.
 Exit codes: 0 ok; 1 refused, no feasible design, or a budget is exceeded on the evaluation sample or in the cross-fitting; 2 bad input; 3 uproot is
 missing, or a verdict or figure is unknown (status incomplete). Needs NumPy.
 Usage: trigger_selection_optimize.py --input PROBLEM.json [--out DIR] [--root PROJECT] [--created TIME]
@@ -131,7 +151,7 @@ from core.status import artifact_labels, exit_code  # noqa: E402
 from design_search_lib import nsga2  # noqa: E402
 from design_search_lib.hypervolume import dominates, hypervolume  # noqa: E402
 from trigger_rate import InputError, JsonArgumentParser, Refusal, choice, distinct, fields, items, number, plain, report_head, run_tool, whole  # noqa: E402
-from trigger_selection_lib.model import Problem, Space, column_value, decide, evaluate, fired_paths, kept_probability, combine, read_sample, identify_events  # noqa: E402
+from trigger_selection_lib.model import Problem, Space, closed_edge, column_value, decide, evaluate, fired_paths, kept_probability, combine, logic_variables, read_sample, identify_events  # noqa: E402
 
 TOOL = "skills/hep-detector/scripts/trigger_selection_optimize.py"
 BIASED = "optimization-biased"
@@ -143,14 +163,32 @@ CONVERGED = 1e-3              # [Proposal] relative gain of the hypervolume over
 CONVERGENCE_GENERATIONS = 10
 RATE_ERRORS = {"rate_hz": "rate_uncertainty_hz", "bandwidth_Bps": "bandwidth_uncertainty_Bps"}
 MAX_TABLE_EVENTS = 200_000
-NOT_OBSERVED = {"synthetic", "asimov", "illustrative"}   # labels that the contracts do not allow together with "observed"
 CAUTION = ("failed", "illustrative", "synthetic", "asimov", "optimization-biased", "outside-validated-range", "component-unclosed", "provisional", "unvalidated", "preliminary", "user-supplied",
-           "projection", "observed", "validated-in-scope")   # for a file with one label: the first of these
+           "projection", "observed", "validated-in-scope")   # the most cautious label first
 OUTPUT_NAMES = ("pareto.json", "cutflow.json", "computational_run.json", "trigger_design.json")
 SMALL_POPULATION = 50
 UNSEEN_EVENTS = 1.841         # upper limit on a Poisson mean at 0 events, at the probability of one standard deviation: -ln(0.1587)
+ROUNDING = 1e-12              # relative; the contracts take numbers this close as equal
+NEEDED_REPLICAS = 0.9         # part of the bootstrap replicas that must give a value
 SMALL_MARGIN = 2.0            # standard deviations below which a budget that holds is flagged
 SEARCH_SETTINGS = {"population": 100, "p_crossover": 0.9, "eta_c": 15, "eta_m": 20}  # as in Deb's code; mutation 1/number of genes
+
+
+def derived_labels(samples, others=(), status="ok") -> tuple:
+    """(status labels of a result, the most cautious one first; remarks): the labels of all samples and other inputs that enter it, and of the run."""
+    found, remarks = {v for s in samples for v in s.entry["status"]} | set(others), []
+    if "validated-in-scope" in found:
+        found.remove("validated-in-scope")
+        found.add("unvalidated")
+        remarks.append("the results carry unvalidated in place of validated-in-scope: the validation of the samples does not cover a new selection")
+    foreign = sorted({s.entry["origin"] for s in samples} - {"data"} | found & {"synthetic", "asimov", "illustrative"})
+    if "observed" in found and foreign:
+        found = found - {"observed"} or {"unvalidated"}
+        remarks.append(f"the label observed is left out of the results: they also use {' and '.join(foreign)} input")
+    if any(s.entry.get("source_class") == "simulation" or s.entry["kind"] == "rate" and s.entry["origin"] == "simulation" for s in samples) and "provisional" not in found:
+        found.add("provisional")
+        remarks.append("the rates come from simulation: the label provisional is added")
+    return sorted(artifact_labels(status, sorted(found)), key=CAUTION.index), remarks
 
 
 # -------------------------------------------------------------------------------------------------------- search
@@ -360,7 +398,7 @@ def dynamic_program(units, value, steps) -> tuple:
 
 def run_knapsack(record, steps) -> None:
     problem = record.problem
-    if any(np.any(events.weight < 0) for (kind, _), events in record.events.items() if kind != "rate"):
+    if any(np.any(events.weight < 0) for (kind, _), events in record.events.items() if kind in problem.objective.signals):
         raise Refusal("knapsack: negative signal weights, so the value of a menu can fall when a path is added; use nsga2")
     gene = problem.space.genes[0]
     options = gene.values
@@ -369,6 +407,8 @@ def run_knapsack(record, steps) -> None:
         return record.look_at({gene.name: tuple(p for i, p in enumerate(options) if i in chosen)})
     everything = set(range(len(options)))
     empty, full = look(set()), look(everything)
+    if full["plateau_shortfall"] or full["signal_factor"] != 1.0:
+        raise Refusal("knapsack: an offline cut is not on the plateau of every path, so the paths cannot be judged one by one; use nsga2, or move the cut")
     alone, without = [look({i}) for i in everything], [look(everything - {i}) for i in everything]
     if empty["violation"] > 0:
         record.stopped = "the fixed paths alone break a budget"
@@ -396,7 +436,7 @@ def run_knapsack(record, steps) -> None:
             and (j < k or np.any(most[:, k] < most[:, j]) or np.any(least[:, k] < least[:, j])) for j in range(len(binding)) if j != k)]
     binding, most, least = [binding[k] for k in keep], most[:, keep], least[:, keep]
     value = value[useful]
-    solver, bounds = "dynamic program", [value.sum()] + [one_budget_bound(least[:, k], value) for k in range(len(binding))]
+    solver, bounds = "dynamic program", [value.sum(), full["figure"] - empty["figure"]] + [one_budget_bound(least[:, k], value) for k in range(len(binding))]
     if binding:
         cells = min(MAX_CELLS, 8 * 10 ** 8 // max(1, useful.size))
         finest = min(20_000, int(cells ** (1.0 / len(binding)) + 1e-9) - 1)
@@ -443,6 +483,7 @@ class Spread:
         self.problem, self.events, self.result = problem, events, result
         self.numbers = {id(s): s.ids for s in events.values()}
         self.count = 1 + max(int(n.max(initial=-1)) for n in self.numbers.values())
+        self.skims = list(dict.fromkeys(self.skim(s) for s in events.values() if s.skimmed))
         bound = result["bound"]
         self.kept = {}            # (process or "rate", bin): kept probability of each reachable event
         for (kind, name), source in events.items():
@@ -458,6 +499,11 @@ class Spread:
             elif problem.dead_time["rate"] == "before-prescales":
                 self.kept["raw", name] = combine("or", masks, None).astype(float) if masks else np.zeros(source.reached)
             self.kept[kind, name] = kept
+
+    @staticmethod
+    def skim(source) -> tuple:
+        """The same for two sets that hold the same events."""
+        return source.ids.size, int(source.ids.min(initial=0)), source.total
 
     def contributions(self, kind, name) -> np.ndarray:
         source = self.events[kind, name]
@@ -498,9 +544,9 @@ class Spread:
         return UNSEEN_EVENTS * share * float(source.weight @ source.weight) / total if total else math.nan
 
     def influence(self, gradient) -> tuple:
-        """(change of a result by each event of the role, uncertainty from kinds of events that the sample does not show); gradient: derivative of the
-        result by the yield of each process. A sample of which all or no events pass has no spread, but its efficiency is not exactly 1 or 0."""
-        total, missed, dead_time = np.zeros(self.count), {}, self.problem.dead_time
+        """(change of a result by each event of the role and, for each skimmed set, by one standard deviation of the number of its events that are not in
+        the file; uncertainty from kinds of events that the sample does not show); gradient: derivative of the result by the yield of each process. A sample of which all or no events pass has no spread, but its efficiency is not exactly 1 or 0."""
+        total, missed, dead_time, dropped = np.zeros(self.count), {}, self.problem.dead_time, dict.fromkeys(self.skims, 0.0)
         for name, entry in self.result["bins"].items():
             live, by_rate, shares = entry["live_fraction"], 0.0, self.result["bound"]["shares"][self.problem.bins[name]["column"]]
             for physics_process, slope in gradient.items():
@@ -509,7 +555,9 @@ class Spread:
                     continue
                 source = self.events[physics_process, name]
                 factor = slope * expected * live / source.total
-                center = 0.0 if source.skimmed else eff * source.total / (float(source.weight.sum()) or 1.0)
+                center = eff if source.skimmed else eff * source.total / (float(source.weight.sum()) or 1.0)
+                if source.skimmed:
+                    dropped[self.skim(source)] -= factor * center * math.sqrt(math.prod(source.left_out()))
                 passed, lost = source.weight[:source.reached] * (self.kept[physics_process, name] - center), -center * source.weight[source.reached:]
                 total += self.by_event(source, factor * passed) + self.by_event(source, factor * lost, source.reached)
                 if float(passed @ passed + lost @ lost) <= 1e-20 * float(source.weight @ source.weight):
@@ -523,7 +571,7 @@ class Spread:
                 total += self.by_event(source, slope * source.scale * source.weight[:source.reached] * kept)
                 if not kept.any():
                     missed[id(source)] = missed.get(id(source), 0.0) + abs(slope) * source.scale * self.unseen(source, max(shares.values(), default=0.0))
-        return total, math.sqrt(math.fsum(v ** 2 for v in missed.values()))
+        return np.concatenate([total, list(dropped.values())]) if dropped else total, math.sqrt(math.fsum(v ** 2 for v in missed.values()))
 
     def figure_influence(self) -> tuple | None:
         """Influence on the figure of merit; None if it has no first-order uncertainty here."""
@@ -587,6 +635,11 @@ def describe(problem, result, role) -> dict:
     return report
 
 
+def is_on(bound, problem, name) -> bool:
+    """Whether any path is on in a condition bin; if not, its rate is 0 for certain."""
+    return any(bound["shares"][problem.bins[name]["column"]].values())
+
+
 def describe_fully(problem, events, result, role) -> tuple:
     """(report with margins and uncertainties, influence of the events on the figure)."""
     report, spread = describe(problem, result, role), Spread(problem, events, result)
@@ -598,7 +651,7 @@ def describe_fully(problem, events, result, role) -> tuple:
         members = problem.members[column["column"]]
         for entry in column["condition_bins"]:
             entry["effective_rate_events"] = spread.effective_events("rate", entry["id"])
-            seen = entry["effective_rate_events"] > 0 or not result["bound"]["active"]
+            seen = entry["effective_rate_events"] > 0 or not is_on(result["bound"], problem, entry["id"])
             for quantity, error in RATE_ERRORS.items():
                 entry[error] = spread.rate_uncertainty([entry["id"]], quantity) if seen else "unknown"
         column["budget"] = {}
@@ -687,8 +740,9 @@ def pooled_uncertainty(problem, fitted) -> tuple:
 
     def pooled(gradient) -> tuple:
         parts = [s.influence({p: v * g["share"] * (g["result"]["signal_factor"] if p in objective.signals else 1.0) for p, v in gradient.items()}) for g, s in groups]
-        size = max(v.size for v, _ in parts)
-        return sum(np.pad(v, (0, size - v.size)) for v, _ in parts), math.hypot(*(m for _, m in parts))
+        size = max(s.count for _, s in groups)
+        return (np.concatenate([sum(np.pad(v[:s.count], (0, size - s.count)) for (v, _), (_, s) in zip(parts, groups, strict=True)),
+                                *(v[s.count:] for (v, _), (_, s) in zip(parts, groups, strict=True))]), math.hypot(*(m for _, m in parts)))
     if fitted["figure"] is None or any(s.figure_influence() is None for _, s in groups):
         return None, None
     slopes = figure_gradient(objective, fitted["yields"], 1.0, {p: size_of(pooled({p: 1.0})) for p, v in fitted["yields"].items() if not v})
@@ -709,7 +763,7 @@ def report_cross_fit(problem, events, settings, plan, same_sample) -> dict:
             rows.append({"fold": k, **describe_fully(problem, held, result, "evaluation")[0]})
             spread = Spread(problem, held, result)
             sizes += [(spread.effective_events(kind, name), f"{kind}, {name}, fold {k}") for kind, name in held
-                      if (spread.is_on(kind, name) if kind != "rate" else result["bound"]["active"])]
+                      if (spread.is_on(kind, name) if kind != "rate" else is_on(result["bound"], problem, name))]
     size, place = min(sizes, default=(0.0, "none"))
     out = {"folds": count, "seed": plan["seed"], "figure_of_merit": unknown(fitted["figure"]), "minimum_effective_size": plan["minimum_effective_size"],
            "smallest_effective_size": size, "smallest_effective_size_of": place, "large_enough": size >= plan["minimum_effective_size"], "distinct_designs": len(fitted.get("groups", ())),
@@ -720,18 +774,22 @@ def report_cross_fit(problem, events, settings, plan, same_sample) -> dict:
         return out
     sigma, missed = pooled_uncertainty(problem, fitted)
     out.update(uncertainty_for_these_folds=unknown(sigma), optimism=same_sample - fitted["figure"])
-    pairs = []
+    values = []                      # of each replica: cross-fitted figure, optimism, and the cross-fitted figure of the events themselves in other folds
     for r in range(plan["bootstrap_replicas"]):
         generator = np.random.default_rng([plan["seed"], 1, r])
         copies = generator.poisson(1.0, 1 + max(int(s.ids.max(initial=-1)) for s in events.values()))
-        replica = changed_events(events, lambda source, copies=copies: source.resampled(copies))
+        replica = changed_events(events, lambda source, copies=copies, generator=generator: source.resampled(copies, generator))
         chosen, again = search(problem, replica, settings).choose(), cross_fit(problem, replica, settings, count, generator)["figure"]
-        if chosen is not None and again is not None:
-            pairs.append((again, chosen["figure"] - again))
+        other_split = cross_fit(problem, events, settings, count, np.random.default_rng([plan["seed"], 2, r]))["figure"]
+        if chosen is not None and again is not None and other_split is not None:
+            values.append((again, chosen["figure"] - again, other_split))
     if plan["bootstrap_replicas"]:
-        out["bootstrap_replicas_used"] = len(pairs)
-        if len(pairs) >= max(2, 0.9 * plan["bootstrap_replicas"]) and missed is not None:   # resampling cannot show a kind of event that is not in the sample
-            out["figure_of_merit_uncertainty"], out["optimism_uncertainty"] = (math.hypot(float(s), missed) for s in np.std(pairs, axis=0, ddof=1))
+        out["bootstrap_replicas_used"] = len(values)
+        if len(values) >= NEEDED_REPLICAS * plan["bootstrap_replicas"] and missed is not None:   # resampling cannot show a kind of event that is not in the sample
+            *spreads, split = np.var(values, axis=0, ddof=1).tolist()
+            # An event that is drawn several times stays in one fold. This doubles the variance from the random split, so one part is taken off; what is left is at least one part.
+            out["figure_of_merit_uncertainty"], out["optimism_uncertainty"] = (math.sqrt(max(v - split, split) + missed ** 2) for v in spreads)
+            out["spread_over_splits"] = math.sqrt(split)
     return out
 
 
@@ -741,7 +799,7 @@ def judge_folds(problem, groups) -> dict:
         return {}
     spreads = [(g["share"], g["result"]["bins"], Spread(problem, g["events"], g["result"])) for g in groups]
     mean = {b: {k: math.fsum(share * bins[b][k] for share, bins, _ in spreads) for k in (*RATE_ERRORS, "live_fraction")} for b in problem.bins}
-    unseen = {b for b in problem.bins if mean[b]["rate_hz"] == 0 and any(g["result"]["bound"]["active"] for g in groups)}
+    unseen = {b for b in problem.bins if mean[b]["rate_hz"] == 0 and any(is_on(g["result"]["bound"], problem, b) for g in groups)}
     verdicts = {}
     for name, column in problem.columns.items():
         members, budget = problem.members[name], column["budget"]
@@ -771,7 +829,7 @@ def read_events(doc, problem, base) -> tuple:
     distinct([s.entry["id"] for s in samples], "samples")
     warnings = identify_events(samples)
     if "cross_fitting" in doc and not problem.event_key:
-        repeated = {s.entry["id"]: s.weight.size - np.unique(s.rows(tuple(sorted(s.values)), True)).size for s in samples if s.values}
+        repeated = {s.entry["id"]: s.weight.size - np.unique(s.rows(tuple((c, ()) for c in (*sorted(s.values), None)))).size for s in samples if s.values}
         if any(repeated.values()):
             warnings.append(f"events with the values of another one ({', '.join(f'{n} in {k}' for k, n in repeated.items() if n)}): without an event_key, copies of one event cannot be told from "
                             "events with equal values; they are treated as different events. If they are copies, the folds share events and the cross-fitted figure is too good")
@@ -811,13 +869,8 @@ def optimize(doc, base=".") -> tuple:
     problem = Problem(doc, base)
     settings, plan = read_search(doc["search"], problem), read_cross_fitting(doc.get("cross_fitting"))
     events, samples, warnings = read_events(doc, problem, base)
-    labels = sorted({v for s in samples for v in s.entry["status"]} | set(problem.objective.table["status"] if problem.objective.table else ()))
-    if "observed" in labels and NOT_OBSERVED & set(labels):
-        labels.remove("observed")
-        warnings.append(f"the label observed is left out of the results: they also use input with the label {' and '.join(sorted(NOT_OBSERVED & set(labels)))}")
-    if any(s.entry.get("source_class") == "simulation" for s in samples) and "provisional" not in labels:
-        labels.append("provisional")
-        warnings.append("the rates come from simulation: the label provisional is added")
+    labels, remarks = derived_labels(samples, problem.objective.table["status"] if problem.objective.table else ())
+    warnings += remarks
     record = search(problem, events["optimization"], settings)
     summary = record.summary()
     if summary.get("hypervolume", {}).get("converged") is False:
@@ -827,6 +880,13 @@ def optimize(doc, base=".") -> tuple:
         warnings.append(f"a population below {SMALL_POPULATION} often stops at a local optimum, also when it has converged: repeat the search with a larger one, or with other seeds")
     if record.bound and not record.bound["exact"]:
         warnings.append(f"the choice is not proved to be the best one: at most {100 * record.bound['gap']:.3g} % below the bound")
+    bins = sorted((b["interval"], b["id"]) for b in problem.bins.values() if b["interval"])
+    gaps = [f"{a[1]} and {b[1]}" for a, b in itertools.pairwise(bins) if a[0][1] < b[0][0]]
+    if gaps:
+        warnings.append(f"no condition bin between {', '.join(gaps)}: nothing is known there, and the draft names the bins without their intervals")
+    border = sum(0.0 < r["violation"] <= ROUNDING for r in record.results.values())
+    if border:
+        warnings.append(f"{border} designs are above a limit by less than {ROUNDING:g} of it, which can be rounding; they are taken as not feasible: to allow them, give a slightly larger budget")
     chosen = record.choose()
     report = {"status": "ok", "problem_id": problem.id, "status_label": labels[0], "status_labels": labels, "figure_of_merit": problem.objective.kind,
               "better": "smaller" if problem.objective.smaller_is_better() else "larger", "aggregation": problem.objective.aggregation, "selection_rule": problem.rule,
@@ -841,6 +901,9 @@ def optimize(doc, base=".") -> tuple:
             if judged:
                 row["evaluation"] = describe(problem, evaluate(problem, judged, design), "evaluation")
             report["candidates"].append(row)
+    if chosen is not None and not chosen["bound"]["active"]:
+        report.update(status="failed", feasible=False, reason="the best design within the constraints has no path: no menu that keeps them gives a better figure of merit")
+        return report, None
     if chosen is None:
         report.update(status="failed", feasible=False)
         without = [r for r in record.results.values() if r["violation"] == 0]
@@ -854,12 +917,26 @@ def optimize(doc, base=".") -> tuple:
     return report, {"problem": problem, "settings": settings, "samples": samples, "events": events, "chosen": chosen, "record": record, "outcome": outcome}
 
 
+def left_open(problem, bound) -> list:
+    """What makes contracts/trigger_design.py reject a design although it keeps every condition of the search."""
+    found = [f"path {p}: a path of the role {problem.paths[p]['role']} is switched off in every prescale column" for p in bound["active"]
+             if problem.paths[p]["role"] in ("reference", "unbiased") and not any(shares[p] for shares in bound["shares"].values())]
+    ties = [(decided[1], cut["plateau"]["trigger_variable"], cut["id"], problem.bound_paths(cut["plateau"], bound))
+            for cut, decided in zip(problem.offline, bound["offline"], strict=True) if "plateau" in cut]
+    for p in bound["active"]:
+        if problem.paths[p]["role"] == "physics":
+            followed = {v for offline, trigger, _, users in ties if p in users for v in (offline, trigger)}
+            found += [f"path {p} cuts on {offline}, as the offline cut {name} does, and no plateau for this path is given" for offline, _, name, users in ties
+                      if users and offline in logic_variables(bound["logic"][p]) - followed]
+    return found
+
+
 def judge(problem, events, settings, plan, chosen, report) -> dict:
     """Adds the chosen design with its evaluation, optimism, flatness and verdict; returns the evaluation of the design, if any."""
     warnings, judged = report["warnings"], events.get("evaluation")
     here, influence = describe_fully(problem, events["optimization"], chosen, "optimization")
     report["chosen"] = {"design": here["design"], "optimization": here}
-    open_points, evaluated, verdict = [], None, here["budgets"]
+    open_points, evaluated, verdict = left_open(problem, chosen["bound"]), None, here["budgets"]
     if judged:
         evaluated = evaluate(problem, judged, chosen["design"])
         there, own = describe_fully(problem, judged, evaluated, "evaluation")
@@ -879,7 +956,7 @@ def judge(problem, events, settings, plan, chosen, report) -> dict:
         subject = there
     elif plan:
         fitted = report["cross_fitting"] = report_cross_fit(problem, events["optimization"], settings, plan, chosen["figure"])
-        report["optimism"] = {"value": fitted["optimism"], "uncertainty": fitted["optimism_uncertainty"], "method": "whole procedure repeated on resampled events"}
+        report["optimism"] = {"value": fitted["optimism"], "uncertainty": fitted["optimism_uncertainty"], "method": "whole procedure repeated on resampled events, without the extra variance of repeated events in the folds; 1.0 to 1.2 times the true spread in toys"}
         report["flatness"] = "unknown"
         states = {r["verdict"] for r in fitted["limits"].values()}
         verdict = "exceeded" if "exceeded" in states else "unknown" if "unknown" in states or fitted["figure_of_merit"] == "unknown" else verdict
@@ -888,13 +965,16 @@ def judge(problem, events, settings, plan, chosen, report) -> dict:
         elif not fitted["large_enough"]:
             open_points.append(f"the smallest effective size of a fold is {fitted['smallest_effective_size']:.3g} ({fitted['smallest_effective_size_of']}), below the declared minimum")
         if fitted["optimism_uncertainty"] == "unknown":
-            warnings.append("the optimism of the cross-fitting has no uncertainty: set bootstrap_replicas")
+            warnings.append("the optimism of the cross-fitting has no uncertainty: " + (
+                "set bootstrap_replicas" if not plan["bootstrap_replicas"] else "the cross-fitting itself gives no value" if "bootstrap_replicas_used" not in fitted else
+                f"only {fitted['bootstrap_replicas_used']} of {plan['bootstrap_replicas']} replicas have a feasible design with a figure in every fold, and 90 % are needed"
+                if fitted["bootstrap_replicas_used"] < NEEDED_REPLICAS * plan["bootstrap_replicas"] else "a sample has too few events that pass"))
         subject = here
     else:
         warnings.append("no evaluation sample and no cross-fitting: every figure is optimization-biased, and the budgets are only known on the sample that chose the design")
         subject = here
     few = [f"{p}, {b}" for p, sizes in subject["effective_events"].items() for b, n in sizes.items() if n < FEW_EFFECTIVE_EVENTS]
-    few += [f"rate, {e['id']}" for c in subject["columns"] for e in c["condition_bins"] if e["effective_rate_events"] < FEW_EFFECTIVE_EVENTS]
+    few += [f"rate, {e['id']}" for c in subject["columns"] for e in c["condition_bins"] if e["effective_rate_events"] < FEW_EFFECTIVE_EVENTS and is_on(chosen["bound"], problem, e["id"])]
     if few:
         warnings.append(f"fewer than {FEW_EFFECTIVE_EVENTS:g} effective events after the selection ({'; '.join(few)}): values and uncertainties are only rough")
     small = [f"{q}, column {c['column']}" for c in subject["columns"] for q, row in c["budget"].items() if row["margin_in_uncertainties"] != "unknown" and 0 <= row["margin_in_uncertainties"] < SMALL_MARGIN]
@@ -932,7 +1012,7 @@ def reference(path, root) -> str:
     return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
 
 
-def cutflow(problem, samples, result, role, out) -> dict:
+def cutflow(problem, samples, rates, result, status, role, out) -> dict:
     """cutflow/1 of one design: all events, trigger, then each offline cut; weights are expected yields. Writes the event tables."""
     names = ["all", "trigger"]
     for cut in problem.offline:
@@ -942,15 +1022,15 @@ def cutflow(problem, samples, result, role, out) -> dict:
     texts += [json.dumps(cut["logic"]) + (f" at {json.dumps(public_design(result['design']))}" if problem.space.genes else "") for cut in problem.offline]
     steps = [{"name": n, "kind": "selection" if i else "initial", "parent": names[i - 1] if i else None, "definition": t} for i, (n, t) in enumerate(zip(names, texts, strict=True))]
     entries, bound = [], result["bound"]
-    remarks = [f"values of the {role} sample"] + ["optimization-biased: these events chose the design"] * (role == "optimization")
+    remarks = [f"values of the {role} sample"] + ["sumw2 holds only the spread of the events here, not that of the live fraction"] * bool(rates) + ["optimization-biased: these events chose the design"] * (role == "optimization")
     for (physics_process, entry), kind in itertools.product(problem.processes.items(), ("data", "mc")):
         mine = [s for s in samples if s.entry.get("process") == physics_process]
         used = [s for s in mine if (s.entry["origin"] == "data") == (kind == "data") and any(entry["expected"][b] > 0 for b in s.parts)]
         if not used:
             continue
         name_of_entry = physics_process if len({s.entry["origin"] == "data" for s in mine}) == 1 else f"{physics_process}_{kind}"
-        labels = {v for s in used for v in s.entry["status"]} | ({BIASED} if role == "optimization" else set())
-        remarks.append(f"{name_of_entry}: status {', '.join(v for v in CAUTION if v in labels)}")
+        labels, _ = derived_labels(used + rates, [BIASED] * (role == "optimization"), status)
+        remarks.append(f"{name_of_entry}: status {', '.join(labels)}")
         blocks = []                              # one per event set: initial weight, trigger weight, decisions
         for sample in used:
             parts = sample.parts
@@ -973,7 +1053,7 @@ def cutflow(problem, samples, result, role, out) -> dict:
             weight = (first if name == "all" else after)[alive]
             yields[name] = {"n": int(alive.sum()), "sumw": math.fsum(weight), "sumw2": math.fsum(weight ** 2)}
         yields["trigger"]["weight_change"] = {"kind": "other", "description": "probability that the prescales keep the event, times the live fraction"}
-        sample = {"name": name_of_entry, "kind": kind, "status_label": next(v for v in CAUTION if v in labels), "weights": "signed" if np.any(first < 0) else "non-negative", "accumulation": "float64",
+        sample = {"name": name_of_entry, "kind": kind, "status_label": labels[0], "weights": "signed" if np.any(first < 0) else "non-negative", "accumulation": "float64",
                   "source" if kind == "data" else "generator": f"samples {', '.join(s.entry['id'] for s in used)} of {TOOL}",
                   "normalization": {"applied": True, "kind": "live-time", "description": "rate per unit of live time x wall-clock time; the live fraction enters at the step trigger"},
                   "process_role": entry["kind"], "yields": yields}
@@ -994,8 +1074,7 @@ def contract_logic(node) -> dict:
     op, terms, extra = node if node[0] != "threshold" else (node[0], None, None)
     if op == "threshold":
         _, variable, comparison, value = node
-        value = {">": lambda: math.nextafter(value, math.inf), "<": lambda: math.nextafter(value, -math.inf)}.get(comparison, lambda: value)()
-        return {"op": op, "variable": variable, "comparison": comparison[0] + "=", "value": value, "unit": "unknown"}
+        return {"op": op, "variable": variable, "comparison": comparison[0] + "=", "value": closed_edge(comparison, value), "unit": "unknown"}
     out = {"op": op, "terms": [contract_logic(t) for t in terms]}
     if op == "k-of-n":
         out.update(k=extra, n=len(terms))
@@ -1006,18 +1085,12 @@ def contract_logic(node) -> dict:
     return out
 
 
-def logic_variables(node) -> set:
-    if node[0] == "threshold":
-        return {node[1]}
-    return set().union(*(logic_variables(t) for t in node[1])) | (logic_variables(node[2]) if node[0] == "coincidence-veto" else set())
-
-
 def pattern_table(problem, sources, result, column) -> dict:
     """Rate of every combination of fired paths before the prescales, the mean over [(event set, share of the time)]."""
     bound, active, found = result["bound"], result["bound"]["active"], {}
     for source, part in sources:
         known: dict = {}
-        fired = np.array([decide(bound["logic"][name], source.columns, known) for name in active]).reshape(len(active), source.reached)
+        fired = np.array([decide(bound["logic"][name], source.columns, known) for name in active], bool).reshape(len(active), source.reached)
         packed = np.packbits(fired, axis=0).T
         _, first, place = np.unique(packed, axis=0, return_index=True, return_inverse=True)
         for k, event in enumerate(first):
@@ -1029,6 +1102,9 @@ def pattern_table(problem, sources, result, column) -> dict:
                 row[stream] += float(source.weight_times_size(bound["sizes"][stream])[chosen].sum()) * source.scale * part
         rest = found.setdefault((), {"rate_hz": 0.0})
         rest["rate_hz"] += float(source.weight[source.reached:].sum()) * source.scale * part
+    for name in active:             # a path that no event fires has a pattern of rate 0
+        if not any(name in names for names in found):
+            found[name,] = {"rate_hz": 0.0, **dict.fromkeys(problem.paths[name]["streams"], 0.0)}
     rows = []
     for names, row in found.items():
         streams = {k: v for k, v in row.items() if k != "rate_hz"}
@@ -1046,8 +1122,8 @@ def design_columns(problem) -> tuple:
             columns.update({f"{name}.{b}": (name, [b]) for b in members})
         else:
             columns[name] = (name, members)
-    ordered = [sorted((bins[b]["interval"] or [0, 0]) for b in members) for _, members in columns.values()]
-    if all(b["interval"] for b in bins.values()) and all(a[1] == b[0] for part in ordered for a, b in itertools.pairwise(part)):
+    ordered = [sorted((bins[b]["interval"] or [0, 0]) for b in members) for members in (bins, *(m for _, m in columns.values()))]
+    if all(b["interval"] for b in bins.values()) and all(a[1] == b[0] for part in ordered for a, b in itertools.pairwise(part)):  # no gap
         low, high = min(b["interval"][0] for b in bins.values()), max(b["interval"][1] for b in bins.values())
         axis = {"name": variable["name"], "unit": variable["unit"], "low": low, "high": high}
         return axis, {b: {"low": e["interval"][0], "high": e["interval"][1]} for b, e in bins.items()}, columns
@@ -1058,6 +1134,18 @@ def merged_interval(intervals) -> dict:
     if "values" in intervals[0]:
         return {"values": [v for i in intervals for v in i["values"]]}
     return {"low": min(i["low"] for i in intervals), "high": max(i["high"] for i in intervals)}
+
+
+def source_class(samples) -> str:
+    """The class of several rate samples: simulation if one of them is simulated, unknown if they differ in another way."""
+    found = {s.entry["source_class"] for s in samples}
+    return found.pop() if len(found) == 1 else "simulation" if "simulation" in found else "unknown"
+
+
+def file_of(sample, work, root, role_files) -> object:
+    """{ref, sha256} of the file with the events, unknown if a project check could not use it: outside the project folder, or one file for both roles."""
+    path, digest = (sample.path, sample.sha256) if sample.path else (work["input"], work["input_sha256"])
+    return {"ref": reference(path, root), "sha256": digest} if Path(path).resolve().is_relative_to(root) and len(role_files[digest]) == 1 else "unknown"
 
 
 def draft_design(work, report, files, root) -> tuple:
@@ -1080,7 +1168,8 @@ def draft_design(work, report, files, root) -> tuple:
         dead_time["live_fraction_target"] = "unknown" if problem.minimum_live is None else problem.minimum_live
     paths = [{"id": p, "stage": "trigger", "class": "event", "role": problem.paths[p]["role"], "seeds": [], "streams": problem.paths[p]["streams"], "logic": contract_logic(bound["logic"][p]),
               "probed_variables": sorted(logic_variables(bound["logic"][p])), **({} if problem.paths[p]["role"] == "physics" else {"budget_share": "unknown"})} for p in active]
-    rates = []
+    judged_role = "evaluation" if work["events"].get("evaluation") else "optimization"
+    rate_samples, rates = [s for s in work["samples"] if s.entry["kind"] == "rate" and s.entry["role"] == judged_role], []
     for name, (column, members) in columns.items():
         report_role = next((c for c in (report["chosen"].get("evaluation") or report["chosen"]["optimization"])["columns"] if c["column"] == column))
         rows = [b for b in report_role["condition_bins"] if b["id"] in members]
@@ -1093,29 +1182,36 @@ def draft_design(work, report, files, root) -> tuple:
         stage = {"stage": "trigger", "or_rate_hz": mean("rate_hz"), "or_rate_uncertainty_hz": errors["rate_uncertainty_hz"], "bandwidth_Bps": mean("bandwidth_Bps"),
                  "bandwidth_uncertainty_Bps": errors["bandwidth_uncertainty_Bps"]}
         stage["pattern_table"] = pattern_table(problem, [(judged["rate", b["id"]], t / math.fsum(clock)) for b, t in zip(rows, clock, strict=True)], result, column)
-        rates.append({"column": name, "stages": [stage]})
+        here = [s for s in rate_samples if set(s.parts) & set(members)]
+        if stage["or_rate_uncertainty_hz"] == "unknown":    # no event is kept: the rate is not 0 but not known
+            stage = {k: v if k == "stage" else "unknown" for k, v in stage.items()}
+            remarks.append(f"rate_estimate, column {name}: no event of {', '.join(s.entry['id'] for s in here)} is kept, so the rate is not known")
+        if len({s.entry["source_class"] for s in here}) > 1:
+            remarks.append(f"rate_estimate, column {name}: the samples have different source classes: {', '.join(s.entry['id'] + ' ' + s.entry['source_class'] for s in here)}")
+        rates.append({"column": name, "source_class": source_class(here), "stages": [stage]})
     bindings = []
-    for cut in problem.offline:
+    for cut, decided in zip(problem.offline, bound["offline"], strict=True):
         plateau = cut.get("plateau")
         if plateau is None:
             continue
-        logic, bound_cut = contract_logic(bind_cut(cut, result["design"])), {"id": cut["id"], "unit": "unknown", "trigger_variables": [plateau["trigger_variable"]]}
-        users = [p for p in active if problem.paths[p]["role"] == "physics" and plateau["trigger_variable"] in logic_variables(bound["logic"][p])]
+        logic, bound_cut = contract_logic(decided), {"id": cut["id"], "unit": "unknown", "trigger_variables": [plateau["trigger_variable"]]}
+        users = problem.bound_paths(plateau, bound)
         if not users:
             continue
         low, high = plateau["analysis_range"]
         bound_cut.update(variable=logic["variable"], paths=users, analysis_range={"low": low, "high": high}, cut={"low" if logic["comparison"] == ">=" else "high": logic["value"]},
                          object_multiplicity="unknown", delta_plateau=plateau.get("delta_plateau", 0.01),
                          turn_on={"model": "unknown", "bins": [{"bin": c["bin"], "curve": c["curve"]} for c in problem.placed_curves(plateau, result["design"])]})
-        if plateau.get("turn_on_applied"):
-            bound_cut.update(turn_on_applied=True, shape_uncertainty=plateau["shape_uncertainty"])
+        bound_cut.update({k: plateau[k] for k in ("delta_plateau_reason", "turn_on_applied", "shape_uncertainty") if k in plateau})
         bindings.append(bound_cut)
     objective = problem.objective
     signals = [{"id": s, **({"weight": objective.weights[s]} if objective.weights else {})} for s in objective.signals]
     kinds = {"real": "continuous", "integer": "integer"}
     search_space = [{"name": g.name, "kind": kinds.get(g.type, "categorical"), **({"low": g.low, "high": g.high} if g.type in kinds else {"values": list(g.values)})} for g in problem.space.genes]
     ids = {role: [s.entry["id"] for s in work["samples"] if s.entry["role"] == role] for role in ("optimization", "evaluation")}
-    rate_samples = [s for s in work["samples"] if s.entry["kind"] == "rate" and s.entry["role"] == ("evaluation" if ids["evaluation"] else "optimization")]
+    role_files = {}
+    for s in work["samples"]:
+        role_files.setdefault(s.sha256 or work["input_sha256"], set()).add(s.entry["role"])
     crossed = report.get("cross_fitting")
     optimism, flat = report["optimism"], report["flatness"]
     extension = {
@@ -1126,12 +1222,12 @@ def draft_design(work, report, files, root) -> tuple:
         "graph": {"stages": [{"id": "trigger", "kind": "unknown", "after": [], "budget": budget, "dead_time": dead_time}],
                   "streams": [{"id": s, "event_content": "unknown", "event_size_bytes": size[2] if size[0] is None else "unknown"} for s, size in bound["sizes"].items()]},
         "paths": paths,
-        "samples": [{"id": s.entry["id"], "origin": s.entry["origin"], "roles": ["rate"] * (s in rate_samples) + [s.entry["role"]],
-                     "file": {"ref": reference(s.path, root), "sha256": s.sha256} if s.path else {"ref": reference(work["input"], root), "sha256": work["input_sha256"]} if not ids["evaluation"] else "unknown",
+        "samples": [{"id": s.entry["id"], "origin": s.entry["origin"], "roles": ["rate"] * (s in rate_samples) + [s.entry["role"]] + ["evaluation"] * (not ids["evaluation"]),
+                     "file": file_of(s, work, root, role_files),
                      "release_id": s.entry.get("release_id", "unknown")} for s in work["samples"]],
-        "rate_estimate": {"source_class": next(s.entry["source_class"] for s in rate_samples), "samples": [s.entry["id"] for s in rate_samples],
+        "rate_estimate": {"source_class": source_class(rate_samples), "samples": [s.entry["id"] for s in rate_samples],
                           "extrapolation": {"form": "none: the rates of the samples", "relative_uncertainty": "unknown"},
-                          "columns": rates, "live_time": [{"stage": "trigger", "condition_bin": b, "input_rate_hz": e["input_rate_hz"]} for b, e in result["bins"].items()]},
+                          "columns": rates, "live_time": [{"stage": "trigger", "condition_bin": b, "input_rate_hz": "unknown" if e["input_rate_hz"] == 0 and problem.dead_time["rate"] != "given" and is_on(bound, problem, b) else e["input_rate_hz"]} for b, e in result["bins"].items()]},
         "efficiency_plan": [{"id": f"efficiency_of_{p}", "path": p, "method": "unknown", "bias_check": {"status": "planned", "method": "unknown"},
                              "sizing": {"samples": "not-applicable", "prescale": "unknown", "bins": [{"bin": "all", "target_sigma": "unknown", "efficiency": "unknown", "signal_probes": "unknown"}]}} for p in active if problem.paths[p]["role"] == "physics"],
         "objective": {"family": "multi-signal" if len(signals) > 1 else "single-signal", "figure_of_merit": "unknown" if objective.table else objective.kind,
@@ -1140,17 +1236,14 @@ def draft_design(work, report, files, root) -> tuple:
         "optimization": {"search_space": search_space, "method": settings["method"], "evaluations": report["search"]["evaluations"], "optimization_samples": ids["optimization"],
                          "evaluation_samples": ids["evaluation"] or ids["optimization"], "search_run": files["search_run"], "pareto_file": files["pareto_file"], "selection_rule": json.dumps(problem.rule),
                          "optimism": {k: optimism[k] for k in ("value", "uncertainty")},
-                         "flatness": {"description": "largest relative change of the figure of merit one step away in one gene, on the evaluation sample", "value": flat if flat == "unknown" else flat["largest_relative_change"]},
+                         "flatness": {"description": "largest relative change of the figure of merit one step away in one gene" + (", on the evaluation sample" if ids["evaluation"] else "; not computed in a cross-fitting"), "value": flat if flat == "unknown" else flat["largest_relative_change"]},
                          "figure_of_merit_uncertainty": crossed["figure_of_merit_uncertainty"] if crossed else report["chosen"]["evaluation"]["figure_of_merit_uncertainty"]}}
     if crossed:
         extension["optimization"]["cross_fitting"] = {"folds": crossed["folds"], "minimum_effective_size": crossed["minimum_effective_size"], "effective_size": crossed["smallest_effective_size"]}
     if bindings:
         extension["offline_binding"] = bindings
+    extension["exposure_record"] = "unknown"
     return extension, remarks
-
-
-def bind_cut(cut, design) -> tuple:
-    return "threshold", Space.resolve(cut["logic"]["variable"], design), cut["logic"]["comparison"], Space.resolve(cut["logic"]["value"], design)
 
 
 def unknown_places(node, place="") -> list:
@@ -1190,13 +1283,14 @@ def write_files(work, report, args, doc) -> list:
     out, problem = args.out, work["problem"]
     root = (args.root or out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    status = artifact_labels(report["status"], report["status_labels"])
-    pareto = {"problem_id": problem.id, "status": status, "optimization_label": BIASED, "figure_of_merit": report["figure_of_merit"], "front": report["front"]}
+    status, biased = (sorted({*artifact_labels(report["status"], report["status_labels"]), *more}, key=CAUTION.index) for more in ((), (BIASED,)))
+    pareto = {"problem_id": problem.id, "status": biased, "optimization_label": BIASED, "figure_of_merit": report["figure_of_merit"], "front": report["front"]}
     hashes = {"pareto.json": write_json(out / "pareto.json", pareto)}
     role = "evaluation" if "evaluation" in work["events"] else "optimization"
+    rates = [s for s in work["samples"] if s.entry["kind"] == "rate" and s.entry["role"] == role] if problem.dead_time["model"] != "none" and problem.dead_time["rate"] != "given" else []
     entries = [(i, s) for i, s in enumerate(doc["samples"]) if s["role"] == role and s["kind"] != "rate"]
     whole_samples = [read_sample(s, i, problem, args.input.parent, cull=False) for i, s in entries]
-    table = cutflow(problem, whole_samples, work["outcome"]["evaluated"] or work["chosen"], role, out)
+    table = cutflow(problem, whole_samples, rates, work["outcome"]["evaluated"] or work["chosen"], report["status"], role, out)
     hashes["cutflow.json"] = write_json(out / "cutflow.json", table)
     hashes.update({s["events"]["path"]: s["events"]["sha256"] for s in table["samples"] if "events" in s})
     manifest = [{"path": reference(args.input, root), "sha256": work["input_sha256"]}] + [{"path": reference(s.path, root), "sha256": s.sha256} for s in work["samples"] if s.path]
@@ -1210,21 +1304,25 @@ def write_files(work, report, args, doc) -> list:
            "output_hashes": {reference(out / name, root): digest for name, digest in hashes.items()}}
     run_status = [*status, "failed"] if code and "failed" not in status else status
     run_digest = write_json(out / "computational_run.json", envelope("computational-run", f"{problem.id}-search-run", "search of a trigger and offline selection", run, args.created,
-                                                                      [{"ref": m["path"], "sha256": m["sha256"]} for m in manifest], [{"ref": reference(out / n, root), "sha256": d} for n, d in hashes.items()], run_status))
+                                                                      [], [{"ref": reference(out / n, root), "sha256": d} for n, d in hashes.items()], run_status))
     names = [*hashes, "computational_run.json"]
-    if "optimism" not in report:
-        report["warnings"].append("no trigger_design.json: a draft needs evaluation samples or cross_fitting")
+    if "optimism" not in report or "illustrative" in status:
+        report["warnings"].append("no trigger_design.json: " + ("a draft needs evaluation samples or cross_fitting" if "optimism" not in report
+                                                                else "a design with the label illustrative needs evidence for every number, which the tool does not have"))
         return names
     files = {"search_run": {"ref": reference(out / "computational_run.json", root), "sha256": run_digest}, "pareto_file": {"ref": reference(out / "pareto.json", root), "sha256": hashes["pareto.json"]}}
     extension, remarks = draft_design(work, report, files, root)
     open_inputs = unknown_places(plain(extension)) + remarks + ["robustness: variations of the rates are not studied by the optimizer"]
+    draft_status = run_status
+    if "evaluation" not in work["events"]:
+        draft_status = sorted({*run_status, BIASED}, key=CAUTION.index)
+        open_inputs.append("rate_estimate: the rates come from the events that chose the design; the cross-fitting tests the procedure only")
     if "offline_binding" not in extension:
         open_inputs.append("offline_binding: no offline cut has a plateau")
     if report["status"] == "failed":
         open_inputs.append("budget: exceeded on the evaluation sample; this design must not be used")
-    draft_status = status if extension["rate_estimate"]["source_class"] != "simulation" or "provisional" in status else [*status, "provisional"]
     write_json(out / "trigger_design.json", envelope("trigger-design", f"{problem.id}-trigger-design", "draft of a trigger and offline selection", extension, args.created,
-                                                     [files["search_run"], files["pareto_file"]], [], draft_status, open_inputs))
+                                                     [{**files["search_run"], "artifact_type": "computational-run", "artifact_id": f"{problem.id}-search-run", "status": run_status}], [], draft_status, open_inputs))
     return [*names, "trigger_design.json"]
 
 

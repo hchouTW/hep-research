@@ -36,7 +36,7 @@ def bootstrap(document, design, quantity, replicas=600):
     events, generator, values = tool.read_events(document, problem, ".")[0]["optimization"], np.random.default_rng(8), []
     for _ in range(replicas):
         copies = generator.poisson(1.0, 1 + max(int(s.ids.max()) for s in events.values()))
-        values.append(quantity(problem, model.evaluate(problem, {k: s.resampled(copies) for k, s in events.items()}, design)))
+        values.append(quantity(problem, model.evaluate(problem, {k: s.resampled(copies, generator) for k, s in events.items()}, design)))
     return statistics.stdev(values), problem, events
 
 
@@ -280,7 +280,7 @@ class Uncertainties(unittest.TestCase):
         document = one_path_problem([0.5 + i / 100 for i in range(40)], [3.0 + i / 100 for i in range(50)], [-3.0 - i / 100 for i in range(50)], objective={"figure_of_merit": "punzi", "punzi_a": 3})
         document["prescale_columns"][0]["budget"]["rate_hz"] = 100.0
         for key in ("optimization", "evaluation"):
-            document["samples"] += [{**s, "id": f"other_{s['id']}", "role": "evaluation", "events": {"x": [v + 0.003 for v in s["events"]["x"]]}} for s in document["samples"]] if key == "evaluation" else []
+            document["samples"] += [{**s, "id": f"other_{s['id']}", "role": "evaluation", "events": {"x": [v + 1 / 3 for v in s["events"]["x"]]}} for s in document["samples"]] if key == "evaluation" else []
         report = run(document)
         missed = 100 * 1.841 / 50
         self.assertAlmostEqual(report["chosen"]["evaluation"]["figure_of_merit_uncertainty"], math.hypot(1.841 / 50 / 1.5, 1 / 1.5 - 1 / (1.5 + math.sqrt(missed))), delta=1e-9)
@@ -465,7 +465,7 @@ class Labels(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             report = self.write(document, folder)
-            self.assertEqual(set(report["status_labels"]), {"observed", "provisional", "preliminary"})
+            self.assertEqual(set(report["status_labels"]), {"provisional", "preliminary"})      # the figure also uses simulation, the background yield only data
             cutflow = json.loads((folder / "cutflow.json").read_text(encoding="utf-8"))
             self.assertEqual({s["name"]: (s["kind"], s["status_label"]) for s in cutflow["samples"]}, {"signal": ("mc", "provisional"), "background": ("data", "observed")})
             self.assertIn("signal: status provisional, preliminary", cutflow["description"])

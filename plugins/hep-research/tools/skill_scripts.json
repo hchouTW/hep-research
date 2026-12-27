@@ -2349,7 +2349,7 @@
   {
    "skill": "hep-measurement",
    "name": "coincidence_logic.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:67",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:72",
    "matches": []
   },
   {
@@ -2421,7 +2421,7 @@
   {
    "skill": "hep-measurement",
    "name": "reference_sizing.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:166",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:176",
    "matches": []
   },
   {
@@ -2439,13 +2439,13 @@
   {
    "skill": "hep-measurement",
    "name": "trigger_emulation_check.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:157",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:165",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "trigger_rate.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:26",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:25",
    "matches": []
   },
   {

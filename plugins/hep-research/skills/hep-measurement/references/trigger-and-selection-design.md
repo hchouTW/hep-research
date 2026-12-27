@@ -19,11 +19,14 @@ with its prescale and output streams. A *prescale* `d` keeps one event in `d`.
   ([commands](../../hep-statistics/references/core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
 - **A trigger choice is open** (threshold, logic, prescale, event content, or a cut on the turn-on): rate, live time and efficiency
   change together. Use the steps below with `hep-detector/scripts/trigger_selection_optimize.py`. It judges rate, bandwidth and a minimum
-  live fraction of **one** stage. Check computing time, latency, buffers and further stages yourself for the front designs.
+  live fraction of **one** stage. Apply every other limit (computing time, latency, buffers, further stages) **before** the search: leave the
+  options that break it out of `search_space`, or give only passing designs as `user-candidates`.
 - **`mode`**: `new` designs the whole menu, the set of all paths. `incremental` adds paths to an `existing_menu` that stays as it is.
-  A new path then costs its unique rate, of events that no other path keeps, and the bandwidth it takes from existing paths
-  (`unique_rate_hz`, `bandwidth_taken_from_existing_Bps`). In the optimizer the existing menu goes into `fixed_paths`. Its draft always says
-  `new`: set `mode` and `existing_menu`, and take the two quantities from `trigger_rate.py`.
+  The cost of the new paths is the rate and bandwidth of the whole menu with them minus those without them: run `trigger_rate.py` twice.
+  The unique rate of one path (`unique_rate_hz`, events that no other path keeps) is not that cost: two identical new paths each have a
+  unique rate of 0. `bandwidth_taken_from_existing_Bps` is what the existing paths lose, for example through larger prescales; it is 0 if
+  nothing about them changes. In the optimizer the existing menu goes into `fixed_paths`, so budgets are judged with it. Its draft always
+  says `new`: set `mode`, `existing_menu` and these two quantities yourself.
 
 Typical cases; state your own:
 
@@ -46,9 +49,11 @@ Typical cases; state your own:
 
   `eps_c` is the efficiency of trigger and offline cuts together, `n_c` the **input** rate of all triggers that cause dead time, `A_c` the
   signal rate per unit of live time, and `t_c` the **wall-clock** time. `A_c` is cross section times acceptance times the delivered luminosity
-  per time or the beam rate and the target particles per area, or flux times acceptance (and transmission where it applies). A recorded luminosity, or an
-  exposure from the [correction chain](correction-chain.md), already contains the live time; with it `f` would count twice.
-  Choose bins in which the rate changes little; `within_bin_term` states what remains.
+  per time or the beam rate and the target particles per area, or flux times acceptance (and transmission where it applies). A recorded
+  luminosity, or an exposure from the [correction chain](correction-chain.md), already contains the live time; with it `f` would count twice.
+  Choose bins so narrow that the spread of the rate inside them changes `Y` by less than 0.1 of its uncertainty. Test it by computing `Y`
+  again with each bin split into finer ones; the difference is `within_bin_term`. If it is larger, split the bins, or use the recorded
+  rate `m`, in which `f = 1 - m tau` is linear (non-paralyzable dead time, `eps_c A_c` constant in the bin).
 - **Artifact**: `mode`, `conditions.variables`, `conditions.bins[].wall_clock_s`, `graph.stages[].budget` with `headroom` (the free share
   of a budget), `dead_time`, and `objective` (`family`, `figure_of_merit`, `aggregation`, `signals`, `live_fraction`, `registration`).
   `registration` names a decision record of category `selection`, with a full time stamp earlier than the search.
@@ -76,7 +81,8 @@ The mean rate selects the wrong trigger. Live fractions:
   only). For each trigger condition name the sample that will measure its efficiency, and plan the bias check.
 - **Check** that the reference does not cut on the probed variable. Tag-and-probe, bootstrap and injection have their own
   requirements ([methods](analysis-design.md#trigger-efficiency-from-data)). Drop a condition without any possible reference, or
-  carry it as a risk stated in `notes`.
+  carry it as a risk: its plan has the method `unknown`, listed in `unresolved_inputs`, a `planned` bias check, a sizing and the reason
+  in `notes`. The design then stays unresolved.
 - **Artifact**: `graph.stages[].inputs`, `graph.streams[]` (`event_content`, `event_size_bytes`), `paths[]` (`logic`, `seeds`, `role`,
   `probed_variables`), `efficiency_plan[]` (`method`, `reference_path`, `bias_check`, `both_fired_rule`). While a bias check is only
   `planned`, the design is `unresolved`.
@@ -89,7 +95,8 @@ everything above the digitizer thresholds: the large signals that any trigger wo
 (arXiv:2212.11032, pp. 7-8).
 <!-- /example -->
 
-**Check:** Every physics path has a plan with a reference, injection or source, and a bias check that is a measurement.
+**Check:** Every physics path has a plan with a reference, injection or source, and a bias check that is a measurement; any other path is
+listed as unresolved.
 
 ## 3. Estimate rates on unbiased data
 
@@ -100,9 +107,9 @@ everything above the digitizer thresholds: the large signals that any trigger wo
 - **Artifact**: `samples[]` (`origin`, `roles`, `release_id`, `observables_read`, `regions_read`), `rate_estimate` (`source_class`, `columns[]`,
   `live_time[]`, `extrapolation`), `exposure_record`, the record of which data the session has seen, and in `paths[].logic`:
   `accidentals`, `channel_independence`, `random_veto_loss`, `veto_self_inefficiency`.
-- **Coincidences and vetoes**: add the accidental rate and the loss of good events to random vetoes (`coincidence_logic.py`), and test
-  on unbiased data that the channels are independent, for example with a delayed window. A simulation without overlaid noise misses these
-  effects at high rate.
+- **Coincidences and vetoes**: state the accidental rate and the loss of good events to random vetoes (`coincidence_logic.py`), and test
+  on unbiased data that the channels are independent, for example with a delayed window. Rates from unbiased data already contain the
+  accidentals; adding them would count them twice. A simulation without overlaid noise lacks both effects: include them there.
 - **Mistake**: a rate sample that holds the blinded region, read without saying so; the sum of the path rates as the total.
 
 **Check:** Each rate has a source class and an uncertainty, and no blinded observable or region was read.
@@ -130,13 +137,14 @@ everything above the digitizer thresholds: the large signals that any trigger wo
 <!-- example: LHCb; IceCube DeepCore -->
 LHCb divided 1 MHz of first-stage output among 35 selections and 80 signal channels by moving 16 thresholds, with the total rate from
 9 million minimally biased events and the thresholds on a grid to avoid tuning on noise. Against thresholds chosen by hand, the
-efficiency rose by about 30 % for beauty and 70 % for charm channels on average, with 200 kHz less output (arXiv:2502.09557, pp. 6-7, 13).
+efficiency rose by about 30 % for beauty and 70 % for charm and semileptonic
+channels on average, with 200 kHz less output (arXiv:2502.09557, pp. 6-7, 13).
 IceCube DeepCore set one goal for trigger, online filter and offline veto together: reject cosmic-ray muons by at least 10^5 and keep
 well over half of the contained signal. The satellite bandwidth entered the choice of the filter's cut (arXiv:1109.6096, p. 15).
 <!-- /example -->
 
-**Check:** The search read optimization samples only, and every plateau condition and every budget that the tool
-knows was a constraint in it. The other budgets were checked on the front designs.
+**Check:** The search read optimization samples only, and every plateau condition and budget was a constraint in
+it. Limits that the tool does not know had already restricted the search space. To filter the front afterwards can lose the best design.
 
 ## 5. Choose by the registered rule
 
@@ -156,6 +164,8 @@ knows was a constraint in it. The other budgets were checked on the front design
 - **Compute** rates, live fractions and targets again for each variation, in every prescale column. Measure the agreement of the inputs with
   `trigger_emulation_check.py online-inputs`.
 - **Artifact**: `robustness[]` (`must_hold`, `columns`, `live_time`, `targets`) and `online_inputs`.
+- **If a variation fails** that must hold, return to step 4 with tighter budgets or a smaller search space, and with new evaluation events if
+  the old ones were looked at (step 8). Do not pick another design from the front by hand.
 - **Mistake**: varying only the signal efficiency. A small shift of an energy scale moves the rate of a steep spectrum much more.
 
 **Check:** Every variation with `must_hold` keeps every budget and target in every column.

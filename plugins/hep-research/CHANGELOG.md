@@ -8,7 +8,10 @@ Software checks establish contract consistency only, not physical validity.
 - trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
   event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
   `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
-  not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples that share events are refused; a figure from the sample that chose it is labelled `optimization-biased`. Writes a draft
+  not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples are
+  refused as shared only on a probability that holds for any distribution, a few equal events give a warning, and an `event_key` decides. A figure from the
+  sample that chose it is labelled `optimization-biased`, and every output carries the labels of all inputs that enter it. The plateau condition is rule TD5 of
+  the contract. The bootstrap uncertainty of cross-fitting is 1.0 to 1.2 times the true spread in toys. Writes a draft
   `trigger-design`, a `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data only. New hep-measurement reference
   `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the `trigger-design` fields it fills. The
   hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.

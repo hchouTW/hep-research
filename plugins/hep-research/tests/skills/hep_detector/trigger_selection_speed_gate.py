@@ -3,7 +3,7 @@ registered 3 x 1e6 SYNTHETIC events. One job, one core, about 12 minutes on a co
 
 Usage, from the plugin root: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -m tests.skills.hep_detector.trigger_selection_speed_gate [--folder LOCAL_DISK]
 The tool leaves out events that no design can accept. The search runs twice, as shipped and with all events kept, and both runs must pass. The designs
-are counted where the events are evaluated, not taken from the report.
+and the share of the events that are kept are recorded where the events are evaluated, not taken from the report.
 Prints one JSON object with one verdict. Exit codes: 0 passed; 1 failed; 3 the node was disturbed (the kernel medians differ by more than 10 %): repeat."""
 import argparse
 import json
@@ -19,21 +19,7 @@ from tests.skills.hep_detector import trigger_selection_gate_inputs as inputs
 
 KERNEL_CALLS, MAX_EVALUATIONS, NEEDED_CANDIDATES, FRONT_CHECKS = 200, 11_000, 10_000, 20
 CHECK_GENOMES = ([0.75, 1.0, 1.0, 1.25, 0.75, 1.5, 0, 1], [1.5, 1.25, 1.0, 1.75, 1.0, 1.5, 2, 0], [2.0, 1.5, 1.5, 2.0, 1.5, 1.5, 1, 1])
-# runs the script with a counter around the evaluation; arguments: script, its folder, file for the count, "all" to keep all events, arguments of the script
-COUNTED_RUN = """import atexit, pathlib, runpy, sys
-script, folder, count_file, events, *rest = sys.argv[1:]
-sys.path.insert(0, folder)
-from trigger_selection_lib import model
-seen, right = set(), model.evaluate
-def evaluate(problem, events, design):
-    seen.add(tuple(design.values()))
-    return right(problem, events, design)
-model.evaluate = evaluate
-if events == "all":
-    model.read_sample.__defaults__ = (False,)
-atexit.register(lambda: pathlib.Path(count_file).write_text(str(len(seen))))
-sys.argv = [script, *rest]
-runpy.run_path(script, run_name="__main__")"""
+CUT_NAMES = [f"cut_{i}" for i in range(4)]     # options of the two categorical parameters
 GENES = [f"t{i}" for i in range(8)]
 
 
@@ -54,9 +40,9 @@ def write_problem(samples, folder, search):
                 "prescale_columns": [{"id": "all", "prescales": dict.fromkeys(logic, 1), "budget": {"headroom": 0.0, "rate_hz": gate.PERFORMANCE_RATE_BUDGET}}],
                 "prescale_model": "independent-random", "dead_time": {"model": "none"}, "streams": {"main": {"bytes": 1}}, "menu": list(logic),
                 "paths": [{"id": p, "logic": tree, "streams": ["main"]} for p, tree in logic.items()],
-                "offline": [{"id": f"offline_{i}", "logic": inputs.cut(f"x{i}", {"gene": f"t{i}"})} for i in (6, 7)],
+                "offline": [{"id": f"offline_{i}", "logic": inputs.cut(f"x{i}", {"gene": f"t{i}", "cases": dict(zip(CUT_NAMES, gate.PERFORMANCE_CUTS, strict=True))})} for i in (6, 7)],
                 "search_space": [{"name": f"t{i}", "type": "real", "low": 0.5, "high": 2.0} for i in range(6)]
-                + [{"name": f"t{i}", "type": "levels", "levels": list(gate.PERFORMANCE_CUTS)} for i in (6, 7)],
+                + [{"name": f"t{i}", "type": "categorical", "options": CUT_NAMES} for i in (6, 7)],
                 "processes": [{"id": kind, "kind": kind, "rate_per_live_second": {"all": rate}} for kind, rate in rates.items()],
                 "samples": entries, "objective": {"figure_of_merit": "asimov-significance"}, "selection_rule": {"rule": "best-figure-of-merit"}, "search": search}
     path = Path(folder) / f"{search['method']}.json"
@@ -68,7 +54,7 @@ def largest_difference(samples, blocks):
     """Reported OR sum and yields against the kernel sums, with thresholds in float32 or in double precision."""
     gate, worst = inputs.gate, 0.0
     for block in blocks:
-        thresholds = [block["design"][name] for name in GENES]
+        thresholds = [gate.PERFORMANCE_CUTS[CUT_NAMES.index(v)] if v in CUT_NAMES else v for v in (block["design"][name] for name in GENES)]
         rounded = gate.evaluate_candidate(samples, thresholds)
         double = []
         for x, weight in samples:
@@ -85,21 +71,23 @@ def judge_run(samples, problem_file, folder, events, points):
     """One search between two timings of the kernel, and its verdicts; points: designs evaluated by the tool in addition."""
     gate = inputs.gate
     before = gate.time_kernel(samples, KERNEL_CALLS)
-    report_path, count_path = folder / "report.json", folder / "count.txt"
-    count_path.unlink(missing_ok=True)
-    run = gate.run_measured(["/bin/sh", "-c", 'out=$1; shift; exec "$@" > "$out"', "sh", str(report_path), sys.executable, "-c", COUNTED_RUN, str(inputs.SCRIPT), str(inputs.SCRIPT.parent), str(count_path), events,
+    report_path, record_path = folder / "report.json", folder / "record.json"
+    record_path.unlink(missing_ok=True)
+    run = gate.run_measured(["/bin/sh", "-c", 'out=$1; shift; exec "$@" > "$out"', "sh", str(report_path), *inputs.recorded_command(record_path, events),
                              "--input", str(problem_file)])
     after = gate.time_kernel(samples, KERNEL_CALLS)
-    report, distinct = json.loads(report_path.read_text(encoding="utf-8")), int(count_path.read_text(encoding="utf-8"))
+    report, record = (json.loads(p.read_text(encoding="utf-8")) for p in (report_path, record_path))
+    distinct = record["designs"]
     kernel, medians = float(np.median(np.concatenate([before, after]))), (float(np.median(before)), float(np.median(after)))
     front = report["front"]
     chosen_front = [front[i] for i in np.unique(np.linspace(0, len(front) - 1, FRONT_CHECKS).round().astype(int))]
     ratio, difference = run["wall_seconds"] / distinct / kernel, float(largest_difference(samples, [*points, report["chosen"]["optimization"], *chosen_front]))
     verdicts = {"distinct_candidates": distinct >= NEEDED_CANDIDATES, "count_agrees_with_the_report": distinct == report["search"]["distinct_candidates"], "time_per_evaluation": ratio <= 2.0,
                 "wall_time": run["wall_seconds"] < 600.0, "memory": run["peak_memory_bytes"] < 2e9, "one_core": run["cpu_seconds"] <= 1.05 * run["wall_seconds"], "values": difference <= gate.VALUE_TOLERANCE,
-                "exit_code": run["exit_code"] == 0, "front_checked": len(chosen_front) == FRONT_CHECKS}
+                "exit_code": run["exit_code"] == 0, "front_checked": len(chosen_front) == FRONT_CHECKS,
+                "events_kept": record["share_of_events_kept"] == 1.0 if events == "all" else 0.0 < record["share_of_events_kept"] <= 1.0}
     return {"disturbed": abs(medians[0] - medians[1]) > 0.1 * min(medians), "verdicts": {name: bool(value) for name, value in verdicts.items()}, "kernel_ms": 1e3 * kernel, "kernel_before_ms": 1e3 * medians[0],
-            "kernel_after_ms": 1e3 * medians[1], "time_per_evaluation_over_kernel": ratio, "distinct_candidates": distinct, "evaluations": report["search"]["evaluations"], **run, "largest_difference": difference}
+            "kernel_after_ms": 1e3 * medians[1], "time_per_evaluation_over_kernel": ratio, "distinct_candidates": distinct, "share_of_events_kept": record["share_of_events_kept"], "evaluations": report["search"]["evaluations"], **run, "largest_difference": difference}
 
 
 def main():
@@ -111,7 +99,7 @@ def main():
     samples = gate.performance_problem()
     with tempfile.TemporaryDirectory(dir=options.folder) as folder:
         full = write_problem(samples, Path(folder), {"method": "nsga2", "seed": gate.GATE_SEEDS[0], "max_evaluations": MAX_EVALUATIONS})
-        points = [dict(zip(GENES, [*g[:6], gate.PERFORMANCE_CUTS[g[6]], gate.PERFORMANCE_CUTS[g[7]]], strict=True)) for g in CHECK_GENOMES]
+        points = [dict(zip(GENES, [*g[:6], CUT_NAMES[g[6]], CUT_NAMES[g[7]]], strict=True)) for g in CHECK_GENOMES]
         checks = write_problem(samples, Path(folder), {"method": "user-candidates", "candidates": points})
         _, candidates = inputs.run_tool(json.loads(checks.read_text(encoding="utf-8")), folder)
         points = [c["optimization"] for c in candidates["candidates"]]

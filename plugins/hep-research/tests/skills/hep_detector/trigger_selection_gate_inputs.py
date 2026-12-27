@@ -16,6 +16,29 @@ PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "trigger_selection_optimize.py"
 EVIDENCE = PLUGIN / "docs" / "dev" / "trigger-selection" / "evidence"
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
+# runs the script and writes what its search evaluated, seen where the events are read; arguments: script, its folder, file for the record, "all" to keep
+# all events, arguments of the script. The search works on one event collection, the first one; a repeated design counts once.
+RECORDED_RUN = """import atexit, json, pathlib, runpy, sys
+script, folder, record_file, events, *rest = sys.argv[1:]
+sys.path.insert(0, folder)
+from trigger_selection_lib import model
+collections, points, right = [], {}, model.evaluate
+def evaluate(problem, events, design):
+    result = right(problem, events, design)
+    collections[:] = collections or [events]
+    if events is collections[0]:
+        points[tuple(design.values())] = (result["use"], result["figure"])
+    return result
+model.evaluate = evaluate
+if events == "all":
+    model.read_sample.__defaults__ = (False,)
+def write():
+    sets = list(collections[0].values()) if collections else []
+    share = sum(s.reached for s in sets) / sum(s.weight.size for s in sets) if sets else None
+    pathlib.Path(record_file).write_text(json.dumps({"designs": len(points), "points": list(points.values()), "share_of_events_kept": share}))
+atexit.register(write)
+sys.argv = [script, *rest]
+runpy.run_path(script, run_name="__main__")"""
 CONTENT_NAMES, SET_NAMES = ("full", "reduced", "minimal"), ("layers_or_energy", "layers_and_energy", "energy_or_pair", "all_three")
 
 
@@ -154,14 +177,25 @@ def to_evidence(name, design):
     return {"paths": [int(f"path_{i:02d}" in design["paths"]) for i in range(gate.FAMILIES)]} if name == "knapsack" else dict(design)
 
 
-def run_tool(document, folder, *options):
+def recorded_command(record_file, events="shipped"):
+    return [sys.executable, "-c", RECORDED_RUN, str(SCRIPT), str(SCRIPT.parent), str(record_file), events]
+
+
+def run_tool(document, folder, *options, command=(sys.executable, str(SCRIPT))):
     """(exit code, report) of the command line."""
     path = Path(folder) / "problem.json"
     path.write_text(json.dumps(document), encoding="utf-8")
-    done = subprocess.run([sys.executable, str(SCRIPT), "--input", str(path), *options], capture_output=True, text=True, timeout=900, check=False)
+    done = subprocess.run([*command, "--input", str(path), *options], capture_output=True, text=True, timeout=900, check=False)
     if not done.stdout:
         raise AssertionError(done.stderr)
     return done.returncode, json.loads(done.stdout)
+
+
+def run_recorded(document, folder):
+    """(exit code, report, record of the search that does not come from the report)."""
+    path = Path(folder) / "record.json"
+    code, report = run_tool(document, folder, command=recorded_command(path))
+    return code, report, json.loads(path.read_text(encoding="utf-8"))
 
 
 def differences(name, block, role):
@@ -195,6 +229,14 @@ def labels_are_right(report, evaluated):
     clean = [report["chosen"]["evaluation"], *(c["evaluation"] for c in report.get("candidates", []))] if evaluated else []
     return (all(b.get("optimization_label") == "optimization-biased" for b in biased) and all("optimization_label" not in b for b in clean)
             and json.dumps(report).count("optimization_label") == len(biased) and evaluated == ("evaluation" in report["chosen"]))
+
+
+def share_of_evaluated(name, report, record):
+    """Hypervolume of the reported front over that of all designs that the search evaluated; a front from the last population alone is below 1."""
+    floor, problem = gate.REFERENCE_FRACTION * registered()[name]["optimum"], problem_of(name)
+    front = [gate.evaluate(problem, to_evidence(name, block["design"])) for block in report["front"]]
+    use, figure = zip(*((u, f) for u, f in record["points"] if f is not None and u <= 1.0), strict=True)
+    return gate.front_hypervolume([p["use"] for p in front], [p["figure"] for p in front], floor) / gate.front_hypervolume(use, figure, floor)
 
 
 def judge_search(name, report, optimum=None, volume=None):

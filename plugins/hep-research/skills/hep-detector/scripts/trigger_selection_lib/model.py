@@ -2,15 +2,17 @@
 formulas are in the help text of trigger_selection_optimize.py."""
 from __future__ import annotations
 
+import functools
 import hashlib
 import itertools
 import json
 import math
+import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
-from contracts.trigger_design import curve_range
+from contracts.trigger_design import DELTA_PLATEAU, curve_range, exceeds
 from core.stats._poisson import asimov_q0_counting
 from core.status import ARTIFACT_LABELS
 from trigger_rate import MODELS, SOURCE_CLASSES, InputError, Refusal, choice, column_values, distinct, fields, identifier, items, number, read_budget, read_table, whole
@@ -22,6 +24,13 @@ FIGURES = ("asimov-significance", "punzi", "yield", "efficiency-at-budget", "eva
 GENE_TYPES = {"real": ("low", "high"), "integer": ("low", "high"), "levels": ("levels",), "categorical": ("options",), "subset": ("options",)}
 CHANCE_PROBABILITY = 1e-4     # largest probability of agreement by chance at which two samples count as holding the same events
 DOUBTFUL_PROBABILITY = 1e-2   # the same for a warning
+SAME_SUM = 1e-6               # relative difference of two sums of weights that rounding and single precision can give
+
+
+def words(value, where) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InputError(f"{where}: a text is needed")
+    return value
 
 
 # ------------------------------------------------------------------------------------------------ search space
@@ -177,6 +186,28 @@ def bind(node, design) -> tuple:
     return node["op"], terms, extra
 
 
+def logic_variables(bound) -> set:
+    if bound[0] == "threshold":
+        return {bound[1]}
+    return set().union(*(logic_variables(t) for t in bound[1])) | (logic_variables(bound[2]) if bound[0] == "coincidence-veto" else set())
+
+
+def closed_edge(comparison, value) -> float:
+    """The number that gives the same decision with >= or <=, which are the only comparisons of the contract."""
+    return {">": lambda: math.nextafter(value, math.inf), "<": lambda: math.nextafter(value, -math.inf)}.get(comparison, lambda: value)()
+
+
+def plateau_ends(curve, analysis_range, comparison, value) -> tuple:
+    """(largest efficiency in the analysis range, smallest one in the selected range), by the rule TD5 of contracts/trigger_design.py; (0, 0) if the
+    cut lies outside the analysis range or leaves nothing of it, or if the curve does not cover the whole analysis range."""
+    (low, high), edge = analysis_range, closed_edge(comparison, value)
+    start, stop = (edge, high) if comparison in (">", ">=") else (low, edge)
+    if (exceeds(low, start) or exceeds(stop, high) or not start < stop or any(a["x"] >= b["x"] for a, b in itertools.pairwise(curve))
+            or exceeds(curve[0]["x"], low) or exceeds(high, curve[-1]["x"])):
+        return 0.0, 0.0
+    return curve_range(curve, low, high)[1], curve_range(curve, start, stop)[0]
+
+
 def compare(values, comparison, edge) -> np.ndarray:
     """values > edge and so on, decided as in double precision; for float32 values the edge moves to the float32 number with the same decisions."""
     if values.dtype == np.float32:
@@ -269,9 +300,15 @@ class EventSet:
         return replace(self, columns={k: v[front] for k, v in self.columns.items()}, weight=self.weight[chosen], reached=int(front.sum()), scale=self.scale / share,
                        generated=self.total * share if known else None, ids=self.ids[chosen], weighted_sizes={})
 
-    def resampled(self, copies) -> EventSet:
+    def left_out(self) -> tuple:
+        """(sum of weights, mean weight) of the generated events that the file does not hold; their weights are taken to be like those in the file."""
+        total = abs(float(self.weight.sum()))
+        return (max(0.0, self.total - float(self.weight.sum())), float(self.weight @ self.weight) / total) if self.skimmed and total else (0.0, 1.0)
+
+    def resampled(self, copies, generator) -> EventSet:
         """copies: how often each event of the role is drawn."""
-        return replace(self, weight=self.weight * copies[self.ids], weighted_sizes={})
+        weight, (rest, mean) = self.weight * copies[self.ids], self.left_out()
+        return replace(self, weight=weight, weighted_sizes={}, generated=float(weight.sum()) + mean * generator.poisson(rest / mean) if self.skimmed else self.generated)
 
     def blocks(self):
         for start in range(0, self.reached, BLOCK):
@@ -306,11 +343,30 @@ def row_keys(columns) -> np.ndarray:
     return key
 
 
+def rounded(values, form) -> np.ndarray:
+    """The values with a number of decimals or of significant digits."""
+    values, (kind, count) = values.astype(float), form
+    with np.errstate(divide="ignore"):
+        power = count if kind == "decimals" else np.minimum(count - 1 - np.floor(np.log10(np.abs(values), out=np.zeros(values.size), where=values != 0)), 300)
+    scale = 10.0 ** power
+    return np.rint(values * scale) / scale
+
+
+def decimal_form(values) -> tuple | None:
+    """The coarsest decimal form that holds every value, as in a text file or for whole numbers; None for more than 7 digits."""
+    exact = 1.2e-7 if values.dtype == np.float32 else 1e-12
+    for form in [("decimals", n) for n in range(7)] + [("digits", n) for n in range(2, 7 if values.dtype == np.float32 else 8)]:
+        if all(np.all(np.abs(rounded(v, form) - v) <= exact * np.abs(v)) for v in (values[:100], values)):
+            return form
+    return None
+
+
 def chance_of_equal_counts(first, second) -> tuple:
     """(events of the first sample that have an equal partner of their own in the second, log of a limit on the probability that independent samples agree as well as these).
 
-    Of m equal rows in both samples together, a binomial number lies in the first. sum (n1 - n2)^2/m is then at least that of binomials with
-    probability 1/2, whatever the two distributions are; copies make it smaller. Chernoff limit on that; the last term is for fixed sample sizes.
+    The limit holds for any two distributions of independent events, also with repeated values. For samples of Poisson size, n1 of the m events with one
+    value in both samples together are binomial, and sum (n1 - n2)^2/m is at least that of binomials with probability 1/2; copies make it smaller.
+    Chernoff limit on that. For fixed sizes it is divided by the probability that Poisson numbers have these sizes.
     """
     pooled, place = np.unique(np.concatenate([first, second]), return_inverse=True)
     a, b = (np.bincount(p, minlength=pooled.size).astype(float) for p in np.split(place, [first.size]))
@@ -325,22 +381,13 @@ def chance_of_equal_counts(first, second) -> tuple:
         steps = np.concatenate([[0.0], np.cumsum(np.log((m - k[:-1]) / (k[:-1] + 1)))])
         weight = np.exp(steps - steps.max())
         total += repeats * np.log(np.exp(-np.outer(tilt, (2 * k - m) ** 2 / m)) @ (weight / weight.sum()) + 1e-300)
-    part = first.size / both.sum()
-    spread = 2 * math.pi * part * (1 - part)
-    fixed_sizes = 0.5 * math.log((1 + spread * both.sum()) / (1 + spread * np.sum(both == 1)))
-    return int(np.minimum(a, b).sum()), min(0.0, float(total.min()) + fixed_sizes)
+    sizes = sum(n * math.log(n) - n - math.lgamma(n + 1) for n in (first.size, second.size))
+    return int(np.minimum(a, b).sum()), min(0.0, float(total.min()) - sizes)
 
 
-def chance_of_equal_values(first, second) -> float:
-    """Probability that two independent events have the same value, from the smallest distance between values and the density, and from the repeated values."""
-    pooled = np.sort(np.concatenate([first, second]))
-    gaps = np.diff(pooled)
-    if not np.any(gaps > 0):
-        return 1.0
-    step, near = float(np.min(gaps[gaps > 0])), max(1, pooled.size // 10)
-    density = float(np.mean(near / pooled.size / (pooled[near:] - pooled[:-near] + step)))
-    repeats = [np.unique(v, return_counts=True)[1].astype(float) for v in (first, second)]
-    return step * density + sum(float(n @ (n - 1)) for n in repeats) / max(1, sum(v.size * (v.size - 1) for v in (first, second)))
+def chance_of_equal_order(rows) -> float:
+    """Log of the probability that events in random order come in the order of another sample with the same rows."""
+    return math.fsum(math.lgamma(n + 1) for n in np.unique(rows, return_counts=True)[1].tolist()) - math.lgamma(rows.size + 1)
 
 
 @dataclass(eq=False)
@@ -354,11 +401,31 @@ class Sample:
     weight: np.ndarray | None = None
     keys: np.ndarray | None = None               # from event_key
     known_rows: dict = field(default_factory=dict)
+    known_forms: dict = field(default_factory=dict)
 
-    def rows(self, columns, weighted) -> np.ndarray:
-        if (columns, weighted) not in self.known_rows:
-            self.known_rows[columns, weighted] = row_keys([self.values[c] for c in columns] + [self.weight] * weighted)
-        return self.known_rows[columns, weighted]
+    def column(self, name) -> np.ndarray:
+        return self.weight if name is None else self.values[name]
+
+    def form(self, name) -> tuple | None:
+        if name not in self.known_forms:
+            self.known_forms[name] = decimal_form(self.column(name))
+        return self.known_forms[name]
+
+    def rows(self, columns) -> np.ndarray:
+        """A number for each event from its values, rounded to float32; columns: ((name, or None for the weight, decimal forms to apply first), ...)."""
+        if columns not in self.known_rows:
+            self.known_rows[columns] = row_keys([functools.reduce(rounded, forms, self.column(name)) for name, forms in columns])
+        return self.known_rows[columns]
+
+    def full_rows(self, names) -> np.ndarray:
+        """The rows with all their digits, without those that occur twice, and those with short numbers only."""
+        values = [self.column(n).astype(float) for n in names]
+        rows, counts = np.unique(row_keys([v.view(np.uint64) for v in values])[np.any([v != v.astype(np.float32) for v in values], axis=0)], return_counts=True)
+        return rows[counts == 1]
+
+    def in_order(self, names) -> bool:
+        """Whether a column is sorted: then the order of the events says nothing."""
+        return any(np.all(steps >= 0) or np.all(steps <= 0) for steps in (np.diff(self.column(n)) for n in names) if steps.any())
 
 
 def read_sample(doc, place, problem, base, cull=True) -> Sample:
@@ -376,6 +443,8 @@ def read_sample(doc, place, problem, base, cull=True) -> Sample:
     if doc["origin"] == "synthetic" and "synthetic" not in labels:
         raise InputError(f"{where}: a synthetic sample carries the status label synthetic")
     needed, foreign = (("source_class", "live_time_s"), ("process", "generated_weight")) if kind == "rate" else (("process",), ("source_class", "live_time_s"))
+    if "release_id" in doc:
+        words(doc["release_id"], f"{where}.release_id")
     if any(k not in doc for k in needed) or any(k in doc for k in foreign):
         raise InputError(f"{where}: the kind {kind} needs {', '.join(needed)} and has no {', '.join(foreign)}")
     if kind == "rate":
@@ -447,13 +516,16 @@ def read_sample(doc, place, problem, base, cull=True) -> Sample:
         inside = np.ones(count, bool)
         if column:
             low, high = problem.bins[b]["interval"]
-            inside = (values[column] >= low) & (values[column] < high)
+            inside = compare(values[column], ">=", low) & compare(values[column], "<", high)
             placed |= inside
         if whole_set is None or column:
             order = np.concatenate([np.flatnonzero(inside & reach), np.flatnonzero(inside & ~reach)])
             reached = int(np.sum(inside & reach))
             whole_set = EventSet(doc["id"], {k: values[k][order[:reached]] for k in wanted}, weight[order], reached, 1.0 / live_times[b] if kind == "rate" else 1.0,
                                  generated.get(b), b in generated, order)
+        stored = weight[inside]
+        if b in generated and not np.any(stored < 0) and stored.sum() > generated[b] * (1.0 + SAME_SUM):
+            raise Refusal(f"{where}, condition bin {b}: generated_weight {generated[b]:g} is below the sum of the weights in the file, {stored.sum():g}; it is the sum before the skim")
         if kind != "rate" and problem.processes[doc["process"]]["expected"][b] > 0 and not whole_set.total > 0:
             raise Refusal(f"{where}, condition bin {b}: no events, or a sum of weights that is not positive; an efficiency is not defined")
         parts[b] = whole_set
@@ -465,62 +537,69 @@ def read_sample(doc, place, problem, base, cull=True) -> Sample:
 def event_keys(table, names, count, where) -> np.ndarray:
     columns = []
     for name in names:
-        raw = np.asarray(table.get(name))
-        if raw.shape != (count,) or raw.dtype.kind not in "iu":
-            raise InputError(f"{where}: the event key '{name}' must hold one integer per event")
+        raw = table.get(name)
+        try:
+            if isinstance(raw, list) or isinstance(raw, np.ndarray) and raw.dtype.kind in "US":   # text of a .csv file, or numbers of a JSON file
+                if any(isinstance(v, (bool, float)) for v in raw):
+                    raise ValueError
+                raw = [int(v) for v in raw]
+                raw = np.array(raw, np.uint64 if max(raw, default=0) >= 2 ** 63 else np.int64)
+        except (ValueError, TypeError, OverflowError):
+            raw = None
+        if not isinstance(raw, np.ndarray) or raw.shape != (count,) or raw.dtype.kind not in "iu":
+            raise InputError(f"{where}: the event key '{name}' must hold one integer of at most 64 bits per event")
         columns.append(raw.astype(np.uint64))
     return row_keys(columns)
 
 
-def shared_events(a, b) -> tuple:
-    """(what two samples share: "rows" the same events in the same order, "some" events, "open" if chance is not excluded, or None; description)."""
+def shared_events(a, b, pairs) -> tuple:
+    """(what two samples share: "rows" the same events in the same order, "some" events, "open" if it is not excluded, or None; description); pairs:
+    number of pairs of samples that are compared, for the probability of a wrong answer in any of them."""
     if a.sha256 and a.sha256 == b.sha256 and a.entry.get("tree") == b.entry.get("tree"):
         return "rows", "the same events in equal files"
     if a.keys is not None:
         between = np.intersect1d(a.keys, b.keys).size
         return ("some" if between else None), f"{between} equal event keys"
-    columns = tuple(sorted(set(a.values) & set(b.values)))
-    if not columns or not a.weight.size or not b.weight.size:
+    names = tuple(sorted(set(a.values) & set(b.values)))
+    if not names or not a.weight.size or not b.weight.size:
         return None, ""
-    limit, found = math.log(CHANCE_PROBABILITY), (None, "")
-    for weighted in (False, True):
-        first, second = a.rows(columns, weighted), b.rows(columns, weighted)
-        text = f"{'values and weights' if weighted else 'values'} in {', '.join(columns)}"
-        if np.array_equal(first, second):
-            repeats = np.unique(first, return_counts=True)[1] / first.size
-            if first.size * math.log(float(repeats @ repeats)) < limit:
-                return "rows", f"the same events: all rows are equal, {text}"
-            found = "open", f"all rows are equal, {text}"
-        partners, chance = chance_of_equal_counts(first, second)
-        if partners and chance >= limit:   # few equal rows: how probable are they with the resolution of the values?
-            pairs = [(a.values[c], b.values[c]) for c in columns] + [(a.weight, b.weight)] * weighted
-            one = min(chance_of_equal_values(*(v.astype(np.float32) for v in pair)) for pair in pairs)
-            ways = sum(math.lgamma(s + 1) - math.lgamma(s - partners + 1) for s in (a.weight.size, b.weight.size)) - math.lgamma(partners + 1)  # to choose the pairs
-            chance = min(chance, partners * math.log(one) + ways)
-        text = f"{partners} pairs of equal {text}, probability of chance below {math.exp(max(chance, -700)):.1g}"
-        if chance < limit:
-            return "some", text
-        if chance < math.log(DOUBTFUL_PROBABILITY) or first.size == second.size and np.array_equal(np.sort(first), np.sort(second)):
-            found = "open", text
-    return found
+    tests, found = 8 * pairs, (None, "")     # with and without the weight, as they are and in the decimal form of the other one, order and counts
+    limit, doubt = (math.log(p / tests) for p in (CHANCE_PROBABILITY, DOUBTFUL_PROBABILITY))
+    for columns in (names, (*names, None)):
+        forms = tuple((c, () if a.form(c) == b.form(c) else tuple(f for f in (a.form(c), b.form(c)) if f)) for c in columns)
+        for used in dict.fromkeys((tuple((c, ()) for c in columns), forms)):
+            first, second = a.rows(used), b.rows(used)
+            text = f"values{' and weights' * (None in columns)} in {', '.join(names)}{', rounded' * any(f for _, f in used)}"
+            same = np.array_equal(first, second)
+            if same and not a.in_order(columns) and chance_of_equal_order(first) < limit:
+                return "rows", f"the same events: all rows are equal and in the same order, {text}"
+            partners, chance = chance_of_equal_counts(first, second)
+            text = f"{partners} pairs of equal {text}, probability of chance below {math.exp(max(min(0.0, chance + math.log(tests)), -700)):.1g}"
+            if partners and chance < limit:
+                return "rows" if same else "some", text
+            if partners and (chance < doubt or first.size == second.size and np.ptp(first) and np.array_equal(np.sort(first), np.sort(second))):
+                found = "open", text
+    long = any(a.form(c) is None and b.form(c) is None for c in names)
+    equal = np.intersect1d(a.full_rows(names), b.full_rows(names)).size if long and found[0] is None else 0
+    return ("open", f"{equal} pairs of values in {', '.join(names)} that are equal in all digits") if equal else found
 
 
 def identify_events(samples) -> list:
     """Refuses the same events in both roles, and in two entries of one process whose events cannot be matched; numbers the events of each role, the
     same event with the same number, so that its effects are added before squaring; returns warnings."""
     warnings, hint = [], "If they are different events, name an event_key that proves it, with a column that tells the samples apart"
-    numbers, used = {}, {"optimization": 0, "evaluation": 0}
+    numbers, used, pairs = {}, {"optimization": 0, "evaluation": 0}, max(1, math.comb(len(samples), 2))
     for i, sample in enumerate(samples):
         role = sample.entry["role"]
         for other in samples[:i]:
-            kind, text = shared_events(other, sample)
+            kind, text = shared_events(other, sample, pairs)
             if kind is None:
                 continue
             names = f"the samples {other.entry['id']} ({other.entry['role']}) and {sample.entry['id']} ({role})"
-            if other.entry["role"] != role:
-                if kind != "open":
-                    raise Refusal(f"{names} share events ({text}); a value on events that chose the design is biased: use disjoint samples or cross_fitting. {hint}")
+            if kind == "open":
                 warnings.append(f"{names} may share events ({text}): name an event_key to decide")
+            elif other.entry["role"] != role:
+                raise Refusal(f"{names} share events ({text}); a value on events that chose the design is biased: use disjoint samples or cross_fitting. {hint}")
             elif kind == "rows":
                 numbers.setdefault(i, numbers[samples.index(other)])
             elif kind == "some" and sample.keys is None:
@@ -566,6 +645,9 @@ class Problem:
         self.registration = doc.get("registration", "unknown")
         if self.registration != "unknown":
             fields(self.registration, "registration", ("ref", "sha256"))
+            words(self.registration["ref"], "registration.ref")
+            if not re.fullmatch("[0-9a-f]{64}", words(self.registration["sha256"], "registration.sha256")):
+                raise InputError("registration.sha256: 64 digits 0-9 a-f are needed")
 
     def read_paths(self, doc) -> None:
         if not isinstance(doc["streams"], dict):
@@ -630,6 +712,7 @@ class Problem:
         if self.variable is not None:
             fields(self.variable, "condition_variable", ("name", "unit"))
             identifier(self.variable["name"], "condition_variable.name")
+            words(self.variable["unit"], "condition_variable.unit")
         self.bins = {}
         for i, entry in enumerate(items(doc["condition_bins"], "condition_bins")):
             given = self.dead_time["rate"] == "given"
@@ -664,7 +747,7 @@ class Problem:
         if "plateau" not in cut:
             return cut
         plateau, where = cut["plateau"], f"{where}: plateau"
-        fields(plateau, where, ("threshold", "abscissa", "curves", "analysis_range", "trigger_variable"), ("delta_plateau", "turn_on_applied", "shape_uncertainty"))
+        fields(plateau, where, ("threshold", "abscissa", "curves", "analysis_range", "trigger_variable"), ("delta_plateau", "delta_plateau_reason", "turn_on_applied", "shape_uncertainty"))
         if cut["logic"]["op"] != "threshold":
             raise InputError(f"{where}: the cut must be a single threshold")
         low, _ = self.space.limits(plateau["threshold"], f"{where}.threshold")
@@ -672,6 +755,7 @@ class Problem:
             raise InputError(f"{where}: a ratio needs positive thresholds")
         for curve in items(plateau["curves"], f"{where}.curves"):
             fields(curve, f"{where}.curves", ("bin", "points"))
+            words(curve["bin"], f"{where}.curves.bin")
             points = [(number(fields(p, f"{where}.points", ("x", "efficiency"))["x"], f"{where}.x"), number(p["efficiency"], f"{where}.efficiency", low=0, high=1))
                       for p in items(curve["points"], f"{where}.points")]
             if len(points) < 2 or any(a[0] >= b[0] for a, b in itertools.pairwise(points)):
@@ -680,11 +764,17 @@ class Problem:
         if len(ends) != 2 or number(ends[0], where) >= number(ends[1], where):
             raise InputError(f"{where}.analysis_range: [low, high] is needed")
         applied = plateau.get("turn_on_applied", False)
-        if not isinstance(applied, bool) or applied != ("shape_uncertainty" in plateau):
-            raise InputError(f"{where}: turn_on_applied true needs a shape_uncertainty, and only then")
-        if applied:
+        wide = exceeds(number(plateau.get("delta_plateau", DELTA_PLATEAU), f"{where}.delta_plateau", above=0, high=1), DELTA_PLATEAU)
+        if not isinstance(applied, bool) or (applied or wide) != ("shape_uncertainty" in plateau):
+            raise InputError(f"{where}: turn_on_applied true, or a delta_plateau above {DELTA_PLATEAU}, needs a shape_uncertainty, and only then")
+        if applied or wide:
             number(plateau["shape_uncertainty"], f"{where}.shape_uncertainty", above=0, high=1)
-        number(plateau.get("delta_plateau", 0.01), f"{where}.delta_plateau", above=0, high=1)
+        if wide != ("delta_plateau_reason" in plateau):
+            raise InputError(f"{where}: a delta_plateau above {DELTA_PLATEAU} needs a delta_plateau_reason, and only then")
+        if wide:
+            words(plateau["delta_plateau_reason"], f"{where}.delta_plateau_reason")
+        if not any(plateau["trigger_variable"] in p["columns"] for p in self.paths.values() if p["role"] == "physics"):
+            raise InputError(f"{where}.trigger_variable: no physics path cuts on {plateau['trigger_variable']}")
         return cut
 
     def read_process(self, entry, where) -> None:
@@ -727,28 +817,26 @@ class Problem:
                 "offline": [bind(c["logic"], design) for c in self.offline],
                 "sizes": {s: self.read_size(Space.resolve(size, design), s) for s, size in self.streams.items() if any(s in self.paths[p]["streams"] for p in active)}}
 
-    def plateau_state(self, design) -> tuple:
-        """(largest shortfall of an offline cut from its plateau, factor on the signal yields for cuts on an applied turn-on)."""
+    def bound_paths(self, plateau, bound) -> list:
+        """The active physics paths that cut on the trigger variable of a plateau; without one there is no turn-on."""
+        return [p for p in bound["active"] if self.paths[p]["role"] == "physics" and plateau["trigger_variable"] in logic_variables(bound["logic"][p])]
+
+    def plateau_state(self, design, bound) -> tuple:
+        """(largest shortfall of an offline cut from its plateau, factor on the signal yields for cuts on the turn-on)."""
         shortfall, factor = 0.0, 1.0
-        for cut in self.offline:
+        for cut, decided in zip(self.offline, bound["offline"], strict=True):
             plateau = cut.get("plateau")
-            if plateau is None:
+            if plateau is None or not self.bound_paths(plateau, bound):
                 continue
-            lack = 0.0
-            for curve in self.placed_curves(plateau, design):
-                low, high = plateau["analysis_range"]
-                edge, rising = Space.resolve(cut["logic"]["value"], design), cut["logic"]["comparison"] in (">", ">=")
-                start, stop = (max(edge, low), high) if rising else (low, min(edge, high))
-                if start > stop or curve["curve"][0]["x"] > start or curve["curve"][-1]["x"] < high:
-                    lack = 1.0  # an empty range, or one that the curve does not cover
-                    continue
-                top = curve_range(curve["curve"], max(low, curve["curve"][0]["x"]), high)[1]
-                least = curve_range(curve["curve"], start, stop)[0]
-                lack = max(lack, 1.0 - plateau.get("delta_plateau", 0.01) - least / top if top > 0 else 1.0)
-            if lack > 1e-12 and plateau.get("turn_on_applied"):
+            ends = [plateau_ends(c["curve"], plateau["analysis_range"], *decided[2:]) for c in self.placed_curves(plateau, design)]
+
+            def lack(delta, ends=ends) -> float:
+                return max(1.0 - delta - least / top if top > 0 else 1.0 for top, least in ends) if any(not top > 0 or exceeds(top * (1.0 - delta), least) for top, least in ends) else 0.0
+            delta = plateau.get("delta_plateau", DELTA_PLATEAU)
+            if lack(delta) and not plateau.get("turn_on_applied"):
+                shortfall = max(shortfall, lack(delta))
+            elif lack(min(delta, DELTA_PLATEAU)):
                 factor *= 1.0 - plateau["shape_uncertainty"]
-            elif lack > 1e-12:
-                shortfall = max(shortfall, lack)
         return shortfall, factor
 
     @staticmethod
@@ -812,6 +900,8 @@ class Objective:
             fields(self.weights, "objective.weights", self.signals)
             for name, weight in self.weights.items():
                 number(weight, f"objective.weights.{name}", low=0)
+            if not any(self.weights.values()):
+                raise InputError("objective.weights: at least one weight must be above 0")
 
     @staticmethod
     def read_evaluator(ref, base) -> dict:
@@ -955,7 +1045,7 @@ def evaluate(problem, events, design) -> dict:
         for quantity in ("rate_hz", "bandwidth_Bps"):
             if quantity in column["budget"]:
                 uses[quantity, name] = column_value(problem, bins, name, quantity) / (column["budget"][quantity] * (1.0 - column["budget"]["headroom"]))
-    shortfall, factor = problem.plateau_state(design)
+    shortfall, factor = problem.plateau_state(design, bound)
     live_lack = 0.0 if problem.minimum_live is None else max(0.0, problem.minimum_live - min(b["live_fraction"] for b in bins.values()))
     use = max(uses.values(), default=0.0)
     figures = problem.objective.figures(yields, factor)

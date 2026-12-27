@@ -445,6 +445,8 @@ trusts a number of the tool. All five clauses must hold:
 - Amended 2026-12-27 after review round 1, stricter: `nsga2` is now judged on the knapsack problem too. It was left out at first, and the tool, which
   searched one objective per signal family there, reached only 87.7 % of the optimum. `knapsack` is not judged on the others (the card says "each method that applies").
   The library's NSGA-II reaches both 99 % on the knapsack problem in 10 of 10 runs with 20,000 evaluations.
+- Amended 2026-12-27 after review round 2, stricter: the evaluations of `nsga2` are counted independently of the tool, and the reported front must have
+  the hypervolume of all evaluated designs. Problems, seeds and thresholds are unchanged.
 
 **Choices made here, because the task does not fix them**
 
@@ -455,7 +457,7 @@ trusts a number of the tool. All five clauses must hold:
 | reference point | use = 1 and figure = half of the optimum | stricter than figure = 0, where the empty area below the front hides a poor front |
 | hypervolume axes | both linear; designs with use > 1 or a figure below half of the optimum add nothing | - |
 | front that is judged | the one the tool reports; it should come from **all** evaluated designs | the last population alone can miss 0.99: smallest share 66.2 % with population 50 |
-| `grid` | its own coarse design space, given as lists of levels, and an exact result | a grid is meant for small spaces. The coarse grids reach only 98.0 % and 91.3 % of the optimum of the full problem, which no affordable grid finds |
+| `grid` | its own coarse design space, given as lists of levels, and an exact result | a grid is meant for small spaces. The coarse grids reach only 98.0 % and 91.3 % of the optimum of the full problem. Corrected after review round 2: finer grids that are still affordable reach 99 % of the optimum (41154 points 99.83 %, 181656 points 99.12 %) but not 0.99 of the hypervolume (0.968 and 0.933) |
 | values to 1e-9, bound, refusal of equal samples | added | wrong formulas that hardly move the optimum are seen only there |
 | variables on a grid of 1/16 | digitized as in an online system | the exhaustive scan is then exact |
 
@@ -722,6 +724,9 @@ fixed here. Flatness and the uncertainties of the figure of merit and of the opt
 
 Amended 2026-12-27 after review round 1, stricter: the tool leaves out events that no design can accept. The run is therefore made twice in one job, once
 with all events kept, and both must pass. The distinct candidates are counted independently of the tool's own number.
+
+Amended 2026-12-27 after review round 2, stricter: the run with all events kept must record that all were kept. The two offline cuts are now categorical
+parameters in the script, as registered above; before, they were ordered levels.
 
 Registered 2026-12-27 in T2. The limits are those of the task: at most 2 times the kernel per evaluation; the full run under 10 minutes on one core with a peak memory under 2 GB. Everything below them is a choice made here. This section replaces the remark "P1 is not registered here" near the top.
 

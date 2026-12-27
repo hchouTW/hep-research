@@ -19,20 +19,23 @@ class SearchGate:
             document = inputs.gate_input(self.problem, folder, None, roles=gate.ROLES)
             for seed in gate.GATE_SEEDS:
                 document["search"] = {"method": "nsga2", "seed": seed, "max_evaluations": budget}          # population: the default of the tool
-                code, report = inputs.run_tool(document, folder)
+                code, report, record = inputs.run_recorded(document, folder)
                 with self.subTest(seed=seed):
-                    self.assertIn(code, (0, 1), report.get("error"))
+                    self.assertIn("chosen", report, report.get("error"))
                     judged = inputs.judge_search(self.problem, report)
                     print(self.problem, seed, judged)
                     histories.add(json.dumps(report["search"]["hypervolume"]["history"]))
+                    self.assertLessEqual(record["designs"], budget)              # counted here, not by the tool
+                    self.assertEqual(record["designs"], report["search"]["distinct_candidates"])
                     self.assertLessEqual(report["search"]["evaluations"], budget)
+                    self.assertAlmostEqual(inputs.share_of_evaluated(self.problem, report, record), 1.0, delta=gate.VALUE_TOLERANCE)
                     self.assertTrue(judged["design"]["passes"])
                     self.assertTrue(judged["front"]["feasible"])
                     self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)
                     self.assertLessEqual(judged["largest_difference"], gate.VALUE_TOLERANCE)
                     self.assertLessEqual(inputs.judge_values(self.problem, [(report["chosen"]["evaluation"], "evaluation")]), gate.VALUE_TOLERANCE)
                     self.assertTrue(inputs.labels_are_right(report, evaluated=True))
-                    self.assertEqual(report["feasible"], report["chosen"]["evaluation"]["use"] <= 1.0)
+                    self.assertEqual((code, report["feasible"]), (0, True) if report["chosen"]["evaluation"]["use"] <= 1.0 else (1, False))
         self.assertEqual(len(histories), len(gate.GATE_SEEDS), "different seeds must give different runs")
 
 

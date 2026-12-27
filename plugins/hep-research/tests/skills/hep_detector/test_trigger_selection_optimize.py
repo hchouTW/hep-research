@@ -90,25 +90,33 @@ def by_hand(document, design, role="optimization"):
     """Rates, yields and use of a design of small_problem, event by event."""
     paths, columns = document["paths"], {c["id"]: c for c in document["prescale_columns"]}
 
-    def keep(event, prescales, stream=None):
-        shares = [1.0 / prescales[p["id"]] for p in paths if prescales[p["id"]] and (stream is None or stream in p["streams"]) and fires(p["logic"], event, design)]
+    def keep(event, prescales, stream=None, counted=None):
+        shares = [1.0 / prescales[p["id"]] for p in paths if (counted is None or p["id"] in counted) and prescales[p["id"]] and (stream is None or stream in p["streams"]) and fires(p["logic"], event, design)]
         return (max(shares, default=0.0) if document["prescale_model"] == "coherent" else 1.0 - math.prod(1.0 - s for s in shares))
+    def size(event, stream):
+        return stream["bytes"] if "bytes" in stream else event[stream["column"]] * stream.get("factor", 1.0) + stream.get("offset_bytes", 0.0)
+
+    def inside(sample, b):
+        """The events of a sample in a condition bin, and its value of a quantity that can depend on the bin."""
+        by_column = isinstance(sample["condition_bin"], dict)
+        return [e for e in rows[sample["id"]] if not by_column or b["interval"][0] <= e["intensity"] < b["interval"][1]], lambda key: sample[key][b["id"]] if by_column else sample[key]
+    physics = [p["id"] for p in paths if p.get("role", "physics") == "physics"]
     samples = [s for s in document["samples"] if s["role"] == role]
     rows = {s["id"]: [dict(zip(s["events"], row, strict=True)) for row in zip(*s["events"].values(), strict=True)] for s in samples}
     result, tau = {"rate": {}, "bandwidth": {}, "live": {}, "yields": {}}, document["dead_time"]["tau_s"]
     for b in document["condition_bins"]:
-        sample = next(s for s in samples if s["condition_bin"] == b["id"])
+        sample = next(s for s in samples if s["kind"] == "rate" and (s["condition_bin"] == b["id"] or isinstance(s["condition_bin"], dict)))
         prescales = columns[b["prescale_column"]]["prescales"]
-        events = rows[sample["id"]]
-        result["rate"][b["id"]] = sum(e["weight"] * keep(e, prescales) for e in events) / sample["live_time_s"]
-        result["bandwidth"][b["id"]] = sum(e["weight"] * (e["size"] * keep(e, prescales, "main") + 20 * keep(e, prescales, "small")) for e in events) / sample["live_time_s"]
+        events, of_bin = inside(sample, b)
+        result["rate"][b["id"]] = sum(e["weight"] * keep(e, prescales) for e in events) / of_bin("live_time_s")
+        result["bandwidth"][b["id"]] = sum(e["weight"] * size(e, stream) * keep(e, prescales, name) for e in events for name, stream in document["streams"].items()) / of_bin("live_time_s")
         result["live"][b["id"]] = 1.0 / (1.0 + tau * result["rate"][b["id"]])
     for physics_process in document["processes"]:
         sample, total = next(s for s in samples if s.get("process") == physics_process["id"]), 0.0
         for b in document["condition_bins"]:
-            events = [e for e in rows[sample["id"]] if isinstance(sample["condition_bin"], list) or b["interval"][0] <= e["intensity"] < b["interval"][1]]
-            passed = sum(e["weight"] * keep(e, columns[b["prescale_column"]]["prescales"]) * fires(document["offline"][0]["logic"], e, design) for e in events)
-            total += passed / sum(e["weight"] for e in events) * result["live"][b["id"]] * physics_process["rate_per_live_second"][b["id"]] * b["wall_clock_s"]
+            events, of_bin = inside(sample, b)
+            passed = sum(e["weight"] * keep(e, columns[b["prescale_column"]]["prescales"], counted=physics_process.get("paths", physics)) * fires(document["offline"][0]["logic"], e, design) for e in events)
+            total += passed / (of_bin("generated_weight") if "generated_weight" in sample else sum(e["weight"] for e in events)) * result["live"][b["id"]] * physics_process["rate_per_live_second"][b["id"]] * b["wall_clock_s"]
         result["yields"][physics_process["id"]] = total
     s, n = result["yields"]["signal"], result["yields"]["background"]
     result["figure"] = math.sqrt(2.0 * ((s + n) * math.log1p(s / n) - s))
@@ -155,10 +163,48 @@ def one_path_problem(rate_values, signal_values, background_values, **changes):
     return {**document, **changes}
 
 
+def varied_problem():
+    """small_problem with the inputs that it leaves out: skims, sizes with a factor and an offset, a path that is not physics, live times per bin."""
+    document = small_problem(streams={"main": {"column": "size", "factor": 1.5, "offset_bytes": 40}, "small": {"bytes": 20}})
+    document["paths"][1]["role"] = "monitoring"
+    samples = []
+    for role in ("optimization", "evaluation"):
+        rates = [s for s in document["samples"] if s["role"] == role and s["kind"] == "rate"]
+        samples.append({**rates[0], "id": f"{role}_rate", "condition_bin": {"column": "intensity"}, "live_time_s": {"quiet": 2.0, "busy": 2.5, "peak": 4.0},
+                        "events": {name: sum((s["events"][name] for s in rates), []) for name in rates[0]["events"]}})
+    for sample in (s for s in document["samples"] if s["kind"] != "rate"):
+        samples.append({**sample, "generated_weight": 900.0 if sample["kind"] == "signal" else {"quiet": 150.0, "busy": 200.0, "peak": 350.0}})
+    return {**document, "samples": samples}
+
+
 class Values(unittest.TestCase):
     def test_equal_to_an_event_loop(self):
         for prescales in ("independent-random", "coherent"):
             self.assertLess(worst_disagreement(small_problem(prescale_model=prescales)), 1e-12)
+
+    def test_inputs_that_change_the_values(self):
+        self.assertLess(worst_disagreement(varied_problem()), 1e-12)
+        document = varied_problem()
+        for change in (lambda d: [s.pop("generated_weight") for s in d["samples"] if s["kind"] == "signal"], lambda d: d["streams"]["main"].pop("offset_bytes"), lambda d: d["streams"]["main"].pop("factor"),
+                       lambda d: d["paths"][1].pop("role"), lambda d: [s["live_time_s"].update(peak=2.0) for s in d["samples"] if s["kind"] == "rate"]):
+            other = copy.deepcopy(document)
+            change(other)                               # the comparison sees each of them
+            block = run(document)["chosen"]["evaluation"]
+            self.assertGreater(disagreement(other, block, "evaluation"), 1e-3)
+
+    def test_largest_relative_change(self):
+        """The largest change of the figure one step away, here a loss."""
+        document = varied_problem()
+        document["search_space"][0]["levels"] = [0.5, 1.0, 3.0]
+        for column in document["prescale_columns"]:
+            column["budget"] = {"headroom": 0.0, "rate_hz": 1e6}
+        document["search"] = {"method": "user-candidates", "candidates": [{"edge": 1.0, "k": 2, "cut": 1.0}]}
+        report = run(document)
+        center = by_hand(document, {"edge": 1.0, "k": 2, "cut": 1.0}, "evaluation")["figure"]
+        steps = [{"edge": 0.5}, {"edge": 3.0}, {"k": 3}, {"cut": 0.5}, {"cut": 1.5}]
+        changes = [by_hand(document, {"edge": 1.0, "k": 2, "cut": 1.0, **step}, "evaluation")["figure"] / center - 1.0 for step in steps]
+        self.assertGreater(-min(changes), 1.5 * max(changes))
+        self.assertAlmostEqual(report["flatness"]["largest_relative_change"], -min(changes), delta=1e-12)
 
     def test_live_fraction_needs_each_bin(self):
         report = run(small_problem())
@@ -299,10 +345,15 @@ class SharedEvents(unittest.TestCase):
     def test_partial_overlap_and_changed_digits(self):
         document = small_problem()
         optimization, evaluation = document["samples"][3]["events"], document["samples"][8]["events"]
-        for name in optimization:                           # 5 of 300 events copied, with float32 digits only
-            evaluation[name][:5] = [float(np.float32(v)) for v in optimization[name][10:15]]
-        with self.assertRaisesRegex(model.Refusal, r"share events \(5 pairs"):
-            run(document)
+        original = copy.deepcopy(evaluation)
+        for text in (lambda v: float(np.float32(v)), lambda v: float(f"{v:.6g}"), lambda v: round(v, 4)):
+            for name in optimization:                       # 60 of 300 events copied with fewer digits; then the whole file has them
+                evaluation[name][:] = [text(v) for v in [*optimization[name][10:70], *original[name][60:]]]
+            with self.assertRaisesRegex(model.Refusal, r"share events \(\d\d pairs"):
+                run(document)
+        for name in optimization:                           # a few copies are no proof without a key, but there is a warning
+            evaluation[name][:] = [*optimization[name][10:13], *original[name][3:]]
+        self.assertTrue(any("3 pairs of values in a, b, c, offline" in w for w in run(document)["warnings"]))
 
     def test_copied_events_with_another_weight(self):
         document = small_problem()
@@ -323,21 +374,26 @@ class SharedEvents(unittest.TestCase):
     @staticmethod
     def shared(first, second):
         """What shared_events finds for two samples of value columns."""
-        return model.shared_events(*(model.Sample({}, [], {}, None, None, {f"c{i}": np.asarray(c, float) for i, c in enumerate(columns)}, np.ones(len(columns[0]))) for columns in (first, second)))[0]
+        return model.shared_events(*(model.Sample({}, [], {}, None, None, {f"c{i}": np.asarray(c, float) for i, c in enumerate(columns)}, np.ones(len(columns[0]))) for columns in (first, second)), pairs=1)[0]
 
     def test_independent_digitized_samples_are_not_refused(self):
-        """The stated rate is 1e-4 for a pair of samples; the old test refused 13 to 28 % of the pairs of the first four lines."""
+        """The stated rate is 1e-4; older tests refused 13 to 28 % of the pairs of the first four lines, and 12, 5 and 0.2 % of the inputs with the mixtures."""
         for levels, columns, events in ((128, 1, 8), (64, 2, 45), (32, 3, 120), (4096, 1, 100), (2, 1, 2000), (4, 1, 300), (65536, 1, 300), (256, 2, 300), (256, 1, 300), (128, 1, 120)):
             generator, found = np.random.default_rng([levels, columns, events]), []
             for _ in range(60):
                 found.append(self.shared(*([(generator.integers(0, levels, events) + 0.5) / 16 for _ in range(columns)] for _ in range(2))))
             self.assertFalse({"rows", "some"} & set(found), (levels, columns, events))
+        generator = np.random.default_rng(8)
+        for draw_values, events in ((lambda: 1 / (1 + np.exp(-6 * generator.standard_normal(300))), 300), (lambda: generator.exponential(1.0, 8000), 30),
+                                    (lambda: np.where(generator.random(3000) < 0.5, generator.standard_normal(3000), generator.normal(1000.0, 50.0, 3000)), 60),
+                                    (lambda: np.where(generator.random(300) < 0.3, 1.0, generator.random(300)), 60)):
+            self.assertFalse({"rows", "some"} & {self.shared([draw_values()], [draw_values()]) for _ in range(events)})
 
     def test_the_same_coarse_events_are_found(self):
         generator = np.random.default_rng(6)
         for values in (generator.integers(0, 2, 2000), generator.integers(0, 4, 2000), generator.integers(0, 8, 300), generator.poisson(4.0, 2000), generator.integers(0, 4096, 10)):
             self.assertEqual(self.shared([values], [values]), "rows")
-        for values in (generator.integers(0, 4, 2000), generator.integers(0, 8, 300), generator.poisson(4.0, 2000), generator.integers(0, 4096, 10)):
+        for values in (generator.integers(0, 8, 2000), generator.integers(0, 32, 300), generator.poisson(4.0, 2000), generator.random(40)):
             self.assertEqual(self.shared([values], [generator.permutation(values)]), "some")
         half = generator.integers(0, 4096, 300)
         self.assertEqual(self.shared([half], [np.concatenate([half[:150], generator.integers(0, 4096, 150)])]), "some")
@@ -500,7 +556,7 @@ class Plateau(unittest.TestCase):
     def test_cut_must_lie_on_the_plateau(self):
         """0.97 at 0.5 above the threshold is within 0.0102 of 0.98, not within 0.01."""
         for delta, wanted in ((0.02, {(0.5, 1.0), (0.5, 1.5), (1.0, 1.5)}), (0.01, {(0.5, 1.5)})):
-            document = self.problem(delta_plateau=delta)
+            document = self.problem(delta_plateau=delta, **({"delta_plateau_reason": "few events", "shape_uncertainty": 0.1} if delta > 0.01 else {}))
             document["prescale_columns"][0]["budget"] = document["prescale_columns"][1]["budget"] = {"headroom": 0.0, "rate_hz": 1e6}
             allowed = {(c["optimization"]["design"]["edge"], c["optimization"]["design"]["cut"]) for c in run(document)["candidates"] if c["optimization"]["within_constraints"]}
             self.assertEqual(allowed, wanted)

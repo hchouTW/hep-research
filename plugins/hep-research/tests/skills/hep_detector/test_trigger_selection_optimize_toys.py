@@ -1,5 +1,6 @@
 """Uncertainties of trigger_selection_optimize.py on toys with an exact truth: figure of merit, optimism, flatness, and the bootstrap of the
-cross-fitting. Seeds and limits were fixed before the runs; a limit is the expected value with about four standard deviations of its toy scatter."""
+cross-fitting. A limit is the expected value with about four standard deviations of its toy scatter. For the bootstrap the expected ratio comes from
+1200 other toys (seed 93)."""
 import math
 import statistics
 import unittest
@@ -54,6 +55,7 @@ class Toys(unittest.TestCase):
             pulls.append((there["figure_of_merit"] - truth) / there["figure_of_merit_uncertainty"])
             optimism.append(report["optimism"]["value"])
             widths.append(report["optimism"]["uncertainty"])
+            self.assertAlmostEqual(widths[-1], math.hypot(here["figure_of_merit_uncertainty"], there["figure_of_merit_uncertainty"]), delta=1e-12)
             self.assertAlmostEqual(optimism[-1], here["figure_of_merit"] - there["figure_of_merit"], delta=1e-12)
             own_pulls.append((optimism[-1] - (here["figure_of_merit"] - truth)) / report["optimism"]["uncertainty_for_this_design"])
         print("figure pull", statistics.fmean(pulls), statistics.stdev(pulls), "optimism", statistics.fmean(optimism), statistics.stdev(optimism), "stated", statistics.fmean(widths))
@@ -62,7 +64,7 @@ class Toys(unittest.TestCase):
         self.assertLess(abs(statistics.stdev(own_pulls) - 1.0), 0.15)
         self.assertGreater(statistics.fmean(optimism), 3 * statistics.stdev(optimism) / 20)      # the search looks better than it is
         self.assertLess(statistics.stdev(optimism) / statistics.fmean(widths), 1.15)
-        self.assertGreater(statistics.stdev(optimism) / statistics.fmean(widths), 0.75)
+        self.assertGreater(statistics.stdev(optimism) / statistics.fmean(widths), 0.9)
 
     def test_events_that_several_bins_share(self):
         """The same signal events serve three condition bins; adding the bins in quadrature would be too small. Jackknife as reference."""
@@ -73,7 +75,7 @@ class Toys(unittest.TestCase):
         stated = tool.size_of(tool.Spread(problem, events, model.evaluate(problem, events, design)).figure_influence())
         generator, figures = np.random.default_rng(8), []
         for _ in range(600):
-            figures.append(model.evaluate(problem, tool.changed_events(events, lambda source, copies=generator.poisson(1.0, 3000): source.resampled(copies)), design)["figure"])
+            figures.append(model.evaluate(problem, tool.changed_events(events, lambda source, copies=generator.poisson(1.0, 3000): source.resampled(copies, generator)), design)["figure"])
         self.assertAlmostEqual(stated / statistics.stdev(figures), 1.0, delta=0.15)
 
     def test_paired_uncertainty_of_the_flatness(self):
@@ -89,10 +91,12 @@ class Toys(unittest.TestCase):
         self.assertLess(statistics.fmean(unpaired), 0.8)
 
     def test_cross_fitting_bootstrap(self):
-        """Spread of the cross-fitted figure and of the optimism over 120 samples against the mean uncertainty stated by the bootstrap."""
+        """Spread of the cross-fitted figure and of the optimism over 240 samples against the uncertainty stated by the bootstrap. The expected ratios are
+        1.07 and 1.21, not 1: a replica has the noise of two samples, so its choice of a design varies more, and the variance is at least that of the
+        split, which is a one-sided limit on a noisy number. Without the correction for the split they are 1.20 and 1.42."""
         plan = {"folds": 2, "seed": 1, "minimum_effective_size": 10, "bootstrap_replicas": 20}
         figures, optimism, stated, stated_optimism = [], [], [], []
-        for seed in range(120):
+        for seed in range(240):
             report = run(toy_problem(np.random.default_rng([43, seed]), roles=("optimization",), cross_fitting=plan))
             fitted = report["cross_fitting"]
             figures.append(fitted["figure_of_merit"])
@@ -101,11 +105,9 @@ class Toys(unittest.TestCase):
             stated_optimism.append(fitted["optimism_uncertainty"] ** 2)
         ratios = [math.sqrt(statistics.fmean(v)) / statistics.stdev(x) for v, x in ((stated, figures), (stated_optimism, optimism))]
         print("bootstrap over spread", ratios, "mean optimism", statistics.fmean(optimism))
-        self.assertGreater(statistics.fmean(optimism), 3 * statistics.stdev(optimism) / math.sqrt(120))     # held-out figures are lower
-        self.assertGreater(ratios[0], 0.75)
-        self.assertLess(ratios[0], 1.35)
-        self.assertGreater(ratios[1], 0.75)
-        self.assertLess(ratios[1], 2.0)
+        self.assertGreater(statistics.fmean(optimism), 3 * statistics.stdev(optimism) / math.sqrt(240))     # held-out figures are lower
+        self.assertAlmostEqual(ratios[0], 1.07, delta=0.2)
+        self.assertAlmostEqual(ratios[1], 1.21, delta=0.22)
 
 
 class CrossFitting(unittest.TestCase):
@@ -131,6 +133,33 @@ class CrossFitting(unittest.TestCase):
         yields = [math.fsum(f["yields"][k] for f in fitted["fold_results"]) / 3 for k in ("signal", "background")]     # equal live fractions up to the scatter of the rate
         self.assertAlmostEqual(fitted["figure_of_merit"], model.asimov_significance(*yields), delta=0.02)
         self.assertEqual(report["optimism"]["uncertainty"], "unknown")
+
+    def test_every_replica_repeats_the_procedure(self):
+        """Each replica searches on all its events and on the training part of each fold; both uncertainties follow from its figures and from other splits."""
+        choices, figures, inside, right_search, right_cross_fit = [], [], [], tool.search, tool.cross_fit
+
+        def spy_search(problem, events, settings):
+            record = right_search(problem, events, settings)
+            choices.append((bool(inside), sum(float(s.weight.sum()) for s in events.values()), record.choose()["figure"]))
+            return record
+
+        def spy_cross_fit(*arguments):
+            inside.append(1)
+            fitted = right_cross_fit(*arguments)
+            inside.pop()
+            figures.append(fitted["figure"])
+            return fitted
+        with unittest.mock.patch.object(tool, "search", spy_search), unittest.mock.patch.object(tool, "cross_fit", spy_cross_fit):
+            fitted = run(toy_problem(np.random.default_rng(3), roles=("optimization",), cross_fitting={**self.PLAN, "bootstrap_replicas": 20}))["cross_fitting"]
+        whole = [c for c in choices if not c[0]]
+        self.assertEqual((len(whole), len(choices) - len(whole)), (1 + 20, 3 * (1 + 2 * 20)))
+        self.assertEqual(len({total for _, total, _ in whole}), 21)               # every replica has other events
+        again, split = figures[1::2], statistics.variance(figures[2::2])
+        self.assertGreater(split, 0.0)
+        optimism = [w[2] - a for w, a in zip(whole[1:], again, strict=True)]
+        for key, values in (("figure_of_merit_uncertainty", again), ("optimism_uncertainty", optimism)):
+            self.assertAlmostEqual(fitted[key], math.sqrt(max(statistics.variance(values) - split, split)), delta=1e-9)
+        self.assertAlmostEqual(fitted["spread_over_splits"], math.sqrt(split), delta=1e-9)
 
     def test_smallest_effective_size(self):
         report = run(toy_problem(np.random.default_rng(2), roles=("optimization",), cross_fitting={**self.PLAN, "minimum_effective_size": 1000}))
