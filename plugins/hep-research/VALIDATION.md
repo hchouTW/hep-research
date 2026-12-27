@@ -8794,7 +8794,7 @@ the release branch after this section, and verified on that export.
 
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 
-Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; sign-off pending). The gate compared the effects applied to the
+Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the
 prediction only with `corrections[]` of the data. An effect that the data list only in `observable.included_corrections` could be
 applied to the prediction too without a message. Found by the review of PR #532.
 
@@ -8813,7 +8813,7 @@ Two observables that both list an effect stay comparable with a note: the packag
 one observable (`combination.py`). Open, in `follow-ups.md`: whether `top-of-atmosphere` and `top-of-instrument` count as corrected
 levels, and the notes of the gate in the output of the fitters.
 
-**Record of a change in 0.92.0**, GATE-RADIATIVE-CATEGORY-NOT-READ (S2, C2 D3, advisory SFA-2026-131; sign-off pending). The category rule
+**Record of a change in 0.92.0**, GATE-RADIATIVE-CATEGORY-NOT-READ (S2, C2 D3, advisory SFA-2026-131; signed off by the maintainer on 2026-12-27). The category rule
 of MEASUREMENT-DECISIONS changed a verdict for valid input and had no record. Both evidence tests fail by assertion on the parent
 `a654e0d2e` and pass from the follow-up `75af58319` on; one of them (192 combinations) is new; two mutants of `_effects` are killed.
 
