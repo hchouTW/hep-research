@@ -67,8 +67,8 @@ class SmallSeedIntervalOracle(unittest.TestCase):
             base = [rng.gauss(0.8, 0.02) for _ in range(n)]
             var = [rng.gauss(0.81, 0.03) for _ in range(m)]
             first, second = (base, var) if lower else (var, base)
-            test = stats.ttest_rel(first, second) if n == m else stats.ttest_ind(first, second, equal_var=False)
-            ci = test.confidence_interval(level)
+            t_result = stats.ttest_rel(first, second) if n == m else stats.ttest_ind(first, second, equal_var=False)
+            ci = t_result.confidence_interval(level)
             got = cmr.compare(base, var, level=level, lower_is_better=lower)["interval"]
             with self.subTest(n=n, m=m, level=level, lower_is_better=lower):
                 for value, expected in zip(got, ci):

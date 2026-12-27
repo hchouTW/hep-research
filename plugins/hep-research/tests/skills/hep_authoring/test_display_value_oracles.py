@@ -29,9 +29,9 @@ def fixed(count, digits):
 
 class DisplayedValues(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.p = fx.build_project(self.tmp / "project")
+        self.project_root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.project_root, ignore_errors=True)
+        self.p = fx.build_project(self.project_root / "project")
         self.doc = fx.clone(self.p["doc"])
 
     def context(self, source, shown, rounding):
