@@ -18617,7 +18617,6 @@
     "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
     "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
     "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels",
-    "tests/contracts/test_comparison.py::GateTests::test_included_names_that_name_no_applied_effect",
     "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
    ],
    "oracle_kinds": [
