@@ -44,24 +44,24 @@ description: "Use when the deliverable is how a detector responds: signal format
 
 | Request | Read or run |
 |---|---|
-| Any detector question, routing | [principles summary](references/detector-principles-summary.md) |
+| Any detector question, routing | [principles](references/detector-principles-summary.md) |
 | Resolution, efficiency (weighted, binned), tag-and-probe, truth matching | [performance](references/reconstruction-performance-and-truth-matching.md); `tag_and_probe_efficiency.py` |
 | Tracking, vertexing, multiple scattering | [tracking](references/tracking-and-vertexing.md); `multiple_scattering.py` |
-| Design, trade-offs, layouts meeting a resolution | [design principles](references/detector-design-principles.md); `tracker_resolution.py` |
+| Design, trade-offs, layouts meeting a resolution | [design](references/detector-design-principles.md); `tracker_resolution.py` |
 | Synthetic spectrometer events and periods (seeded) | `toy_spectrometer.py` |
 | Calorimeter response and resolution | [calorimetry](references/calorimetry-ecal-hcal.md); `calorimeter_resolution.py` |
-| Reconstruction method: estimator choice; track and vertex finding; photon-counting likelihood (water Cherenkov, scintillator, neutrino telescopes, light-pattern positions) | [estimator choice](references/detector-measurement-framework.md#choosing-the-estimator), [tracking](references/tracking-and-vertexing.md#track-finding-strategies), [photon likelihood](references/photon-likelihood-reconstruction.md) |
+| Reconstruction method: estimator choice; track and vertex finding; photon-counting likelihood (water Cherenkov, scintillator, neutrino telescopes, light-pattern positions) | [estimator](references/detector-measurement-framework.md#choosing-the-estimator), [tracking](references/tracking-and-vertexing.md#track-finding-strategies), [likelihood](references/photon-likelihood-reconstruction.md) |
 | PID: TOF, dE/dx, RICH; many samples (charge, LLR) | [PID](references/particle-identification.md); `pid_separation_power.py`, `cherenkov_angle.py`, `multisample_pid.py` |
-| Signal formation, readout, front-end electronics | [front end](references/front-end-electronics-and-signal-processing.md); `frontend_response.py` |
+| Signal formation, readout, front-end electronics | [readout](references/front-end-electronics-and-signal-processing.md); `frontend_response.py` |
 | Response matrices, folding; build from events; mix or stack eras; species migration | [response](references/response-and-forward-folding.md); `build_response.py`, `mix_period_responses.py`, `species_response.py` |
 | Data/MC agreement, detector systematics | [validation](references/data-mc-validation-and-detector-systematics.md) |
 | Calibration, alignment, conditions; stability, eras, an added layer | [calibration](references/calibration-and-alignment.md); `stability_monitor.py` |
 | Calibration residual (scale, curvature offset, resolution) | `propagate_scale_distortion.py` |
 | Triggers, luminosity, pileup; trigger design: rates, logic, emulation | [triggers](references/triggers-luminosity-pileup.md), [trigger design](references/trigger-system-design.md); `pileup_reweight.py` |
 | Simulation (Geant4); tunable simulator parameters per detector type | [simulation](references/detector-simulation.md), [simcal](references/simulation-calibration/index.md); the tuning itself: load hep-statistics |
-| Charge-sign confusion; nuclei in material (survival, feed-down) | [charge confusion](references/charge-confusion.md), [nuclei](references/nuclear-interactions-in-detector-material.md); `charge_confusion_rate.py`, `survival_feeddown.py` |
-| Space-based and balloon instruments | [space-based](references/space-based-direct-detection.md) |
-| Air showers, X_max | [air showers](references/extensive-air-showers.md); `xmax_gaisser_hillas.py` |
+| Charge-sign confusion; nuclei in material (survival, feed-down) | [confusion](references/charge-confusion.md), [nuclei](references/nuclear-interactions-in-detector-material.md); `charge_confusion_rate.py`, `survival_feeddown.py` |
+| Space-based and balloon instruments | [space](references/space-based-direct-detection.md) |
+| Air showers, X_max | [showers](references/extensive-air-showers.md); `xmax_gaisser_hillas.py` |
 | A named experiment's detector | the bound profile, else `detector_atlas.py query` (claim ids; `unknown` if absent); ask which configuration |
 
 Scripts in `<plugin root>/skills/hep-detector/scripts/` (read `--help` first); example inputs in `assets/`. Folder guide for people: [README.md](README.md).

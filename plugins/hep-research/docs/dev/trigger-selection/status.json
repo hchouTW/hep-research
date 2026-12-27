@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-27T18:07:55Z",
+ "updated": "2026-12-27T23:06:43Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -27,7 +27,7 @@
    "blocked_on": []
   },
   "T3": {
-   "state": "not-started",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T3",
    "branch": "trigsel/T3",
    "task_card": "tasks/T3.md",
@@ -67,7 +67,8 @@
   "0f172843eaefd67e2a446636d8410dada9c26566",
   "eaffbe616d3c7b69ac210596a53a346841856873",
   "422d0a05d",
-  "2009eae38"
+  "2009eae38",
+  "4966fafb2"
  ],
  "upload_entries": {
   "E0": 3940,
@@ -77,7 +78,9 @@
   "T1_start": 3946,
   "T1_end": 3958,
   "T2_start": 3958,
-  "T2_end": 3964
+  "T2_end": 3964,
+  "T3_start": 3964,
+  "T3_end": 3964
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -338,6 +341,94 @@
    "commit": "a3664ecf4",
    "state": "COMPLETED",
    "result": "pass"
+  },
+  {
+   "id": "9149471",
+   "phase": "T3",
+   "kind": "units array 1-4, baseline",
+   "commit": "4966fafb2",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149472",
+   "phase": "T3",
+   "kind": "units array 1-4, merge",
+   "commit": "afdd475ba",
+   "state": "COMPLETED",
+   "result": "one failure: resource table of hep-detector over its limit; fixed"
+  },
+  {
+   "id": "9149473",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "afdd475ba",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9149562",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "395a25016",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149563",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "395a25016",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9150791",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "da1b7ce29",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9150792",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "da1b7ce29",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9150883",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "813a9ea55",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9150884",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "813a9ea55",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151032",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "8632ad950",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151033",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "8632ad950",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
   }
  ],
  "decisions": [
@@ -544,6 +635,30 @@
    "by": "executor",
    "topic": "T2 review round 5",
    "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main released contracts 3.38.0 (0.92.0); this task's provisional number is 3.39.0 from the merge at the start of T3; the gate records of T0 to T2 name 3.38.0"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 1",
+   "decision": "fix the five major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 2",
+   "decision": "fix the three major findings and add a test for each refused design"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 3",
+   "decision": "one list of designs refused in their direct form, add the missing cases with tests, then close T3 without a fourth review; the review of T4 covers the list and its tests"
   }
  ],
  "fact_check": {

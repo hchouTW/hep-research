@@ -8864,3 +8864,18 @@ Known limits: a design that no rate event tests can win the search (the verdict 
 named); `knapsack` can stay far below the optimum if paths share events (it states the gap; 21 % in one case); fewer than about 14 shared
 events without a key are not seen; two runs in one output folder can stop each other. Not tested: ROOT input with the real uproot;
 recorded data. Passing checks show software consistency, not physical validity.
+
+## TRIGSEL-T3 (2026-12-27, Slurm and login node, E6): expressiveness suite of the trigger-design contract
+
+Eight published trigger architectures are encoded with structure only (`tests/contracts/trigger_design_expressiveness/`, status
+`illustrative`). At `8632ad950` all eight validate without an error, with no schema revision (gate X1), and each construct G1 to G9 is used by at
+least one; the test reads this from the files. Independent reviewers compared the numbers with the public sources: 363 in review 1, the
+changed ones in reviews 2 and 3; none was wrong.
+
+133 gaps of the schema and the rules are listed in `docs/dev/trigger-selection/schema-gaps.md`. **15 of the rows are correct designs that the
+rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` holds them, with every
+error they get. They are the mandatory input of the schema revision in T4.
+
+Known limits: the list of refusals is what the eight systems and three reviews showed, not proved complete; its last version was checked by its
+tests and the executor, not by a reviewer. An `unknown` that `unresolved_inputs` does not list is mostly not caught (T4). Numbers that a source shows only in a
+figure stay `unknown`. The encodings are no designs and no results of the experiments.

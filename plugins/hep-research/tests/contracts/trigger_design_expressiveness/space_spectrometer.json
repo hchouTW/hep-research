@@ -1,0 +1,1011 @@
+{
+ "contract_version": "3.39.0",
+ "artifact_id": "expressiveness-space-spectrometer",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of a published trigger architecture of a magnetic spectrometer in orbit; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.39.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:1402.0467",
+   "arxiv:1402.0437",
+   "arxiv:2006.13210",
+   "arxiv:2007.08392"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "graph.stages[1].budget.headroom: the sources state no reserve",
+  "graph.stages[1].budget.storage_or_downlink_Bps: the sources give the average output and the limit of the link of the whole station (600 Mbit/s, arXiv:2007.08392, section 3.1, p. 42), not the share of the experiment",
+  "graph.stages[1].dead_time.model: the sources describe a busy time and a measured live fraction, no model",
+  "graph.stages[1].dead_time.tau_s: only the decision time, one part of the dead time, is given",
+  "graph.streams[0].event_size_bytes: the source gives the size before the onboard reduction, not the size that is sent",
+  "paths[3].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[3].logic.veto_self_inefficiency: the sources describe losses from the veto (tracks bent into the counters at low energy, backsplash from the calorimeter), without a number for the veto alone",
+  "paths[4].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[4].logic.veto_self_inefficiency: the source says that the looser veto improved the efficiency for very heavy nuclei, without a number",
+  "paths[5].logic.random_veto_loss: the sources do not separate the losses by the veto",
+  "paths[5].logic.veto_self_inefficiency: the source says that the looser veto improved the efficiency for very heavy nuclei, without a number",
+  "paths[9].budget_share: the sources give the prescale of the path, not its share of the rate",
+  "paths[10].budget_share: the sources give the prescale of the path, not its share of the rate",
+  "efficiency_plan[0].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[0].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[1].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[1].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[2].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[2].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[3].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[3].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[4].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[4].bias_check.result.uncertainty: the source says that dedicated studies were done and gives no result",
+  "efficiency_plan[5].bias_check.result.difference: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[5].bias_check.result.uncertainty: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[6].bias_check.result.difference: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[6].bias_check.result.uncertainty: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
+  "efficiency_plan[7].bias_check.result.difference: the comparison is shown in a figure only",
+  "efficiency_plan[7].bias_check.result.uncertainty: the comparison is shown in a figure only"
+ ],
+ "extension": {
+  "schema": "trigger-design/1-rc",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "orbit_region",
+     "values": [
+      "near_geomagnetic_poles",
+      "south_atlantic_anomaly",
+      "elsewhere"
+     ],
+     "notes": "The trigger rate and the live fraction follow the position on the orbit; the sources give no numeric limits of the regions."
+    },
+    {
+     "name": "ion_veto_setting",
+     "values": [
+      "until_2016-02-26",
+      "from_2016-02-26"
+     ],
+     "notes": "The veto multiplicity of the fast ion path was changed on 26 February 2016 (arXiv:2007.08392, footnote 3)."
+    }
+   ],
+   "bins": [
+    {
+     "id": "bin_near_geomagnetic_poles",
+     "intervals": {
+      "orbit_region": {
+       "values": [
+        "near_geomagnetic_poles"
+       ]
+      }
+     }
+    },
+    {
+     "id": "bin_south_atlantic_anomaly",
+     "intervals": {
+      "orbit_region": {
+       "values": [
+        "south_atlantic_anomaly"
+       ]
+      }
+     }
+    },
+    {
+     "id": "bin_elsewhere",
+     "intervals": {
+      "orbit_region": {
+       "values": [
+        "elsewhere"
+       ]
+      }
+     }
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2006.13210",
+    "arxiv:2007.08392"
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "ion_veto_five_hits",
+    "intervals": {
+     "ion_veto_setting": {
+      "values": [
+       "until_2016-02-26"
+      ]
+     }
+    },
+    "prescales": {
+     "unbiased_time_of_flight": 100,
+     "unbiased_calorimeter": 1000,
+     "fast_ion_veto_eight": 0
+    },
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "0 switches off the setting of the ion veto that is not in use; the prescales do not depend on the orbit in the sources."
+   },
+   {
+    "id": "ion_veto_eight_hits",
+    "intervals": {
+     "ion_veto_setting": {
+      "values": [
+       "from_2016-02-26"
+      ]
+     }
+    },
+    "prescales": {
+     "unbiased_time_of_flight": 100,
+     "unbiased_calorimeter": 1000,
+     "fast_ion_veto_five": 0
+    },
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "0 switches off the setting that is not in use."
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "fast",
+     "kind": "hardware",
+     "after": [],
+     "inputs": [
+      {
+       "name": "time-of-flight plane signals above the high threshold",
+       "kind": "primitive"
+      },
+      {
+       "name": "time-of-flight plane signals above the super-high threshold",
+       "kind": "primitive"
+      },
+      {
+       "name": "calorimeter superlayer signals above layer-dependent thresholds",
+       "kind": "primitive"
+      }
+     ],
+     "notes": "The OR of the three fast paths opens the gate that latches the signals for the next stage."
+    },
+    {
+     "id": "level_one",
+     "kind": "hardware",
+     "after": [
+      "fast"
+     ],
+     "inputs": [
+      {
+       "name": "latched time-of-flight coincidences",
+       "kind": "primitive"
+      },
+      {
+       "name": "number of anticoincidence hits",
+       "kind": "primitive"
+      },
+      {
+       "name": "calorimeter view decisions",
+       "kind": "primitive"
+      },
+      {
+       "name": "shower zenith angle in each calorimeter view",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "storage_or_downlink_Bps": "unknown",
+      "notes": "The unbiased paths are prescaled to save downlink bandwidth. arXiv:2007.08392 (section 3.1, p. 42) gives the limit of the link of the whole station, 600 Mbit/s in August 2019, not the share of the experiment."
+     },
+     "dead_time": {
+      "model": "unknown",
+      "tau_s": "unknown",
+      "notes": "The detector is busy while the trigger decides (about 1 us, a significant part of the dead time); no dead-time model is given."
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "downlinked_events",
+     "event_content": "every accepted event after onboard data reduction, with the bits of the paths that fired",
+     "event_size_bytes": "unknown",
+     "notes": "Physics and unbiased events share one stream. The source gives the size before the reduction only."
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2006.13210",
+    "arxiv:2007.08392"
+   ]
+  },
+  "paths": [
+   {
+    "id": "fast_charged",
+    "stage": "fast",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "k-of-n",
+     "k": 3,
+     "n": 4,
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      }
+     ]
+    },
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_amplitude",
+     "tof_plane_4_amplitude"
+    ],
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "At least three of four planes; the four-plane output is contained in it."
+   },
+   {
+    "id": "fast_slow_ion",
+    "stage": "fast",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "logic": {
+     "op": "k-of-n",
+     "k": 4,
+     "n": 4,
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 6.4e-07
+    },
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_amplitude",
+     "tof_plane_4_amplitude"
+    ],
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "Large amplitude in all planes within a longer gate."
+   },
+   {
+    "id": "fast_calorimeter",
+    "stage": "fast",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "or",
+     "terms": [
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_xz_view_superlayer_amplitudes"
+       ]
+      },
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_yz_view_superlayer_amplitudes"
+       ]
+      }
+     ]
+    },
+    "probed_variables": [
+     "calorimeter_xz_view_superlayer_amplitudes",
+     "calorimeter_yz_view_superlayer_amplitudes"
+    ],
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "Two of three superlayers in either view."
+   },
+   {
+    "id": "single_charge",
+    "stage": "level_one",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "coincidence-veto",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_central_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 2.4e-07,
+     "veto": {
+      "op": "threshold",
+      "variable": "anticoincidence_hit_count",
+      "comparison": ">=",
+      "value": 1,
+      "unit": "hits"
+     },
+     "random_veto_loss": "unknown",
+     "veto_self_inefficiency": "unknown"
+    },
+    "seeds": [
+     "fast_charged"
+    ],
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_central_amplitude",
+     "tof_plane_4_amplitude",
+     "anticoincidence_hit_count"
+    ],
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "All four planes, without the edge counters of plane 3, and no anticoincidence hit. The veto condition 'at least 1' is the complement of 'number of hits is zero'.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "fast_ion_veto_five",
+    "stage": "level_one",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "coincidence-veto",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 2.4e-07,
+     "veto": {
+      "op": "threshold",
+      "variable": "anticoincidence_hit_count",
+      "comparison": ">=",
+      "value": 5,
+      "unit": "hits"
+     },
+     "random_veto_loss": "unknown",
+     "veto_self_inefficiency": "unknown"
+    },
+    "seeds": [
+     "fast_charged"
+    ],
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_amplitude",
+     "tof_plane_4_amplitude",
+     "anticoincidence_hit_count"
+    ],
+    "evidence_ids": [
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
+    ],
+    "notes": "Charge-dependent path: super-high amplitude in all planes, fewer than five anticoincidence hits.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "fast_ion_veto_eight",
+    "stage": "level_one",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "coincidence-veto",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 2.4e-07,
+     "veto": {
+      "op": "threshold",
+      "variable": "anticoincidence_hit_count",
+      "comparison": ">=",
+      "value": 8,
+      "unit": "hits"
+     },
+     "random_veto_loss": "unknown",
+     "veto_self_inefficiency": "unknown"
+    },
+    "seeds": [
+     "fast_charged"
+    ],
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_amplitude",
+     "tof_plane_4_amplitude",
+     "anticoincidence_hit_count"
+    ],
+    "evidence_ids": [
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
+    ],
+    "notes": "The same path with the later setting, fewer than eight anticoincidence hits.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "slow_ion",
+    "stage": "level_one",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "logic": {
+     "op": "k-of-n",
+     "k": 4,
+     "n": 4,
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 4.0,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 6.4e-07
+    },
+    "seeds": [
+     "fast_slow_ion"
+    ],
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_amplitude",
+     "tof_plane_4_amplitude"
+    ],
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "Set by the fast slow-ion bit alone; the seed carries the condition, repeated here. arXiv:2006.13210 calls it equal to the fast ion path except for the gate, which would add the veto.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "electron",
+    "stage": "level_one",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "k-of-n",
+       "k": 4,
+       "n": 4,
+       "terms": [
+        {
+         "op": "threshold",
+         "variable": "tof_plane_1_amplitude",
+         "comparison": ">=",
+         "value": 0.5,
+         "unit": "minimum-ionizing signal"
+        },
+        {
+         "op": "threshold",
+         "variable": "tof_plane_2_amplitude",
+         "comparison": ">=",
+         "value": 0.5,
+         "unit": "minimum-ionizing signal"
+        },
+        {
+         "op": "threshold",
+         "variable": "tof_plane_3_central_amplitude",
+         "comparison": ">=",
+         "value": 0.5,
+         "unit": "minimum-ionizing signal"
+        },
+        {
+         "op": "threshold",
+         "variable": "tof_plane_4_amplitude",
+         "comparison": ">=",
+         "value": 0.5,
+         "unit": "minimum-ionizing signal"
+        }
+       ],
+       "window_s": 2.4e-07
+      },
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_xz_view_superlayer_amplitudes"
+       ]
+      },
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_yz_view_superlayer_amplitudes"
+       ]
+      }
+     ]
+    },
+    "seeds": [
+     "fast_charged"
+    ],
+    "probed_variables": [
+     "tof_plane_1_amplitude",
+     "tof_plane_2_amplitude",
+     "tof_plane_3_central_amplitude",
+     "tof_plane_4_amplitude",
+     "calorimeter_xz_view_superlayer_amplitudes",
+     "calorimeter_yz_view_superlayer_amplitudes"
+    ],
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "All four planes and two of three superlayers in both views, without the veto. arXiv:2006.13210 states three of four planes instead.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "photon",
+    "stage": "level_one",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "shower_zenith_angle_xz",
+       "comparison": "<=",
+       "value": 20,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "shower_zenith_angle_yz",
+       "comparison": "<=",
+       "value": 20,
+       "unit": "deg"
+      }
+     ]
+    },
+    "seeds": [],
+    "probed_variables": [
+     "shower_zenith_angle_xz",
+     "shower_zenith_angle_yz"
+    ],
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "Calorimeter only, by the definition of the path; the layer-dependent energy thresholds of the calorimeter trigger also limit it from below (sections 3.4.2 and 4.8), which the logic does not show. The source says 'less than' and names no fast path, so any of them can open the gate. arXiv:1402.0437 also requires that the four-plane coincidence is absent; arXiv:2006.13210 asks for energy deposits in both views instead of the angle.",
+    "streams": [
+     "downlinked_events"
+    ]
+   },
+   {
+    "id": "unbiased_time_of_flight",
+    "stage": "level_one",
+    "class": "event",
+    "role": "unbiased",
+    "logic": {
+     "op": "k-of-n",
+     "k": 3,
+     "n": 4,
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tof_plane_1_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_2_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_3_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      },
+      {
+       "op": "threshold",
+       "variable": "tof_plane_4_amplitude",
+       "comparison": ">=",
+       "value": 0.5,
+       "unit": "minimum-ionizing signal"
+      }
+     ],
+     "window_s": 2.4e-07
+    },
+    "seeds": [
+     "fast_charged"
+    ],
+    "prescale": 100,
+    "streams": [
+     "downlinked_events"
+    ],
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:1402.0467",
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "At least three of four planes, no veto; one of 100 is recorded."
+   },
+   {
+    "id": "unbiased_calorimeter",
+    "stage": "level_one",
+    "class": "event",
+    "role": "unbiased",
+    "logic": {
+     "op": "or",
+     "terms": [
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_xz_view_superlayer_amplitudes"
+       ]
+      },
+      {
+       "op": "k-of-n",
+       "k": 2,
+       "n": 3,
+       "cut_variables": [
+        "calorimeter_yz_view_superlayer_amplitudes"
+       ]
+      }
+     ]
+    },
+    "seeds": [
+     "fast_calorimeter"
+    ],
+    "prescale": 1000,
+    "streams": [
+     "downlinked_events"
+    ],
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2007.08392"
+    ],
+    "notes": "Two of three superlayers in either view, no other condition; one of 1000 is recorded."
+   }
+  ],
+  "efficiency_plan": [
+   {
+    "id": "single_charge_from_unbiased",
+    "path": "single_charge",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_time_of_flight",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:1402.0467",
+     "arxiv:1402.0437",
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
+    ],
+    "notes": "arXiv:1402.0467 publishes the efficiency of the OR of all physics paths; arXiv:2007.08392 (p. 105) also gives that of this path alone, with the same denominator."
+   },
+   {
+    "id": "fast_ion_five_from_unbiased",
+    "path": "fast_ion_veto_five",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_time_of_flight",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2006.13210"
+    ],
+    "notes": "The source states the method for all physics paths together."
+   },
+   {
+    "id": "fast_ion_eight_from_unbiased",
+    "path": "fast_ion_veto_eight",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_time_of_flight",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2006.13210"
+    ],
+    "notes": "The source states the method for all physics paths together."
+   },
+   {
+    "id": "slow_ion_from_unbiased",
+    "path": "slow_ion",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_time_of_flight",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2006.13210"
+    ],
+    "notes": "The source states the method for all physics paths together."
+   },
+   {
+    "id": "electron_from_unbiased_time_of_flight",
+    "path": "electron",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_time_of_flight",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2006.13210"
+    ],
+    "notes": "Used together with the next plan: the published estimator adds both unbiased samples."
+   },
+   {
+    "id": "electron_from_unbiased_calorimeter",
+    "path": "electron",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_calorimeter",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given. arXiv:2007.08392 (sections 4.3.4, pp. 103 and 105) contradicts this for the unbiased calorimeter path, which it calls not fully efficient in data and in simulation",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:1402.0437",
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
+    ],
+    "notes": "Used together with the plan before."
+   },
+   {
+    "id": "photon_from_unbiased_calorimeter",
+    "path": "photon",
+    "method": "unbiased-stream",
+    "reference_path": "unbiased_calorimeter",
+    "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
+    "bias_check": {
+     "status": "done",
+     "method": "dedicated studies that the efficiency of the unbiased paths is close to unity (arXiv:2006.13210, section 3.8); the result is not given. arXiv:2007.08392 (sections 4.3.4, pp. 103 and 105) contradicts this for the unbiased calorimeter path, which it calls not fully efficient in data and in simulation",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2006.13210",
+     "arxiv:2007.08392"
+    ],
+    "notes": "The prescale limits the statistics."
+   },
+   {
+    "id": "photon_from_electrons",
+    "path": "photon",
+    "method": "subsystem-orthogonal",
+    "reference_path": "single_charge",
+    "both_fired_rule": "efficiency = events with both the photon path and the four-plane path over all events with the four-plane path",
+    "bias_check": {
+     "status": "done",
+     "method": "simulated photons compared with simulated electrons: they differ because of bremsstrahlung, and agree well after a cut on a bremsstrahlung classifier (arXiv:2007.08392, section 4.8, figure 4.49)",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2007.08392"
+    ],
+    "notes": "Electron showers stand in for photon showers. The source uses the four-of-four time-of-flight trigger, which is not prescaled, as the tag; section 4.3.4 calls the single-charge path by that name."
+   }
+  ],
+  "notes": "Published flight configuration of AMS-02 (arXiv:1402.0467, 1402.0437, 2006.13210, 2007.08392). A third, software stage exists but is not in use, so it is left out. Gaps are in the encoding note of phase T3."
+ }
+}
