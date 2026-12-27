@@ -316,7 +316,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |
 | `review-and-artifacts.md` | hep-measurement | 11.1 | yes | 11 | - | db24ab996 2026-12-24 |
 | `systematics.md` | hep-measurement | 16.1 | yes | 51 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 61b14e2cc 2026-12-24 |
-| `trigger-and-selection-design.md` | hep-measurement | 21.4 | yes | 7 | hep-detector | 93458453d 2026-12-27 |
+| `trigger-and-selection-design.md` | hep-measurement | 21.5 | yes | 7 | hep-detector | 0b34ae21d 2026-12-27 |
 | `weights-normalization.md` | hep-measurement | 9.9 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | d74f088c0 2026-12-24 |
 | `ablation-and-design-review.md` | hep-ml | 2.3 | no | 13 | hep-authoring | 9257d7b5d 2026-10-15 |
 | `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |

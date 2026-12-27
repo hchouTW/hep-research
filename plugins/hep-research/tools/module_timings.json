@@ -943,7 +943,7 @@
   "tests.skills.hep_detector.test_coincidence_logic": 36.6,
   "tests.skills.hep_detector.test_trigger_emulation_check": 46.7,
   "tests.skills.hep_detector.test_trigger_selection_optimize": 25.0,
-  "tests.skills.hep_detector.test_trigger_selection_optimize_coverage": 8.0,
+  "tests.skills.hep_detector.test_trigger_selection_optimize_coverage": 10.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_drafts": 40.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_events": 26.0,
   "tests.skills.hep_detector.test_trigger_selection_optimize_outputs": 12.0,
