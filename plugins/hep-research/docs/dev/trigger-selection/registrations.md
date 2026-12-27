@@ -454,6 +454,10 @@ trusts a number of the tool. All five clauses must hold:
   has the share 1 with the reference at half, but 1.000, 0.937 and 0.890 (continuous, categorical, knapsack) with the reference at 0.
   The first 100 designs that `nsga2` evaluates are recorded outside the tool and must differ between the seeds.
   Problems, seeds, budgets and the existing thresholds are unchanged.
+- Amended 2026-12-27 after review round 4, stricter: the rule of round 2, that the reported front has the hypervolume of all evaluated designs (within
+  a relative 1e-9), must hold with both reference points, half of the optimum and figure 0, and now also for the method `knapsack`. With the reference
+  at half of the optimum only, a front that lacks its designs below 20 % of the best figure was not seen. Problems, seeds, budgets and the existing
+  thresholds are unchanged.
 
 **Choices made here, because the task does not fix them**
 

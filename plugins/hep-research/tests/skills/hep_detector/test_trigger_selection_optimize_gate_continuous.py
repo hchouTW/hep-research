@@ -30,7 +30,10 @@ class SearchGate:
                     self.assertLessEqual(record["designs"], budget)              # counted here, not by the tool
                     self.assertEqual(record["designs"], report["search"]["distinct_candidates"])
                     self.assertLessEqual(report["search"]["evaluations"], budget)
-                    self.assertAlmostEqual(inputs.share_of_evaluated(self.problem, report, record), 1.0, delta=gate.VALUE_TOLERANCE)
+                    of_evaluated = inputs.shares_of_evaluated(self.problem, report, record)
+                    print("of all evaluated designs", self.problem, seed, of_evaluated)
+                    for share in of_evaluated:
+                        self.assertAlmostEqual(share, 1.0, delta=gate.VALUE_TOLERANCE)
                     self.assertTrue(judged["design"]["passes"])
                     self.assertTrue(judged["front"]["feasible"])
                     self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)

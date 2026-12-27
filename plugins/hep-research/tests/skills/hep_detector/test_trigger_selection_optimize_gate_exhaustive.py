@@ -57,10 +57,13 @@ class ExhaustiveGate(unittest.TestCase):
     def test_knapsack(self):
         gate, expected = inputs.gate, inputs.registered()["knapsack"]
         with tempfile.TemporaryDirectory() as folder:
-            code, report = inputs.run_tool(inputs.gate_input("knapsack", folder, {"method": "knapsack"}, roles=gate.ROLES), folder)
+            code, report, record = inputs.run_recorded(inputs.gate_input("knapsack", folder, {"method": "knapsack"}, roles=gate.ROLES), folder)
         self.assertIn("chosen", report, report.get("error"))
         judged, bound = inputs.judge_search("knapsack", report), report["search"]["knapsack"]
-        print("knapsack", judged, bound)
+        of_evaluated = inputs.shares_of_evaluated("knapsack", report, record)
+        print("knapsack", judged, bound, "of all evaluated designs", of_evaluated)
+        for share in of_evaluated:
+            self.assertAlmostEqual(share, 1.0, delta=gate.VALUE_TOLERANCE)
         self.assertTrue(judged["design"]["passes"] and judged["front"]["feasible"])
         self.assertGreaterEqual(judged["front"]["share"], gate.REQUIRED)
         self.assertGreaterEqual(judged["front"]["share_at_zero"], gate.REQUIRED)

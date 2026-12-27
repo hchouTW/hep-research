@@ -254,12 +254,14 @@ def labels_are_right(report, evaluated):
             and json.dumps(report).count("optimization_label") == len(biased) and evaluated == ("evaluation" in report["chosen"]))
 
 
-def share_of_evaluated(name, report, record):
-    """Hypervolume of the reported front over that of all designs that the search evaluated; a front from the last population alone is below 1."""
-    floor, problem = gate.REFERENCE_FRACTION * registered()[name]["optimum"], problem_of(name)
+def shares_of_evaluated(name, report, record):
+    """Hypervolume of the reported front over that of all designs that the search evaluated, with the reference point at half of the optimum and at
+    figure 0. A front from the last population alone is below 1; one without its low part is below 1 at figure 0 only."""
+    problem = problem_of(name)
     front = [gate.evaluate(problem, to_evidence(name, block["design"])) for block in report["front"]]
     use, figure = zip(*((u, f) for u, f in record["points"] if f is not None and u <= 1.0), strict=True)
-    return gate.front_hypervolume([p["use"] for p in front], [p["figure"] for p in front], floor) / gate.front_hypervolume(use, figure, floor)
+    return [gate.front_hypervolume([p["use"] for p in front], [p["figure"] for p in front], floor) / gate.front_hypervolume(use, figure, floor)
+            for floor in (gate.REFERENCE_FRACTION * registered()[name]["optimum"], 0.0)]
 
 
 def judge_search(name, report, optimum=None, volume=None, volume_at_zero=None):
