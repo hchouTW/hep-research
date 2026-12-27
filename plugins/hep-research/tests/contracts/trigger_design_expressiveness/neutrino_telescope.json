@@ -38,10 +38,10 @@
   "paths[4].logic.veto_self_inefficiency: the source gives the signal efficiency of the filter as a whole",
   "rate_estimate.source_class: the rates are those of the running triggers, which is none of the classes",
   "rate_estimate.columns[0].stages[0].bandwidth_Bps: the source gives rates of the triggers only",
-  "rate_estimate.columns[0].stages[0].pattern_table: the source gives no overlaps of the paths",
+  "rate_estimate.columns[0].stages[0].pattern_table: the source gives only an upper limit on the exclusive rate of one trigger (gap N10 of the encoding note), no table",
   "rate_estimate.columns[0].stages[1].or_rate_hz: the source gives the rate of one filter, not of all",
   "rate_estimate.columns[0].stages[1].bandwidth_Bps: the source gives the bandwidth of one filter, not of all",
-  "rate_estimate.columns[0].stages[1].pattern_table: the source gives no overlaps of the paths",
+  "rate_estimate.columns[0].stages[1].pattern_table: the source gives no overlaps of the filters",
   "rate_estimate.columns[0].stages[1].usage.storage_or_downlink_Bps: the source gives the volume of one filter; the other filters use the same link",
   "efficiency_plan[0].method: the efficiency comes from simulated events, for which the list has no method",
   "efficiency_plan[1].method: the efficiency comes from simulated events, for which the list has no method"

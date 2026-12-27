@@ -29,16 +29,16 @@
  ],
  "unresolved_inputs": [
   "graph.stages[1].budget.headroom: the sources state no reserve",
-  "graph.stages[1].budget.storage_or_downlink_Bps: the sources give the average output, not the limit of the link",
+  "graph.stages[1].budget.storage_or_downlink_Bps: the sources give the average output and the limit of the link of the whole station (600 Mbit/s, arXiv:2007.08392, section 3.1, p. 42), not the share of the experiment",
   "graph.stages[1].dead_time.model: the sources describe a busy time and a measured live fraction, no model",
   "graph.stages[1].dead_time.tau_s: only the decision time, one part of the dead time, is given",
   "graph.streams[0].event_size_bytes: the source gives the size before the onboard reduction, not the size that is sent",
   "paths[3].logic.random_veto_loss: the sources do not separate the losses by the veto",
-  "paths[3].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[3].logic.veto_self_inefficiency: the sources describe losses from the veto (tracks bent into the counters at low energy, backsplash from the calorimeter), without a number for the veto alone",
   "paths[4].logic.random_veto_loss: the sources do not separate the losses by the veto",
-  "paths[4].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[4].logic.veto_self_inefficiency: the source says that the looser veto improved the efficiency for very heavy nuclei, without a number",
   "paths[5].logic.random_veto_loss: the sources do not separate the losses by the veto",
-  "paths[5].logic.veto_self_inefficiency: the sources report a loss at low energy from the veto, without a number for it alone",
+  "paths[5].logic.veto_self_inefficiency: the source says that the looser veto improved the efficiency for very heavy nuclei, without a number",
   "paths[9].budget_share: the sources give the prescale of the path, not its share of the rate",
   "paths[10].budget_share: the sources give the prescale of the path, not its share of the rate",
   "efficiency_plan[0].bias_check.result.difference: the source says that dedicated studies were done and gives no result",
@@ -209,7 +209,7 @@
      "budget": {
       "headroom": "unknown",
       "storage_or_downlink_Bps": "unknown",
-      "notes": "The unbiased paths are prescaled to save downlink bandwidth; no limit is given."
+      "notes": "The unbiased paths are prescaled to save downlink bandwidth. arXiv:2007.08392 (section 3.1, p. 42) gives the limit of the link of the whole station, 600 Mbit/s in August 2019, not the share of the experiment."
      },
      "dead_time": {
       "model": "unknown",
@@ -743,7 +743,7 @@
     "evidence_ids": [
      "arxiv:2007.08392"
     ],
-    "notes": "Calorimeter only; the source says 'less than' and names no fast path, so any of them can open the gate. arXiv:1402.0437 also requires that the four-plane coincidence is absent; arXiv:2006.13210 asks for energy deposits in both views instead of the angle.",
+    "notes": "Calorimeter only, by the definition of the path; the layer-dependent energy thresholds of the calorimeter trigger also limit it from below (sections 3.4.2 and 4.8), which the logic does not show. The source says 'less than' and names no fast path, so any of them can open the gate. arXiv:1402.0437 also requires that the four-plane coincidence is absent; arXiv:2006.13210 asks for energy deposits in both views instead of the angle.",
     "streams": [
      "downlinked_events"
     ]

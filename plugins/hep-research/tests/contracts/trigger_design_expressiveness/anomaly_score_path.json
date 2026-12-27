@@ -227,11 +227,23 @@
     "class": "event",
     "role": "physics",
     "logic": {
-     "op": "threshold",
-     "variable": "hardware_muon_pt",
-     "comparison": ">=",
-     "value": 22,
-     "unit": "GeV"
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 22,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
     },
     "prescale": 1,
     "streams": [
@@ -241,7 +253,7 @@
      "arxiv:2312.10009",
      "arxiv:2006.10165"
     ],
-    "notes": "The only algorithm of the existing menu that the source names besides the unbiased trigger; used there as the reference rate."
+    "notes": "The only algorithm of the existing menu that the source names besides the unbiased trigger; used there as the reference rate. Threshold and quality are the definition of Run 2, applied here to the menu of 2023; both cuts apply to the same muon candidate."
    },
    {
     "id": "hw_zero_bias",

@@ -29,13 +29,13 @@
   "graph.streams[0].event_content: the source does not describe what is recorded",
   "paths[0].prescale: the source says that every trigger bit has a prescale factor and gives no value",
   "paths[2].prescale: the source says that every trigger bit has a prescale factor and gives no value",
-  "paths[3].prescale: stated only as different from one for the reference triggers (gap B11)",
+  "paths[3].prescale: the source says that every trigger bit has a prescale factor and gives no value; its remark that reference triggers have factors other than one follows the software references, and may not cover this hardware reference (gap B11)",
   "paths[3].budget_share: the source gives no rate or share of the reference triggers",
   "paths[4].prescale: the source says that every trigger bit has a prescale factor and gives no value",
   "paths[5].prescale: the source says that every trigger bit has a prescale factor and gives no value",
   "paths[6].prescale: the source says that every trigger bit has a prescale factor and gives no value",
   "paths[7].logic.cut_variables[0]: the source says only that the criteria are looser than those of the analysis",
-  "paths[7].prescale: stated only as different from one for the reference triggers (gap B11)",
+  "paths[7].prescale: stated only as different from one (gap B11)",
   "paths[7].budget_share: the source gives no rate or share of the reference triggers",
   "efficiency_plan[3].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
   "efficiency_plan[4].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
@@ -711,7 +711,8 @@
     "paths": [
      "ecl_single_cluster",
      "software_digamma",
-     "software_bhabha"
+     "software_bhabha",
+     "software_dimuon"
     ],
     "cut": {
      "low": 37.8,
@@ -737,7 +738,8 @@
      "ecl_two_cluster_bhabha",
      "ecl_two_cluster_dimuon",
      "software_bhabha",
-     "software_dimuon"
+     "software_dimuon",
+     "software_digamma"
     ],
     "cut": {
      "high": 5
@@ -827,6 +829,32 @@
      "arxiv:2407.00965"
     ],
     "notes": "The offline range starts at the threshold of ecl_two_cluster_bhabha and of software_dimuon."
+   },
+   {
+    "id": "matched_cluster_energy_bhabha",
+    "variable": "offline_matched_cluster_energy",
+    "unit": "GeV",
+    "trigger_variables": [
+     "cluster_energy_cm",
+     "leading_cluster_energy",
+     "subleading_cluster_energy"
+    ],
+    "paths": [
+     "ecl_single_cluster",
+     "ecl_two_cluster_bhabha",
+     "software_bhabha"
+    ],
+    "cut": {
+     "low": 1
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "Clusters matched with the two tracks. This cut alone is looser than the hardware thresholds; the energy cuts of the other bindings use the energy from the track momentum. The frame is not stated."
    }
   ]
  }

@@ -35,6 +35,7 @@
   "graph.stages[2].budget.cpu_s_per_event: under study in the source, no value",
   "graph.stages[2].budget.farm_cores: the source gives the number of servers, not of cores",
   "graph.stages[2].budget.latency_s: under study in the source, no value",
+  "graph.stages[2].unreduced_sample.fraction: the source gives the number of random triggers per day, not a share of the events",
   "graph.stages[3].budget.headroom: the source states no headroom",
   "graph.stages[3].budget.latency_s: the source states no latency of this stage",
   "graph.stages[4].budget.headroom: the source states no headroom",
@@ -42,7 +43,7 @@
   "graph.stages[4].budget.cpu_s_per_event: under study in the source, no value",
   "graph.stages[4].budget.latency_s: under study in the source, no value",
   "graph.stages[5].budget.headroom: the source states no headroom",
-  "graph.stages[5].budget.buffer_bytes: the source gives the capacity as a number of burst records",
+  "graph.stages[5].budget.buffer_bytes: the source gives the size for one readout unit (2 TB) and a number of burst records, not a size for the module",
   "graph.stages[5].budget.bandwidth_Bps: the source gives two statements that do not agree: the full data rate, and a lower rate in Tbit/s (7.3.2)",
   "graph.stages[6].budget.headroom: the source states no headroom",
   "graph.stages[6].budget.buffer_bytes: the source gives a rough lower bound for all modules together",
@@ -206,6 +207,15 @@
       "evidence_ids": [
        "arxiv:2002.03010"
       ]
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": "unknown",
+      "sizing_plan": "primitive_threshold_efficiency",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "The same random triggers as for the primitives: they need no candidate. The source gives no purpose, kept share or sizing."
      },
      "notes": "Reads the primitives only, not the waveforms."
     },

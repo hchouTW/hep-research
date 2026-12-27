@@ -38,13 +38,14 @@ Where the sources disagree (the encoding follows 2007.08392, the most detailed):
 | Item | 2007.08392 | other |
 |---|---|---|
 | Electron path, planes | 4 of 4 | 4 of 4 in 1402.0437; 3 of 4 in 2006.13210 |
-| Photon path | shower angle below 20 degrees in both views, nothing else | 1402.0437: also no four-plane coincidence; 2006.13210 p. 41: energy deposits in both views, no angle |
+| Photon path | shower angle below 20 degrees in both views, no other condition in the definition (p. 74); the source adds that the layer-dependent energy thresholds limit the path from below (sec. 3.4.2 p. 75, sec. 4.8 p. 129) | 1402.0437: also no four-plane coincidence; 2006.13210 p. 41: energy deposits in both views, no angle |
 | Efficiency of the unbiased calorimeter path | not near unity (p. 105); "not fully efficient in neither data nor simulation" (p. 103) | 2006.13210 p. 41: both unbiased paths "have an efficiency close to unity". Stated in `efficiency_plan[5,6].bias_check.method` |
 | Unbiased calorimeter path | either view | 1402.0437: "satisfying the electron trigger condition", which is both views |
 | Slow ion path | fast slow-ion bit only | 2006.13210: equal to the normal ion path except for the gate, so with the veto |
 | Calorimeter superlayers used | 2 to 7 | 1402.0437: 1 to 6 (left out of the encoding) |
 
-Not found in any source, so `unknown`: downlink limit, headroom, budget shares, dead-time model and constant, event size after reduction,
+Not found in any source, so `unknown`: the share of the downlink that the experiment may use (2007.08392 sec. 3.1 p. 42 gives only the limit of the whole
+station, 600 Mbit/s as of August 2019), headroom, budget shares, dead-time model and constant, event size after reduction,
 random and self-veto losses, numbers of the check of the unbiased paths. The check of the electron-based photon plan is shown in a figure only.
 Each `unknown` has its reason in `unresolved_inputs`.
 Left out rather than listed one by one: accidentals and channel independence (W `td7_statement_missing`), calorimeter thresholds ("layer-dependent").

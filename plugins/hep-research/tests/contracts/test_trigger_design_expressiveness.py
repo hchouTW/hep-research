@@ -49,7 +49,7 @@ def prescale_changes(ext: dict) -> bool:
 
 def combines_objects(bindings: list, plans: list) -> bool:
     """A binding of several objects states how they are combined, and it, or a plan of one of its paths, states the independence assumption
-    with its test."""
+    with its test. Only the presence of the statement is read: it may also say that independence is not assumed."""
     def tested(block) -> bool:
         return stated(block.get("combination"), "independence_assumption") and "independence_test" in block["combination"]
 

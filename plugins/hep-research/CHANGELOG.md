@@ -9,7 +9,7 @@ Software checks establish contract consistency only, not physical validity.
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
   detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
-  (`docs/dev/trigger-selection/schema-gaps.md`).
+  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refuse today has a test.
 - trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
   event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
   `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did

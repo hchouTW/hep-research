@@ -37,6 +37,9 @@ fill structure for the best buffer size, encoded as limits. The three streams of
 The measured disk bandwidths and the nominal first-stage rate do not belong to one operating point: in October 2024 the first stage "had been deliberately loosened to allow
 20% more output" (2503.19582, sec. 3, p. 6 of the PDF). The calibration stream holds the entire event (2305.10515, 12.8.3, p. 177: "the FULL and TurCal streams, where the entire
 event is persisted").
+The sources differ on the calibration stream offline: 2506.20309 (2.1, p. 5) describes only a reduced content for each line, 2305.10515 (12.8.3, p. 177) says that the events of
+the FULL and TurCal streams are "slimmed and filtered offline". The variables of paths[12] are therefore `unknown`. Rates of the streams are given only as fractions to tape (FULL 26%,
+Turbo 68%, TurCal 6%; 2305.10515, Table 13), so the offline rates stay `unknown`.
 2305.10515 (p. 144) also gives 2 MHz as the maximal output rate that the system should support; the limit in the file is the working one.
 
 ## 2. Constructs
@@ -51,7 +54,7 @@ event is persisted").
 
 Warnings of the validator (no error): td1_plan_missing 10, td5_variable_not_bound 10, td1_cut_not_probed 6, td4_dead_time_not_stated 4, td1_path_cuts_not_stated 4,
 td4_usage_without_limit 4, td4_input_unknown 3, td4_column_missing 2, and one each of td0_logic_parameter_not_stated, td4_robustness_not_stated, td5_offline_binding_not_stated,
-online_inputs_not_stated, td1_probed_variables_missing, td3_rate_uncertainty_not_stated, td10_input_unknown, project_check_required. 48 listed unknowns are "unresolved".
+online_inputs_not_stated, td1_probed_variables_missing, td3_rate_uncertainty_not_stated, td10_input_unknown, project_check_required. 49 listed unknowns are "unresolved".
 
 ## 3. Gaps
 
@@ -73,6 +76,6 @@ online_inputs_not_stated, td1_probed_variables_missing, td3_rate_uncertainty_not
 | S14 | First-stage bandwidth given as a range, 70 to 200 GB/s (2305.10515, Fig. 108) | bandwidth_Bps `unknown` | A leaf is one number | optional `low` and `high` beside a value, or a stated range type | cosmetic |
 | S15 | Full and incremental repeated offline passes over the same tape data (2506.20309, 2.2) | text in the notes of offline_selection | No repeated pass of a stage | none proposed; outside a trigger design | cosmetic |
 | S16 | The occupancy cut before the first stage rejects "the 7% of busiest minimum bias events" (2305.10515, 11.3.1, p. 147) | threshold on tracker_occupancy, value `unknown` | A threshold node holds a value, not the fraction of events that it rejects or the reference sample of that fraction | optional `rejected_fraction` with its sample beside `value` | loses information |
-| S17 | The turbo stream passes the offline stage without a selection; it is only split into sub-streams (2506.20309, 2.1, p. 4) | `external` with cut_variables [], probed_variables [] | No operator for "accept every event". TD1 asks such a physics path for a plan and a probed variable: outside `illustrative` it is an error, though there is nothing to probe (same as lartpc 15) | op `accept`; TD1 and TD5 take the plan and the bindings of the seeds for such a path | loses information; false errors in a complete design |
+| S17 | The turbo stream passes the offline stage without a selection; it is only split into sub-streams (2506.20309, 2.1, p. 4) | a physics path of the offline stage: `external` with cut_variables [], probed_variables [] | No operator for "accept every event". Written as a path, it gets E td1_plan_missing and E td1_probed_variables_missing outside `illustrative`, though there is nothing to probe. The errors can be avoided: without the path, and with turbo_disk as a second stream of its seed exclusive_lines, both go and no new one comes (tried on a scratch copy). But then the offline stage has no path for this stream: its measured bandwidth (2.42 GB/s) has no row there (E td0_unresolved_id if it is kept), and the disk bandwidth counts for the second software stage, or is entered there as 0. A stage without paths does not help, because it passes the other streams too and writes none; the role monitoring is false | op `accept`; TD1 and TD5 take the plan and the bindings of the seeds for such a path | loses information; no refusal, since a form without the errors exists |
 
 Not encoded, though the schema may allow it: the heavy-ion streams (2506.20309, 2.2) and the technical streams of 2503.19582, Fig. 6.

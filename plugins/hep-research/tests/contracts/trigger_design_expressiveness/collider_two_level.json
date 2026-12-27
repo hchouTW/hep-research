@@ -351,7 +351,7 @@
       "evidence_ids": [
        "arxiv:2403.16134"
       ],
-      "notes": "Both limits are quoted as approximate. Source unit ms."
+      "notes": "Both limits are quoted as approximate. The source does not say whether the time counts per core or per thread. Source unit ms."
      },
      "dead_time": {
       "model": "unknown"
@@ -464,7 +464,8 @@
     },
     "prescale": 1,
     "probed_variables": [
-     "hardware_muon_pt"
+     "hardware_muon_pt",
+     "hardware_muon_station_count"
     ],
     "notes": "Both cuts apply to the same muon candidate.",
     "evidence_ids": [

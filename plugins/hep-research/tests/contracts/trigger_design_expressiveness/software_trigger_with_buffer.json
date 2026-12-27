@@ -60,12 +60,13 @@
   "paths[9].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
   "paths[10].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
   "paths[10].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[12].logic.cut_variables[0]: one source says that these events are also filtered offline, the other describes only a content reduction; neither names a cut",
   "rate_estimate.source_class: known, but not in the list of the schema: a nominal rate beside bandwidths measured on recorded collisions (gap S13)",
   "rate_estimate.columns[0].stages[0].bandwidth_Bps: stated as a range of 70 to 200 GB/s, and a leaf holds one number (gap S14)",
-  "rate_estimate.columns[0].stages[1].or_rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
-  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
-  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
-  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: the source of the bandwidths gives no event rates; event rates appear elsewhere only as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
   "objective.signals[0].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
   "objective.signals[1].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
   "objective.signals[2].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
@@ -657,8 +658,10 @@
     "role": "calibration",
     "logic": {
      "op": "external",
-     "signal": "content reduction for each line",
-     "cut_variables": []
+     "signal": "content reduction for each line, and possibly a filter",
+     "cut_variables": [
+      "unknown"
+     ]
     },
     "seeds": [
      "calibration_lines"
@@ -667,8 +670,10 @@
      "calibration_disk"
     ],
     "evidence_ids": [
-     "arxiv:2506.20309"
-    ]
+     "arxiv:2506.20309",
+     "arxiv:2305.10515"
+    ],
+    "notes": "arXiv:2506.20309 describes only a reduced content for each line; arXiv:2305.10515 says that the events are slimmed and filtered."
    }
   ],
   "samples": [

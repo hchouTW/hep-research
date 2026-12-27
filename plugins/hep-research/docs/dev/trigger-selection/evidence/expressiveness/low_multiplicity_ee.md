@@ -3,7 +3,7 @@
 Source, read on 2026-12-27 from arxiv.org (PDF): 2407.00965v2, sections I to V, the start of VI, and the trigger parts of VII. It is a luminosity measurement with Bhabha, two-photon and
 dimuon events; the trigger is described only as far as these channels need it. No other source was used.
 
-## 1. Numbers (54, of which two are structural zeros)
+## 1. Numbers (56, of which two are structural zeros)
 
 Source of all rows: 2407.00965. Page: page of the PDF. Paths start at `extension`.
 
@@ -37,29 +37,29 @@ Source of all rows: 2407.00965. Page: page of the PDF. Paths start at `extension
 | offline_binding[6].cut.high | 2.5 deg | IV, p. 4 | "tighter requirement for digamma events, Δϕ12 < 2.5°" |
 | offline_binding[7].analysis_range, .cut | 2.5 to 5.82 GeV (twice) | IV, p. 3 | the same range; it holds for "the selected tracks or clusters", so for the lower energy too |
 | offline_binding[0], [1].object_multiplicity | 1, 1 | IV, p. 3 | "the energy of the higher-energy particle in the two final-state particles": the cut acts on one object |
-| offline_binding[2] to [7].object_multiplicity | 2 (six times) | IV, p. 3 | "we select the two tracks with the highest momenta, and for digamma events ... the two clusters" |
+| offline_binding[8].cut.low | 1 GeV | IV, p. 6 | "at least two tracks matched with ECL clusters with energies greater than 1 GeV" |
+| offline_binding[2] to [8].object_multiplicity | 2 (seven times) | IV, p. 3 | "we select the two tracks with the highest momenta, and for digamma events ... the two clusters" |
 
 Unit changes: kHz to Hz, µs to s. Every strict limit of the source is written as `>=` or `<=`. "Both clusters below 2 GeV" is written as a cut on the leading one. The source does not state the
 frame of the energies of paths[1] and of any quantity of paths[2], so these variable names carry no frame.
 
-Offline cuts that are not in the file, because no trigger variable follows them: dimuon mass above 9 GeV/c2 (IV, p. 4), and two tracks matched with clusters above 1 GeV in the Bhabha channel
-(IV, p. 6).
+Not in the file, because no trigger path cuts on the variable: dimuon mass above 9 GeV/c2 (IV, p. 4).
 
-The software paths of the Bhabha and dimuon channels are in the bindings of the leading and subleading energy and of the opening angles: the offline selection of a channel holds for its
-software bit as for its hardware bit.
+Each software path is in the binding of every offline cut of its channel in the file, since the offline selection of a channel holds for its software bit. A hardware path is only in the
+bindings of the variables that it cuts on.
 
 ## 2. Constructs
 
 | Construct | JSON path |
 |---|---|
 | G5 efficiency methods | efficiency_plan[0] to [2]: `subsystem-orthogonal`, calorimeter paths against paths[3] (drift chamber); efficiency_plan[3] to [5]: `orthogonal-reference` |
-| G7 combination of objects | offline_binding[2] to [7]: object_multiplicity 2 with `event-level-measurement`; efficiency_plan[0] to [2].combination |
+| G7 combination of objects | offline_binding[2] to [8]: object_multiplicity 2 with `event-level-measurement`; efficiency_plan[0] to [2].combination |
 | G7 independence statement | efficiency_plan[3] to [5].combination: `per-path-factors`, independence_test `unknown`. This is the combination of the two trigger **levels** (Eq. 3), not of objects; the source reports no test. The pair efficiencies are measured for the event, so no independence of the two objects is assumed, and none is stated |
 | also used: G1, G2, G6 | graph.stages[].budget; graph.stages; prescale_columns (three data-taking periods) |
 
 Reading of an unclear passage: the source calls the new bit of May 2021 "additional"; whether events then need the old bit, the new one or either is not said. The two are separate paths here.
 
-Warnings of the validator (no error): td5_turn_on_missing 8, td1_bias_check_missing 6, td2_sizing_missing 6, td5_variable_not_bound 3, td1_cut_not_probed 3, td1_reference_not_written 3,
+Warnings of the validator (no error): td5_turn_on_missing 9, td1_bias_check_missing 6, td2_sizing_missing 6, td5_variable_not_bound 3, td1_cut_not_probed 3, td1_reference_not_written 3,
 td1_reference_cuts_not_stated 3, td4_dead_time_not_stated 2, td2_input_unknown 2, and one each of td4_robustness_not_stated, online_inputs_not_stated, td1_reference_not_independent,
 td3_rate_estimate_missing, td11_objective_not_stated, project_check_required. 17 listed unknowns are "unresolved".
 
@@ -77,6 +77,6 @@ td3_rate_estimate_missing, td11_objective_not_stated, project_check_required. 17
 | B8 | A path that exists only after May 2021 | prescale 0 in the earlier columns | "Did not exist" and "switched off" are the same, and TD9 asks for evidence of a 0 that is in no source | optional `columns` of a path (where it exists) | cosmetic |
 | B9 | "At least one cluster" with an energy and an angle; "both clusters" (V, p. 7) | `and` of thresholds, notes, leading and subleading variables | No node says that several cuts hold for the same object, or for how many objects | optional op `object-count` with terms and a minimum count, without the accidentals that TD7 asks of k-of-n | loses information |
 | B10 | Strict limits; muon deposit "greater than 0 GeV" (V, p. 7) | `>=` 0 | Only `>=` and `<=`. For a deposit, `>= 0` is always true, while the source asks for a signal | comparisons `>` and `<` | cosmetic, but it changes the meaning of this one cut |
-| B11 | A prescale 1/R for each bit; references with prescales other than one (II, p. 3; V, p. 7) | prescale `unknown` | "Known to be above 1, value not given" cannot be stated | none needed for a design; a note is enough | cosmetic |
-| B12 | Offline cuts are "tighter than those in the trigger" (IV, p. 3), without turn-on curves. The lower limit of the subleading energy, 2.5 GeV, equals the thresholds of ecl_two_cluster_bhabha and software_dimuon | cut and analysis_range | A binding without a curve cannot state the online threshold that it exceeds; TD5 reports the curve as missing, and does not say that a cut lies on the threshold | none proposed: the rule is right to ask for the curve | cosmetic |
+| B11 | A prescale 1/R for each bit; references with prescales other than one (II, p. 3; V, p. 7). The sentence follows the one on the looser software references; whether it covers the hardware reference is not clear | prescale `unknown` | "Known to be above 1, value not given" cannot be stated | none needed for a design; a note is enough | cosmetic |
+| B12 | Offline cuts are "tighter than those in the trigger" (IV, p. 3), without turn-on curves. The lower limit of the subleading energy, 2.5 GeV, equals the thresholds of ecl_two_cluster_bhabha and software_dimuon; the 1 GeV cut on matched clusters is looser than the hardware thresholds | cut and analysis_range | A binding without a curve cannot state the online threshold that it exceeds; TD5 reports the curve as missing, and does not say that a cut lies on or below the threshold | none proposed: the rule is right to ask for the curve | cosmetic |
 | B13 | A cut on the higher-energy particle, and cuts that both particles pass (IV, p. 3) | object_multiplicity 1 and 2 | The schema does not define object_multiplicity: the objects that the event needs, or those that the cut acts on | a `$comment` that defines the field | cosmetic |

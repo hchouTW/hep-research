@@ -166,7 +166,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and
 | --- | --- | --- | --- | --- | --- |
 | 1 | Parked data are kept unprocessed and reconstructed later; prompt data are reconstructed after about 48 h (2403.16134 sec. 1.3 p. 4, 5.2.7 p. 70) | text in `streams[].event_content` | a stream has no processing mode, delay or reconstruction resource, so parking and prompt streams differ in words only | optional `stream.processing` (prompt, delayed, none) and `processing_delay_s` | loses information |
 | 2 | Separate throughput for parking (2 GB/s) and core streams (1 GB/s) (5.2.7 p. 70) | one limit of 3 GB/s on the buffer stage, split in its note | budgets belong to stages, not to streams | optional `stream.budget` with the same fields as a stage budget | loses information |
-| 3 | The limit is 2 GB/s for data taking and 3 GB/s averaged over a week; the parking stream average holds over more than 24 h (5.2.5 p. 66, 5.2.7 p. 70) | the weekly value | a limit has no averaging time; one component cannot have two limits | optional averaging time beside a limit, or a list of limits | loses information |
+| 3 | The limit is 2 GB/s for data taking, and higher on average: "The effective limit on data throughput is higher because of the LHC inter-fill downtime; for instance, a total of 3 GB/s when averaged over the timescale of a week" (5.2.7 p. 70). The parking throughput may evolve during a fill while its average does not exceed 2 GB/s (5.2.5 p. 66) | the weekly value | a limit has no averaging time, and one component cannot have two limits. TD4 compares the usage of each prescale column with the limit, so a menu whose throughput is above it late in the fill and within it on average gets `td4_budget_exceeded`: an error outside `illustrative`, for a correct design | optional averaging time beside a limit, which TD4 compares with the time-weighted mean over the columns; or a list of limits | loses information; can refuse a correct design outside `illustrative` |
 | 4 | Rate and bandwidth of each stream (Table 1 p. 20, Table 3 p. 21, Fig. 1 p. 5) | left out | rates exist for paths and stages; a stream rate follows only from a full bit-pattern table, which the source does not give | optional `stage_rates.streams[]` {stream, rate_hz, bandwidth_Bps} | loses information |
 | 5 | The event size grows linearly with luminosity (5.2.5 p. 66); the standard stream holds data sets with 0.86 and 0.87 MB (Table 3 p. 21) | `event_size_bytes` unknown for parking, 1 MB for standard | one size per stream, no dependence on condition or data set | optional sizes by prescale column; data sets inside a stream | loses information |
 | 6 | Thresholds are lowered as the luminosity falls; one trigger has five settings (Table 11 p. 68) | five paths for each level, prescale 0 before their setting starts | columns change prescales, not thresholds; that the five are one logical trigger is lost | optional `path.group` or `path.variant_of` | loses information |
@@ -182,6 +182,7 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and
 | 16 | Prescale values of most triggers are not given | `prescale` unknown on each such path | an omitted `prescale` counts as 1 without a finding, so an encoder can state 'unprescaled' by leaving it out (seen in `prescales()` of the validator) | warning under `illustrative` when no prescale is stated; no schema change | loses information |
 | 17 | Cuts are strict: pT > 22 (all tables) | `>=` | no strict comparison | add `>` and `<` | cosmetic |
 | 18 | The software stage reads fully assembled events (2.2 p. 11) | `inputs` left out | input kinds are primitive and object only | add `full-event` | cosmetic |
+| 19 | Processing time of about 600 ms per event at 100 kHz (2403.16134 sec. 1.3 p. 4) and about 30,000 cores (sec. 3.1 p. 19), for 2018; elsewhere less than about 300 ms per CPU core in Run 2 (2309.05466 sec. 11.4 p. 190); processes are given cores or hyperthreads (2309.05466 sec. 9.5.2 p. 154-155) | `cpu_s_per_event` 0.6 and `farm_cores` 30000 | the time has no basis (core or thread) and the farm has no threads per core. TD4 multiplies input rate and time and compares with the cores: the published limits need 60,000, so a design near them gets `td4_budget_exceeded`, an error outside `illustrative` | optional `threads_per_core` beside `farm_cores`, or a basis of `cpu_s_per_event` (core, thread) | loses information; can refuse a correct design outside `illustrative` |
 
 ## Validator findings (no error)
 
@@ -198,7 +199,6 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and
 | warning | `trigger_design.td12_multiplicity_not_stated` | 2 |
 | warning | `trigger_design.td13_rate_samples_not_stated` | 1 |
 | warning | `trigger_design.td1_bias_check_missing` | 2 |
-| warning | `trigger_design.td1_cut_not_probed` | 1 |
 | warning | `trigger_design.td1_input_unknown` | 1 |
 | warning | `trigger_design.td1_path_logic_not_stated` | 1 |
 | warning | `trigger_design.td1_plan_missing` | 26 |
@@ -217,12 +217,14 @@ Unit changes: kHz to Hz, ms and microseconds to s, GB/s to B/s (1e9), TB, MB and
 
 ## Remarks
 
-- Read as written, the two software limits do not fit together: 600 ms at 100 kHz needs 60,000 busy cores, and about 30,000 cores are quoted. The sources read do not explain it (threads per core would). The budget has no field for threads.
+- Read as written, the two software limits do not fit together: 600 ms at 100 kHz needs 60,000 busy cores, and about 30,000 are quoted (gap 19). With the 300 ms per CPU core of 2309.05466 the product is 30,000. That the 600 ms count per thread, with two threads per core, is a reading of ours; no source read says it. The file keeps the value that is stated for 2018.
 - Table 3: rate times event size is not the quoted bandwidth (for example 600 Hz and 0.86 MB against 485 MB/s). The file holds the sizes only.
 - The text says that the single-muon seed adds up to 40 kHz (p. 66), while Table 11 lists peak rates up to 53 kHz. The file uses Table 11.
 - `prescale` 0 stands for "no dedicated trigger enabled"; the source writes no 0. `prescale` 1 stands for "unprescaled" (2006.10165 p. 7: "a prescale value of one in all columns").
 - Fig. 3 of 2006.10165 shows prescale columns for 1.5, 1.7 and 2.0e34; the prescales in them are not published there.
 - `live_fraction_target` 0.99 is one minus the "below ≈1%" of the source. The charge product of -1 is the numeric form of "opposite sign"; the source writes no number.
 - Muon quality comes from 2006.10165 Table 2, for the seeds that both papers list. The scouting table (2403.16134 Table 2) states no quality; `hw_dimuon_mass_window` is in that table only, and has none.
+- Tight and Medium follow the definition below Table 2 of 2006.10165, a station count. Sec. 6.6 (p. 15) describes criteria that depend on the track finder: all barrel tracks pass the tight criteria; tracks of the overlap and endcap finders need primitives in at least three layers, and in the endcap one of them in the innermost layer. The file does not hold this detail.
+- `probed_variables` of `hw_single_muon` include the station count: the measured efficiency is that of the trigger with Tight quality (2006.10165 Fig. 8 p. 18).
 - The probe of the tag-and-probe plan is any second offline muon separated from the tag; it passes when a hardware muon of the triggering bunch crossing matches it (2006.10165 p. 16).
 - The hardware seeds of the standard dimuon path are not named in the passages read; `seeds` is left out.
