@@ -200,17 +200,20 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
 - **Decide** before the search between two ways. Either split the events into disjoint optimization and evaluation samples, or cross-fit:
   divide them into folds and evaluate each fold with the design chosen on the others. State the smallest effective size of a fold.
 - **Compute** the figure of merit on the evaluation sample, its uncertainty from the finite samples, and the optimism: the value on the
-  optimization sample minus the value on the evaluation sample. For disjoint samples the two variances add; folds share events, so
-  repeat the whole procedure on resampled events. A cross-fitted value describes the procedure, not the final design itself: the
-  optimizer judges budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an
-  `event_key`; without it, copies of an event cannot be told from equal values.
+  optimization sample minus the value on the evaluation sample. For disjoint samples the two variances add. Folds share events, and
+  near a budget or a tie of two designs a small fluctuation changes the choice: no resampling tried here gave an error that holds, so
+  the optimizer reports the uncertainties of a cross-fitted value and of its optimism as `unknown`. If you need them, set events
+  aside for an evaluation sample. A cross-fitted value describes the procedure, not the final design itself: the optimizer judges
+  budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an `event_key`;
+  without it, copies of an event cannot be told from equal values.
 - **Artifact**: `optimization.evaluation_samples` or `cross_fitting` (`folds`, `minimum_effective_size`, `effective_size`), `optimism`,
   `figure_of_merit_uncertainty`. A value from the sample that made the choice has the status
   `optimization-biased` (in the optimizer's report it is a label).
 - **Mistake**: changing the design after a look at the evaluation sample, which is then an optimization sample. Events that give the
   final result are in neither.
 
-**Check:** Optimism has an uncertainty, and the quoted figure of merit comes from the evaluation sample or from cross-fitting.
+**Check:** Optimism has an uncertainty, or `unknown` listed in `unresolved_inputs` after cross-fitting. The quoted figure of
+merit comes from the evaluation sample or from cross-fitting.
 
 ## 9. Close the loop
 
