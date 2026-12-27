@@ -8879,3 +8879,30 @@ error they get. They are the mandatory input of the schema revision in T4.
 Known limits: the list of refusals is what the eight systems and three reviews showed, not proved complete; its last version was checked by its
 tests and the executor, not by a reviewer. An `unknown` that `unresolved_inputs` does not list is mostly not caught (T4). Numbers that a source shows only in a
 figure stay `unknown`. The encodings are no designs and no results of the experiments.
+
+## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
+
+Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the
+prediction only with `corrections[]` of the data. An effect that the data list only in `observable.included_corrections` could be
+applied to the prediction too without a message. Found by the review of PR #532.
+
+An independent review of the first version found a remaining case (a radiative step in another spelling, both sides at one stated
+level), statements that were too general, and five mutants that no test caught. All are fixed in `7d4c73592`.
+
+| Check | Result |
+|---|---|
+| `tests/contracts/test_comparison.py` | 9 tests fail by assertion on the parent and pass on the fix with its follow-up |
+| 384 combinations of levels and lists, 432 of spellings and radiative levels; expected results from set operations and a rule written in the test | equal |
+| 13 local mutants of `_gate`, one of them the revert | all killed |
+| 4,061 pairs of committed predictions and measurements, no plan | same result before and after (shows only that nothing else changed) |
+| 6,000 random plans on data without `included_corrections` | same result before and after (the same limit) |
+
+Two observables that both list an effect stay comparable with a note: the package also uses the gate to compare two datasets of
+one observable (`combination.py`). Open, in `follow-ups.md`: whether `top-of-atmosphere` and `top-of-instrument` count as corrected
+levels, and the notes of the gate in the output of the fitters.
+
+**Record of a change in 0.92.0**, GATE-RADIATIVE-CATEGORY-NOT-READ (S2, C2 D3, advisory SFA-2026-131; signed off by the maintainer on 2026-12-27). The category rule
+of MEASUREMENT-DECISIONS changed a verdict for valid input and had no record. Both evidence tests fail by assertion on the parent
+`a654e0d2e` and pass from the follow-up `75af58319` on; one of them (192 combinations) is new; two mutants of `_effects` are killed.
+
+Passing checks show software consistency, not physical validity.

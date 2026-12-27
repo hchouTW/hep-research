@@ -18599,6 +18599,420 @@
     "date": "2026-12-26",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+   "title": "contracts/comparison/gate.py compared the effects applied to the prediction only with corrections[] of the data. An effect that the data list only in observable.included_corrections (already inside the measured observable, for example radiative_correction after an unfolding to the Born level) and that the plan applies to the prediction too gave 'comparable' without a message, although the gate states that double counting is blocked. It is a mismatch now, as for corrections[]; at a level without that rule, and when both observables list the effect, it is a note",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "comparison gate, included_corrections (review of PR #532)"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+    "tests/contracts/test_comparison.py::GateTests::test_a_shared_radiative_level_excuses_no_other_effect",
+    "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+    "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+    "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+    "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
+    "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+    "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels",
+    "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "basis": "exhaustive",
+     "detail": "all 384 combinations of six levels and all subsets of two effects included in the data, in their correction chain and applied by the plan; the expected mismatches are (included | chain) & plan at a corrected level and none elsewhere, by set operations in the test",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
+     "basis": "exhaustive",
+     "detail": "all 432 combinations of three spellings in the data and in the plan, four statements of the radiative level on each side and three forms of the step, for unfolded data; comparable only when the exactly spelled step leads from the stated level of the prediction to that of the data, neither with radiation",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "4966fafb226acfa6356db141caba50b59fed62ed",
+    "fix": "0eb73da1d638ea1da56befcc844a5d7a3460c26a",
+    "follow_up": [
+     "7d4c7359284f8fc33d5d8b433e750fc4d9710824"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_shared_radiative_level_excuses_no_other_effect",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "revert",
+     "detail": "included_corrections of the data are not read",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_a_shared_radiative_level_excuses_no_other_effect",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels",
+      "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exact spelling is required",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_is_matched_as_the_validator_matches_it",
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction",
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the level of the data is ignored",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_an_included_correction_of_detector_level_data_is_a_note",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects",
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exception for one stated radiative level is dropped",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_an_unfolding_to_the_born_level_and_a_radiative_step",
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exception also holds for a step in another spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the exception holds for every effect",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_shared_radiative_level_excuses_no_other_effect",
+      "tests/contracts/test_comparison.py::GateTests::test_every_spelling_and_level_statement_of_an_included_radiative_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "data with-radiation are judged by their level only",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "the with-radiation clause needs the exact spelling",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "an effect in both descriptions is refused",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_the_same_included_correction_in_both_descriptions_is_no_double_correction"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "normalization is judged like a correction",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_included_names_that_name_no_applied_effect"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "an effect listed in both places of the data is reported twice",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_inside_the_measured_observable_is_not_applied_to_the_prediction_too",
+      "tests/contracts/test_comparison.py::GateTests::test_every_way_to_list_and_apply_two_effects"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "top-of-atmosphere counts as corrected",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_included_corrections_outside_the_four_corrected_levels"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_gate",
+     "mutation": "other",
+     "detail": "a step without an effect name matches",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_included_names_that_name_no_applied_effect"
+     ]
+    }
+   ],
+   "gaps": [
+    "which levels count as corrected is the gate's existing rule for corrections[], taken over and not tested against a source: at top-of-atmosphere, top-of-instrument, detector and profile levels an included effect that the plan applies is only a note, and one in corrections[] is not compared",
+    "covariance_fit.py and propagation_fit.py read the verdict and the mismatches of the gate, not its notes, so such a note does not reach their output",
+    "names are free text: an included correction under another name (for example 'QED' for radiative_correction, 'efficiency' for trigger_efficiency) is not recognized, and corrections[] still needs the exact spelling (radiative_correction there with a step Radiative-Correction and both sides at born is still comparable)",
+    "normalization in included_corrections is not judged",
+    "the comparisons before and after on committed files have no plan, so they show that nothing else changed, not that the rule is right",
+    "synthetic inputs only; no valid committed measurement lists an included correction"
+   ],
+   "note": "Present since the gate was added (351029c0b, 0.3.0). A first version let a step in another spelling pass when both sides state one radiative level; an independent review found it and the follow-up commit closes it. 4,061 pairs of committed predictions and measurements (no plan) and 6,000 random plans on data without the field give the same result before and after. No field changes and no artifact changes its validator outcome. VALIDATION GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-130. The evidence tests pass on the fix with its follow-up; on the fix commit alone the test of every spelling fails.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-27",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
+   "id": "GATE-RADIATIVE-CATEGORY-NOT-READ",
+   "title": "contracts/comparison/gate.py compared a radiative correction of the data only by its effect_id. An entry with an effect_id of its own and the category radiative_correction, as in the documented example (dis-measurements.md: qed-radiation), was not recognized, so a plan that applies radiative_correction to the prediction too gave 'comparable' without a message. The category counts too now. Changed in 0.92.0 and recorded afterwards",
+   "changelog": {
+    "kind": "release",
+    "release": "0.92.0",
+    "detail": "recorded after the release"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/contracts/test_comparison.py::GateTests::test_a_correction_is_found_by_its_category",
+    "tests/contracts/test_comparison.py::GateTests::test_every_name_and_category_of_a_correction_entry"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_name_and_category_of_a_correction_entry",
+     "basis": "exhaustive",
+     "detail": "all 192 combinations of four levels, four effect_ids, three categories and four applied effects; blocked are the entry's own effect_id and, for the category radiative_correction, that effect",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "a654e0d2ec91c2fa1e37950614ac552e9fecf09d",
+    "fix": "b933c462cb1a2fa918b11a387487efebaf3182da",
+    "follow_up": [
+     "75af583198c1d5276cfc6c555288ed8f8986de44"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_a_correction_is_found_by_its_category",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/contracts/test_comparison.py::GateTests::test_every_name_and_category_of_a_correction_entry",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "contracts/comparison/gate.py::_effects",
+     "mutation": "revert",
+     "detail": "the category is not read",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_is_found_by_its_category",
+      "tests/contracts/test_comparison.py::GateTests::test_every_name_and_category_of_a_correction_entry"
+     ]
+    },
+    {
+     "function": "contracts/comparison/gate.py::_effects",
+     "mutation": "other",
+     "detail": "the category replaces the entry's own effect_id",
+     "killed_by": [
+      "tests/contracts/test_comparison.py::GateTests::test_a_correction_is_found_by_its_category",
+      "tests/contracts/test_comparison.py::GateTests::test_every_name_and_category_of_a_correction_entry"
+     ]
+    }
+   ],
+   "gaps": [
+    "only radiative_correction is found by its category; an efficiency entry with an effect_id of its own is not",
+    "the exhaustive test was written after the release; the other one was released with the change",
+    "synthetic inputs only"
+   ],
+   "note": "Affected since 0.89.0, the first release with the category (8346444b5). The CHANGELOG of 0.92.0 describes the change but says that no science correction is included; by docs/maintenance.md a changed verdict for a valid input is one. VALIDATION MEASUREMENT-DECISIONS and GATE-INCLUDED-CORRECTIONS-NOT-READ. Advisory SFA-2026-131. The evidence tests pass from the follow-up commit on: the fix commit alone lost the effect_id of the entry. Releases before 0.89.0 behave the same for a record that used this category name as free text. The other changed verdict of 0.92.0, two stated radiative levels that differ, has no entry: releases 0.89.0 to 0.91.3 stated that the gate does not read that field (dis-measurements.md), so it was a documented limit and not a defect.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-27",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
