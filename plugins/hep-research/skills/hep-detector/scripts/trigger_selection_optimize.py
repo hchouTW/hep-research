@@ -76,7 +76,7 @@ Method:
 - A limit is judged only with data: if a path is on and no rate event is kept in a condition bin, its budget and minimum_live_fraction (unless the
   dead-time rate is given, tau_s is 0 or the minimum is 0) have the verdict "unknown", within_constraints is "unknown" and feasible is not true.
   The search does not reject such a design: it counts with the rate 0, so it can be in the front and win. feasible_candidates leaves these designs
-  out, candidates_without_rate_data counts them. If the limits of the chosen design cannot be judged, best_judged_design is the design that the rule
+  out, candidates_without_rate_data counts them. If the limits of the chosen design cannot be judged on a sample, best_judged_design is the design that the rule
   takes from those that keep every limit with rate events; it is not the chosen one. budget_verdict is "none stated" without a budget and a minimum.
 - Uncertainty of a figure, a rate and a bandwidth: first-order propagation event by event over all samples. What one event does to rate, live fraction
   and yields, in several condition bins or processes, is added before squaring: one entry with a list of bins, equal files or rows in the same order,
@@ -111,9 +111,10 @@ events; kind data for samples of origin data, which are separate from simulated 
 them in description), computational_run.json (its time is the start of the search) and trigger_design.json, a draft whose open leaves are in
 unresolved_inputs. Files of an earlier run are removed from DIR at the start, if their hashes are those in its computational_run.json. If a file with
 one of these names, or cutflow_*.csv, is not from a complete earlier run or was changed, the tool stops with exit code 2 and changes nothing.
-The folder is checked again before the files are written, and no file is written over another one: if one appeared during the search, the report is
-printed with status rejected, error and status_of_the_search, nothing is written, and the exit code is 2. Use one folder for each run: a run that
-starts while another one writes its last file can still remove files of that one, and then stops itself at the file that is left.
+The folder is checked again before the files are written, no file is written over another one, and at the end all of them must still be there. The
+input and the samples that are read again for cutflow.json must have the same sha256 as before. If a check fails, the report is printed with status
+rejected, error and status_of_the_search, the files that this run wrote are removed, and the exit code is 2. Use one folder for each run: a run
+that starts after the end of another one removes its files, and one that starts while another one writes its last file can stop both.
 A change of computational_run.json itself, or of spaces and line breaks in the draft, is not noticed.
 To complete the draft: before the search, write the decision record of the objective (category selection) and name it in registration; keep DIR and the
 samples, one file for each role, inside --root. Afterwards replace every "unknown" by a value or a file, add exposure_record, online_inputs and robustness,
@@ -239,12 +240,13 @@ class Record:
                 self.add_to_front(result)
         return self.results[key]
 
+    def rank(self, result) -> tuple:
+        """The order of designs with equal figure and use: one whose limits can be judged, then the one with the fewest paths, then the first one."""
+        return keeps_limits(self.problem, result) is not True, len(result["bound"]["active"])
+
     def add_to_front(self, result) -> None:
-        """Of designs with equal objectives it takes one whose limits can be judged, then the one with the fewest paths, then the first one."""
-        def rank(r) -> tuple:
-            return keeps_limits(self.problem, r) is not True, len(r["bound"]["active"])
         point = result["objectives"]
-        if not any(dominates(old["objectives"], point) or old["objectives"] == point and rank(old) <= rank(result) for old in self.front):
+        if not any(dominates(old["objectives"], point) or old["objectives"] == point and self.rank(old) <= self.rank(result) for old in self.front):
             self.front = [old for old in self.front if old["objectives"] != point and not dominates(point, old["objectives"])] + [result]
 
     def reference_point(self) -> list:
@@ -269,13 +271,13 @@ class Record:
     def choose(self, designs=None, allowed=lambda result: True) -> dict | None:
         """The design that the declared rule takes from the allowed ones of the front, or of other designs."""
         good, rule = self.problem.objective.goodness, self.problem.rule
-        designs = sorted(self.front if designs is None else designs, key=lambda r: (-good(r["figure"]), r["use"]))
+        designs = sorted(self.front if designs is None else designs, key=lambda r: (-good(r["figure"]), r["use"], self.rank(r)))
         first = next(filter(allowed, designs), None)
         if first is None or rule["rule"] != "smallest-use-within":
             return first
         best = good(first["figure"])
         least = rule["fraction"] * best if best > 0 else best / rule["fraction"]
-        return next(filter(allowed, sorted((r for r in designs if good(r["figure"]) >= least), key=lambda r: r["use"])))
+        return next(filter(allowed, sorted((r for r in designs if good(r["figure"]) >= least), key=lambda r: (r["use"], -good(r["figure"]), self.rank(r)))))
 
     def summary(self) -> dict:
         results = self.results.values()
@@ -495,7 +497,9 @@ def run_knapsack(record, steps) -> None:
         tried.add(menu["design"][gene.name])
         chosen = {options.index(p) for p in menu["design"][gene.name]}
         for i in sorted(chosen):
-            chosen -= {i} if look(chosen - {i})["figure"] >= menu["figure"] else set()
+            trial = look(chosen - {i})
+            if trial["figure"] >= menu["figure"] and (keeps_limits(problem, trial) is True or keeps_limits(problem, menu) is not True):   # what can be judged stays so
+                chosen.remove(i)
     best = max(record.front, key=lambda r: r["figure"])
     bound = empty["figure"] + min(bounds)
     if bound <= best["figure"] * (1.0 + 1e-12):  # equal up to rounding
@@ -967,8 +971,8 @@ def left_open(problem, bound) -> list:
     return found
 
 
-def name_best_judged(problem, judged, chosen, record, report) -> None:
-    """Adds the design that the rule takes from those whose limits hold with rate events of the search, and can be judged on the evaluation sample."""
+def name_best_judged(problem, judged, record, report) -> None:
+    """For a chosen design whose limits cannot be judged on every sample: adds the design that the rule takes from those whose limits hold with rate events of the search, and can be judged on the evaluation sample."""
     known: dict = {}
 
     def can_be_judged(result) -> bool:
@@ -980,11 +984,11 @@ def name_best_judged(problem, judged, chosen, record, report) -> None:
     best = record.choose(seen, can_be_judged)
     if best is None:
         report["warnings"].append("no evaluated design with a figure of merit has limits that can be judged: more rate events are needed")
-    elif best is not chosen:
+    else:
         report["best_judged_design"] = {"optimization": describe(problem, best, "optimization")}
         if judged:
             report["best_judged_design"]["evaluation"] = describe(problem, known[problem.design_key(best["design"])], "evaluation")
-        report["warnings"].append("the limits of the chosen design cannot be judged; best_judged_design is the best evaluated one with rate events. It was not chosen: "
+        report["warnings"].append("the limits of the chosen design cannot be judged on every sample; best_judged_design is the best evaluated one with rate events. It was not chosen: "
                                   "search again with more rate events, or without the designs that have none")
 
 
@@ -993,12 +997,12 @@ def judge(problem, events, settings, plan, chosen, record, report) -> dict:
     warnings, judged = report["warnings"], events.get("evaluation")
     here, influence = describe_fully(problem, events["optimization"], chosen, "optimization")
     report["chosen"] = {"design": here["design"], "optimization": here}
-    open_points, evaluated, states = left_open(problem, chosen["bound"]), None, [verdict_of(here)]
+    open_points, evaluated, fold_states = left_open(problem, chosen["bound"]), None, []
+    no_folds = False
     if judged:
         evaluated = evaluate(problem, judged, chosen["design"])
         there, own = describe_fully(problem, judged, evaluated, "evaluation")
         report["chosen"]["evaluation"] = there
-        states.append(verdict_of(there))
         sigma, sigma_here = there["figure_of_merit_uncertainty"], here["figure_of_merit_uncertainty"]
         known = evaluated["figure"] is not None
         report["optimism"] = {"value": chosen["figure"] - evaluated["figure"] if known else "unknown",
@@ -1014,9 +1018,9 @@ def judge(problem, events, settings, plan, chosen, record, report) -> dict:
         fitted = report["cross_fitting"] = report_cross_fit(problem, events["optimization"], settings, plan, chosen["figure"])
         report["optimism"] = {"value": fitted["optimism"], "uncertainty": fitted["optimism_uncertainty"], "method": "figure of the choice on all events - cross-fitted figure"}
         report["flatness"] = "unknown"
-        states += [r["verdict"] for r in fitted["limits"].values()]
-        if not fitted["fold_results"] and states != ["none stated"]:
-            states.append("unknown")
+        fold_states = [r["verdict"] for r in fitted["limits"].values()]
+        no_folds = not fitted["fold_results"] and "unknown" in judge_limits(problem, chosen["bins"], set(problem.bins)).values()    # a limit needs events
+        if no_folds:
             open_points.append("the limits cannot be judged on held-out events")
         if fitted["figure_of_merit"] == "unknown":
             open_points.append(f"cross-fitting gives no value: {fitted['reason']}")
@@ -1036,13 +1040,18 @@ def judge(problem, events, settings, plan, chosen, record, report) -> dict:
         warnings.append(f"the margin of a budget is less than {SMALL_MARGIN:g} standard deviations of the {subject['sample_role']} sample ({'; '.join(small)}): the true value can exceed it")
     if any(r.get("live_fraction", {}).get("verdict") == "unknown" for r in (here, subject)):
         warnings.append("the minimum live fraction cannot be judged: no event of a rate sample is kept in a condition bin, so its rate and live fraction are not known")
-    verdict = together(states)
-    if verdict == "unknown" and "the limits cannot be judged on held-out events" not in open_points:
+    own = [verdict_of(here), verdict_of(subject)]                    # of the chosen design itself
+    verdict = together([*own, *fold_states] + ["unknown"] * no_folds)
+    if "unknown" in own:
         open_points.append("a budget or the minimum live fraction cannot be judged: no event of a rate sample is kept, so the rate is only known to be small")
-        name_best_judged(problem, judged, chosen, record, report)
+        name_best_judged(problem, judged, record, report)
+    elif "unknown" in fold_states:
+        open_points.append("a budget or the minimum live fraction cannot be judged on the held-out events, where no event of a rate sample is kept; on all events the chosen design can be judged")
     tested = "the evaluation sample" if judged else "the held-out events, as the mean over the designs of the folds"
+    if plan and not fitted["fold_results"]:
+        tested = "any other events, because no limit depends on them"
     report["feasible"] = {"exceeded": False, "unknown": "unknown"}.get(verdict, True if judged else "not-evaluated")
-    report["budget_verdict"] = {"exceeded": f"holds on the optimization sample, EXCEEDED on {tested}", "unknown": "unknown", "none stated": "none stated"}.get(
+    report["budget_verdict"] = {"exceeded": f"{verdict_of(here)} on the optimization sample, EXCEEDED on {tested}", "unknown": "unknown", "none stated": "none stated"}.get(
         verdict, f"holds on the optimization sample and on {tested}" if judged or plan else "holds on the optimization sample; not evaluated on other events")
     if plan and verdict in ("exceeded", "holds"):
         report["budget_verdict"] += "; the chosen design itself was not tested on other events"
@@ -1064,26 +1073,45 @@ def add_outcome_label(report) -> None:
 
 # ----------------------------------------------------------------------------------------------- output files
 class NewFiles:
-    """Writes files that do not exist yet and never over another one; after an error it removes those that it wrote."""
+    """Writes files that do not exist yet and never over another one. At the end every one must still be there as written; after an error those that are
+    still there as written are removed, and no other file."""
 
     def __init__(self, folder):
-        self.folder, self.written = folder, []
+        self.folder, self.written = folder, {}
+
+    @staticmethod
+    def identity(path) -> tuple | None:
+        """Tells a file from a later one with the same name; None without a file."""
+        try:
+            state = path.lstat()
+        except OSError:
+            return None
+        return state.st_dev, state.st_ino, state.st_ctime_ns
 
     def __enter__(self):
         present = [p.name for p in output_files(self.folder)]
         if present:
-            raise FileExistsError(f"{', '.join(present)}: appeared during the search. Nothing was written; use another folder")
+            raise FileExistsError(f"{', '.join(present)}: appeared during the search; use another folder")
         return self
 
     def __exit__(self, kind, *_) -> None:
-        for path in self.written if kind else ():
-            path.unlink(missing_ok=True)
+        own = [p for p, state in self.written.items() if state and self.identity(p) == state]
+        lost = [p.name for p in self.written if p not in own]
+        if kind or lost:
+            for path in own:
+                path.unlink(missing_ok=True)
+        if lost and not kind:
+            raise FileNotFoundError(f"{', '.join(lost)}: removed or changed by another program while the files were written; use one folder for each run")
 
     def write(self, name, raw) -> str:
         """The sha256 of the file."""
-        with (self.folder / name).open("xb") as stream:
-            self.written.append(self.folder / name)
-            stream.write(raw)
+        path = self.folder / name
+        stream = path.open("xb")
+        try:
+            with stream:
+                stream.write(raw)
+        finally:
+            self.written[path] = self.identity(path)
         return hashlib.sha256(raw).hexdigest()
 
     def write_json(self, name, document) -> str:
@@ -1112,7 +1140,11 @@ def cutflow(problem, samples, rates, result, status, role, target) -> dict:
         used = [s for s in mine if (s.entry["origin"] == "data") == (kind == "data") and any(entry["expected"][b] > 0 for b in s.parts)]
         if not used:
             continue
-        name_of_entry = physics_process if len({s.entry["origin"] == "data" for s in mine}) == 1 else f"{physics_process}_{kind}"
+        name_of_entry = physics_process
+        if len({s.entry["origin"] == "data" for s in mine}) == 2:
+            name_of_entry += f"_{kind}"
+            while name_of_entry in problem.processes:
+                name_of_entry += "_"
         labels, _ = derived_labels(used + rates, [BIASED] * (role == "optimization"), status)
         remarks.append(f"{name_of_entry}: status {', '.join(labels)}")
         blocks = []                              # one per event set: initial weight, trigger weight, decisions
@@ -1399,7 +1431,15 @@ def write_files(work, report, args, doc, target) -> list:
     role = "evaluation" if "evaluation" in work["events"] else "optimization"
     rates = [s for s in work["samples"] if s.entry["kind"] == "rate" and s.entry["role"] == role] if problem.dead_time["model"] != "none" and problem.dead_time["rate"] != "given" else []
     entries = [(i, s) for i, s in enumerate(doc["samples"]) if s["role"] == role and s["kind"] != "rate"]
-    whole_samples = [read_sample(s, i, problem, args.input.parent, cull=False) for i, s in entries]
+    try:
+        whole_samples = [read_sample(s, i, problem, args.input.parent, cull=False) for i, s in entries]
+    except (InputError, Refusal) as exc:
+        raise InputError(f"an input changed during the search and cannot be read again: {exc}") from None
+    changed = [str(s.path) for (i, _), s in zip(entries, whole_samples, strict=True) if s.sha256 != work["samples"][i].sha256]
+    if hashlib.sha256(args.input.read_bytes()).hexdigest() != work["input_sha256"]:
+        changed.append(str(args.input))
+    if changed:
+        raise InputError(f"{', '.join(changed)}: changed during the search; repeat the run")
     table = cutflow(problem, whole_samples, rates, work["outcome"]["evaluated"] or work["chosen"], report["status"], role, target)
     hashes["cutflow.json"] = target.write_json("cutflow.json", table)
     hashes.update({s["events"]["path"]: s["events"]["sha256"] for s in table["samples"] if "events" in s})
@@ -1465,13 +1505,14 @@ def main(argv=None) -> int:
             if work is None:
                 report["warnings"].append("no output files: no design was chosen")
             else:
-                work.update(input=args.input, input_sha256=hashlib.sha256(args.input.read_bytes()).hexdigest(), arguments=argv if argv is not None else sys.argv[1:])
+                work.update(input=args.input, input_sha256=head["inputs"]["input_sha256"], arguments=argv if argv is not None else sys.argv[1:])
                 try:
                     args.out.mkdir(parents=True, exist_ok=True)
                     with NewFiles(args.out) as target:
-                        report["files"] = {"folder": str(args.out), "names": write_files(work, report, args, doc, target)}
-                except OSError as exc:
-                    report.update(status="rejected", status_of_the_search=report["status"], error=f"cannot write to {args.out}: {exc}")
+                        names = write_files(work, report, args, doc, target)
+                    report["files"] = {"folder": str(args.out), "names": names}
+                except (OSError, InputError, Refusal) as exc:
+                    report.update(status="rejected", status_of_the_search=report["status"], error=f"no files were left in {args.out}: {exc}")
                     print(report["error"], file=sys.stderr)
         return report
     if args.out is not None:
@@ -1479,7 +1520,8 @@ def main(argv=None) -> int:
             remove_earlier_files(args.out)
         except OSError as exc:
             parser.error(f"cannot replace the files in {args.out}: {exc}")
-    report = run_tool(compute, args.input, report_head(args.input))
+    head = report_head(args.input)
+    report = run_tool(compute, args.input, head)
     print(json.dumps(report, indent=1))
     return exit_code(report["status"])
 

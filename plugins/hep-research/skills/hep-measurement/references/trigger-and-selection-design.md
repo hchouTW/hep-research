@@ -245,7 +245,8 @@ Then run `contracts/validate.py`, and the project check, which also reads the de
 `python3 "<plugin root>/contracts/trigger_design.py" check --root PROJECT --artifacts DIR --decisions DIR --exposure FILE`.
 
 **Check:** The plan gives back the known efficiency, a planted correlation is found, and both commands end without errors or unresolved findings.
-After cross-fitting only the flatness and the two uncertainties of steps 5 and 8 may stay unresolved; do not delete these fields.
+After cross-fitting only the flatness and the two uncertainties of steps 5 and 8 may stay unresolved, with the finding on
+`objective.live_fraction` that follows from them; do not delete these fields.
 
 ## Sources
 

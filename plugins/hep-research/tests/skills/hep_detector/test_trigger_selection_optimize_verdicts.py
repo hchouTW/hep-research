@@ -289,6 +289,67 @@ class OneVerdict(unittest.TestCase):
         self.assertTrue(seen)
 
 
+    def test_half_known_verdicts(self):
+        """No rate event of the search for the chosen design; exceeded on the evaluation sample, or without any fold that has a design."""
+        rate, signal = [-1.0 + i / 16 for i in range(40)], [2.1 + i / 70 for i in range(60)]
+        document = one_path_problem(rate, signal, [-1.0, 2.5], search_space=[{"name": "edge", "type": "levels", "levels": [1.0, 2.0]}])
+        document["prescale_columns"][0]["budget"]["rate_hz"] = 15.0
+        judged = {**document, "samples": document["samples"] + [{**s, "id": f"other_{s['id']}", "role": "evaluation", "events": {"x": x}} for s, x in zip(
+            document["samples"], ([v * 1.7 + 0.013 for v in rate], [v + 0.0057 for v in signal], [-1.1, 2.6]), strict=True)]}
+        judged["samples"][3]["events"]["x"] += [3.0 + i / 33 for i in range(40)]
+        report = run(judged)
+        self.assertEqual((report["chosen"]["design"], report["status"]), ({"edge": 2.0}, "failed"))
+        self.assertEqual(report["budget_verdict"], "unknown on the optimization sample, EXCEEDED on the evaluation sample")
+        self.assertEqual(report["best_judged_design"]["optimization"]["design"], {"edge": 1.0})
+        crossed = {**document, "cross_fitting": {"folds": 2, "seed": 1, "minimum_effective_size": 1}}
+        report = run(crossed)
+        self.assertEqual((report["chosen"]["design"], report["cross_fitting"]["fold_results"], report["status"]), ({"edge": 2.0}, [], "incomplete"))
+        self.assertEqual(report["best_judged_design"]["optimization"]["design"], {"edge": 1.0})
+        self.assertEqual([sum(text in p for p in report["open_points"]) for text in ("no event of a rate sample is kept", "cannot be judged on held-out events", "gives no value")], [1, 1, 1])
+
+    def test_no_folds_and_a_limit_that_needs_no_event(self):
+        """One background event, so a fold has no design; only a limit that depends on the rate is unknown then."""
+        for change, verdict in (({"tau_s": 0}, "holds"), ({"minimum_live_fraction": 0}, "holds"), ({"rate": "given"}, "holds"), ({"minimum_live_fraction": 0.1}, "unknown")):
+            document = live_problem([0.5 + i / 70 for i in range(40)], [], roles=("optimization",), dead_time={**LIVE, **change}, search_space=[{"name": "edge", "type": "levels", "levels": [0.0]}],
+                                    cross_fitting={"folds": 2, "seed": 1, "minimum_effective_size": 1})
+            document["samples"][0]["live_time_s"], document["samples"][2]["events"]["x"] = 1.0, [-1.0, 0.7]
+            if "rate" in change:
+                document["condition_bins"][0]["input_rate_hz"] = 1.0
+            report = run(document)
+            self.assertEqual((report["cross_fitting"]["fold_results"], report["status"]), ([], "incomplete"))
+            self.assertEqual((report["feasible"], report["budget_verdict"].split()[0]), ("unknown" if verdict == "unknown" else "not-evaluated", verdict), change)
+            self.assertEqual("the limits cannot be judged on held-out events" in report["open_points"], verdict == "unknown")
+            self.assertNotIn("mean over the designs", report["budget_verdict"])
+
+    def test_unknown_only_on_the_held_out_events(self):
+        """The chosen design is judged, so no other one is named, whatever the order of an equal menu with more paths."""
+        for menus in (("both", "one"), ("one", "both")):
+            document = one_path_problem([-1.0 + i / 40 for i in range(80)] + [1.5], [1.2 + i / 60 for i in range(60)], values(2, 1.0), objective={"figure_of_merit": "yield"},
+                                        search_space=[{"name": "edge", "type": "levels", "levels": [1.0]}, {"name": "m", "type": "categorical", "options": list(menus)}],
+                                        menu={"gene": "m", "cases": {"both": ["only", "never"], "one": ["only"]}}, cross_fitting={"folds": 2, "seed": 1, "minimum_effective_size": 1})
+            document["paths"].append({"id": "never", "logic": threshold("x", 1e6), "streams": ["main"]})
+            document["prescale_columns"][0]["prescales"]["never"] = 1
+            original = tool.judge_folds
+            with mock.patch.object(tool, "judge_folds", lambda *args: {k: {**v, "verdict": "unknown"} for k, v in original(*args).items()}):
+                report = run(document)
+            self.assertEqual((report["chosen"]["design"], report["chosen"]["optimization"]["budgets"], report["feasible"]), ({"edge": 1.0, "m": "one"}, "hold", "unknown"))
+            self.assertNotIn("best_judged_design", report)
+            self.assertNotIn("the limits of the chosen design cannot be judged", str(report["warnings"]))
+            self.assertIn("on all events the chosen design can be judged", str(report["open_points"]))
+
+    def test_best_judged_design_among_equal_ones(self):
+        """As in the front: the one with the fewest paths."""
+        for menus in (("both", "one"), ("one", "both")):
+            document = one_path_problem([-1.0 + i / 16 for i in range(40)], values(1, 2.6), values(2, 1.0), objective={"figure_of_merit": "yield"},
+                                        search_space=[{"name": "m", "type": "categorical", "options": [*menus, "blind"]}],
+                                        menu={"gene": "m", "cases": {"both": ["only", "never"], "one": ["only"], "blind": ["high"]}})
+            document["paths"] = [{"id": n, "logic": threshold("x", v), "streams": ["main"]} for n, v in (("only", 1.0), ("never", 1e6))]
+            document["paths"].append({"id": "high", "logic": {"op": "or", "terms": [threshold("x", 1.5), threshold("x", -50.0, "<")]}, "streams": ["main"]})
+            document["prescale_columns"][0].update(prescales={"only": 40, "never": 1, "high": 1}, budget={"headroom": 0.0, "rate_hz": 100.0})
+            report = run(document)
+            self.assertEqual((report["chosen"]["design"], report["best_judged_design"]["optimization"]["design"]), ({"m": "blind"}, {"m": "one"}))
+
+
 class EqualMenus(unittest.TestCase):
     RULES = ({"rule": "best-figure-of-merit"}, {"rule": "smallest-use-within", "fraction": 0.5})
 
@@ -323,6 +384,20 @@ class EqualMenus(unittest.TestCase):
             if method == "knapsack":
                 bound = report["search"]["knapsack"]
                 self.assertEqual((bound["exact"], bound["upper_bound"]), (True, report["chosen"]["optimization"]["figure_of_merit"]))
+
+    def test_the_only_rate_event_of_a_bin(self):
+        """The path "seen" adds nothing to the figure, but without it one bin has no rate event; the other ones that add nothing go."""
+        document = knapsack_problem(3, paths=4, tight=2.0)
+        paths = {"first": self.region(-1.0, 1.0), "seen": self.region(0.2, 1.1), "inner": self.region(0.1, 0.4), "second": self.region(1.0, 9e5), "other_inner": self.region(0.5, 0.8)}
+        document["paths"] = [{"id": n, "logic": logic, "streams": ["main"]} for n, logic in paths.items()]
+        document["search_space"][0]["options"] = list(paths)
+        first, second = document["prescale_columns"]
+        first["prescales"], second["prescales"] = dict.fromkeys(paths, 1), {**dict.fromkeys(paths, 0), "seen": 1, "first": 1}
+        document["samples"][1]["events"]["latent"] = [1.05] + [50.0] * 399                  # in the second bin only "seen" keeps one
+        document["samples"][2]["events"]["latent"] = [v if v < 1.0 or v > 1.1 else 1.2 for v in document["samples"][2]["events"]["latent"]]
+        for method in ("grid", "knapsack"):
+            report = run({**document, "search": {"method": method}})
+            self.assertEqual((report["chosen"]["design"], report["chosen"]["optimization"]["within_constraints"]), ({"chosen": ["first", "seen", "second"]}, True), method)
 
     def test_against_all_subsets(self):
         """The bound holds, exact is true only for the optimum, and no path of the chosen menu can be left out for nothing."""
@@ -492,6 +567,66 @@ class OutputFolder(unittest.TestCase):
             self.assertEqual((code, report["status"]), (2, "rejected"))
             self.assertEqual({p.name: p.read_bytes() for p in (root / "artifacts").iterdir()}, kept)
             self.assertEqual(outputs(other, root)[0]["status"], "ok")                 # and the next run is not blocked
+
+    def test_two_runs_that_overlap_while_writing(self):
+        """Another run removes the files of this one just before the last file is written, and perhaps writes its own: no silent end, and its files stay."""
+        for writes in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                root, kept = Path(folder), {}
+                (root / "problem.json").write_text(json.dumps(small_problem(count=60)), encoding="utf-8")
+                original = tool.NewFiles.write_json
+
+                def paused(target, name, document):
+                    if name == "trigger_design.json" and not kept:
+                        kept["started"] = b""
+                        tool.remove_earlier_files(root / "artifacts")
+                        if writes:
+                            with mock.patch("sys.stdout"):
+                                self.assertEqual(tool.main(["--input", str(root / "problem.json"), "--out", str(root / "artifacts"), "--root", str(root)]), 0)
+                            kept.update({p.name: p.read_bytes() for p in (root / "artifacts").iterdir()})
+                    return original(target, name, document)
+                with mock.patch.object(tool.NewFiles, "write_json", paused):
+                    code, report, errors = self.during("search", lambda: None, root)
+                kept.pop("started")
+                self.assertEqual((code, report["status"], report["status_of_the_search"], "files" in report), (2, "rejected", "ok", False), writes)
+                self.assertIn("trigger_design.json" if writes else "pareto.json", errors)
+                self.assertEqual({p.name: p.read_bytes() for p in (root / "artifacts").iterdir()}, kept)
+
+    def test_inputs_that_change_during_the_search(self):
+        """The cutflow needs the samples again: another content, no content or no file ends the writing, not the report."""
+        for name, content in (("signal.csv", "x\n0.5\n2.5\n"), ("signal.csv", "x\n"), ("signal.csv", None), ("problem.json", "{}"), ("problem.json", None)):
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                document = one_path_problem(values(1, -1.0), [], values(2, 1.0))
+                document["prescale_columns"][0]["budget"]["rate_hz"] = 1e3
+                document["samples"][1] = {**{k: v for k, v in document["samples"][1].items() if k != "events"}, "file": "signal.csv"}
+                (root / "signal.csv").write_text("\n".join(["x", *map(str, values(3, 2.0))]) + "\n", encoding="utf-8")
+                (root / "problem.json").write_text(json.dumps(document), encoding="utf-8")
+                path = root / name
+                code, report, errors = self.during("search", path.unlink if content is None else lambda path=path, content=content: path.write_text(content, encoding="utf-8"), root)
+                self.assertEqual((code, report["status"], report["status_of_the_search"]), (2, "rejected", "ok"), (name, content))
+                self.assertRegex(errors, name if name in errors else "signal_sample")
+                self.assertRegex(errors, "changed during the search|No such file")
+                self.assertIn("figure_of_merit", report["chosen"]["optimization"])
+                self.assertEqual(list((root / "artifacts").iterdir()), [])
+
+    def test_process_named_like_a_table(self):
+        """Data and simulation of the process signal, next to processes signal_mc and signal_mc_."""
+        document = one_path_problem(values(1, -1.0), values(3, 2.0), values(2, 1.0), objective={"figure_of_merit": "yield"})
+        document["prescale_columns"][0]["budget"]["rate_hz"] = 1e3
+        document["budget_scope"] = "each-condition-bin"
+        document["condition_bins"].append({"id": "late", "prescale_column": "all", "wall_clock_s": 1.0})
+        rate, signal, background = document["samples"]
+        document["samples"] = [rate, {**rate, "id": "late_rate", "condition_bin": "late", "events": {"x": values(5, -1.0)}}, signal,
+                               {**signal, "id": "data_signal", "condition_bin": "late", "origin": "data", "status": ["observed"], "events": {"x": values(4, 2.0)}},
+                               *({**background, "id": n, "process": n, "condition_bin": ["all", "late"], "events": {"x": values(6 + i, 1.0)}} for i, n in enumerate(("signal_mc", "signal_mc_")))]
+        document["processes"] = [{"id": n, "kind": "signal" if n == "signal" else "background", "rate_per_live_second": {"all": 1.0, "late": 1.0}} for n in ("signal", "signal_mc", "signal_mc_")]
+        with tempfile.TemporaryDirectory() as folder:
+            report, files = outputs(document, Path(folder))
+            tables = {p.name for p in (Path(folder) / "artifacts").glob("*.csv")}
+        self.assertEqual(report["status"], "ok", report.get("error"))
+        names = {"signal_data", "signal_mc__", "signal_mc", "signal_mc_"}
+        self.assertEqual(({s["name"] for s in files["cutflow.json"]["samples"]}, tables), (names, {f"cutflow_{n}.csv" for n in names}))
 
     def test_a_folder_that_cannot_be_written(self):
         with tempfile.TemporaryDirectory() as folder:
