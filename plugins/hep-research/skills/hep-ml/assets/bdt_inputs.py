@@ -51,6 +51,7 @@ bdt_folds.fold_parts(state, k) gives the masks of one fold: train, early_stoppin
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 import sys
@@ -116,13 +117,13 @@ def load_config(path, modules) -> tuple[dict, list[str]]:
         raise InputError(f"cannot read the config {path}: {exc}") from exc
     if not isinstance(cfg, dict):
         raise InputError("the config must be a JSON object")
-    if (where := non_finite(cfg)) is not None:
+    defaults = collect_defaults(modules)
+    if (where := non_finite({k: v for k, v in cfg.items() if k in defaults or k in REQUIRED})) is not None:  # a comment may hold NaN
         raise InputError(f"{where} holds NaN or an infinite number; the config must hold finite numbers"
                          + (" (NaN always counts as missing and needs no entry)" if where.startswith("missing_values") else ""))
     missing = [k for k in REQUIRED if k not in cfg]
     if missing:
         raise InputError(f"config is missing {missing} (no defaults for these)")
-    defaults = collect_defaults(modules)
     defaults_used = sorted(k for k in defaults if k not in cfg)
     cfg = {**defaults, **cfg}
     try:
@@ -158,7 +159,7 @@ def check_types(cfg: dict) -> None:
     keys = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     if not all(isinstance(key, str) for key in keys):
         raise InputError("event_number must be the name of a column or a list of names")
-    if not isinstance(cfg["missing_values"], dict) and cfg["missing_values"] != []:
+    if not isinstance(cfg["missing_values"], dict) and cfg["missing_values"] not in ([], ""):  # empty ones have always been taken
         raise InputError("missing_values must map features to numbers")
     for key, convert in (("seed", int), ("n_threads", int), ("early_stopping_rounds", int), ("asimov_scale", float),
                          *((("missing_values", name), float) for name in cfg["features"] if name in cfg["missing_values"])):
@@ -224,10 +225,13 @@ def needed_columns(cfg: dict) -> list[str]:
 
 # ---------------------------------------------------------------- events
 
-def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], nullable: list[str]) -> tuple[list[str], list[dict], dict]:
-    """(names of all columns, chunks {column: values}, {column with nulls: list}) of the table. Columns in stored keep their type;
-    the ones in numeric become float64, also text that float() takes, as in a CSV file. A null is NaN in a numeric column, None in
-    a column of nullable, whose module has a rule for it, and refused in the others. An absent column is left out: the caller names it."""
+def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], nullable: list[str], notes: list[str]) -> tuple[list[str], list[dict]]:
+    """(names of all columns, chunks {column: values}) of the table. Columns in stored keep their type; the ones in numeric become
+    float64. A null is NaN in a numeric column, None in a column of nullable, whose module has a rule for it, and refused in the
+    others. An absent column is left out: the caller names it. notes gets a warning about columns that other tools read differently.
+
+    The shared reader does the work. It refuses some tables in which every needed column can still be read: these go through
+    convertible_chunks, which takes values as Python objects, like the versions of this tool before the shared reader."""
     suffix = path.suffix.lower()
     if suffix not in table_reader.FORMATS:
         raise InputError(f"unsupported input format {suffix!r} (csv, npz, parquet, root)")
@@ -237,61 +241,197 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
     if suffix == ".root" and not (cfg.get("tree") and isinstance(cfg["tree"], str)):
         raise InputError("ROOT input needs config 'tree'")
     tree = cfg["tree"] if suffix == ".root" else None  # other formats never looked at it
+    names, problem = [*stored, *numeric], None
     try:
+        if path.is_dir() and suffix == ".parquet":
+            raise table_reader.TableError(f"cannot read the folder {path}")
         header = table_reader.table_columns(path, tree=tree)
-        stored, numeric = ([c for c in names if c in header] for names in (stored, numeric))
-        with_nulls: dict = {}
+        leaves = leaf_names(path, header, names) if suffix == ".root" else {c: c for c in names if c in header}
         if suffix == ".npz":
-            _check_lengths(path, cfg["label"], [*stored, *numeric])
-        if held := bytes_columns(path, suffix, stored):
-            raise InputError(f"column(s) {held} hold bytes, not text: ids, labels and keys must be text or numbers, so that every tool "
-                             "reads the same names")
-        try:
-            chunks = _chunks(path, suffix, tree, stored, numeric)
-        except table_reader.TableError:
-            texts = [c for c in numeric if suffix != ".csv" and _is_text(path, tree, c)]
-            if package:
-                cells = {c: table_reader.read_cells(path, [c], tree=tree)[c] for c in stored if c in nullable}
-                with_nulls = {c: values for c, values in cells.items() if None in values}
-            if not texts and not with_nulls:
-                raise
-            chunks = _chunks(path, suffix, tree, [*(c for c in stored if c not in with_nulls), *texts],
-                             [c for c in numeric if c not in texts])
-            for chunk in chunks:
-                chunk.update({c: _floats(c, chunk[c]) for c in texts})
+            _check_lengths(path, cfg["label"], leaves)
+        if held := bytes_columns(path, suffix, [c for c in stored if c in leaves]):
+            notes.append(f"column(s) {held} hold bytes: ids, labels and keys read b'...' here, as they always did in this tool, but the other "
+                         "tools of hep-ml read the text inside. Store them as text before the model is used with apply_bdt.py")
+        else:
+            return [*header, *leaves], _chunks(path, suffix, tree, leaves, [c for c in stored if c in leaves])
     except table_reader.TableError as exc:
-        raise InputError(str(exc)) from exc
+        problem = exc
     except table_reader.MissingDependency as exc:
         raise Stop("missing-dependency", error=str(exc), install=INSTALL.get(exc.package, exc.install)) from exc
-    return header, chunks, with_nulls
+    try:
+        return convertible_chunks(path, suffix, tree, stored, numeric, nullable)
+    except (InputError, Stop, MemoryError):
+        raise
+    except Exception as exc:  # the packages raise many types for a damaged file; the shared reader has said what is wrong
+        raise InputError(f"{problem}: {exc}" if path.is_dir() else str(problem or exc)) from exc
 
 
-def _chunks(path, suffix, tree, stored, numeric) -> list[dict]:
-    """Text of a chunk becomes a list at once: one long text would widen the array of the whole column."""
+def leaf_names(path, header, names) -> dict[str, str]:
+    """{wanted column: its name in header}. The leaves of a split branch are "branch/leaf" there; the last part alone will do when
+    only one leaf has it, as in the names that ROOT shows for a branch without a dot at its end."""
+    leaves = {}
+    for name in names:
+        found = [name] if name in header else [full for full in header if full.rpartition("/")[2] == name]
+        if len(found) > 1:
+            raise InputError(f"{path}: column {name!r} is ambiguous; write one of {found}")
+        if found:
+            leaves[name] = found[0]
+    return leaves
+
+
+def _chunks(path, suffix, tree, leaves, stored) -> list[dict]:
+    """The chunks of the shared reader. Text of a chunk becomes a list at once: one long text would widen the array of the whole column."""
     chunks = []
     rows = None if suffix == ".npz" else CHUNK_ROWS  # .npz columns are loaded whole
-    for chunk in table_reader.iter_table(path, [*stored, *numeric], as_stored=stored, chunk_rows=rows, tree=tree):
-        for name in numeric:
-            if chunk[name].ndim != 1 or chunk[name].dtype.kind == "O":
+    for found in table_reader.iter_table(path, list(leaves.values()), as_stored=[leaves[c] for c in stored], chunk_rows=rows, tree=tree):
+        chunk = {name: found[leaf] for name, leaf in leaves.items()}
+        for name in chunk:
+            if name not in stored and (chunk[name].ndim != 1 or chunk[name].dtype.kind == "O"):
                 raise InputError(f"column {name!r} has more than one value per event")
-        for name in stored:
-            if chunk[name].dtype.kind == "U" and chunk[name].ndim == 1:
+            if name in stored and chunk[name].dtype.kind == "U" and chunk[name].ndim == 1:
                 chunk[name] = chunk[name].tolist()
         chunks.append(chunk)
     return chunks
 
 
-def _is_text(path, tree, name) -> bool:
-    try:
-        first = next(iter(table_reader.iter_table(path, [name], as_stored=[name], chunk_rows=1, tree=tree)))
-    except table_reader.TableError:
-        return False
-    return first[name].dtype.kind == "U"
+# ---------------------------------------------------------------- tables that the shared reader refuses
+
+def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[list[str], list[dict]]:
+    """(names of all columns, chunks) from the needed columns alone, each value converted by str() or float() when it is no plain
+    number: a folder of Parquet parts, dates and decimals, numbers as text, nulls, bytes, fields of an RNTuple with a dot; and CSV
+    files with blank lines, repeated names in other columns, empty cells after the last column or loose quotes."""
+    names = [*stored, *numeric]
+    if suffix == ".csv":
+        try:
+            header, parts = _csv_parts(path, names, strict=True)
+        except csv.Error:
+            header, parts = _csv_parts(path, names, strict=False)
+    else:
+        header, parts = {".npz": _npz_parts, ".parquet": _parquet_parts, ".root": _root_parts}[suffix](path, names, tree)
+    chunks, first = [], 0
+    for part in parts:
+        chunk = {}
+        for name, values in part.items():
+            if name in numeric:
+                values = _row_numbers(name, values, first)
+            elif name not in nullable and isinstance(values, list) and None in values:
+                raise InputError(f"column {name!r}, row {first + values.index(None) + 1}: null; an id, label, key or mass needs a value")
+            chunk[name] = values
+        chunks.append(chunk)
+        first += len(next(iter(chunk.values()), ()))
+    return header, chunks
+
+
+def _refuse_repeated(path, header, names) -> None:
+    if twice := [name for name in dict.fromkeys(names) if header.count(name) > 1]:
+        raise InputError(f"{path}: the needed column(s) {twice} are repeated in the table")
+
+
+def _csv_parts(path, names, strict):
+    """Reads the whole file, so that csv.Error comes from here. Without strict, quotes inside a cell are taken as they come, but a cell
+    must end in its line: an open quote would swallow events."""
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        reader = csv.reader(handle, strict=strict)
+        header = next(reader, [])
+        _refuse_repeated(path, header, names)
+        places = {name: header.index(name) for name in names if name in header}
+        parts, rows, more, line = [], 0, None, reader.line_num
+        for row in reader:
+            if not strict and reader.line_num != line + 1:
+                raise InputError(f"{path}: a quote in line {line + 1} is not closed in that line")
+            line = reader.line_num
+            if not row:
+                continue
+            more = len(row) - len(header) if more is None else more
+            if len(row) != len(header) + more or more < 0 or any(row[len(header):]):  # cells may be shifted
+                raise InputError(f"{path}: row {rows + 1} has {len(row)} cells, the header {len(header)}")
+            if rows % CHUNK_ROWS == 0:
+                parts.append({name: [] for name in places})
+            for name, place in places.items():
+                parts[-1][name].append(row[place])
+            rows += 1
+    return header, parts or [{name: [] for name in places}]
+
+
+def _npz_parts(path, names, tree):
+    import numpy as np
+    with np.load(path, allow_pickle=False) as archive:
+        return archive.files, [{name: _plain(archive[name]) for name in names if name in archive.files}]
+
+
+def _parquet_parts(path, names, tree):
+    """The rows in the order of pyarrow.parquet.read_table, which reads a folder with its hive partitions as one table."""
+    import pyarrow.parquet as parquet
+    table = parquet.ParquetDataset(path)
+    header = table.schema.names
+    _refuse_repeated(path, header, names)
+    wanted = [name for name in dict.fromkeys(names) if name in header]
+
+    def parts():
+        rows = 0
+        for fragment in table.fragments:
+            for batch in fragment.to_batches(schema=table.schema, columns=wanted, batch_size=CHUNK_ROWS):
+                if len(batch):
+                    rows += len(batch)
+                    yield {name: _arrow_values(batch.column(name)) for name in wanted}
+        if not rows:
+            yield {name: [] for name in wanted}
+    return header, parts()
+
+
+def _arrow_values(column):
+    import pyarrow as pa
+    column = column.dictionary_decode() if pa.types.is_dictionary(column.type) else column
+    plain = pa.types.is_integer(column.type) or pa.types.is_floating(column.type)
+    return column.to_numpy(zero_copy_only=False) if plain and not column.null_count else column.to_pylist()
+
+
+def _root_parts(path, names, tree):
+    import uproot
+    source = uproot.open({str(path.absolute()): None})[tree]  # a mapping: a colon in the path is no separator
+    ntuple = source.classname == "ROOT::RNTuple"
+    header = list(source.keys(recursive=False)) if ntuple else [k for k, b in source.iteritems(recursive=True, full_paths=True) if not b.branches]
+    _refuse_repeated(path, header, names)
+    leaves = leaf_names(path, header, names)
+
+    def parts():
+        for start in range(0, max(int(source.num_entries), 1), CHUNK_ROWS):
+            place = {"library": "np", "entry_start": start, "entry_stop": min(start + CHUNK_ROWS, int(source.num_entries))}
+            if ntuple:  # a dot in source[name] would mean a field inside a field
+                found = source.arrays(filter_name=lambda field: field in leaves.values(), **place)
+                yield {name: _plain(found[leaf]) for name, leaf in leaves.items()}
+            else:
+                yield {name: _plain(source[leaf].array(**place)) for name, leaf in leaves.items()}
+    return [*header, *leaves], parts()
+
+
+def _plain(array):
+    """An array of numbers as it is, any other one, or one with nulls, as a list."""
+    return array if array.dtype.kind in "iufb" and not hasattr(array, "mask") else array.tolist()
+
+
+def _row_numbers(name, values, first):
+    import numpy as np
+    if not isinstance(values, list) and values.ndim == 1:
+        return values.astype(float)
+
+    def number(value):
+        if hasattr(value, "__len__") and not isinstance(value, (str, bytes)):
+            raise InputError(f"column {name!r} has more than one value per event")
+        return math.nan if value is None else float(value)
+    numbers = np.empty(len(values))
+    for i, value in enumerate(values):
+        try:
+            numbers[i] = number(value)
+        except (TypeError, ValueError) as exc:
+            if isinstance(exc, InputError):
+                raise
+            raise InputError(f"column {name!r}, row {first + i + 1}: {value!r} is not a number") from exc
+    return numbers
 
 
 def bytes_columns(path, suffix, names) -> list[str]:
-    """The columns that hold bytes. The reader decodes them, while their names were b'...' in earlier runs of this tool, with
-    other folds."""
+    """The columns that hold bytes."""
     if suffix == ".npz":
         return [name for name in names if _npz_type(path, name)[0] == "S"]
     if suffix != ".parquet":
@@ -329,7 +469,7 @@ def whole_column(np, chunks: list[dict], name: str):
     """One column of all chunks: a list for text and lists, otherwise an array."""
     parts = [chunk[name] for chunk in chunks]
     if any(isinstance(part, list) for part in parts):
-        return [value for part in parts for value in part]
+        return [value for part in parts for value in (part if isinstance(part, list) else part.tolist())]
     if parts[0].dtype.kind == "O":
         return [value.tolist() for part in parts for value in part]
     if parts[0].ndim > 1:
@@ -440,11 +580,11 @@ def read_events(args, state: dict) -> None:
     others = [c for module in state["modules"] if module.__name__ != __name__ for c in module.needed_columns(cfg) if c != cfg.get("mass_column")]
     stored = list(dict.fromkeys([*keys, *others, *(cfg[c] for c in ("id", "mass_column") if cfg.get(c)), *([] if reg else [label])]))
     numeric = [c for c in dict.fromkeys([*features, cfg["weight"], *([label] if reg else [])]) if c not in stored]
-    header, chunks, with_nulls = read_columns(Path(args.data), cfg, stored, numeric, others)
+    header, chunks = read_columns(Path(args.data), cfg, stored, numeric, others, state.setdefault("warnings", []))
     if absent := [c for c in needed if c not in header]:
         raise InputError(f"columns {absent} are not in the data")
     kept = [*stored, *(c for c in numeric if c in (label, cfg["weight"]))]
-    columns = {c: with_nulls[c] if c in with_nulls else whole_column(np, chunks, c) for c in kept if c in header}
+    columns = {c: whole_column(np, chunks, c) for c in kept if c in header}
     n = len(columns[label])
     if n < 2 * cfg["folds"]:
         raise InputError(f"{n} rows are too few for {cfg['folds']} folds")

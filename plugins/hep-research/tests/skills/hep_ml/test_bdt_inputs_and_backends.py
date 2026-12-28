@@ -1,6 +1,7 @@
 """BDT trainer: reading, wrong configurations, files of a failed run, matrices, the kept models and the TreeSHAP subsample (lane F2).
 
 Expected values come from the arrays of the test, from an enumeration, or from XGBoost called directly. All data are SYNTHETIC."""
+import base64
 import contextlib
 import importlib.util
 import io
@@ -54,6 +55,11 @@ def write_table(path, table):
         import pyarrow as pa
         import pyarrow.parquet as parquet
         parquet.write_table(pa.table(table), path)
+
+
+def split_branches(path):
+    """A file of ROOT 6 with split objects: trees one (vec, jet.), two (vec, mu) and top (vec and a leaf pt); every object has pt and eta."""
+    path.write_bytes(base64.b64decode((ROOT / "tests/skills/hep_ml/fixtures/split_branches.root.b64").read_text()))
 
 
 class InFolder(unittest.TestCase):
@@ -153,8 +159,7 @@ class Reading(InFolder):
         table = events(50)
         wide = np.column_stack([table["f1"]] * 2)
         for change, words in (({"f1": wide}, "more than one value"), ({"f1": wide[:, :1]}, "more than one value"), ({"f1": table["f1"][:-1]}, "49 rows"),
-                              ({"f1": np.append(table["f1"], 1.0)}, "51 rows"), ({"f1": table["f1"] + 1j}, "f1"), ({"f1": np.float64(3)}, "f1"),
-                              ({"event": np.array([b"%d" % i for i in range(50)])}, "bytes")):
+                              ({"f1": np.append(table["f1"], 1.0)}, "51 rows"), ({"f1": table["f1"] + 1j}, "f1"), ({"f1": np.float64(3)}, "f1")):
             with self.subTest(words), self.assertRaisesRegex(bdt_inputs.InputError, words):
                 self.read({**table, **change})
 
@@ -173,8 +178,132 @@ class Reading(InFolder):
         coded = {**table, "f1": pa.array(rounded).dictionary_encode(), "event": pa.array([f"0{i}" for i in range(50)]).dictionary_encode()}
         state = self.read(coded, ".parquet")
         self.assertEqual((state["x"][:, 1].tolist(), state["columns"]["event"][9]), (rounded.tolist(), "09"))
-        with self.assertRaisesRegex(bdt_inputs.InputError, "bytes"):
-            self.read({**table, "event": pa.array([b"%d" % i for i in range(50)])}, ".parquet")
+
+    def test_bytes_keep_their_names_and_are_announced(self):
+        """The names b'...' decide the folds, as before; the other tools read text."""
+        table = events(50)
+        texts = [b"%d" % i for i in range(50)]
+        for suffix in suffixes()[:3]:
+            if suffix == ".csv":
+                continue
+            state = self.read({**table, "event": np.array(texts) if suffix == ".npz" else texts}, suffix, id="event")
+            with self.subTest(suffix):
+                self.assertEqual((state["columns"]["event"], state["ids"][3]), (texts, "b'3'"))
+                self.assertRegex(state["warnings"][0], r"\['event'\] hold bytes")
+        self.assertEqual(self.read(table)["warnings"], [])
+
+    def test_columns_that_no_one_needs_do_not_stop_a_run(self):
+        table, n = events(50), 50
+        expected = np.column_stack([table[f] for f in CONFIG["features"]]).tolist()
+
+        def line_change(change):
+            write_table(self.folder / "plain.csv", {**table, "note": np.array(["x"] * n), "more": np.arange(n)})
+            lines = (self.folder / "plain.csv").read_text().split("\n")
+            return "\n".join(change(lines))
+        for name, change in {"blank lines": lambda r: [*r[:4], "", "", *r[4:]], "repeated name": lambda r: [r[0].replace("note", "more"), *r[1:]],
+                             "loose quote": lambda r: [*r[:6], r[6].replace("x", '"x"y'), *r[7:]],
+                             "comma at the end of rows": lambda r: [r[0], *(line + "," if line else line for line in r[1:])]}.items():
+            (self.folder / "events.csv").write_text(line_change(change))
+            with self.subTest(name), unittest.mock.patch(f"{__name__}.write_table"), unittest.mock.patch.object(bdt_inputs, "CHUNK_ROWS", 7):
+                state = self.read(table, ".csv")
+                self.assertEqual((state["x"].tolist(), [int(v) for v in state["columns"]["event"]]), (expected, list(range(n))))
+        for name, change, words in (
+                ("open quote", lambda r: [*r[:6], r[6].replace("x", '"x'), *r[7:]], "quote"),
+                ("open quote closed later", lambda r: [*r[:6], r[6].replace("x", '"x'), r[7].replace("x", 'x"z'), *r[8:]], "quote|cells"),
+                ("one comma at the end", lambda r: [*r[:6], r[6] + ",", *r[7:]], "row 6 has 10 cells"),
+                ("one cell more", lambda r: [r[0], *(line + ",1" if line else line for line in r[1:])], "cells"),
+                ("cut row", lambda r: [*r[:-2], r[-2].rpartition(",")[0]], "row 50 has 8 cells"),
+                ("needed name twice", lambda r: [r[0].replace("note", "f1"), *r[1:]], "'f1'.* repeated"),
+                ("no number", lambda r: ["", *r[:9], "x" + r[9], *r[10:]][1:], "column 'f0', row 9: 'x")):
+            (self.folder / "events.csv").write_text(line_change(change))
+            with self.subTest(name), unittest.mock.patch(f"{__name__}.write_table"), self.assertRaisesRegex(bdt_inputs.InputError, words):
+                self.read(table, ".csv")
+
+    def test_dates_as_ids(self):
+        table = {**events(50), "day": np.arange(50).astype("datetime64[D]")}
+        self.assertEqual(self.read(table)["n"], 50)  # not needed
+        self.assertEqual(self.read(table, id="day")["ids"][31], "1970-02-01")
+        with self.assertRaisesRegex(bdt_inputs.InputError, "'day', row 1"):
+            self.read(table, features=["f0", "day"])
+
+    @unittest.skipUnless(HAS_PARQUET, "pyarrow not installed")
+    def test_dates_and_decimals(self):
+        import datetime
+        import decimal
+
+        import pyarrow as pa
+        table = events(50)
+        cents = np.round(100 * table["f1"]).astype(int)
+        prices = [None if i == 4 else decimal.Decimal(int(c)) / 100 for i, c in enumerate(cents)]
+        state = self.read({**table, "f1": pa.array(prices, pa.decimal128(12, 2)), "day": pa.array(np.arange(50).astype("datetime64[D]"))}, ".parquet", id="day")
+        self.assertEqual(np.nan_to_num(state["x"][:, 1], nan=1e9).tolist(), [1e9 if i == 4 else c / 100 for i, c in enumerate(cents.tolist())])
+        self.assertEqual(state["ids"][3], str(datetime.date(1970, 1, 4)))
+
+    @unittest.skipUnless(HAS_PARQUET, "pyarrow not installed")
+    def test_a_folder_of_parquet_parts_is_one_table(self):
+        """The order and the hive partitions are those of pyarrow.parquet.read_table; parts may differ in the order of columns and in a type."""
+        import pyarrow as pa
+        import pyarrow.parquet as parquet
+        table = {**events(60), "text": np.array([f"0{i}" for i in range(60)])}
+        whole = pa.table(table)
+        folder = self.folder / "events.parquet"
+        for part, (year, start, stop) in {"part-10": (2021, 0, 13), "part-2": (2020, 13, 40), "part-3": (2021, 40, 60)}.items():
+            (folder / f"year={year}").mkdir(parents=True, exist_ok=True)
+            rows = whole.slice(start, stop - start)
+            rows = rows.drop_columns("mass").append_column("mass", rows["mass"].cast("float32")).select(rows.column_names[::-1]) if part == "part-3" else rows
+            parquet.write_table(rows, folder / f"year={year}/{part}.parquet", row_group_size=5)
+        (folder / "_SUCCESS").write_text("")
+        expected = parquet.read_table(folder).to_pydict()
+        self.assertEqual(expected["event"][:28], [*range(13, 40), 0])
+        for rows in (4, 1000):
+            with unittest.mock.patch(f"{__name__}.write_table"), unittest.mock.patch.object(bdt_inputs, "CHUNK_ROWS", rows):
+                state = self.read(None, ".parquet", features=["f0", "year", "f2"], event_number=["year", "event"], id="text", mass_column="mass")
+            self.assertEqual(state["x"].tolist(), np.column_stack([expected[c] for c in ("f0", "year", "f2")]).tolist())
+            self.assertEqual((state["ids"], state["mass"].tolist()), (expected["text"], expected["mass"]))
+            self.assertEqual([list(map(int, state["columns"][c])) for c in ("year", "event")], [expected["year"], expected["event"]])
+        (folder / "year=2020/part-2.parquet").write_bytes(b"PAR1 cut")
+        with unittest.mock.patch(f"{__name__}.write_table"), self.assertRaisesRegex(bdt_inputs.InputError, "events.parquet"):
+            self.read(None, ".parquet")
+
+    @unittest.skipUnless(HAS_ROOT, "uproot not installed")
+    def test_leaves_of_split_branches(self):
+        import uproot
+        split_branches(self.folder / "events.root")
+        with uproot.open(self.folder / "events.root") as source:
+            values = {(tree, name): source[tree][name].array(library="np").tolist() for tree, name in (
+                ("one", "vec/pt"), ("one", "vec/eta"), ("one", "jet./jet.pt"), ("two", "mu/pt"), ("top", "pt"), ("top", "vec/pt"), ("top", "vec/eta"))}
+
+        def read(tree, *features):
+            with unittest.mock.patch(f"{__name__}.write_table"):
+                state = self.read(None, ".root", tree=tree, features=list(features), label="y", event_number="evt")
+            return state["x"].T.tolist()
+        for tree, features, leaves in (("one", ["pt", "eta", "jet.pt"], ["vec/pt", "vec/eta", "jet./jet.pt"]), ("one", ["vec/pt", "jet./jet.pt"], None),
+                                       ("two", ["mu/pt"], None), ("top", ["pt", "eta", "vec/pt"], ["pt", "vec/eta", "vec/pt"])):
+            with self.subTest(tree=tree, features=features):
+                self.assertEqual(read(tree, *features), [values[tree, leaf] for leaf in leaves or features])
+        with self.assertRaisesRegex(bdt_inputs.InputError, r"'pt' is ambiguous; write one of \['vec/pt', 'mu/pt'\]"):
+            read("two", "pt")
+        with self.assertRaisesRegex(bdt_inputs.InputError, "not in the data"):
+            read("one", "t")
+
+    @unittest.skipUnless(HAS_ROOT and HAS_XGB, "uproot or xgboost not installed")
+    def test_the_configured_name_of_a_leaf_is_in_the_output(self):
+        split_branches(self.folder / "events.root")
+        code, out, folder = self.train(None, suffix=".root", tree="one", folds=3, features=["pt", "jet.pt"], label="y", event_number="evt")
+        self.assertEqual((code, list(out["importance"]["gain"])), (0, ["pt", "jet.pt"]), out)
+        self.assertEqual(json.loads((folder / "model_fold0.json").read_text())["learner"]["feature_names"], ["pt", "jet.pt"])
+
+    @unittest.skipUnless(HAS_ROOT, "uproot not installed")
+    def test_a_field_of_an_rntuple_with_a_dot(self):
+        import uproot
+        table = events(50)
+        with uproot.recreate(self.folder / "events.root") as out:
+            out.mkrntuple("events", {**table, "jet.pt": table["f1"] + 1, "[a]*": table["f2"]})
+        for rows in (7, 1000):
+            with unittest.mock.patch(f"{__name__}.write_table"), unittest.mock.patch.object(bdt_inputs, "CHUNK_ROWS", rows):
+                state = self.read(None, ".root", features=["jet.pt", "f0", "[a]*"])
+            self.assertEqual(state["x"].tolist(), np.column_stack([table["f1"] + 1, table["f0"], table["f2"]]).tolist())
+            self.assertEqual(state["columns"]["event"].tolist(), list(range(50)))
 
     @unittest.skipUnless(HAS_PARQUET, "pyarrow not installed")
     def test_a_module_that_asks_for_a_column_gets_its_nulls(self):
@@ -215,20 +344,21 @@ class Configuration(InFolder):
                 ("missing_values", {"f0": "x"}, r"missing_values\.f0"), ("missing_values", [1], "missing_values"), ("asimov_scale", "x", "asimov_scale"),
                 ("validation_fraction", "x", "config value"), ("label", ["label"], "label"), ("weight", "", "weight"), ("id", 3, "id"),
                 ("mass_column", ["m"], "mass_column"), ("event_number", 3, "event_number"), ("event_number", [["event"]], "event_number"),
-                ("importance_events", 99, "importance_events"), ("importance_events", "some", "importance_events"),
+                ("importance_events", 999, "importance_events"), ("importance_events", "some", "importance_events"),
                 ("importance_events", True, "importance_events"), ("importance_events", 500.0, "importance_events"),
                 ("device", "gpu", "device"), ("device", "cuda:x", "device"), ("device", 0, "device")):
             with self.subTest(key=key, value=value), self.assertRaisesRegex(bdt_inputs.InputError, words):
                 self.load(**{key: value})
         with self.assertRaisesRegex(bdt_inputs.InputError, "device applies to the xgboost"):
             self.load(device="cuda", backend="sklearn")
+        self.load(comment=nan)
         (self.folder / "bdt.json").write_text(json.dumps(CONFIG)[:-1] + ', "seed": 1e999}')  # a number that json reads as infinity
         with self.assertRaisesRegex(bdt_inputs.InputError, "seed"):
             bdt_inputs.load_config(self.folder / "bdt.json", train_bdt.MODULES)
 
     def test_what_worked_before_is_taken(self):
         for config in ({"seed": "7", "n_threads": 2.0}, {"seed": -3}, {"missing_values": {"f0": "-999", "other": "x"}}, {"missing_values": []}, {"id": None}, {"units": None},
-                       {"importance_events": "all"}, {"importance_events": 100}, {"device": "cuda:1"}, {"comment": [1]}):
+                       {"missing_values": ""}, {"importance_events": "all"}, {"importance_events": 1000}, {"device": "cuda:1"}, {"comment": [1]}):
             with self.subTest(config):
                 cfg, used = self.load(**config)
                 self.assertEqual({k: cfg[k] for k in config}, config)
@@ -467,10 +597,35 @@ class ErrorOfTheSubsample(unittest.TestCase):
         """All 70 draws of 4 out of 8: the mean of the estimates is the mean of all, and the mean squared error of the draw is estimated without
         bias, also when the values come in groups."""
         values = np.array([1.0, 1.0, 1.0, 7.0, 7.0, 2.5, 0.0, 4.0])
-        found = [bdt_backends.mean_of_subsample(np, values[list(c)].sum(), (values[list(c)] ** 2).sum(), 4, 8) for c in itertools.combinations(range(8), 4)]
-        means, errors = np.array(found).T
+        found = [[v[0] for v in bdt_backends.mean_of_subsample(np, values[list(c), None], 8)] for c in itertools.combinations(range(8), 4)]
+        means, errors, _ = np.array(found).T
         self.assertAlmostEqual(means.mean(), values.mean(), places=12)
         self.assertAlmostEqual((errors ** 2).mean(), ((means - values.mean()) ** 2).mean(), places=12)
+
+    def test_the_number_of_events_that_carry_the_variation(self):
+        for size, count in ((1.0, 7), (30.0, 40)):
+            flag = np.zeros((20_000, 1))
+            flag[:count] = size
+            mean, error, carriers = bdt_backends.mean_of_subsample(np, flag, 300_000)
+            self.assertAlmostEqual(carriers[0] / count, 1, places=2)
+            self.assertAlmostEqual(error[0] / (size * count ** 0.5 / 20_000 * (14 / 15) ** 0.5), 1, places=2)
+        normal = np.random.default_rng(0).normal(size=(30_000, 1))
+        self.assertAlmostEqual(bdt_backends.mean_of_subsample(np, normal, 60_000)[2][0] / 10_000, 1, delta=0.1)  # a normal distribution: m / 3
+        self.assertEqual([v[0] for v in bdt_backends.mean_of_subsample(np, np.full((9, 1), 2.0), 20)], [2.0, 0.0, 0.0])
+
+    @unittest.skipUnless(HAS_XGB, "xgboost is not installed")
+    def test_no_error_is_given_when_few_events_carry_the_value(self):
+        backend = bdt_backends.Xgb({"tree_method": "hist", "device": "cpu"}, ["wide", "rare", "never", "unused"])
+        for drawn, stated in ((24, False), (26, True)):
+            sizes = np.column_stack([np.linspace(0, 1, 2000), np.arange(2000) < drawn, np.full(2000, 0.1), np.zeros(2000)]).astype(float)
+            found = backend.estimate(np, sizes, 9000, {"wide", "rare", "never"})
+            errors = found["tree_shap_standard_error"]
+            with self.subTest(drawn):
+                self.assertEqual({f: e is not None for f, e in errors.items()}, {"wide": True, "rare": stated, "never": False, "unused": True})
+                self.assertEqual(errors["unused"], 0.0)
+                self.assertAlmostEqual(found["tree_shap_carriers"]["rare"], drawn, delta=1)
+                self.assertIn("No error is given for never:" if stated else "No error is given for rare, never:", found["more"])
+        self.assertNotIn("No error", backend.estimate(np, sizes[:, [0, 0, 0, 3]], 9000, {"wide", "rare", "never"})["more"])
 
     def test_the_draw_has_a_stream_of_its_own(self):
         rows = {seed: bdt_backends.explained_rows(np, 5000, {"importance_events": 1000, "seed": seed}) for seed in (0, 1, -3, "0")}
@@ -492,7 +647,7 @@ class Importance(InFolder):
         table = events(3000)
         table["w"][::9] *= -1
         runs = {}
-        for name, config in (("all", {"importance_events": "all"}), ("part", {"importance_events": 700}), ("again", {"importance_events": 700}), ("default", {})):
+        for name, config in (("all", {"importance_events": "all"}), ("part", {"importance_events": 1200}), ("again", {"importance_events": 1200}), ("default", {})):
             code, out, folder = self.train(table, working_point_efficiencies=[0.5], hyperparameters=GRID, **config)
             self.assertEqual(code, 0, out)
             out.pop("defaults_used")
@@ -503,11 +658,11 @@ class Importance(InFolder):
         self.assertEqual((whole, part), (runs["default"][0], runs["again"][0]))
         self.assertEqual([part[k] for k in ("gain", "cover")], [whole[k] for k in ("gain", "cover")])
         self.assertEqual((whole["tree_shap_events"], whole["tree_shap_standard_error"]), (3000, None))
-        self.assertEqual((part["tree_shap_events"], part["tree_shap_events_available"]), (700, 3000))
-        self.assertIn("700 of 3000", part["note"])
+        self.assertEqual((part["tree_shap_events"], part["tree_shap_events_available"]), (1200, 3000))
+        self.assertIn("1200 of 3000", part["note"])
         self.assertIn('"all"', part["note"])
         self.assertNotIn("subsample", whole["note"])
-        x, chosen = np.column_stack([table[f] for f in CONFIG["features"]]), bdt_backends.explained_rows(np, 3000, {"importance_events": 700, "seed": 0})
+        x, chosen = np.column_stack([table[f] for f in CONFIG["features"]]), bdt_backends.explained_rows(np, 3000, {"importance_events": 1200, "seed": 0})
         sizes = np.empty((3000, 3))
         fold_models = [xgboost.Booster(model_file=str(self.folder / f"out/model_fold{k}.json")) for k in range(2)]
         for kind, name in itertools.product(("gain", "cover"), CONFIG["features"]):
@@ -520,7 +675,7 @@ class Importance(InFolder):
             used = sizes[chosen, j]
             self.assertAlmostEqual(whole["tree_shap_mean_abs"][name], sizes[:, j].mean(), places=6)
             self.assertAlmostEqual(part["tree_shap_mean_abs"][name], used.mean(), places=6)
-            self.assertAlmostEqual(part["tree_shap_standard_error"][name], used.std(ddof=1) / 700 ** 0.5 * (1 - 700 / 3000) ** 0.5, places=6)
+            self.assertAlmostEqual(part["tree_shap_standard_error"][name], used.std(ddof=1) / 1200 ** 0.5 * (1 - 1200 / 3000) ** 0.5, places=6)
 
 
 if __name__ == "__main__":

@@ -6,11 +6,13 @@ Runs all cases of S2's compare_outputs.py and cases of its own for the reader, w
 importance_events. A case is one of
   same      exit code, stderr, every file and stdout equal, after the added fields are taken out of stdout
   refused   both refuse (exit 2); the text may differ, because the reader words it
+  warned    the same but for one warning
   repaired  the parent ended in a traceback, the changed program in exit 2 without new files
 Files that a failed run added are gone in the changed program and are not compared. Everything else is a fault, unless EXPECTED
 names the case.
 """
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -25,17 +27,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "s2"))
 import compare_outputs as base  # noqa: E402
 
 ADDED_DEFAULTS = {"importance_events", "device"}
-ADDED_FIELDS = ("tree_shap_events", "tree_shap_events_available", "tree_shap_standard_error")
+ADDED_FIELDS = ("tree_shap_events", "tree_shap_events_available", "tree_shap_standard_error", "tree_shap_carriers")
 # accepted before and refused now, with the reason that goes into the changelog
 EXPECTED = {
-    "bytes as ids": "hold bytes", "bytes as keys .npz": "hold bytes", "bytes as keys .parquet": "hold bytes",
-    "csv row with too many cells": "cells", "csv row with too few cells": "cells", "csv blank line": "blank line", "csv repeated column": "repeated",
-    "npz long feature": "has 601 rows", "decimal feature": "type decimal", "date id": "type date", "null label": "null",
-    "null id": "null", "null key": "null", **{f"wrong {key} {backend}": word for key, word in (
-        ("missing_values 3", "missing_values must map"), ("comment 0", "comment holds NaN")) for backend in ("xgboost", "sklearn")}}
-
-
-ACCEPTED = {"csv byte-order mark", "null feature", "null column"}  # refused, or a traceback, before
+    "csv row with too many cells": "cells", "csv row with too few cells": "cells", "csv open quote": "quote", "csv needed column twice": "repeated",
+    "npz long feature": "has 601 rows", "null label": "null", "null id": "null", "null key": "null", "one null id": "null",
+    "split branches, ambiguous leaf": "ambiguous", "wrong missing_values 3 xgboost": "missing_values must map",
+    "wrong missing_values 3 sklearn": "missing_values must map"}
+# refused, or a traceback, before
+ACCEPTED = {"csv byte-order mark", "null feature", "null column", "split branches, full name", "parquet folder, nulls and dictionaries", "parquet repeated column"}
+WARNED = {"bytes as ids", "bytes as keys .npz", "bytes as keys .parquet"}  # the same, and a warning about the other tools
 CORRECTED = {"float key and a tree for no reason": (b'"whole": "float32"', b'"whole": "float64"')}  # the type of the column is float64
 
 
@@ -136,6 +137,57 @@ def reader_cases():
     lines("csv spaces around numbers", lambda r: [r[0], *(",".join(f" {c} " for c in line.split(",")) if line else line for line in r[1:])])
     lines("csv carriage returns", lambda r: [line + "\r" if line else line for line in r])
     lines("csv byte-order mark", lambda r: r.__setitem__(0, "\ufeff" + r[0]))
+    lines("csv blank lines at the end", lambda r: r.extend(["", ""]))
+    lines("csv open quote", lambda r: [r[0] + ",note", *(line + (',"x' if i == 5 else ",x") if line else line for i, line in enumerate(r[1:]))])
+    lines("csv needed column twice", lambda r: r.__setitem__(0, r[0].replace("mass", "f1")))
+    lines("csv comma at the end of every row", lambda r: [r[0], *(line + "," if line else line for line in r[1:])])
+    lines("csv loose quote", lambda r: [r[0] + ",note", *(line + ',"a"b' if line else line for line in r[1:])])
+    lines("csv loose quote in a key", lambda r: [r[0] + ",note", *(line + f',"a"{i}' if line else line for i, line in enumerate(r[1:]))], event_number="note")
+    lines("csv infinite spelled", lambda r: r.__setitem__(4, r[4].replace(r[4].split(",")[0], " -nan", 1)))
+    edit("npz dates as ids", ".npz", put("row", lambda t: np.arange(600).astype("datetime64[s]")), id="row", event_number="row")
+    edit("npz dates not needed", ".npz", put("row", lambda t: np.arange(600).astype("datetime64[s]")))
+    edit("bytes as class", ".npz", put("label", lambda t: np.where(t["label"] == 1, b"s", b"b")), signal_label="b's'")
+    arrow("dates and times as keys", lambda t: {"row": pa.array(np.arange(600).astype("datetime64[us]"))}, id="row", event_number="row")
+    arrow("decimal weight and key", lambda t: {"w": pa.array(np.round(100 * t["w"]).astype(int)).cast(pa.decimal128(38, 2)),
+                                               "row": pa.array(np.arange(600)).cast(pa.decimal128(38, 1))}, id="row", event_number="row")
+    arrow("one null id", lambda t: {"row": pa.array(t["row"], mask=np.arange(600) == 5)}, id="row")
+
+    def folder(name, hive=False, change=None, **config):
+        def write(path):
+            table = pa.table({**base.events(), **(change(base.events()) if change else {})})
+            for number, start in enumerate(range(0, 600, 170)):
+                part = path / (f"year={2020 + number % 2}/part-{number}.parquet" if hive else f"part-{number}.parquet")
+                part.parent.mkdir(parents=True, exist_ok=True)
+                parquet.write_table(table.slice(start, 170), part, row_group_size=60)
+            (path / "_SUCCESS").write_text("")
+        cases[name] = (".parquet", write, config)
+    folder("parquet folder", id="row", mass_column="mass")
+    folder("parquet folder, partitions", hive=True, features=["f0", "f1", "year"], event_number=["year", "event"])
+    folder("parquet folder, nulls and dictionaries", change=lambda t: {"f1": pa.array(t["f1"], mask=gaps), "period": pa.array(t["period"]).dictionary_encode()},
+           event_number=["period", "event"], features=["f1", "f2"])
+    folder("parquet folder, absent column", features=["f0", "nothing"])
+
+    def twice(path):
+        table = pa.table(base.events())
+        parquet.write_table(table.append_column("mass", table["mass"]), path)
+    cases["parquet repeated column"] = (".parquet", twice, {})
+
+    def split(name, tree, features):
+        source = Path(__file__).resolve().parents[5] / "tests/skills/hep_ml/fixtures/split_branches.root.b64"
+        cases[f"split branches, {name}"] = (".root", lambda path: path.write_bytes(base64.b64decode(source.read_text())), {
+            "tree": tree, "features": features, "label": "y", "weight": "w", "event_number": "evt", "folds": 3, "missing_values": {}, "units": {}})
+    split("leaf", "one", ["pt", "eta"])
+    split("leaf with a dot", "one", ["jet.pt", "pt"])
+    split("leaf beside a branch", "top", ["pt", "eta"])
+    split("full name", "one", ["vec/pt", "jet./jet.pt"])
+    split("ambiguous leaf", "two", ["pt", "eta"])
+
+    def rntuple(path):
+        import uproot
+        table = {k: v for k, v in base.events().items() if v.dtype.kind != "U"}
+        with uproot.recreate(path) as out:
+            out.mkrntuple("events", {**table, "jet.pt": table["f1"]})
+    cases["rntuple, name with a dot"] = (".root", rntuple, {"tree": "events", "features": ["f0", "jet.pt"]})
     cases["csv no text"] = (".csv", lambda path: path.write_bytes(bytes(range(256)) * 9), {})
     for suffix in (".npz", ".csv", ".parquet", ".root"):
         cases[f"no file {suffix}"] = (suffix, lambda path: None, {"tree": "events"})
@@ -207,6 +259,13 @@ def without_additions(stdout: bytes, more=()):
     return (json.dumps(out, indent=1) + "\n").encode()
 
 
+def without_warning(text: bytes) -> bytes:
+    out = json.loads(text)
+    if "warnings" in out:
+        out["warnings"] = [w for w in out["warnings"] if "hold bytes" not in w]
+    return json.dumps(out).encode()
+
+
 def verdict(name, parent, changed, earlier):
     """(kind, faults). earlier: files of a run before this one in the same folder."""
     code, faults = (parent["exit code"], changed["exit code"]), []
@@ -231,13 +290,20 @@ def verdict(name, parent, changed, earlier):
     if code == (b"2", b"2"):
         same = parent["stdout"] == without_additions(changed["stdout"])
         return ("same" if same else "refused"), faults
+    if name in WARNED:
+        said = json.loads(changed["stdout"])
+        good = sum("hold bytes" in w for w in said["warnings"]) == 1
+        changed = {k: without_warning(v) if k == "stdout" or k == "file run_summary.json" else v for k, v in changed.items()}
+        parent = {k: without_warning(v) if k == "stdout" or k == "file run_summary.json" else v for k, v in parent.items()}
+        files = [{k: v for k, v in r.items() if k.startswith("file ")} for r in (parent, changed)]
+        faults += [] if good else ["no warning"]
     more = ("tree_shap_mean_abs", "note") if name in ("large default", "large grid") else ()
     pairs = {"stdout": (without_additions(parent["stdout"], more), without_additions(changed["stdout"], more)),
              **{k: (parent.get(k), changed.get(k)) for k in ("exit code", "stderr", "writer output", "artifact")}}
     if code[0] == b"0":
         pairs.update({k: (files[0].get(k), files[1].get(k)) for k in set(files[0]) | set(files[1])})
     faults += [d for k, (a, b) in pairs.items() if a != b for d in base.differences({k: a or b""}, {k: b or b""})]
-    return "same", faults
+    return "warned" if name in WARNED else "same", faults
 
 
 def main():

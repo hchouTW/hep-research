@@ -186,7 +186,9 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
 - **Overtraining.** Compare training and test score distributions with a distance and the effective entries
   n_eff = (sum w)^2 / sum w^2. A weighted Kolmogorov-Smirnov p-value is not a valid test with weighted or signed
   events and correlated folds; do not quote one.
-- **Importance.** Gain and cover from the boosters, TreeSHAP from `pred_contribs` on the test folds.
+- **Importance.** Gain and cover from the boosters, TreeSHAP from `pred_contribs` on the test folds. Above 20,000 events
+  TreeSHAP comes from a random subsample, with the error of that draw; for a flag that is rarely set, or an order of
+  features within about two errors, set `"importance_events": "all"`.
 - **Persistence.** `save_model` as JSON or UBJSON only; never pickle (it runs code on load). scikit-learn has no
   pickle-free format, so its models are hashed, not saved.
 - **Working points** come from the out-of-fold scores with physical weights on simulation; their efficiencies in data

@@ -49,7 +49,8 @@ Method:
   importance (xgboost) gain, cover and TreeSHAP: the mean |pred_contribs| of the test-fold events, without weights. With more than
            "importance_events" events it is estimated from a random subsample of that many (tree_shap_events), and
            tree_shap_standard_error is the error of this draw against the value for all events. It covers nothing else: not
-           another training, nor the statistics of the simulated sample. When a conclusion rests on the order of features whose
+           another training, nor the statistics of the simulated sample. It is null for a feature whose value rests on fewer
+           than 25 drawn events (tree_shap_carriers), for example a flag that is rarely set: use "all" for it. When a conclusion rests on the order of features whose
            values differ by less than about two errors, set "importance_events": "all"; it takes time in proportion.
            Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
@@ -66,9 +67,12 @@ Method:
            the sha256 of the tree node arrays. No pickle is written or read.
 Input:
   --data FILE    CSV (header row), .npz (one array per column; loaded without pickle), .parquet (pyarrow) or .root
-                 (uproot; config "tree"). Only the needed columns are read. NaN and a null in a feature count as missing; a
-                 null id, label, key or weight, a CSV row with another number of cells than the header, and a blank line
-                 between rows are refused. The xgboost backend refuses features that are infinite in single precision
+                 (uproot; config "tree"). A .parquet folder of parts is one table, in the order of pyarrow, with its hive
+                 partitions as columns. A leaf of a split ROOT branch is "branch/leaf", or "leaf" when no other one has that name.
+                 Only the needed columns are read and checked. NaN and a null in a feature count as missing. Refused: a null in
+                 the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
+                 not that of the header (empty cells after the last column may be there, the same number in every row) or
+                 with an open quote. The xgboost backend refuses features that are infinite in single precision
   --config JSON  {"features": [...], "label": COL, "signal_label": 1, "weight": COL, "event_number": COL or [COLS],
                   "folds": K, "backend": "xgboost"|"sklearn", "hyperparameters": {"max_depth": [...],
                   "learning_rate": [...], "n_estimators": [...]}, "objective": "auc"|"asimov",
@@ -77,7 +81,7 @@ Input:
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
                   "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
                   "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none"),
-                  "asimov_min_background_neff" (not set), "importance_events" (20000, or "all"),
+                  "asimov_min_background_neff" (not set), "importance_events" (20000; at least 1000, or "all"),
                   "device" (xgboost: "cpu"|"cuda"|"cuda:<n>"; the run ends when XGBoost finds no such GPU)}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",

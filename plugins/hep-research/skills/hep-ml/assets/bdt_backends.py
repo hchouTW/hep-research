@@ -35,14 +35,16 @@ from bdt_weights import light_class_warnings  # noqa: E402
 DEFAULTS = {"early_stopping_rounds": 0, "tree_method": "hist", "model_format": "json",
             "importance_events": 20_000, "device": "cpu"}
 BLOCK_ROWS = 262_144
+FEWEST_EVENTS = 1_000  # a mean of |TreeSHAP| that only a few percent of the events change still rests on 25 of them
+FEWEST_CARRIERS = 25  # below it no error is given (mean_of_subsample)
 SHAP_STREAM = 0x53484150  # with the seed of the run: the draw of the TreeSHAP events shares no random numbers with another draw
 
 
 def check_config(cfg: dict) -> None:
     """The keys of this lane; those of backend, hyperparameters and model_format are in bdt_inputs.check_config."""
     events, device = cfg["importance_events"], cfg["device"]
-    if events != "all" and (isinstance(events, bool) or not isinstance(events, int) or events < 100):
-        raise InputError('importance_events must be "all" or an integer >= 100')
+    if events != "all" and (isinstance(events, bool) or not isinstance(events, int) or events < FEWEST_EVENTS):
+        raise InputError(f'importance_events must be "all" or an integer >= {FEWEST_EVENTS}')
     if not isinstance(device, str) or not re.fullmatch(r"cpu|cuda(:\d+)?", device, re.ASCII):
         raise InputError('device must be "cpu", "cuda" or "cuda:<number>"')
     if device != "cpu" and cfg["backend"] != "xgboost":
@@ -63,12 +65,21 @@ def explained_rows(np, n: int, cfg: dict):
     return chosen
 
 
-def mean_of_subsample(np, total, squares, m: int, n: int):
-    """(mean, standard error) of a value over n events, from its sum and sum of squares over m of them drawn without replacement.
-    The error is that of the draw alone, for these n events; so it holds for correlated events too."""
-    mean = total / m
-    variance = np.maximum(squares - m * mean ** 2, 0.0) / (m - 1)
-    return mean, np.sqrt(variance / m * (1 - m / n))
+def mean_of_subsample(np, sizes, n: int):
+    """(mean, standard error, carriers) of the columns of sizes, the values of m events drawn without replacement from n. The error is
+    that of the draw alone, for these n events; so it holds for correlated events too.
+
+    carriers is the number of drawn events that the error rests on: (sum d^2)^2 / sum d^4 with d the distance from the mean; about k for a
+    flag that is set in k of them. With few of them a draw that misses the large values looks precise. If their number has a Poisson
+    distribution, the probability that a mean is given with an error and lies more than 1.96 errors off is at most 0.063 for every
+    expected number when at least FEWEST_CARRIERS = 25 are asked for, 0.087 with 5."""
+    m = len(sizes)
+    mean = sizes.mean(axis=0)
+    square = np.where(abs(sizes - mean) > 1e-7 * mean, sizes - mean, 0.0) ** 2  # below it: rounding, XGBoost gives single precision
+    total = square.sum(axis=0)
+    fourth = (square ** 2).sum(axis=0)
+    carriers = np.divide(total ** 2, fourth, out=np.zeros(len(mean)), where=fourth > 0)
+    return mean, np.sqrt(total / (m - 1) / m * (1 - m / n)), carriers
 
 
 class Xgb:
@@ -158,7 +169,7 @@ class Xgb:
         """Gain and cover of the fold models, and TreeSHAP of the test-fold events, each explained by the model that never saw it."""
         gain, cover, n = {}, {}, len(x)
         chosen = explained_rows(np, n, self.cfg)
-        total, squares = np.zeros(len(self.features)), np.zeros(len(self.features))
+        total, sizes = np.zeros(len(self.features)), []
         for k, m in enumerate(models):
             for kind, acc in (("gain", gain), ("cover", cover)):
                 for f, v in m["booster"].get_score(importance_type=kind).items():
@@ -168,24 +179,32 @@ class Xgb:
                 d = self.xgb.DMatrix(x[rows], missing=np.nan, feature_names=self.features)
                 c = m["booster"].predict(d, pred_contribs=True, iteration_range=(0, m["rounds"]))
                 for i in range(len(self.features)):
-                    size = np.abs(c[:, i])
-                    total[i] += float(size.sum())
-                    if chosen is not None:
-                        squares[i] += float(np.sum(size.astype(float) ** 2))
+                    total[i] += float(np.abs(c[:, i]).sum())
+                if chosen is not None:
+                    sizes.append(np.abs(c[:, :len(self.features)]).astype(float))
         result = {"gain": {f: gain.get(f, 0.0) for f in self.features},
                   "cover": {f: cover.get(f, 0.0) for f in self.features},
                   "tree_shap_mean_abs": dict(zip(self.features, (total / n).tolist())),
                   "note": "gain and cover averaged over the fold models; TreeSHAP = mean |pred_contribs| on the test folds",
-                  "tree_shap_events": n, "tree_shap_events_available": n, "tree_shap_standard_error": None}
+                  "tree_shap_events": n, "tree_shap_events_available": n, "tree_shap_standard_error": None, "tree_shap_carriers": None}
         if chosen is not None:
-            m = int(chosen.sum())
-            mean, error = mean_of_subsample(np, total, squares, m, n)
-            result.update(tree_shap_mean_abs=dict(zip(self.features, mean.tolist())), tree_shap_events=m,
-                          tree_shap_standard_error=dict(zip(self.features, error.tolist())))
-            result["note"] += (f", from a random subsample of {m} of {n} events. tree_shap_standard_error is the error of this draw against "
-                               "the value for all events; it does not cover another training or another simulated sample. The order of "
-                               'features that differ by less than about two errors is not settled: set importance_events to "all"')
+            result.update(self.estimate(np, np.concatenate(sizes), n, set(gain)))
+            result["note"] += f", from a random subsample of {result['tree_shap_events']} of {n} events. " + result.pop("more")
         return result
+
+    def estimate(self, np, sizes, n: int, used: set) -> dict:
+        """The TreeSHAP fields from the |values| of a subsample; used: the features that a tree splits on (the others are exactly 0)."""
+        mean, error, carriers = mean_of_subsample(np, sizes, n)
+        unsettled = [f for f, count in zip(self.features, carriers.tolist()) if f in used and count < FEWEST_CARRIERS]
+        more = ("tree_shap_standard_error is the error of this draw against the value for all events; it does not cover another training or "
+                "another simulated sample. The order of features that differ by less than about two errors is not settled: set "
+                'importance_events to "all"')
+        if unsettled:
+            more += (f". No error is given for {', '.join(unsettled)}: fewer than {FEWEST_CARRIERS} drawn events carry the variation of the value "
+                     '(tree_shap_carriers), so the value itself can be far off; use "all" for them')
+        return {"tree_shap_mean_abs": dict(zip(self.features, mean.tolist())), "tree_shap_events": len(sizes), "more": more,
+                "tree_shap_standard_error": {f: None if f in unsettled else e for f, e in zip(self.features, error.tolist())},
+                "tree_shap_carriers": {f: round(c, 1) for f, c in zip(self.features, carriers.tolist())}}
 
     def version(self):
         return self.xgb.__version__

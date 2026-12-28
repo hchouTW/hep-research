@@ -4,7 +4,10 @@ Usage: importance_error.py PLUGIN_ROOT REPORT.json
 
 Two fold models are trained once with |w|. Then 400 subsamples (seeds 1000 to 1399) are drawn, and each value is compared with the one of all
 events: pull = (subsample - all) / error. Fixed in the card: the mean pull of every feature within 0.2 and its standard deviation from
-0.85 to 1.15. The control uses the error without the factor for a finite sample; it must fail where half of the events are drawn.
+0.85 to 1.15. A feature for which some draws give no error (fewer than 25 events carry the value) is tested by another
+number, fixed before the first run with it: a value given with an error lies more than 1.96 errors off in at most 0.063 of the draws (the
+bound derived in bdt_backends.mean_of_subsample) plus 4 standard deviations of that fraction. Flags set in few events of 300,000 are tested
+so with 2000 draws of 20,000 events, taken from the |TreeSHAP| of all events. The control uses the error without the factor for a finite sample; it must fail where half of the events are drawn.
 """
 import json
 import sys
@@ -13,6 +16,41 @@ from pathlib import Path
 import numpy as np
 
 DRAWS, FEATURES = 400, [f"f{j}" for j in range(6)]
+
+
+LIMIT = 0.063
+
+
+def allowed(draws):
+    return LIMIT + 4 * (LIMIT * (1 - LIMIT) / draws) ** 0.5
+
+
+def rare_flags(bdt_backends, cfg):
+    """expected number of drawn events with the flag -> how often an error is given, and how often the value is then wrong"""
+    n, m, draws, expected = 300_000, 20_000, 2000, (2, 7, 15, 30, 60, 200)
+    names = ["wide", *(f"flag {e}" for e in expected)]
+    rng = np.random.default_rng(21)
+    label = (rng.random(n) < 0.5).astype(float)
+    flags = np.column_stack([np.where(rng.random(n) < e / m, 2 * label - 1, 0.0) for e in expected])
+    x, fold = np.column_stack([rng.normal(size=n) + 0.3 * label, flags]), np.arange(n) % 2
+    backend = bdt_backends.Xgb({**cfg, "features": names}, names)
+    sizes = np.empty((n, len(names)))
+    for k in range(2):
+        model = backend.fit(np, backend.prepare(np, x, label, np.ones(n), fold != k, np.zeros(n, dtype=bool)),
+                            {"max_depth": 3, "learning_rate": 0.3, "n_estimators": 40, "min_child_weight": 0.1})
+        matrix = backend.xgb.DMatrix(x[fold == k], feature_names=names)
+        sizes[fold == k] = np.abs(model["booster"].predict(matrix, pred_contribs=True)[:, :-1])
+    truth, stated, wrong, unguarded = sizes.mean(axis=0), np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names))
+    for seed in range(draws):
+        chosen = sizes[bdt_backends.explained_rows(np, n, {"importance_events": m, "seed": seed})]
+        part = backend.estimate(np, chosen, n, set(names))
+        given = np.array([part["tree_shap_standard_error"][f] is not None for f in names])
+        mean, error, _ = bdt_backends.mean_of_subsample(np, chosen, n)
+        off = np.abs(mean - truth) > 1.96 * error
+        stated, wrong, unguarded = stated + given, wrong + (given & off), unguarded + off
+    return {"draws": draws, "allowed": allowed(draws), "ok": bool((wrong / draws <= allowed(draws)).all()) and stated[0] == draws, "features": {
+        f: {"error_given": a, "given_and_wrong": b, "wrong_without_the_limit": c}
+        for f, a, b, c in zip(names, (stated / draws).tolist(), (wrong / draws).tolist(), (unguarded / draws).tolist())}}
 
 
 def main():
@@ -38,16 +76,20 @@ def main():
         for draw in range(DRAWS):
             backend.cfg = {**cfg, "importance_events": m, "seed": 1000 + draw}
             part = backend.importance(np, models, x, fold)
-            pulls.append([(part["tree_shap_mean_abs"][f] - whole[f]) / part["tree_shap_standard_error"][f] for f in FEATURES])
+            pulls.append([(part["tree_shap_mean_abs"][f] - whole[f]) / (part["tree_shap_standard_error"][f] or np.nan) for f in FEATURES])
         pulls = np.array(pulls)
-        mean, spread = pulls.mean(axis=0), pulls.std(axis=0, ddof=1)
+        always, wrong = np.isfinite(pulls).all(axis=0), (np.abs(np.nan_to_num(pulls)) > 1.96).mean(axis=0)
+        mean, spread = np.nanmean(pulls, axis=0), np.nanstd(pulls, axis=0, ddof=1)
         plain = spread * (1 - m / n) ** 0.5  # what the spread of the pull would be with s / sqrt(m) alone
-        ok = bool((np.abs(mean) <= 0.2).all() and (spread >= 0.85).all() and (spread <= 1.15).all())
+        ok = bool(np.where(always, (np.abs(mean) <= 0.2) & (spread >= 0.85) & (spread <= 1.15), wrong <= allowed(DRAWS)).all() and always[0])
         good &= ok and (m < n / 2 or bool((plain < 0.85).any()))
-        report[f"{m} of {n}"] = {"ok": ok, "features": {f: {"all": whole[f], "mean_pull": a, "spread_of_pull": b, "within_one_error": c, "control_spread": d}
-                                                         for f, a, b, c, d in zip(FEATURES, mean.tolist(), spread.tolist(),
-                                                                                  (np.abs(pulls) < 1).mean(axis=0).tolist(), plain.tolist())}}
-    report = {"ok": good, "draws": DRAWS, **report}
+        report[f"{m} of {n}"] = {"ok": ok, "features": {f: {"all": whole[f], "mean_pull": a, "spread_of_pull": b, "within_one_error": c, "control_spread": d,
+                                                                 "error_always_given": e, "given_and_wrong": g}
+                                                         for f, a, b, c, d, e, g in zip(FEATURES, mean.tolist(), spread.tolist(),
+                                                                                  (np.abs(pulls) < 1).mean(axis=0).tolist(), plain.tolist(),
+                                                                                        always.tolist(), wrong.tolist())}}
+    rare = rare_flags(bdt_backends, cfg)
+    report = {"ok": good and rare["ok"], "draws": DRAWS, **report, "rare flags": rare}
     Path(sys.argv[2]).write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
     return int(not good)
