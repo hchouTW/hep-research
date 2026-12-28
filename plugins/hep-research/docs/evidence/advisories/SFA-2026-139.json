@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "fixed_commit": "d71c79411d5996f19b7cab813e32832c61dc3e0e",
-    "introduced_basis": "the script's first release (as skills/physics-ml/scripts/compare_model_runs.py): the verdict came from the seeds alone from the start; same commit as in SFA-2026-025"
+    "introduced_basis": "the script's first release (in a skill folder that has another name now): the verdict came from the seeds alone from the start; same commit as in SFA-2026-025"
    }
   }
  ],
