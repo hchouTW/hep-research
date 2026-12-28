@@ -9106,7 +9106,6 @@ Parent `b4d2a2920`, fix `b9c889c09`, advisory SFA-2026-138. SYNTHETIC data only.
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
-| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum` | independent-implementation | error (the function does not exist) | pass | no | E6 |
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
 
 - mutant (revert), row-level p-values on grouped data: killed by 3 listed test(s)
@@ -9123,7 +9122,8 @@ Parent `b4d2a2920`, fix `b9c889c09`, advisory SFA-2026-138. SYNTHETIC data only.
 - mutant (other), laws of the groups limited to the fractions seen: killed by 1 listed test(s)
 - mutant (other), an undecided distance counts as no shift: killed by 1 listed test(s)
 
-On `9f94bc441`, the version before, the test of a value that whole groups share fails by assertion (18, 13 and 13 false alarms of 40, limit 8).
+On `9f94bc441`, the version before, the test of a value that whole groups share fails by assertion (18, 13 and 13 false alarms of 40, limit 8). The likelihood ratio
+of that test equals a direct maximisation with SciPy (SLSQP) over the laws of the group fractions (`GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum`; no parent record, the function is new).
 
 In all, 63 of 63 broken variants of the script are caught by its test module (at `6e656c4fe`), and 23 of 23 of the lines for groups in one sample only. False alarms at 5% nominal, limit 10%:
 

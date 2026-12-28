@@ -22082,7 +22082,6 @@
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found",
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share",
-    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum",
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found"
    ],
    "oracle_kinds": [
@@ -22128,25 +22127,12 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
-    },
-    {
-     "kind": "independent-implementation",
-     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum",
-     "basis": "third-party",
-     "detail": "scipy.optimize.minimize (SLSQP) maximises the likelihood of eight group fractions and 200 single rows over all laws on the fractions 0, 1 and those seen, with one common mean; the difference to the free maximum equals the ratio of the script within 1e-4",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     },
-     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "b4d2a292004812db396e107cc28a413dab25e331",
-    "fix": "b9c889c09eceeb9e4c511a654f15bf3a8f109490"
+    "fix": "b9c889c09eceeb9e4c511a654f15bf3a8f109490",
+    "follow_up": []
    },
    "parent_records": [
     {
@@ -22295,22 +22281,6 @@
     },
     {
      "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share",
-     "parent": "error",
-     "fix": "pass",
-     "failure": "error",
-     "env": "E6",
-     "adapted_parent": false,
-     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     }
-    },
-    {
-     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum",
      "parent": "error",
      "fix": "pass",
      "failure": "error",
