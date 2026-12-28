@@ -1,21 +1,21 @@
 unit: P2
-status: gates-passed        # waits for the review (W6)
+status: gates-passed        # waits for the second review
 branch: task/hep-ml-p2
-head: 7f16df8c0f502de14a64a11b76b9b7ad4529fa50   # later commits change only this folder
-card_sha256: 3176b0c0f4e624402bd44c8472e920e7677b29b9ef81ba10e3140dd63d09f1af
+head: a71306ff097d6c4145eb62abd6dc61d94f3e6a88   # later commits change only this folder
+card_sha256: 6df4360bb4649a3cd26b5e8985eab2c535a5012f81752a64cd4d38bb080d6158   # rows W17 to W24 added after review round 1, W1 to W16 unchanged
 interfaces: {I7: 4}
 gates:                      # all entered for the head; evidence in the lane folder outside Git
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
 studies:
-  first_study: {commit: 50a79e99b, seeds: 1-5, failed_rows: [W6, W13]}
-  study: {commit: 5b9ae036b, seeds: 1-5, failed_rows: []}
-  repetition: {commit: 7f16df8c0, seeds: 6-10, failed_rows: []}
-  broken_variants: {commit: 5b9ae036b, caught: 18, of: 18}
-  tests_on_d1: {d1_commit: c20adc2dc, run: 27, failed: 0}
-reviews: {rounds: 0}
+  before_review: [first-study-result.json, repetition-before-review-result.json]
+  study: {commit: 02117b6f4, seeds: 1-10, failed: {W13: 1 of 20, W21: 5 of 20}}
+  repetition: {commit: 4e1cf5470, seeds: 11-15, failed: {W13: 1 of 10, W21: 1 of 10}}
+  broken_variants: {commit: 0ab82f6bc, caught: 30, of: 30}
+  tests_on_integration_with_d1: {integration_commit: 19d8f9d2e, commit: 4e1cf5470, run: 36, failed: 0}
+reviews: {rounds: 1, round_1: {critical: 1, major: 2, minor: 6, fixed: 9}}
 joins: {JN-5: open}
-core_hours: 12.3
+core_hours: 25.6
 notes:
-  - "W6 and W13 failed at first; the design was changed, no tolerance: history.md"
-  - "Held-out channels: sigma can be far too small outside the training domain; the pulses are flagged: numbers-for-p1.md, follow-ups.md"
-next_action: "review (W6)"
+  - "Rows of the card that failed in single trainings stand as failed: history.md, items 9 and 10"
+  - "numbers-for-p1.md: changed numbers carry their old value"
+next_action: "re-review (W6, round 2)"
