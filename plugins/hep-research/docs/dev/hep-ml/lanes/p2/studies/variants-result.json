@@ -1,0 +1,71 @@
+{
+ "commit": "5b9ae036b3ea4c2c309b2b6bc78f45ec57669392",
+ "variants": 18,
+ "caught": 18,
+ "failing_tests": {
+  "filter ignores the covariance": [
+   "test_filter_equals_the_one_of_hep_detector"
+  ],
+  "samples share one stream": [
+   "test_samples_are_independent"
+  ],
+  "variance as if the matrix were its inverse": [
+   "test_filter_equals_the_one_of_hep_detector"
+  ],
+  "held-out channels are the trained ones": [
+   "test_samples_are_independent"
+  ],
+  "noise with the transposed factor": [
+   "test_noise_covariance_of_the_pulses"
+  ],
+  "truth leaks into the first sample": [
+   "test_not_better_than_the_posterior_mean",
+   "test_optimal_case",
+   "test_two_pulses"
+  ],
+  "ratio without the slope": [
+   "test_a_linear_shrinkage_is_no_better_resolution",
+   "test_error_of_the_ratio"
+  ],
+  "sigma read as variance": [
+   "test_pull",
+   "test_saturated_pulses",
+   "test_time_and_own_arrays"
+  ],
+  "ratio error without the correlation": [
+   "test_error_of_the_ratio"
+  ],
+  "loss without the factor one half": [
+   "test_loss",
+   "test_noise_of_training_and_test_differ",
+   "test_pull",
+   "test_saturated_pulses",
+   "test_time_and_own_arrays"
+  ],
+  "level itself not counted": [
+   "test_filter_leaves_saturated_samples_out",
+   "test_saturation_in_single_precision"
+  ],
+  "reference always with training noise": [
+   "test_noise_of_training_and_test_differ"
+  ],
+  "level only in double precision": [
+   "test_saturation_in_single_precision"
+  ],
+  "network without saturation flags": [
+   "test_saturation_in_single_precision"
+  ],
+  "filter uses saturated samples": [
+   "test_filter_leaves_saturated_samples_out"
+  ],
+  "uncertainty of the channels from the pulses": [
+   "test_held_out_channels"
+  ],
+  "fit without the sides of the bounds": [
+   "test_template_fit_against_scipy"
+  ],
+  "saturated pulses not flagged": [
+   "test_saturated_pulses"
+  ]
+ }
+}

@@ -3,7 +3,7 @@
 All pulses are synthetic. Pulse: CR-(RC)^4, peaking time 1.8 sampling periods, 10 samples from 3 periods before the peak. Amplitudes in units of
 the noise per sample, flat from 0 to 20. sigma_F: standard deviation of the optimal filter. Each number: mean over 5 training seeds,
 standard deviation over the seeds in brackets, 40,000 test pulses per seed, convolutional network. The dense network agrees unless said.
-Source: `studies/study-result.json`. Repeat with `waveform_regressor.py --example NAME --seed N --out-dir OUT`.
+Source: `studies/study-result.json` (seeds 1 to 5); `studies/repetition-result.json` (seeds 6 to 10) agrees within the scatter, except where said. Repeat with `waveform_regressor.py --example NAME --seed N --out-dir OUT`.
 
 ## Shrinkage (example `single-pulse`, noise correlation 0.5 per sample, sigma_F = 0.95)
 
@@ -66,8 +66,12 @@ same ranges.
 | RMS error, network | 1.43 (0.17) | 1.98 (0.28) |
 | RMS error, filter with the nominal shape | 1.82 (0.27) | 2.08 (0.11) |
 | RMS error, filter with the constants of each channel | 0.95 (0.01) | 0.96 (0.01) |
+| Pulls within one sigma, network (68% wanted) | 68% | 58% (2%) |
 | Pull width, network | 1.00 (0.01) | 1.43 (0.13); dense network 1.78 (0.59) |
 
 - On mixed channels the network looks much better than the nominal filter; on channels it has not seen, the advantage is within the scatter over the
-  seeds, and its sigma is too small.
+  seeds (with seeds 6 to 10: 2.08 (0.31) against 2.04 (0.11), so none), and its sigma is too small.
+- The width of the pull is not a stable number here. With seed 6 it was 341 (convolutional) and 543 (dense): for some pulses of extreme channels the
+  network gave a sigma of about 0.001 with an error of about 20. The largest pulls were all flagged as outside the training domain; without the
+  flagged pulses the width was 1.6 and 1.8. Outside the domain a predicted sigma can be wrong by any factor, so use the flag and quote the coverage.
 - A filter calibrated per channel beats both. The uncertainty comes from the number of channels: 0.11 (16 channels) and 0.09 (200), not from the pulses.

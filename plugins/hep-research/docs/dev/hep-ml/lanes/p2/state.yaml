@@ -1,0 +1,21 @@
+unit: P2
+status: gates-passed        # waits for the review (W6)
+branch: task/hep-ml-p2
+head: 7f16df8c0f502de14a64a11b76b9b7ad4529fa50   # later commits change only this folder
+card_sha256: 3176b0c0f4e624402bd44c8472e920e7677b29b9ef81ba10e3140dd63d09f1af
+interfaces: {I7: 4}
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  first_study: {commit: 50a79e99b, seeds: 1-5, failed_rows: [W6, W13]}
+  study: {commit: 5b9ae036b, seeds: 1-5, failed_rows: []}
+  repetition: {commit: 7f16df8c0, seeds: 6-10, failed_rows: []}
+  broken_variants: {commit: 5b9ae036b, caught: 18, of: 18}
+  tests_on_d1: {d1_commit: c20adc2dc, run: 27, failed: 0}
+reviews: {rounds: 0}
+joins: {JN-5: open}
+core_hours: 12.3
+notes:
+  - "W6 and W13 failed at first; the design was changed, no tolerance: history.md"
+  - "Held-out channels: sigma can be far too small outside the training domain; the pulses are flagged: numbers-for-p1.md, follow-ups.md"
+next_action: "review (W6)"
