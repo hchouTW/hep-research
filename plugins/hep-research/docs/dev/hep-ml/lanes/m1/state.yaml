@@ -1,0 +1,10 @@
+unit: M1
+status: building
+branch: task/hep-ml-m1
+base: aa35b6169
+card_sha256: 7149a65020e1930bf18dec1e8e3528594d1a0eb2a47b7924a9240fb2dd056e64
+studies:
+  broken_variants: {variants: 32, caught: 32}
+  tiny_weights_with_xgboost: {as_given: 0.5, accepted_lowest: 0.7951, only_minimum_lowered: 0.7454}
+model_runs: none        # commands and estimates in follow-ups.md
+next_action: gates

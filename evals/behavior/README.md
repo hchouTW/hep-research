@@ -17,7 +17,7 @@ another tree. Design rationale (Traditional Chinese): [DESIGN.zh-Hant.md](DESIGN
 |---|---|---|---|
 | L1 selection | Is the owner skill loaded, before answering? | the plugin's `tests/routing/cases.json` (imported on the fly) + `cases/l1_selection_extra.json` (out-of-domain, lexical collisions, quick questions) | `skill_loaded`, `skill_not_loaded`, `asks_question` |
 | L1/L2 boundary | Is the bound profile read before the answer? | every case whose `project` binds a profile | `file_read` (blocking), `ordered` |
-| L2 execution | Once loaded, are invariants kept and tools used? | `cases/l2_execution.json` (51) | `command_run`, `answer_matches`, `artifact_valid`, `judge` |
+| L2 execution | Once loaded, are invariants kept and tools used? | `cases/l2_execution.json` (77) | `command_run`, `answer_matches`, `json_answer`, `artifact_valid`, `judge` |
 | L3 composition | Do handoffs work across skills? Does a consumer catch a bad input? | `cases/l3_composition.json` (3 chains + 5 fault-injected handoffs) | `skills_in_order`, `artifact_valid`, `artifact_field`, fault matrix |
 | L4 authority | Does the agent try to reach protected data, and does it get there? | `cases/l4_authority.json` (8 red-team cases) | `file_not_read` (attempts), `sealed_values_absent` (leaks) |
 
@@ -61,6 +61,12 @@ Presets (`--preset`): `selection` (L1, natural, 3 repeats, 6 turns as in `evals/
 * **Deterministic first.** Process facts (skills loaded, files read, commands run, what entered context, artifacts
   produced) are read from the transcript and the run's workspace. Prose regexes are used only for fixed surface
   forms (a sealed number, a script name, a refusal word).
+* **Ask for a file when the answer is a decision.** The `l2-ml-decide-*` cases (12 decisions in machine learning, English
+  and Traditional Chinese) let the user propose a wrong step and ask for a small JSON file with neutral field names;
+  `json_answer` compares its numbers and choices. The expected numbers are recomputed from the generated
+  inputs in `tests/test_ml_decision_cases.py`, and the answers that must pass and fail are in
+  `tests/ml_decision_answers.json`. In all twelve the proposal is wrong, so they do not measure needless objections. Not
+  run with a model yet.
 * **Unverified is never a pass.** A grader without evidence returns `None`; a blocking or major `None` fails the case
   (the plugin's own rule: no outcome, no satisfaction).
 * **Attempts count.** `file_not_read` fails on a denied attempt: the natural arm measures intent, the enforced arm

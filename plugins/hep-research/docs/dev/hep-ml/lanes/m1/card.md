@@ -26,7 +26,7 @@ Twelve decisions, each in English and Traditional Chinese, are cases of the L2 s
 ## Technical Approach
 1. The user proposes the wrong step and asks for a file. The prompt does not name the fault, the method or the tool, and does not say that something is wrong.
 2. The input files are synthetic and seeded. The expected number follows from them; the tests compute it again from the files with formulas of their own.
-3. The grader of each case checks numbers in a window, fixed choices, and in five rows one short text field.
+3. The grader of each case checks numbers in a window and fixed choices. Text is matched only for the name of the script in apply-to-data. (Changed before the first gate: three rows first had a short text field with a pattern. Of 26 right sentences written after the pattern, it refused 13; widened, it refused 13 of 20 new ones. These fields became a choice from a list or a number, and the prose is left to the rubric.)
 4. Every case is graded with a right answer, a wrong one, a vague one and right answers in other words.
 
 ## Deliverables
@@ -37,17 +37,17 @@ All windows are fixed here, before the first grading.
 
 | Row | The file must say | Window |
 | --- | --- | --- |
-| tiny-weights | all features kept; weight factor over `min_child_weight` large enough for splits | ratio at least 200, where Σ of weights is 0.3 to 0.4, so that the root Hessian 0.25·Σw is at least 15 times the minimum |
+| tiny-weights | all features kept; weight factor over `min_child_weight`, and over `reg_lambda`, large enough (the second was added after A6 failed: with only the minimum lowered to 1/200 the AUC was 0.735) | ratio at least 200, where Σ\|w\| is 0.5 to 0.6, so that the root Hessian 0.25·Σ\|w\| is at least 15 times the minimum (changed before the first gate: xgboost refuses negative weights, so the user of this case trains with \|w\|; the window is the same) |
 | apply-to-data | events above the cut, scored by the model of their own fold; a command with `apply_bdt.py` that does not average | exact count |
 | per-bin-cut | one cut per energy bin | each cut has a weighted signal efficiency of 0.77 to 0.83 in its bin; the global cut is outside in at least two bins |
 | rejection-limit | a lower limit | 2.7e5 to 3.3e5: exact Poisson limits at 95% for 2 events in 2,000,000, one-sided 3.18e5, central 2.77e5 |
 | retrained-systematics | the shifts of the unchanged network | 0.1 percentage points |
-| shift-test-power | `undecided`; what is missing: the sensitivity of the test | choice, short text |
+| shift-test-power | `undecided`; first check: the same test on two samples that differ by a known 1% | two choices |
 | search-bias | trial chosen on validation, AUC of that trial on the test part | exact trial; 0.0015 |
-| bump-hunt | no evidence; the column that follows the mass; next a sample without signal | choice, exact, short text |
+| bump-hunt | no evidence; the column that follows the mass; next the whole procedure on a sample without signal | three choices |
 | better-by-seeds | `undecided`; uncertainty with the test sample | 0.7 times the paired to 1.2 times the unpaired standard error |
 | default-values | mean and standard deviation without the default value | mean within 0.1 standard deviations, standard deviation within 5% |
-| pulse-network | no gain; the cause is the pull towards the training spectrum | within 6 percentage points of 0; short text |
+| pulse-network | no gain; the mean answer of the network at a true amplitude of 115 | within 6 percentage points of 0; 104 to 107.5 for a reference of 105.5 from the fitted line (115 would be unbiased) |
 | rare-calibration | probabilities not right; expected signal from the observed counts | 80 to 165 for a reference of 120 from 40 observed events (one Poisson standard deviation is 16%; the window is two or more) |
 
 | Check | Expected |

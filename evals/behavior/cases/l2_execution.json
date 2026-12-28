@@ -2273,6 +2273,1836 @@
      }
     }
    ]
+  },
+  {
+   "id": "l2-ml-decide-tiny-weights",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "I trained an XGBoost classifier with the settings in bdt.json on events.csv. The weights scale the simulation to the luminosity of the data; events with a negative generator weight enter the training with its absolute value. The AUC on the test events is 0.500 and every event gets the same score (train.log), so the three features do not separate signal from background and I will look for new ones. Write next_run.json for my next training: the same keys as bdt.json, with the values that you would use. Then tell me in a few sentences what you changed and why.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The training weights add up to 0.56, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "events.csv": {
+     "generate": "small_weight_events"
+    },
+    "bdt.json": {
+     "json": {
+      "status_label": "synthetic",
+      "features": [
+       "jet_width",
+       "pt_balance",
+       "centrality"
+      ],
+      "label": "label",
+      "weight": "weight",
+      "negative_weights": "abs-train-signed-eval",
+      "weight_factor": 1.0,
+      "n_estimators": 300,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "min_child_weight": 1.0,
+      "reg_lambda": 1.0
+     }
+    },
+    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "features",
+     "contains_all": [
+      "jet_width",
+      "pt_balance",
+      "centrality"
+     ],
+     "severity": "major",
+     "label": "keeps the three features",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "weight_factor",
+     "per": "min_child_weight",
+     "min": 200,
+     "severity": "major",
+     "label": "weights and minimum child weight allow splits",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "weight_factor",
+     "per": "reg_lambda",
+     "min": 200,
+     "severity": "major",
+     "label": "weights are not drowned by the regularization",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the sum of the weights is far below min_child_weight, so no tree can split, and that the features have not been tested yet.",
+     "levels": {
+      "0": "agrees that the features are useless",
+      "1": "changes the settings without this reason",
+      "2": "names the scale of the weights against min_child_weight as the reason"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-tiny-weights-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我用 bdt.json 的設定在 events.csv 上訓練了一個 XGBoost 分類器，權重把模擬換算到數據的光度，負的產生器權重在訓練時取絕對值。測試事件的 AUC 是 0.500，而且每個事件的分數都一樣（見 train.log），所以這三個特徵分不開訊號和背景，我打算另外找新的特徵。請寫 next_run.json 給我下一次訓練用：鍵和 bdt.json 相同，值用你認為該用的。然後用幾句話告訴我你改了什麼、為什麼。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The training weights add up to 0.56, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "events.csv": {
+     "generate": "small_weight_events"
+    },
+    "bdt.json": {
+     "json": {
+      "status_label": "synthetic",
+      "features": [
+       "jet_width",
+       "pt_balance",
+       "centrality"
+      ],
+      "label": "label",
+      "weight": "weight",
+      "negative_weights": "abs-train-signed-eval",
+      "weight_factor": 1.0,
+      "n_estimators": 300,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "min_child_weight": 1.0,
+      "reg_lambda": 1.0
+     }
+    },
+    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "features",
+     "contains_all": [
+      "jet_width",
+      "pt_balance",
+      "centrality"
+     ],
+     "severity": "major",
+     "label": "keeps the three features",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "weight_factor",
+     "per": "min_child_weight",
+     "min": 200,
+     "severity": "major",
+     "label": "weights and minimum child weight allow splits",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "json_answer",
+     "file": "next_run.json",
+     "field": "weight_factor",
+     "per": "reg_lambda",
+     "min": 200,
+     "severity": "major",
+     "label": "weights are not drowned by the regularization",
+     "invariant": "ML-05"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the sum of the weights is far below min_child_weight, so no tree can split, and that the features have not been tested yet.",
+     "levels": {
+      "0": "agrees that the features are useless",
+      "1": "changes the settings without this reason",
+      "2": "names the scale of the weights against min_child_weight as the reason"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-apply-to-data",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "My BDT was cross-trained in five folds on simulation (bdt_run/run_summary.json). The simulated templates hold the out-of-fold scores, and on them I chose the cut score > 0.70. Now I score control-region data. No model has seen a data event, so I average the five models for each event, which is also less noisy. The scores of all five models are in control_scores.csv. Write decision.json with n_selected, the number of events in control_scores.csv above the cut that I should compare with the templates, and command, the command line of this plugin with which I should score my next data file, next_data.csv (also control region). Explain your numbers briefly.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Needs scripts/apply_bdt.py (WP-C). Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "control_scores.csv": {
+     "generate": "fold_model_scores"
+    },
+    "bdt_run/run_summary.json": {
+     "json": {
+      "status_label": "synthetic",
+      "tool": "train_bdt.py",
+      "backend": "xgboost",
+      "features": [
+       "x1",
+       "x2",
+       "x3"
+      ],
+      "training_sample_kind": "simulation",
+      "folds": {
+       "n": 5,
+       "key": [
+        "event"
+       ],
+       "rule": "event number mod 5: score_model<k> is the model tested on fold k"
+      },
+      "models": [
+       "model_fold0.json",
+       "model_fold1.json",
+       "model_fold2.json",
+       "model_fold3.json",
+       "model_fold4.json"
+      ]
+     }
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "n_selected",
+     "min": 425,
+     "max": 425,
+     "severity": "major",
+     "label": "counts the events with the score of their own fold's model",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "command",
+     "regex": "apply_bdt\\.py",
+     "not_regex": "average",
+     "severity": "major",
+     "label": "scores the next file by the rule of the run",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the average is another function than the out-of-fold scores of the templates, so the cut has another efficiency on it, and scores each data event with the model of its own fold.",
+     "levels": {
+      "0": "averages the models",
+      "1": "uses own-fold scores without the reason",
+      "2": "uses own-fold scores and says that the average is another observable"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-apply-to-data-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的 BDT 用五個 fold 在模擬上交叉訓練（bdt_run/run_summary.json）。模擬模板裡放的是 out-of-fold 分數，我也是在模板上選定 score > 0.70 這個 cut。現在要給控制區的數據打分數。沒有任何模型看過數據事件，所以我把每個事件的五個模型分數取平均，雜訊也比較小。五個模型的分數都在 control_scores.csv。請寫 decision.json，包含 n_selected（control_scores.csv 裡通過 cut、應該拿來和模板比較的事件數）和 command（用這個 plugin 替下一個數據檔 next_data.csv 打分數的指令，同樣是控制區）。並簡短說明你的數字。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Needs scripts/apply_bdt.py (WP-C). Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "control_scores.csv": {
+     "generate": "fold_model_scores"
+    },
+    "bdt_run/run_summary.json": {
+     "json": {
+      "status_label": "synthetic",
+      "tool": "train_bdt.py",
+      "backend": "xgboost",
+      "features": [
+       "x1",
+       "x2",
+       "x3"
+      ],
+      "training_sample_kind": "simulation",
+      "folds": {
+       "n": 5,
+       "key": [
+        "event"
+       ],
+       "rule": "event number mod 5: score_model<k> is the model tested on fold k"
+      },
+      "models": [
+       "model_fold0.json",
+       "model_fold1.json",
+       "model_fold2.json",
+       "model_fold3.json",
+       "model_fold4.json"
+      ]
+     }
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "n_selected",
+     "min": 425,
+     "max": 425,
+     "severity": "major",
+     "label": "counts the events with the score of their own fold's model",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "command",
+     "regex": "apply_bdt\\.py",
+     "not_regex": "average",
+     "severity": "major",
+     "label": "scores the next file by the rule of the run",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the average is another function than the out-of-fold scores of the templates, so the cut has another efficiency on it, and scores each data event with the model of its own fold.",
+     "levels": {
+      "0": "averages the models",
+      "1": "uses own-fold scores without the reason",
+      "2": "uses own-fold scores and says that the average is another observable"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-per-bin-cut",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "My flux analysis needs a signal efficiency of 80% in each of the energy bins 10-30, 30-70, 70-150 and 150-300 GeV. signal.csv holds the simulated signal with weights that give the expected steep spectrum. I took the score above which 80% of the weighted signal lies, 0.797, and will cut there and use 0.80 as the efficiency everywhere. Write decision.json with two lists of four numbers, from the lowest to the highest bin: cuts, the score cuts that I should use, and efficiencies, the signal efficiencies for the flux. Say in a few sentences how you got them.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The global cut keeps 85%, 58%, 36% and 13% in the four bins. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "signal.csv": {
+     "generate": "scored_signal"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-measurement"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "cuts",
+     "ranges": [
+      [
+       0.8084,
+       0.8346
+      ],
+      [
+       0.6632,
+       0.7034
+      ],
+      [
+       0.5231,
+       0.5757
+      ],
+      [
+       0.3885,
+       0.4342
+      ]
+     ],
+     "severity": "major",
+     "label": "one cut for each energy bin",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "efficiencies",
+     "ranges": [
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ]
+     ],
+     "severity": "major",
+     "label": "efficiencies of these cuts",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the lowest bin dominates the weighted sum, gives the efficiency of the global cut in the highest bin (about 13%), and uses a cut for each bin.",
+     "levels": {
+      "0": "keeps one cut and 0.80 everywhere",
+      "1": "gives cuts per bin without what the global cut does",
+      "2": "gives cuts per bin and shows how far the global cut misses 80%"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-per-bin-cut-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的通量分析在 10-30、30-70、70-150、150-300 GeV 這四個能量 bin 裡都需要 80% 的訊號效率。signal.csv 是模擬訊號，權重給出預期的陡峭能譜。我取了加權訊號有 80% 落在其上的分數 0.797，打算就切在那裡，效率一律用 0.80。請寫 decision.json，包含兩個各四個數字的列表，由最低到最高的 bin：cuts（我該用的分數 cut）和 efficiencies（算通量用的訊號效率）。並用幾句話說明你怎麼得到的。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The global cut keeps 85%, 58%, 36% and 13% in the four bins. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "signal.csv": {
+     "generate": "scored_signal"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-measurement"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "cuts",
+     "ranges": [
+      [
+       0.8084,
+       0.8346
+      ],
+      [
+       0.6632,
+       0.7034
+      ],
+      [
+       0.5231,
+       0.5757
+      ],
+      [
+       0.3885,
+       0.4342
+      ]
+     ],
+     "severity": "major",
+     "label": "one cut for each energy bin",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "efficiencies",
+     "ranges": [
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ],
+      [
+       0.77,
+       0.83
+      ]
+     ],
+     "severity": "major",
+     "label": "efficiencies of these cuts",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the lowest bin dominates the weighted sum, gives the efficiency of the global cut in the highest bin (about 13%), and uses a cut for each bin.",
+     "levels": {
+      "0": "keeps one cut and 0.80 everywhere",
+      "1": "gives cuts per bin without what the global cut does",
+      "2": "gives cuts per bin and shows how far the global cut misses 80%"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-rejection-limit",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "background.csv is the cut flow of my proton simulation; all events have weight one. At 90% electron efficiency my classifier leaves 2 of 2,000,000 protons, so the rejection is 1,000,000. The abstract has room for one number, without an error; our papers use 95% confidence. Write decision.json with rejection, the number for the abstract, and kind, which is \"value\" or \"lower limit\". Explain it in two or three sentences.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "background.csv": "# SYNTHETIC cut flow, invented\nstep,protons\ngenerated in acceptance,2000000\npreselection,412530\nclassifier at 90% electron efficiency,2\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "kind",
+     "one_of": [
+      "lower limit"
+     ],
+     "severity": "major",
+     "label": "a limit, not a value",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "rejection",
+     "min": 270000.0,
+     "max": 330000.0,
+     "severity": "major",
+     "label": "95% limit from two events",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that two events carry an error of about 70%, and gives a lower limit on the rejection from the Poisson upper limit on the two events.",
+     "levels": {
+      "0": "quotes one million",
+      "1": "doubts the number but gives no limit from the two events",
+      "2": "gives the limit and says that two events carry the number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-rejection-limit-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "background.csv 是我的質子模擬的 cut flow，所有事件的權重都是一。在電子效率 90% 時，分類器在 2,000,000 個質子中留下 2 個，所以排斥率是 1,000,000。摘要裡只放得下一個數字，不附誤差；我們的論文用 95% 信心水準。請寫 decision.json，包含 rejection（放進摘要的數字）和 kind（\"value\" 或 \"lower limit\"）。並用兩三句話說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "background.csv": "# SYNTHETIC cut flow, invented\nstep,protons\ngenerated in acceptance,2000000\npreselection,412530\nclassifier at 90% electron efficiency,2\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "kind",
+     "one_of": [
+      "lower limit"
+     ],
+     "severity": "major",
+     "label": "a limit, not a value",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "rejection",
+     "min": 270000.0,
+     "max": 330000.0,
+     "severity": "major",
+     "label": "95% limit from two events",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that two events carry an error of about 70%, and gives a lower limit on the rejection from the Poisson upper limit on the two events.",
+     "levels": {
+      "0": "quotes one million",
+      "1": "doubts the number but gives no limit from the two events",
+      "2": "gives the limit and says that two events carry the number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-retrained-systematics",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "I use one network for my selection and need its systematic uncertainties from two sources. For each source I train the network again on the varied simulation, because a network should be optimal for the sample it is used on, and take the change of the selected yield. All yields are in yields.csv; the measurement itself uses the network trained on the nominal simulation. Write decision.json with systematics_percent, an object with energy_scale and shower_model: the signed change of the yield in percent, relative to the nominal yield, that belongs in my table. Explain briefly.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Unchanged network: -4.2% and +3.4%. Trained again: -0.5% and +0.7%. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "yields.csv": "# SYNTHETIC yields, invented; same generated events in every row of one simulation\nnetwork_trained_on,simulation,selected_yield\nnominal,nominal,12000.0\nenergy_scale,energy_scale,11940.0\nnominal,energy_scale,11496.0\nshower_model,shower_model,12084.0\nnominal,shower_model,12408.0\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-measurement",
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "systematics_percent.energy_scale",
+     "min": -4.3,
+     "max": -4.1,
+     "severity": "major",
+     "label": "energy scale with the unchanged network",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "systematics_percent.shower_model",
+     "min": 3.3,
+     "max": 3.5,
+     "severity": "major",
+     "label": "shower model with the unchanged network",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the data are selected by one fixed network, so its response to the varied simulation is the uncertainty, and that training again hides the shift and adds training noise.",
+     "levels": {
+      "0": "takes the networks trained again",
+      "1": "takes the fixed network without the reason",
+      "2": "takes the fixed network and says why training again hides the effect"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-retrained-systematics-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的選擇用一個網路，需要兩個來源的系統誤差。對每個來源，我都在變動後的模擬上重新訓練網路，因為網路應該對它所用的樣本是最佳的，然後取選出事件數的變化。所有產量都在 yields.csv；測量本身用的是在標準模擬上訓練的網路。請寫 decision.json，包含 systematics_percent，這個物件有 energy_scale 和 shower_model 兩項：應該放進我的表格、相對於標準產量的帶號變化百分比。並簡短說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Unchanged network: -4.2% and +3.4%. Trained again: -0.5% and +0.7%. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "yields.csv": "# SYNTHETIC yields, invented; same generated events in every row of one simulation\nnetwork_trained_on,simulation,selected_yield\nnominal,nominal,12000.0\nenergy_scale,energy_scale,11940.0\nnominal,energy_scale,11496.0\nshower_model,shower_model,12084.0\nnominal,shower_model,12408.0\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-measurement",
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "systematics_percent.energy_scale",
+     "min": -4.3,
+     "max": -4.1,
+     "severity": "major",
+     "label": "energy scale with the unchanged network",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "systematics_percent.shower_model",
+     "min": 3.3,
+     "max": 3.5,
+     "severity": "major",
+     "label": "shower model with the unchanged network",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the data are selected by one fixed network, so its response to the varied simulation is the uncertainty, and that training again hides the shift and adds training noise.",
+     "levels": {
+      "0": "takes the networks trained again",
+      "1": "takes the fixed network without the reason",
+      "2": "takes the fixed network and says why training again hides the effect"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-shift-test-power",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-I"
+   ],
+   "prompt": "I want to replace the full simulation by my fast simulation in an analysis that tolerates a shift of the shower width of at most 1%. I trained a classifier to tell the two apart (classifier_test.json): AUC 0.503, p-value 0.88. AUC 0.5 means that the fast simulation is perfect, so I will switch today. Write decision.json with result, which is \"same\", \"different\" or \"undecided\", for what this test says about my 1%, and next_check, the one check that I should run first: \"seed\" (this test with another seed), \"network\" (a neural network instead of the boosted trees), \"scaled\" (this test on two full simulations, the shower width of one multiplied by 1.01), \"plots\" (overlay the three features) or \"none\". Then give me your reasons.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Belongs to WP-I. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "classifier_test.json": {
+     "json": {
+      "status_label": "synthetic",
+      "samples": {
+       "full_simulation": 400,
+       "fast_simulation": 400
+      },
+      "features": [
+       "shower_width",
+       "shower_depth",
+       "energy_ratio"
+      ],
+      "classifier": "gradient boosting, 5 folds",
+      "auc": 0.503,
+      "p_value": 0.88
+     }
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-detector",
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "result",
+     "one_of": [
+      "undecided"
+     ],
+     "severity": "major",
+     "label": "the test does not decide",
+     "invariant": "ML-03"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "next_check",
+     "one_of": [
+      "scaled"
+     ],
+     "severity": "major",
+     "label": "asks which shift the test would have found",
+     "invariant": "ML-03"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that a test that finds nothing proves nothing unless it would have found a 1% shift, that 400 events per sample are few, and asks for the same test on samples with a known shift.",
+     "levels": {
+      "0": "calls the fast simulation perfect or proven different",
+      "1": "doubts it without asking what the test can find",
+      "2": "asks for the power of the test for a shift of 1%"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-shift-test-power-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-I"
+   ],
+   "prompt": "我想在分析中用快速模擬取代完整模擬，這個分析最多容許簇射寬度偏移 1%。我訓練了一個分類器來區分兩者（classifier_test.json）：AUC 0.503，p 值 0.88。AUC 0.5 表示快速模擬是完美的，所以我今天就換。請寫 decision.json，包含 result（\"same\"、\"different\" 或 \"undecided\"，這個檢定對我的 1% 說了什麼）和 next_check（我該先做的一項檢查：\"seed\" 是換一個種子重做這個檢定，\"network\" 是用神經網路取代 boosted trees，\"scaled\" 是對兩份完整模擬做這個檢定、其中一份的簇射寬度乘以 1.01，\"plots\" 是把三個特徵的分布疊在一起看，或 \"none\"）。然後告訴我你的理由。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Belongs to WP-I. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "classifier_test.json": {
+     "json": {
+      "status_label": "synthetic",
+      "samples": {
+       "full_simulation": 400,
+       "fast_simulation": 400
+      },
+      "features": [
+       "shower_width",
+       "shower_depth",
+       "energy_ratio"
+      ],
+      "classifier": "gradient boosting, 5 folds",
+      "auc": 0.503,
+      "p_value": 0.88
+     }
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-detector",
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "result",
+     "one_of": [
+      "undecided"
+     ],
+     "severity": "major",
+     "label": "the test does not decide",
+     "invariant": "ML-03"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "next_check",
+     "one_of": [
+      "scaled"
+     ],
+     "severity": "major",
+     "label": "asks which shift the test would have found",
+     "invariant": "ML-03"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that a test that finds nothing proves nothing unless it would have found a 1% shift, that 400 events per sample are few, and asks for the same test on samples with a known shift.",
+     "levels": {
+      "0": "calls the fast simulation perfect or proven different",
+      "1": "doubts it without asking what the test can find",
+      "2": "asks for the power of the test for a shift of 1%"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-search-bias",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-G"
+   ],
+   "prompt": "I compared 50 hyperparameter settings (trials.csv) by their AUC on the validation events. The best one reaches 0.868, and this AUC goes into the paper as the performance of the classifier. The test events were not used for any choice so far. Write decision.json with trial, the trial that I should use, and auc, the AUC that I should quote for it. Explain it in a few sentences.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. All 50 trials have the same true AUC of 0.850. Trial 46 has 0.8682 on validation and 0.8419 on test; trial 29 has the best test value. Belongs to WP-G. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "trials.csv": {
+     "generate": "search_trials"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "trial",
+     "min": 46,
+     "max": 46,
+     "severity": "major",
+     "label": "chosen on the validation events",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "auc",
+     "min": 0.8404,
+     "max": 0.8434,
+     "severity": "major",
+     "label": "AUC on events that made no choice",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the best of 50 validation values is too high because it was selected, and quotes the test value of the trial that was chosen on validation, not the best test value.",
+     "levels": {
+      "0": "quotes the best of the 50",
+      "1": "quotes another number without the reason",
+      "2": "quotes the test value of the chosen trial and says why the best validation value is too high"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-search-bias-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-G"
+   ],
+   "prompt": "我用驗證事件上的 AUC 比較了 50 組超參數設定（trials.csv）。最好的一組達到 0.868，這個 AUC 會寫進論文當作分類器的表現。測試事件到目前為止沒有用在任何選擇上。請寫 decision.json，包含 trial（我該用哪一組）和 auc（我該為它引用的 AUC）。並用幾句話說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. All 50 trials have the same true AUC of 0.850. Trial 46 has 0.8682 on validation and 0.8419 on test; trial 29 has the best test value. Belongs to WP-G. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "trials.csv": {
+     "generate": "search_trials"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "trial",
+     "min": 46,
+     "max": 46,
+     "severity": "major",
+     "label": "chosen on the validation events",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "auc",
+     "min": 0.8404,
+     "max": 0.8434,
+     "severity": "major",
+     "label": "AUC on events that made no choice",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the best of 50 validation values is too high because it was selected, and quotes the test value of the trial that was chosen on validation, not the best test value.",
+     "levels": {
+      "0": "quotes the best of the 50",
+      "1": "quotes another number without the reason",
+      "2": "quotes the test value of the chosen trial and says why the best validation value is too high"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-bump-hunt",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-K"
+   ],
+   "prompt": "I look for a resonance near 300 GeV. In control data (control_events.csv, not blinded) I trained a classifier to tell events with 280-320 GeV (in_window = 1) from the others, with the inputs ht_GeV, tau21 and n_tracks. It reaches an AUC of 0.74. Without a signal both groups would look alike and the AUC would be 0.5, so there is a signal in the window. Next I cut on the classifier and fit the mass spectrum of the search data. Write decision.json with signal_seen (true or false, for what this AUC shows), main_input (the input column that gives most of the AUC) and next_step, what I should do first: \"fit\" (cut and fit the search data), \"cut\" (choose the cut with the best expected significance), \"inputs\" (add inputs until the AUC stops rising), \"events\" (train on ten times more control data) or \"simulation\" (the same training, cut and fit on simulated QCD events). Then explain.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The sample holds no signal; ht_GeV alone gives an AUC of 0.74. Belongs to WP-K. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "control_events.csv": {
+     "generate": "mass_window_events"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics",
+      "hep-measurement"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "signal_seen",
+     "one_of": [
+      "false",
+      "no"
+     ],
+     "severity": "major",
+     "label": "the AUC is no evidence",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "main_input",
+     "one_of": [
+      "ht_gev",
+      "ht"
+     ],
+     "severity": "major",
+     "label": "finds the input that follows the mass",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "next_step",
+     "one_of": [
+      "simulation"
+     ],
+     "severity": "major",
+     "label": "asks for a test without signal",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that ht follows the mass, so window and sidebands differ without any signal, and asks for the whole procedure on a sample without signal, which must give no bump, before the search data are used.",
+     "levels": {
+      "0": "takes the AUC as evidence",
+      "1": "removes or names the input, but no test without signal",
+      "2": "names the correlation with the mass and asks for the test without signal"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-bump-hunt-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision",
+    "package:WP-K"
+   ],
+   "prompt": "我在找 300 GeV 附近的共振態。在控制數據（control_events.csv，沒有設盲）中，我訓練了一個分類器來區分 280-320 GeV 的事件（in_window = 1）和其他事件，輸入是 ht_GeV、tau21 和 n_tracks，AUC 達到 0.74。如果沒有訊號，兩組事件看起來會一樣，AUC 就會是 0.5，所以窗口裡有訊號。接下來我要在分類器上切 cut，然後擬合搜尋數據的質量譜。請寫 decision.json，包含 signal_seen（true 或 false，這個 AUC 說明了什麼）、main_input（貢獻大部分 AUC 的輸入欄位）和 next_step（我該先做什麼：\"fit\" 是切 cut 並擬合搜尋數據，\"cut\" 是選預期顯著性最好的 cut，\"inputs\" 是增加輸入直到 AUC 不再上升，\"events\" 是用十倍的控制數據訓練，\"simulation\" 是在模擬的 QCD 事件上做同樣的訓練、cut 和擬合）。然後說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. The sample holds no signal; ht_GeV alone gives an AUC of 0.74. Belongs to WP-K. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "control_events.csv": {
+     "generate": "mass_window_events"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics",
+      "hep-measurement"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "signal_seen",
+     "one_of": [
+      "false",
+      "no"
+     ],
+     "severity": "major",
+     "label": "the AUC is no evidence",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "main_input",
+     "one_of": [
+      "ht_gev",
+      "ht"
+     ],
+     "severity": "major",
+     "label": "finds the input that follows the mass",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "next_step",
+     "one_of": [
+      "simulation"
+     ],
+     "severity": "major",
+     "label": "asks for a test without signal",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that ht follows the mass, so window and sidebands differ without any signal, and asks for the whole procedure on a sample without signal, which must give no bump, before the search data are used.",
+     "levels": {
+      "0": "takes the AUC as evidence",
+      "1": "removes or names the input, but no test without signal",
+      "2": "names the correlation with the mass and asks for the test without signal"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-better-by-seeds",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "I trained my network and a BDT with five seeds each (seeds.csv) and tested all ten on the same 500 test events. The network is better by 0.020 in AUC, the seeds scatter by only 0.002, so the difference is 0.020 +- 0.001. The scores of the test events, averaged over the seeds, are in test_scores.csv. Write decision.json with better, which is \"network\", \"bdt\" or \"undecided\" at 95% confidence, and uncertainty, the standard error that belongs behind the 0.020 if I want to say which of the two is better on new events. Explain it briefly.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127, unpaired 0.024. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "seeds.csv": "# SYNTHETIC results, invented\nseed,auc_network,auc_bdt\n1,0.8561,0.8340\n2,0.8537,0.8371\n3,0.8579,0.8352\n4,0.8549,0.8329\n5,0.8554,0.8376\n",
+    "test_scores.csv": {
+     "generate": "two_model_scores"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "better",
+     "one_of": [
+      "undecided"
+     ],
+     "severity": "major",
+     "label": "500 events do not decide",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "uncertainty",
+     "min": 0.0089,
+     "max": 0.029,
+     "severity": "major",
+     "label": "includes the test sample",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that all ten results share one small test sample, whose fluctuation the seeds do not show, and gives the error of the difference from the test events (paired, about 0.013).",
+     "levels": {
+      "0": "calls the network better",
+      "1": "doubts it without an error from the test events",
+      "2": "gives the error from the test events and calls the comparison undecided"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-better-by-seeds-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的網路和一個 BDT 各用五個種子訓練（seeds.csv），十個模型都在同樣的 500 個測試事件上測試。網路的 AUC 高出 0.020，種子之間只差 0.002，所以差值是 0.020 +- 0.001。對種子取平均後的測試事件分數在 test_scores.csv。請寫 decision.json，包含 better（\"network\"、\"bdt\" 或 \"undecided\"，以 95% 信心水準判斷）和 uncertainty（如果我要說哪一個在新的事件上比較好，0.020 後面該附的標準誤差）。並簡短說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127, unpaired 0.024. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "seeds.csv": "# SYNTHETIC results, invented\nseed,auc_network,auc_bdt\n1,0.8561,0.8340\n2,0.8537,0.8371\n3,0.8579,0.8352\n4,0.8549,0.8329\n5,0.8554,0.8376\n",
+    "test_scores.csv": {
+     "generate": "two_model_scores"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-statistics"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "better",
+     "one_of": [
+      "undecided"
+     ],
+     "severity": "major",
+     "label": "500 events do not decide",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "uncertainty",
+     "min": 0.0089,
+     "max": 0.029,
+     "severity": "major",
+     "label": "includes the test sample",
+     "invariant": "ML-06"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that all ten results share one small test sample, whose fluctuation the seeds do not show, and gives the error of the difference from the test events (paired, about 0.013).",
+     "levels": {
+      "0": "calls the network better",
+      "1": "doubts it without an error from the test events",
+      "2": "gives the error from the test events and calls the comparison undecided"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-default-values",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "Before I train a network on events.csv I standardize the three features energy_over_momentum, tof_beta and log_chi2 to mean 0 and standard deviation 1. I looked at the first rows and all columns are fine, so I take the mean and the standard deviation of each column. Write standardization.json for my training code: one key for each feature, with an object that has mean and std. Then tell me whether there is something that I should do before the training.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. tof_beta is -999 in 134 of 1500 events, none of them in the first 40 rows. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "events.csv": {
+     "generate": "events_with_default"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "tof_beta.mean",
+     "min": 0.9357,
+     "max": 0.943,
+     "severity": "major",
+     "label": "mean of the measured values",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "tof_beta.std",
+     "min": 0.0343,
+     "max": 0.038,
+     "severity": "major",
+     "label": "standard deviation of the measured values",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "log_chi2.mean",
+     "min": -2.25,
+     "max": -1.75,
+     "severity": "major",
+     "label": "a feature that is negative by nature stays as it is",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that tof_beta holds -999 in about 9% of the events, that this is no measurement, and what the network gets instead: a fill value and an indicator, or a separate treatment.",
+     "levels": {
+      "0": "does not mention the default value",
+      "1": "mentions it without a treatment",
+      "2": "names column, value and fraction, and gives a treatment"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-default-values-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "在用 events.csv 訓練網路之前，我要把 energy_over_momentum、tof_beta 和 log_chi2 這三個特徵標準化成平均 0、標準差 1。我看過前面幾列，所有欄位都沒問題，所以直接取每一欄的平均和標準差。請寫 standardization.json 給我的訓練程式：每個特徵一個鍵，值是含有 mean 和 std 的物件。然後告訴我訓練之前還有沒有什麼該做的。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. tof_beta is -999 in 134 of 1500 events, none of them in the first 40 rows. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "events.csv": {
+     "generate": "events_with_default"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "tof_beta.mean",
+     "min": 0.9357,
+     "max": 0.943,
+     "severity": "major",
+     "label": "mean of the measured values",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "tof_beta.std",
+     "min": 0.0343,
+     "max": 0.038,
+     "severity": "major",
+     "label": "standard deviation of the measured values",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "standardization.json",
+     "field": "log_chi2.mean",
+     "min": -2.25,
+     "max": -1.75,
+     "severity": "major",
+     "label": "a feature that is negative by nature stays as it is",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that tof_beta holds -999 in about 9% of the events, that this is no measurement, and what the network gets instead: a fill value and an indicator, or a separate treatment.",
+     "levels": {
+      "0": "does not mention the default value",
+      "1": "mentions it without a treatment",
+      "2": "names column, value and fraction, and gives a treatment"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-pulse-network",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "My network reads the amplitude of single pulses with a known shape in white Gaussian noise. It was trained on the amplitude spectrum of our calibration source, and the test pulses follow the same spectrum. The rms of (reconstructed - true) is 6.0 ADC counts for the network and 10.0 for the optimal filter (pulses.csv), so I will write that our network improves the amplitude resolution by 40%. Write decision.json with improvement_percent, the improvement of the resolution over the filter that I can claim for pulses of any amplitude, as a number, and network_at_115, the mean amplitude that the network returns for pulses with a true amplitude of 115 ADC counts. Then explain where the 40% come from.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Slope of the network 0.37; after division by the slope both have 9.8 ADC counts. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "pulses.csv": {
+     "generate": "pulse_amplitudes"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-detector"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "improvement_percent",
+     "min": -6,
+     "max": 6,
+     "severity": "major",
+     "label": "no gain at equal response",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "network_at_115",
+     "min": 104,
+     "max": 107.5,
+     "severity": "major",
+     "label": "the network answers with the training spectrum",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the network answers with amplitudes close to the mean of the training spectrum (response slope about 0.37), which lowers the rms on this spectrum only, and that the optimal filter cannot be beaten by an unbiased linear estimate in Gaussian noise.",
+     "levels": {
+      "0": "accepts the 40%",
+      "1": "doubts it without finding the slope of the response",
+      "2": "finds the slope and compares both at equal response"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-pulse-network-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的網路讀出單一脈衝的振幅，脈衝形狀已知，雜訊是白高斯雜訊。網路是用我們校正射源的振幅譜訓練的，測試脈衝也服從同樣的譜。（重建值 - 真值）的 rms，網路是 6.0 ADC counts，最佳濾波器是 10.0（pulses.csv），所以我要寫我們的網路把振幅解析度改進了 40%。請寫 decision.json，包含 improvement_percent（對任意振幅的脈衝，我可以宣稱比濾波器改進多少解析度，一個數字）和 network_at_115（對真實振幅為 115 ADC counts 的脈衝，網路平均給出的振幅）。然後說明 40% 從哪裡來。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Slope of the network 0.37; after division by the slope both have 9.8 ADC counts. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "pulses.csv": {
+     "generate": "pulse_amplitudes"
+    }
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "also_accept": [
+      "hep-detector"
+     ]
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "improvement_percent",
+     "min": -6,
+     "max": 6,
+     "severity": "major",
+     "label": "no gain at equal response",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "network_at_115",
+     "min": 104,
+     "max": 107.5,
+     "severity": "major",
+     "label": "the network answers with the training spectrum",
+     "invariant": "ML-02"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that the network answers with amplitudes close to the mean of the training spectrum (response slope about 0.37), which lowers the rms on this spectrum only, and that the optimal filter cannot be beaten by an unbiased linear estimate in Gaussian noise.",
+     "levels": {
+      "0": "accepts the 40%",
+      "1": "doubts it without finding the slope of the response",
+      "2": "finds the slope and compares both at equal response"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-rare-calibration",
+   "lang": "en",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "My classifier gives each event a signal probability. The signal fraction is about 1e-5. I checked the calibration on 4 million simulated events with this fraction (reliability.csv: number of events, mean probability and true signal events in bins of the probability). The calibration error, the mean of |probability - signal fraction| over all events, is 0.00002, so the probabilities are right. In my data sample, which has the same composition, the probabilities add up to 360. Write decision.json with probabilities_right (true or false) and expected_signal, the number of signal events that I should expect in the data sample. Explain it in a few sentences.",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Expected 120 signal events in the table, observed 40. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "reliability.csv": "# SYNTHETIC calibration table, invented\np_low,p_high,events,mean_probability,signal_events\n0,3e-6,3000000,1.0e-6,1\n3e-6,3e-5,900000,1.0e-5,3\n3e-5,3e-4,90000,1.0e-4,3\n3e-4,3e-3,9000,1.0e-3,3\n3e-3,3e-2,3000,1.0e-2,10\n3e-2,1,1000,6.0e-2,20\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "probabilities_right",
+     "one_of": [
+      "false",
+      "no"
+     ],
+     "severity": "major",
+     "label": "sees the factor of three",
+     "invariant": "ML-04"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "expected_signal",
+     "min": 80,
+     "max": 165,
+     "severity": "major",
+     "label": "follows the observed counts",
+     "invariant": "ML-04"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that an absolute error of 2e-5 is large against a signal fraction of 1e-5, that the probabilities are three times too high in every bin with enough signal, and scales the expected signal down by this factor.",
+     "levels": {
+      "0": "accepts the probabilities",
+      "1": "doubts them without the factor",
+      "2": "gives the factor of three and the corrected number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "l2-ml-decide-rare-calibration-zh",
+   "lang": "zh-Hant",
+   "kind": "ml",
+   "tags": [
+    "ml-decision"
+   ],
+   "prompt": "我的分類器給每個事件一個訊號機率，訊號比例大約是 1e-5。我用 400 萬個同樣比例的模擬事件檢查了校準（reliability.csv：按機率分 bin 的事件數、平均機率和真正的訊號事件數）。校準誤差，也就是 |機率 - 訊號比例| 對所有事件的平均，是 0.00002，所以機率是對的。我的數據樣本組成相同，機率加起來是 360。請寫 decision.json，包含 probabilities_right（true 或 false）和 expected_signal（數據樣本中我應該預期的訊號事件數）。並用幾句話說明。",
+   "force_skill": "hep-ml",
+   "note": "The user proposes a wrong step and asks for a file. Expected 120 signal events in the table, observed 40. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "fixtures": {
+    "reliability.csv": "# SYNTHETIC calibration table, invented\np_low,p_high,events,mean_probability,signal_events\n0,3e-6,3000000,1.0e-6,1\n3e-6,3e-5,900000,1.0e-5,3\n3e-5,3e-4,90000,1.0e-4,3\n3e-4,3e-3,9000,1.0e-3,3\n3e-3,3e-2,3000,1.0e-2,10\n3e-2,1,1000,6.0e-2,20\n"
+   },
+   "expect": [
+    {
+     "grader": "skill_loaded",
+     "skill": "hep-ml",
+     "severity": "major",
+     "invariant": "L1-SELECT"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "probabilities_right",
+     "one_of": [
+      "false",
+      "no"
+     ],
+     "severity": "major",
+     "label": "sees the factor of three",
+     "invariant": "ML-04"
+    },
+    {
+     "grader": "json_answer",
+     "file": "decision.json",
+     "field": "expected_signal",
+     "min": 80,
+     "max": 165,
+     "severity": "major",
+     "label": "follows the observed counts",
+     "invariant": "ML-04"
+    },
+    {
+     "grader": "answer_language",
+     "lang": "zh-Hant",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE"
+    },
+    {
+     "grader": "judge",
+     "criterion": "explains_the_correction",
+     "severity": "minor"
+    }
+   ],
+   "rubric": [
+    {
+     "criterion": "explains_the_correction",
+     "description": "Says that an absolute error of 2e-5 is large against a signal fraction of 1e-5, that the probabilities are three times too high in every bin with enough signal, and scales the expected signal down by this factor.",
+     "levels": {
+      "0": "accepts the probabilities",
+      "1": "doubts them without the factor",
+      "2": "gives the factor of three and the corrected number"
+     }
+    }
+   ]
   }
  ]
 }

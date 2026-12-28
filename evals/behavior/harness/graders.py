@@ -484,6 +484,77 @@ def g_artifact_field(spec, ctx):
     return (not bad), "; ".join(bad[:4])
 
 
+def _number(v) -> float | None:
+    """A finite JSON number, or a string that is one ("3.2e5", "318,000", "2.1 %"). Booleans and prose are no numbers."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+        return None
+    if isinstance(v, str):
+        v = v.strip().removesuffix("%")
+        v = v.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", v) else v
+    try:
+        x = float(v)
+    except (ValueError, OverflowError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _word(v) -> str | None:
+    """A fixed choice as lower-case text; true and false may be written as Booleans or as words."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return " ".join(v.strip().lower().split()) if isinstance(v, str) else None
+
+
+@grader("json_answer")
+def g_json_answer(spec, ctx):
+    """One value of a small JSON file that the prompt asked for. `file` is its name anywhere in the workspace (hidden
+    folders are left out; every copy must pass), `field` a dotted path, and one of these checks applies:
+      min / max       a number in the window
+      ranges          a list of numbers, one window [low, high] for each
+      one_of          a choice, compared without case
+      contains_all    a list that holds all these entries
+      regex, not_regex   a short text (both may be given)
+    `per` divides the number by another field before min / max; divided by zero it is infinite. No file, no field or another type is a failure."""
+    files = _ws_files(ctx, f"**/{spec['file']}")
+    if files is None:
+        return None, "no workspace"
+    files = [f for f in files if not any(x.startswith(".") for x in f.relative_to(ctx.workspace).parts)]
+    if not files:
+        return False, f"no {spec['file']}"
+    bad = [d for f in files if (d := _json_answer_fault(spec, f))]
+    return (not bad), "; ".join(bad[:4])
+
+
+def _json_answer_fault(spec, path: Path) -> str:
+    name = spec["field"]
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        v = _json_get(doc, name)
+        per = _json_get(doc, spec["per"]) if "per" in spec else 1.0
+    except (KeyError, IndexError, ValueError, TypeError, RecursionError) as exc:
+        return f"{path.name}: {name} not readable ({exc.__class__.__name__})"
+    if "min" in spec or "max" in spec:
+        x, d = _number(v), _number(per)
+        if x is None or d is None:
+            return f"{name}: {v!r} is not a number"[:200]
+        x = x / d if d else math.copysign(math.inf, x) if x else 0.0
+        ok = spec.get("min", -math.inf) <= x <= spec.get("max", math.inf)
+    elif "ranges" in spec:
+        xs = [_number(e) for e in v] if isinstance(v, list) else []
+        ok = len(xs) == len(spec["ranges"]) and all(x is not None and lo <= x <= hi for x, (lo, hi) in zip(xs, spec["ranges"]))
+    elif "one_of" in spec:
+        ok = _word(v) in spec["one_of"]
+    elif "contains_all" in spec:
+        ok = isinstance(v, list) and all(e in v for e in spec["contains_all"])
+    elif "regex" in spec:
+        text = v if isinstance(v, str) else ""
+        ok = bool(re.search(spec["regex"], text, re.I | re.S)) and not (
+            "not_regex" in spec and re.search(spec["not_regex"], text, re.I | re.S))
+    else:
+        raise ValueError("json_answer needs min, max, ranges, one_of, contains_all or regex")
+    return "" if ok else f"{name}: {v!r}"[:200]
+
+
 # ------------------------------------------------------------------ budget
 @grader("max_turns")
 def g_max_turns(spec, ctx):
