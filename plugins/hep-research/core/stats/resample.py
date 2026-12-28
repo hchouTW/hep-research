@@ -338,6 +338,13 @@ def t_quantile(p: float, df: float) -> float:
 
 
 # ----------------------------------------------------------------------------- permutation
+def tie_tolerance(t_obs: float, a, b) -> float:
+    """The difference below which a permuted mean or median difference counts as equal to the observed one: 1e-12 of the
+    observed one plus the rounding of the data, 1e-14 of their largest absolute value. It scales with the unit of the
+    data; a fixed tolerance would make every arrangement of data in a small unit a tie."""
+    return 1e-12 * abs(t_obs) + 1e-14 * max(abs(v) for v in (*a, *b))
+
+
 def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int, rng: random.Random) -> dict:
     """Permutation test of the difference stat(b) - stat(a) (paired: stat of the differences b - a under sign flips).
     Exact enumeration up to EXACT_MAX arrangements (p = k / N, the identity included, as compare_model_runs.py of
@@ -375,7 +382,7 @@ def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int,
                     rng.shuffle(work)
                     yield stat(work[na:]) - stat(work[:na])
         values = pooled_arrangements()
-    eps = 1e-12 * max(1.0, abs(t_obs))
+    eps = tie_tolerance(t_obs, a, b)
     if alternative == "two-sided":
         hit = lambda t: abs(t) >= abs(t_obs) - eps  # noqa: E731
     elif alternative == "greater":
