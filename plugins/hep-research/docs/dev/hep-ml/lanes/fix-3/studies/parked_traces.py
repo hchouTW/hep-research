@@ -69,9 +69,9 @@ def main():
               "backend_modules": len(named), "backend_modules_missing": missing, "registered_scripts": len(registered(args.repository, args.revision))}
     ok = not report["open"] and not missing and bool(named)
     if args.before:
-        old, new = registered(args.repository, args.before), registered(args.repository, args.revision)
-        report["before"] = {"registered_scripts": len(old), "gone": sorted(old - new), "added": sorted(new - old)}
-        ok = ok and {p.rsplit("/", 1)[1].removesuffix(".py") for p in old - new} == set(TOOLS) and not new - old
+        earlier, present = registered(args.repository, args.before), registered(args.repository, args.revision)
+        report["before"] = {"registered_scripts": len(earlier), "gone": sorted(earlier - present), "added": sorted(present - earlier)}
+        ok = ok and {p.rsplit("/", 1)[1].removesuffix(".py") for p in earlier - present} == set(TOOLS) and not present - earlier
     print(json.dumps({"ok": ok, **report}, indent=1))
     return 0 if ok else 1
 

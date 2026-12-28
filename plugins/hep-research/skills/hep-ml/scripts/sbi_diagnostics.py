@@ -196,9 +196,10 @@ def read_posterior(args, rng):
             table[name] = values[starts]
         columns = {name: np.split(table[name][order], starts[1:]) for name in draw_names}
 
-        def per_draw(values):
+        def varies_within_simulation(values):
             values = values[order] if values.ndim == 1 else np.zeros(1)
             return len(values) == len(order) and (np.maximum.reduceat(values, starts) != np.minimum.reduceat(values, starts)).any()
+        notes += unused_columns(args, {*wanted, args.simulation_column}, varies_within_simulation)
     else:
         table = table_reader.read_table(args.estimates, wanted, tree=args.tree)
         for name in truth_names + data_names:
@@ -208,11 +209,11 @@ def read_posterior(args, rng):
         columns = {name: table[name] for name in draw_names}
         first_draws = columns[draw_names[0]]
 
-        def per_draw(values):
+        def shaped_like_draws(values):
             if values.dtype == object or first_draws.dtype == object:
                 return [np.shape(row)[:1] for row in values] == [np.shape(row)[:1] for row in first_draws]
             return values.ndim > 1 and values.shape[:2] == first_draws.shape[:2]
-    notes += unused_columns(args, {*wanted, args.simulation_column}, per_draw)
+        notes += unused_columns(args, {*wanted, args.simulation_column}, shaped_like_draws)
     count = len(table[truth_names[0]])
     if not count:
         raise InputError("no simulations in the file")

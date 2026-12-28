@@ -64,7 +64,7 @@ VARIANTS = {
     "lists per draw not compared": (SBI, "return [np.shape(row)[:1] for row in values] == [np.shape(row)[:1] for row in first_draws]", "return True", POSTERIOR),
     "lists per draw not named": (SBI, "return [np.shape(row)[:1] for row in values] == [np.shape(row)[:1] for row in first_draws]", "return False", POSTERIOR),
     "rows of a simulation not sorted": (SBI, "values = values[order] if values.ndim == 1", "values = values if values.ndim == 1", POSTERIOR),
-    "rows per draw not named": (SBI, "(np.maximum.reduceat(values, starts) != np.minimum.reduceat(values, starts)).any()\n    else:", "False\n    else:", POSTERIOR),
+    "rows per draw not named": (SBI, "(np.maximum.reduceat(values, starts) != np.minimum.reduceat(values, starts)).any()\n        notes +=", "False\n        notes +=", POSTERIOR),
     "text column stops the report": (SBI, "except table_reader.TableError:  # text", "except ZeroDivisionError:  # text", POSTERIOR),
     "used columns named": (SBI, "        if name in used:\n            continue\n", "", POSTERIOR),
     "name with weight not enough": (SBI, 'if "weight" in str(name).lower():', "if False:", (POSTERIOR[0], POSTERIOR[3])),
