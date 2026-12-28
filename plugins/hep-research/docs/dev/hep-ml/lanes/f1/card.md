@@ -57,7 +57,7 @@ All tolerances are fixed here, before the first run. "Parent" is the function at
 - `studies/broken_variants.py`, `studies/resampling_cost.py`; lane-level G2, G1 and G3 as Slurm jobs.
 
 **Measured after the build**
-Everything else in this card is as fixed before the first run (`card.sha256.fixed-before-first-run`). Commit d90c44311, 2 cores, 20 normal features, 15% negative; "added" is the growth of the peak memory during the call.
+Everything else in this card is as fixed before the first run (`card.sha256.fixed-before-first-run`). Commit d90c44311, 2 cores, 20 normal features, 15% negative; "added" is the growth of the peak memory during the call. The parent uses one core, the new code both.
 
 | Events | New | Parent | Added memory, new / parent |
 | --- | --- | --- | --- |

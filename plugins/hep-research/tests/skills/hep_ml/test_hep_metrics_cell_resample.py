@@ -132,6 +132,25 @@ class HepMetricsCellResampleTests(unittest.TestCase):
         self.assertGreater(revived, 0)
         self.assertGreater(report["cells_still_negative"], 0)
 
+    def test_small_samples_with_every_cap(self):
+        """Weights and the whole report. A list that holds every event must not call a cell resolved that stays negative."""
+        rng = np.random.default_rng(21)
+        for n in (1, 2, 3, 7, 25, 68, 69):
+            for negative in (0.3, 0.6, 1.0):
+                x, w = rng.normal(size=(n, 9 + n % 5)), signed_weights(rng, n, negative, 0.4)
+                for cap in (*range(-1, n + 4), 200, None):
+                    self.assert_same_as_before(x, w, max_cell=cap)
+        for n in (1, 40, 68):
+            x, w = rng.normal(size=(n, 12)), np.where(np.arange(n) % 5 < 3, -1.0, 1.0)  # negative sum
+            _, report, _ = self.assert_same_as_before(x, w, max_cell=200)
+            self.assertGreater(report["cells_still_negative"], 0)
+
+    def test_coordinates_whose_squares_overflow(self):
+        x = np.zeros((6, 9))
+        x[:, 0] = np.array([1.3, 1.4, 0.2, 0.1, -1.5, -1.5]) * 1e154
+        x[4, 1] = 1e153
+        self.assert_same_as_before(x, [-1, 2.0, 2, 2, 2, 2])
+
     def test_blocks_leave_few_seeds_to_the_tree(self):
         """The reason for the speed: on continuous data the lists decide nearly every cell."""
         rng = np.random.default_rng(15)

@@ -298,12 +298,14 @@ def read_label(value, where=""):
 @np.errstate(over="ignore", invalid="ignore")  # a distance that overflows proves nothing, and the tree decides
 def _neighbour_rows(z):
     """Function of a set of seeds that returns, for each, (events, squared distances, bound): the nearest events in order,
-    and a bound below which none is missing."""
+    and a bound below which none is missing. None if the square of a norm overflows: then no bound can be trusted."""
     n, d = z.shape
     eps = np.finfo(float).eps
     y = z - z.mean(axis=0)
     # |a|^2 + |b|^2 - 2ab with the squared norms scaled down by more than its rounding error is a lower bound of |a-b|^2
     half_norm = 0.5 * (1 - 8 * (d + 8) * eps) * np.einsum("ij,ij->i", y, y)
+    if not np.all(np.isfinite(half_norm)):
+        return None
     step = max(1, n // 4096)  # the threshold comes from about 4,096 events
     rank = 4 + 64 // step
 
@@ -329,8 +331,8 @@ def _cell_from_row(row, w, cap):
     events, square, bound = row
     enough = np.flatnonzero(np.cumsum(w[events]) >= 0)
     size = enough[0] + 1 if enough.size else len(w) + 1
-    resolved = bool(size <= cap)
-    size = min(size, cap)
+    resolved = bool(enough.size and size <= cap)
+    size = min(size, cap, len(w))
     reach = min(size + 1, len(w))  # the first event outside the cell must be farther as well
     if reach > len(events):
         return None
@@ -402,7 +404,7 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     rows = None
     if z.shape[1] > 8 and len(seeds) and cap >= 1:  # up to 8 features the tree is faster
         rows = _neighbour_rows(z)
-        if not _blocks_are_faster(tree, z, seeds, rows):
+        if rows and not _blocks_are_faster(tree, z, seeds, rows):
             rows = None
     block = min(256, max(1, 2 ** 24 // max(n, 1)))  # at most 128 MB of products at once
     for start in range(0, len(seeds), block):
