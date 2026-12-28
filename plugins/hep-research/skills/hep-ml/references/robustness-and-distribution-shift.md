@@ -45,6 +45,16 @@ simulated events. The result depends on the split, so fix `--seed` before lookin
 - It needs 8 groups per sample and 10 training rows per column. With F features there are 1 + 2F + F(F - 1)/2 columns.
   Above 50 features, name the products with `--pairs a:b,a:c` or use the BDT; no pair is dropped silently.
 
+**Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the
+p-values of the distances come from a bootstrap of whole groups within each sample, not from the number of rows.
+- `--group-column` names the column in both samples; `--reference-group-column` and `--target-group-column` when the
+  names differ or only one sample is grouped (simulation without runs). Rows without a group column count as one group
+  each. Two different names mean different kinds of group: equal labels are then unrelated.
+- Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
+- Below 8 groups in a grouped sample neither test runs, and a period with fewer than 8 groups shows its distance
+  without a p-value. With 8 to 20 groups the bootstrap is somewhat too liberal.
+- `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
+
 **Verdict.** The feature distances and the classifier test each get half of `--alpha`.
 
 | `shift_detected` | When | Exit code, `domain_shift.status` |
@@ -57,8 +67,8 @@ With large samples tiny shifts are significant: read the distances and the drive
 shift matters for the output (slices of the score, not only the inputs). `false` is no proof of agreement:
 `critical_auc` is the smallest AUC the classifier test would have called a shift.
 
-The binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or uniformly
-weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
+Without groups the binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or
+uniformly weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
 For a test of the binned shapes calibrate it with toys, as hep-statistics `sensitivity_and_gof.py compare-weighted`
 does from the two weighted histograms ([inference recipes](../../hep-statistics/references/inference-recipes.md#goodness-of-fit)).
 

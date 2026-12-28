@@ -1,11 +1,14 @@
 """Verdicts of domain_shift_report.py: a change of correlation between features is found, and the split test behind the
-classifier verdict has a valid null. Oracles: SciPy's log-likelihood ratio of correlated Gaussians and
-scipy.stats.brunnermunzel. The classes named ...Oracle run on the version before the fix too: they use only its command
+classifier verdict has a valid null; with a group column the p-values of the distances count groups, not rows. Oracles:
+SciPy's log-likelihood ratio of correlated Gaussians, scipy.stats.brunnermunzel, and the enumeration of all resamples of
+eight groups. The classes named ...Oracle run on the version before the fix too: they use only its command
 line and output keys. All inputs are SYNTHETIC."""
 import contextlib
 import importlib.util
 import io
+import itertools
 import json
+import math
 import sys
 import tempfile
 import unittest
@@ -251,6 +254,132 @@ class Verdict(unittest.TestCase):
         for rows in (100, 1000):
             _, out = report(columns(rng.normal(size=(rows, 5))), columns(rng.normal(size=(rows, 5))))
             self.assertTrue(schema.validate(out["domain_shift"], whole["properties"]["domain_shift"]).ok)
+
+
+def runs(rng, prefix: str, offset: float, features: int = 2, groups: int = 20, rows: int = 100, shift: float = 0.0):
+    """One population in runs: unit Gaussians with a common Gaussian offset of every run in the first feature."""
+    index = np.repeat(np.arange(groups), rows)
+    x = rng.normal(size=(len(index), features))
+    x[:, 0] += rng.normal(0, offset, groups)[index] + shift
+    return columns(x, run=np.array([f"{prefix}{i}" for i in index]))
+
+
+class GroupedDataOracle(unittest.TestCase):
+    """Rows of one run move together: the evidence is the number of runs."""
+
+    @staticmethod
+    def resampled_differences(ones, sizes):
+        """Every value of (resampled minus observed) fraction of ones, with its probability, for resamples of whole groups:
+        all multisets of the groups with their multinomial probabilities."""
+        n = len(sizes)
+        values, chances = [], []
+        for chosen in itertools.combinations_with_replacement(range(n), n):
+            times = np.bincount(chosen, minlength=n)
+            values.append(times @ ones / (times @ sizes))
+            chances.append(math.factorial(n) / math.prod(math.factorial(k) for k in times) / n ** n)
+        order = np.argsort(values)
+        return np.array(values)[order] - ones.sum() / sizes.sum(), np.array(chances)[order]
+
+    def test_p_value_agrees_with_the_enumeration_of_all_resamples(self):
+        """Exhaustive oracle: a two-valued feature has one cell boundary, so the distance is the difference of the
+        fractions of ones. All 6435 x 6435 pairs of resamples of eight groups each give the exact p-value. Tolerance:
+        four standard deviations of the drawing of the resamples plus 1 / (B + 1)."""
+        rng = np.random.default_rng(81)
+        for shift in (0.0, 0.1, 0.2):
+            with self.subTest(shift=shift):
+                samples, exact = [], []
+                for prefix, centre in (("a", 0.5 - shift / 2), ("b", 0.5 + shift / 2)):
+                    sizes = rng.integers(60, 140, 8)
+                    ones = rng.binomial(sizes, np.clip(centre + rng.normal(0, 0.12, 8), 0, 1))
+                    samples.append({"x0": np.concatenate([np.arange(n) < k for n, k in zip(sizes, ones)]).astype(float),
+                                    "run": np.repeat([f"{prefix}{i}" for i in range(8)], sizes)})
+                    exact.append((*self.resampled_differences(ones, sizes), ones.sum() / sizes.sum()))
+                (a, pa, fa), (b, pb, fb) = exact
+                observed, below = abs(fa - fb) - 1e-12, np.concatenate([[0.0], np.cumsum(pb)])
+                inside = below[np.searchsorted(b, a + observed, "left")] - below[np.searchsorted(b, a - observed, "right")]
+                expected = 1 - float(pa @ inside)
+                _, out = report(*samples, "--group-column", "run")
+                b_resamples = 2000
+                delta = 4 * math.sqrt(expected * (1 - expected) / b_resamples) + 1 / (b_resamples + 1)
+                self.assertAlmostEqual(out["features"]["x0"]["ks"]["p"], expected, delta=delta)
+
+    def test_false_alarms_of_one_population_in_runs(self):
+        """General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
+        alarms, more than 8 of 40 have a probability of 1.5% (binomial)."""
+        rng = np.random.default_rng(82)
+        alarms = sum(report(runs(rng, "a", 0.3), runs(rng, "b", 0.3), "--group-column", "run")[1]["shift_detected"]
+                     for _ in range(40))
+        self.assertLessEqual(alarms, 8)
+
+
+class GroupedData(unittest.TestCase):
+    """Options and limits of the group bootstrap."""
+
+    def setUp(self):
+        self.rng = np.random.default_rng(83)
+
+    def test_shift_beyond_the_run_offsets_is_found(self):
+        code, out = report(runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3, shift=0.6), "--group-column", "run")
+        self.assertEqual((code, out["drivers"], out["resamples"]), (1, ["x0"], 2000))
+
+    def test_reference_without_groups(self):
+        """The grouped side sets the error: the row-level p-value of this sample is far too small."""
+        simulation = columns(self.rng.normal(0, np.sqrt([1.36, 1.0]), (20000, 2)))
+        target = runs(self.rng, "b", 0.6)
+        _, rows = report(simulation, target)
+        _, out = report(simulation, target, "--target-group-column", "run")
+        self.assertGreater(out["features"]["x0"]["ks"]["p"], 10 * rows["features"]["x0"]["ks"]["p"])
+        self.assertEqual(out["features"]["x0"]["ks"]["d"], rows["features"]["x0"]["ks"]["d"])
+        self.assertEqual(out["classifier_test"]["n_test_groups"], {"reference": 10000, "target": 10})
+
+    def test_resampled_spread_of_ungrouped_rows(self):
+        """Analytic: the cumulative fraction F of n independent rows has variance F (1 - F) / n; with weights independent
+        of the feature n becomes (sum w)^2 / sum w^2. 4,000 draws give 1.1% on a standard deviation; tolerance 5%."""
+        x = np.sort(self.rng.random(50000))
+        cells = np.minimum((x * 10).astype(int), 9)
+        for w in (np.ones(50000), self.rng.lognormal(0, 0.5, 50000)):
+            for codes in (None, np.arange(50000)):  # as one block of rows, and as 50,000 groups of one row
+                spread = dsr._Resampler(cells, w, codes, 10, self.rng).deviations(4000).std(axis=0)[:-1]
+                f = np.cumsum(np.bincount(cells, w))[:-1] / w.sum()
+                expected = np.sqrt(f * (1 - f) * (w ** 2).sum()) / w.sum()
+                # 1,024 blocks estimate the variance itself to sqrt(2 / 1023) = 4.4%, a standard deviation to 2.2%
+                np.testing.assert_allclose(spread, expected, rtol=0.05 if codes is None else 0.11)
+
+    def test_few_groups_give_no_p_value(self):
+        code, out = report(runs(self.rng, "a", 0.3, groups=7), runs(self.rng, "b", 0.3), "--group-column", "run")
+        self.assertEqual((code, out["shift_detected"], out["drivers"]), (3, None, []))
+        self.assertEqual(out["not_run"], [{"test": "feature-distances", "reason": "too-few-groups"},
+                                          {"test": "classifier", "reason": "too-few-groups"}])
+        self.assertIsNone(out["features"]["x0"]["ks"]["p"])
+        self.assertIsNone(out["features"]["x0"]["binned_chi2"]["p"])
+        self.assertGreater(out["features"]["x0"]["ks"]["d"], 0)
+
+    def test_period_with_few_groups_reports_the_distance_only(self):
+        a, b = runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3)
+        b["period"] = np.repeat(["early", "late"], [1500, 500])  # 15 and 5 runs
+        _, out = report(a, b, "--group-column", "run", "--period-column", "period")
+        self.assertIsNone(out["periods"]["late"]["x0"]["ks_p"])
+        self.assertGreater(out["periods"]["late"]["x0"]["ks_d"], 0)
+        self.assertTrue(0 < out["periods"]["early"]["x0"]["ks_p"] <= 1)
+
+    def test_seed_drives_the_resamples_and_their_number_is_checked(self):
+        a, b = runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3)
+        p = [report(a, b, "--group-column", "run", "--seed", s)[1]["features"]["x1"] for s in (1, 1, 2)]
+        self.assertEqual(p[0], p[1])
+        self.assertNotEqual(p[0], p[2])
+        code, out = report(a, b, "--group-column", "run", "--resamples", 1599)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertEqual(report(a, b, "--group-column", "run", "--resamples", 1600)[1]["resamples"], 1600)
+
+    def test_ungrouped_input_keeps_the_row_level_p_value(self):
+        """SciPy's asymptotic distribution of the distance with Stephens' small-sample factor, as before the fix."""
+        x, y = self.rng.normal(size=(2, 1000, 1))
+        _, out = report(columns(x), columns(y))
+        ks = out["features"]["x0"]["ks"]
+        self.assertAlmostEqual(ks["d"], stats.ks_2samp(x[:, 0], y[:, 0]).statistic, places=12)
+        root = math.sqrt(500)
+        self.assertAlmostEqual(ks["p"], stats.kstwobign.sf((root + 0.12 + 0.11 / root) * ks["d"]), places=9)
+        self.assertIsNone(out["resamples"])
 
 
 if __name__ == "__main__":

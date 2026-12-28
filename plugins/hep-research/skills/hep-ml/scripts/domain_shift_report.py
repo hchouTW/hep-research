@@ -8,7 +8,13 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                n_eff = (sum w)^2 / sum w^2; the Wasserstein-1 distance (integral of |F_ref - F_tgt|); a binned chi2 on
                --bins quantile bins of the pooled sample, chi2 = sum (w_r/W_r - w_t/W_t)^2 / (s_r/W_r^2 + s_t/W_t^2)
                (s = sum of w^2 in the bin), ndf = bins - 1.
-  classifier   split_test: a classifier is trained on half of the groups of each sample (--group-column; without it each
+  grouped      with a group column for either sample the p-values of KS, chi2 and the per-period KS come from a bootstrap
+               of whole groups within each sample: the observed distance is compared with the distances of the centred
+               resamples, p = (1 + number not smaller) / (resamples + 1), on a fixed grid of at most 1,024 cells per
+               feature. Rows without a group column count as one group each; they are drawn as multinomial cell counts,
+               or with weights as normal cell sums of variance sum w^2. More than 1,024 groups are merged at random into
+               1,024 blocks of whole groups. Below 8 groups in a grouped sample there is no p-value.
+  classifier   split_test: a classifier is trained on half of the groups of each sample (without a group column each
                row is a group) and scored on the other half. AUC = P(score of target > score of reference), ties count
                half. Its variance is V_r + V_t, from the sums of the AUC influence terms over the G_r and G_t test
                groups; (AUC - 0.5) / sqrt(V_r + V_t) is compared with Student's t with the Welch-Satterthwaite degrees of
@@ -28,17 +34,18 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
 The block records how the check ran (status "checked") and what it found; what was done about a shift ("outcome":
 no-shift, corrected, bounded-by-nuisance, uncorrected) is the analyst's declaration through --outcome, and
 bounded-by-nuisance or uncorrected need --nuisance (ml-artifact 2.8.0).
-Assumptions: rows are independent apart from the declared groups; a large sample makes tiny shifts significant, so
+Assumptions: rows are independent apart from the declared groups, and groups are independent; a large sample makes tiny shifts significant, so
 read the distances and the driver ranking, not only the p-values.
 Input: CSV with a header (or .npz, loaded without pickle) for --reference and --target; numeric feature columns.
 Usage:
   domain_shift_report.py --reference SIM.csv --target DATA.csv --features a,b,c --control-sample TEXT
-      [--weight-column W] [--group-column G] [--period-column P] [--bins 20] [--alpha 0.05] [--seed 0]
+      [--weight-column W] [--group-column G | --reference-group-column G --target-group-column H]
+      [--period-column P] [--resamples N] [--bins 20] [--alpha 0.05] [--seed 0]
       [--classifier logistic|bdt] [--pairs all|a:b,a:c]
       [--domain-shift-out DS.json] [--outcome ... [--nuisance NAME]] [--status LABEL]
 --folds is still accepted and checked, but the split test does not use it.
 Output JSON: status (ok, failed, incomplete, rejected, missing-dependency), status_label, inputs, defaults_used,
-features, classifier_test, drivers, pair_drivers, periods, shift_detected, verdict (shift, no-shift, inconclusive),
+features, classifier_test, drivers, pair_drivers, periods, resamples, shift_detected, verdict (shift, no-shift, inconclusive),
 not_run, domain_shift.
 Exit codes: 0 no shift found; 1 a shift was found; 2 bad input; 3 no decision, or a package is missing.
 """
@@ -80,6 +87,10 @@ RIDGE = 1e-3
 MAX_NEWTON_STEPS = 100
 ROWS_PER_CHUNK = 20000  # the design matrix is built in pieces of this many rows
 MAX_PAIR_DRIVERS = 10
+MAX_CELLS = 1024  # grid of the group bootstrap
+MAX_BLOCKS = 1024
+MIN_RESAMPLES = 2000
+RESAMPLES_PER_CHUNK = 2000
 BDT_ROUNDS = 200
 BDT_PARAMETERS = {"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "min_child_weight": 10.0,
                   "tree_method": "hist", "nthread": 1}
@@ -130,22 +141,111 @@ def wasserstein(xr, wr, xt, wt) -> float:
     return float(np.sum(diff[:-1] * np.diff(grid)))
 
 
-def binned_chi2(xr, wr, xt, wt, bins: int) -> dict:
+def _bin_edges(xr, xt, bins: int):
+    """Quantile edges of the pooled sample; the last one lies just above the largest value."""
     import numpy as np
     edges = np.unique(np.quantile(np.concatenate([xr, xt]), np.linspace(0, 1, bins + 1)))
+    edges[-1] = np.nextafter(edges[-1], np.inf)
+    return edges
+
+
+def _bin_variances(edges, xr, wr, xt, wt):
+    """Variance of the difference of the bin fractions for independent rows."""
+    import numpy as np
+    return sum(np.histogram(x, edges, weights=w ** 2)[0] / w.sum() ** 2 for x, w in ((xr, wr), (xt, wt)))
+
+
+def binned_chi2(xr, wr, xt, wt, bins: int) -> dict:
+    import numpy as np
+    edges = _bin_edges(xr, xt, bins)
     if edges.size < 3:
         return {"chi2": 0.0, "ndf": 0, "p": 1.0, "bins": int(edges.size - 1)}
-    edges[-1] = np.nextafter(edges[-1], np.inf)
     hr, _ = np.histogram(xr, edges, weights=wr)
     ht, _ = np.histogram(xt, edges, weights=wt)
-    sr, _ = np.histogram(xr, edges, weights=wr ** 2)
-    st, _ = np.histogram(xt, edges, weights=wt ** 2)
-    Wr, Wt = wr.sum(), wt.sum()
-    var = sr / Wr ** 2 + st / Wt ** 2
+    var = _bin_variances(edges, xr, wr, xt, wt)
     keep = var > 0
-    chi2 = float(np.sum((hr[keep] / Wr - ht[keep] / Wt) ** 2 / var[keep]))
+    chi2 = float(np.sum((hr[keep] / wr.sum() - ht[keep] / wt.sum()) ** 2 / var[keep]))
     ndf = int(keep.sum() - 1)
     return {"chi2": chi2, "ndf": ndf, "p": chi2_sf(chi2, ndf) if ndf > 0 else 1.0, "bins": int(edges.size - 1)}
+
+
+class _Resampler:
+    """Centred bootstrap of the cumulative weighted distribution of one sample over numbered cells."""
+
+    def __init__(self, cells, w, codes, n_cells: int, rng):
+        import numpy as np
+        self.rng, self.total, self.table, self.fractions = rng, w.sum(), None, None
+        content = np.bincount(cells, w, minlength=n_cells)
+        self.observed = np.cumsum(content) / content.sum()
+        if codes is not None:
+            n = int(codes.max()) + 1
+            if n > MAX_BLOCKS:
+                codes, n = (rng.permutation(n) % MAX_BLOCKS)[codes], MAX_BLOCKS
+            table = np.bincount(codes * n_cells + cells, w, minlength=n * n_cells).reshape(n, n_cells)
+            self.table = np.cumsum(table, axis=1)
+        elif (w == w[0]).all():
+            self.rows, self.fractions = len(w), content / content.sum()
+        else:
+            self.spread = np.sqrt(np.bincount(cells, w ** 2, minlength=n_cells))
+
+    def deviations(self, m: int):
+        """m draws of (resampled minus observed) cumulative distribution, one per row."""
+        import numpy as np
+        if self.table is not None:
+            n = len(self.table)
+            sums = self.rng.multinomial(n, np.full(n, 1 / n), size=m) @ self.table
+            return sums / sums[:, -1:] - self.observed
+        if self.fractions is not None:
+            return np.cumsum(self.rng.multinomial(self.rows, self.fractions, size=m), axis=1) / self.rows - self.observed
+        sums = np.cumsum(self.rng.normal(size=(m, len(self.spread))) * self.spread, axis=1)
+        return (sums - self.observed * sums[:, -1:]) / self.total
+
+
+def _grid(xr, xt):
+    """Upper cell edges: every distinct value, or quantiles of both samples when there are more than MAX_CELLS."""
+    import numpy as np
+    values = np.unique(np.concatenate([xr, xt]))
+    if values.size > MAX_CELLS:
+        levels = np.linspace(0, 1, MAX_CELLS // 2)
+        values = np.unique(np.concatenate([np.quantile(x, levels, method="inverted_cdf") for x in (xr, xt)]))
+    return values
+
+
+def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=()) -> dict:
+    """p-values of KS and binned chi2 of one feature from resampled groups. reference, target: (x, positive weights,
+    group codes or None). parts: masks of target rows (periods), each compared with the whole reference by KS."""
+    import numpy as np
+    (xr, wr, kr), (xt, wt, kt) = reference, target
+
+    def codes_of(rows):
+        return None if kt is None else np.unique(kt[rows], return_inverse=True)[1].ravel()
+
+    grid = _grid(xr, xt)
+    cells_r, cells_t = np.searchsorted(grid, xr), np.searchsorted(grid, xt)
+    ref = _Resampler(cells_r, wr, kr, len(grid), rng)
+    targets = [_Resampler(cells_t[m], wt[m], codes_of(m), len(grid), rng) for m in (np.ones(len(xt), dtype=bool), *parts)]
+    edges = _bin_edges(xr, xt, bins)
+    var = _bin_variances(edges, xr, wr, xt, wt) if edges.size > 2 else np.zeros(1)
+    inverse = np.divide(1.0, var, out=np.zeros_like(var), where=var > 0)
+    binned = [_Resampler(np.maximum(np.searchsorted(edges, x, side="right") - 1, 0), w, k, len(var), rng)
+              for x, w, k in ((xr, wr, kr), (xt, wt, kt))]
+
+    def ks(difference):
+        return np.max(np.abs(difference), axis=-1)
+
+    def chi2(difference):
+        return np.diff(difference, axis=-1, prepend=0.0) ** 2 @ inverse
+
+    observed = [ks(ref.observed - t.observed) for t in targets] + [chi2(binned[0].observed - binned[1].observed)]
+    not_smaller = np.zeros(len(observed))
+    for first in range(0, resamples, RESAMPLES_PER_CHUNK):
+        m = min(RESAMPLES_PER_CHUNK, resamples - first)
+        moved = ref.deviations(m)
+        drawn = [ks(moved - t.deviations(m)) for t in targets]
+        drawn.append(chi2(binned[0].deviations(m) - binned[1].deviations(m)))
+        not_smaller += [np.sum(d >= o - 1e-12 * max(1.0, o)) for d, o in zip(drawn, observed)]
+    p = ((1 + not_smaller) / (resamples + 1)).tolist()
+    return {"ks": p[0], "parts": p[1:-1], "chi2": p[-1]}
 
 
 def _group_codes(labels, name: str):
@@ -472,9 +572,10 @@ def analyse(args) -> dict:
     if not 0 < args.alpha < 1:
         raise InputError("--alpha must be in (0, 1)")
     pairs = _named_pairs(args.pairs, feats)
-    extra = [c for c in (args.weight_column, args.group_column) if c]
-    ref = _load(args.reference, feats + extra)
-    tgt = _load(args.target, feats + extra + ([args.period_column] if args.period_column else []))
+    column_r = args.reference_group_column or args.group_column
+    column_t = args.target_group_column or args.group_column
+    ref = _load(args.reference, feats + [c for c in (args.weight_column, column_r) if c])
+    tgt = _load(args.target, feats + [c for c in (args.weight_column, column_t, args.period_column) if c])
     Xr = np.column_stack([_num(ref[f], f"reference {f}") for f in feats])
     Xt = np.column_stack([_num(tgt[f], f"target {f}") for f in feats])
     wr = _num(ref[args.weight_column], "reference weight") if args.weight_column else np.ones(len(Xr))
@@ -484,11 +585,12 @@ def analyse(args) -> dict:
                          "hep-statistics)")
     if not (wr.sum() > 0 and wt.sum() > 0):
         raise InputError("the weights of a sample sum to zero")
-    gr = np.asarray(ref[args.group_column]) if args.group_column else None
-    gt = np.asarray(tgt[args.group_column]) if args.group_column else None
+    gr = np.asarray(ref[column_r]) if column_r else None
+    gt = np.asarray(tgt[column_t]) if column_t else None
     period = np.asarray(tgt[args.period_column]) if args.period_column else None
     out = compare_samples(Xr, wr, gr, Xt, wt, gt, feats, alpha=args.alpha, seed=args.seed, bins=args.bins,
-                          classifier=args.classifier, pairs=pairs, period=period)
+                          classifier=args.classifier, pairs=pairs, same_group_kind=column_r == column_t, period=period,
+                          resamples=args.resamples)
     clf = out["classifier_test"]
     clf["folds"], clf["folds_used"] = args.folds, False
     result = {"shift_detected": out["shift_detected"], "classifier_auc": clf["auc"], "classifier_z": clf["z"],
@@ -500,7 +602,9 @@ def analyse(args) -> dict:
     block = {"control_sample": args.control_sample,
              "method": "domain_shift_report.py: weighted KS, Wasserstein-1, binned chi2 per feature; two-sample test with a "
                        f"{args.classifier} classifier trained on half of the groups and tested on the other half; alpha "
-                       f"{args.alpha}, half for each of the two tests, Bonferroni over {len(feats)} features",
+                       f"{args.alpha}, half for each of the two tests, Bonferroni over {len(feats)} features; p-values of the "
+                       + ("distances for independent rows" if out["resamples"] is None else
+                          f"distances from {out['resamples']} resamples of whole groups"),
              "result": result, "status": "not-checked" if out["shift_detected"] is None else "checked"}
     if args.outcome:
         block["outcome"] = args.outcome
@@ -510,9 +614,10 @@ def analyse(args) -> dict:
 
 
 def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, classifier="logistic", pairs="all",
-                    period=None) -> dict:
+                    same_group_kind=True, period=None, resamples=None) -> dict:
     """The whole comparison of two samples: distances, both tests and the verdict. Arguments as in split_test, but alpha is
-    the error rate of the verdict; period: one label per target row for the per-period distances."""
+    the error rate of the verdict; period: one label per target row for the per-period distances; resamples: number of
+    group resamples (None: the smallest allowed number, at least MIN_RESAMPLES)."""
     import numpy as np
     features = {}
     for i, f in enumerate(feats):
@@ -520,24 +625,61 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
                        "binned_chi2": binned_chi2(Xr[:, i], wr, Xt[:, i], wt, bins)}
     share = alpha / 2  # one half for the feature distances, one half for the classifier test
     thr = share / len(feats)
-    drivers = sorted((f for f in feats if features[f]["ks"]["p"] < thr), key=lambda f: -features[f]["ks"]["d"])
-    clf = split_test(Xr, wr, gr, Xt, wt, gt, alpha=share, seed=seed, classifier=classifier, pairs=pairs)
-    clf["method"] = (f"{classifier} classifier trained on half of the groups; AUC on the other half, Student's t with the "
-                     "Welch-Satterthwaite degrees of freedom of the test groups")
-    clf["auc_sigma_null"], clf["z"] = clf["auc_se"], clf["t"]  # names of earlier releases
-    clf["blind_to"] = BLIND_TO[classifier]
     periods = {}
     if period is not None:
         for per in sorted(set(period.tolist())):
             m = period == per
             periods[str(per)] = {f: {"ks_d": (r := ks_test(Xr[:, i], wr, Xt[m, i], wt[m]))["d"], "ks_p": r["p"]}
                                  for i, f in enumerate(feats)}
-    not_run = [{"test": "classifier", "reason": clf["reason"]}] if clf["status"] == "not-run" else []
+    grouped, not_run = gr is not None or gt is not None, []
+    fewest = math.ceil(20 * len(feats) / share)  # a bootstrap p-value is at least 1 / (resamples + 1)
+    if resamples is not None and resamples < fewest:
+        raise InputError(f"at least {fewest} resamples are needed for {len(feats)} features at this alpha")
+    resamples = (resamples or max(MIN_RESAMPLES, fewest)) if grouped else None
+    if grouped and not _group_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples,
+                                       _rng(seed, 1)):
+        not_run.append({"test": "feature-distances", "reason": "too-few-groups"})
+    drivers = sorted((f for f in feats if features[f]["ks"]["p"] is not None and features[f]["ks"]["p"] < thr), key=lambda f: -features[f]["ks"]["d"])
+    clf = split_test(Xr, wr, gr, Xt, wt, gt, alpha=share, seed=seed, classifier=classifier, pairs=pairs,
+                     same_group_kind=same_group_kind)
+    clf["method"] = (f"{classifier} classifier trained on half of the groups; AUC on the other half, Student's t with the "
+                     "Welch-Satterthwaite degrees of freedom of the test groups")
+    clf["auc_sigma_null"], clf["z"] = clf["auc_se"], clf["t"]  # names of earlier releases
+    clf["blind_to"] = BLIND_TO[classifier]
+    if clf["status"] == "not-run":
+        not_run.append({"test": "classifier", "reason": clf["reason"]})
     shift = True if drivers or clf["rejects"] else None if not_run else False
     return {"features": features, "classifier_test": clf, "drivers": drivers,
             "pair_drivers": pair_drivers(Xr, wr, gr, Xt, wt, gt, feats, pairs), "feature_threshold": thr,
-            "periods": periods, "shift_detected": shift,
+            "periods": periods, "resamples": resamples, "shift_detected": shift,
             "verdict": {True: "shift", False: "no-shift", None: "inconclusive"}[shift], "not_run": not_run}
+
+
+def _group_p_values(features, periods, reference, target, period, bins, resamples, rng) -> bool:
+    """Replace the row-level p-values by those of the group bootstrap, or by None where a grouped sample or the part of a
+    period has fewer than MIN_GROUPS groups. Returns whether the two samples as a whole have enough groups."""
+    import numpy as np
+    if period is not None:
+        period = period[target[1] > 0]
+    Xr, wr, gr = _checked_sample(*reference, "reference")
+    Xt, wt, gt = _checked_sample(*target, "target")
+    kr = None if gr is None else _group_codes(gr, "reference groups")[1]
+    kt = None if gt is None else _group_codes(gt, "target groups")[1]
+
+    def enough(codes):
+        return codes is None or len(np.unique(codes)) >= MIN_GROUPS
+
+    whole = enough(kr) and enough(kt)
+    masks = {} if period is None else {str(v): period == v for v in sorted(set(period.tolist()))}
+    usable = [v for v, m in masks.items() if whole and enough(None if kt is None else kt[m])]
+    for i, name in enumerate(features):
+        p = {"ks": None, "chi2": None, "parts": []}
+        if whole:
+            p = bootstrap_p_values((Xr[:, i], wr, kr), (Xt[:, i], wt, kt), bins, resamples, rng, [masks[v] for v in usable])
+        features[name]["ks"]["p"], features[name]["binned_chi2"]["p"] = p["ks"], p["chi2"]
+        for v in periods:
+            periods[v][name]["ks_p"] = dict(zip(usable, p["parts"])).get(v)
+    return whole
 
 
 def _named_pairs(text: str, feats: list[str]):
@@ -567,11 +709,15 @@ def main(argv=None) -> int:
     ap.add_argument("--control-sample", required=True, help="name of the target sample (data or control region)")
     ap.add_argument("--weight-column")
     ap.add_argument("--group-column", help="rows sharing a value form one group (run, event or file)")
+    ap.add_argument("--reference-group-column", help="group column of the reference only (overrides --group-column)")
+    ap.add_argument("--target-group-column", help="group column of the target only; two different names: the groups of "
+                                                  "the two samples are of different kinds")
     ap.add_argument("--period-column", help="target column for the per-period breakdown")
     ap.add_argument("--folds", type=int, default=5, help="accepted for older calls; the split test does not use it")
     ap.add_argument("--bins", type=int, default=20)
+    ap.add_argument("--resamples", type=int, help="group resamples (default max(2000, 40 n_features / alpha))")
     ap.add_argument("--alpha", type=float, default=0.05)
-    ap.add_argument("--seed", type=int, default=0, help="seed of the split into training and test half")
+    ap.add_argument("--seed", type=int, default=0, help="seed of the split into halves and of the resampling")
     ap.add_argument("--classifier", choices=CLASSIFIERS, default="logistic",
                     help="bdt: xgboost trees, for differences beyond pairs of features (extra `bdt`)")
     ap.add_argument("--pairs", default="all", help="products in the logistic fit: all, or a list A:B,A:C of feature "
@@ -583,8 +729,10 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     defaults = [k for k in ("folds", "bins", "alpha", "seed", "classifier", "pairs", "status") if f"--{k}" not in given]
-    if not args.group_column:
+    if not (args.group_column or args.reference_group_column or args.target_group_column):
         defaults.append("group_column (each row its own group)")
+    elif args.resamples is None:
+        defaults.append("resamples")
     inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "status"}
     head = {"status_label": args.status, "inputs": inputs, "defaults_used": defaults}
     try:
