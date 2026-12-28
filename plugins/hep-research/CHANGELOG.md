@@ -5,6 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
+  design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
+  hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
+  chain, journey J17 and 23 routing cases in English and Traditional Chinese. The capability map has `trigger-selection-optimization` and
+  `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
+- **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
+  specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
+  `unbiased`, and one without a rule for events that fire both triggers. The specification names the design in the new optional field
+  `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
+  Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
+  but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.
+  Two claims on unbiased triggers with their sources: `ams02:C255` (arXiv:1402.0467) and `ams02:C256` (arXiv:2006.13210).
+- **Profile `experiment:eic` 0.6.3 (from 0.6.2).** The readout module says how a streaming data reduction is recorded in a `trigger-design`
+  (class `self-trigger-channel`, rule TD8). No new fact on ePIC.
 - trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
   against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
   charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
