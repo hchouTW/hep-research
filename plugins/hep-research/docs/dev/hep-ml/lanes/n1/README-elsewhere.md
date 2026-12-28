@@ -1,0 +1,5 @@
+# Texts for files this lane does not own (T2)
+
+- `skills/hep-ml/README.md`, line on `domain_shift_report.py`: "weighted KS, Wasserstein-1 and binned chi2 per feature (p-values from resampled groups on grouped data), a classifier two-sample test on held-out groups with products of feature pairs, a per-period breakdown, the features and pairs that drive the shift, and for features with few distinct values which change could be found; `shift_detected` is null when it cannot decide; its `--domain-shift-out` file is the `domain_shift` input of the writer." The present text says "a grouped cross-validated classifier two-sample test", which is no longer true.
+- The same README, exit codes: exit 3 of `domain_shift_report.py` also means "no decision". Dependencies: `--classifier bdt` needs the extra `bdt`. Number of test modules in `tests/skills/hep_ml/`: one more (`test_domain_shift_verdict.py`).
+- `docs/capability-matrix.md`, row "Domain-shift report": replace "grouped classifier two-sample test" with "classifier two-sample test on held-out groups, group bootstrap", and add `tests/skills/hep_ml/test_domain_shift_verdict.py`.

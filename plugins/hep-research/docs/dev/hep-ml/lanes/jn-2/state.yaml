@@ -1,0 +1,15 @@
+unit: JN-2
+status: gates-passed        # waits for REVIEW
+branch: task/hep-ml-jn2
+base: 2f0692f1451f3165aba78580b455ac82898af86c  # task/hep-ml taken in for review round 1; first base f89c7abf2
+head: a1a252d0ee4e5b9f01ed3557b7607c7636fecf79  # commit of the gates; later commits change only this folder
+card_sha256: b18001fedb3e2645e54f33b70eb83e18f06a1bf3df45afbc9e2e683384d552b5
+card_changed: row P1 and new row P3 after review round 1 (History in card.md); first card ab91109f180a1cc0d2d9df0ee0397cc94445e9304762e2731f475509902da6b5
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: pass}
+first_round: {commit: f4a3e48a3, G1: fail (naming), others: pass}
+reviews:
+  round_1: {commit: b0e61b833, critical: 0, major: 1, minor: 4, fixed: [r1-M1, r1-m2, r1-m3, r1-m4], to_JN-3: [r1-m1]}
+studies:
+  broken_variants: {commit: a1a252d0e, variants: 37, killed: 37, unchanged_controls: 4}
+core_hours: 8.0
+next_action: review

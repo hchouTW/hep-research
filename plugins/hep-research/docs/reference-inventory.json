@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 87,
-   "bytes": 1505332,
+   "bytes": 1505998,
    "uncited": 0
   },
   "hep-measurement": {
@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 240050,
+   "bytes": 289535,
    "uncited": 0
   },
   "hep-review": {
@@ -2049,7 +2049,8 @@
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-statistics/references/simcal.md",
     "tests/contracts/t12_degeneracy.py",
-    "tests/skills/hep_detector/test_adding_layer_d6.py"
+    "tests/skills/hep_detector/test_adding_layer_d6.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-computing",
@@ -2077,18 +2078,22 @@
   {
    "path": "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 24731,
-   "lines": 239,
+   "bytes": 24865,
+   "lines": 240,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/calorimetry-ecal-hcal.md",
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/scripts/calorimeter_cluster_shapes.py",
-    "tests/skills/hep_detector/test_t_ecalpos_shapes.py"
+    "skills/hep-ml/references/detector-signal-ml.md",
+    "tests/skills/hep_detector/test_t_ecalpos_shapes.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2115,7 +2120,8 @@
     "skills/hep-detector/references/signal-formation-and-readout.md",
     "skills/hep-detector/references/simulation-calibration/hcal.md",
     "skills/hep-detector/scripts/calorimeter_resolution.py",
-    "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py"
+    "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "1121f8582 2026-11-29"
@@ -2134,7 +2140,8 @@
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/muon-systems.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
-    "skills/hep-detector/scripts/charge_confusion_rate.py"
+    "skills/hep-detector/scripts/charge_confusion_rate.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "d4db6a954 2026-11-18"
@@ -2169,8 +2176,8 @@
   {
    "path": "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 25700,
-   "lines": 229,
+   "bytes": 25815,
+   "lines": 230,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
@@ -2179,10 +2186,11 @@
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py",
     "tests/skills/hep_detector/test_cherenkov_ring_checks.py",
-    "tests/skills/hep_detector/test_cherenkov_ring_reconstruction.py"
+    "tests/skills/hep_detector/test_cherenkov_ring_reconstruction.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/core-detector-equations.md",
@@ -2250,9 +2258,12 @@
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
-    "skills/hep-detector/references/resolution-shape-models.md"
+    "skills/hep-detector/references/resolution-shape-models.md",
+    "skills/hep-ml/references/detector-signal-ml.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
    "last_commit": "eb683e8fb 2026-12-23"
   },
   {
@@ -2363,7 +2374,8 @@
     "skills/hep-detector/references/signal-formation-and-readout.md",
     "skills/hep-detector/references/threshold-and-quantum-sensor-reconstruction.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
-    "tests/skills/hep_detector/test_reference_links.py"
+    "tests/skills/hep_detector/test_reference_links.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-citations",
@@ -2542,7 +2554,8 @@
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-ml/references/fast-simulation-validation.md",
-    "skills/hep-theory/references/event-generation.md"
+    "skills/hep-theory/references/event-generation.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-ml",
@@ -2609,7 +2622,8 @@
     "skills/hep-measurement/references/dis-measurements.md",
     "skills/hep-theory/references/dis-kinematics.md",
     "skills/hep-theory/references/hadron-structure-essentials.md",
-    "tests/skills/hep_measurement/test_dis_measurements.py"
+    "tests/skills/hep_measurement/test_dis_measurements.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement",
@@ -2642,7 +2656,8 @@
     "skills/hep-detector/references/reconstruction-method-contract.md",
     "skills/hep-detector/references/threshold-and-quantum-sensor-reconstruction.md",
     "skills/hep-detector/references/timing-detectors.md",
-    "skills/hep-detector/references/tracking-and-vertexing.md"
+    "skills/hep-detector/references/tracking-and-vertexing.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-computing"
@@ -2715,15 +2730,18 @@
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/timing-detectors.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
    "last_commit": "89d379e14 2026-12-23"
   },
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
    "owner": "hep-detector",
-   "bytes": 23278,
+   "bytes": 23349,
    "lines": 332,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -2747,12 +2765,13 @@
     "skills/hep-detector/references/tracking-and-vertexing.md",
     "skills/hep-detector/scripts/frontend_response.py",
     "skills/hep-ml/references/detector-signal-ml.md",
-    "tests/skills/hep_detector/test_frontend_waveforms.py"
+    "tests/skills/hep_detector/test_frontend_waveforms.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "89d379e14 2026-12-23"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -2769,9 +2788,12 @@
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md",
     "skills/hep-detector/references/signal-formation-and-readout.md",
-    "skills/hep-detector/references/triggers-luminosity-pileup.md"
+    "skills/hep-detector/references/triggers-luminosity-pileup.md",
+    "skills/hep-ml/references/detector-signal-ml.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
    "last_commit": "5466c16b1 2026-11-19"
   },
   {
@@ -2962,7 +2984,8 @@
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-ml/references/space-and-astroparticle-ml.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
-    "skills/hep-statistics/scripts/li_ma_significance.py"
+    "skills/hep-statistics/scripts/li_ma_significance.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-citations",
@@ -3033,8 +3056,8 @@
   {
    "path": "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
    "owner": "hep-detector",
-   "bytes": 27171,
-   "lines": 329,
+   "bytes": 27290,
+   "lines": 330,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
@@ -3043,10 +3066,14 @@
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/particle-identification.md",
     "skills/hep-detector/references/silicon-hit-reconstruction.md",
-    "skills/hep-detector/references/transition-radiation-detectors.md"
+    "skills/hep-detector/references/transition-radiation-detectors.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
+   "last_commit": "283b1357c 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/muon-systems.md",
@@ -3167,11 +3194,13 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/scripts/survival_feeddown.py",
     "skills/hep-measurement/references/correction-chain.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-theory/references/nuclear-cross-sections.md",
     "tests/skills/hep_detector/test_f_xref_3_survival_self_feeddown.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement",
+    "hep-ml",
     "hep-theory"
    ],
    "last_commit": "4ed1a28d0 2026-12-27"
@@ -3233,10 +3262,12 @@
     "skills/hep-detector/scripts/multisample_pid.py",
     "skills/hep-detector/scripts/pid_separation_power.py",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "tests/skills/hep_detector/test_f_xref_1_multisample_pid.py"
    ],
    "cited_by_other_skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "a11144ef5 2026-11-29"
   },
@@ -3304,7 +3335,8 @@
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
     "skills/hep-measurement/references/weights-normalization.md",
-    "skills/hep-ml/references/multivariate-analysis-bdt-nn.md"
+    "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement",
@@ -3335,17 +3367,21 @@
   {
    "path": "skills/hep-detector/references/readout-digitization-and-overlay.md",
    "owner": "hep-detector",
-   "bytes": 9593,
-   "lines": 142,
+   "bytes": 9686,
+   "lines": 143,
    "linked_from_skill_md": false,
    "cited_by": [
     "profiles/experiments/eic/modules/detector/epic-readout-and-daq.md",
     "skills/hep-detector/references/detector-simulation.md",
     "skills/hep-detector/references/front-end-calibration.md",
-    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
+    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "e2957da10 2026-10-25"
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/reconstruction-method-contract.md",
@@ -3354,7 +3390,8 @@
    "lines": 117,
    "linked_from_skill_md": false,
    "cited_by": [
-    "skills/hep-detector/references/event-reconstruction.md"
+    "skills/hep-detector/references/event-reconstruction.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "e49501f26 2026-11-19"
@@ -3380,10 +3417,12 @@
     "skills/hep-detector/references/event-time-and-timing-association.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/photon-likelihood-reconstruction.md",
-    "skills/hep-detector/references/response-and-forward-folding.md"
+    "skills/hep-detector/references/response-and-forward-folding.md",
+    "skills/hep-ml/references/detector-signal-ml.md"
    ],
    "cited_by_other_skills": [
-    "hep-computing"
+    "hep-computing",
+    "hep-ml"
    ],
    "last_commit": "eb683e8fb 2026-12-23"
   },
@@ -3495,7 +3534,7 @@
   {
    "path": "skills/hep-detector/references/silicon-hit-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 24765,
+   "bytes": 24785,
    "lines": 234,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -3505,10 +3544,14 @@
     "skills/hep-detector/references/space-based-direct-detection.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/references/tracking-and-vertexing.md",
-    "skills/hep-detector/scripts/silicon_hits.py"
+    "skills/hep-detector/scripts/silicon_hits.py",
+    "skills/hep-ml/references/detector-signal-ml.md",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/dirc.md",
@@ -3566,7 +3609,8 @@
     "skills/hep-detector/references/simulation-calibration/index.md",
     "skills/hep-detector/scripts/calorimeter_resolution.py",
     "tests/core/test_simcal_specialization.py",
-    "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py"
+    "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "1121f8582 2026-11-29"
@@ -3683,6 +3727,7 @@
     "tests/contracts/test_project_preflight.py",
     "tests/contracts/test_reference_profile_kind_d13.py",
     "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_ml/test_lane_p1.py",
     "tests/skills/hep_review/test_domain_cards.py",
     "tests/skills/test_reference_links.py",
     "tests/skills/test_review_question_tables.py",
@@ -3953,8 +3998,8 @@
   {
    "path": "skills/hep-detector/references/transition-radiation-detectors.md",
    "owner": "hep-detector",
-   "bytes": 21341,
-   "lines": 215,
+   "bytes": 21455,
+   "lines": 216,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-transition-radiation.md",
@@ -3962,10 +4007,11 @@
     "skills/hep-detector/references/particle-identification.md",
     "skills/hep-detector/references/transition-radiation-physics-and-design.md",
     "skills/hep-detector/scripts/transition_radiation.py",
-    "tests/skills/hep_detector/test_transition_radiation_controls.py"
+    "tests/skills/hep_detector/test_transition_radiation_controls.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "283b1357c 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-physics-and-design.md",
@@ -4416,6 +4462,7 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4617,16 +4664,25 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 1543,
-   "lines": 31,
+   "bytes": 33042,
+   "lines": 442,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
+    "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
+    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
+    "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
+    "skills/hep-detector/references/readout-digitization-and-overlay.md",
+    "skills/hep-detector/references/silicon-hit-reconstruction.md",
+    "skills/hep-detector/references/transition-radiation-detectors.md",
     "skills/hep-ml/SKILL.md",
     "skills/hep-ml/assets/waveform_regressor.py",
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "cited_by_other_skills": [
+    "hep-detector"
+   ],
+   "last_commit": "a4366b8e1 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4806,10 +4862,11 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 14921,
-   "lines": 190,
+   "bytes": 16350,
+   "lines": 202,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4820,7 +4877,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1250a0b5b 2026-12-28"
+   "last_commit": "d2a851a23 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -4870,6 +4927,7 @@
     "skills/hep-ml/assets/calibration.py",
     "skills/hep-ml/assets/hep_losses.py",
     "skills/hep-ml/assets/set_classifier.py",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/learned-density-ratio-reweighting.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4946,9 +5004,7 @@
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
     "skills/hep-detector/references/calorimetry-ecal-hcal.md",
-    "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/physics-objects-jets-btagging-met.md",
-    "skills/hep-detector/references/silicon-hit-reconstruction.md",
     "skills/hep-ml/SKILL.md",
     "skills/hep-ml/references/deep-learning-guide.md",
     "skills/hep-ml/references/ml-analysis-weights.md",
@@ -5054,13 +5110,14 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 5287,
-   "lines": 61,
+   "bytes": 17448,
+   "lines": 199,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
     "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/evaluation-strategy.md",
     "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
     "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5075,7 +5132,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "81cf6b4ec 2026-12-09"
+   "last_commit": "f042a7c47 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5126,6 +5183,7 @@
    "cited_by": [
     "skills/hep-ml/references/architecture-selection.md",
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/optimization-and-training-dynamics.md",
     "skills/hep-ml/references/transformer-architectures.md"
    ],
@@ -5201,6 +5259,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/export-and-deployment.md",
     "skills/hep-ml/references/optimization-and-training-dynamics.md",
     "skills/hep-ml/references/training-at-scale.md"
@@ -5241,12 +5300,14 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 6919,
-   "lines": 107,
+   "bytes": 11315,
+   "lines": 153,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-ml/SKILL.md",
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/evaluation-strategy.md",
     "skills/hep-ml/references/interpretability-and-explainability.md",
     "skills/hep-ml/references/learned-density-ratio-reweighting.md",
@@ -5259,9 +5320,10 @@
     "skills/hep-statistics/references/simcal.md"
    ],
    "cited_by_other_skills": [
+    "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "56d457ab9 2026-12-28"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
@@ -5435,6 +5497,7 @@
     "tests/contracts/test_project_preflight.py",
     "tests/contracts/test_reference_profile_kind_d13.py",
     "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_ml/test_lane_p1.py",
     "tests/skills/hep_review/test_domain_cards.py",
     "tests/skills/test_reference_links.py",
     "tests/skills/test_review_question_tables.py",
