@@ -1,0 +1,74 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-174",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "LOOK-ELSEWHERE-NEWTON-STOP"
+ ],
+ "summary": "look_elsewhere.py: the fit of the signal strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/look_elsewhere.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "38fc9bc8efb816d28590b1b6e0be66adae0e3182"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "38fc9bc8efb816d28590b1b6e0be66adae0e3182"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "q0, local and global p-values of a scan"
+  ],
+  "bias": "q0 is too small and the p-value too large",
+  "trigger": "templates so large that the fitted strength is below about 1e-9 in the unit of the input"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/look_elsewhere.py",
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "how_to_recognize": "the templates are given per unit cross-section or flux, and the fitted strength or its error is below 1e-9"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/38fc9bc8efb816d28590b1b6e0be66adae0e3182"
+ ]
+}

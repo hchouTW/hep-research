@@ -674,7 +674,7 @@ def regime(spec: dict, point: dict, model) -> dict:
     rs = [ik / sk for sk, ik in zip(s, i) if sk > 0]
     orphan = any(sk == 0 and ik != 0 for sk, ik in zip(s, i))
     r = rs[0] if rs else None
-    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(1.0, abs(rs[0])) for x in rs)
+    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(map(abs, rs)) for x in rs)
     out: dict = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
                  "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
     if constant:

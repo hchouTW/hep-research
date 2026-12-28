@@ -17,8 +17,8 @@ Method: block_k = D_k R_k D_k with D_k = diag(sigma_k) (absolute, or "relative" 
   exp-time       R_ij = exp(-|t_i - t_j| / tau) (tau > 0; the time-bin recipe of time-series-inference.md)
   matrix         R given by the user (a correlation matrix, unit diagonal)
 The total is the sum of the blocks. Each block and the total are checked for symmetry and positive
-semi-definiteness (smallest eigenvalue >= -1e-10 x the largest |entry|); a block that is not PSD is reported and the
-run fails (exit 1): nothing is repaired or clipped.
+semi-definiteness (smallest eigenvalue >= -1e-10 for the matrix scaled to unit diagonal, in any unit); a block that
+is not PSD is reported and the run fails (exit 1): nothing is repaired or clipped.
 scan: the same build with one source's length (length, log10-gauss or exp-time tau, or ar1 rho) set to each value of
 --lengths; with "residuals" in the input, chi2 = r^T C^-1 r is reported per value, so the dependence is seen.
 
@@ -226,6 +226,9 @@ def time_correlation(np, t, tau: float):
     return np.exp(-np.abs(np.subtract.outer(t, t)) / tau)
 
 
+PSD_TOL = -1e-10   # smallest eigenvalue accepted for a matrix scaled to unit diagonal (rounding)
+
+
 def correlation(np, src, doc, n):
     model = src["model"]
     if model == "none":
@@ -272,10 +275,20 @@ def correlation(np, src, doc, n):
 
 
 def _check(np, m):
-    scale = max(1.0, float(np.abs(m).max())) if m.size else 1.0
-    ev = float(np.linalg.eigvalsh(0.5 * (m + m.T)).min()) if m.size else 0.0
-    return {"min_eigenvalue": ev, "symmetric": bool(np.allclose(m, m.T, rtol=0, atol=1e-12 * scale)),
-            "psd": bool(ev >= -1e-10 * scale and np.allclose(m, m.T, rtol=0, atol=1e-12 * scale))}
+    """Symmetry and positive semidefiniteness, judged on the matrix scaled to unit diagonal: the size and unit of the
+    values do not matter, and a small block (a falling flux) is not hidden behind large entries elsewhere. A point
+    without variance must have no covariance either. min_eigenvalue is that of m itself."""
+    if not m.size:
+        return {"min_eigenvalue": 0.0, "symmetric": True, "psd": True}
+    sym = 0.5 * (m + m.T)
+    d = np.diag(m)
+    on = d > 0
+    root = np.sqrt(d[on])
+    r = m[np.ix_(on, on)] / root[:, None] / root
+    symmetric = bool(np.allclose(r, r.T, rtol=0, atol=1e-12))
+    low = float(np.linalg.eigvalsh(0.5 * (r + r.T)).min()) if r.size else 0.0
+    return {"min_eigenvalue": float(np.linalg.eigvalsh(sym).min()), "symmetric": symmetric,
+            "psd": bool(symmetric and np.all(d >= 0) and low >= PSD_TOL and not np.any(m[~on]) and not np.any(m[:, ~on]))}
 
 
 def build(doc: dict, override: dict | None = None) -> dict:

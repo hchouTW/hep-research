@@ -1,0 +1,1162 @@
+"""Results do not depend on the unit of a parameter. SYNTHETIC data only. Each class belongs to one correction of an
+absolute step or tolerance (docs/evidence/sci-fixes.json); expected values come from SciPy, SymPy or exact fractions, not
+from the tools. Tolerances were fixed before the runs."""
+import contextlib
+import copy
+import io
+import json
+import math
+import sys
+import tempfile
+import types
+import unittest
+from fractions import Fraction
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+from scipy import interpolate, optimize
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
+
+import amplitude_and_angular as aa  # noqa: E402
+import build_covariance as bc  # noqa: E402
+import combine_likelihoods as cl  # noqa: E402
+import covariance_fit as cf  # noqa: E402
+import degeneracy as dg  # noqa: E402
+import efficiency as ef  # noqa: E402
+import look_elsewhere as le  # noqa: E402
+import model_comparison as mc  # noqa: E402
+import oscillation_stats as osc  # noqa: E402
+import partial_pooling as pp  # noqa: E402
+import propagation_fit as pf  # noqa: E402
+import resonance_search as rs  # noqa: E402
+import split_consistency as sc  # noqa: E402
+import state_space as sp  # noqa: E402
+import sweighted_fit as sw  # noqa: E402
+from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
+
+
+def run(module, argv, **docs):
+    """The tool's main in this process: (exit code, printed JSON). docs: placeholder @name -> input document."""
+    with tempfile.TemporaryDirectory() as d:
+        args = []
+        for a in argv:
+            if a.startswith("@"):
+                path = Path(d) / f"{a[1:]}.json"
+                path.write_text(json.dumps(docs[a[1:]]))
+                a = str(path)
+            args.append(a)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                code = module.main(args)
+            except SystemExit as exc:
+                code = exc.code
+    return code, json.loads(out.getvalue())
+
+
+# ------------------------------------------------------------------------------------------- grid fit and its scan
+D0_AXIS = np.linspace(1.0, 5.0, 9)
+SLOPE_AXIS = np.linspace(0.2, 1.0, 9)
+NOISE = np.array([0.4, -1.1, 0.7, 0.2, -0.6, 1.3, -0.5])
+
+
+def curved(d0, slope):
+    """A ratio that falls with D0 (in units of the axis) and with rigidity."""
+    return (R / 10.0) ** -slope / d0
+
+
+def linear(d0, slope):
+    """Linear in both parameters, so that the multilinear interpolation is exact."""
+    return 2.0 + 0.3 * d0 + slope * np.log(R / 10.0) / 3.0
+
+
+def grid_doc(unit, model=curved, truth=(3.13, 0.57), scan=None, d0_axis=D0_AXIS):
+    y = model(*truth) * (1.0 + 0.01 * NOISE)
+    nodes = [prediction({"D0": float(a * unit), "delta": float(b)}, model(a, b)) for a in d0_axis for b in SLOPE_AXIS]
+    doc = {"model": "tabulated-grid", "measurement": measurement(y, components(model(*truth), 0.01, 0.005)),
+           "predictions": nodes, "grid": {"parameters": [{"name": "D0", "scale": "linear"},
+                                                         {"name": "delta", "scale": "linear"}]}}
+    if scan:
+        doc["degeneracy_scan"] = scan
+    return doc
+
+
+def grid_data(model=curved, truth=(3.13, 0.57)):
+    v = model(*truth)
+    return v * (1.0 + 0.01 * NOISE), np.diag((0.01 * v) ** 2) + np.outer(0.005 * v, 0.005 * v)
+
+
+def best(fit, unit):
+    p = {q["name"]: q for q in fit["parameters"]}
+    return p["D0"]["best_fit"] / unit, p["delta"]["best_fit"]
+
+
+class GridFitUnits(unittest.TestCase):
+    """GRID-FIT-AXIS-UNIT: D0 in cm^2/s on a linear axis (values near 3e28)."""
+    UNITS = (1e28, 1e10, 1e-7, 1e-26)
+
+    @staticmethod
+    def scipy_fit(fixed_delta=None):
+        """The same table, interpolated by scipy.interpolate and minimized by scipy.optimize with D0 of order 1."""
+        table = np.array([[curved(a, b) for b in SLOPE_AXIS] for a in D0_AXIS])
+        f = interpolate.RegularGridInterpolator((D0_AXIS, SLOPE_AXIS), table, method="linear")
+        y, cov = grid_data()
+        ci = np.linalg.inv(cov)
+
+        def chi2(p):
+            p = np.clip(p if fixed_delta is None else [p[0], fixed_delta], [1.0, 0.2], [5.0, 1.0])
+            r = y - f(p)[0]
+            return float(r @ ci @ r)
+        runs = [optimize.minimize(chi2, s, method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-11, "maxiter": 4000})
+                for s in ([3.2, 0.56], [2.9, 0.6], [3.4, 0.5])]
+        return min(runs, key=lambda r: r.fun)
+
+    def test_best_fit_against_scipy(self):
+        ref = self.scipy_fit()
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                fit = cf.grid_fit(grid_doc(u))["fits"][0]
+                d0, delta = best(fit, u)
+                self.assertAlmostEqual(d0, ref.x[0], delta=2e-4)       # the errors are 0.02 and 0.0026
+                self.assertAlmostEqual(delta, ref.x[1], delta=3e-5)
+                self.assertAlmostEqual(fit["chi2"], ref.fun, delta=1e-4)
+
+    def test_best_fit_of_a_linear_model_against_exact_fractions(self):
+        # the generalized least-squares equations solved in exact arithmetic
+        import sympy
+        y, cov = grid_data(linear)
+        a, b = sympy.symbols("a b")
+        q = lambda v: sympy.Rational(Fraction(float(v)))  # noqa: E731
+        res = sympy.Matrix([q(yi) - 2 - q(0.3) * a - b * q(x) for yi, x in zip(y, np.log(R / 10.0) / 3.0)])
+        chi2 = (res.T * sympy.Matrix(len(y), len(y), [q(v) for v in cov.ravel()]).LUsolve(res))[0]
+        sol = sympy.solve([sympy.diff(chi2, a), sympy.diff(chi2, b)], [a, b])
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                d0, delta = best(cf.grid_fit(grid_doc(u, linear))["fits"][0], u)
+                self.assertAlmostEqual(d0, float(sol[a]), delta=2e-4)
+                self.assertAlmostEqual(delta, float(sol[b]), delta=1e-4)
+
+    def test_every_unit_gives_the_same_minimum(self):
+        base = cf.grid_fit(grid_doc(1.0))["fits"][0]
+        for k in range(-30, 31, 6):
+            with self.subTest(unit=f"1e{k}"):
+                fit = cf.grid_fit(grid_doc(10.0 ** k))["fits"][0]
+                self.assertAlmostEqual(best(fit, 10.0 ** k)[0], best(base, 1.0)[0], delta=2e-4)
+                self.assertAlmostEqual(fit["chi2"], base["chi2"], delta=1e-5)
+
+    def test_negative_control_the_raw_coordinate_does_not_move(self):
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True):
+            d0, _ = best(cf.grid_fit(grid_doc(1e28))["fits"][0], 1e28)
+        self.assertGreater(abs(d0 - self.scipy_fit().x[0]), 0.05)
+        self.assertIn(round(d0, 9), [round(v, 9) for v in D0_AXIS])    # it stays on a node
+
+
+class ProfileScanUnits(unittest.TestCase):
+    """DEGENERACY-SCAN-AXIS-UNIT: the profiled parameters of a scan follow the data in every unit."""
+    DELTAS = (0.55, 0.57, 0.6)
+
+    def scan(self, unit, spec):
+        fit = cf.grid_fit(grid_doc(unit, scan=spec))["fits"][0]
+        return fit["profile_scans"][0]
+
+    def test_profiled_parameter_against_scipy(self):
+        values = [GridFitUnits.scipy_fit(d) for d in self.DELTAS]
+        low = GridFitUnits.scipy_fit().fun
+        for u in GridFitUnits.UNITS:
+            points = self.scan(u, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
+            for ref, point in zip(values, points):
+                with self.subTest(unit=u, delta=point["scan_value"]):
+                    self.assertAlmostEqual(point["parameters"]["D0"] / u, ref.x[0], delta=2e-4)
+                    self.assertAlmostEqual(point["delta_m2ll"], ref.fun - low, delta=2e-3)
+
+    def test_profile_of_a_linear_model_is_the_exact_parabola(self):
+        # the profile of a linear Gaussian model is a parabola whose curvature is the inverse variance (exact fractions)
+        import sympy
+        y, cov = grid_data(linear)
+        q = lambda v: sympy.Rational(Fraction(float(v)))  # noqa: E731
+        w = sympy.Matrix(7, 7, [q(v) for v in cov.ravel()]).inv()
+        design = sympy.Matrix([[q(0.3), q(x)] for x in np.log(R / 10.0) / 3.0])
+        f = design.T * w * design
+        t = f.LUsolve(design.T * w * sympy.Matrix([q(v) - 2 for v in y]))
+        curvature = f[1, 1] - f[0, 1] ** 2 / f[0, 0]
+        for u in GridFitUnits.UNITS:
+            fit = cf.grid_fit(grid_doc(u, linear, scan={"parameter": "delta", "values": [0.4, 0.5, 0.65]}))["fits"][0]
+            for point in fit["profile_scans"][0]["points"]:
+                with self.subTest(unit=u, delta=point["scan_value"]):
+                    d = q(point["scan_value"]) - t[1]
+                    self.assertAlmostEqual(point["delta_m2ll"], float(curvature * d * d), delta=2e-3)
+                    self.assertAlmostEqual(point["parameters"]["D0"] / u, float(t[0] - f[0, 1] / f[0, 0] * d), delta=1e-3)
+
+    @staticmethod
+    def valley(unit, spec):
+        """-2 ln L that depends on x / unit - y only (a flat direction), scanned."""
+        def m2ll(p):
+            return ((p[0] / unit - p[1]) / 0.05) ** 2
+        return dg.profile_scan(m2ll, np.array([3.0 * unit, 3.0]), [(1.0 * unit, 5.0 * unit), (1.0, 5.0)], ["x", "y"],
+                               ["linear", "linear"], dg.parse_scan(spec, ["x", "y"]), 0.0)
+
+    def test_a_flat_direction_is_found_in_every_unit(self):
+        for u in (1.0,) + GridFitUnits.UNITS:
+            for spec in ({"parameter": "y", "points": 9}, {"direction": {"x": u, "y": 1.0}, "points": 9}):
+                with self.subTest(unit=u, spec=spec):
+                    entries, scans, warnings = self.valley(u, spec)
+                    self.assertTrue(scans[0]["degenerate"])
+                    self.assertEqual(len(entries), 1, warnings)
+                    self.assertEqual(scans[0]["unconverged_points"], 0)
+                    self.assertLess(max(p["delta_m2ll"] for p in scans[0]["points"]), 1e-6)
+                    self.assertAlmostEqual(entries[0]["valid_range"]["x"]["max"] / u, 5.0, delta=0.05)
+
+    def test_negative_control_the_raw_coordinate_does_not_move(self):
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True):
+            points = self.scan(1e28, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
+        self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
+
+
+class CoarseScan(unittest.TestCase):
+    """DEGENERACY-SCAN-EMPTY-INTERVAL: a scan whose points all lie outside the interval around the best fit."""
+
+    @staticmethod
+    def quadratic(values, rho=0.6, best=(0.31, -0.2), sigma=(0.02, 0.05)):
+        cov = np.array([[sigma[0] ** 2, rho * sigma[0] * sigma[1]], [rho * sigma[0] * sigma[1], sigma[1] ** 2]])
+        ci = np.linalg.inv(cov)
+
+        def m2ll(p):
+            d = np.asarray(p) - best
+            return float(d @ ci @ d)
+        spec = dg.parse_scan({"parameter": "x", "values": values}, ["x", "y"])
+        return dg.profile_scan(m2ll, np.array(best), [(-1.0, 1.0), (-1.0, 1.0)], ["x", "y"], ["linear", "linear"], spec, 0.0)
+
+    def test_interval_of_a_gaussian_profile_is_one_standard_deviation(self):
+        # Delta(-2 ln L) = 1 of a Gaussian profile lies one standard deviation from the best fit (Wilks)
+        for values in ([-0.5, 0.0, 0.2, 0.4, 0.9], [0.25, 0.36], [-0.2, 0.8]):   # y stays inside its box
+            with self.subTest(values):
+                _, scans, warnings = self.quadratic(values)
+                iv = scans[0]["flat_interval"]
+                self.assertAlmostEqual(iv["min"], 0.29, delta=1e-5)
+                self.assertAlmostEqual(iv["max"], 0.33, delta=1e-5)
+                y = scans[0]["valid_range"]["y"]                    # y moves by rho sigma_y per sigma_x
+                self.assertAlmostEqual(y["min"], -0.23, delta=1e-4)
+                self.assertAlmostEqual(y["max"], -0.17, delta=1e-4)
+                self.assertFalse(scans[0]["degenerate"])
+                self.assertTrue(any("no point of the parameter scan" in w for w in warnings), warnings)
+
+    def test_interval_against_a_scipy_root(self):
+        fit = cf.grid_fit(grid_doc(1.0, scan={"parameter": "delta"}))["fits"][0]          # the default 41 points
+        scan = fit["profile_scans"][0]
+        low = GridFitUnits.scipy_fit()
+        for key, away in (("min", -0.02), ("max", 0.02)):
+            end = optimize.brentq(lambda d: GridFitUnits.scipy_fit(d).fun - low.fun - 1.0, low.x[1], low.x[1] + away, xtol=1e-6)
+            self.assertAlmostEqual(scan["flat_interval"][key], end, delta=4e-4)       # sigma 0.0026; not quite a parabola
+
+    def test_the_interval_is_ordered_and_holds_the_best_fit(self):
+        rng = np.random.default_rng(11)
+        for _ in range(60):
+            values = sorted(set(rng.uniform(-1, 1, int(rng.integers(2, 8))).tolist()))
+            _, scans, _ = self.quadratic(values, rho=float(rng.uniform(-0.9, 0.9)))
+            iv, vr = scans[0]["flat_interval"], scans[0]["valid_range"]
+            self.assertLessEqual(iv["min"], iv["max"])
+            self.assertLessEqual(max(vr["x"]["min"] - 0.31, 0.31 - vr["x"]["max"]), 0.02 + 1e-6)
+
+    def test_a_plane_without_a_near_point_gives_the_best_fit(self):
+        _, scans, warnings = dg.profile_scan(lambda p: ((p[0] - 0.31) / 0.02) ** 2 + ((p[1] + 0.2) / 0.05) ** 2,
+                                             np.array([0.31, -0.2]), [(-1.0, 1.0)] * 2, ["x", "y"], ["linear"] * 2,
+                                             dg.parse_scan({"plane": ["x", "y"], "points": [3, 3]}, ["x", "y"]), 0.0)
+        self.assertEqual(scans[0]["valid_range"], {"x": {"min": 0.31, "max": 0.31}, "y": {"min": -0.2, "max": -0.2}})
+        self.assertFalse(scans[0]["degenerate"])
+        self.assertTrue(any("no point of the plane scan" in w for w in warnings))
+
+    def test_a_best_fit_outside_the_scanned_values_is_the_open_end(self):
+        _, scans, _ = self.quadratic([0.5, 0.7])
+        self.assertAlmostEqual(scans[0]["flat_interval"]["min"], 0.31, delta=1e-12)
+        self.assertAlmostEqual(scans[0]["flat_interval"]["max"], 0.33, delta=1e-5)
+        self.assertEqual(scans[0]["range_ends"], {"min": "scan-edge", "max": "threshold"})
+
+
+def lifetimes(n, seed=3):
+    """Events (m, t): a Gaussian signal of 40% with lifetime 1.5 and a flat background with lifetime 0.5."""
+    rng = np.random.default_rng(seed)
+    ns = int(0.4 * n)
+    m = np.concatenate([rng.normal(0.5, 0.05, ns), rng.uniform(0, 1, n - ns)])
+    t = np.concatenate([rng.exponential(1.5, ns), rng.exponential(0.5, n - ns)])
+    keep = (m >= 0) & (m <= 1)
+    return m[keep], t[keep]
+
+
+class SweightedUnits(unittest.TestCase):
+    """SWEIGHTED-ASYMPTOTIC-STEP: the asymptotic uncertainty of a lifetime in seconds, and with a million events."""
+
+    @staticmethod
+    def symbolic(m, t):
+        """A^-1 B A^-T of the stacked estimating equations (Langenbruch 2022) with SymPy's derivatives."""
+        import sympy
+        from scipy.stats import norm
+        a, b, ns, nb, p, q, r, tau, x = sympy.symbols("a b ns nb p q r tau x")
+        den = ns * a + nb * b
+        weight = (r * a - q * b) / (p * r - q ** 2) / den
+        eq = sympy.Matrix([a / den, b / den, a ** 2 / den ** 2, a * b / den ** 2, b ** 2 / den ** 2,
+                           weight * sympy.diff(-sympy.log(tau) - x / tau, tau)])
+        theta = (ns, nb, p, q, r, tau)
+        value = sympy.lambdify((a, b, x) + theta, list(eq), "numpy", cse=True)
+        slope = sympy.lambdify((a, b, x) + theta, list(eq.jacobian(theta)), "numpy", cse=True)
+        fa = norm.pdf(m, 0.5, 0.05) / (norm.cdf(1, 0.5, 0.05) - norm.cdf(0, 0.5, 0.05))
+        fb = np.ones_like(m)
+        frac = optimize.brentq(lambda z: float(np.sum((fa - fb) / (z * fa + (1 - z) * fb))), 0.05, 0.9, xtol=1e-14)
+        y = np.array([frac, 1 - frac]) * len(m)
+        d = y[0] * fa + y[1] * fb
+        w = [float(np.sum(u * v / d ** 2)) for u, v in ((fa, fa), (fa, fb), (fb, fb))]
+        sweight = (w[2] * fa - w[1] * fb) / d
+        at = (fa, fb, t, *y, *w, float(np.sum(sweight * t) / np.sum(sweight)))
+        u = np.column_stack([np.broadcast_to(v, m.shape) for v in value(*at)])
+        jac = np.array([float(np.sum(np.broadcast_to(v, m.shape))) for v in slope(*at)]).reshape(6, 6)
+        jac -= np.diag([0, 0, 1.0, 1.0, 1.0, 0])
+        inv = np.linalg.inv(jac)
+        return float(np.sqrt((inv @ (u.T @ u) @ inv.T)[5, 5]))
+
+    def test_sigma_against_sympy_derivatives(self):
+        m, t = lifetimes(2000)
+        ref = self.symbolic(m, t)
+        for u in (1.0, 1e-6, 1e-9, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                self.assertAlmostEqual(sw.chain(m, t * u, 0.5, 0.05)["sigma"]["asymptotic"] / u / ref, 1.0, delta=1e-6)
+
+    def test_sigma_with_a_million_events(self):
+        m, t = lifetimes(1000000)
+        self.assertAlmostEqual(sw.chain(m, t, 0.5, 0.05)["sigma"]["asymptotic"] / self.symbolic(m, t), 1.0, delta=1e-6)
+
+    def test_sigma_against_the_jackknife(self):
+        # delete-one jackknife of the whole chain, the yields by scipy.optimize: 300 events, agreement to O(1/n)
+        from scipy.stats import norm
+        m, t = lifetimes(300, 5)
+        fa = norm.pdf(m, 0.5, 0.05)
+
+        def tau(keep):
+            f = fa[keep]
+            z = optimize.brentq(lambda v: float(np.sum((f - 1) / (v * f + 1 - v))), 0.01, 0.95, xtol=1e-14)
+            d = len(f) * (z * f + 1 - z)
+            q, r = float(np.sum(f / d ** 2)), float(np.sum(1 / d ** 2))
+            w = (r * f - q) / d
+            return float(np.sum(w * t[keep]) / np.sum(w))
+        n = len(m)
+        drop = np.array([tau(np.arange(n) != i) for i in range(n)])
+        ref = math.sqrt((n - 1) / n * float(np.sum((drop - drop.mean()) ** 2)))
+        for u in (1.0, 1e-12):
+            with self.subTest(unit=u):
+                self.assertAlmostEqual(sw.chain(m, t * u, 0.5, 0.05)["sigma"]["asymptotic"] / u / ref, 1.0, delta=0.05)
+
+    def test_command_line_in_seconds(self):
+        m, t = lifetimes(2000)
+        doc = {"m": m.tolist(), "t": (t * 1e-12).tolist(), "signal": {"mean": 0.5, "width": 0.05}}
+        code, out = run(sw, ["fit", "--input", "@i", "--bootstrap", "60"], i=doc)
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["sigma"]["asymptotic"] / out["sigma"]["bootstrap"], 1.0, delta=0.35)
+
+    def test_yields_of_large_samples_against_scipy(self):
+        # SWEIGHTED-YIELD-STOP: signal yield of a fit with n_s + n_b = n, by scipy.optimize
+        for seed in range(6):
+            m, _ = lifetimes(300000, seed)
+            F = np.column_stack([sw.f_sig(m, 0.5, 0.05), np.ones(len(m))])
+            share = optimize.brentq(lambda p: float(np.sum((F[:, 0] - 1) / (1 + p * (F[:, 0] - 1)))), 0.3, 0.5, xtol=1e-14)
+            with self.subTest(seed=seed):
+                try:
+                    signal = sw.fit_yields(F)[0]
+                except sw.SWeightError as exc:
+                    self.fail(str(exc))
+                self.assertAlmostEqual(signal / len(m), share, delta=1e-9)
+
+    def test_negative_control_differences_with_a_fixed_step(self):
+        def differences(theta, F, t):
+            def total(x):
+                u, k = sw._estimating(x, F, t)
+                return u.sum(axis=0) - k
+            steps = 1e-6 * np.maximum(1.0, np.abs(theta))
+            return np.column_stack([(total(theta + e) - total(theta - e)) / (2 * h) for h, e in zip(steps, np.diag(steps))])
+        m, t = lifetimes(2000)
+        ref = self.symbolic(m, t)
+        with mock.patch.object(sw, "_bread", differences, create=True):
+            self.assertAlmostEqual(sw.chain(m, t, 0.5, 0.05)["sigma"]["asymptotic"] / ref, 1.0, delta=1e-5)
+            self.assertGreater(sw.chain(m, t * 1e-12, 0.5, 0.05)["sigma"]["asymptotic"] / 1e-12 / ref, 1e3)
+
+
+class SweightedYields(unittest.TestCase):
+    """SWEIGHTED-YIELDS-UNDAMPED-NEWTON: the extended fit of the two yields, small, narrow or absent signals."""
+
+    @staticmethod
+    def sample(seed):
+        """(events x 2 densities, n): a Gaussian signal on a flat background, positions, widths and sizes at random."""
+        r = np.random.default_rng([41, seed])
+        n, mean, width = int(10 ** r.uniform(1.8, 4)), r.uniform(0.1, 0.9), 10 ** r.uniform(-2.5, -0.5)
+        s = r.normal(mean, width, 4 * n + 10)
+        s = s[(s >= 0) & (s <= 1)][:r.binomial(n, r.choice([0.0, 0.01, 0.1, 0.4, 0.8]))]
+        m = np.concatenate([s, r.uniform(0, 1, n - len(s))])
+        return np.column_stack([sw.f_sig(m, mean, width), np.ones(n)]), n
+
+    def yields(self, F):
+        try:
+            return sw.fit_yields(F)
+        except (sw.SWeightError, np.linalg.LinAlgError) as exc:
+            self.fail(str(exc))
+
+    def test_yields_against_scipy(self):
+        # n_s + n_b = n at the maximum; the signal share is the root of d ln L where the density is positive (brentq)
+        for seed in range(60):
+            F, n = self.sample(seed)
+            f = F[:, 0] - 1
+            low, high = -1 / f.max(), -1 / f.min()
+            gap = 1e-12 * (high - low)
+            share = optimize.brentq(lambda z: float(np.sum(f / (1 + z * f))), low + gap, high - gap, xtol=1e-14)
+            with self.subTest(seed=seed):
+                y = self.yields(F)
+                self.assertAlmostEqual(y[0] / n, share, delta=1e-7)
+                self.assertAlmostEqual(y.sum() / n, 1.0, delta=1e-9)
+
+    def test_two_kinds_of_events_against_sympy(self):
+        # a events with density ratio p, b events with ratio q: the likelihood equations solved by SymPy
+        import sympy
+        s, b = sympy.symbols("s b", real=True)
+        for a, c, p, q in ((5, 95, 60, sympy.Rational(1, 10)), (1, 400, 100, sympy.Rational(1, 2)),
+                           (30, 70, 20, sympy.Rational(1, 100)), (50, 50, 3, sympy.Rational(1, 3))):
+            d, e = p * s + b, q * s + b
+            sol = [v for v in sympy.solve([a * p / d + c * q / e - 1, a / d + c / e - 1], [s, b], dict=True)
+                   if d.subs(v) > 0 and e.subs(v) > 0]
+            self.assertEqual(len(sol), 1)
+            F = np.array([[float(p), 1.0]] * a + [[float(q), 1.0]] * c)
+            with self.subTest(events=(a, c)):
+                y = self.yields(F)
+                self.assertAlmostEqual(y[0], float(sol[0][s]), delta=1e-6)
+                self.assertAlmostEqual(y[1], float(sol[0][b]), delta=1e-6)
+
+    def test_density_is_positive_and_components_can_be_swapped(self):
+        for seed in range(60, 120):
+            F, n = self.sample(seed)
+            with self.subTest(seed=seed):
+                y = self.yields(F)
+                self.assertGreater(float((F @ y).min()), 0.0)
+                np.testing.assert_allclose(self.yields(F[:, ::-1])[::-1] / n, y / n, atol=1e-9)
+
+    def test_negative_control_full_newton_steps_leave_the_domain(self):
+        left = 0
+        for seed in range(60):
+            F, n = self.sample(seed)
+            y = np.array([n / 3, 2 * n / 3])
+            for _ in range(100):
+                d = F @ y
+                if d.min() <= 0:
+                    left += 1
+                    break
+                y = y + np.linalg.solve((F.T / d ** 2) @ F, (F / d[:, None]).sum(axis=0) - 1.0)
+        self.assertGreater(left, 5)
+
+
+SIGNALS = ((10.0, 20.0, 10.0, 2.0), (2.0, 10.0, 20.0, 10.0))
+BACKGROUND = (100.0, 80.0, 60.0, 40.0)
+
+
+def parameter(name, init, role="poi", lower=None):
+    return {"name": name, "init": init, "role": role, **({} if lower is None else {"lower": lower})}
+
+
+def spec(family, ref, parameters, **extra):
+    return {"schema": "model-spec/1", "mode": "spec", "parameters": parameters,
+            "nll": {"family": family, "implementation": {"kind": "builtin", "ref": ref}, "constants": "theta-free-dropped"},
+            "generator": {"provides": True}, "properties": {}, **extra}
+
+
+def counting_card(unit, observed, signals=SIGNALS):
+    """Background with a free normalization and signals whose strengths are in units of 1 / unit events."""
+    samples = [{"name": "b", "channel": "SR", "process": "background", "yields": list(BACKGROUND),
+                "modifiers": [{"type": "free-normalization", "parameter": "k"}]}]
+    samples += [{"name": f"s{i}", "channel": "SR", "process": "signal", "yields": [v / unit for v in y],
+                 "modifiers": [{"type": "poi", "parameter": f"mu{i}"}]} for i, y in enumerate(signals)]
+    pars = [parameter("k", 1.0, "nuisance", 0.0)] + [parameter(f"mu{i}", 0.5 * unit, lower=0.0) for i in range(len(signals))]
+    return spec("binned-poisson", "binned-poisson", pars, samples=samples,
+                channels=[{"name": "SR", "role": "signal-region", "observed": list(observed)}])
+
+
+class ModelComparisonUnits(unittest.TestCase):
+    """MODEL-COMPARISON-PARAMETER-UNIT: slopes, strengths and cross-sections far from 1, with a bound at 0."""
+    UNITS = (1.0, 1e-2, 1e-6, 1e-8, 1e-10, 1e-45, 1e2, 1e6)
+    COUNTS = (130.0, 145.0, 98.0, 47.0)
+
+    @staticmethod
+    def line(unit):
+        x = np.arange(1.0, 9.0)
+        z = np.random.default_rng(2).standard_normal(8)
+        y = 1 + 0.0062 * (x - 4.5) + 0.02 * z
+        doc = {"model": spec("gaussian-chi2", "gaussian-chi2/line", [parameter("a", 0.95 * unit, "nuisance"),
+                                                                     parameter("b", 0.001 * unit, lower=0.0)]),
+               "data": {"x": x.tolist(), "y": (y * unit).tolist(), "cov": np.diag(np.full(8, (0.02 * unit) ** 2)).ravel().tolist()},
+               "null": {"fixed": {"b": 0.0}}}
+        return doc, x, y
+
+    def test_slope_with_a_bound_against_scipy(self):
+        from scipy import stats
+        _, x, y = self.line(1.0)
+        full = optimize.lsq_linear(np.column_stack([np.ones(8), x]) / 0.02, y / 0.02, bounds=([-np.inf, 0], np.inf))
+        q = float(np.sum((y - y.mean()) ** 2)) / 0.02 ** 2 - 2 * full.cost
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(mc, ["lrt", "--input", "@i"], i=self.line(u)[0])
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["q_observed"], q, delta=1e-5)
+                self.assertAlmostEqual(out["p_value_asymptotic"] / (0.5 * stats.chi2.sf(q, 1)), 1.0, delta=1e-5)
+
+    def test_information_criteria_against_scipy(self):
+        from scipy import stats
+        n = np.array(self.COUNTS)
+
+        def nll(p):
+            nu = p[0] * np.array(BACKGROUND) + p[1] * np.array(SIGNALS[0])
+            return -float(np.sum(stats.poisson.logpmf(n, nu)))
+        opts = {"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000}
+        gain = 2 * (optimize.minimize_scalar(lambda k: nll([k, 0.0]), bounds=(0.5, 3), method="bounded").fun
+                    - optimize.minimize(nll, [1.0, 0.5], method="Nelder-Mead", options=opts).fun)
+        self.assertGreater(gain, 10.0)          # the signal is preferred: AIC lower by gain - 2
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                doc = {"models": {"b": {"model": counting_card(u, n, ())}, "sb": {"model": counting_card(u, n, SIGNALS[:1])}},
+                       "n_obs": 4}
+                code, out = run(mc, ["information-criteria", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["models"]["b"]["aic"] - out["models"]["sb"]["aic"], gain - 2, delta=1e-5)
+
+    def test_weights_of_two_bounded_strengths_against_an_exact_information(self):
+        # observed information of the Poisson model at the null fit in exact fractions (SymPy), the weight of the
+        # orthant from SciPy's bivariate normal distribution
+        import sympy
+        from scipy import stats
+        n = [112, 102, 70, 41]
+        k, m0, m1 = sympy.symbols("k m0 m1")
+        nll = 0
+        for i in range(4):
+            nu = k * int(BACKGROUND[i]) + m0 * int(SIGNALS[0][i]) + m1 * int(SIGNALS[1][i])
+            nll += nu - n[i] * sympy.log(nu)
+        at = {k: sympy.Rational(sum(n), int(sum(BACKGROUND))), m0: 0, m1: 0}
+        v = sympy.hessian(nll, (k, m0, m1)).subs(at).inv()[1:, 1:]
+        rho = float(v[0, 1] / sympy.sqrt(v[0, 0] * v[1, 1]))
+        both = float(stats.multivariate_normal([0, 0], [[1, rho], [rho, 1]]).cdf([0, 0]))
+        for u in self.UNITS + (30.0, 1e4):
+            with self.subTest(unit=u):
+                doc = {"model": counting_card(u, n), "null": {"fixed": {"mu0": 0.0, "mu1": 0.0}}}
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                for got, want in zip(out["reference"]["weights"], (0.5 - both, 0.5, both)):
+                    self.assertAlmostEqual(got, want, delta=5e-4 if u in (1.0, 1e-2) else 2e-5)
+
+    def test_a_fit_on_the_bound_stays_on_it(self):
+        # fewer events than background in the signal bins: the strength is 0 in every unit
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                doc = {"model": counting_card(u, [100.0, 55.0, 60.0, 45.0], SIGNALS[:1]), "null": {"fixed": {"mu0": 0.0}}}
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertEqual(out["fits"]["alternative"]["on_bound"], ["mu0"])
+                self.assertAlmostEqual(out["q_observed"], 0.0, delta=1e-8)
+
+    def test_ordinary_parameters_keep_their_unit(self):
+        ms = mc._plugin_import("model_spec")
+        model = ms.from_document(counting_card(1.0, self.COUNTS))
+        model.start = [1.0, 0.5, 0.5]
+        self.assertEqual(mc.parameter_units(model), [1.0, 1.0, 1.0])
+
+    def test_negative_control_without_units_the_slope_is_set_to_its_bound(self):
+        with mock.patch.object(mc, "parameter_units", lambda model: [1.0] * len(model.parameters), create=True):
+            code, out = run(mc, ["lrt", "--input", "@i"], i=self.line(1e-6)[0])
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertGreater(out["p_value_asymptotic"], 0.49)
+
+
+class DegreesOfFreedom(unittest.TestCase):
+    """COVARIANCE-FIT-DOF-ABSOLUTE-STEP: the count of fitted parameters does not depend on their unit."""
+
+    def test_a_mass_in_every_unit(self):
+        # four masses with equal errors: chi2 = sum (y - mean)^2 / sigma^2 in exact fractions, n - 1 degrees of freedom
+        from scipy import stats
+        gev = [Fraction(91187, 1000), Fraction(91189, 1000), Fraction(91186, 1000), Fraction(91190, 1000)]
+        mean = sum(gev) / 4
+        chi2 = sum((v - mean) ** 2 for v in gev) / Fraction(2, 1000) ** 2
+        self.assertEqual(chi2, Fraction(5, 2))
+        for u in (1, 10 ** 3, 10 ** 6, 10 ** 9, 10 ** 12):
+            with self.subTest(unit=u):
+                doc = {"y": [float(v * u) for v in gev], "cov": np.diag([float(Fraction(2 * u, 1000) ** 2)] * 4).tolist(),
+                       "model": "constant"}
+                code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["dof"]), (0, 3))
+                self.assertAlmostEqual(out["p_value"], float(stats.chi2.sf(float(chi2), 3)), delta=1e-6)
+
+    def test_a_broken_power_law_of_every_size(self):
+        # four parameters: rank of the symbolic Jacobian (SymPy) at a rational point, in every unit of the flux
+        import sympy
+        a, g1, g2, b, v, k = sympy.symbols("a g1 g2 b v k")
+        s = sympy.Rational(1, 5)
+        flux = k * sympy.exp(a - g1 * (sympy.log(v) - b) - (g2 - g1) * s * sympy.log(1 + sympy.exp((sympy.log(v) - b) / s)))
+        x = [1, 2, 3, 5, 8, 12, 20, 40]
+        at = {a: 0, g1: sympy.Rational(27, 10), g2: 2, b: sympy.Rational(9, 5), k: 1}
+        jac = sympy.Matrix([[sympy.diff(flux, q).subs(at).subs(v, w).evalf(60) for q in (a, g1, g2, b)] for w in x])
+        jac = jac * sympy.diag(*[1 / jac[:, i].norm() for i in range(4)])
+        rank = sum(1 for e in np.linalg.svd(np.array(jac.tolist(), float), compute_uv=False) if e > 1e-8)
+        self.assertEqual(rank, 4)
+        y = np.array([float(flux.subs(at).subs(v, w)) for w in x])
+        for u in (1.0, 1e-4, 1e-8, 1e-10, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                doc = {"y": (y * u).tolist(), "cov": np.diag((0.01 * y * u) ** 2).tolist(), "x": x,
+                       "model": "smoothly-broken-power-law", "model_options": {"smoothness": 0.2},
+                       "start": [math.log(u), 2.7, 2.0, 1.8]}
+                code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["dof"]), (0, len(x) - rank))
+
+    def test_a_parameter_without_effect_is_not_counted(self):
+        # three points, two parameters, the second has no effect: one parameter counted, at every size of the errors
+        for u in (1.0, 1e-9, 1e9):
+            with self.subTest(unit=u):
+                n = cf._parameters_seen(lambda p: np.full(3, p[0]), np.array([5.0 * u, 1.0]), np.eye(3) * u * u,
+                                        np.array([6.0 / u ** 2, 1e-3]))
+                self.assertEqual(n, 1)
+
+    def test_negative_control_the_fixed_step_sees_no_mass_in_ev(self):
+        def fixed(pred, theta, cov, curvature):
+            jac = np.array([(pred(theta + e) - pred(theta - e)) / 2e-6 for e in np.eye(len(theta)) * 1e-6]).T
+            return int(np.linalg.matrix_rank(jac, tol=1e-9 * max(1.0, float(np.abs(jac).max()))))
+        doc = {"y": [91.187e9, 91.189e9, 91.186e9, 91.190e9], "cov": np.diag([4e12] * 4).tolist(), "model": "constant"}
+        with mock.patch.object(cf, "_parameters_seen", fixed, create=True):
+            code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+        self.assertEqual((code, out["dof"]), (0, 4))
+
+
+class CovarianceFitUnits(unittest.TestCase):
+    """COVARIANCE-FIT-PARAMETER-UNIT: fluxes of any size in the plain and the datasets form, with and without a bound."""
+    UNITS = (1.0, 1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-45, 1e4, 1e8)
+
+    @staticmethod
+    def line():
+        """A line through six points with 1% errors: least squares in exact fractions."""
+        x = [Fraction(v) for v in (1, 2, 4, 5, 7, 11)]
+        y = [Fraction(v, 1000) for v in (1203, 1389, 1822, 1996, 2415, 3180)]
+        w = [1 / (v / 100) ** 2 for v in y]
+        s0, s1, s2 = (sum(a * b ** k for a, b in zip(w, x)) for k in range(3))
+        t0, t1 = sum(a * c for a, c in zip(w, y)), sum(a * b * c for a, b, c in zip(w, x, y))
+        det = s0 * s2 - s1 ** 2
+        theta = ((s2 * t0 - s1 * t1) / det, (s0 * t1 - s1 * t0) / det)
+        chi2 = sum(a * (c - theta[0] - theta[1] * b) ** 2 for a, b, c in zip(w, x, y))
+        errors = (math.sqrt(s2 / det), math.sqrt(s0 / det))
+        return x, y, [float(v) for v in theta], errors, float(chi2)
+
+    def test_a_line_against_exact_least_squares(self):
+        x, y, theta, errors, chi2 = self.line()
+        for u in self.UNITS:
+            observed = {"y": [float(v) * u for v in y], "cov": np.diag([(float(v) * u / 100) ** 2 for v in y]).tolist(),
+                    "x": [float(v) for v in x]}
+            for form in ("plain", "datasets"):
+                with self.subTest(unit=u, form=form):
+                    doc = dict(observed, model="line") if form == "plain" else {"model": "line", "datasets": [dict(observed, name="a")]}
+                    code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                    self.assertEqual((code, out["dof"]), (0, 4))
+                    self.assertAlmostEqual(out["chi2"], chi2, delta=1e-5)
+                    for got, err, want, sigma in zip(out["theta"], out["theta_errors"], theta, errors):
+                        self.assertAlmostEqual(got / u, want, delta=2e-3 * sigma)
+                        self.assertAlmostEqual(err / u / sigma, 1.0, delta=2e-3)
+
+    def test_a_power_law_against_scipy(self):
+        x = np.array([1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0, 40.0])
+        y = (x / 10) ** -2.7 * (1 + 0.01 * np.random.default_rng(3).standard_normal(8))
+        want, cov = optimize.curve_fit(lambda v, a, g: a * (v / 10) ** -g, x, y, [1, 2.7], sigma=0.01 * y, absolute_sigma=True,
+                                       xtol=1e-14, ftol=1e-14)
+        sigma = np.sqrt(np.diag(cov))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "law.py")
+            path.write_text("def f(t, x):\n    return t[0] * (x / 10.0) ** (-t[1])\n")
+            for u in self.UNITS:
+                with self.subTest(unit=u):
+                    doc = {"model": "plugin", "model_options": {"plugin": {"path": str(path), "function": "f", "n_params": 2}},
+                           "start": [1.1 * u, 2.5], "bounds": [[0, None], None],
+                           "datasets": [{"name": "a", "y": (y * u).tolist(), "x": x.tolist(),
+                                         "cov": np.diag((0.01 * y * u) ** 2).tolist()}]}
+                    code, out = run(cf, ["fit", "--allow-plugin", "--input", "@i"], i=doc)
+                    self.assertEqual((code, out.get("at_bound")), (0, []))
+                    for k in range(2):
+                        scale = (u, 1.0)[k]
+                        self.assertAlmostEqual(out["theta"][k] / scale, want[k], delta=2e-3 * sigma[k])
+                        self.assertAlmostEqual(out["theta_errors"][k] / scale / sigma[k], 1.0, delta=0.01)
+
+    @staticmethod
+    def bounded(y, u):
+        return {"model": "constant", "start": [1.5 * u], "bounds": [[0, None]],
+                "datasets": [{"name": "a", "y": [v * u for v in y], "cov": np.diag([u * u] * 4).tolist(), "x": [1, 2, 3, 4]}]}
+
+    def test_a_flux_with_a_bound_at_zero(self):
+        # mean of four values with error 1: 77/40 +- 1/2, 3.9 sigma above the bound
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([2.0, 2.5, 1.0, 2.2], u))
+                self.assertEqual((code, out["at_bound"]), (0, []))
+                self.assertAlmostEqual(out["theta"][0] / u, 77 / 40, delta=1e-3)
+                self.assertAlmostEqual(out["theta_errors"][0] / u, 0.5, delta=1e-3)
+
+    def test_a_flux_on_its_bound(self):
+        # a negative mean: the best allowed value is 0, chi2 = 2^2 + 1 + 0.5^2 + 0.3^2
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([-2.0, 1.0, -0.5, -0.3], u))
+                self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
+                self.assertAlmostEqual(out["chi2"], 5.34, delta=1e-9)
+
+    def test_a_flat_direction_is_still_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "flat.py")
+            path.write_text("import numpy as np\n\ndef f(t, x):\n    return np.full(len(x), t[0] + t[1])\n")
+            for u in (1.0, 1e-8, 1e6):
+                with self.subTest(unit=u):
+                    doc = {"model": "plugin", "model_options": {"plugin": {"path": str(path), "function": "f", "n_params": 2}},
+                           "start": [u, u], "y": [2 * u, 3 * u, 2.5 * u], "cov": np.diag([0.01 * u * u] * 3).tolist()}
+                    code, out = run(cf, ["fit", "--allow-plugin", "--input", "@i"], i=doc)
+                    self.assertNotEqual(code, 0, out)
+
+    def test_negative_control_without_units_the_flux_is_put_on_its_bound(self):
+        with mock.patch.object(cf, "_parameter_units", lambda fun, x, bounds=None: np.ones(len(x)), create=True):
+            code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([2.0, 2.5, 1.0, 2.2], 1e-8))
+        self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
+
+
+class LookElsewhereUnits(unittest.TestCase):
+    """LOOK-ELSEWHERE-NEWTON-STOP: templates in events per cm^2, strengths of any size."""
+
+    @staticmethod
+    def doc(unit):
+        x = np.arange(20) + 0.5
+        t = np.array([np.exp(-0.5 * ((x - m) / 1.2) ** 2) for m in (4.0, 9.5, 15.0)])
+        n = [12, 9, 11, 10, 8, 13, 9, 14, 25, 31, 24, 13, 10, 8, 9, 11, 12, 10, 7, 9]
+        return {"background": [10.0] * 20, "observed": n, "scan": {"parameter": "m", "grid": [4.0, 9.5, 15.0],
+                                                                 "templates": (t / unit).tolist()}}, t, np.array(n, float)
+
+    def test_q0_and_p_against_scipy(self):
+        from scipy import stats
+        _, t, n = self.doc(1.0)
+
+        def nll(m, row):
+            return -float(np.sum(stats.poisson.logpmf(n, 10.0 + m * row)))
+        want = []
+        for row in t:
+            top = optimize.minimize_scalar(nll, bounds=(0, 60), args=(row,), method="bounded", options={"xatol": 1e-11})
+            want.append(max(0.0, 2 * (nll(0.0, row) - top.fun)))
+        self.assertGreater(want[1], 30.0)
+        for u in (1.0, 1e6, 1e45, 1e-6, 1e-10, 1e-12, 1e-15, 1e-45):
+            with self.subTest(unit=u):
+                code, out = run(le, ["local", "--input", "@i"], i=self.doc(u)[0])
+                self.assertEqual(code, 0)
+                for row, q in zip(out["scan"], want):
+                    self.assertAlmostEqual(row["q0"], q, delta=1e-6)
+                self.assertAlmostEqual(out["max"]["local_p"] / stats.norm.sf(math.sqrt(want[1])), 1.0, delta=1e-5)
+
+    def test_one_bin_in_closed_form(self):
+        # one bin: q0 = 2 (n ln(n / b) - n + b) for n > b, independent of the template's size (SymPy, 30 digits)
+        import sympy
+        q = float(sympy.N(2 * (30 * sympy.log(3) - 30 + 10), 30))
+        for u in (1.0, 1e-12, 1e-45, 1e12):
+            with self.subTest(unit=u):
+                got = le.q0_scan(np.array([30.0]), np.array([10.0]), np.array([[1.0 / u]]))[0, 0]
+                self.assertAlmostEqual(got, q, delta=1e-9)
+
+    def test_negative_control_one_newton_step_is_not_enough(self):
+        _, t, n = self.doc(1.0)
+        b = np.full(20, 10.0)
+        full, one = le.q0_scan(n, b, t * 1e12)[0, 1], le.q0_scan(n, b, t * 1e12, iters=1)[0, 1]
+        self.assertGreater(full - one, 1.0)
+
+
+class CovarianceCheckUnits(unittest.TestCase):
+    """BUILD-COVARIANCE-PSD-SCALE: a covariance that is not one is refused for errors of any size."""
+
+    @staticmethod
+    def doc(r, sigma):
+        return {"values": [1.0] * len(sigma), "sources": [{"name": "a", "sigma": list(sigma), "model": "matrix",
+                                                           "correlation": [[float(v) for v in row] for row in r]}]}
+
+    @staticmethod
+    def positive(r):
+        """Positive semidefinite, in exact fractions: every principal minor is >= 0 (3 x 3, unit diagonal)."""
+        a, b, c = r[0][1], r[0][2], r[1][2]
+        return all(1 - v * v >= 0 for v in (a, b, c)) and 1 + 2 * a * b * c - a * a - b * b - c * c >= 0
+
+    def test_all_correlations_on_a_grid(self):
+        grid = [Fraction(k, 10) for k in (-9, -5, 0, 5, 9)]
+        seen = {True: 0, False: 0}
+        for a in grid:
+            for b in grid:
+                for c in grid:
+                    r = [[Fraction(1), a, b], [a, Fraction(1), c], [b, c, Fraction(1)]]
+                    want = self.positive(r)
+                    seen[want] += 1
+                    for sigma in ((1.0, 1.0, 1.0), (1e-6,) * 3, (1e-45,) * 3, (1e3, 1.0, 1e-5), (1e6,) * 3):
+                        res = bc.build(self.doc(r, sigma))
+                        self.assertEqual((res["checks"]["a"]["psd"], res["total_check"]["psd"]), (want, want), (a, b, c, sigma))
+        self.assertGreater(min(seen.values()), 20)
+
+    def test_a_combination_with_negative_variance(self):
+        # v = (1, -1, 1) has variance 3 - 6 x 0.9 = -2.4 (in sigma^2): no random variables have this covariance
+        r = [[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]]
+        self.assertEqual(sum(Fraction(str(r[i][j])) * (-1) ** (i + j) for i in range(3) for j in range(3)), Fraction(-24, 10))
+        for u in (1.0, 1e-4, 1e-8, 1e-20, 1e4):
+            with self.subTest(unit=u):
+                code, out = run(bc, ["build", "--input", "@i"], i=self.doc(r, [0.1 * u] * 3))
+                self.assertEqual((code, out["checks"]["a"]["psd"]), (1, False))
+
+    def test_a_good_covariance_passes_in_every_unit(self):
+        x = np.geomspace(1, 1000, 40)
+        for u in (1.0, 1e-8, 1e-45, 1e8):
+            with self.subTest(unit=u):
+                doc = {"values": (u * x ** -2.7).tolist(), "x": x.tolist(),
+                       "sources": [{"name": "full", "sigma": (0.01 * u * x ** -2.7).tolist(), "model": "full"},
+                                   {"name": "length", "sigma": (0.02 * u * x ** -2.7).tolist(), "model": "length", "length": 1.0},
+                                   {"name": "none", "sigma": [0.0] * 40, "model": "none"}]}
+                code, out = run(bc, ["build", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["total_check"]["psd"]), (0, True))
+
+    def test_a_point_without_variance_has_no_covariance(self):
+        self.assertTrue(bc._check(np, np.diag([1.0, 0.0]))["psd"])
+        self.assertFalse(bc._check(np, np.array([[1.0, 1e-9], [1e-9, 0.0]]))["psd"])
+
+    def test_negative_control_a_tolerance_of_absolute_size_lets_it_pass(self):
+        m = 1e-10 * np.array([[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]])
+        low = float(np.linalg.eigvalsh(m).min())
+        self.assertLess(low, -5e-11)
+        self.assertGreaterEqual(low, -1e-10 * max(1.0, float(np.abs(m).max())))
+        self.assertFalse(bc._check(np, m)["psd"])
+
+
+class TimeFitUnits(unittest.TestCase):
+    """TIME-FIT-UNIT-OF-TIME: a tagged decay-time fit in seconds gives the result in ps."""
+    UNITS = (1.0, 1e-2, 1e-3, 1e-6, 1e-12, 1e3, 1e12)
+    FREE = ["tau", "dm", "S", "C"]
+
+    @classmethod
+    def setUpClass(cls):
+        rng = np.random.default_rng(5)
+        n = 12000
+        t, q = rng.exponential(1.5, n), rng.choice([-1, 1], n)
+        keep = (t < 12) & (rng.uniform(0, 1.6, n) < 1 + q * 0.6 * 0.7 * np.sin(0.5 * t))
+        cls.t, cls.q = t[keep][:1500], q[keep][:1500]
+
+        # closed form without resolution: exp(-t/tau) (1 + q 0.6 (C cos dm t - S sin dm t)) / (2 tau (1 - exp(-12/tau)))
+        def nll(p):
+            tau, dm, s, c = p
+            rate = 1 + cls.q * 0.6 * (c * np.cos(dm * cls.t) - s * np.sin(dm * cls.t))
+            if tau <= 0 or np.any(rate <= 0):
+                return math.inf
+            return float(np.sum(cls.t / tau - np.log(rate)) + len(cls.t) * math.log(tau * -math.expm1(-12 / tau)))
+        opts = {"xatol": 1e-9, "fatol": 1e-10, "maxiter": 20000, "maxfev": 20000}
+        x = optimize.minimize(nll, [1.4, 0.45, -0.6, 0.1], method="Nelder-Mead", options=opts).x
+        cls.want = optimize.minimize(nll, x, method="Nelder-Mead", options=opts).x
+        grad = optimize.approx_fprime
+        h = 1e-3 * np.array([1.0, 0.3, 1.0, 1.0])
+        hess = np.array([(grad(cls.want + e, nll, 1e-6) - grad(cls.want - e, nll, 1e-6)) / (2 * e[i])
+                         for i, e in enumerate(np.diag(h))])
+        cls.sigma = np.sqrt(np.diag(np.linalg.inv(0.5 * (hess + hess.T))))
+
+    def doc(self, u):
+        return {"t": (self.t * u).tolist(), "tag": self.q.tolist(), "calibration": {"p0": 0.2, "covariance": [[1e-6]]},
+                "range": [0, 12 * u], "physics": {"tau": 1.5 * u, "dm": 0.5 / u, "S": -0.7, "C": 0.0}, "free": self.FREE,
+                "resolution": {"sigma_t": 0.0}}
+
+    def test_every_unit_of_time_against_scipy(self):
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                for k, name in enumerate(self.FREE):
+                    size = {"tau": u, "dm": 1 / u}.get(name, 1.0)
+                    self.assertAlmostEqual(out["parameters"][name] / size, self.want[k], delta=0.01 * self.sigma[k])
+                    self.assertAlmostEqual(out["uncertainty"]["statistical"][name] / size / self.sigma[k], 1.0, delta=0.01)
+
+    def test_calibration_part_is_the_same_in_every_unit(self):
+        ref = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1.0))[1]["uncertainty"]
+        for u in (1e-12, 1e-3, 1e3):
+            with self.subTest(unit=u):
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                got = out["uncertainty"]
+                for name in ("S", "C"):             # tau and dm do not depend on the mistag calibration here
+                    self.assertAlmostEqual(got["calibration"][name] / ref["calibration"][name], 1.0, delta=0.01)
+                for name in self.FREE:
+                    size = {"tau": u, "dm": 1 / u}.get(name, 1.0)
+                    self.assertAlmostEqual(got["total"][name] / size / ref["total"][name], 1.0, delta=0.01)
+
+    def test_negative_control_in_seconds_without_units(self):
+        with mock.patch.object(aa, "UNIT_SPANS", (0.0, math.inf), create=True):
+            code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1e-12))
+        self.assertNotEqual((code, out["status"]), (0, "ok"))
+
+
+class CombinedLikelihoodUnits(unittest.TestCase):
+    """COMBINE-LIKELIHOODS-SEARCH-UNIT: a cross-section in cm^2 or a flux of 1e-10 as the combined parameter."""
+    INPUTS = ((1.0, 0.3, 0.2, 0.1), (1.4, 0.25, 0.35, 0.12))      # value, plus, minus, shift per unit of the shared nuisance
+
+    def doc(self, u):
+        obs = {"quantity": "cross-section", "process": "p", "variables": [{"name": "m", "unit": "GeV", "edges": [0, 1]}],
+               "level": "particle", "normalization": {"type": "none"}, "bin_semantics": "bin-integrated", "unit": "cm^2"}
+        return {"poi": {"name": "s", "low": 0.0, "high": 3 * u},
+                "datasets": [{"id": i, "observable": obs, "auxiliary": [],
+                              "uncertainties": [{"name": "lumi", "kind": "systematic", "correlation": "fully-correlated"}]}
+                             for i in "ab"],
+                "correlations": [{"datasets": ["a", "b"], "source": "lumi", "evidence_ids": ["x:y"], "status": "declared",
+                                  "between": ["a", "b"], "assumption": {"justification": "same luminosity", "scope": "all"}}],
+                "likelihoods": {i: {"kind": "asymmetric", "value": v * u, "plus": p * u, "minus": m * u, "shifts": {"lumi": s * u}}
+                                for i, (v, p, m, s) in zip("ab", self.INPUTS)}, "nuisances": {"lumi": {"rho": 1.0}}}
+
+    @classmethod
+    def reference(cls):
+        """Barlow's linear-variance likelihood, -ln L = (x - v)^2 / (2 (s1 + s2 (x - v))^2 ...), profiled by SciPy."""
+        def nll(mu, t):
+            total = 0.5 * t * t
+            for v, p, m, s in cls.INPUTS:
+                d = mu + s * t - v
+                total += 0.5 * d * d / (p * m + (p - m) * d)
+            return total
+
+        def profile(mu):
+            return optimize.minimize_scalar(lambda t: nll(mu, t), bounds=(-1.5, 1.5), method="bounded",
+                                            options={"xatol": 1e-11}).fun
+        top = optimize.minimize_scalar(profile, bounds=(0.9, 1.5), method="bounded", options={"xatol": 1e-9})
+        ends = [optimize.brentq(lambda mu: profile(mu) - top.fun - 0.5, *b, xtol=1e-11) for b in ((0.7, top.x), (top.x, 1.7))]
+        return top.x, ends
+
+    def test_value_and_interval_against_scipy(self):
+        value, ends = self.reference()
+        for u in (1.0, 1e-3, 1e-8, 1e-12, 1e-45, 1e3, 1e8):
+            with self.subTest(unit=u):
+                code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["value"] / u, value, delta=2e-5)
+                for got, want in zip(out["interval"], ends):
+                    self.assertAlmostEqual(got / u, want, delta=2e-5)
+
+    def test_symmetric_errors_against_the_weighted_mean(self):
+        # symmetric errors and one shared shift: generalized least squares, solved exactly with SymPy
+        import sympy
+        r = sympy.Rational
+        x, err, shift = sympy.Matrix([r(1), r(7, 5)]), (r(3, 10), r(1, 5)), sympy.Matrix([r(1, 10), r(3, 25)])
+        w = (sympy.diag(*[e ** 2 for e in err]) + shift * shift.T).inv()
+        one = sympy.ones(2, 1)
+        info = (one.T * w * one)[0]
+        value, sigma = float((one.T * w * x)[0] / info), float(1 / sympy.sqrt(info))
+        for u in (1.0, 1e-3, 1e-8, 1e-12, 1e-45, 1e3, 1e8):
+            with self.subTest(unit=u), mock.patch.object(self, "INPUTS", tuple(
+                    (float(v), float(e), float(e), float(s)) for v, e, s in zip(x, err, shift))):
+                code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["value"] / u, value, delta=2e-5)
+                for got, want in zip(out["interval"], (value - sigma, value + sigma)):
+                    self.assertAlmostEqual(got / u, want, delta=2e-5)
+
+    def test_negative_control_without_a_unit_the_value_is_a_scan_point(self):
+        value, _ = self.reference()
+        with mock.patch.object(cl, "poi_unit", lambda low, high: 1.0, create=True):
+            code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(1e-12))
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertGreater(abs(out["value"] / 1e-12 - value), 1e-3)
+
+
+class PoolingUnits(unittest.TestCase):
+    """PARTIAL-POOLING-REML-TOLERANCE: the spread between groups for fluxes and efficiencies of any size."""
+    GROUP_ERRORS = (0.1, 0.12, 0.1, 0.15, 0.2)
+
+    def test_tau_against_scipy(self):
+        for f in (0.5, 0.6, 0.8, 1.0):
+            y, s = 1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * f, np.array(self.GROUP_ERRORS)
+
+            def score(t2):     # d ln L_REML / d tau^2, written with matrices (Harville 1977): y^T P P y - tr P
+                w = np.diag(1 / (s ** 2 + t2))
+                p = w - w @ np.ones((5, 5)) @ w / w.sum()
+                return float(y @ p @ p @ y - np.trace(p))
+            want = math.sqrt(optimize.brentq(score, 0.0, 1.0, xtol=1e-15))
+            for u in (1.0, 1e-3, 1e-5, 1e-6, 1e-8, 1e-45, 1e6):
+                with self.subTest(spread=f, unit=u):
+                    doc = {"groups": [{"name": f"g{i}", "estimate": float(a * u), "se": float(b * u)}
+                                      for i, (a, b) in enumerate(zip(y, s))]}
+                    code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                    self.assertEqual(code, 0)
+                    self.assertAlmostEqual(out["tau"]["estimate"] / u / want, 1.0, delta=1e-5)
+
+    def test_equal_errors_in_closed_form(self):
+        # equal standard errors: tau^2 = sample variance - s^2 = 4 - 1 in exact numbers
+        for u in (1.0, 1e-6, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                doc = {"groups": [{"name": n, "estimate": v * u, "se": u} for n, v in zip("abc", (8.0, 10.0, 12.0))]}
+                code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                self.assertEqual(code, 0)
+                self.assertAlmostEqual(out["tau"]["estimate"] / u, math.sqrt(3), delta=1e-6)
+
+    def test_no_spread_in_every_unit(self):
+        # estimates closer than their errors allow: the REML derivative at tau = 0 is negative (exact fractions), tau = 0
+        y, s = [Fraction(v, 100) for v in (100, 102, 98, 101, 100)], [Fraction(v, 100) for v in (10, 20, 25, 15, 20)]
+        w = [1 / v ** 2 for v in s]
+        mean = sum(a * b for a, b in zip(w, y)) / sum(w)
+        slope = (sum((a * (b - mean)) ** 2 for a, b in zip(w, y)) - sum(w) + sum(a * a for a in w) / sum(w)) / 2
+        self.assertLess(slope, 0)
+        for u in (1.0, 1e-3, 1e-8, 1e-45, 1e6):
+            with self.subTest(unit=u):
+                doc = {"groups": [{"name": f"g{i}", "estimate": float(a) * u, "se": float(b) * u}
+                                  for i, (a, b) in enumerate(zip(y, s))]}
+                code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"], out["tau"]["estimate"]), (0, "ok", 0.0))
+                self.assertAlmostEqual(out["tau"]["boundary"]["gradient_tau2"] * u * u / float(slope), 1.0, delta=1e-9)
+                self.assertEqual(out["tau"]["boundary"]["regime"], "strict")
+
+    def test_negative_control_a_tolerance_of_absolute_size(self):
+        real = optimize.minimize_scalar
+
+        def coarse(fun, bounds, method, options):
+            return real(fun, bounds=bounds, method=method, options={"xatol": 1e-12 * max(1.0, bounds[1])})
+        y, s = (1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * 0.6) * 1e-6, np.array(self.GROUP_ERRORS) * 1e-6
+        good = math.sqrt(pp.reml_tau(y, s)["tau2"])
+        with mock.patch.object(optimize, "minimize_scalar", coarse):
+            self.assertGreater(abs(math.sqrt(pp.reml_tau(y, s)["tau2"]) / good - 1), 5e-3)
+
+
+class CovarianceInputs(unittest.TestCase):
+    """COVARIANCE-INPUT-CHECK-SCALE: a matrix that is no covariance is refused for errors of any size."""
+    UNITS = (1.0, 1e-3, 1e-6, 1e-12, 1e6)
+
+    @staticmethod
+    def matrix(kind, u, n=2):
+        off = {"good": (0.5, 0.5), "asymmetric": (0.9, -0.9), "impossible": (1.5, 1.5)}[kind]
+        m = np.eye(n)
+        m[0, 1], m[1, 0] = off
+        return (m * u * u).tolist()
+
+    def check(self, module, argv, doc, kinds=("good", "asymmetric")):
+        for kind in kinds:
+            for u in self.UNITS:
+                with self.subTest(kind=kind, unit=u):
+                    code, out = run(module, argv, i=doc(self.matrix(kind, u), u))
+                    self.assertEqual(code == 0, kind == "good", str(out)[:300])
+
+    def test_split_consistency(self):
+        self.check(sc, ["--input", "@i"], lambda c, u: {"splits": [
+            {"id": "a", "values": [u, 2 * u], "covariance": c}, {"id": "b", "values": [2 * u, u], "covariance": c}]})
+
+    def test_corrected_yield(self):
+        # efficiencies near one half with errors of 1e-2 to 1e-9; also a correlation above one
+        for kind in ("good", "asymmetric", "impossible"):
+            for u in (1e-2, 1e-4, 1e-6, 1e-9):
+                with self.subTest(kind=kind, error=u):
+                    doc = {"bins": [{"n_obs": 100, "efficiency": 0.5}, {"n_obs": 80, "efficiency": 0.4}],
+                           "efficiency_covariance": self.matrix(kind, u)}
+                    code, out = run(ef, ["corrected-yield", "--input", "@i"], i=doc)
+                    self.assertEqual(code == 0, kind == "good", str(out)[:300])
+
+    def test_pull_covariance(self):
+        self.check(osc, ["pull-covariance", "--input", "@i"], lambda c, u: {
+            "observed": [u, 2 * u], "prediction": [1.5 * u, 1.5 * u], "stat_covariance": c,
+            "shifts": [{"name": "s", "up": [0.1 * u, 0.1 * u]}]})
+
+    def test_state_space(self):
+        y = [1.0, 1.2, 0.8, 1.1, 0.9, 1.3, 1.0, 0.7]
+
+        def doc(c, u):
+            cov = np.eye(8) * u * u
+            cov[:2, :2] = c
+            return {"values": [v * u for v in y], "covariance": cov.tolist(), "model": {"level": {"variance": 0.1 * u * u}}}
+        # correlated errors are refused in any case (exit 1); a matrix that is no covariance is bad input (exit 2)
+        for kind, want in (("good", 1), ("asymmetric", 2)):
+            for u in self.UNITS:
+                with self.subTest(kind=kind, unit=u):
+                    code, out = run(sp, ["smooth", "--input", "@i"], i=doc(self.matrix(kind, u), u))
+                    self.assertEqual(code, want, str(out)[:300])
+
+
+class ConstantRatio(unittest.TestCase):
+    """RESONANCE-CONSTANT-RATIO-SCALE: I / S is constant or not, whatever the unit of the coupling."""
+
+    def test_constant_and_not_constant(self):
+        b, s = [100.0, 80.0, 60.0, 45.0], np.array([1.0, 4.0, 12.0, 4.0])
+        for name, i in (("constant", -0.5 * s), ("varying", np.array([-3.0, -6.0, 4.0, 6.0]))):
+            for u in (1.0, 1e-6, 1e-9, 1e-12, 1e-20, 1e6):
+                with self.subTest(ratio=name, unit=u), mock.patch.object(rs, "_profiled_inverse_info", lambda *a: 1.0):
+                    out = rs.regime({"background": b}, {"signal": (s / u ** 2).tolist(), "interference": (i / u).tolist()}, None)
+                    self.assertEqual(out["constant_ratio"], name == "constant")
+
+
+class PropagationFitUnits(unittest.TestCase):
+    """PROPAGATION-FIT-AXIS-UNIT: a diffusion coefficient near 3e28 cm^2/s on a linear axis (the default scale)."""
+    X = np.geomspace(2, 200, 12)
+    UNITS = (1.0, 1e2, 1e4, 1e6, 1e28, 1e-3, 1e-4)
+
+    @staticmethod
+    def flux(d0, slope, x):
+        return (x / 10.0) ** -slope / (1 + d0)
+
+    @staticmethod
+    def plane(d0, slope, x):
+        return d0 + slope * x
+
+    def fitted(self, unit, function, y, error, truth):
+        model = object.__new__(pf.Model)
+        model.params = {"D0": {"start": 1.05 * truth[0] * unit, "scale": "linear", "step": None, "prior": None},
+                        "slope": {"start": truth[1] + 0.05, "scale": "linear", "step": None, "prior": None}}
+        model.domain = {"D0": {"min": 1.0 * unit, "max": 8.0 * unit}, "slope": {"min": 0.2, "max": 0.9}}
+        model.nuisances, model.n_nu, model.channels, model.mult_of_channel = [], 0, ["a"], {}
+        model.assign = np.zeros((1, 0))
+        model.datasets = [types.SimpleNamespace(name="d", y=y, chol=np.diag(error))]
+        model.ev = types.SimpleNamespace(components=lambda v: {"d": function(v["D0"] / unit, v["slope"], self.X)[None, :]},
+                                         barrier=lambda *_: None)
+        return pf.fit_family(model, {"name": "f", "free": ["D0", "slope"]},
+                             {"max_iterations": 100, "max_restarts": 2, "seed": 0}, {})
+
+    def compare(self, fit, unit, want, cov, chi2):
+        sigma = np.sqrt(np.diag(cov))
+        self.assertEqual((fit["status"], fit["dof"]), ("converged", 10))
+        self.assertAlmostEqual(fit["chi2"], chi2, delta=1e-4)
+        got = fit["_internal"]["cov_full"] / np.outer([unit, 1.0], [unit, 1.0])
+        for k, scale in enumerate((unit, 1.0)):
+            self.assertAlmostEqual(fit["parameters"][k]["best_fit"] / scale, want[k], delta=0.005 * sigma[k])
+        np.testing.assert_allclose(got / np.outer(sigma, sigma), cov / np.outer(sigma, sigma), atol=5e-3)
+        self.assertAlmostEqual(fit["parameters"][1]["sigma_coordinate"] / sigma[1], 1.0, delta=5e-3)
+
+    def test_against_scipy(self):
+        exact = self.flux(3.0, 0.5, self.X)
+        y, error = exact * (1 + 0.01 * np.random.default_rng(4).standard_normal(12)), 0.01 * exact
+        want, cov = optimize.curve_fit(lambda x, a, b: self.flux(a, b, x), self.X, y, [3, 0.5], sigma=error,
+                                       absolute_sigma=True, xtol=1e-14, ftol=1e-14)
+        chi2 = float(np.sum(((y - self.flux(*want, self.X)) / error) ** 2))
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                self.compare(self.fitted(u, self.flux, y, error, (3.0, 0.5)), u, want, cov, chi2)
+
+    def test_a_linear_model_against_exact_least_squares(self):
+        # y = D0 + slope x with integer weights: normal equations in exact arithmetic (SymPy)
+        import sympy
+        x = [sympy.Rational(str(float(v))) for v in self.X]
+        noise = [3, -2, 1, 0, -1, 2, -3, 1, 2, -1, 0, -2]
+        y = [3 + v / 2 + sympy.Rational(k, 100) for v, k in zip(x, noise)]
+        a = sympy.Matrix([[1, v] for v in x]) * 100
+        b = sympy.Matrix(y) * 100
+        cov = (a.T * a).inv()
+        want = cov * a.T * b
+        chi2 = float(((b - a * want).T * (b - a * want))[0])
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                fit = self.fitted(u, self.plane, np.array([float(v) for v in y]), np.full(12, 0.01), (3.0, 0.5))
+                self.compare(fit, u, [float(v) for v in want], np.array(cov.tolist(), float), chi2)
+
+    def test_an_exact_degeneracy_is_still_held(self):
+        # only D0 slope enters: one combination is measured, 12 - 1 degrees of freedom in every unit
+        def product(d0, slope, x):
+            return d0 * slope * x ** 0.5
+        y = product(3.0, 0.5, self.X)
+        for u in (1.0, 1e28, 1e4):
+            with self.subTest(unit=u):
+                fit = self.fitted(u, product, y, 0.01 * y, (3.0, 0.5))
+                self.assertEqual((fit["dof"], len(fit["convergence"]["held"])), (11, 1))
+
+    def test_negative_control_without_units_a_parameter_is_lost(self):
+        exact = self.flux(3.0, 0.5, self.X)
+        with mock.patch.object(pf, "UNIT_SPANS", (0.0, math.inf), create=True):
+            fit = self.fitted(1e28, self.flux, exact, 0.01 * exact, (3.0, 0.5))
+        self.assertEqual((fit["status"], fit["dof"]), ("converged", 11))
+
+
+if __name__ == "__main__":
+    unittest.main()
