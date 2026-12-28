@@ -911,3 +911,107 @@ intensity, nominal and in every variation that must hold; optimism with its unce
 - Online-input shifts: energy scale +2 % and -2 % (must hold). A shift of 2 % gives a Kolmogorov distance of 0.0153; the comparison with 11,515 recorded clusters flags from 0.0160.
 - `background_surge` (60 % more background) does not have to hold and fails: 21 fake bursts per s. The failure stays in the output.
 - This example has no E2 and no dead time.
+
+## T4: examples/trigger-collider-two-level
+
+Written 2026-12-28, before any gate run. Study scripts (truth ensembles, no gate seed), in `.trigsel-work/tmp/t4-collider/`: `ens_design.py`, `sum_design.py`,
+`ens_closure.py`, `more_nominal.py`, `sum_closure.py`. Model and functions: `run.py` of the example.
+
+### Seeds
+
+| Use | Seeds |
+| --- | --- |
+| **Gates, not used in any run** | nominal and specificity 62001, weak 62002, strong 62003, E2 and E3 62004 |
+| Committed output (seen) | 20261227 |
+| Design ensemble | 7000000 to 7001999 |
+| Closure ensembles | [7100000, 0 to 999] nominal, [7200000, 0 to 79] weak, [7300000, 0 to 79] strong |
+| Tests | 640001 to 640003 |
+| Exploration of the model | 1 to 25, 100 to 103 |
+
+Closure gates: `estimate(closure_counts(np.random.default_rng(seed), closure_model(), 200, coupling))`. Design gate: `results(62004)`.
+
+### Data and estimators
+
+- Efficiency of `single_lepton` at a threshold of 40 GeV in 10 bins of offline lepton momentum, edges 36, 38, 40, 42, 44, 47, 51, 56, 62, 71, 90 GeV. Truth: integral of the model,
+  0.0273, 0.2380, 0.6566, 0.8716, 0.8994, then 0.9000 in five bins.
+- Tag-and-probe: window minus sideband/2 (sideband twice as wide; background 15 % of the signal, own efficiency). Expected signal probes 2872 to 5494 per bin.
+- Orthogonal reference: `met_reference` with its prescales 40, 200, 400; passed/all. Expected probes 1002 to 1918 per bin.
+- sigma_true: from `reference_sizing.py` at the expected counts of the model, background subtraction included. Not from a replica. Tag-and-probe 0.0029 to 0.0102,
+  orthogonal reference 0.0045 to 0.0144. In 10,000 replicas the width of the pulls is 0.994 to 1.014 in all 20 bins.
+- Reported interval: Clopper-Pearson, 68.27 %, for the number of clean probes that has the propagated variance.
+- Smallest N min(e, 1 - e): 35.5 (first bin of the reference), above 10.
+- **Bins are treated as independent, B = 20 in one gate.** Both methods may share a lepton pair; 2.1 shared probes are expected per replica, of 14,000 in the reference, and the
+  generator contains them. In 10,000 replicas: correlation of the same bin in both methods 0.001 +- 0.003 (mean of ten); largest of 190 coefficients 0.031, median expected 0.029;
+  spread of the mean pull 1.002 +- 0.007 times 1/sqrt(20). So `closure_gate` runs without an ensemble.
+
+### Gate runs, 200 replicas each
+
+| Run | Seed | Coupling | Requirement |
+| --- | --- | --- | --- |
+| nominal | 62001 | 0 | C5 passes; the bias check flags at most 6 of 200 |
+| weak | 62002 | 0.006153 | C5 fails |
+| strong | 62003 | 0.067816 | the bias check flags at least 198 of 200; C5 fails |
+
+Limits (B = 20): mean pull within 0.0520, shape p > 0.001, coverage at least the 0.1 % binomial quantile.
+The couplings come from `injection_strengths(closure_model())`; the table gives them rounded.
+
+### Planted fault
+
+Shared latent variable: pileup. The identification probability becomes 0.9 (1 - coupling u), u = (pileup - mean)/22.5, mean over the recorded luminosity. Truth and tag-and-probe do
+not move. The reference has mean u = -0.401 because of its prescales, so its efficiency rises by the same relative amount in all ten bins. **Affected: the 10 bins of the reference
+(f = 0.5).**
+
+| Strength | Relative shift | Shift in sigma_true, ten bins of the reference |
+| --- | --- | --- |
+| weak | 0.00247 | 0.015, 0.048, 0.113, 0.204, 0.271, 0.291, 0.295, 0.287, 0.299, 0.324 |
+| strong | 0.02720 | 0.16, 0.52, 1.24, 2.24, 2.99, 3.21, 3.25, 3.16, 3.30, 3.57 |
+
+- **Weak: power 0.99977**, closed form: the mean pull moves by 6.79 of its standard deviations, limit 3.29. Ensemble: 4000 replicas, 20 of 20 blocks of 200 failed; mean shift 6.79.
+- **Bias check**: weighted relative shift of the reference against tag-and-probe, weights fixed beforehand, uncertainty from the data, two-sided 1 %. Expected uncertainty 0.00418, found 0.00417.
+- **Strong: 6.5 sigma of the bias check** (at least 6 required). With the uncertainty from the data the mean is 6.99. Ensemble: 2000 of 2000 flagged, 10 of 10 blocks failed C5.
+- The bias check does not see the weak fault (0.59 sigma, 2.6 % flagged); C5 does.
+
+### False-fail
+
+50,000 nominal replicas, 250 blocks of 200:
+
+- C5 failed in 1 block (0.4 %; expected about 0.3 %), the shape clause of a block in the first 50. The next 200 blocks were run because of it, none failed. Coverage 0.701.
+- Specificity: 1.02 % flagged in the first 10,000, 1.04 % in the other 40,000. More than 6 of 200 in 1 of 250 blocks (0.4 %); binomial at 1.02 %: 0.5 %.
+
+### E2, joint against sequential
+
+Same events, candidate values, budgets, headroom and plateau rule for both. Sequential: thresholds with the largest mean efficiency at budget for signal events in the loosest offline
+acceptance, then the best offline cuts. Gain = difference of the mean Asimov significance on the evaluation sample; paired uncertainty from the influence of each event on the difference.
+Requirement: gain >= -2.6 paired sigma, for seed 62004 and for the committed output.
+
+Expected, 2000 studies (1999 with a result, see below):
+
+- Gain **0.232, spread 0.112**; 5.5 % of the significance. Quantiles 2.5, 16, 50, 84, 97.5 %: 0, 0.135, 0.253, 0.330, 0.409.
+- 12.9 % have gain and paired uncertainty 0: both designs accept the same evaluation events (2.1 % are the same design). The others: 0.267 +- 0.073, paired uncertainty 0.071 on average.
+- The paired uncertainty is right: for the most frequent pair of designs (554 studies) the spread is 0.071 and its mean 0.068.
+- Smallest gain in units of its uncertainty -0.85. No study failed E2. Committed output (seen): 0.156 +- 0.073.
+
+A gain of 0 with uncertainty 0 passes. The gate therefore does not ask for a significant gain.
+
+### E3, M2, M3
+
+Requirements, for seed 62004 and the committed output: L1 rate (66 kHz, headroom 25 %), HLT rate (2.5 kHz, 10 %) and HLT bandwidth (2.3 GB/s, 10 %) hold in every pileup column, nominal
+and in the three variations that must hold; all four variations are in the output; optimism has its uncertainty; the incremental menu holds the same budgets.
+
+| Largest use of the allowed value, 1999 studies | HLT bandwidth | L1 rate |
+| --- | --- | --- |
+| nominal | 0.900 | 0.849 |
+| background +10 % (must hold) | 0.990 | 0.934 |
+| met scale +2 % (must hold) | 0.967 | 0.872 |
+| lepton scale +1 % (must hold) | 0.909 | 0.862 |
+| met noise +10 % | 0.940 | 0.897 |
+
+- Every budget held in all 1999 studies. HLT rate: at most 0.64 of the allowed value. The figure of merit in a variation never fell below 0.999 of the nominal one (500 studies).
+- Optimism: mean 0.030 +- 0.004, spread 0.166, reported uncertainty 0.168.
+- Incremental path: added in 500 of 500 studies, budgets held in all.
+- The L1 limit was raised from 60 to 66 kHz while the model was built: with 60 kHz the variation of +10 % failed in 5 % of 112 studies. All numbers above are for 66 kHz.
+
+### Fits without a result
+
+Study 7000246 stopped: the met turn-on fit of `efficiency.py` in the high column reports that it did not converge. It counts as a study without a result, 1 of 2000. If seed 62004 stops
+in this way, the gate has failed and is reported so; no other seed replaces it.

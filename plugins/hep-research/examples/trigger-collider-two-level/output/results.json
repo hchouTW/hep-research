@@ -1,0 +1,1286 @@
+{
+ "label": "SYNTHETIC: invented numbers, no experiment",
+ "seed": 20261227,
+ "l1": {
+  "chosen": "medium",
+  "menus": {
+   "loose": {
+    "thresholds_gev": {
+     "lepton": 18.0,
+     "jet": 100.0,
+     "met": 60.0
+    },
+    "or_rate_hz": {
+     "low": 37548.7789,
+     "middle": 60189.8934,
+     "high": 84808.1668
+    },
+    "holds": false
+   },
+   "medium": {
+    "thresholds_gev": {
+     "lepton": 22.0,
+     "jet": 120.0,
+     "met": 70.0
+    },
+    "or_rate_hz": {
+     "low": 16787.3517,
+     "middle": 27403.1928,
+     "high": 39852.1224
+    },
+    "holds": true
+   },
+   "tight": {
+    "thresholds_gev": {
+     "lepton": 26.0,
+     "jet": 140.0,
+     "met": 80.0
+    },
+    "or_rate_hz": {
+     "low": 8239.18015,
+     "middle": 14037.5531,
+     "high": 20324.0262
+    },
+    "holds": true
+   }
+  }
+ },
+ "turn_on": {
+  "lepton": [
+   {
+    "bin": "low",
+    "mu": -0.0703857814,
+    "sigma": 1.47765849,
+    "amplitude": 0.899665908,
+    "plateau_offset_gev": 3.3671619,
+    "plateau_offset_interval_gev": [
+     3.28536767,
+     3.45007917
+    ],
+    "deviance": 31.1704807,
+    "degrees_of_freedom": 41
+   },
+   {
+    "bin": "middle",
+    "mu": 0.0057372795,
+    "sigma": 1.52737017,
+    "amplitude": 0.901631143,
+    "plateau_offset_gev": 3.55893164,
+    "plateau_offset_interval_gev": [
+     3.47597503,
+     3.64288819
+    ],
+    "deviance": 41.3637375,
+    "degrees_of_freedom": 41
+   },
+   {
+    "bin": "high",
+    "mu": -0.0790038778,
+    "sigma": 1.46282994,
+    "amplitude": 0.896525206,
+    "plateau_offset_gev": 3.32404745,
+    "plateau_offset_interval_gev": [
+     3.24139849,
+     3.40774325
+    ],
+    "deviance": 30.7346107,
+    "degrees_of_freedom": 41
+   }
+  ],
+  "met": [
+   {
+    "bin": "low",
+    "mu": 0.0251049272,
+    "sigma": 13.1397681,
+    "amplitude": 1.0,
+    "plateau_offset_gev": 30.5927766,
+    "plateau_offset_interval_gev": [
+     30.0162332,
+     31.1799751
+    ],
+    "deviance": 10.6758285,
+    "degrees_of_freedom": 33
+   },
+   {
+    "bin": "middle",
+    "mu": -0.193317519,
+    "sigma": 15.9071059,
+    "amplitude": 1.0,
+    "plateau_offset_gev": 36.8121443,
+    "plateau_offset_interval_gev": [
+     36.1681335,
+     37.467046
+    ],
+    "deviance": 14.1097287,
+    "degrees_of_freedom": 33
+   },
+   {
+    "bin": "high",
+    "mu": 0.729074122,
+    "sigma": 18.1705142,
+    "amplitude": 1.0,
+    "plateau_offset_gev": 42.999978,
+    "plateau_offset_interval_gev": [
+     42.3062143,
+     43.7049675
+    ],
+    "deviance": 38.5062453,
+    "degrees_of_freedom": 33
+   }
+  ]
+ },
+ "joint_design": {
+  "hlt_lepton": 45.0,
+  "hlt_met": 120.0,
+  "lepton_cut": 49.0,
+  "met_cut": 168.0
+ },
+ "sequential_design": {
+  "trigger_efficiency": 0.393382911,
+  "design": {
+   "hlt_lepton": 28.0,
+   "hlt_met": 130.0,
+   "lepton_cut": 49.0,
+   "met_cut": 178.0
+  }
+ },
+ "comparison": {
+  "sample_role": "evaluation",
+  "joint": {
+   "mean_significance": 4.70108428,
+   "uncertainty": 0.128297214,
+   "significances": {
+    "light": 3.83066338,
+    "heavy": 5.57150519
+   },
+   "use_of_search_budget": 0.820785008
+  },
+  "sequential": {
+   "mean_significance": 4.54545665,
+   "uncertainty": 0.137741073,
+   "significances": {
+    "light": 3.6139135,
+    "heavy": 5.4769998
+   },
+   "use_of_search_budget": 0.941374171
+  },
+  "gain": 0.155627631,
+  "relative_gain": 0.0342380629,
+  "paired_uncertainty": 0.0726838734
+ },
+ "optimism": {
+  "value": -0.151373684,
+  "uncertainty": 0.179765489,
+  "uncertainty_for_this_design": 0.128297214
+ },
+ "flatness": 0.0643884356,
+ "plateau_margins": {
+  "lepton": {
+   "low": {
+    "plateau_threshold_gev": 48.3671619,
+    "margin_gev": 0.632838101
+   },
+   "middle": {
+    "plateau_threshold_gev": 48.5589316,
+    "margin_gev": 0.441068364
+   },
+   "high": {
+    "plateau_threshold_gev": 48.3240475,
+    "margin_gev": 0.675952546
+   }
+  },
+  "met": {
+   "low": {
+    "plateau_threshold_gev": 150.592777,
+    "margin_gev": 17.4072234
+   },
+   "middle": {
+    "plateau_threshold_gev": 156.812144,
+    "margin_gev": 11.1878557
+   },
+   "high": {
+    "plateau_threshold_gev": 162.999978,
+    "margin_gev": 5.00002201
+   }
+  }
+ },
+ "menu": {
+  "low": {
+   "prescales": {
+    "single_lepton": 1,
+    "dilepton": 1,
+    "jet": 1,
+    "met": 1,
+    "met_reference": 40,
+    "jet_reduced": 2
+   },
+   "or_rate_hz": 995.940975,
+   "or_rate_uncertainty_hz": 27.0439968,
+   "bandwidth_Bps": 498139843.0,
+   "bandwidth_uncertainty_Bps": 15333092.3,
+   "paths": {
+    "single_lepton": {
+     "rate_hz": 68.8861359,
+     "unique_rate_hz": 64.2158877
+    },
+    "dilepton": {
+     "rate_hz": 28.8326851,
+     "unique_rate_hz": 25.5408359
+    },
+    "jet": {
+     "rate_hz": 37.7438105,
+     "unique_rate_hz": 18.8193497
+    },
+    "met": {
+     "rate_hz": 224.508843,
+     "unique_rate_hz": 216.545882
+    },
+    "met_reference": {
+     "rate_hz": 53.2287231,
+     "unique_rate_hz": 47.282585
+    },
+    "jet_reduced": {
+     "rate_hz": 613.422026,
+     "unique_rate_hz": 593.063053
+    }
+   }
+  },
+  "middle": {
+   "prescales": {
+    "single_lepton": 1,
+    "dilepton": 1,
+    "jet": 1,
+    "met": 1,
+    "met_reference": 200,
+    "jet_reduced": 4
+   },
+   "or_rate_hz": 1104.19904,
+   "or_rate_uncertainty_hz": 28.5016863,
+   "bandwidth_Bps": 912292218.0,
+   "bandwidth_uncertainty_Bps": 32471587.8,
+   "paths": {
+    "single_lepton": {
+     "rate_hz": 109.681748,
+     "unique_rate_hz": 100.3484
+    },
+    "dilepton": {
+     "rate_hz": 46.7520622,
+     "unique_rate_hz": 39.7704711
+    },
+    "jet": {
+     "rate_hz": 54.8785996,
+     "unique_rate_hz": 41.0340528
+    },
+    "met": {
+     "rate_hz": 409.463769,
+     "unique_rate_hz": 404.474806
+    },
+    "met_reference": {
+     "rate_hz": 17.1174902,
+     "unique_rate_hz": 14.9950363
+    },
+    "jet_reduced": {
+     "rate_hz": 492.581717,
+     "unique_rate_hz": 477.557123
+    }
+   }
+  },
+  "high": {
+   "prescales": {
+    "single_lepton": 1,
+    "dilepton": 1,
+    "jet": 2,
+    "met": 1,
+    "met_reference": 400,
+    "jet_reduced": 8
+   },
+   "or_rate_hz": 1172.34663,
+   "or_rate_uncertainty_hz": 34.7710489,
+   "bandwidth_Bps": 1415854140.0,
+   "bandwidth_uncertainty_Bps": 54696677.6,
+   "paths": {
+    "single_lepton": {
+     "rate_hz": 151.612382,
+     "unique_rate_hz": 140.024786
+    },
+    "dilepton": {
+     "rate_hz": 48.6369723,
+     "unique_rate_hz": 40.0610318
+    },
+    "jet": {
+     "rate_hz": 36.6799759,
+     "unique_rate_hz": 31.9319399
+    },
+    "met": {
+     "rate_hz": 610.644538,
+     "unique_rate_hz": 605.456468
+    },
+    "met_reference": {
+     "rate_hz": 12.0507731,
+     "unique_rate_hz": 10.4839825
+    },
+    "jet_reduced": {
+     "rate_hz": 331.439366,
+     "unique_rate_hz": 325.925826
+    }
+   }
+  }
+ },
+ "budgets": {
+  "low": {
+   "l1 rate_hz": {
+    "used": 16342.4652,
+    "limit": 66000.0,
+    "headroom": 0.25,
+    "holds": true
+   },
+   "hlt rate_hz": {
+    "used": 995.940975,
+    "limit": 2500.0,
+    "headroom": 0.1,
+    "holds": true
+   },
+   "hlt bandwidth_Bps": {
+    "used": 498139843.0,
+    "limit": 2300000000.0,
+    "headroom": 0.1,
+    "holds": true
+   }
+  },
+  "middle": {
+   "l1 rate_hz": {
+    "used": 28142.4611,
+    "limit": 66000.0,
+    "headroom": 0.25,
+    "holds": true
+   },
+   "hlt rate_hz": {
+    "used": 1104.19904,
+    "limit": 2500.0,
+    "headroom": 0.1,
+    "holds": true
+   },
+   "hlt bandwidth_Bps": {
+    "used": 912292218.0,
+    "limit": 2300000000.0,
+    "headroom": 0.1,
+    "holds": true
+   }
+  },
+  "high": {
+   "l1 rate_hz": {
+    "used": 39419.9041,
+    "limit": 66000.0,
+    "headroom": 0.25,
+    "holds": true
+   },
+   "hlt rate_hz": {
+    "used": 1172.34663,
+    "limit": 2500.0,
+    "headroom": 0.1,
+    "holds": true
+   },
+   "hlt bandwidth_Bps": {
+    "used": 1415854140.0,
+    "limit": 2300000000.0,
+    "headroom": 0.1,
+    "holds": true
+   }
+  }
+ },
+ "variations": [
+  {
+   "id": "background_rate_up",
+   "description": "all background rates 10 % higher",
+   "must_hold": true,
+   "budgets": {
+    "low": {
+     "l1 rate_hz": {
+      "used": 17976.7117,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1095.53507,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 547953828.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "middle": {
+     "l1 rate_hz": {
+      "used": 30956.7072,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1214.61895,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 1003521440.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "high": {
+     "l1 rate_hz": {
+      "used": 43361.8945,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1289.58129,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 1557439550.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    }
+   },
+   "budgets_hold": true,
+   "relative_figure": 1.0,
+   "minimum_relative_figure": 0.9,
+   "target_met": true
+  },
+  {
+   "id": "met_scale_up",
+   "description": "online missing energy 2 % too high",
+   "must_hold": true,
+   "budgets": {
+    "low": {
+     "l1 rate_hz": {
+      "used": 16642.5255,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1032.54033,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 542609349.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "middle": {
+     "l1 rate_hz": {
+      "used": 28633.9542,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1160.37524,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 994155627.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "high": {
+     "l1 rate_hz": {
+      "used": 40644.6406,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1259.11247,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 1561763400.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    }
+   },
+   "budgets_hold": true,
+   "relative_figure": 1.0,
+   "minimum_relative_figure": 0.9,
+   "target_met": true
+  },
+  {
+   "id": "lepton_scale_up",
+   "description": "online lepton momentum 1 % too high",
+   "must_hold": true,
+   "budgets": {
+    "low": {
+     "l1 rate_hz": {
+      "used": 16679.1205,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 997.80713,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 500371736.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "middle": {
+     "l1 rate_hz": {
+      "used": 28576.8225,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1108.57831,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 918488496.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "high": {
+     "l1 rate_hz": {
+      "used": 39939.7362,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1178.45145,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 1426052200.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    }
+   },
+   "budgets_hold": true,
+   "relative_figure": 1.0,
+   "minimum_relative_figure": 0.9,
+   "target_met": true
+  },
+  {
+   "id": "met_noise_up",
+   "description": "noise of the online missing energy 10 % larger",
+   "must_hold": false,
+   "budgets": {
+    "low": {
+     "l1 rate_hz": {
+      "used": 16638.617,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1008.44837,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 513078750.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "middle": {
+     "l1 rate_hz": {
+      "used": 29063.574,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1124.3644,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 941491895.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    },
+    "high": {
+     "l1 rate_hz": {
+      "used": 41839.4369,
+      "limit": 66000.0,
+      "headroom": 0.25,
+      "holds": true
+     },
+     "hlt rate_hz": {
+      "used": 1215.17023,
+      "limit": 2500.0,
+      "headroom": 0.1,
+      "holds": true
+     },
+     "hlt bandwidth_Bps": {
+      "used": 1487739080.0,
+      "limit": 2300000000.0,
+      "headroom": 0.1,
+      "holds": true
+     }
+    }
+   },
+   "budgets_hold": true,
+   "relative_figure": 0.999211358,
+   "minimum_relative_figure": 0.9,
+   "target_met": true
+  }
+ ],
+ "incremental": {
+  "path": "lepton_met",
+  "added": true,
+  "seeds": [
+   "l1_lepton",
+   "l1_met"
+  ],
+  "thresholds_gev": {
+   "added_lepton": 22.0,
+   "added_met": 70.0
+  },
+  "offline_region_gev": {
+   "lepton": 26.0,
+   "met": 100.0
+  },
+  "cost": {
+   "low": {
+    "rate_hz": 19.1439669,
+    "bandwidth_Bps": 23569896.6,
+    "unique_rate_hz": 19.1439669
+   },
+   "middle": {
+    "rate_hz": 34.234312,
+    "bandwidth_Bps": 49810383.3,
+    "unique_rate_hz": 34.234312
+   },
+   "high": {
+    "rate_hz": 46.8811399,
+    "bandwidth_Bps": 78342579.3,
+    "unique_rate_hz": 46.8811399
+   }
+  },
+  "bandwidth_taken_from_existing_Bps": 0.0,
+  "budgets": {
+   "low": {
+    "l1 rate_hz": {
+     "used": 16342.4652,
+     "limit": 66000.0,
+     "headroom": 0.25,
+     "holds": true
+    },
+    "hlt rate_hz": {
+     "used": 1015.08494,
+     "limit": 2500.0,
+     "headroom": 0.1,
+     "holds": true
+    },
+    "hlt bandwidth_Bps": {
+     "used": 521709740.0,
+     "limit": 2300000000.0,
+     "headroom": 0.1,
+     "holds": true
+    }
+   },
+   "middle": {
+    "l1 rate_hz": {
+     "used": 28142.4611,
+     "limit": 66000.0,
+     "headroom": 0.25,
+     "holds": true
+    },
+    "hlt rate_hz": {
+     "used": 1138.43335,
+     "limit": 2500.0,
+     "headroom": 0.1,
+     "holds": true
+    },
+    "hlt bandwidth_Bps": {
+     "used": 962102601.0,
+     "limit": 2300000000.0,
+     "headroom": 0.1,
+     "holds": true
+    }
+   },
+   "high": {
+    "l1 rate_hz": {
+     "used": 39419.9041,
+     "limit": 66000.0,
+     "headroom": 0.25,
+     "holds": true
+    },
+    "hlt rate_hz": {
+     "used": 1219.22777,
+     "limit": 2500.0,
+     "headroom": 0.1,
+     "holds": true
+    },
+    "hlt bandwidth_Bps": {
+     "used": 1494196720.0,
+     "limit": 2300000000.0,
+     "headroom": 0.1,
+     "holds": true
+    }
+   }
+  },
+  "budgets_hold": true,
+  "light_signal_efficiency": {
+   "menu": 0.871929026,
+   "menu_and_path": 0.969745223,
+   "gain": 0.0978161965,
+   "paired_uncertainty": 0.00448047499
+  }
+ },
+ "online_inputs": {
+  "distributions": [
+   {
+    "input": "hlt_met",
+    "column": "low",
+    "distance": 0.0287653798,
+    "p_value": 0.241505987,
+    "critical_distance": 0.0457324656,
+    "flagged": false
+   },
+   {
+    "input": "hlt_met",
+    "column": "middle",
+    "distance": 0.0129786298,
+    "p_value": 0.386215309,
+    "critical_distance": 0.0234036427,
+    "flagged": false
+   },
+   {
+    "input": "hlt_met",
+    "column": "high",
+    "distance": 0.0186512087,
+    "p_value": 0.128571291,
+    "critical_distance": 0.0259591812,
+    "flagged": false
+   },
+   {
+    "input": "hlt_jet",
+    "column": "low",
+    "distance": 0.0260440109,
+    "p_value": 0.35126521,
+    "critical_distance": 0.0457324656,
+    "flagged": false
+   },
+   {
+    "input": "hlt_jet",
+    "column": "middle",
+    "distance": 0.0104967189,
+    "p_value": 0.656856391,
+    "critical_distance": 0.0234036427,
+    "flagged": false
+   },
+   {
+    "input": "hlt_jet",
+    "column": "high",
+    "distance": 0.0135719053,
+    "p_value": 0.46016723,
+    "critical_distance": 0.0259591812,
+    "flagged": false
+   },
+   {
+    "input": "hlt_lepton",
+    "column": "low",
+    "distance": 0.0245099869,
+    "p_value": 0.448929542,
+    "critical_distance": 0.0465696291,
+    "flagged": false
+   },
+   {
+    "input": "hlt_lepton",
+    "column": "middle",
+    "distance": 0.00761738642,
+    "p_value": 0.938068973,
+    "critical_distance": 0.0233360926,
+    "flagged": false
+   },
+   {
+    "input": "hlt_lepton",
+    "column": "high",
+    "distance": 0.00933003715,
+    "p_value": 0.878371675,
+    "critical_distance": 0.0258998578,
+    "flagged": false
+   }
+  ],
+  "emulator": [
+   {
+    "path": "single_lepton",
+    "agreeing_events": 19962,
+    "events": 20000
+   },
+   {
+    "path": "dilepton",
+    "agreeing_events": 19992,
+    "events": 20000
+   },
+   {
+    "path": "jet",
+    "agreeing_events": 20000,
+    "events": 20000
+   },
+   {
+    "path": "met",
+    "agreeing_events": 19999,
+    "events": 20000
+   },
+   {
+    "path": "met_reference",
+    "agreeing_events": 19995,
+    "events": 20000
+   },
+   {
+    "path": "jet_reduced",
+    "agreeing_events": 20000,
+    "events": 20000
+   }
+  ]
+ },
+ "path_efficiencies": {
+  "l1_lepton": {
+   "region_gev": {
+    "lepton": 29.0
+   },
+   "reference": "met",
+   "second_reference": "jet",
+   "efficiency": 0.99982514,
+   "bias_check": {
+    "difference": 0.000124643637,
+    "uncertainty": 7.96426684e-05
+   },
+   "sizing_met": true
+  },
+  "l1_dilepton": {
+   "region_gev": {
+    "lepton": 25.0,
+    "second": 20.0
+   },
+   "reference": "met",
+   "second_reference": "jet",
+   "efficiency": 0.999849556,
+   "bias_check": {
+    "difference": 0.000150443809,
+    "uncertainty": 0.000359569749
+   },
+   "sizing_met": true
+  },
+  "l1_jet": {
+   "region_gev": {
+    "jet": 180.0
+   },
+   "reference": "met",
+   "second_reference": "single_lepton",
+   "efficiency": 0.99993168,
+   "bias_check": {
+    "difference": -5.91551314e-05,
+    "uncertainty": 8.58812977e-05
+   },
+   "sizing_met": true
+  },
+  "l1_met": {
+   "region_gev": {
+    "met": 140.0
+   },
+   "reference": "single_lepton",
+   "second_reference": "jet",
+   "efficiency": 0.99995038,
+   "bias_check": {
+    "difference": 4.96204039e-05,
+    "uncertainty": 0.000752951602
+   },
+   "sizing_met": true
+  },
+  "dilepton": {
+   "region_gev": {
+    "lepton": 25.0,
+    "second": 17.0
+   },
+   "reference": "met_reference",
+   "second_reference": "jet",
+   "efficiency": 0.900397401,
+   "bias_check": {
+    "difference": -0.00102240112,
+    "uncertainty": 0.00582565211
+   },
+   "sizing_met": true
+  },
+  "jet": {
+   "region_gev": {
+    "jet": 330.0
+   },
+   "reference": "met_reference",
+   "second_reference": "single_lepton",
+   "efficiency": 1.0,
+   "bias_check": {
+    "difference": 0.0,
+    "uncertainty": 0.000228364498
+   },
+   "sizing_met": true
+  },
+  "met": {
+   "region_gev": {
+    "met": 188.0
+   },
+   "reference": "single_lepton",
+   "second_reference": "jet",
+   "efficiency": 1.0,
+   "bias_check": {
+    "difference": 0.0,
+    "uncertainty": 0.00170429319
+   },
+   "sizing_met": true
+  }
+ },
+ "closure": {
+  "threshold_gev": 40.0,
+  "probe_bin_edges_gev": [
+   36.0,
+   38.0,
+   40.0,
+   42.0,
+   44.0,
+   47.0,
+   51.0,
+   56.0,
+   62.0,
+   71.0,
+   90.0
+  ],
+  "truth": [
+   0.0272906197,
+   0.237962689,
+   0.656617413,
+   0.8716487,
+   0.899443405,
+   0.89999989,
+   0.9,
+   0.9,
+   0.9,
+   0.9
+  ],
+  "predicted_sigma": {
+   "tag_and_probe": [
+    0.00288507863,
+    0.00799789471,
+    0.0101560645,
+    0.00903421147,
+    0.00734205414,
+    0.00667111883,
+    0.00636496089,
+    0.00630425379,
+    0.00577792542,
+    0.00498355065
+   ],
+   "orthogonal_reference": [
+    0.00451693049,
+    0.0123301988,
+    0.014360026,
+    0.0105648453,
+    0.00818759391,
+    0.00763028326,
+    0.00752344825,
+    0.00773686235,
+    0.00742266528,
+    0.00685054115
+   ]
+  },
+  "expected_probes": {
+   "tag_and_probe": [
+    3727.56631,
+    3417.12323,
+    3132.53479,
+    2871.64775,
+    3865.33824,
+    4428.71064,
+    4555.37701,
+    4307.53149,
+    4679.92021,
+    5494.25033
+   ],
+   "orthogonal_reference": [
+    1301.09703,
+    1192.73771,
+    1093.40287,
+    1002.34095,
+    1349.18595,
+    1545.82958,
+    1590.04214,
+    1503.53232,
+    1633.51361,
+    1917.75335
+   ]
+  },
+  "expected_shared_probes": 2.13041263,
+  "target_sigma": 0.015,
+  "largest_low_column_prescale": 48,
+  "low_column_prescale": 40,
+  "sizing_meets_target": true,
+  "hidden_variable": {
+   "name": "pileup",
+   "mean_offset_in_reference": -0.401104261
+  },
+  "injection": {
+   "weak": {
+    "relative_shift": 0.00246815689,
+    "coupling": 0.00615340481,
+    "shift_in_sigma_by_bin": [
+     0.0149122354,
+     0.0476333967,
+     0.112857372,
+     0.203634382,
+     0.271137951,
+     0.291121686,
+     0.295255729,
+     0.287111376,
+     0.299264633,
+     0.32425777
+    ],
+    "power_of_the_mean_pull": 0.999767371,
+    "shift_over_check_uncertainty": 0.589792183
+   },
+   "strong": {
+    "relative_shift": 0.0272011401,
+    "coupling": 0.0678156348,
+    "shift_in_sigma_by_bin": [
+     0.164345227,
+     0.524959617,
+     1.24378202,
+     2.24422011,
+     2.98816555,
+     3.20840292,
+     3.25396351,
+     3.16420597,
+     3.29814496,
+     3.5735901
+    ],
+    "power_of_the_mean_pull": 1.0,
+    "shift_over_check_uncertainty": 6.5
+   }
+  },
+  "one_replica": {
+   "nominal": {
+    "tag_and_probe": {
+     "value": [
+      0.0279973208,
+      0.237236804,
+      0.635242012,
+      0.870754224,
+      0.8986731,
+      0.893075579,
+      0.894179894,
+      0.897161414,
+      0.90083723,
+      0.903640059
+     ],
+     "low": [
+      0.0250564553,
+      0.229157798,
+      0.624827435,
+      0.861041164,
+      0.890574254,
+      0.886133718,
+      0.887254993,
+      0.890333062,
+      0.894612786,
+      0.898407661
+     ],
+     "high": [
+      0.0312537557,
+      0.245505664,
+      0.645534118,
+      0.879904023,
+      0.906255237,
+      0.899653763,
+      0.900738795,
+      0.903622525,
+      0.906742176,
+      0.908636719
+     ]
+    },
+    "orthogonal_reference": {
+     "value": [
+      0.0368663594,
+      0.254658385,
+      0.664498141,
+      0.866731518,
+      0.908216136,
+      0.891875,
+      0.901443817,
+      0.896664487,
+      0.887619048,
+      0.902770518
+     ],
+     "low": [
+      0.0316361704,
+      0.241467076,
+      0.649488094,
+      0.855273794,
+      0.899674026,
+      0.883544407,
+      0.89339917,
+      0.888282541,
+      0.87908767,
+      0.895516508
+     ],
+     "high": [
+      0.0428600217,
+      0.268299726,
+      0.679192739,
+      0.877443436,
+      0.916125711,
+      0.899696208,
+      0.90896345,
+      0.904505976,
+      0.895638756,
+      0.909587314
+     ]
+    },
+    "bias_check": {
+     "relative_shift": 0.000866742593,
+     "uncertainty": 0.00422120484,
+     "flagged": false
+    }
+   },
+   "strong_fault": {
+    "tag_and_probe": {
+     "value": [
+      0.0270601033,
+      0.238149466,
+      0.640045543,
+      0.878638208,
+      0.894994355,
+      0.906004329,
+      0.910570894,
+      0.910788863,
+      0.905493333,
+      0.897718121
+     ],
+     "low": [
+      0.0241000959,
+      0.230184225,
+      0.629516662,
+      0.868945983,
+      0.887342252,
+      0.898875728,
+      0.903870309,
+      0.904228139,
+      0.899374457,
+      0.892502906
+     ],
+     "high": [
+      0.030351997,
+      0.246298105,
+      0.650444185,
+      0.887729591,
+      0.902199718,
+      0.912694974,
+      0.916861888,
+      0.91695517,
+      0.911287037,
+      0.902713529
+     ]
+    },
+    "orthogonal_reference": {
+     "value": [
+      0.0291734198,
+      0.244135534,
+      0.666009852,
+      0.898734177,
+      0.929454545,
+      0.939072848,
+      0.926132837,
+      0.920844327,
+      0.930218447,
+      0.929121726
+     ],
+     "low": [
+      0.0243833666,
+      0.23127359,
+      0.650551694,
+      0.888425231,
+      0.921854813,
+      0.93227756,
+      0.919027595,
+      0.913288612,
+      0.923363924,
+      0.922817892
+     ],
+     "high": [
+      0.0347908184,
+      0.257457086,
+      0.681130217,
+      0.908226905,
+      0.936396971,
+      0.9452555,
+      0.93268403,
+      0.927818632,
+      0.936525788,
+      0.934965412
+     ]
+    },
+    "bias_check": {
+     "relative_shift": 0.02768312,
+     "uncertainty": 0.00382498437,
+     "flagged": true
+    }
+   }
+  }
+ },
+ "checks": {
+  "budgets_hold": true,
+  "variations_that_must_hold": true,
+  "both_tools_give_the_same_bandwidth": true,
+  "joint_not_worse": true,
+  "cuts_on_the_plateau": true,
+  "reference_sizing_met": true
+ }
+}

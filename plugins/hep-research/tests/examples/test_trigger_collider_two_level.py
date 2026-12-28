@@ -1,0 +1,179 @@
+"""examples/trigger-collider-two-level: joint design of a two-level trigger and an offline selection, on SYNTHETIC events.
+
+The committed output is reproduced, the truth of the closure equals a direct count of generated events, the planted fault moves one reference only, both
+designs are judged alike, and the design fits its contract. The gates with 200 replicas are in test_trigger_collider_two_level_closure.py."""
+import importlib.util
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+PLUGIN = Path(__file__).resolve().parents[2]
+SCRIPT = PLUGIN / "examples" / "trigger-collider-two-level" / "run.py"
+TEST_SEED = 640001                                  # of the tests here; neither a gate seed nor one of the registered ensembles
+
+try:
+    import numpy as np
+    import scipy  # noqa: F401
+    HAVE_DEPS = True
+except ImportError:
+    HAVE_DEPS = False
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("trigger_collider_two_level_run", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["trigger_collider_two_level_run"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def differences(a, b, place=""):
+    """Where two JSON documents differ; numbers are compared to 1e-6, because the last digits of a fit depend on the platform."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [f"{place}: keys"] if set(a) != set(b) else [d for k in a for d in differences(a[k], b[k], f"{place}/{k}")]
+    if isinstance(a, list) and isinstance(b, list):
+        return [f"{place}: length"] if len(a) != len(b) else [d for i, (x, y) in enumerate(zip(a, b)) for d in differences(x, y, f"{place}/{i}")]
+    if type(a) in (int, float) and type(b) in (int, float):
+        return [] if math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9) else [f"{place}: {a} and {b}"]
+    return [] if a == b else [f"{place}: {a!r} and {b!r}"]
+
+
+@unittest.skipUnless(HAVE_DEPS, "NumPy and SciPy are required")
+class Example(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.example = load()
+        with cls.example.repro.on():
+            cls.results, cls.parts = cls.example.results(cls.example.SEED)
+        cls.study = cls.parts["study"]
+
+    def test_output_is_reproduced_and_every_check_passed(self):
+        committed = json.loads((SCRIPT.parent / "output" / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual(differences(committed, json.loads(json.dumps(self.results))), [])
+        self.assertTrue(all(committed["checks"].values()), committed["checks"])
+        self.assertIn("SYNTHETIC", committed["label"])
+
+    def test_both_designs_are_judged_alike(self):
+        """The sequential design is a point of the joint search, so on the events of the search the joint one is at least as good."""
+        run, sequential = self.example, self.study["sequential"]["design"]
+        self.assertEqual({n: v in run.FULL_SPACE[n] for n, v in sequential.items()}, dict.fromkeys(run.FULL_SPACE, True))
+        same_events = run.compare(self.study["work"], self.study["joint"], sequential, role="optimization")
+        self.assertGreaterEqual(same_events["gain"], 0.0)
+        for design in ("joint", "sequential"):
+            self.assertLessEqual(same_events[design]["use_of_search_budget"], 1.0)
+
+    def test_the_paired_uncertainty_uses_the_common_events(self):
+        comparison, run = self.study["comparison"], self.example
+        separate = math.hypot(comparison["joint"]["uncertainty"], comparison["sequential"]["uncertainty"])
+        self.assertLess(comparison["paired_uncertainty"], separate)
+        self.assertGreater(comparison["paired_uncertainty"], 0.0)
+        itself = run.compare(self.study["work"], self.study["joint"], self.study["joint"])
+        self.assertEqual((itself["gain"], itself["paired_uncertainty"]), (0.0, 0.0))
+
+    def test_every_variation_is_reported_and_a_failed_budget_is_seen(self):
+        run = self.example
+        self.assertEqual([v["id"] for v in self.results["variations"]], list(run.VARIATIONS))
+        with mock.patch.dict(run.SOFTWARE_BUDGET, bandwidth_Bps=1.0e9):
+            failed = run.vary(self.study)
+        self.assertEqual([v["id"] for v in failed], list(run.VARIATIONS))
+        self.assertFalse(any(v["budgets_hold"] for v in failed))
+
+    def test_the_added_path_costs_what_no_other_path_kept(self):
+        added = self.results["incremental"]
+        for column in added["cost"].values():
+            self.assertGreater(column["bandwidth_Bps"], 0.0)
+            self.assertAlmostEqual(column["rate_hz"], column["unique_rate_hz"], delta=1e-6 * column["rate_hz"])      # one added path: both are the same rate
+        self.assertGreater(added["light_signal_efficiency"]["gain"], 0.0)
+
+    def test_the_design_fits_the_contract(self):
+        """The design, its records and its hashes as a project: no error and nothing open. A wrong total is found."""
+        from contracts import trigger_design, validate
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.example.repro.on():
+                self.example.write_project(root, self.results, self.parts)
+            result = trigger_design.check_project(root, root / "artifacts")
+            findings = result["findings"] + [f for design in result["designs"] for f in design["findings"]]
+            self.assertEqual(len(result["designs"]), 1)
+            self.assertEqual({(f["severity"], f["code"]) for f in findings}, {("warning", "trigger_design.td13_no_specification")}, findings)
+            document = json.loads((root / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))
+        document["extension"]["rate_estimate"]["columns"][2]["stages"][1]["or_rate_hz"] *= 1.01
+        self.assertTrue(any(f.severity == "error" for f in validate.validate_artifact(document).findings))
+
+
+@unittest.skipUnless(HAVE_DEPS, "NumPy and SciPy are required")
+class ClosureModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.example = load()
+        cls.model = cls.example.closure_model()
+
+    def test_truth_equals_a_count_of_generated_events(self):
+        """The integral of the model against the fraction of generated leptons that pass the path, decided by the thresholds on the online quantities."""
+        run, generator = self.example, np.random.default_rng(TEST_SEED)
+        events, _ = run.draw_events(generator, "electroweak", run.analysis_pileup(generator, 2_000_000))
+        path = run.all_of(run.l1_logic(run.L1_MENUS["medium"])["l1_lepton"], run.software_logic(run.CLOSURE_THRESHOLD, 120.0)["single_lepton"])
+        passed = run.fires(path, events)
+        total, _ = np.histogram(events["lepton"], run.PROBE_EDGES)
+        count, _ = np.histogram(events["lepton"][passed], run.PROBE_EDGES)
+        truth = self.model["truth"][:10]
+        pulls = (count / total - truth) / np.sqrt(truth * (1 - truth) / total)
+        self.assertLess(np.abs(pulls).max(), 4.0, pulls)
+        self.assertLess(np.abs((total / total.sum() - self.model["share"]) / np.sqrt(self.model["share"] / total.sum())).max(), 4.0)
+
+    def test_reference_acceptance_equals_a_count_of_generated_events(self):
+        run, generator = self.example, np.random.default_rng(TEST_SEED + 1)
+        for pileup in (25.0, 60.0):
+            events, weight = run.draw_events(generator, "electroweak", np.full(500_000, pileup))
+            path = run.all_of(run.l1_logic(run.L1_MENUS["medium"])["l1_met"], run.software_logic(40.0, 120.0)["met_reference"])
+            kept = weight * run.fires(path, events)
+            expected = np.interp(pileup, run.PILEUP_GRID, run.reference_acceptance(run.PROCESSES["electroweak"]["met"][2]))
+            self.assertLess(abs(kept.mean() - expected), 4.0 * kept.std() / math.sqrt(len(kept)))
+
+    def test_the_fault_moves_the_reference_and_nothing_else(self):
+        run, model = self.example, self.model
+        low, high, time = np.array(list(run.COLUMNS.values())).T
+        analysis = run.in_column(run.PILEUP_GRID, dict(zip(run.COLUMNS, time / (high - low)))) * run.PILEUP_GRID
+        for strength in run.injection_strengths(model).values():
+            efficiency = run.pass_probability(80.0, run.PILEUP_GRID, run.CLOSURE_THRESHOLD, strength["coupling"])
+            self.assertTrue((efficiency >= 0).all() and (efficiency <= 1).all())
+            self.assertAlmostEqual(np.average(efficiency, weights=analysis) / run.IDENTIFIED, 1.0, delta=2e-4)
+            self.assertAlmostEqual(np.average(efficiency, weights=model["kept"]) / run.IDENTIFIED - 1.0, strength["relative_shift"], delta=1e-6)
+
+    def test_reported_variance_is_the_registered_one_at_the_expected_counts(self):
+        """With the expected counts the estimate is the truth, and its variance that of reference_sizing.py, background subtraction included."""
+        run, model = self.example, self.model
+        _, background_pass = run.bin_average(run.CLOSURE_THRESHOLD, run.BACKGROUND_SCALE, run.BACKGROUND_IDENTIFIED)
+        truth, signal, background = model["truth"][:10], model["probes"].reshape(2, -1), model["background"]
+        counts = {"tag_and_probe": {"window": np.array([[signal[0] * truth + background * background_pass], [signal[0] + background]]),
+                                    "sideband": run.SIDEBAND_RATIO * np.array([[background * background_pass], [background]])},
+                  "orthogonal_reference": {"window": np.array([[signal[1] * truth], [signal[1]]])}}
+        found = run.estimate(counts)
+        np.testing.assert_allclose(found["value"][0], model["truth"], rtol=1e-12)
+        np.testing.assert_allclose(np.sqrt(found["variance"][0]), model["sigma"], rtol=1e-9)
+        self.assertTrue((found["low"][0] < model["truth"]).all() and (found["high"][0] > model["truth"]).all())
+
+    def test_every_bin_has_ten_events_of_the_rarer_outcome(self):
+        self.assertGreater((self.model["probes"] * np.minimum(self.model["truth"], 1 - self.model["truth"])).min(), 10.0)
+
+    def test_registered_strengths(self):
+        strengths = self.example.injection_strengths(self.model)
+        self.assertGreaterEqual(strengths["weak"]["power_of_the_mean_pull"], 0.999)
+        self.assertGreaterEqual(strengths["strong"]["shift_over_check_uncertainty"], 6.0)
+
+    def test_a_few_replicas(self):
+        """Smoke test: shapes, finite values, and a strong fault that is seen in every one of 20 replicas."""
+        run, generator = self.example, np.random.default_rng(TEST_SEED + 2)
+        coupling = run.injection_strengths(self.model)["strong"]["coupling"]
+        found = run.estimate(run.closure_counts(generator, self.model, 20, coupling))
+        self.assertEqual({k: v.shape for k, v in found.items()}, dict.fromkeys(("value", "variance", "low", "high"), (20, 20)))
+        self.assertTrue(all(np.isfinite(v).all() for v in found.values()))
+        self.assertTrue(run.bias_check(self.model, found)["flagged"].all())
+
+
+if __name__ == "__main__":
+    unittest.main()
