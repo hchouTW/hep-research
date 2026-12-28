@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
+  `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
+  "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`
+  10.30 instead of 6.44). An error of exactly 0, and every ordinary error, gives the same result as before.
 - sci-fix INTERVALS-WIDE-PARAMETER (S1, advisory SFA-2026-193; affected since 0.81.0): a parameter much wider than its unit (a signal strength
   with 1e-5 events per unit) is fitted. **Changed results**: it was held at its start value or on its bound with exit 0. Example: `lrt` p 0.5
   instead of 6.3 standard deviations, `cls` limit 5.0e6 instead of 2.5e6. Affected: `intervals.py` and the tools that use its fits.

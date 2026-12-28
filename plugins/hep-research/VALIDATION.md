@@ -10945,3 +10945,31 @@ Open, not fixed:
 - `likelihood_limits.py` has its own likelihood, still summed in full; at large counts its fits may be refused.
 - A likelihood function that raises an error of its own (one problem of the narrow set) stops the command with that error.
 - Synthetic inputs only.
+
+## HEPSTATS-TINY-BACKGROUND-ERROR (2026-12-28, login node, E6): a background error below the rounding of the background
+
+Parent `49352a9f6`, fix `c098c653b` (LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR, SFA-2026-201). The profiled background is rounded to about 1e-16 of its size; its
+penalty (b - b0)^2 / (2 sigma^2) is therefore meaningless for an error near or below that size. Below 1e-9 of the background the error is now taken as 0:
+the profiled background moves by at most n (sigma / b)^2 b, and -2 ln L by at most (n sigma / b)^2, 1.6e-13 at the largest count of 400.
+
+| Input, CL 0.95 | 0.93.0 | now | exact background |
+|---|---|---|---|
+| `multibin-limit`, n 3 and 2, b 2.3 and 0.9, s 1 and 2, errors 1e-18 | 0.2613 | 2.0189 | 2.0189 |
+| the same with `mc_stat` 1e-18 and a common scale of 20 % | 0.0013 | 2.0389 | 2.0389 |
+| `profile-cls`, n 3, b 2.3, error 1e-30, 100 toys | 10.300 | 6.442 | 6.442 |
+| `profile-cls`, n 5, b 1.7, error 1e-16, 100 toys | 6.999 | 9.724 | 9.724 |
+| expected +2 sigma limit, b 2.3, error 1e-18 | 5.574 | 10.660 | 10.660 |
+| any of these, error 1e-170 | division by zero | as above | as above |
+
+Errors of 1e-3 and 1e-8 give the same numbers in both versions. 0.3.0 was run too: 0.2613 for the first row.
+
+| Test | Parent |
+|---|---|
+| test_multibin_limit_against_mpmath | fail (assertion) |
+| test_multibin_limit_against_sympy | fail (assertion) |
+| test_a_tiny_error_is_no_error | fail (assertion) |
+| test_an_ordinary_error_is_unchanged | error (a new name) |
+| test_negative_control_rounding_divided_by_the_error | pass |
+
+Mutants, one at a time: 3 of 3 killed (the revert, the common scale left out, the limit 1e-3 instead of 1e-9). Not covered: a background of zero, which
+has no scale of its own. Synthetic inputs only.

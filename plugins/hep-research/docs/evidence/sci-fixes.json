@@ -33981,6 +33981,168 @@
     "older results of this kind cannot be recognized from their numbers alone"
    ],
    "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN. Advisory SFA-2026-194."
+  },
+  {
+   "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
+   "title": "core/stats/likelihood_limits.py: an error of the background far below its rounding, for example 1e-18 written for \"no error\", divided the rounding of the profiled background, so limits were wrong with exit 0 (multibin-limit 0.26 instead of 2.02; profile-cls 10.30 instead of 6.44). An error below 1e-9 of the background now counts as an exact background",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+    "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+    "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+    "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged",
+    "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+     "basis": "third-party",
+     "detail": "the likelihood ratio of two Poisson bins with exact backgrounds, best fit and end solved by mpmath with 40 digits, for three forms of the error and five sizes",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+     "basis": "third-party",
+     "detail": "best fit and end from the sympy.stats Poisson log densities, solved by SymPy with 30 digits, for the same inputs",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "49352a9f6181e59bac681064271dd6ff071a2a35",
+    "fix": "c098c653bc4887def9915f5b6b9a66ce145c3988",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/likelihood_limits.py::_background_error",
+     "mutation": "revert",
+     "detail": "the error is used as given (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+      "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_load_model",
+     "mutation": "other",
+     "detail": "a tiny common scale error is kept",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_background_error",
+     "mutation": "other",
+     "detail": "the limit is 1e-3 of the background instead of 1e-9",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+      "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; both oracles were written by the assistant on third-party densities",
+    "a background of zero keeps its error: it has no scale of its own"
+   ],
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by a random test case of the eleventh full run (a division by zero at an error whose square underflows); already in 0.3.0. VALIDATION HEPSTATS-TINY-BACKGROUND-ERROR. Advisory SFA-2026-201."
   }
  ],
  "documentation_fixes": [
