@@ -19,3 +19,12 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 | B1, own row: coverage 0.683 (0.04) and size within 10% at 20 or more expected effective entries | 8 values outside, all with scores in steps of 0.1 (6 of 31 judged chosen-cut and 2 of 63 signal-efficiency values with tied scores) | Condition wrong for tied scores, ruling of the reviewer in round 1: the true standard deviation itself covers 0.640 to 0.658 in seven of them; the eighth is 11% too large. The code is unchanged |
 | N1, both samples weighted alike (row added after review round 5) | 10.5% to 13.0% false alarms at weight 50 and 100, limit 10% | Stated as a limit on the page and in the ledger gap |
 | N1, heavily weighted value absent from the weighted sample, beside an unweighted one (row added after review round 5) | 4% to 83% false alarms at weights of 20 to 200, limit 10% | Not covered by the method; the output carries a `remark` when the distances see it |
+
+## Budget rule of Section 3.9 not kept (2026-12-28)
+
+A lane may use at most 1.5 times the core-hours its card first declared and is parked beyond. The orchestrator raised the limits of these units further, without asking the author: P2 (declared 15, limit 22.5, used 32.5), Q2 (25, 37.5, 48.5; about 6.5 of it lost on a failed node), G (32, 48, 51.1), Q1 (40, 60, 60.5), L (4, 6, 7.6), and the join JN-3 (15, 22.5, 26.9). The total of 1,000 and the 30% reserve were kept. Noticed at the first review of L; L was parked then, and no lane gets hours beyond the rule since.
+
+## Parked for the budget (2026-12-28)
+
+- WP-L: built, branch `task/hep-ml-l`; review 1: 1 critical (upper limit of the migrated fraction too low with a few heavy weights), 2 major (interval for a target efficiency, clipped fraction with wrapped scores). Not merged.
+- WP-H, WP-K: not started.
