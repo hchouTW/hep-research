@@ -298,6 +298,7 @@ class Model:
                 width = math.exp(th[2])
                 nu = math.exp(th[0]) * np.sum(self.weights * stats.landau.pdf((self.nodes - th[1]) / width) / width,
                                               axis=1)
+                nu = np.maximum(nu, 1e-200)      # the far lower tail underflows to 0, which is no limit of the parameters
         if not np.all(np.isfinite(nu)):
             return None
         return nu
@@ -421,7 +422,8 @@ def poisson_hessian(model: Model, z, counts, mu="free", rel: float = 1e-4):
     nu = model.means(model.T @ z[:model.k], z[model.k] if free_mu else mu)
     jac = means_jacobian(model, z, free_mu)
     r = 1.0 - n / nu
-    h = (jac * (n / nu ** 2)) @ jac.T
+    with np.errstate(over="ignore", invalid="ignore"):
+        h = (jac * (n / nu / nu)) @ jac.T    # not nu^2: 0 for a mean of 1e-170 in an empty bin
     for j in range(model.k):
         d = rel * max(1.0, abs(z[j]))
         e = np.zeros(len(z))
@@ -430,13 +432,110 @@ def poisson_hessian(model: Model, z, counts, mu="free", rel: float = 1e-4):
     return 0.5 * (h + h.T)
 
 
+def nll_rise(nu, nu0, counts) -> float:
+    """nll_value(nu) - nll_value(nu0) from the differences in each bin: with 1e9 events the two values share all digits
+    that a step of a small part of an error changes."""
+    import numpy as np
+    d = np.asarray(nu, float) - nu0
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        out = float(np.sum(d - np.asarray(counts, float) * np.log1p(d / nu0)))
+    return out if math.isfinite(out) else math.inf
+
+
+FLAT = 1e-6      # an eigenvalue of an information matrix with unit diagonal that its numerical derivatives leave undecided
+
+
+def _inverse(h):
+    """Inverse of an information matrix, taken with unit diagonal (a yield of 1e4 events beside a logarithm to 1e-4). An
+    eigenvalue that is negative within FLAT belongs to a direction without curvature (two equal exponentials): its size is
+    used, so that the direction keeps a large error; None for a matrix that is not finite or has a negative curvature."""
+    import numpy as np
+    d = np.diag(h)
+    if not (np.all(np.isfinite(h)) and np.all(d > 0)):
+        return None
+    d = 1.0 / np.sqrt(d)
+    w, v = np.linalg.eigh(h * np.outer(d, d))
+    if w[0] <= -FLAT * w[-1] or np.any(w == 0.0):
+        return None
+    return (v / np.abs(w)) @ v.T * np.outer(d, d)
+
+
+def _newton_step(model: Model, z, counts, mu, held=()):
+    """(g, step, information) of -ln L at z from the derivatives of the means (exact for all families but landau); the
+    observed information, or the expected one where that is not positive definite. Coordinates in `held` do not move."""
+    import numpy as np
+    z = np.asarray(z, float)
+    n = np.asarray(counts, float)
+    free_mu = mu == "free"
+    nu = model.means(model.T @ z[:model.k], z[model.k] if free_mu else mu)
+    jac = means_jacobian(model, z, free_mu)
+    g = jac @ (1.0 - n / nu)
+    move = np.array([i for i in range(len(z)) if i not in held])
+    for h in (poisson_hessian(model, z, n, mu), (jac / nu) @ jac.T):
+        inverse = _inverse(h[np.ix_(move, move)])
+        if inverse is not None and np.all(np.diag(h) > 0):
+            step = np.zeros(len(z))
+            step[move] = -inverse @ g[move]
+            return g, step, np.diag(h)
+    raise np.linalg.LinAlgError("the information matrix is singular")
+
+
+def _expected_decrease(model: Model, z, counts, mu) -> float:
+    """The expected decrease of -ln L to its minimum (EDM); inf without a positive definite information matrix."""
+    import numpy as np
+    try:
+        g, step, _ = _newton_step(model, z, counts, mu)
+    except (np.linalg.LinAlgError, TypeError):
+        return math.inf
+    return float(-0.5 * g @ step)
+
+
+def _refined(model: Model, z, counts, mu):
+    """(z, unit): z moved to the minimum by damped Newton steps, and for each coordinate the unit in which the
+    finite-difference step of fit_diagnostics is STEP_WIDTH of its conditional error. A search in the given units leaves
+    the signal yield at its start beside logarithms that are known to 1e-4 and better."""
+    import numpy as np
+    from core.stats.fit_diagnostics import STEP_WIDTH
+    n = np.asarray(counts, float)
+    free_mu = mu == "free"
+    z = np.asarray(z, float)
+
+    def means(v):
+        return model.means(model.T @ v[:model.k], v[model.k] if free_mu else mu)
+
+    def moved(step):                 # the first of the halved steps that lowers -ln L; None without one
+        nu0, t = means(z), 1.0
+        while t > 1e-6:
+            nu = means(z + t * step)
+            if nu is not None and np.all(nu > 0) and nll_rise(nu, nu0, n) < 0.0:
+                return z + t * step
+            t /= 2.0
+        return None
+    unit = np.maximum(1.0, np.abs(z))
+    for _ in range(60):
+        try:
+            g, step, info = _newton_step(model, z, n, mu)
+            unit = 1e4 * STEP_WIDTH / np.sqrt(info)
+            if not -g @ step > 1e-14:
+                break
+            to = moved(step)
+            if to is None and free_mu:       # a negative yield where the background is 0: the background moves alone
+                to = moved(_newton_step(model, z, n, mu, (model.k,))[1])
+        except (np.linalg.LinAlgError, TypeError):
+            break
+        if to is None:
+            break
+        z = to
+    return z, unit
+
+
 def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     """Poisson fit of the model to the bin contents. mu: None (background only), "free" (signal yield fitted; needs
     model.signal) or a number (yield held). Returns theta, mu, nll, converged, verdict (fit_diagnostics), cov (of the
     free parameters, theta then mu, or None), means."""
     import numpy as np
     from scipy.optimize import minimize
-    from core.stats.fit_diagnostics import resolved_fit
+    from core.stats.fit_diagnostics import EDM_TOL, resolved_fit
     n = np.asarray(counts, float)
     free_mu = mu == "free"
     held = None if mu in (None, "free") else float(mu)
@@ -504,19 +603,43 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     if best is None:
         return {"theta": None, "mu": None, "nll": math.inf, "converged": False,
                 "verdict": {"status": "failed", "reasons": ["invalid_start"]}, "cov": None, "means": None}
-    res = resolved_fit(lambda z: nll_z(z), best[0])
-    x = list(res.x) if res.fval <= best[1] + 1e-9 else best[0]
+    want = "free" if free_mu else held
+
+    def judged(start):
+        """The fit in units of the errors from `start`, with -ln L taken above its value there."""
+        z0, unit = _refined(model, start, n, want)
+        nu0 = nu_z(z0)
+
+        def rise(y):
+            nu = nu_z(z0 + unit * np.asarray(y, float))
+            return math.inf if nu is None or np.any(nu <= 0) else nll_rise(nu, nu0, n)
+        r = resolved_fit(rise, [0.0] * len(z0))
+        r.x = [float(v) for v in (z0 + unit * np.asarray(r.x) if r.fval <= 1e-9 else z0)]
+        r.fval = nll_z(r.x)
+        # the derivatives of the means decide where the differences of -ln L are lost (a direction without curvature)
+        if r.ok or set(r.reasons) <= {"gradient_not_small", "line_search_stalled"}:
+            small = _expected_decrease(model, r.x, n, want) <= EDM_TOL
+            r.status, r.reasons = ("converged", []) if small else ("failed", r.reasons or ["gradient_not_small"])
+        return r
+    res = judged(best[0])
+    if not res.ok:                   # stopped beside a point without a likelihood: from the end of the simple steps, and
+        tries = [lambda: resolved_fit(nll_z, best[0]).x]          # with the background fitted alone first
+        if free_mu:
+            tries.append(lambda: to_z([*(fit(model, n)["theta"] or best[0][:k]), 0.0]))
+        for start in tries:
+            again = judged(start())
+            if again.ok and again.fval <= res.fval + EDM_TOL:
+                res = again
+                break
+    x = list(res.x)
     fx = nll_z(x)
     cov = None
     full = np.eye(len(x))
     full[:k, :k] = T
     if res.ok:
         try:
-            h = poisson_hessian(model, x, n, "free" if free_mu else held)
-            d = 1.0 / np.sqrt(np.diag(h))        # unit diagonal: a yield of 1e4 events beside a logarithm to 1e-4
-            c = np.linalg.inv(h * np.outer(d, d))
-            if np.all(np.isfinite(c)) and np.all(np.linalg.eigvalsh(0.5 * (c + c.T)) > 0):
-                cov = full @ (c * np.outer(d, d)) @ full.T          # of (theta, mu)
+            c = _inverse(poisson_hessian(model, x, n, want))
+            cov = None if c is None else full @ c @ full.T       # of (theta, mu)
         except np.linalg.LinAlgError:
             cov = None
     th = [float(v) for v in T @ np.asarray(x[:k], float)]
