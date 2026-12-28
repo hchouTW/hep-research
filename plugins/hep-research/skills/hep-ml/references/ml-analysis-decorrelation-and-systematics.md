@@ -236,8 +236,9 @@ report too, without a part in the verdict: with enough rows it finds any imperfe
 
 - *Order.* With exact quantiles every order gives a correct joint distribution, but not the same values. Errors add up along the chain: put
   first what matters most to the classifier, and compare two orders. `"chained": false` corrects each feature alone and leaves the correlations wrong.
-- *Spike* (isolation of exactly zero, a default value): declare it with `spike_at`. The fraction in the spike is corrected first; rows
-  that leave it get a random value of the tail. Only one spike, at the edge of the distribution.
+- *Spike* (isolation of exactly zero, a default value): declare it with `spike_at`. Its fraction is corrected as well: rows
+  that leave the spike, chosen at random among equals, get the values next to it, and the rank order is kept. Only one spike, at the edge of the distribution.
+- *Bounds* (`lower`, `upper`): no corrected value crosses or reaches a declared bound. Without a declaration a tail can go negative.
 - *Integer* features are smeared over their unit interval, corrected and rounded.
 - Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. An undeclared repeated value is refused.
 - *Relations between features* that hold by construction (one isolation sum is never below another) are not kept. Correct the

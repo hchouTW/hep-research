@@ -438,10 +438,11 @@ def positive_weights(trees: Trees, X, w, counts=None):
 class Conditional:
     """The conditional distribution of one feature in one sample: quantiles, and the probability of a spike.
 
-    Everything is in the coordinate y * sign, in which a spike is at the lower edge. The quantiles are an offset by least
-    squares (linear and squared terms, inputs clipped to their central 99%) plus trees on the scaled residual. Level z is
-    the logit of the distribution function; beyond the outermost quantile the tail is exponential, or linear up to a
-    declared bound."""
+    Everything is in the coordinate y * sign, in which a spike is at the lower edge, and with a bound in the logarithm of the
+    distance to it (quantiles move along with a rising function), so that no value can cross the bound or fall on it. The
+    quantiles are an offset by least squares (linear and squared terms, inputs clipped to their central 99%) plus trees on
+    the scaled residual. Level z is the logit of the distribution function; beyond the outermost quantile the tail is
+    exponential in this coordinate, a power of the distance near a bound."""
 
     def __init__(self, trees: Trees, state: dict, quantiles, spike) -> None:
         self.trees, self.state, self.quantiles, self.spike = trees, state, quantiles, spike
@@ -464,6 +465,13 @@ class Conditional:
             X, y, w = X[~at], y[~at], w[~at]
             if effective_groups(w) < least:
                 raise TooFewRows(f"a spike leaves {effective_groups(w):.0f} effective rows in the continuous part, {least:.0f} are needed")
+        state.update(low=low, high=high)
+        y = cls.unbounded(y, state)
+        if np.isinf(y).any():           # a row on the bound: only its place in the order matters
+            finite = y[np.isfinite(y)]
+            if not len(finite):
+                raise InputError("all values are on a bound")
+            y = np.clip(y, finite.min() - 1, finite.max() + 1)
         Z = (X - centre) / spread
         inside = np.quantile(Z, (0.005, 0.995), axis=0)
         state["clip"] = inside.tolist()
@@ -473,9 +481,33 @@ class Conditional:
         scale = float(np.sqrt(np.average(rest ** 2, weights=w)))
         if not scale > 1e-12 * max(np.abs(y).max(), 1e-300):
             raise InputError("a feature is constant, or a function of the conditions and the features before it")
-        state.update(scale=scale, low=low, high=high)
+        state.update(scale=scale)
         booster = trees.fit(Z, rest / scale, mean_one(w), "reg:quantileerror", quantile_alpha=np.array(levels))
         return cls(trees, state, booster, spike)
+
+    @staticmethod
+    def unbounded(y, state: dict):
+        """y on the whole axis: the logarithm of the distance to a bound; infinite on the bound."""
+        import numpy as np
+        low, high = state["low"], state["high"]
+        if low is None and high is None:
+            return y
+        with np.errstate(divide="ignore"):
+            return (0 if low is None else np.log(y - low)) - (0 if high is None else np.log(high - y))
+
+    @staticmethod
+    def bounded(t, state: dict):
+        """The inverse of unbounded."""
+        import numpy as np
+        low, high = state["low"], state["high"]
+        if low is None and high is None:
+            return t
+        with np.errstate(over="ignore"):
+            if high is None:
+                return low + np.exp(t)
+            if low is None:
+                return high - np.exp(-t)
+            return low + (high - low) * np.exp(-np.logaddexp(0, -t))
 
     @staticmethod
     def design(Z, state: dict):
@@ -490,7 +522,6 @@ class Conditional:
         Z = (X - np.array(s["centre"])) / np.array(s["spread"])
         knots = self.trees.predict(self.quantiles, Z).reshape(len(Z), -1) * s["scale"]
         knots = np.sort(knots + (self.design(Z, s) @ np.array(s["offset"]))[:, None], axis=1)
-        knots = np.clip(knots, s["low"], s["high"]) if (s["low"], s["high"]) != (None, None) else knots
         share = s["spike_share"]
         if share is None:
             return knots, None
@@ -510,23 +541,17 @@ class Conditional:
         """Logit of the distribution function at y."""
         import numpy as np
         s, levels = self.state, np.array(self.state["levels"])
-        rows, y = np.arange(len(y)), y * s["sign"]
+        rows, y = np.arange(len(y)), self.unbounded(y * s["sign"], s)
         k = np.clip((y[:, None] > knots).sum(axis=1) - 1, 0, len(levels) - 2)
         width = knots[rows, k + 1] - knots[rows, k]
-        part = np.where(width > 0, (y - knots[rows, k]) / np.where(width > 0, width, 1), 0.5)
+        with np.errstate(invalid="ignore"):
+            part = np.where(width > 0, (y - knots[rows, k]) / np.where(width > 0, width, 1), 0.5)
         u = levels[k] + np.clip(part, 0, 1) * (levels[k + 1] - levels[k])
         z = np.log(u) - np.log1p(-u)
         below, above = y < knots[:, 0], y > knots[:, -1]
         scales = self.tail_scales(knots)
-        with np.errstate(divide="ignore"):
-            if s["low"] is None:
-                log_u = math.log(levels[0]) - (knots[:, 0] - y) / scales[0]
-            else:
-                log_u = np.log(levels[0] * np.clip((y - s["low"]) / np.maximum(knots[:, 0] - s["low"], 1e-300), 0, 1))
-            if s["high"] is None:
-                log_v = math.log(1 - levels[-1]) - (y - knots[:, -1]) / scales[1]
-            else:
-                log_v = np.log((1 - levels[-1]) * np.clip((s["high"] - y) / np.maximum(s["high"] - knots[:, -1], 1e-300), 0, 1))
+        log_u = math.log(levels[0]) - (knots[:, 0] - y) / scales[0]
+        log_v = math.log(1 - levels[-1]) - (y - knots[:, -1]) / scales[1]
         z = np.where(below, log_u - np.log1p(-np.exp(np.minimum(log_u, -1e-12))), z)
         return np.where(above, np.log1p(-np.exp(np.minimum(log_v, -1e-12))) - log_v, z)
 
@@ -542,12 +567,9 @@ class Conditional:
         y = knots[rows, k] + part * (knots[rows, k + 1] - knots[rows, k])
         below, above = u < levels[0], log_v < math.log(1 - levels[-1])
         scales = self.tail_scales(knots)
-        with np.errstate(invalid="ignore"):
-            low = knots[:, 0] - scales[0] * (math.log(levels[0]) - log_u) if s["low"] is None else \
-                s["low"] + (knots[:, 0] - s["low"]) * u / levels[0]
-            high = knots[:, -1] + scales[1] * (math.log(1 - levels[-1]) - log_v) if s["high"] is None else \
-                s["high"] - (s["high"] - knots[:, -1]) * np.exp(log_v) / (1 - levels[-1])
-        return np.where(above, high, np.where(below, low, y)) * s["sign"]
+        low = knots[:, 0] - scales[0] * (math.log(levels[0]) - log_u)
+        high = knots[:, -1] + scales[1] * (math.log(1 - levels[-1]) - log_v)
+        return self.bounded(np.where(above, high, np.where(below, low, y)), s) * s["sign"]
 
 
 def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, X_real, y, uniform):
@@ -564,7 +586,7 @@ def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, 
     # log of 1 - F over spike and continuous part together; a row in the spike gets a random level inside it
     with np.errstate(divide="ignore", invalid="ignore"):
         log_v = np.where(at, np.log1p(-spike_s * uniform),
-                         np.log1p(-spike_s) - np.logaddexp(0, simulated.level_of(np.where(at, 0, y), knots_s)))
+                         np.log1p(-spike_s) - np.logaddexp(0, simulated.level_of(y, knots_s)))
         stays = -np.expm1(log_v) < spike_d
         log_v = np.minimum(log_v - np.log1p(-spike_d), 0)
         z = np.log(-np.expm1(log_v)) - log_v
