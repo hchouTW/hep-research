@@ -478,15 +478,23 @@ class FitSample(unittest.TestCase):
 
     def test_terms_of_offset_and_slope(self):
         """The smaller count of the terms of the equation and of its derivative, before and after the map."""
-        z, y, w = rare(64, 1e-3, separation=2)
-        after = 1.3 * z + 0.4
-        slopes, offsets = [], []
-        for v in (z, after):
-            q, rest = cal.sigmoid(v), cal.sigmoid(-v)
-            slopes += [cal.term_entries(v, y == 1, w, (v * rest, v * q)), cal.term_entries(v, y == 1, w, (v ** 2 * q * rest,) * 2)]
-            offsets.append(cal._offset(v, y == 1, w)["entries"])
-        self.assertEqual(cal.fit_sample_terms((z, after), y, w), {"offset": min(offsets), "slope": min(slopes)})
-        self.assertNotEqual(offsets[0], offsets[1])
+        first = set()
+        for separation in (1.2, 2):
+            z, y, w = rare(64, 1e-3, separation=separation)
+            after = 1.3 * z + 0.4
+            slopes, offsets = [], []
+            for v in (z, after):
+                q, rest = cal.sigmoid(v), cal.sigmoid(-v)
+                slopes += [cal.term_entries(v, y == 1, w, (v * rest, v * q)), cal.term_entries(v, y == 1, w, (v ** 2 * q * rest,) * 2)]
+                offsets.append(cal._offset(v, y == 1, w)["entries"])
+            expected = {"offset": min(offsets), "slope": min(slopes)}
+            first.add(slopes.index(min(slopes)) % 2)
+            self.assertNotEqual(*offsets)
+            for pair in ((z, after), (after, z)):
+                self.assertEqual(cal.fit_sample_terms(pair, y, w), expected)
+                tested = cal._log_odds_test((pair[0],) * 2, (pair[1],) * 2, (y, w, None), (y, w, None), 15, 0.01)
+                self.assertEqual(tested["fit_terms"], expected)
+        self.assertEqual(first, {0, 1})                     # either equation can be the one with fewer terms
         self.assertEqual(cal.fit_sample_terms((z, z), np.ones_like(y), w), {"offset": 0.0, "slope": 0.0})
 
     def test_advice(self):
@@ -500,6 +508,9 @@ class FitSample(unittest.TestCase):
         for method, name, expected in (("platt", "offset", 1), ("platt", "slope", 1), ("vector", "slope", 1), ("isotonic", "offset", 1),
                                        ("isotonic", "slope", 0), ("temperature", "offset", 0), ("temperature", "slope", 1)):
             self.assertEqual(len(advice(method, **{name: 24.9})), expected, (method, name))
+        shared = {"a": case(slope=100.0), "rare": case(slope=3.0)}                  # one temperature: the class with most terms decides
+        self.assertEqual(cal._map_warnings(shared, "temperature", "--known"), [])
+        self.assertEqual(len(cal._map_warnings(shared, "vector", "--known")), 1)
         self.assertIn("--known and --method temperature", advice(before="biased", offset=3.0)[0])
         self.assertNotIn("keep", advice(before="biased", offset=3.0)[0])
         self.assertTrue(advice(before="inconclusive", after="biased")[0].startswith("pair a/b: the log-odds are biased after the map"))

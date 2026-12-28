@@ -1,5 +1,5 @@
 """One defect at a time in a copy of calibration.py; every one must be caught by a test.
-Usage: broken_variants.py PLUGIN_ROOT OUT.json [SHARE OF]"""
+Usage: broken_variants.py PLUGIN_ROOT OUT.json [SHARE OF [NAME...]]   (NAME: only these defects)"""
 import json
 import re
 import shutil
@@ -119,7 +119,7 @@ DEFECTS = [
     ("scope not recorded", "\"scope\": \"classwise\", ", ""),
 ]
 rows = []
-for name, correct, broken in DEFECTS[share::of]:
+for name, correct, broken in [d for d in DEFECTS if d[0] in sys.argv[5:] or not sys.argv[5:]][share::of]:
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder)
         for part in ("core", "contracts", "skills/hep-ml", "tests/skills/hep_ml"):
