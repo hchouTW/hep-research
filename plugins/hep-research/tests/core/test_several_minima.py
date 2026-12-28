@@ -210,7 +210,8 @@ class LowestMinimum(unittest.TestCase):
         Phi^-1(1 - alpha Phi(N)) + N (CCGV 2011, section 4.3). Without the search the median of the first card was 2.013, and the
         -1 sigma limit of the second 0.5584."""
         for key, cl, limits in (("expected_bound", 0.6827, {"median": 2.93668, "+1sigma": 4.42784}),
-                                ("expected_correlated", 0.95, {"-1sigma": 0.756846, "median": 1.0698})):
+                                ("expected_correlated", 0.95, {"-1sigma": 0.756846, "median": 1.0698}),
+                                ("expected_followed", 0.6827, {"median": 0.00425997, "+1sigma": 0.00695338})):
             code, out = run("cls", CARDS[key], "--cl", str(cl))
             self.assertEqual(code, 0)
             second, at = Second(CARDS[key]), list(out["detail"]["asimov_at"])
@@ -277,6 +278,22 @@ class LowestMinimum(unittest.TestCase):
         observed = out["asymptotic_observed_upper_limit"]
         self.assertAlmostEqual(2.0 * (least(ts.n, observed) - least(ts.n, None)), statistics.NormalDist().inv_cdf(0.95) ** 2, delta=5e-3)
         self.assertTrue(any(w.startswith("several-minima") for w in out["warnings"]))
+
+    def test_the_goodness_of_fit_takes_the_lowest_minimum(self):
+        """Oracle: the smallest of scipy's Nelder-Mead fits from 25 starts of the Poisson and constraint terms. One start gave 2.106."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["goodness_of_fit"]
+        model, rng = ll._ShapeModel(*ll._load_shape(doc)), random.Random(8)
+        counts = model.n
+        saturated = sum(v - v * math.log(v) if v else 0.0 for v in counts)
+
+        def f(z):
+            return min(model.nll(1.0, list(z), counts, [0.0] * model.k), 1e12)
+        least = min(optimize.minimize(f, [rng.gauss(0, 1.5) for _ in range(model.k)], method="Nelder-Mead",
+                                      options={"maxiter": 3000, "xatol": 1e-6, "fatol": 1e-9}).fun for _ in range(25))
+        out = ll.shape_gof(doc, 0, 1, 1.0)
+        self.assertAlmostEqual(out["statistic"], 2.0 * (least - saturated), delta=2e-3)
+        self.assertAlmostEqual(out["statistic"], 1.5735, delta=1e-3)
 
     def test_likelihood_ratio_takes_the_lowest_conditional_fit(self):
         """Oracle: the second likelihood. The old t at 0.25 was 16.2, above the one at 0.30."""
@@ -471,6 +488,14 @@ class Warned(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("several_minima", out)
         self.assertEqual(sum(w.startswith("several-minima-possible: the up and down variations of t ") for w in out["warnings"]), 1)
+
+    def test_minima_of_the_asimov_data_alone_are_reported(self):
+        problem = iv.Problem(ms.from_document(one_bin(1.05, 0.95, (9000, 10000))))
+        problem.asimov = problem.on(iv.asimov_dataset(problem.model, problem.model.init()))
+        self.assertEqual((problem.minima_warnings(), problem.several_minima()), ([], None))
+        problem.asimov.several[2.0] = [(0.0, [2.0, 0.0]), (0.5, [2.0, 1.0])]
+        self.assertTrue(problem.minima_warnings()[0].startswith("several-minima:"))
+        self.assertEqual(problem.several_minima()["asimov_data_set"], {"conditional_fits": {"number": 1, "from": 2.0, "to": 2.0}})
 
     def test_a_systematic_with_no_effect_downwards_is_on_one_side(self):
         """A down factor of exactly 1; a factor of 1 on both sides moves nothing."""
