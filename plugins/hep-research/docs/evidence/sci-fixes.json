@@ -28241,13 +28241,14 @@
   },
   {
    "id": "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR",
-   "title": "spectrum_transform.py: with the constant within-bin shape a source bin with zero flux lost its uncertainty when merged with a neighbour (0.05 instead of 0.255), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
+   "title": "spectrum_transform.py: with the constant within-bin shape, and in the default mode (one isotope, no --to-edges: mapped edges), a source bin with zero or very small flux lost its uncertainty (0.05 instead of 0.255 when merged with a neighbour; 0 instead of 0.433 with mapped edges, where rounding leaves a sliver of the neighbour), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+    "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
    ],
@@ -28289,12 +28290,26 @@
     "parent": "688fe3496a308000611c8a0ce0936a6e464cd848",
     "fix": "23604c05cda0fdadde583977fca7d1bf3ff2aed3",
     "follow_up": [
-     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a",
+     "bb4d3d28b6b02338bf98abd5eebe1c099df21b3c"
     ]
    },
    "parent_records": [
     {
      "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -28342,6 +28357,7 @@
      "detail": "the source change of the fix taken out of the final code",
      "killed_by": [
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+      "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
      ]
@@ -28350,7 +28366,7 @@
    "gaps": [
     "both oracles were written by the assistant"
    ],
-   "note": "Rule for old results, tested on random inputs: 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed. Unchanged results: other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-183."
+   "note": "Rule for old results, tested on random inputs: 171 of 375 random spectra with merged bins and, in a second test over all modes, 134 of 896 (36 of 300 in the default mode, 98 of 300 with the constant shape, none with the power law) had an error off by more than 1 %; the rule finds all, 0 missed. The rule as first written named the constant shape only and missed the 36. Unchanged results: errors outside the rule are identical in the default mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-183."
   },
   {
    "id": "CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT",
@@ -28685,7 +28701,7 @@
   },
   {
    "id": "PYHF-NUISANCE-ERROR-FIXED-STEP",
-   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is refused",
+   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is continued with Newton steps, or refused",
    "changelog": {
     "kind": "unreleased"
    },
@@ -28746,7 +28762,8 @@
     "fix": "a324ca0c6276815d6eaece89d6758ff3a415be1a",
     "follow_up": [
      "1f52bd1cd1c829e72b29eda2e4cebabf790f2403",
-     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a",
+     "658bf8e1bd7a4eee096aed80bb4e037c6c510d6e"
     ]
    },
    "parent_records": [
@@ -28877,10 +28894,12 @@
    ],
    "gaps": [
     "the reference likelihood was written by the assistant",
-    "the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check",
-    "pyhf 0.7.6 with the scipy optimizer only"
+    "pyhf 0.7.6 with the scipy optimizer only",
+    "the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; they are checked and continued only where the nominal fit had to be continued",
+    "the fit has one start: with strongly asymmetric normsys factors -ln L can have a second, deeper minimum, which is not found, as before",
+    "with channels of about 1e7 events and more the rounding of -ln L can make the Hessian fail, and the fit is refused"
    ],
-   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases. Unchanged results: otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186."
+   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged). Unchanged results: otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186."
   },
   {
    "id": "ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION",
