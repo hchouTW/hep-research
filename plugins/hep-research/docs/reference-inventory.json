@@ -4682,7 +4682,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "3f8dfc827 2026-12-28"
+   "last_commit": "18efa846e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
