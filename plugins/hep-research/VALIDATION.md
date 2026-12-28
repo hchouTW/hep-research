@@ -9052,12 +9052,66 @@ At this mean the two sides of the acceptance test are differences of numbers nea
   150,000 PTRS draws at means from 30 to 8e18, no difference; 12.5 against 12.9 microseconds per draw.
 - The fuzz module at the seed with `math.lgamma` fused in the process: before the change both halves fail with the rows
   of the macOS log; after it both pass. Without that replacement it passes on Linux as before.
-- `tests/core/test_simulation_rng.py` pins the 4 draws, forbids `math.lgamma`, and shows that a fused log Gamma gives the
+- `tests/core/test_simulation_rng.py` pins the 4 draws and 3 more at a mean of 1e12, forbids `math.lgamma`, and shows that a fused log Gamma gives the
   recorded macOS counts. `test_g4sim_digi_equiv.py` compares the same streams with C++.
 
 **Not shown**: agreement on macOS after the change; no run there was made. The platform list is unchanged.
-**Seen on the way, not changed**: from means of about 2e14 the variance of PTRS draws is too large on every host
-(1.09 times the mean at 2e14, 1.22 at 4.5e14, 1.57 at 1e18): see follow-ups.
+**Seen on the way**: the draws at such means are wrong on every host; see RNG-POISSON-LARGE-MEAN, which refuses them. The jobs
+of the fuzz seed are therefore refused today, and the tests of this section use the sampler alone or a mean of 1e12.
+Passing checks show software consistency, not physical validity.
+
+## RNG-POISSON-LARGE-MEAN (2026-12-28, E6, Linux login host): a limit on the Poisson mean of the response pipeline
+
+**Problem**: PTRS accepts a count k when log(v ...) <= -m + k ln m - ln Gamma(k + 1). At a large mean m the three terms have
+size T = m ln m, and the result is of order 1. The rounding error of the right side was measured as up to 7.4 T 2^-53. That
+is 0.02 at m = 1e12 and more than 1 from about 5e13 on. Python and `g4sim_digi` use the same test and drew the same wrong counts.
+
+**Where it starts**: integration over the first uniform variate with the rounded and with an exact right side (Loader's
+form), so without sampling noise; worst of 60 means per range (300 for the first two rows). Tolerance: variance within 1e-3 of
+the mean, mean within 1e-3 standard deviations. It holds up to 2e12; the limit is 1e12, a factor 2 below.
+
+| Mean | Variance/mean - 1, worst | Shift of the mean / sigma, worst |
+|---|---|---|
+| 5e11 to 1e12 | 7e-5 | 4e-5 |
+| 1e12 to 2e12 | 7e-4 | 8e-5 |
+| 3e12 to 1e13 | 6e-3 | 2e-4 |
+| 3e13 to 1e14 | 0.10 | 2e-3 |
+| 1e14 to 3e14 | 0.24 | 3e-3 |
+| 1e16 to 3e16 | 0.74 | 8e-3 |
+| 1e18 to 3e18 | 0.76 | 1e-2 |
+
+The error depends on the exact mean: +0.21 at 4.5e14, +0.10 at 0.05 * 2^53. Seeded draws agree: 3,000,000 at 1e12 give variance/mean
+0.9993 +- 0.0008 and a mean shift of 0.0006 +- 0.0006. A first set of 1,500,000 gave a shift of -0.0018 +- 0.0008; the same uniform
+variates at a mean of 1e8 give -0.0017, so that is chance and not rounding.
+
+**Change**: `rng.SubStream.poisson` refuses a mean above 1e12 (`poisson-mean-limit`). `digitize.check_job` refuses a job with
+`dark_rate_per_ns` x `gate_ns` above it (`dark-counts`), with the same text. Every Python digitizer and the evaluator's path to `g4sim_digi`
+run `check_job` before a draw. The C++ is unchanged: source hash `60a8ab25...`, equal to `g5_confirmed.txt`, so G5 is not affected.
+
+**Reach**: only dark counts can have such a mean; photon and carrier numbers use Poisson draws up to a mean of 10. A dark-count rate
+of 1 per ns (1 GHz) over 1 ms is 1e6. The shipped jobs and fixtures have means of 50 or less, and one deliberate fuzz case has 1e4.
+Above the limit were: two tests of `test_g4sim_digi_equiv.py` (5e18 and 1e19, changed), one of the macOS fix (4.5e14, now at the limit
+or on the sampler alone), and fuzz jobs with a perturbed `gate_ns` or `dark_rate_per_ns` (now "refused before C++", an allowed outcome).
+
+| Evidence test | Parent 6fea68799 | Fix 1ae61d796 |
+|---|---|---|
+| `test_simulation_rng.py::LargePoissonMeans::test_the_variance_is_that_of_a_poisson_variable_wherever_a_draw_is_made` (SymPy) | fail at 4.5e14, 1e16, 1e18 | pass |
+| `...::test_draws_follow_the_distribution_function_of_scipy` | fail at 1e16, 1e18 | pass |
+| `...::test_both_checks_reject_the_sampler_above_the_limit` (negative control) | pass | pass |
+| `...::test_rounding_in_the_acceptance_test_stays_small_up_to_the_limit` | pass | pass |
+| `...::test_the_limit` | error (name new in the fix) | pass |
+| `test_simulation_digitize.py::Digitize::test_dark_counts_above_the_sampler_limit_are_refused_by_the_job_check` | fail | pass |
+| `test_g4sim_digi_equiv.py::Equivalence::test_dark_counts_above_the_limit_never_reach_the_sampler` | error (the program is called) | pass |
+
+Two choices were changed after a first run. The distribution test first used the Kolmogorov distance, which is weak against a larger
+variance (it failed on the parent at 1e18 only), and uses equal bins now. The negative control first asked the binned test to reject 4.5e14
+too, where it gives p = 5e-6 against a limit of 1e-6; there only the variance is asked for now. No tolerance on the fix was widened.
+Mutants: without the limit in `poisson`, and without the check in `check_job`, the tests fail.
+
+**Unchanged draws**: 300,000 draws at means from 0.1 to 1e12 equal those of 0.93.0. The binomial sampler has no such excess: 40,000 draws
+each at n = 1e12 to 1e18, p = 0.25, variance within 1.4 standard errors.
+
+**Not covered**: `g4sim_digi` started by hand on a job that `check_job` never saw still draws above the limit.
 Passing checks show software consistency, not physical validity.
 
 ## SCIFIX-EVIDENCE-RAISE-REST (2026-12-28, E6): last seven science corrections below their minimum grade

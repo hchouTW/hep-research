@@ -56,6 +56,12 @@ Software checks establish contract consistency only, not physical validity.
   - The search also runs after a type error elsewhere in the spec, so the review is `blocked` and not `needs-work`.
   - A found value is also withheld from other findings when they give it with its unit or in the other form (`three MeV`, `3 MeV`, `3.0 MeV`;
     `twenty-five`, `25`).
+- **sci-fix (S1), RNG-POISSON-LARGE-MEAN, SFA-2026-145: Poisson means above 1e12 are refused**: at very large means rounding decided
+  the acceptance test of the Poisson sampler, in Python and in `g4sim_digi` alike, and the variance of the draws was too large
+  (up to 1.1 times the mean at 1e14, 1.3 at 1e15, 1.8 at 1e18). A digitization job whose `dark_rate_per_ns` x `gate_ns` is above
+  1e12 now gives the error `dark-counts` before anything is drawn. No realistic sensor comes near it (1 GHz over 1 ms is 1e6), so
+  such a job most likely has a wrong unit. Draws below the limit are unchanged, and so is the C++ (G5's source hash stands).
+  Evidence: VALIDATION RNG-POISSON-LARGE-MEAN.
 - **Poisson draws of the response pipeline no longer depend on how Python was compiled**: at a mean of 30 or more,
   `core/simulation/rng.py` used `math.lgamma`. On macOS arm64 CPython compiles it with fused multiply-adds, which moves its
   last bit, so at very large means (1 of 200 test draws at 4.5e13; 3 % of draws at 4.5e14) Python drew another count than

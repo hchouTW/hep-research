@@ -1,0 +1,75 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-145",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "RNG-POISSON-LARGE-MEAN"
+ ],
+ "summary": "Dark counts of the scintillation digitization with a mean above about 1e13 per channel and gate were drawn from a too wide distribution, in Python and in g4sim_digi. Such means are refused now.",
+ "affected": [
+  {
+   "paths": [
+    "core/simulation/rng.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.59.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "8b75203c788529c5eff79a50e95dc9e852d8885a",
+    "fixed_commit": "1ae61d79621273673ba85b22a74afe37035399a7",
+    "introduced_basis": "the commit that adds the sampler; first release manifest that lists the file"
+   }
+  },
+  {
+   "paths": [
+    "core/simulation/digitize.py",
+    "adapters/geant4/assets/g4sim_digi/Samplers.hh"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.64.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
+    "fixed_commit": "1ae61d79621273673ba85b22a74afe37035399a7",
+    "introduced_basis": "the commit that adds the digitization and its C++ port"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "charge and ADC code per (event, volume, channel) of digitize.py and g4sim_digi"
+  ],
+  "bias": "the variance of the dark counts is too large: by up to 0.7 % at means of 1e12 to 1e13, 10 % to 1e14, 30 % to 1e15 and about 76 % at 1e18; their mean is right within 0.01 standard deviations. Relative to the charge the effect is below 1e-7",
+  "trigger": "dark_rate_per_ns x gate_ns above 1e12, which no realistic sensor reaches"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simulation/digitize.py",
+    "adapters/geant4/assets/g4sim_digi/g4sim_digi.cc"
+   ],
+   "how_to_recognize": "a g4sim-digi-job/1 whose sensor has dark_rate_per_ns x gate_ns above 1e12"
+  }
+ },
+ "remedy": "Check the units of dark_rate_per_ns and gate_ns; with a product of 1e12 or less nothing needs to be repeated.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/1ae61d79621273673ba85b22a74afe37035399a7"
+ ]
+}

@@ -30,6 +30,10 @@ EVENT_LIMIT = 2 ** 32
 SUMMAND_LIMIT = 1e290
 SUMMAND_COUNT_LIMIT = 2 ** 48
 INVERSE_LIMIT = 30  # below this mean, Poisson and binomial use the inverse transform
+# The largest Poisson mean that is drawn. The acceptance test of PTRS subtracts terms of size T = mean ln(mean), so its logarithm is off by up to
+# about 8 T 2^-53: 0.02 at 1e12, where the variance is still right within 1e-4 of the mean (3e-3 up to 5e12), and 1 to 5 from 1e14 on, where rounding
+# decides and the variance is up to 1.3 times the mean (up to 1.8 above 1e16). VALIDATION RNG-POISSON-LARGE-MEAN.
+POISSON_MEAN_LIMIT = 1e12
 # Section 10.2, across platforms: continuous values within these ulps; measured on 200,000 draws, E2 against E5, at 3, 1 and 7 (S4 task card)
 CROSS_PLATFORM_ULPS = {"gaussian": 8, "exponential": 4, "gamma": 32}
 BOUNDARY_DISTANCE = 2.0 ** -40  # a discrete value may differ only if a uniform variate lies this close to a decision boundary
@@ -98,6 +102,13 @@ def check_event_range(first_event: int, events: int) -> None:
         raise RngError("event-range", f"first_event {first_event} + events {events} exceeds 2^32")
 
 
+def poisson_mean_refusal(mean: float) -> str | None:
+    """Why a finite mean is not drawn, or None. poisson() and digitize.check_job (for g4sim_digi too) share this limit and text."""
+    if not mean > POISSON_MEAN_LIMIT:
+        return None
+    return f"a Poisson mean of {mean:.6g} is above {POISSON_MEAN_LIMIT:.0e}, the largest that is drawn: beyond it rounding spoils the sampler's acceptance test"
+
+
 class SubStream:
     """One sub-stream. Word 0 is the event, words 1 and 2 the cellID or volume ID, word 3 the sub-index and the output group."""
 
@@ -130,6 +141,9 @@ class SubStream:
     def poisson(self, mean: float) -> int:
         if mean < 0 or math.isinf(mean) or math.isnan(mean):
             raise RngError("poisson-mean", f"mean {mean}")
+        refusal = poisson_mean_refusal(mean)
+        if refusal:
+            raise RngError("poisson-mean-limit", refusal)
         if mean == 0:
             return 0
         return _poisson_inverse(self, mean) if mean < INVERSE_LIMIT else _poisson_ptrs(self, mean)

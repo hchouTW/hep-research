@@ -22692,6 +22692,199 @@
      ]
     }
    ]
+  },
+  {
+   "id": "RNG-POISSON-LARGE-MEAN",
+   "title": "The Poisson sampler of the response pipeline (PTRS in core/simulation/rng.py, and its C++ port in g4sim_digi) drew from a too wide distribution at very large means: its acceptance test subtracts terms of size mean ln(mean), and from about 1e14 on rounding decides it. A mean above 1e12 is refused now, and digitize.check_job refuses a job whose dark_rate_per_ns x gate_ns is larger, before Python or g4sim_digi draws",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_variance_is_that_of_a_poisson_variable_wherever_a_draw_is_made",
+    "tests/core/test_simulation_rng.py::LargePoissonMeans::test_draws_follow_the_distribution_function_of_scipy",
+    "tests/core/test_simulation_rng.py::LargePoissonMeans::test_both_checks_reject_the_sampler_above_the_limit",
+    "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_limit",
+    "tests/core/test_simulation_rng.py::LargePoissonMeans::test_rounding_in_the_acceptance_test_stays_small_up_to_the_limit",
+    "tests/core/test_simulation_digitize.py::Digitize::test_dark_counts_above_the_sampler_limit_are_refused_by_the_job_check",
+    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_dark_counts_above_the_limit_never_reach_the_sampler"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "no realistic job reaches the limit (a mean dark count of 1e12 per channel and gate); the entry is S1 by its kind, a silently wrong number, not by its reach",
+    "the oracles draw 20,000 values per mean: they detect an excess of the variance above 5 %, not the bias of up to 1e-4 at the limit, which comes from an integration that is no test (validation section)",
+    "on the parent the distribution oracle fails at 1e16 and 1e18 but not at 4.5e14, where 20,000 draws are too few for it; the variance oracle fails at all three",
+    "g4sim_digi has no limit of its own: the program started by hand on a job that check_job never saw still draws above 1e12",
+    "agent work only: no review and no sign-off yet"
+   ],
+   "note": "Found while explaining a macOS difference of g4sim_digi (VALIDATION G4SIM-DIGI-LOG-GAMMA). Present since the sampler exists (8b75203c7; first release manifest with the file 0.59.0) and in g4sim_digi since 0.64.0. Error of the variance, worst of 60 means per half decade: 1e-4 below 1e12, 7e-3 to 1e13, 0.1 to 1e14, 0.3 to 1e15, 0.76 at 1e18. It depends on the exact mean. The C++ sources and their G5 source hash are unchanged. Two tests of G4SIM-DIGI-INT64-RANGE changed with this fix, because their dark-count means are refused now: test_photoelectrons_plus_dark_counts_beyond_int64_exit_2 (now a mean of 1e12 added to photoelectrons just below 2^63; its pre-fix g4sim_digi still fails it) and test_an_accepted_poisson_dark_count_outside_int64_exits_2 (now both sides refuse). Advisory SFA-2026-145.",
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_variance_is_that_of_a_poisson_variable_wherever_a_draw_is_made",
+     "basis": "third-party",
+     "detail": "the variance SymPy derives for a Poisson variable (sympy.stats.variance, equal to the mean) against 20,000 seeded draws at each of six means from 1e6 to 1e18 that is not refused, within 5 standard errors",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_draws_follow_the_distribution_function_of_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.poisson.cdf (incomplete Gamma function) at the same draws, in 20 equal bins, Pearson's test at 1e-6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "6fea687995e721babecbb817ad020ad4668c0ac5",
+    "fix": "1ae61d79621273673ba85b22a74afe37035399a7",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_variance_is_that_of_a_poisson_variable_wherever_a_draw_is_made",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_draws_follow_the_distribution_function_of_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_both_checks_reject_the_sampler_above_the_limit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_limit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_rng.py::LargePoissonMeans::test_rounding_in_the_acceptance_test_stays_small_up_to_the_limit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_digitize.py::Digitize::test_dark_counts_above_the_sampler_limit_are_refused_by_the_job_check",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_dark_counts_above_the_limit_never_reach_the_sampler",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "RNG-POISSON-LARGE-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simulation/rng.py::SubStream.poisson",
+     "mutation": "revert",
+     "detail": "no limit on the mean",
+     "killed_by": [
+      "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_variance_is_that_of_a_poisson_variable_wherever_a_draw_is_made",
+      "tests/core/test_simulation_rng.py::LargePoissonMeans::test_draws_follow_the_distribution_function_of_scipy",
+      "tests/core/test_simulation_rng.py::LargePoissonMeans::test_the_limit"
+     ]
+    },
+    {
+     "function": "core/simulation/digitize.py::check_job",
+     "mutation": "revert",
+     "detail": "no check of the dark counts",
+     "killed_by": [
+      "tests/core/test_simulation_digitize.py::Digitize::test_dark_counts_above_the_sampler_limit_are_refused_by_the_job_check",
+      "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_dark_counts_above_the_limit_never_reach_the_sampler"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [
