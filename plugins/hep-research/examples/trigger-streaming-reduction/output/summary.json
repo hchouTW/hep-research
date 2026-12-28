@@ -1,0 +1,1227 @@
+{
+ "example": "trigger-streaming-reduction",
+ "status": [
+  "synthetic"
+ ],
+ "sizing": {
+  "target_sigma": 0.015,
+  "prescale": 396,
+  "unreduced_fraction": 0.00252525252525,
+  "smallest_fraction": 0.00252134546261,
+  "expected_probes": [
+   1169.08710254,
+   1112.83288259,
+   1157.54341044,
+   1153.6922203,
+   1146.84375352,
+   1179.3861857,
+   1155.40271393,
+   1147.39727068,
+   1174.4360363,
+   1118.52993915
+  ],
+  "predicted_sigma": [
+   0.00614477249489,
+   0.0105684827389,
+   0.0139559097272,
+   0.0143237370403,
+   0.0106370948664,
+   0.00594963144353,
+   0.00424744971688,
+   0.00413415577072,
+   0.00408520049185,
+   0.00418604824261
+  ],
+  "trigger_design_sizing": {
+   "background_estimate": "none",
+   "weight_inflation": 1.0,
+   "bins": [
+    {
+     "bin": "bin0",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 462958.492607,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin1",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 440681.821508,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin2",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 458387.190534,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin3",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 456862.11924,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin4",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 454150.126393,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin5",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 467036.929537,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin6",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 457539.474717,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin7",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 454369.319189,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin8",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 465076.670373,
+     "required_reference_events": 1111.11111111
+    },
+    {
+     "bin": "bin9",
+     "target_sigma": 0.015,
+     "efficiency": 0.5,
+     "signal_probes": 442937.855902,
+     "required_reference_events": 1111.11111111
+    }
+   ],
+   "prescale": 396
+  }
+ },
+ "search": {
+  "evaluations": 111,
+  "feasible": 81,
+  "chosen": {
+   "threshold_gev": 1.65,
+   "content": "regional"
+  },
+  "figure_of_merit": "efficiency-at-budget",
+  "optimization_value": 0.594066666667,
+  "evaluation_value": 0.590244444444,
+  "evaluation_uncertainty": 0.00177402218823,
+  "optimism": {
+   "value": 0.00382222222222,
+   "uncertainty": 0.002507441009
+  },
+  "flatness": {
+   "sample_role": "evaluation",
+   "step": 0.05,
+   "neighbours": [
+    {
+     "gene": "threshold_gev",
+     "value": 1.6,
+     "figure_of_merit": 0.609833333333,
+     "use": 1.02665084458,
+     "within_constraints": false,
+     "relative_figure": 1.03318775649,
+     "relative_uncertainty": 0.000860156342714
+    },
+    {
+     "gene": "threshold_gev",
+     "value": 1.7,
+     "figure_of_merit": 0.571983333333,
+     "use": 0.916825634496,
+     "within_constraints": true,
+     "relative_figure": 0.969061782312,
+     "relative_uncertainty": 0.000801782135011
+    }
+   ],
+   "largest_relative_change": 0.0331877564851,
+   "neighbours_without_a_figure": 0
+  },
+  "feasible_on_evaluation": true,
+  "front": [
+   {
+    "threshold_gev": 3.0,
+    "content": "features",
+    "figure_of_merit": 0.18305,
+    "use": 0.442456726933
+   },
+   {
+    "threshold_gev": 2.95,
+    "content": "features",
+    "figure_of_merit": 0.189183333333,
+    "use": 0.444797903404
+   },
+   {
+    "threshold_gev": 2.9,
+    "content": "features",
+    "figure_of_merit": 0.195105555556,
+    "use": 0.446994542059
+   },
+   {
+    "threshold_gev": 2.85,
+    "content": "features",
+    "figure_of_merit": 0.201533333333,
+    "use": 0.449471852984
+   },
+   {
+    "threshold_gev": 2.8,
+    "content": "features",
+    "figure_of_merit": 0.208372222222,
+    "use": 0.452178575673
+   },
+   {
+    "threshold_gev": 2.75,
+    "content": "features",
+    "figure_of_merit": 0.215416666667,
+    "use": 0.454710508446
+   },
+   {
+    "threshold_gev": 2.7,
+    "content": "features",
+    "figure_of_merit": 0.22275,
+    "use": 0.457931516849
+   },
+   {
+    "threshold_gev": 3.0,
+    "content": "regional",
+    "figure_of_merit": 0.240433333333,
+    "use": 0.45941386979
+   },
+   {
+    "threshold_gev": 2.95,
+    "content": "regional",
+    "figure_of_merit": 0.248838888889,
+    "use": 0.46408361769
+   },
+   {
+    "threshold_gev": 2.9,
+    "content": "regional",
+    "figure_of_merit": 0.2569,
+    "use": 0.468360088278
+   },
+   {
+    "threshold_gev": 2.85,
+    "content": "regional",
+    "figure_of_merit": 0.265761111111,
+    "use": 0.473169331975
+   },
+   {
+    "threshold_gev": 2.8,
+    "content": "regional",
+    "figure_of_merit": 0.274966666667,
+    "use": 0.478460088278
+   },
+   {
+    "threshold_gev": 2.75,
+    "content": "regional",
+    "figure_of_merit": 0.284277777778,
+    "use": 0.483386979034
+   },
+   {
+    "threshold_gev": 2.7,
+    "content": "regional",
+    "figure_of_merit": 0.294177777778,
+    "use": 0.489600424412
+   },
+   {
+    "threshold_gev": 2.65,
+    "content": "regional",
+    "figure_of_merit": 0.304072222222,
+    "use": 0.495704626093
+   },
+   {
+    "threshold_gev": 2.6,
+    "content": "regional",
+    "figure_of_merit": 0.314566666667,
+    "use": 0.502591180715
+   },
+   {
+    "threshold_gev": 2.55,
+    "content": "regional",
+    "figure_of_merit": 0.325711111111,
+    "use": 0.510315550463
+   },
+   {
+    "threshold_gev": 2.5,
+    "content": "regional",
+    "figure_of_merit": 0.336605555556,
+    "use": 0.520427315169
+   },
+   {
+    "threshold_gev": 2.45,
+    "content": "regional",
+    "figure_of_merit": 0.348072222222,
+    "use": 0.530264289958
+   },
+   {
+    "threshold_gev": 2.4,
+    "content": "regional",
+    "figure_of_merit": 0.3601,
+    "use": 0.541912189118
+   },
+   {
+    "threshold_gev": 2.35,
+    "content": "regional",
+    "figure_of_merit": 0.372261111111,
+    "use": 0.554622273152
+   },
+   {
+    "threshold_gev": 2.3,
+    "content": "regional",
+    "figure_of_merit": 0.384872222222,
+    "use": 0.569681096681
+   },
+   {
+    "threshold_gev": 2.25,
+    "content": "regional",
+    "figure_of_merit": 0.398077777778,
+    "use": 0.586477735337
+   },
+   {
+    "threshold_gev": 2.2,
+    "content": "regional",
+    "figure_of_merit": 0.411494444444,
+    "use": 0.601710508446
+   },
+   {
+    "threshold_gev": 2.15,
+    "content": "regional",
+    "figure_of_merit": 0.4253,
+    "use": 0.619262609286
+   },
+   {
+    "threshold_gev": 2.1,
+    "content": "regional",
+    "figure_of_merit": 0.438716666667,
+    "use": 0.643123953824
+   },
+   {
+    "threshold_gev": 2.05,
+    "content": "regional",
+    "figure_of_merit": 0.454733333333,
+    "use": 0.665568491639
+   },
+   {
+    "threshold_gev": 2.0,
+    "content": "regional",
+    "figure_of_merit": 0.470444444444,
+    "use": 0.695865970631
+   },
+   {
+    "threshold_gev": 1.95,
+    "content": "regional",
+    "figure_of_merit": 0.48655,
+    "use": 0.721677735337
+   },
+   {
+    "threshold_gev": 1.9,
+    "content": "regional",
+    "figure_of_merit": 0.5026,
+    "use": 0.750264289958
+   },
+   {
+    "threshold_gev": 1.85,
+    "content": "regional",
+    "figure_of_merit": 0.52025,
+    "use": 0.784741600883
+   },
+   {
+    "threshold_gev": 1.8,
+    "content": "regional",
+    "figure_of_merit": 0.537555555556,
+    "use": 0.823418071471
+   },
+   {
+    "threshold_gev": 1.75,
+    "content": "regional",
+    "figure_of_merit": 0.555894444444,
+    "use": 0.866431516849
+   },
+   {
+    "threshold_gev": 1.7,
+    "content": "regional",
+    "figure_of_merit": 0.574838888889,
+    "use": 0.914040760547
+   },
+   {
+    "threshold_gev": 1.65,
+    "content": "regional",
+    "figure_of_merit": 0.594066666667,
+    "use": 0.968059247942
+   }
+  ]
+ },
+ "conditions": {
+  "nominal": {
+   "shift": {},
+   "must_hold": true,
+   "holds": true,
+   "columns": {
+    "low": {
+     "rate_hz": 1586.64772727,
+     "rate_uncertainty_hz": 25.8662826951,
+     "bandwidth_Bps": 18268450.101,
+     "bandwidth_uncertainty_Bps": 162093.117574,
+     "stream_bandwidth_Bps": {
+      "reduced": 8167440.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 2085.88383838,
+     "rate_uncertainty_hz": 30.3201745484,
+     "bandwidth_Bps": 21446870.101,
+     "bandwidth_uncertainty_Bps": 191519.990836,
+     "stream_bandwidth_Bps": {
+      "reduced": 11345860.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2324.28030303,
+     "rate_uncertainty_hz": 32.2306100253,
+     "bandwidth_Bps": 23065710.101,
+     "bandwidth_uncertainty_Bps": 205648.909751,
+     "stream_bandwidth_Bps": {
+      "reduced": 12964700.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_limit_holds": true
+    }
+   },
+   "efficiency": 0.686177777778,
+   "efficiency_uncertainty": 0.00168733421926
+  },
+  "online_scale_up": {
+   "shift": {
+    "online_scale": 1.02
+   },
+   "must_hold": true,
+   "holds": true,
+   "columns": {
+    "low": {
+     "rate_hz": 1668.44065657,
+     "rate_uncertainty_hz": 26.6470320863,
+     "bandwidth_Bps": 18769850.101,
+     "bandwidth_uncertainty_Bps": 166906.863937,
+     "stream_bandwidth_Bps": {
+      "reduced": 8668840.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 2209.57070707,
+     "rate_uncertainty_hz": 31.325909233,
+     "bandwidth_Bps": 22213570.101,
+     "bandwidth_uncertainty_Bps": 197807.9931,
+     "stream_bandwidth_Bps": {
+      "reduced": 12112560.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2466.42045455,
+     "rate_uncertainty_hz": 33.3175894724,
+     "bandwidth_Bps": 23954050.101,
+     "bandwidth_uncertainty_Bps": 212487.163365,
+     "stream_bandwidth_Bps": {
+      "reduced": 13853040.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_limit_holds": true
+    }
+   },
+   "efficiency": 0.701566666667,
+   "efficiency_uncertainty": 0.00166655704207
+  },
+  "online_scale_down": {
+   "shift": {
+    "online_scale": 0.98
+   },
+   "must_hold": true,
+   "holds": true,
+   "columns": {
+    "low": {
+     "rate_hz": 1506.84974747,
+     "rate_uncertainty_hz": 25.0811649558,
+     "bandwidth_Bps": 17779370.101,
+     "bandwidth_uncertainty_Bps": 157256.651193,
+     "stream_bandwidth_Bps": {
+      "reduced": 7678360.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 1978.65530303,
+     "rate_uncertainty_hz": 29.4204576342,
+     "bandwidth_Bps": 20784470.101,
+     "bandwidth_uncertainty_Bps": 185935.281749,
+     "stream_bandwidth_Bps": {
+      "reduced": 10683460.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2184.13510101,
+     "rate_uncertainty_hz": 31.1217395173,
+     "bandwidth_Bps": 22188330.101,
+     "bandwidth_uncertainty_Bps": 198652.39349,
+     "stream_bandwidth_Bps": {
+      "reduced": 12087320.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_limit_holds": true
+    }
+   },
+   "efficiency": 0.671561111111,
+   "efficiency_uncertainty": 0.00170511419884
+  },
+  "background_up": {
+   "shift": {
+    "interactions": 1.15
+   },
+   "must_hold": true,
+   "holds": true,
+   "columns": {
+    "low": {
+     "rate_hz": 1625.54924242,
+     "rate_uncertainty_hz": 26.240511735,
+     "bandwidth_Bps": 18522950.101,
+     "bandwidth_uncertainty_Bps": 164703.466373,
+     "stream_bandwidth_Bps": {
+      "reduced": 8421940.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 9.09720402444e-13,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 2210.06944444,
+     "rate_uncertainty_hz": 31.3298992606,
+     "bandwidth_Bps": 22257050.101,
+     "bandwidth_uncertainty_Bps": 198475.496859,
+     "stream_bandwidth_Bps": {
+      "reduced": 12156040.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 6.75490785908e-06,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2305.8270202,
+     "rate_uncertainty_hz": 32.0867929465,
+     "bandwidth_Bps": 23008550.101,
+     "bandwidth_uncertainty_Bps": 205646.682309,
+     "stream_bandwidth_Bps": {
+      "reduced": 12907540.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.0395276912421,
+     "fake_burst_limit_holds": true
+    }
+   },
+   "efficiency": 0.664155555556,
+   "efficiency_uncertainty": 0.00171379115935
+  },
+  "noise_up": {
+   "shift": {
+    "noise": 1.2
+   },
+   "must_hold": true,
+   "holds": true,
+   "columns": {
+    "low": {
+     "rate_hz": 1626.0479798,
+     "rate_uncertainty_hz": 26.2452748989,
+     "bandwidth_Bps": 18509710.101,
+     "bandwidth_uncertainty_Bps": 164424.343884,
+     "stream_bandwidth_Bps": {
+      "reduced": 8408700.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 2143.23863636,
+     "rate_uncertainty_hz": 30.7906284656,
+     "bandwidth_Bps": 21802490.101,
+     "bandwidth_uncertainty_Bps": 194462.686658,
+     "stream_bandwidth_Bps": {
+      "reduced": 11701480.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2388.61742424,
+     "rate_uncertainty_hz": 32.7270838443,
+     "bandwidth_Bps": 23467890.101,
+     "bandwidth_uncertainty_Bps": 208773.366894,
+     "stream_bandwidth_Bps": {
+      "reduced": 13366880.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_limit_holds": true
+    }
+   },
+   "efficiency": 0.688172222222,
+   "efficiency_uncertainty": 0.00168458224999
+  },
+  "background_surge": {
+   "shift": {
+    "interactions": 1.6
+   },
+   "must_hold": false,
+   "holds": false,
+   "columns": {
+    "low": {
+     "rate_hz": 1910.8270202,
+     "rate_uncertainty_hz": 28.8368435204,
+     "bandwidth_Bps": 20322090.101,
+     "bandwidth_uncertainty_Bps": 181565.27297,
+     "stream_bandwidth_Bps": {
+      "reduced": 10221080.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 1.83320719039e-09,
+     "fake_burst_limit_holds": true
+    },
+    "mid": {
+     "rate_hz": 2305.8270202,
+     "rate_uncertainty_hz": 32.0867929465,
+     "bandwidth_Bps": 22975170.101,
+     "bandwidth_uncertainty_Bps": 205129.193016,
+     "stream_bandwidth_Bps": {
+      "reduced": 12874160.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 0.00841112783514,
+     "fake_burst_limit_holds": true
+    },
+    "high": {
+     "rate_hz": 2108.3270202,
+     "rate_uncertainty_hz": 30.5051292884,
+     "bandwidth_Bps": 21936010.101,
+     "bandwidth_uncertainty_Bps": 198395.365296,
+     "stream_bandwidth_Bps": {
+      "reduced": 11835000.0,
+      "unreduced": 10101010.101
+     },
+     "budgets_hold": true,
+     "fake_burst_rate_hz": 21.1624517021,
+     "fake_burst_limit_holds": false
+    }
+   },
+   "efficiency": 0.591572222222,
+   "efficiency_uncertainty": 0.00176832700078
+  }
+ },
+ "rate_table": {
+  "schema": "trigger-rate-table/1",
+  "table_id": "streaming-reduction-nominal",
+  "status": [
+   "synthetic"
+  ],
+  "source_class": "zero-bias",
+  "samples": [
+   "evaluation_low",
+   "evaluation_mid",
+   "evaluation_high"
+  ],
+  "producer": {
+   "tool": "skills/hep-detector/scripts/trigger_rate.py"
+  },
+  "paths": {
+   "cluster_energy": [
+    "reduced"
+   ],
+   "unreduced_slices": [
+    "unreduced"
+   ]
+  },
+  "entries": [
+   {
+    "column": "low",
+    "stage": "reduction",
+    "prescales": {
+     "cluster_energy": 1,
+     "unreduced_slices": 396
+    },
+    "table": {
+     "prescale_state": "raw",
+     "patterns": [
+      {
+       "paths": [
+        "unreduced_slices"
+       ],
+       "rate_hz": 98662.5,
+       "bandwidth_Bps": 3946500000.0,
+       "stream_bandwidth_Bps": {
+        "unreduced": 3946500000.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy"
+       ],
+       "rate_hz": 0.0,
+       "bandwidth_Bps": 0.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 0.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy",
+        "unreduced_slices"
+       ],
+       "rate_hz": 1337.5,
+       "bandwidth_Bps": 61667440.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 8167440.0,
+        "unreduced": 53500000.0
+       }
+      }
+     ],
+     "prescale_model": "independent-random"
+    },
+    "or_rate_hz": 1586.64772727,
+    "or_rate_uncertainty_hz": 25.8662826951,
+    "bandwidth_Bps": 18268450.101,
+    "bandwidth_uncertainty_Bps": 162093.117574
+   },
+   {
+    "column": "mid",
+    "stage": "reduction",
+    "prescales": {
+     "cluster_energy": 1,
+     "unreduced_slices": 396
+    },
+    "table": {
+     "prescale_state": "raw",
+     "patterns": [
+      {
+       "paths": [
+        "unreduced_slices"
+       ],
+       "rate_hz": 98162.0,
+       "bandwidth_Bps": 3926480000.0,
+       "stream_bandwidth_Bps": {
+        "unreduced": 3926480000.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy"
+       ],
+       "rate_hz": 0.0,
+       "bandwidth_Bps": 0.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 0.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy",
+        "unreduced_slices"
+       ],
+       "rate_hz": 1838.0,
+       "bandwidth_Bps": 84865860.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 11345860.0,
+        "unreduced": 73520000.0
+       }
+      }
+     ],
+     "prescale_model": "independent-random"
+    },
+    "or_rate_hz": 2085.88383838,
+    "or_rate_uncertainty_hz": 30.3201745484,
+    "bandwidth_Bps": 21446870.101,
+    "bandwidth_uncertainty_Bps": 191519.990836
+   },
+   {
+    "column": "high",
+    "stage": "reduction",
+    "prescales": {
+     "cluster_energy": 1,
+     "unreduced_slices": 396
+    },
+    "table": {
+     "prescale_state": "raw",
+     "patterns": [
+      {
+       "paths": [
+        "unreduced_slices"
+       ],
+       "rate_hz": 97923.0,
+       "bandwidth_Bps": 3916920000.0,
+       "stream_bandwidth_Bps": {
+        "unreduced": 3916920000.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy"
+       ],
+       "rate_hz": 0.0,
+       "bandwidth_Bps": 0.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 0.0
+       }
+      },
+      {
+       "paths": [
+        "cluster_energy",
+        "unreduced_slices"
+       ],
+       "rate_hz": 2077.0,
+       "bandwidth_Bps": 96044700.0,
+       "stream_bandwidth_Bps": {
+        "reduced": 12964700.0,
+        "unreduced": 83080000.0
+       }
+      }
+     ],
+     "prescale_model": "independent-random"
+    },
+    "or_rate_hz": 2324.28030303,
+    "or_rate_uncertainty_hz": 32.2306100253,
+    "bandwidth_Bps": 23065710.101,
+    "bandwidth_uncertainty_Bps": 205648.909751
+   }
+  ],
+  "notes": "Rates per unit of live time; uncertainties are statistical, without that of the form of an extrapolation."
+ },
+ "online_inputs": {
+  "data_events": 11515,
+  "emulation_events": 100000,
+  "distance": 0.00900557099457,
+  "p_value": 0.370016220992,
+  "critical_distance": 0.0160008325442,
+  "flagged": false,
+  "distance_from_a_scale_shift": {
+   "online_scale": 1.02,
+   "distance": 0.01531
+  }
+ },
+ "emulator": {
+  "path": "cluster_energy",
+  "agreeing_events": 199988,
+  "events": 200000
+ },
+ "efficiency": {
+  "energy_edges_gev": [
+   1.5,
+   1.66,
+   1.83,
+   2.03,
+   2.26,
+   2.53,
+   2.87,
+   3.3,
+   3.9,
+   4.95,
+   10.0
+  ],
+  "truth": [
+   0.0462849556771,
+   0.145451626832,
+   0.343321154338,
+   0.615315263505,
+   0.846752313662,
+   0.956346308168,
+   0.978701971063,
+   0.979989117954,
+   0.979999997728,
+   0.98
+  ],
+  "truth_population": 0.688189008383,
+  "unreduced": {
+   "passed": [
+    54,
+    178,
+    378,
+    699,
+    967,
+    1149,
+    1126,
+    1094,
+    1152,
+    1117
+   ],
+   "total": [
+    1189,
+    1188,
+    1159,
+    1162,
+    1136,
+    1203,
+    1155,
+    1130,
+    1177,
+    1133
+   ],
+   "efficiency": [
+    0.0454163162321,
+    0.149831649832,
+    0.32614322692,
+    0.601549053356,
+    0.851232394366,
+    0.955112219451,
+    0.974891774892,
+    0.96814159292,
+    0.978759558199,
+    0.98587819947
+   ],
+   "interval": [
+    [
+     0.0393609462678,
+     0.0522892805669
+    ],
+    [
+     0.139364168824,
+     0.160912318568
+    ],
+    [
+     0.312101531532,
+     0.340494178804
+    ],
+    [
+     0.586672695953,
+     0.616245481002
+    ],
+    [
+     0.839913957088,
+     0.861906997399
+    ],
+    [
+     0.948317073569,
+     0.961098355547
+    ],
+    [
+     0.96939580747,
+     0.979488391317
+    ],
+    [
+     0.96201719458,
+     0.97336757543
+    ],
+    [
+     0.973673402685,
+     0.982950238525
+    ],
+    [
+     0.981433539805,
+     0.989357525102
+    ]
+   ],
+   "pull": [
+    -0.142561163555,
+    0.428210186158,
+    -1.23164539184,
+    -0.964530882516,
+    0.419179315292,
+    -0.209488946734,
+    -0.896898691628,
+    -2.84395757957,
+    -0.303973531593,
+    1.4132898455
+   ]
+  },
+  "injected": {
+   "passed": [
+    68,
+    192,
+    418,
+    725,
+    1030,
+    1152,
+    1163,
+    1177,
+    1181,
+    1172
+   ],
+   "total": [
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200
+   ],
+   "efficiency": [
+    0.0566666666667,
+    0.16,
+    0.348333333333,
+    0.604166666667,
+    0.858333333333,
+    0.96,
+    0.969166666667,
+    0.980833333333,
+    0.984166666667,
+    0.976666666667
+   ],
+   "interval": [
+    [
+     0.0499642668182,
+     0.0641537775882
+    ],
+    [
+     0.149296691585,
+     0.17129201605
+    ],
+    [
+     0.334298514386,
+     0.362628462648
+    ],
+    [
+     0.589549373895,
+     0.618605310482
+    ],
+    [
+     0.847540888453,
+     0.868504116697
+    ],
+    [
+     0.953509054239,
+     0.965668102744
+    ],
+    [
+     0.96332852734,
+     0.974157853406
+    ],
+    [
+     0.976004479791,
+     0.984776699223
+    ],
+    [
+     0.979683451222,
+     0.987749899344
+    ],
+    [
+     0.971447253062,
+     0.98101594567
+    ]
+   ],
+   "pull": [
+    1.71171050047,
+    1.42947787503,
+    0.365670899521,
+    -0.793797107494,
+    1.11368472518,
+    0.619447429861,
+    -2.28786422185,
+    0.208833486798,
+    1.03098312828,
+    -0.824786098842
+   ]
+  },
+  "bias_check": {
+   "difference": -0.00617248365265,
+   "uncertainty": 0.00388723493057,
+   "z": -1.58788541544,
+   "flagged": false
+  }
+ },
+ "front_end": {
+  "energy_gev": [
+   0.3,
+   0.45,
+   0.6,
+   0.75,
+   0.9,
+   1.2,
+   1.5
+  ],
+  "injected": 2000,
+  "fired": [
+   128,
+   495,
+   1020,
+   1527,
+   1852,
+   1998,
+   2000
+  ],
+  "interval": [
+   [
+    0.0585035573624,
+    0.069952260131
+   ],
+   [
+    0.237731297249,
+    0.257527674298
+   ],
+   [
+    0.498569462849,
+    0.521420316335
+   ],
+   [
+    0.753614724208,
+    0.77311491564
+   ],
+   [
+    0.919673464281,
+    0.931882441473
+   ],
+   [
+    0.997682573863,
+    0.999645888966
+   ],
+   [
+    0.999079896175,
+    1.0
+   ]
+  ],
+  "truth": [
+   0.0668072012689,
+   0.226627352377,
+   0.5,
+   0.773372647623,
+   0.933192798731,
+   0.998650101968,
+   0.999996602327
+  ]
+ },
+ "burst": {
+  "window_s": 2e-05,
+  "multiplicity": 70,
+  "limit_hz": 0.2,
+  "headroom": 0.2,
+  "measured_hits_per_interaction": {
+   "1": 0.599284174184,
+   "2": 0.249784219173,
+   "3": 0.101010420798,
+   "4": 0.0499211858448
+  },
+  "variance_over_mean_of_window_count": 2.06438473743,
+  "fake_rate_hz": {
+   "low": 3.61190648987e-14,
+   "mid": 2.94991741257e-07,
+   "high": 0.0021722161913
+  },
+  "fake_rate_hz_shifted": {
+   "background_up": {
+    "low": 9.09720402444e-13,
+    "mid": 6.75490785908e-06,
+    "high": 0.0395276912421
+   },
+   "background_surge": {
+    "low": 1.83320719039e-09,
+    "mid": 0.00841112783514,
+    "high": 21.1624517021
+   }
+  },
+  "fake_rate_hz_if_hits_were_independent": 9.54794277006e-13,
+  "control": {
+   "multiplicity": 45,
+   "predicted_hz": 238.047958899,
+   "counted": {
+    "rate_hz": 229.0,
+    "bursts": 229,
+    "live_time_s": 1.0,
+    "confidence_level": 0.95,
+    "interval_hz": [
+     200.298571649,
+     260.659852996
+    ],
+    "interval_method": "central Poisson, independent bursts",
+    "method": "counted in the recorded times"
+   }
+  },
+  "burst_efficiency": [
+   {
+    "expected_signal_hits": 60.0,
+    "efficiency": 0.88375,
+    "interval": [
+     0.873410637782,
+     0.893525011327
+    ]
+   },
+   {
+    "expected_signal_hits": 80.0,
+    "efficiency": 0.99975,
+    "interval": [
+     0.998607884878,
+     0.999993670568
+    ]
+   },
+   {
+    "expected_signal_hits": 100.0,
+    "efficiency": 1.0,
+    "interval": [
+     0.999078205251,
+     1.0
+    ]
+   }
+  ],
+  "planted_burst": {
+   "hits": 100,
+   "found_without_it": 0,
+   "found_with_it": 1
+  }
+ },
+ "checks": {
+  "unreduced fraction meets the target width in every bin": true,
+  "every efficiency bin expects at least 10 passing and 10 failing clusters": true,
+  "the chosen design is feasible on the evaluation sample": true,
+  "every budget and target holds in the nominal conditions and in every variation that must hold": true,
+  "the bias check does not flag the two references": true,
+  "the rate of fake bursts counted in the stream agrees with the scan statistics": true,
+  "the planted burst is found, and nothing without it": true
+ }
+}

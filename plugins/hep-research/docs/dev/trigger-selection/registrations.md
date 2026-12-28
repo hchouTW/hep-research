@@ -843,3 +843,71 @@ points on the evaluation sample, in one run of the optimizer with paired uncerta
 - Every variation of `VARIATIONS` that must hold keeps the budgets and 90 % of the nominal yield. Optimism expected near 0, uncertainty about 4000 of 331 000.
 
 E2 does not apply (collider example only).
+
+## T4: examples/trigger-streaming-reduction
+
+Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed): `.trigsel-work/tmp/t4-streaming/ensemble_study.py` and `search_study.py`,
+outputs beside them (`.txt`). All values are for the committed design: threshold 1.65 GeV, content `regional`, prescale 396 of the unreduced slices.
+
+### Data and estimators
+
+- Population: signal clusters in 10 bins of offline energy, edges 1.5, 1.66, 1.83, 2.03, 2.26, 2.53, 2.87, 3.30, 3.90, 4.95, 10 GeV, with the spectrum in the bin,
+  the intensity mixture (1/6, 2/6, 3/6) and the occupancy (Poisson 2, 4, 6) of the signal. Truth = `true_efficiency(1.65)`:
+  0.0463, 0.1455, 0.3433, 0.6153, 0.8468, 0.9563, 0.9787, 0.9800, 0.9800, 0.9800.
+- Estimator U (unreduced slices): passed/all in each bin, all ~ Poisson with means 1113 to 1179. Estimator I (injected waveforms): passed/all, all = 1200 fixed.
+- sigma_true = sqrt(e (1 - e)/N), e the truth, N the number of probes of the replica in that bin. Analytic: for given N the passing number is exactly binomial.
+- Reported interval: Clopper-Pearson, 68.27 %.
+- Bins are independent (different events; largest correlation of pulls in 4000 replicas 0.037, expected noise level about 0.04). U and I are independent.
+  So `closure_gate` runs without an ensemble. The two estimators are judged by two gates of B = 10 bins each.
+- Smallest N min(e, 1 - e): 22.4 (last bin), above 10.
+
+### Gate runs
+
+200 replicas each, `reference_replicas(seed, 200, 1.65, 396, loss)` of `tests/examples/test_trigger_streaming_reduction.py`.
+
+| Run | Seed | Loss per interaction | Requirement |
+| --- | --- | --- | --- |
+| nominal | 20261501 | 0 | C5 passes for U and for I; the bias check flags at most 6 of 200 |
+| weak | 20261502 | 0.007 | C5 of U fails |
+| strong | 20261503 | 0.14 | the bias check flags at least 198 of 200; C5 of U fails |
+
+These seeds were not used in any run. Ensembles used 7310000 to 7310015, 7320000 to 7320015, 7330000 to 7330015 (4000 replicas for each kind), 7340000 to 7340015
+(binomial gates) and 7350000 to 7350047 (search). Tests use 101 to 106, the committed outputs 11 to 16.
+Gate limits (B = 10, 200 replicas): mean pull within 0.0736, shape p > 0.001, coverage at least 0.6505.
+
+### Planted fault
+
+Shared latent variable: occupancy (background interactions in the slice). An unreduced slice with n interactions is lost with the probability 1 - exp(-loss n), before it is
+stored. The same n lowers the online energy, so U comes out too high. Only U is affected; I is untouched. Expected shifts in units of sigma_true, by bin:
+
+| Loss | Shift of the 10 bins | Mean | Slices left |
+| --- | --- | --- | --- |
+| 0.007 (weak) | 0.166, 0.254, 0.340, 0.367, 0.303, 0.147, 0.016, 0, 0, 0 | 0.159 | 0.968 |
+| 0.14 (strong) | 2.72, 3.99, 5.03, 5.02, 3.74, 1.61, 0.16, 0, 0, 0 | 2.23 | 0.554 |
+
+Affected bins: the first seven (f = 0.7), in practice the first six.
+
+- **Weak: power 0.99994** (7.12 standard units against the 6.38 needed), closed form; 0.99996 with mean and spread of the bias clause from 4000 replicas. 20 of 20 blocks of 200 failed.
+- **Bias check**: difference U - I of the efficiency of the whole population, weights = shares of the signal per bin, pooled variance, two-sided 1 %.
+  Nominal sigma_check 0.00387; spread of z 0.979 in 4000 replicas.
+- **Strong**: expected difference 0.0336, sigma_check at that strength 0.00458, ratio **7.34** (at least 6 required). Chance to miss one replica 1e-6; flagged 4000 of 4000.
+- **Specificity**: flagged 39 of 4000 nominal replicas (0.98 %). At most 6 of 200: false-fail 0.37 % (0.43 % at exactly 1 %).
+
+### False-fail of the positive closure
+
+2000 gates per estimator with binomial counts: U fails 4, I fails 4, 8 of 2000 either one (0.4 %). In the 4000 full replicas (20 blocks) no gate failed; mean pull 0.007 +- 0.005 (U) and
+0.005 +- 0.005 (I), width 0.998 and 0.999, coverage 0.714 and 0.719.
+Total of the positive closure and the specificity: about 0.8 %.
+
+### E3, M2, M3
+
+The committed numbers come from fixed seeds, so the gate is their reproduction. Requirements: every budget (34 MB/s and 5000 slices/s; 0.2 fake bursts/s) holds with 20 % headroom in every
+intensity, nominal and in every variation that must hold; optimism with its uncertainty and the flatness on the evaluation sample are in the output; every variation is listed.
+
+- Expected over 24 repetitions of the search: the same design every time, feasible on the evaluation sample every time, the variations that must hold passed every time.
+  Largest use of the allowed value over nominal and these variations 0.859 to 0.890.
+- Optimism: mean 0.0000, spread 0.0025, reported uncertainty 0.0025. The committed value is 0.0038 +- 0.0025.
+- Fake bursts at the highest intensity: 0.0022 per s nominal, 0.040 with 15 % more background, allowed 0.16.
+- Online-input shifts: energy scale +2 % and -2 % (must hold). A shift of 2 % gives a Kolmogorov distance of 0.0153; the comparison with 11,515 recorded clusters flags from 0.0160.
+- `background_surge` (60 % more background) does not have to hold and fails: 21 fake bursts per s. The failure stays in the output.
+- This example has no E2 and no dead time.
