@@ -399,11 +399,11 @@ def _fit_logistic(design, X, y, w):
         if gain < 1e-6:
             return beta
         move, size = design.score(X, step), 1.0
-        while (new := objective(beta + size * step, score + size * move)) < value:
+        while (reached := objective(beta + size * step, score + size * move)) < value:
             size /= 2
             if size < 1e-6:
                 return None
-        beta, score, value = beta + size * step, score + size * move, new
+        beta, score, value = beta + size * step, score + size * move, reached
     return None
 
 

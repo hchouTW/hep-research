@@ -52,7 +52,9 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   each. Two different names mean different kinds of group: equal labels are then unrelated.
 - Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
 - Below 8 groups in a grouped sample neither test runs, and a period with fewer than 8 groups shows its distance
-  without a p-value. With 8 to 20 groups the bootstrap is somewhat too liberal.
+  without a p-value.
+- The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
+  conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
 
 **Verdict.** The feature distances and the classifier test each get half of `--alpha`.
@@ -66,6 +68,17 @@ p-values of the distances come from a bootstrap of whole groups within each samp
 With large samples tiny shifts are significant: read the distances and the driver ranking, then decide whether the
 shift matters for the output (slices of the score, not only the inputs). `false` is no proof of agreement:
 `critical_auc` is the smallest AUC the classifier test would have called a shift.
+
+Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-run, in units of the width of a feature):
+
+| Equal samples | False alarms |
+|---|---|
+| no groups; 2, 5, 20 features (2,000, 2,000, 5,000 rows per sample) | 3.8%, 6.8%, 5.0% of 400 |
+| 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 3.7% to 7.3% of 1,000 in 18 cases |
+| the same with 8 runs in both samples, offsets 0.3 and 1 | 9.0%, 6.3% of 400 |
+
+So with few runs the test is somewhat too liberal. A correlation of 0.1 in one pair at 20,000 rows per sample was found
+in 100 of 100 cases with 2 and with 5 features, in 76 with 20 features, and in 75 with 2 features and the BDT.
 
 Without groups the binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or
 uniformly weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
