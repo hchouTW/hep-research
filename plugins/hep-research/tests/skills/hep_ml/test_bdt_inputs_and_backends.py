@@ -435,7 +435,7 @@ class Reading(InFolder):
             (self.folder / "other.json").write_text("mine")
             for place in ("events.csv", "out/scores.csv") if name == "the data" else ("events.csv",):
                 write_table(self.folder / place, table)
-            data, _ = change()
+            place_of_events, _ = change()
             config = dict(CONFIG)
             if name == "the manifest":
                 splits = {f"fold{k}": [str(i) for i in range(60) if i % 2 == k] for k in range(2)}
@@ -446,7 +446,7 @@ class Reading(InFolder):
             before = {p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}
             text = io.StringIO()
             with self.subTest(name), contextlib.redirect_stdout(text), unittest.mock.patch.object(bdt_inputs, "read_events", side_effect=AssertionError):
-                code = train_bdt.main(["--data", str(self.folder / data), "--config", str(place), "--negative-weights", "reject", "--out-dir", str(out)])
+                code = train_bdt.main(["--data", str(self.folder / place_of_events), "--config", str(place), "--negative-weights", "reject", "--out-dir", str(out)])
                 self.assertEqual(code, 2)
                 self.assertRegex(json.loads(text.getvalue())["error"], words)
                 self.assertEqual({p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}, before)
@@ -856,7 +856,7 @@ class Importance(InFolder):
 
 JOIN_SENTINEL = -999.9
 JOIN_FEATURES = ["f0", "gap", "f2"]
-ONLY_EVALUATION = {"working_point_efficiencies": [0.5, 0.8], "working_point_bins": {"column": "period", "edges": [8388607.5, 8388609.5, 8388611.5]},
+ONLY_EVALUATION = {"working_point_efficiencies": [0.5, 0.8], "working_point_bins": {"column": "period", "edges": [8388607.5, 8388608.5, 8388611.5]},
                    "training_sample_kind": "simulation", "mass_column": "mass"}
 
 
@@ -905,10 +905,10 @@ class AllLanesInOneRun(unittest.TestCase):
         cls.out, cls.summary = cls.train("all", **ONLY_EVALUATION)
 
     @classmethod
-    def train(cls, name, data=None, **config):
-        data = data or ("events.parquet" if HAS_PARQUET else "events.npz")
+    def train(cls, name, source=None, **config):
+        source = source or ("events.parquet" if HAS_PARQUET else "events.npz")
         (cls.folder / f"{name}.json").write_text(json.dumps({**cls.config, **config}))
-        done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts" / "train_bdt.py"), "--data", str(cls.folder / data), "--config",
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts" / "train_bdt.py"), "--data", str(cls.folder / source), "--config",
                                str(cls.folder / f"{name}.json"), "--negative-weights", "resample", "--out-dir", str(cls.folder / name)],
                               capture_output=True, text=True, timeout=600)
         assert done.returncode == 0, done.stdout + done.stderr
@@ -948,7 +948,7 @@ class AllLanesInOneRun(unittest.TestCase):
 
     def test_each_part_left_its_record(self):
         bins = self.out["working_points_per_bin"]
-        self.assertEqual([b["signal"]["rows"] + b["background"]["rows"] for b in bins["bins"]], [1200, 1200])  # 1, 2 and 3, 4 of the 4 periods
+        self.assertEqual([b["signal"]["rows"] + b["background"]["rows"] for b in bins["bins"]], [600, 1800])  # 1 and 3 of the 4 periods
         self.assertEqual({tuple(m["missing_features"]) for m in self.summary["domain_models"]}, {(), ("gap",)})
         self.assertEqual(self.summary["missing_rates"]["gap"], float((self.table["gap"] == np.float32(JOIN_SENTINEL)).mean()))
         self.assertEqual(self.summary["fold_manifest"]["path"], str((self.folder / "folds.json").resolve()))

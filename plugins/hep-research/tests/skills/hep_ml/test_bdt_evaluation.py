@@ -400,9 +400,9 @@ class Bins(unittest.TestCase):
         double = np.append(single, 0.2)  # one value that single precision cannot hold: nothing is rounded
         self.assertEqual(rows(double, [0.1, 0.3, 0.7, 0.9]), [2, 2, 1])
         self.assertEqual(rows(np.array([16777216.0, 16777218.0]), [16777215, 16777217, 16777219]), [1, 1])
-        runs = np.arange(8388606.0, 8388612.0)  # half of an odd number needs one digit more than single precision has here
-        self.assertEqual(rows(runs, [8388605.5, 8388607.5, 8388609.5, 8388611.5]), [2, 2, 2])
-        self.assertEqual(rows(np.append(runs, np.nan), [8388605.5, 8388609.5, 8388611.5]), [4, 2])
+        runs = np.arange(8388606.0, 8388614.0)  # from 2^23 on single precision has no halves: 8388608.5 would be 8388608
+        self.assertEqual(rows(runs, [8388606.5, 8388608.5, 8388610.5, 8388612.5]), [2, 2, 2])
+        self.assertEqual(rows(np.append(runs, np.nan), [8388606.5, 8388610.5, 8388612.5]), [4, 2])
         with self.assertRaisesRegex(train_bdt.InputError, "equal in single precision"):
             rows(single, [0.1, 0.1 + 1e-12, 0.9])
 

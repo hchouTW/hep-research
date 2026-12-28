@@ -50,7 +50,7 @@ Fixed before the first run.
 | All lanes in one run | Parquet folder, manifest of `make_grouped_splits.py`, `resample`, bins, sentinels in float32, domain models: scores equal the prediction of the saved models by xgboost alone within 1e-6; the options that only evaluate change no score |
 | Sentinel | A table with the sentinel in single precision gives the scores and models of a table with the declared number, byte-identical |
 | Files of the user | A run whose `--data`, `--config` or `fold_manifest` is a file that it writes, or that finds a link there, gives exit 2; every file is unchanged |
-| Bins of integers | Rows 8,388,606 to 8,388,611 with half-integer edges are counted as in exact arithmetic |
+| Bins of integers | Rows around 8,388,608 with half-integer edges are counted as in exact arithmetic |
 | Broken variants | Each one is found by a test |
 
 Gates G1 to G9 and ACC once, on the final head, together with F2.

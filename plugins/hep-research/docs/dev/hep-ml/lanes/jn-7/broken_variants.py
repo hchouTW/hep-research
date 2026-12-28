@@ -27,8 +27,8 @@ VARIANTS = {
     "links without a target followed": (INPUTS, "            if path.is_symlink():", "            if path.is_symlink() and path.exists():"),
     "manifest not kept": (INPUTS, 'if manifest is not None else {})}', "if False else {})}"),
     "configuration not kept": (INPUTS, '"--config": Path(args.config),', ""),
-    "output among the parts": (INPUTS, "if data.is_dir() and data in", "if False and data in"),
-    "output below the parts": (INPUTS, "data in (out_dir.resolve(), *out_dir.resolve().parents)", "data in (out_dir.resolve(),)"),
+    "output among the parts": (INPUTS, "if parts.is_dir() and parts in", "if False and parts in"),
+    "output below the parts": (INPUTS, "parts in (out_dir.resolve(), *out_dir.resolve().parents)", "parts in (out_dir.resolve(),)"),
     "other files of the folder refused": (INPUTS, "if RUN_FILES.fullmatch(path.name)]", "]"),
 }
 

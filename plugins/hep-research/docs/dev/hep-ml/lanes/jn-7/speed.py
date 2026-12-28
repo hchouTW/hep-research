@@ -40,18 +40,18 @@ def pairs(sides, n, repetitions):
 
 
 def main():
-    old, new, report, what = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3]), sys.argv[4]
+    of_s2, changed, report, what = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3]), sys.argv[4]
     out = {"node": os.uname().nodename}
     if what == "gate":
         for depth in (4, 3, 6):
             config = {**measure.points(max_depth=[depth]), "domain_events": 0}
-            out[f"depth {depth}"] = pairs({"s2": (old, config), "changed": (new, config)}, 200_000, 5)
-        out["domain models"] = pairs({"with": (new, {}), "without": (new, {"domain_events": 0})}, 200_000, 5)
+            out[f"depth {depth}"] = pairs({"s2": (of_s2, config), "changed": (changed, config)}, 200_000, 5)
+        out["domain models"] = pairs({"with": (changed, {}), "without": (changed, {"domain_events": 0})}, 200_000, 5)
         out["domain models"]["seconds_for_the_fit"] = statistics.median(out["domain models"]["with"]["seconds"]) - statistics.median(
             out["domain models"]["without"]["seconds"])
         out["ok"] = out["depth 4"]["times_faster"] >= 2 and all(v["same_files"] for v in out.values() if isinstance(v, dict))
     else:
-        out["memory"] = pairs({"s2": (old, {}), "changed": (new, {})}, 5_000_000, 1)
+        out["memory"] = pairs({"s2": (of_s2, {}), "changed": (changed, {})}, 5_000_000, 1)
         out["ok"] = max(out["memory"]["changed"]["memory_mb"]) <= LIMIT_MB and out["memory"]["same_files"]
     report.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))

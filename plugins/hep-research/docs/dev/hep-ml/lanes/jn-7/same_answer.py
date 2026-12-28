@@ -21,13 +21,13 @@ ANSWER = re.compile(r"file (fold_manifest\.json|scores\.csv|model_fold\d+\.(json
 FIELDS = ("hyperparameters", "metrics", "rounds_per_fold", "importance", "working_points", "overtraining", "model_hash", "mass_sculpting")
 
 
-def missing_or_changed(old, new, where=""):
-    """The places of old whose value new does not have. A number may not change in any digit."""
-    if isinstance(old, dict) and isinstance(new, dict):
-        return [p for k, v in old.items() for p in (missing_or_changed(v, new[k], f"{where}.{k}") if k in new else [f"{where}.{k} is absent"])]
-    if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
-        return [p for i, (a, b) in enumerate(zip(old, new)) for p in missing_or_changed(a, b, f"{where}[{i}]")]
-    return [] if old == new or (old != old and new != new) else [f"{where}: {old!r} became {new!r}"]
+def missing_or_changed(of_s2, changed, where=""):
+    """The places of of_s2 whose value changed does not have. A number may not change in any digit."""
+    if isinstance(of_s2, dict) and isinstance(changed, dict):
+        return [p for k, v in of_s2.items() for p in (missing_or_changed(v, changed[k], f"{where}.{k}") if k in changed else [f"{where}.{k} is absent"])]
+    if isinstance(of_s2, list) and isinstance(changed, list) and len(of_s2) == len(changed):
+        return [p for i, (a, b) in enumerate(zip(of_s2, changed)) for p in missing_or_changed(a, b, f"{where}[{i}]")]
+    return [] if of_s2 == changed or (of_s2 != of_s2 and changed != changed) else [f"{where}: {of_s2!r} became {changed!r}"]
 
 
 def large_cases():
@@ -46,15 +46,15 @@ def large_cases():
             for backend in ("xgboost", "sklearn") for policy in ("abs-train-signed-eval", "drop")}
 
 
-def judge(old, new):
-    if old["exit code"] != b"0":
-        return ["S2 did not finish this run, the changed program did"] if new["exit code"] == b"0" else []
-    if new["exit code"] != b"0":
-        return [f"exit code {new['exit code'].decode()}: {new['stdout'][-300:].decode()}"]
-    files = {k for k in {*old, *new} if ANSWER.fullmatch(k)}
-    faults = [f"{k} differs" for k in sorted(files) if old.get(k) != new.get(k)]
-    before, after = json.loads(old["stdout"]), json.loads(new["stdout"])
-    return faults + [p for k in FIELDS if k in before for p in missing_or_changed(before[k], after.get(k), k) if "note" not in p]
+def judge(of_s2, changed):
+    if of_s2["exit code"] != b"0":
+        return ["S2 did not finish this run, the changed program did"] if changed["exit code"] == b"0" else []
+    if changed["exit code"] != b"0":
+        return [f"exit code {changed['exit code'].decode()}: {changed['stdout'][-300:].decode()}"]
+    files = {k for k in {*of_s2, *changed} if ANSWER.fullmatch(k)}
+    faults = [f"{k} differs" for k in sorted(files) if of_s2.get(k) != changed.get(k)]
+    first, second = json.loads(of_s2["stdout"]), json.loads(changed["stdout"])
+    return faults + [p for k in FIELDS if k in first for p in missing_or_changed(first[k], second.get(k), k) if "note" not in p]
 
 
 def main():
@@ -77,8 +77,8 @@ def main():
             for module in case["hidden"] or []:
                 (folder / "hidden").mkdir(exist_ok=True)
                 (folder / "hidden" / f"{module}.py").write_text(base.HIDDEN)
-            old, new = (base.one_state(tree, folder, case) for tree in args.trees)
-        return name, {"exit_codes": [int(old["exit code"]), int(new["exit code"])], "faults": judge(old, new)}
+            of_s2, changed = (base.one_state(tree, folder, case) for tree in args.trees)
+        return name, {"exit_codes": [int(of_s2["exit code"]), int(changed["exit code"])], "faults": judge(of_s2, changed)}
     with ThreadPoolExecutor(args.jobs) as pool:
         runs = dict(pool.map(one, cases.items()))
     faulty = {k: v for k, v in runs.items() if v["faults"]}

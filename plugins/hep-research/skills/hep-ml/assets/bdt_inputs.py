@@ -613,8 +613,8 @@ def keep_inputs(args, cfg: dict) -> None:
                                      "another --out-dir")
             if path.is_symlink():
                 raise InputError(f"{path} is a link to {path.resolve()}: the run would write over that file. Remove the link, or choose another --out-dir")
-        data = inputs["--data"].resolve()
-        if data.is_dir() and data in (out_dir.resolve(), *out_dir.resolve().parents):
+        parts = inputs["--data"].resolve()
+        if parts.is_dir() and parts in (out_dir.resolve(), *out_dir.resolve().parents):
             raise InputError(f"--out-dir {out_dir} lies in the folder {args.data} of the events: the files of the run would become parts of the table")
     except (OSError, RuntimeError) as exc:  # RuntimeError: links in a circle
         raise InputError(f"cannot read the output folder {out_dir}: {exc}") from exc

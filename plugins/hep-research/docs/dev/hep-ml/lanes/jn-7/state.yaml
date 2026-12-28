@@ -1,0 +1,23 @@
+unit: JN-7 (on the branch of F2)
+status: gates running
+parent_of_the_comparisons: 637acef1a  # product head of S2
+collected_notes:  # each done with a test, or not done with the reason
+  sentinels in single precision: done in the trainer, by the rule of I7 plus the short decimal of a declared float32 number; recorded as single_precision in
+    the preprocessing step. apply_bdt.py follows in JN-6 (its file belongs to JN-1); until then it ends with exit 2 for such a sample
+  rounded sentinel declared, original in a float64 table: done in the trainer by the same rule; apply_bdt.py in JN-6
+  numbers that single precision cannot hold (1e300, 1e-50): no second form, so 0 stays a value. training_data.is_sentinel takes 0 for a sentinel 1e-50; not
+    changed, file of D1
+  the domain flag describes the whole training sample: entered in the docstring
+  NaN in units, seed NaN: exit 2 without new files, test_wrong_values_are_named
+  exact relations need 9 digits, less power after a small sample: entered in docstring and changelog
+  id that names the event: entered in the docstring
+  state table, save_models: corrected
+  manifest that the run would write over: refused, sentence in the docstring. JN-1 has a check of its own in open_output; both may stay
+  texts of B1 and B2: entered in docstring, page, README and capability matrix
+  class whose weights sum to 0: no files left since F2 (removes_new_files); test added
+  integers and half-integer edges: fixed, test
+  data, config and targets of links written over: refused before anything is read; also an output folder inside a Parquet folder
+failed_runs:
+  725: comparison of F2, exit 1. The ml-artifact holds the hash of run_summary.json, which has the new field single_precision; the comparison
+    now takes the field out before it compares the hash. No other difference
+  727: variants, exit 1, 2 of 18 not found. The edges of the test are exact in single precision below 2^23; test corrected (edges from 8388608.5 on)

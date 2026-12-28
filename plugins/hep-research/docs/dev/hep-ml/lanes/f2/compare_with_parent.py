@@ -13,6 +13,7 @@ names the case.
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -291,9 +292,17 @@ def without_warning(text: bytes) -> bytes:
     return json.dumps(out).encode()
 
 
+def without_rule(result: dict) -> dict:
+    """The result without the field "single_precision" of the preprocessing step (JN-7), also in the hash that the ml-artifact has of the summary."""
+    summary = result.get("file run_summary.json", b"")
+    plain, artifact = (re.sub(rb',\s*"single_precision": true', b"", text) for text in (summary, result.get("artifact", b"")))
+    artifact = artifact.replace(hashlib.sha256(summary).hexdigest().encode(), hashlib.sha256(plain).hexdigest().encode())
+    return {**result, **({"file run_summary.json": plain} if summary else {}), **({"artifact": artifact} if artifact else {})}
+
+
 def verdict(name, parent, changed, earlier):
     """(kind, faults). earlier: files of a run before this one in the same folder."""
-    changed = {k: re.sub(rb',\s*"single_precision": true', b"", v) if k in ("artifact", "file run_summary.json") else v for k, v in changed.items()}
+    changed = without_rule(changed)
     code, faults = (parent["exit code"], changed["exit code"]), []
     files = [{k: v for k, v in r.items() if k.startswith("file ")} for r in (parent, changed)]
     if code[1] != b"0" and (added := sorted(set(files[1]) - earlier)) and "split_report" not in changed["stdout"].decode():
