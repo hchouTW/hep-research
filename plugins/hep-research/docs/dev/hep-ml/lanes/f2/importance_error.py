@@ -95,7 +95,7 @@ def main():
     report = {"ok": good and rare["ok"], "draws": DRAWS, **report, "rare flags": rare}
     Path(sys.argv[2]).write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
-    return int(not good)
+    return int(not report["ok"])
 
 
 if __name__ == "__main__":
