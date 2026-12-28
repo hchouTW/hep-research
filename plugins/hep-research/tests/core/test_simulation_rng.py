@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import math
+import platform
+import random
 import statistics
 import sys
 import unittest
+from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -112,6 +116,53 @@ class Moments(unittest.TestCase):
     def test_multinomial_conserves_its_trials(self):
         for at in range(200):
             self.assertEqual(sum(rng.SubStream(KEY, at, 2).multinomial(1000, [0.1, 0.25, 0.05])), 1000)
+
+
+def fused_log_gamma(x: float) -> float:
+    """log_gamma for x >= 5 with its last multiply-add rounded once, as clang compiles CPython's m_lgamma on macOS arm64."""
+    numerator = denominator = 0.0
+    for above, below in rng.LANCZOS_TERMS:
+        numerator, denominator = numerator / x + above, denominator / x + below
+    first = math.log(numerator / denominator) - rng.LANCZOS_G
+    return float(Fraction(x - 0.5) * Fraction(math.log(x + rng.LANCZOS_G - 0.5) - 1.0) + Fraction(first))
+
+
+class LogGamma(unittest.TestCase):
+    # run seed, replica, event, identity of the sensor streams of g4sim_digi fuzz seed 3417218870; the count of g4sim_digi, and the count that
+    # macOS arm64 Python gave through its fused math.lgamma (CI, 2026-12-24)
+    DARK_COUNTS = ((1898696127, 3, 1, 3, 450360028509164, 450359973562532), (1378529153, 0, 2, 2, 450359968169994, 450359939453314),
+                   (1378529153, 0, 2, 4, 450360019642439, 450359940737744), (1378529153, 0, 2, 5, 450359915876092, 450359946934708))
+
+    def dark_count(self, run_seed, replica, event, identity):
+        return rng.SubStream(rng.channel_key(run_seed, "bar", "sensor", replica), event, identity).poisson(0.05 * 2 ** 53)
+
+    def test_large_poisson_draws_do_not_depend_on_the_hosts_lgamma(self):
+        for *stream, count, _ in self.DARK_COUNTS:
+            with mock.patch.object(math, "lgamma", side_effect=AssertionError("the host's lgamma was used")):
+                self.assertEqual(self.dark_count(*stream), count)
+
+    def test_a_fused_lgamma_gives_the_recorded_macos_counts(self):
+        """The mechanism: one fused multiply-add in log Gamma changes the acceptance at a mean of 4.5e14."""
+        for *stream, _, fused in self.DARK_COUNTS:
+            with mock.patch.object(rng, "log_gamma", fused_log_gamma):
+                self.assertEqual(self.dark_count(*stream), fused)
+
+    def test_values_and_domain(self):
+        self.assertEqual((rng.log_gamma(1.0), rng.log_gamma(2.0)), (0.0, 0.0))
+        for x in (1.5, 3.0, 4.999, 5.0, 31.0, 171.0):
+            self.assertLess(abs(rng.log_gamma(x) - math.log(math.gamma(x))), 1e-14 * max(1.0, abs(math.log(math.gamma(x)))))
+        for x in (0.5, 0.0, -1.5, math.inf, math.nan):
+            with self.assertRaises(rng.RngError) as caught:
+                rng.log_gamma(x)
+            self.assertEqual(caught.exception.code, "lgamma-argument")
+        with self.assertRaises(OverflowError):  # as math.lgamma
+            rng.log_gamma(1e306)
+
+    @unittest.skipUnless((platform.system(), platform.machine()) == ("Linux", "x86_64"), "other hosts may fuse CPython's m_lgamma")
+    def test_equals_the_unfused_math_lgamma_bit_for_bit(self):
+        chooser = random.Random(3417218870)
+        values = [float(x) for x in range(1, 3000)] + [float(math.floor(10 ** chooser.uniform(0, 305))) for _ in range(20000)]
+        self.assertEqual([x for x in values if rng.log_gamma(x) != math.lgamma(x)], [])
 
 
 class Sums(unittest.TestCase):
