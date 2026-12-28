@@ -48,13 +48,17 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
 | R2 | Page: findings n2, n3, n4 as worded in the review; 1.5 to 2 KB shorter (n5) | text, tested for n2 to n4 | review |
 
 - Broken variants that must be caught: weights left out of the regression loss, of the classification loss, and of the metrics; |w| divided away wrongly (loss not normalized); no normalization in `train_bdt.py`; the generator leaks the truth into a sample; the edge without the integration; composite key instead of the channel; the changed sentences of the page and of the help taken back; every record change of R1.
-- Test sizes: at most 60,000 training pulses per run; the module at most 3 minutes on one core.
+- Test sizes: at most 60,000 training pulses per run, for P1 and P2 200,000 as in the study of lane P2 (see History); the module at most 3 minutes on one core.
 - Gates G1, G2, G3 (torch part; the BDT part rests on the merge train, and the new module runs with xgboost in G2), G4 to G9, ACC.
 - Core-hours: 6, hard limit 10.
 - At most three fix rounds; then stop and report.
 
 ## Validation
 - `python3 -m unittest tests.skills.hep_ml.test_join_pulses tests.skills.hep_ml.test_lane_p1`; `studies/broken_variants.py`; `studies/page_numbers.py`; `lanes/p1/studies/check_records.py`; G1 to G3 as Slurm jobs.
+
+## History
+- First run of the test module (5b98723d7 plus the uncommitted module, login node): every row met except P2. With 60,000 training pulses, 25 epochs, the spread in the edge bins was 0.78 sigma_F, expected 0.56 +- 0.10; the bias was met. Pilots after it, one seed each, spread at the lower and upper edge: 60 epochs 0.68, 0.68; twice the width with batches of 256 and rate 0.01 0.57, 0.64; 200,000 pulses with 25 epochs 0.61, 0.57. Taken: 200,000 pulses, the size of the study of lane P2. The tolerance is unchanged. The page says the same of its own network ("the edges need the most training pulses").
+- P5, P7 (trees), P8 and P9 stopped in that run at wrong names of output fields and options in the test; no condition changed.
 
 ## Open Questions
 - None that blocks.

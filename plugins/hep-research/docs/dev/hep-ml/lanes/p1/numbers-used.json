@@ -3,16 +3,14 @@
  "asset": "skills/hep-ml/assets/waveform_regressor.py",
  "commit": "3c28f0329f9862dcfad618db6ece42a34261abb2",
  "gates_of_p2_at": "09b732673",
- "note": "values: text in the page -> text in the row of the file, old values in brackets removed. from_help: statements of the asset itself.",
+ "note": "values: text in the page -> text in the row of the file, old values in brackets removed. from_help: statements of the asset itself. Whole rows and phrases, so that an exchanged value is found. headers: heads of the tables and other fixed text of the page.",
  "taken": [
   {
    "page": "noise",
    "section": "Noise",
    "row": "| White, as in training |",
    "values": {
-    "0.793": "0.793",
-    "1.000 (0.001)": "1.000 (0.001)",
-    "1.00 (0.00)": "1.00 (0.00)"
+    "| White, as in training | 0.793 | 0.793 | 1.000 (0.001) | 1.00 (0.00) |": "| White, as in training | 0.793 | 0.793 | 1.000 (0.001) | 1.00 (0.00) |"
    }
   },
   {
@@ -20,10 +18,7 @@
    "section": "Noise",
    "row": "| Correlated |",
    "values": {
-    "0.825": "0.825",
-    "1.232": "1.232",
-    "1.51 (0.02)": "1.51 (0.02)",
-    "1.54 (0.01)": "1.54 (0.01)"
+    "| Correlated | 0.825 | 1.232 | 1.51 (0.02) | 1.54 (0.01) |": "| Correlated | 0.825 | 1.232 | 1.51 (0.02) | 1.54 (0.01) |"
    }
   },
   {
@@ -31,8 +26,7 @@
    "section": "Noise",
    "row": "It loses 50% in resolution",
    "values": {
-    "50%": "50%",
-    "small by a third": "small by a third"
+    "its resolution is 50% worse than the matched filter's, and its σ is too small by a third": "loses 50% in resolution, and its sigma is too small by a third"
    }
   },
   {
@@ -40,8 +34,7 @@
    "section": "Noise",
    "row": "reaches the matched filter again",
    "values": {
-    "ratio 1.000 (0.001)": "ratio 1.000 (0.001)",
-    "pull width 1.00 (0.00)": "pull width 1.00 (0.00)"
+    "reaches the matched filter again (ratio 1.000 (0.001), pull width 1.00 (0.00))": "reaches the matched filter again: ratio 1.000 (0.001), pull width 1.00 (0.00)"
    }
   },
   {
@@ -49,8 +42,7 @@
    "section": "Noise",
    "row": "does not find this",
    "values": {
-    "1.9% (0.4%)": "1.9% (0.4%)",
-    "about 1% by construction": "about 1% by construction"
+    "flags 1.9% (0.4%) of the pulses, against about 1% by construction": "1.9% (0.4%) of the pulses are flagged, against about 1% by construction"
    }
   },
   {
@@ -58,8 +50,7 @@
    "section": "Shrinkage",
    "row": "| Network |",
    "values": {
-    "−0.65 (0.02)": "-0.65 (0.02)",
-    "0.56 (0.01)": "0.56 (0.01)"
+    "bias −0.65 (0.02) and spread 0.56 (0.01) in the last bin": "| Network | -0.65 (0.02) | 0.56 (0.01) |"
    }
   },
   {
@@ -67,7 +58,7 @@
    "section": "Shrinkage",
    "row": "At least 3 sigma_F inside",
    "values": {
-    "ratio 1.000 (0.001)": "ratio 1.000 (0.001)"
+    "has the resolution of the filter: ratio 1.000 (0.001)": "network and filter have the same resolution: ratio 1.000 (0.001)"
    }
   },
   {
@@ -75,17 +66,7 @@
    "section": "Shrinkage",
    "row": "does not show in the pull",
    "values": {
-    "width 1.00 (0.00)": "width 1.00 (0.00)"
-   }
-  },
-  {
-   "page": "comparing-at-equal-bias",
-   "section": "Shrinkage",
-   "row": "With 60,000 training pulses",
-   "values": {
-    "60,000": "60,000",
-    "200,000": "200,000",
-    "0.15 σ_F": "0.15 sigma_F"
+    "the pull has the width 1.00 (0.00)": "does not show in the pull of the whole sample: width 1.00 (0.00)"
    }
   },
   {
@@ -93,8 +74,7 @@
    "section": "Channels",
    "row": "| RMS error, network |",
    "values": {
-    "1.58 (0.17)": "1.58 (0.17)",
-    "1.85 (0.11)": "1.85 (0.11)"
+    "| RMS error, network | 1.58 (0.17) | 1.85 (0.11) |": "| RMS error, network | 1.58 (0.17) | 1.85 (0.11)"
    }
   },
   {
@@ -102,8 +82,7 @@
    "section": "Channels",
    "row": "| RMS error, filter with the nominal shape",
    "values": {
-    "2.23 (0.27)": "2.23 (0.27)",
-    "2.11 (0.06)": "2.11 (0.06)"
+    "| RMS error, filter with the nominal shape | 2.23 (0.27) | 2.11 (0.06) |": "| RMS error, filter with the nominal shape (not optimal here) | 2.23 (0.27) | 2.11 (0.06) |"
    }
   },
   {
@@ -111,8 +90,7 @@
    "section": "Channels",
    "row": "| RMS error, filter with the constants of each channel |",
    "values": {
-    "0.96 (0.01)": "0.96 (0.01)",
-    "0.96 (0.00)": "0.96 (0.00)"
+    "| RMS error, filter with the constants of each channel | 0.96 (0.01) | 0.96 (0.00) |": "| RMS error, filter with the constants of each channel | 0.96 (0.01) | 0.96 (0.00) |"
    }
   },
   {
@@ -120,17 +98,7 @@
    "section": "Channels",
    "row": "| Pulls within one sigma, network",
    "values": {
-    "68% (3%)": "68% (3%)",
-    "62% (4%)": "62% (4%)"
-   }
-  },
-  {
-   "page": "splits-by-run-and-by-channel",
-   "section": "Channels",
-   "row": "| the same without the pulses flagged",
-   "values": {
-    "68% (3%)": "68% (3%)",
-    "62% (4%)": "62% (4%)"
+    "| Pulls within one σ, network (68% wanted) | 68% (3%) | 62% (4%) |": "| Pulls within one sigma, network (68% wanted) | 68% (3%), dense 67% (2%) | 62% (4%)"
    }
   },
   {
@@ -138,7 +106,7 @@
    "section": "Channels",
    "row": "The network is better than the filter with the nominal shape",
    "values": {
-    "by a factor of 2": "by a factor of 2"
+    "the calibrated filter beats both by a factor of 2": "A filter calibrated per channel beats both by a factor of 2"
    }
   },
   {
@@ -146,7 +114,7 @@
    "section": "Channels",
    "row": "**Uncertainty.**",
    "values": {
-    "0.06": "0.06"
+    "an uncertainty of 0.06 on the RMS error": "The choice of the 200 test channels gives 0.06"
    }
   },
   {
@@ -154,7 +122,7 @@
    "section": "Noise",
    "row": "| Correlated |",
    "values": {
-    "1.54 (0.01)": "1.54 (0.01)"
+    "**Other noise:** pull width 1.54 (0.01)": "| 1.54 (0.01) |"
    }
   },
   {
@@ -162,7 +130,7 @@
    "section": "Channels",
    "row": "| Pulls within one sigma, network",
    "values": {
-    "62% (4%)": "62% (4%)"
+    "62% (4%) of the pulses lie within one σ instead of 68%": "| 62% (4%)"
    }
   },
   {
@@ -178,8 +146,16 @@
    "section": "Saturation",
    "row": "Not in training",
    "values": {
-    "−2.5 (0.0)": "-2.5 (0.0)",
-    "2.1 (0.0)": "2.1 (0.0)"
+    "without any in training, and samples cut at 12 in the test": "Not in training (level 12)",
+    "they have the bias −2.5 (0.0) and the pull width 2.1 (0.0)": "saturated pulses have the bias -2.5 (0.0) and the pull width 2.1 (0.0)"
+   }
+  },
+  {
+   "page": "predicted-uncertainty",
+   "section": "Saturation",
+   "row": "level 14",
+   "values": {
+    "With the cut at 14 in training and test": "example `saturation`, white noise, level 14"
    }
   },
   {
@@ -187,7 +163,7 @@
    "section": "Saturation",
    "row": "In training, with a flag",
    "values": {
-    "1.00 (0.01)": "1.00 (0.01)"
+    "(example `saturation`) the width is 1.00 (0.01)": "pull width 1.00 (0.01) for saturated"
    }
   },
   {
@@ -195,11 +171,7 @@
    "section": "Useful case",
    "row": "| 0-1 |",
    "values": {
-    "| 0-1 | 3.30 (0.06) | 4.93 (0.06) | 3.59 (0.05) | 4.90 (0.06) |": "| 0-1 | 3.30 (0.06) | 4.93 (0.06) | 3.59 (0.05) | 4.90 (0.06) |",
-    "3.30 (0.06)": "3.30 (0.06)",
-    "4.93 (0.06)": "4.93 (0.06)",
-    "3.59 (0.05)": "3.59 (0.05)",
-    "4.90 (0.06)": "4.90 (0.06)"
+    "| 0-1 | 3.30 (0.06) | 4.93 (0.06) | 3.59 (0.05) | 4.90 (0.06) |": "| 0-1 | 3.30 (0.06) | 4.93 (0.06) | 3.59 (0.05) | 4.90 (0.06) |"
    }
   },
   {
@@ -207,11 +179,7 @@
    "section": "Useful case",
    "row": "| 1-2 |",
    "values": {
-    "| 1-2 | 1.41 (0.01) | 1.83 (0.07) | 1.32 (0.02) | 1.39 (0.02) |": "| 1-2 | 1.41 (0.01) | 1.83 (0.07) | 1.32 (0.02) | 1.39 (0.02) |",
-    "1.41 (0.01)": "1.41 (0.01)",
-    "1.83 (0.07)": "1.83 (0.07)",
-    "1.32 (0.02)": "1.32 (0.02)",
-    "1.39 (0.02)": "1.39 (0.02)"
+    "| 1-2 | 1.41 (0.01) | 1.83 (0.07) | 1.32 (0.02) | 1.39 (0.02) |": "| 1-2 | 1.41 (0.01) | 1.83 (0.07) | 1.32 (0.02) | 1.39 (0.02) |"
    }
   },
   {
@@ -219,11 +187,7 @@
    "section": "Useful case",
    "row": "| 2-3 |",
    "values": {
-    "| 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |": "| 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |",
-    "0.94 (0.01)": "0.94 (0.01)",
-    "1.29 (0.07)": "1.29 (0.07)",
-    "0.81 (0.01)": "0.81 (0.01)",
-    "0.83 (0.01)": "0.83 (0.01)"
+    "| 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |": "| 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |"
    }
   },
   {
@@ -231,11 +195,7 @@
    "section": "Useful case",
    "row": "| 5-6 |",
    "values": {
-    "| 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |": "| 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |",
-    "0.90 (0.01)": "0.90 (0.01)",
-    "1.26 (0.08)": "1.26 (0.08)",
-    "0.77 (0.01)": "0.77 (0.01)",
-    "0.78 (0.01)": "0.78 (0.01)"
+    "| 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |": "| 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |"
    }
   },
   {
@@ -251,7 +211,7 @@
    "section": "Useful case",
    "row": "At large delay the fit loses only",
    "values": {
-    "within 1 to 2%": "within 1 to 2%"
+    "both agree within 1 to 2%": "both agree within 1 to 2%"
    }
   },
   {
@@ -259,7 +219,7 @@
    "section": "Time",
    "row": "| 0.1 |",
    "values": {
-    "1.006 (0.002)": "1.006 (0.002)"
+    "is 1.006 (0.002) at the noise 0.1 per sample": "| 1.006 (0.002) |"
    }
   },
   {
@@ -267,7 +227,7 @@
    "section": "Time",
    "row": "| 0.03 |",
    "values": {
-    "1.020 (0.004)": "1.020 (0.004)"
+    "and 1.020 (0.004) at 0.03": "| 1.020 (0.004) |"
    }
   },
   {
@@ -278,13 +238,21 @@
     "1/60 period": "1/60 period",
     "factor of 2 at the noise 0.03": "by a factor of 2"
    }
+  },
+  {
+   "page": "overlapping-pulses",
+   "section": "Noise",
+   "row": "| White, as in training |",
+   "values": {
+    "white noise, σ_F = 0.793": "| 0.793 | 0.793 |"
+   }
   }
  ],
  "from_help": [
   {
    "page": "overlapping-pulses",
-   "text": "about 82% of the pulses lie within one σ",
-   "source": "about 82% and not 68% of the pulses lie within one sigma (probability 0.5)"
+   "text": "at the probability 0.5 about 82% of the pulses lie within one σ, and about 75% for the first amplitude",
+   "source": "about 82% and not 68% of the pulses lie within one sigma (probability 0.5), and about 75% for the first amplitude"
   },
   {
    "page": "overlapping-pulses",
@@ -295,6 +263,24 @@
    "page": "splits-by-run-and-by-channel",
    "text": "the same `set`, `gain_spread` and `stretch_spread`",
    "source": "for key in (\"set\", \"gain_spread\", \"stretch_spread\")"
+  }
+ ],
+ "headers": [
+  {
+   "page": "noise",
+   "text": "| Noise of the test pulses | σ of the matched filter | σ of the filter for white noise | Network: resolution / matched filter | Network: pull width |"
+  },
+  {
+   "page": "splits-by-run-and-by-channel",
+   "text": "| | Channels of training | 200 other channels |"
+  },
+  {
+   "page": "overlapping-pulses",
+   "text": "| Delay (periods) | Network | Template fit | Network, second amplitude > 5 σ_F | Template fit, same pulses |"
+  },
+  {
+   "page": "overlapping-pulses",
+   "text": "The bins 3-4 and 4-5, left out here, are like 5-6."
   }
  ]
 }

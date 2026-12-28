@@ -303,9 +303,12 @@ class LaneP1Tests(unittest.TestCase):
             self.assertEqual(shared["channel",], 0)
 
     def test_limits_stand_with_the_recommendation(self):
-        wanted = {"comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
-                  "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged"),
-                  "predicted-uncertainty": ("Outside the training domain", "too small", "not seen in training", "coverage"),
+        wanted = {"the-reference-to-beat": ("gain over the filter", "a fit that has the same freedom", "Where the filter or a converged fit is as good, use it"),
+                  "deployment": ("#the-reference-to-beat", "only where it is needed"),
+                  "comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
+                  "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged",
+                                         "3-4 and 4-5, left out here"),
+                  "predicted-uncertainty": ("Outside the training domain", "too small", "not seen in training", "coverage", "cut at 12 in the test", "cut at 14 in training and test"),
                   "splits-by-run-and-by-channel": ("not seen in training", "number of channels", "comes on top", "same `set`"),
                   "noise": ("does not find", "Pile-up is noise too", "does not contain it", "random trigger", "Test the pull of sums")}
         for anchor, terms in wanted.items():
