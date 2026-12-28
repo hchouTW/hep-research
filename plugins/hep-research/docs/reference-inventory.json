@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1532011,
+   "bytes": 1532358,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 634872,
+   "bytes": 635255,
    "uncited": 0
   },
   "hep-theory": {
@@ -3984,20 +3984,21 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 26256,
-   "lines": 328,
+   "bytes": 26603,
+   "lines": 330,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/triggers-luminosity-pileup.md",
-    "skills/hep-measurement/references/trigger-and-selection-design.md"
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
+    "tests/skills/hep_detector/test_trigger_emulation_check.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "f145f547b 2026-12-28"
+   "last_commit": "1a46f1323 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -5817,8 +5818,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 249780,
-   "lines": 2554,
+   "bytes": 250163,
+   "lines": 2557,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5867,7 +5868,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "b2396bdde 2026-12-28"
+   "last_commit": "1a46f1323 2026-12-28"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
