@@ -77,6 +77,7 @@ gives 120 kHz (evaluated here).
   `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`. A time per event for each thread needs `threads_per_core`. A limit
   on the mean over time goes into `averaged_over_columns`, with the time of every column.
 - **A stage without paths** (buffer, event builder) passes on every event: its rates are those of the stages before it.
+  All rates are per live time of the stage; its dead time stands apart.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the range without gaps
   or overlaps; every column is checked against every budget. The contract takes 0 or any number of at least 1, the tools
   take integers only.
@@ -232,7 +233,7 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
   `N_phys/(N_phys + d N_only)`, without physics prescales, `N_phys` counts only events that also meet the reference condition,
   `N_only` the kept reference events that fired no physics path; relative uncertainty about `(1 - eps)/sqrt(N_only)`.
 - **A looser reference** (3 of 4 planes for a path that needs 4 of 4) may cut on the same variables if every event of the path fires it.
-  State `implied_reference` with the reference's own inefficiency and its uncertainty: the ratio does not contain them.
+  It must accept other events, too. State `implied_reference` with the reference's own inefficiency and its uncertainty: the ratio does not contain them.
 - **Shared seeds**: events that a common seed rejects are in neither sample. Measure the seed with a plan of its own.
 - **Tool**: `reference_sizing.py`. The reference gets its own share of the budget.
 - **Mistake**: `(S + B)/S` as the inflation; a prescale from the total number of events.

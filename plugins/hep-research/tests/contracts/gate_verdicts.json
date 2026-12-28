@@ -2783,5 +2783,29 @@
   "gate": "unresolved",
   "ok": true,
   "strict_ok": true
+ },
+ "examples/trigger-collider-two-level/output/artifacts/search_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-collider-two-level/output/artifacts/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-space-spectrometer/output/artifacts/computational_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-space-spectrometer/output/artifacts/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-streaming-reduction/output/artifacts/search_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-streaming-reduction/output/artifacts/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
  }
 }
