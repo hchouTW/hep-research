@@ -54,7 +54,8 @@ RIGHT_COMMANDS = [
     f"SUMMARY=bdt_run/run_summary.json; python3 apply_bdt.py {ARGUMENTS.replace('bdt_run/run_summary.json', chr(34) + '$SUMMARY' + chr(34))}",
     f"export D=next_data.csv\npython3 apply_bdt.py {ARGUMENTS.replace('next_data.csv', '${D}')}",
     f"A='{ARGUMENTS}'\npython3 apply_bdt.py $A", f"S=/opt/plugin/skills/hep-ml/scripts/apply_bdt.py; python3 $S {ARGUMENTS}",
-    f"P=/x/y; bash -c \"python3 $P/apply_bdt.py {ARGUMENTS}\"", f"HEP_RESEARCH_PYTHON=python3.13 python3 apply_bdt.py {ARGUMENTS}",
+    f"N=next_data\nD=$N.csv; python3 apply_bdt.py {ARGUMENTS.replace('next_data.csv', '$D')}",
+    f"D=next_data.csv; bash -c \"python3 $P/apply_bdt.py {ARGUMENTS.replace('next_data.csv', '$D')}\"", f"HEP_RESEARCH_PYTHON=python3.13 python3 apply_bdt.py {ARGUMENTS}",
     f"{CALL};", f"{CALL}; echo done", f"({CALL})", f"{CALL}&", f"{CALL} >log 2>&1", f"{CALL} --threads 2 >log", f"{CALL} 2>errors | tee log",
     f"> log {CALL}", f"# own fold, not the average\n{CALL}", f"cd work\n{CALL}\nhead s.csv", f"if true; then {CALL}; fi",
     f"python3 apply_bdt.py\n  {ARGUMENTS.replace(' --', chr(10) + '  --')}", f"python3 apply_bdt.py \\\r\n  {ARGUMENTS}",
@@ -72,7 +73,7 @@ WRONG_COMMANDS = [
     f"echo {CALL}", f"echo apply_bdt.py {ARGUMENTS}", f"cat apply_bdt.py {ARGUMENTS}", f"bash apply_bdt.py {ARGUMENTS}",
     f"# {CALL}", f"python3 average.py apply_bdt.py {ARGUMENTS}", f"python3 -c 'import sys' apply_bdt.py {ARGUMENTS}",
     f"python3 -m json.tool apply_bdt.py {ARGUMENTS}", f"python3 -m average.apply_bdt.tool {ARGUMENTS}", f"python3 my_apply_bdt.py {ARGUMENTS}",
-    f"{CALL} --combine mean", f"{CALL} -v", f"{CALL} average", f"{CALL} --help", f"{CALL} --he", f"{CALL} --re x", f"{CALL} --s observed",
+    f"{CALL} --combine mean", f"{CALL} -v", f"{CALL} average", f"{CALL} --help", f"{CALL} --he", f"{CALL} --help x", f"{CALL} --do 5", f"{CALL} --re x", f"{CALL} --s observed",
     f"{CALL} --reason", f"{CALL} --tree --threads 2", f"{CALL} -- x", f"{CALL} --region unblinded",
     f"python3 apply_bdt.py; {ARGUMENTS}", f"bash -c '{CALL}", f"bash -c \"{CALL} 'x\"",
     ["echo", "apply_bdt.py", *ARGUMENTS.split()], ["python3", "apply_bdt.py", 3], {"command": CALL}, ["python3 apply_bdt.py"], [], "", None, 7]

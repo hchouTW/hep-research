@@ -93,8 +93,10 @@ def main():
     repository, tree = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     part, parts = map(int, sys.argv[4].split("/")) if len(sys.argv) > 4 else (1, 1)
     tree.mkdir()
-    archive = subprocess.run(["git", "-C", str(repository), "archive", "HEAD", "evals/behavior", "plugins/hep-research"], capture_output=True, check=True).stdout
-    subprocess.run(["tar", "-x", "-C", str(tree), "--exclude=results", "--exclude=release-manifests"], input=archive, check=True)
+    index = {**os.environ, "GIT_INDEX_FILE": str(tree / "index")}  # not `git archive`: the tests are marked export-ignore
+    git = ["git", "-C", str(repository)]
+    subprocess.run([*git, "read-tree", "HEAD"], env=index, check=True)
+    subprocess.run([*git, "checkout-index", "-a", f"--prefix={tree}/"], env=index, check=True)
     chosen = dict(list(VARIANTS.items())[part - 1::parts])
     report = {"unchanged": {}, "caught": {}, "not_caught": []}
     for tests in {v[3] for v in chosen.values()}:
