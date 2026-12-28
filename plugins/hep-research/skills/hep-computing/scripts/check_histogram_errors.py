@@ -66,7 +66,8 @@ class Missing(Exception):
 
 
 def _close(a: float, b: float) -> bool:
-    return abs(a - b) <= TOL * max(1.0, abs(a), abs(b))
+    """Equal to a relative TOL: weights far below 1 (a luminosity scale, a cross section in barn) are ordinary."""
+    return abs(a - b) <= TOL * max(abs(a), abs(b))
 
 
 def check_th1(h: dict, max_flow: float) -> dict:
@@ -117,7 +118,9 @@ def check_efficiency(passed: dict, total: dict, max_flow: float) -> dict:
     pv, tv = [float(v) for v in passed["values"]], [float(v) for v in total["values"]]
     if len(pv) != len(tv):
         raise InputError("passed and total have different binning")
-    above = [i for i, (a, b) in enumerate(zip(pv, tv)) if a > b + TOL * max(1.0, abs(b))]
+    # the slack is relative to the largest of the contents and the total's error (rounding of a sum of signed weights)
+    err = [math.sqrt(max(float(v), 0.0)) for v in total.get("sumw2") or [0.0] * len(tv)]
+    above = [i for i, (a, b, e) in enumerate(zip(pv, tv, err)) if a > b + TOL * max(abs(a), abs(b), e)]
     errors = [dict(e, part="passed") for e in p["errors"]] + [dict(e, part="total") for e in t["errors"]]
     if above:
         errors.append({"check": "passed-above-total", "bins": above[:20],

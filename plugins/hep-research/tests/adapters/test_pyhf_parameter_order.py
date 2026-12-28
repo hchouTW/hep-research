@@ -335,6 +335,65 @@ class BoundedMinimum(unittest.TestCase):
                 self.assertLess(edm, 1e-6)
         self.assertGreater(at_bound, 20)
 
+    def test_scale_of_a_free_normalization(self):
+        """The nominal yield Y only sets the unit of its normalization x: x Y is the closed-form best yield, n - b."""
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        for y in (1.0, 1e3, 1e5, 1e6, 1e8):
+            for n, b in ((120.0, 100.0), (8.0, 3.0), (5000.0, 10.0)):
+                with self.subTest(nominal=y, n=n):
+                    def f(z):
+                        v = z[0] * y + b
+                        return v - n * math.log(v) + 0.5 * z[1] ** 2 if v > 0 else math.inf
+                    try:
+                        x = model_card.bounded_minimum(f, [1.0, 0.5], [(0.0, None), (-5.0, 5.0)])
+                    except EnsembleError as exc:
+                        self.fail(str(exc))
+                    self.assertAlmostEqual((x[0] * y - (n - b)) / math.sqrt(n), 0.0, delta=1e-3)
+                    self.assertAlmostEqual(x[1], 0.0, delta=1e-3)
+
+    def test_free_normalization_against_sympy(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        x, y, n, b = sp.symbols("x y n b", positive=True)
+        best = sp.solve(sp.diff(x * y + b - n * sp.log(x * y + b), x), x)[0]
+        for nominal in (1e3, 1e5, 1e6):
+            with self.subTest(nominal=nominal):
+                want = float(best.subs({y: nominal, n: 8, b: 3}))
+                try:
+                    got = model_card.bounded_minimum(lambda z: z[0] * nominal + 3 - 8 * math.log(z[0] * nominal + 3) if z[0] * nominal > -3
+                                                     else math.inf, [1.0], [(0.0, None)])[0]
+                except EnsembleError as exc:
+                    self.fail(str(exc))
+                self.assertAlmostEqual((got - want) * nominal / math.sqrt(8), 0.0, delta=1e-3)
+
+    def test_two_normalizations_of_different_size_against_scipy(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        from scipy.optimize import root
+        s, n = np.array([[3e5, 1e5], [20.0, 300.0]]), np.array([150.0, 260.0])
+
+        def f(z):
+            v = np.asarray(z) @ s + 5.0
+            return float(np.sum(v - n * np.log(v))) if np.all(v > 0) else math.inf
+        want = root(lambda t: (t / np.array([1e5, 100.0])) @ s + 5.0 - n, [1.0, 1.0]).x / np.array([1e5, 100.0])  # saturated
+        try:
+            x = np.array(model_card.bounded_minimum(f, [1.0, 1.0], [(0.0, None), (0.0, None)]))
+        except EnsembleError as exc:
+            self.fail(str(exc))
+        err = np.sqrt(np.diag(np.linalg.inv((s / n) @ s.T)))
+        self.assertTrue(np.all(np.abs(x - want) < 1e-3 * err), (x, want, err))
+
+    def test_control_a_step_wider_than_the_error_misses_the_curvature(self):
+        def f(x):
+            return 1e6 * x + 100 - 120 * math.log(1e6 * x + 100)
+        h, exact = 1e-4, 1e12 / 120
+        self.assertGreater(abs((f(2.1e-4 + h) - 2 * f(2.1e-4) + f(2.1e-4 - h)) / h ** 2 / exact - 1), 0.1)
+
     def test_a_flat_direction_keeps_its_value_and_no_minimum_is_refused(self):
         import model_card
         from core.stats.toy_ensemble import EnsembleError

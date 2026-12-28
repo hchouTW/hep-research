@@ -176,6 +176,58 @@ class TwoIsotopes(unittest.TestCase):
             self.assertAlmostEqual(a / b, 1.0, delta=1e-8)
 
 
+class ZeroFluxBins(unittest.TestCase):
+    """A bin with zero (or a very small) flux carries its uncertainty like any other: with the constant within-bin shape
+    the transform is linear in the bin values, so its covariance does not depend on them."""
+    EDGES = [2.0, 4.0, 6.0, 8.0]
+    SIGMA = [0.1, 0.5, 0.2]
+
+    def errors(self, values, scale=1.0, comp=TWO):
+        doc = {"variable": "rigidity", "edges": self.EDGES, "values": [v * scale for v in values], "Z": Z, "composition": comp,
+               "covariance": [[(self.SIGMA[i] * scale) ** 2 if i == j else 0.0 for j in range(3)] for i in range(3)]}
+        _, out = run(doc, "--to", "rigidity", "--to-edges", "2", "6", "8", "--within-bin-shape", "constant", expect=0)
+        return [math.sqrt(out["covariance"][i][i]) / scale for i in range(2)]
+
+    def test_merged_bins_closed_form(self):
+        # rigidity to rigidity: the merged bin is the mean of two equally wide bins, sigma = sqrt(0.1^2 + 0.5^2) / 2
+        for low in (0.0, 1e-12, 1e-9, 1e-3, 1.0):
+            with self.subTest(second_bin=low):
+                got = self.errors([1.0, low, 2.0])
+                self.assertAlmostEqual(got[0], math.hypot(0.1, 0.5) / 2, delta=1e-9)
+                self.assertAlmostEqual(got[1], 0.2, delta=1e-9)
+
+    def test_merged_bins_against_sympy(self):
+        # error propagation through the merged mean, the derivatives by SymPy
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        a, b, x = sp.symbols("a b x")
+        merged = (sp.integrate(a, (x, 2, 4)) + sp.integrate(b, (x, 4, 6))) / (6 - 2)
+        want = float(sp.sqrt(sp.diff(merged, a) ** 2 * sp.Rational(1, 10) ** 2 + sp.diff(merged, b) ** 2 * sp.Rational(1, 2) ** 2))
+        self.assertAlmostEqual(self.errors([1.0, 0.0, 2.0])[0], want, delta=1e-9)
+
+    def test_against_gaussian_toys(self):
+        # numerical ensemble: Gaussian bin contents pushed through the merge
+        rng = random.Random(11)
+        toys = [(rng.gauss(1.0, 0.1) + rng.gauss(0.0, 0.5)) / 2 for _ in range(20000)]
+        mean = sum(toys) / len(toys)
+        spread = math.sqrt(sum((t - mean) ** 2 for t in toys) / (len(toys) - 1))
+        self.assertAlmostEqual(self.errors([1.0, 0.0, 2.0])[0] / spread, 1.0, delta=0.03)  # 6 standard errors
+
+    def test_flux_unit_and_values_do_not_matter(self):
+        ref = self.errors([1.0, 0.0, 2.0])
+        for scale in (1e-15, 1e-6, 1e9):
+            with self.subTest(scale=scale):
+                for a, b in zip(self.errors([1.0, 0.0, 2.0], scale), ref):
+                    self.assertAlmostEqual(a / b, 1.0, delta=1e-9)
+
+    def test_control_a_step_scaled_to_a_zero_bin_vanishes(self):
+        # negative control: the old step 1e-6 max(|v|, 1e-300) is lost against the neighbouring bin
+        h = 1e-6 * max(abs(0.0), 1e-300)
+        self.assertEqual((1.0 + h) - (1.0 - h), 0.0)
+
+
 class Refusals(unittest.TestCase):
     def base(self):
         return dict(source(log_edges(2.0, 200.0, 8)), composition=TWO)

@@ -94,6 +94,49 @@ class HepdataRecordTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, proc.stdout)
                 self.assertIn("covariance-of", proc.stdout)
 
+    def test_asymmetry_is_refused_in_every_unit(self):
+        # a covariance is symmetric by definition, cov(x, y) = cov(y, x), whatever the unit s of the observable (s^2 here)
+        cov = json.loads((FIX / "synthetic-covariance.json").read_text())
+        values = [v["value"] for v in cov["dependent_variables"][0]["values"]]
+        for s in (1e-9, 1e-6, 1e-5, 1.0, 1e6):
+            for entry, code in ((values[1], 0), (values[1] * 1.25, 1)):
+                with self.subTest(unit=s, symmetric=code == 0):
+                    doc = copy.deepcopy(cov)
+                    for k, v in enumerate(doc["dependent_variables"][0]["values"]):
+                        v["value"] = (entry if k == 1 else values[k]) * s * s
+                    proc, _ = self.run_adapter("--covariance", str(self.write(f"c{len(list(self.tmp.iterdir()))}.json", doc)),
+                                               "--covariance-of", "stat")
+                    self.assertEqual(proc.returncode, code, proc.stdout)
+                    if code:
+                        self.assertIn("not symmetric", proc.stdout)
+
+    def test_symmetry_verdict_against_numpy(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("NumPy is needed")
+        rng = np.random.default_rng(3)
+        cov = json.loads((FIX / "synthetic-covariance.json").read_text())
+        for trial in range(12):
+            s = 10.0 ** rng.uniform(-10, 4)
+            a = rng.normal(size=(3, 5))
+            m = a @ a.T * s * s
+            m = 0.5 * (m + m.T)
+            if trial % 2:
+                m[0, 2] *= 1 + 10.0 ** rng.uniform(-4, -1)
+            d = np.sqrt(np.diag(m))
+            want = 0 if np.allclose(m / np.outer(d, d), (m / np.outer(d, d)).T, rtol=0, atol=1e-9) else 1
+            doc = copy.deepcopy(cov)
+            for v, x in zip(doc["dependent_variables"][0]["values"], m.ravel()):
+                v["value"] = float(x)
+            with self.subTest(unit=s, trial=trial):
+                proc, _ = self.run_adapter("--covariance", str(self.write(f"r{trial}.json", doc)), "--covariance-of", "stat")
+                self.assertEqual(proc.returncode, want, proc.stdout)
+
+    def test_control_the_absolute_tolerance_accepts_any_small_matrix(self):
+        # negative control: with errors of 1e-5 even cov(x, y) = 0 against cov(y, x) = 1e-10 differs by less than 1e-9
+        self.assertLessEqual(abs(1e-10 - 0.0), 1e-9 * max(1.0, 1e-10))
+
     def test_refuses_published_without_evidence(self):
         proc, _ = self.run_adapter(status="published")
         self.assertEqual(proc.returncode, 1)

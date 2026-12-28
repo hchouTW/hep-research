@@ -47,6 +47,7 @@ except ImportError:  # pragma: no cover - exercised by the test that hides pyhf
     np = pyhf = None
 
 TOLERANCE = 1e-10
+EDM_MAX = 1e-3      # largest accepted expected decrease of -ln L below the fitted point (0.045 standard errors)
 
 
 def _components(model):
@@ -83,13 +84,43 @@ def _fit(data, model, fixed=None, init=None):
     return np.asarray(pars, float), float(twice_nll) / 2.0
 
 
+def _steps(nll, p, free):
+    """Finite-difference step of each free parameter: 1e-4 max(1, |p|), kept when it lies between 1e-3 and 1e-2 of the
+    parameter's own error s = 1 / sqrt(d2(-ln L)/dp2) (the second difference is h^2 / s^2), otherwise 3e-3 s. A signal
+    strength of a large nominal yield has s far below 1e-4, so a fixed step spans many errors; for a small yield, or a
+    large -ln L, the second difference of a fixed step is lost in rounding. A parameter without a
+    positive curvature keeps the first step; the Hessian is refused later if it is not positive definite."""
+    steps = []
+    for i in free:
+        first = h = max(1e-4, 1e-4 * abs(p[i]))
+        for _ in range(60):
+            q = np.array([p, p, p], float)
+            q[1, i] += h
+            q[2, i] -= h
+            mid, up, down = (nll(v) for v in q)
+            d = up + down - 2 * mid
+            if not math.isfinite(d):        # a step out of the likelihood's domain
+                h /= 10
+            elif d <= 1e-12 * (1.0 + abs(mid)):   # the rounding of -ln L: the step is too small, or there is no curvature
+                h *= 10
+                if h > 1e12 * first:
+                    break
+            elif 1e-6 <= d <= 1e-4:         # 1e-3 <= h / s <= 1e-2
+                first = h
+                break
+            else:
+                h *= 3e-3 / math.sqrt(d)
+        steps.append(first)
+    return steps
+
+
 def _hessian(data, model, p, free):
-    """Central-difference Hessian of -ln L in the free parameters."""
+    """Central-difference Hessian of -ln L in the free parameters, the steps scaled to their errors (_steps)."""
     def nll(q):
         return -float(model.logpdf(q, data)[0])
     lo_b = [b[0] for b in model.config.suggested_bounds()]
     hi_b = [b[1] for b in model.config.suggested_bounds()]
-    h = [max(1e-4, 1e-4 * abs(p[i])) for i in free]
+    h = _steps(nll, p, free)
     n = len(free)
     H = np.zeros((n, n))
     for a in range(n):
@@ -105,6 +136,24 @@ def _hessian(data, model, p, free):
     at_bound = [model.config.par_names[i] if hasattr(model.config, "par_names") else i
                 for i in free if p[i] - h[free.index(i)] < lo_b[i] or p[i] + h[free.index(i)] > hi_b[i]]
     return H, at_bound
+
+
+def _distance_to_minimum(data, model, p, free, cov):
+    """Expected decrease of -ln L down to its minimum, g^T C g / 2, over the parameters that do not rest on a bound the
+    gradient points out of. Unlike the minimizer's own test it does not depend on the scale of the parameters."""
+    def nll(q):
+        return -float(model.logpdf(q, data)[0])
+    bounds, g, keep = model.config.suggested_bounds(), [], []
+    for k, (i, h) in enumerate(zip(free, _steps(nll, p, free))):
+        up, down = np.array(p, float), np.array(p, float)
+        up[i] += h
+        down[i] -= h
+        slope = (nll(up) - nll(down)) / (2 * h)
+        if not ((p[i] <= bounds[i][0] and slope > 0) or (p[i] >= bounds[i][1] and slope < 0)):
+            g.append(slope)
+            keep.append(k)
+    g = np.array(g)
+    return float(0.5 * g @ np.asarray(cov)[np.ix_(keep, keep)] @ g)
 
 
 def _covariance(data, model, p, fixed_idx=()):
@@ -141,6 +190,11 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
     cov, free, at_bound, min_eig = _covariance(data, model, p_hat)
     if cov is None:
         out.update(status="failed", failures=[{"fit": "nominal Hessian", "error": f"not positive definite (min eigenvalue {min_eig:.3g})"}])
+        return out, 1
+    edm = _distance_to_minimum(data, model, p_hat, free, cov)
+    if not edm <= EDM_MAX:
+        out.update(status="failed", failures=[{"fit": "nominal", "error": f"the minimizer stopped before the minimum (expected "
+                   f"decrease of -ln L {edm:.3g} > {EDM_MAX:g}): rescale the nominal yields so that the parameters are of order 1"}])
         return out, 1
     if at_bound:
         out["warnings"].append(f"parameters within one Hessian step of a bound: {at_bound}; errors there are unreliable")

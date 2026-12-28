@@ -242,8 +242,10 @@ def fit_bin(data: list[float], tmpl: dict, generated: dict, backgrounds: dict) -
 
 # the 68.27% profile interval's ends are located on the profile itself to this resolution in the fraction (R7b step-8
 # re-review B1: a linear interpolation of Delta(-ln L) between the 0.05 grid points puts each end too close to the
-# minimum, because the profile is convex there)
+# minimum, because the profile is convex there), or to CROSSING_RTOL of the end's distance from the best fit when that is
+# finer: with 1e5 counts and more the whole interval of a fraction near 0 or 1 is narrower than CROSSING_XTOL
 CROSSING_XTOL = 1e-5
+CROSSING_RTOL = 1e-2
 
 
 def _brackets(grid, dnll, level: float):
@@ -256,14 +258,16 @@ def _brackets(grid, dnll, level: float):
     return lo, hi
 
 
-def _profile_crossing(nll, z_start, base: float, level: float, bracket, fit):
+def _profile_crossing(nll, z_start, base: float, level: float, bracket, fit, best: float):
     """The fraction where the profile -ln L rises to base + level, by bisection inside bracket = (outer, inner) to
-    CROSSING_XTOL. Each point is a profile point: the other coordinates refitted by fit (the scan's two-start inner
-    fit), warm-started from the previous point. None when an inner fit fails (the end is then unknown)."""
+    CROSSING_XTOL or, if finer, CROSSING_RTOL of its distance from the best-fit fraction. Each point is a profile
+    point: the other coordinates refitted by fit (the scan's two-start inner fit), warm-started from the previous point. None when an inner fit fails (the end is then unknown)."""
     outer, inner = bracket
     start = list(z_start)
-    while abs(outer - inner) > CROSSING_XTOL:
+    while abs(outer - inner) > min(CROSSING_XTOL, CROSSING_RTOL * abs(0.5 * (outer + inner) - best)):
         mid = 0.5 * (outer + inner)
+        if mid in (outer, inner):
+            break
         r = fit(lambda z, v=mid: nll([v] + list(z)), start)
         if not r.ok or not math.isfinite(r.fval):
             return None
@@ -289,7 +293,7 @@ def _profile_interval(nll, x_hat, sc: dict, level: float, fit):
         if bracket is None:
             ends.append(default)
             continue
-        v = _profile_crossing(nll, x_hat[1:], base, level, bracket, fit)
+        v = _profile_crossing(nll, x_hat[1:], base, level, bracket, fit, x_hat[0])
         if v is None:
             return None, f"an inner fit failed while locating the {side} end of the profile interval"
         ends.append(v)

@@ -5,6 +5,71 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-180; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:
+  the Newton fit of the yields took full steps and could leave the region where every event density is positive, ending at another stationary point
+  with a negative yield (20,000 events, 10 % signal of width 0.05: yields -9882 and 29882 instead of 1929 and 18071), or stop with a singular
+  matrix; the wrong sWeights entered the fit. Each step is now halved until every density is positive and -ln L does not rise, and a large sample no
+  longer fails on rounding. **Changed results**: results to repeat: weights.kind sweights: with two components, sum_w is greater than the number of
+  events; with three or more components the output does not show it. Repeat every sWeights fit with three or more components, and one with two
+  components whose sum_w is greater than the number of events. Runs refused with "did not converge", "Singular matrix" or "the sum of weights must
+  be positive" can be repeated. With two components, old yields that were right change by at most 6e-13 sqrt(N).
+- sci-fix UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP (S1, advisory SFA-2026-181; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:
+  the covariance took derivatives with respect to W, whose entries are of order 1/N, with the step 1e-6; from about 1e5 events the errors were wrong
+  (500,000 events, 10 % signal: 437 instead of 395 for the total yield). The derivatives are now exact. **Changed results**: results to repeat:
+  weights.kind sweights with more than 30,000 events. Repeat the fit with the fixed version. Below 30,000 events the errors change by less than 7e-4
+  relative.
+- sci-fix UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE (S1, advisory SFA-2026-182; affected since 0.3.0): unbinned_fit.py: the ends of the profile
+  interval were located to 1e-6 max(1, error), so a parameter whose error is small in the unit of the data got a wrong end with exit 0 (up to 0.38
+  errors off when the error is below 1e-6 in that unit; 2 % of the error at 1e-5); now 1e-6 of the error. **Changed results**: results to repeat:
+  profile_interval of a parameter whose value in hesse_errors is below 1e-3. Repeat the fit with the fixed version, or give the data in a unit in
+  which the error is of order 1. With an error above 1e-3 the ends change by less than 1.4e-4 of the error.
+- sci-fix UNBINNED-UNIT-DEPENDENT-FAILURES (S2, advisory SFA-2026-189; affected since 0.3.0): unbinned_fit.py refused good fits of data in very
+  small or very large units: the distance to a bound was compared with 1e-6 max(1, range), and the eigenvalues of the raw covariance or Hessian were
+  lost in rounding; both tests are now free of the unit. **Changed results**: fits refused for this reason can be repeated. Fits that were accepted
+  keep their verdict in the units tested (x ranges 1e-3 to 1e7).
+- sci-fix SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (S1, advisory SFA-2026-183; affected since 0.14.0): spectrum_transform.py: with the constant
+  within-bin shape a source bin with zero flux lost its uncertainty when merged with a neighbour (0.05 instead of 0.255), because the
+  finite-difference step was scaled to its value; the derivative of this linear transform is now exact. **Changed results**: results to repeat:
+  within_bin_shape constant and an input bin with zero flux or below 1e-7 of the largest value. Repeat the transform with the fixed version. Other
+  errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change.
+- sci-fix CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (S1, advisory SFA-2026-184; affected since 0.11.0): cr_spectrum_powerlaw_fit.py --free-break: a
+  best break at an end of the search range (second lowest to second highest energy) was printed as fitted with an uncertainty and exit 0 (true break
+  11, printed 14.14 with index_below 2.58 instead of 2.0, chi2 0). There the break and the index beyond it are degenerate; they are now null, with
+  break_at_search_limit and exit 3. **Changed results**: results to repeat: break_free true and break_energy within 0.1 % of the second lowest or
+  second highest entry of point_energies. Do not use the break or the index beyond it: the data do not determine them. Repeat the fit (exit 3 states
+  the case), add points beyond the break, or fix the break with a stated reason. Every other output number is identical.
+- sci-fix CR-SPECTRUM-LAFFERTY-WYATT-RISING (S1, advisory SFA-2026-185; affected since 0.11.0): cr_spectrum_powerlaw_fit.py --bin-centre
+  lafferty-wyatt: the search assumed a falling spectrum, so for a rising or flat one every centre became a bin edge (J = E: index -1.158 +- 0.007
+  instead of -1). Rising, flat and peaked spectra now get the point where the model equals its bin mean. **Changed results**: results to repeat: a
+  run with --bin-centre lafferty-wyatt whose index, index_below or index_above is below 0.01. Repeat the fit with the fixed version. Falling
+  spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before.
+- sci-fix PYHF-NUISANCE-ERROR-FIXED-STEP (S1, advisory SFA-2026-186; affected since 0.3.0): pyhf_nuisance_diagnostics.py: the Hessian used the step
+  1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large
+  likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps
+  are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is refused. **Changed results**: results to repeat:
+  poi_sigma_hessian below 0.02 or above 10; or poi_hat equal to the start value of the POI; or a rho in poi_correlations above 0.9 in size; or a
+  nominal signal yield above 1e5. Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal
+  strength is of order 1. Otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5.
+- sci-fix ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (S1, advisory SFA-2026-187; affected since 0.81.0): isotope_fraction.py: the ends of the
+  profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the
+  isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit.
+  **Changed results**: results to repeat: profile_interval_68 with an end closer than 1e-3 to the fraction (other than an end at 0 or 1). Repeat the
+  fit with the fixed version. Other intervals are identical.
+- sci-fix PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP (S1, advisory SFA-2026-188; affected since 0.86.0): model_card.py: the conditional fit of the
+  nuisances before toys used the step 1e-4 max(1, |x|). A free normalization whose error is below 1e-2 got a wrong value without a message, for
+  example 0 (nominal yield 1e5 or more), so toys would be generated at a wrong point, or the fit was refused. The step now shrinks to 1e-2 of the
+  error. **Changed results**: results to repeat: a toy ensemble of a pyhf model card in which a free normalization has a nominal yield above 30
+  times the square root of the observed events. Repeat the toys with the fixed version, or rescale the nominal yield so that the normalization is of
+  order 1. Otherwise -ln L changes by less than 1e-8.
+- sci-fix HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE (S2, advisory SFA-2026-189; affected since 0.3.0): hepdata_record.py accepted an asymmetric
+  covariance matrix when its entries are small (errors of 1e-5 or less in the unit of the table), because the symmetry check had an absolute
+  tolerance of 1e-9; the tolerance is now relative to the errors of the two bins. **Changed results**: repeat the import of a matrix whose entries
+  m_ij and m_ji differ by more than 1e-9 of the errors. The numbers of an accepted record are unchanged; for errors above 1 the tolerance is now
+  wider, 1e-9 of the errors.
+- sci-fix HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE (S2, advisory SFA-2026-189; affected since 0.14.0): check_histogram_errors.py had an absolute tolerance
+  of 1e-9: with small weights it did not see passed > total (weights below 1e-9) or a weighted fill without Sumw2 (weights near 1e-12), and reported
+  ok; the tolerance is now relative. **Changed results**: repeat checks with status ok and a bin content below 1. With all contents of 1 or more
+  every verdict was the same.
 - sci-fix BACKGROUND-YIELD-ERROR-ROUNDING (S1, advisory SFA-2026-160; affected since 0.81.0): `background_functions.py` signal-fit and spurious-signal
   print the right error of a signal yield that is small against the background. **Changed results**: only errors; 3e6 events: 78 instead of 622.
   Repeat a result with |yield| below 0.2 sqrt(N), N > 1e4 the events in the fit range (this rule misses 1 of the 46 parent errors that are off by more
