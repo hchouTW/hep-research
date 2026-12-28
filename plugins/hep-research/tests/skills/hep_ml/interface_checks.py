@@ -226,9 +226,24 @@ def scored_sample_problems(path) -> list[str]:
     if len({row["id"] for row in rows}) != len(rows):
         problems.append("id: not unique")
     flags = [row["out_of_domain"] for row in rows]
-    if side["domain"] != {"checked": len(flags) - flags.count(""), "out_of_domain": flags.count("1"),
-                          "not_checked": flags.count("")}:
+    optional = {k: v for k, v in side["domain"].items() if k in ("full_model", "range_failures")}
+    if {k: v for k, v in side["domain"].items() if k not in optional} != {
+            "checked": len(flags) - flags.count(""), "out_of_domain": flags.count("1"), "not_checked": flags.count("")}:
         problems.append(f"domain: {side['domain']} does not fit the column out_of_domain")
+    return problems + domain_count_problems(optional, len(flags), flags.count("1"))
+
+
+def domain_count_problems(counts: dict, rows: int, out_of_domain: int) -> list[str]:
+    """The optional counts of the sidecar's domain. A row that fails either check is out of domain."""
+    problems = _fields(counts, {}, "domain", {"full_model": dict, "range_failures": int})
+    full = counts.get("full_model", {"checked": 0, "flagged": 0})
+    problems = problems or _fields(full, {"checked": int, "flagged": int}, "domain.full_model")
+    if problems:
+        return problems
+    if not 0 <= full["flagged"] <= full["checked"] <= rows or full["flagged"] > out_of_domain:
+        problems.append(f"domain.full_model: {full} for {rows} rows, {out_of_domain} out of domain")
+    if not 0 <= counts.get("range_failures", 0) <= out_of_domain:
+        problems.append(f"domain.range_failures: {counts['range_failures']} for {out_of_domain} rows out of domain")
     return problems
 
 
