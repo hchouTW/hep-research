@@ -1,0 +1,43 @@
+FFFF
+======================================================================
+FAIL: test_auc_agrees_with_the_likelihood_ratio (tests.skills.hep_ml.test_domain_shift_verdict.CorrelationChangeOracle.test_auc_agrees_with_the_likelihood_ratio) (correlation=0.5)
+Third-party oracle: by the Neyman-Pearson lemma no classifier beats the likelihood ratio, and a logistic fit
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 70, in test_auc_agrees_with_the_likelihood_ratio
+    self.assertAlmostEqual(np.mean(got), expected, delta=0.01)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: np.float64(0.500662965) != np.float64(0.635313525275) within 0.01 delta (np.float64(0.134650560275) difference)
+
+======================================================================
+FAIL: test_auc_agrees_with_the_likelihood_ratio (tests.skills.hep_ml.test_domain_shift_verdict.CorrelationChangeOracle.test_auc_agrees_with_the_likelihood_ratio) (correlation=0.8)
+Third-party oracle: by the Neyman-Pearson lemma no classifier beats the likelihood ratio, and a logistic fit
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 70, in test_auc_agrees_with_the_likelihood_ratio
+    self.assertAlmostEqual(np.mean(got), expected, delta=0.01)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: np.float64(0.501119086875) != np.float64(0.758656133375) within 0.01 delta (np.float64(0.2575370465000001) difference)
+
+======================================================================
+FAIL: test_change_of_correlation_is_a_shift (tests.skills.hep_ml.test_domain_shift_verdict.CorrelationChangeOracle.test_change_of_correlation_is_a_shift) (correlation=0.3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 78, in test_change_of_correlation_is_a_shift
+    self.assertIs(out["shift_detected"], True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not True
+
+======================================================================
+FAIL: test_change_of_correlation_is_a_shift (tests.skills.hep_ml.test_domain_shift_verdict.CorrelationChangeOracle.test_change_of_correlation_is_a_shift) (correlation=0.8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 78, in test_change_of_correlation_is_a_shift
+    self.assertIs(out["shift_detected"], True)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not True
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.348s
+
+FAILED (failures=4)

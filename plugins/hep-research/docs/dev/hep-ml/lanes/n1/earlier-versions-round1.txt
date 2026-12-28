@@ -1,0 +1,30 @@
+== version b4d2a2920, new tests
+FAIL: test_false_alarms_of_one_population_in_runs (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_of_one_population_in_runs)
+AssertionError: 19 not less than or equal to 8
+FAIL: test_false_alarms_with_one_large_run (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_one_large_run)
+AssertionError: 99 not less than or equal to 17
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.0)
+AssertionError: 0.9480022319993545 != 0.7032028463635436 within 0.04136133141883795 delta (0.24479938563581094 difference)
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.1)
+AssertionError: 0.00010003650493247765 != 0.11680415147955799 within 0.029227568235848562 delta (0.1167041149746255 difference)
+FAIL: test_p_value_agrees_with_the_t_test_of_the_runs (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_t_test_of_the_runs) (shift=0.0)
+AssertionError: 0.269992129658809 != np.float64(0.4569193853831196) within 0.02 delta (np.float64(0.18692725572431063) difference)
+FAIL: test_standard_error_leaves_out_one_group_at_a_time (tests.skills.hep_ml.test_domain_shift_verdict.SplitTest.test_standard_error_leaves_out_one_group_at_a_time)
+AssertionError: 
+ ACTUAL: array(0.140775)
+ DESIRED: array(0.222561)
+Ran 5 tests in 9.812s
+FAILED (failures=6)
+== version f24d1eeb1, new tests
+FAIL: test_false_alarms_with_one_large_run (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_one_large_run)
+AssertionError: 44 not less than or equal to 17
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.0)
+AssertionError: 0.6586706646676662 != 0.7032028463635436 within 0.04136133141883795 delta (0.04453218169587736 difference)
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.1)
+AssertionError: 0.04897551224387806 != 0.11680415147955799 within 0.029227568235848562 delta (0.06782863923567992 difference)
+FAIL: test_standard_error_leaves_out_one_group_at_a_time (tests.skills.hep_ml.test_domain_shift_verdict.SplitTest.test_standard_error_leaves_out_one_group_at_a_time)
+AssertionError: 
+ ACTUAL: array(0.140775)
+ DESIRED: array(0.222561)
+Ran 5 tests in 31.458s
+FAILED (failures=4)

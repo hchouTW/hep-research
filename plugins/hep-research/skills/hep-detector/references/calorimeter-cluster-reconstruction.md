@@ -13,7 +13,8 @@ Calibration constants:
 simulator parameters to shower shapes is simcal, owned by hep-statistics
 ([ECAL simcal](simulation-calibration/ecal.md)); training a classifier on shape variables belongs to hep-ml
 ([multivariate analysis](../../hep-ml/references/multivariate-analysis-bdt-nn.md),
-[fast-simulation validation](../../hep-ml/references/fast-simulation-validation.md)). A development adapter
+[fast-simulation validation](../../hep-ml/references/fast-simulation-validation.md)), and so does learned splitting
+([cluster and hit splitting](../../hep-ml/references/detector-signal-ml.md#cluster-and-hit-splitting)). A development adapter
 (cell chain and clustering on a homogeneous analog grid; synthetic and labelled simulated-unvalidated data only) is
 `<plugin root>/adapters/calo-cluster/`, example `<plugin root>/examples/reconstruction-calorimetry/`.
 
