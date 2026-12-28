@@ -1,16 +1,16 @@
 unit: JN-3
-status: building        # G3 open: the bdt-backend run on the head ended at its time limit
+status: gates-passed        # waits for REVIEW
 branch: task/hep-ml-jn3
 base: 3d26b2a8d  # task/hep-ml taken in before the last gates; first base 8ca719649
 head: 8bf983fb96bab1463ea7d943230e15d00ff8b5f0  # commit of the gates; later commits change only this folder
 card_sha256: d2bb52a13b9f2d39fad7bc006d5674ef2d486e03bd6e6d1a8027a0fb97f965cc
-gates: {G1: pass, G2: pass, G3: fail, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
-G3_parts: {torch-backend: pass, readers: pass, bdt-backend: time limit of 45 min on a slow node; six errors without a traceback at the end}
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+G3_runs: {torch-backend: run 0700, readers: run 0697, bdt-backend: run 0718 (first try in run 0700 reached its time limit)}
 first_round: {commit: 6ad0311d9, G2: fail (two tests of tests/tools)}
 studies:
   broken_variants: {commit: 8bf983fb9, variants: 73, killed: 73, unchanged_controls: 6}
   compatibility: {commit: 8bf983fb9, parent: 33407bfa9, passed: true}
 not_run: [GPU check A19 of D1]
 not_met: [row S2 of Q2, decided in the review of Q2]
-core_hours: 22.2  # budget 15
-next_action: decide on a new run of bdt-backend (about 2 core-hours), then review
+core_hours: 23.9  # budget 15
+next_action: review

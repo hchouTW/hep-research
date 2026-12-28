@@ -64,7 +64,7 @@ I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch 
 - First gates (6ad0311d9): G2 failed on a subprocess call without a time limit in the new test and on the generated script list. Both corrected.
 - Broken variants: two survived (a warning stored as one text; the largest float32 as limit). The tests are stricter now. Two runs of
   the variants were cancelled: every trainer used 4 threads beside three others on loaded nodes. The test and the study use one thread now.
-- `bdt-backend` on the last head 8bf983fb9 ended at its limit of 45 minutes. Six errors stand at the end of its output, without a traceback, so their
-  cause is not known. It passed on 6ad0311d9 in 29 minutes, and all 16 of its modules passed one by one in the G2 job of the same head. It was
-  not repeated, because the budget is used up. G3 is therefore not passed.
-- Budget: 22.2 core-hours instead of 15. The torch and BDT backends cost 3 to 5 core-hours per round on loaded nodes, the cancelled runs 2.5.
+- `bdt-backend` on the last head 8bf983fb9: the first try (run 0700) reached its limit of 45 minutes while the file system damaged Git objects. Six
+  errors stand at the end of its output without a traceback, so the log does not prove the cause. The automatic second try stopped at a
+  damaged object, which is repaired. The third (run 0718) passed on the same commit: 386 tests, 24 minutes.
+- Budget: 23.9 core-hours instead of 15. The torch and BDT backends cost 3 to 5 core-hours per round on loaded nodes, the cancelled runs 2.5.
