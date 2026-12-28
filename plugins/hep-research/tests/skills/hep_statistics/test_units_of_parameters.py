@@ -1115,6 +1115,16 @@ class CovarianceCheckUnits(unittest.TestCase):
                         self.assertEqual((res["checks"]["a"]["psd"], res["total_check"]["psd"]), (want, want), (a, b, c, sigma))
         self.assertGreater(min(seen.values()), 20)
 
+    def test_errors_whose_squares_vanish(self):
+        # 1e-170 squared is 0 in double precision; the correlation is judged before the errors are multiplied in
+        for sigma in ([1.0, 4.9e-276], [1.0, 1e-170], [1e-170, 1e-170]):
+            for rho, want in ((0.9, True), (-1.0, True)):
+                with self.subTest(sigma=sigma, rho=rho):
+                    res = bc.build(self.doc([[1, rho], [rho, 1]], sigma))
+                    self.assertEqual((res["checks"]["a"]["psd"], res["total_check"]["psd"]), (want, want))
+            doc = self.doc([[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]], [*sigma, sigma[-1]])   # never positive
+            self.assertEqual(bc.build(doc)["checks"]["a"]["psd"], False)
+
     def test_a_combination_with_negative_variance(self):
         # v = (1, -1, 1) has variance 3 - 6 x 0.9 = -2.4 (in sigma^2): no random variables have this covariance
         r = [[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]]
