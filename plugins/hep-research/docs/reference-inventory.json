@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 309914,
+   "bytes": 308712,
    "uncited": 0
   },
   "hep-review": {
@@ -4527,7 +4527,7 @@
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
    "owner": "hep-ml",
-   "bytes": 3756,
+   "bytes": 3774,
    "lines": 44,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4548,7 +4548,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "a5896b12e 2026-12-28"
+   "last_commit": "03e4b4c98 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/architecture-selection.md",
@@ -4664,8 +4664,8 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 33042,
-   "lines": 442,
+   "bytes": 31801,
+   "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4682,7 +4682,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "a4366b8e1 2026-12-28"
+   "last_commit": "18efa846e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4882,7 +4882,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 25809,
+   "bytes": 25830,
    "lines": 280,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4897,7 +4897,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e0f4cd005 2026-12-28"
+   "last_commit": "03e4b4c98 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
