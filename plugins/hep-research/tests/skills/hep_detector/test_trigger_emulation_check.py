@@ -523,13 +523,15 @@ class OnlineInputs(Folder):
 
     def test_single_precision_written_with_some_digits(self):
         """found in review: float32 numbers written with 9 or 8 digits were taken for doubles, and the same digitized numbers were flagged. Text of 7 or 8
-        digits can lose the last bit (thirds near 1000). A difference of one step in every second event is still found."""
+        digits can lose the last bit (thirds near 1000). "short" is the text that NumPy and pandas write, with 8 or 9 digits where a number needs them
+        (sevenths of 1000). A difference of one step in every second event is still found."""
         steps = np.repeat(np.arange(10.0), 60)
-        for numbers, step in ((steps * 0.1, 0.1), (steps / 3, 1 / 3), (1000 + steps / 3, 1 / 3), (-1e-5 * steps / 7, -1e-5 / 7), (9e9 + 1e6 * steps / 3, 1e6 / 3)):
+        for numbers, step in ((steps * 0.1, 0.1), (steps / 3, 1 / 3), (1000 + steps / 3, 1 / 3), (1000 * steps / 7, 1000 / 7), (-1e-5 * steps / 7, -1e-5 / 7), (9e9 + 1e6 * steps / 3, 1e6 / 3)):
             moved = np.where(np.arange(numbers.size) % 2, numbers + step, numbers)
             binary = {kind: [self.write(f"{kind}_{i}.npz", {"pt": v.astype(kind)}) for i, v in enumerate((numbers, moved))] for kind in ("f4", "f8")}
-            for digits, form in itertools.product((7, 8, 9, 17), ("csv", "json")):
-                texts = [f"{v:.{digits}g}" for v in numbers.astype(np.float32).tolist()]
+            for digits, form in itertools.product((7, 8, 9, 17, "short"), ("csv", "json")):
+                single = numbers.astype(np.float32)
+                texts = [str(v) for v in single] if digits == "short" else [f"{v:.{digits}g}" for v in single.tolist()]
                 text = self.write("text." + form, "pt\n" + "\n".join(texts) + "\n" if form == "csv" else {"pt": [float(t) for t in texts]})
                 for kind, (same, other) in binary.items():
                     with self.subTest(first=numbers[60], digits=digits, form=form, kind=kind):
@@ -543,6 +545,24 @@ class OnlineInputs(Folder):
         warning = next(w for w in run("online-inputs", "--recorded", text, "--emulation", binary["f8"][0], "--input", "pt", *self.REQUIRED)[1]["warnings"] if "precision" in w)
         self.assertIn("only float32 precision and 7 digits", warning)
         self.assertIn("relative differences below 1e-06", warning)
+        for first, digits, step in ((1000, 7, "0.001 at 1e+03"), (1000, 8, "0.0001 at 1e+03"), (9000, 8, "0.00098 at 9e+03")):  # the larger of that of the digits and of float32, here 2 ** -10
+            text = self.write("text.csv", "pt\n" + "".join(f"{v:.{digits}g}\n" for v in (first + steps / 7).astype(np.float32).tolist()))
+            warnings = run("online-inputs", "--recorded", text, "--emulation", self.write("d.npz", {"pt": first + steps / 7}), "--input", "pt", *self.REQUIRED)[1]["warnings"]
+            self.assertTrue(any(f"and {digits} digits" in w and f"here steps of {step}," in w for w in warnings), warnings)
+
+    def test_the_help_names_the_forms_that_are_not_recognized(self):
+        """found in review: equal digitized numbers written with %f or %.12g are flagged, and the help did not name these forms. It is a limit, stated here."""
+        numbers = -np.pi + 2 * np.pi / 16 * np.repeat(np.arange(16), 200)
+        double, single = self.write("d.npz", {"pt": numbers}), numbers.astype(np.float32).tolist()
+        for form, values, digits in ((".6f", single, True), (".12g", single, False), (".15g", single, False), (".12g", numbers.tolist(), False)):
+            text = self.write("text.csv", "pt\n" + "".join(f"{v:{form}}\n" for v in values))
+            out = run("online-inputs", "--recorded", text, "--emulation", double, "--input", "pt", *self.REQUIRED)[1]
+            self.assertTrue(out["tests"][0]["flagged"], form)
+            self.assertEqual(any("and 7 digits" in w for w in out["warnings"]), digits, form)
+        flat = " ".join(tool.__doc__.split())
+        for text in ("fixed point with 6 decimals (%f), which can pass for text with 7 digits", "single precision written with 10 to 16 digits (%.12g, %.15g), against doubles",
+                     "doubles written with 7 to 16 digits, against the full doubles"):
+            self.assertIn(text, flat)
 
     def test_large_whole_numbers(self):
         """found in review: float32 holds not every whole number above 2^24. Such a column in JSON or CSV was taken for double precision, without a

@@ -214,6 +214,35 @@ class SeededStageTests(unittest.TestCase):
         code, report = run_cli(doc)
         self.assertEqual((code, report["status"], report["ok"]), (1, "refused", False))
 
+    def test_the_bound_on_the_kept_patterns(self):
+        """found in review: no test noticed a bound of 512. Coherent prescales 1, 2, ..., n of a stage keep n patterns of its paths, independent ones 2^n:
+        4096 patterns pass and 4097, or 8192 in one stage, are refused, with the numbers of the enumeration below it."""
+        def kept(model, *sizes):
+            paths = [{"seeds": []} for _ in range(sum(sizes))]
+            chain, shares, start = [], [], 0
+            for size in sizes:
+                chain.append({"members": list(range(start, start + size))})
+                shares += [1 / (n + 1) if model == "coherent" else 0.5 for n in range(size)]
+                start += size
+            return rate.kept_patterns(dict.fromkeys(range(start), True), chain, paths, np.array(shares), model, every_stage=True)
+        for model, passes, refused in (("coherent", (16, 256), (17, 241)), ("independent-random", (12,), (13,)), ("independent-random", (6, 6), (6, 7))):
+            with self.subTest(model=model, passes=passes):
+                found = kept(model, *passes)
+                self.assertEqual(len(found), 4096)
+                self.assertAlmostEqual(sum(found.values()), 1.0, places=12)
+                with self.assertRaisesRegex(rate.Refusal, "more than 4096 kept patterns"):
+                    kept(model, *refused)
+        for number, code in ((12, 0), (13, 1)):                # as a menu: seeds with prescale 2 before one path
+            seeds = [f"s{i}" for i in range(number)]
+            doc = menu_document({n: [1] for n in [*seeds, "last"]}, prescales={**dict.fromkeys(seeds, 2), "last": 1})
+            doc["stages"] = [{"id": "hardware", "event_size": {"bytes": 1}, "paths": [{"id": p, "streams": []} for p in seeds]},
+                             {"id": "software", "paths": [{"id": "last", "streams": ["main"], "seeds": seeds}]}]
+            doc["samples"][0]["recording"]["later_stage_bits"] = "every-event"
+            found, report = run_cli(doc)
+            self.assertEqual(found, code, report)
+            if not code:
+                self.assertAlmostEqual(report["columns"][0]["stages"][1]["or_rate_hz"] * 2.5, 1 - 0.5 ** 12, places=12)
+
 
 def contract_findings(table):
     """Findings of `contracts/trigger_design.py rate-table` on a table."""

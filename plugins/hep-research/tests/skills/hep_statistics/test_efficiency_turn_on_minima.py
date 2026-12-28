@@ -2,6 +2,7 @@
 says that there is no determined one, and the endpoints go past second minima. The registered designs, options and hostile
 input are in test_efficiency_turn_on.py, secondary outputs and large scans in test_efficiency_turn_on_outputs.py. All
 inputs SYNTHETIC."""
+import math
 import unittest
 from unittest import mock
 
@@ -425,9 +426,43 @@ class PlateauCloseToOne(Base):
             self.assertEqual(("amplitude_lower_limit" in out, "amplitude_error_note" in out), (ratio is not None,) * 2)
             if ratio is not None:
                 self.assertAlmostEqual((a["value"] - out["amplitude_lower_limit"]["value"]) / a["sigma"], ratio, delta=0.02)
-                for text in (f"which is {ratio:.2g} times the quoted error: on the lower side that error is too small", "plateau_value if --range ends at or above x = 11, the first plateau point. Points on the plateau: 20, from x = 11 to 30",
+                for text in (f"which is {ratio:.2g} times the quoted error: on the lower side that error is too small", "Points on the plateau: 20, from x = 11 to 30",
                              f"with {failures} failures in 20000 events"):
                     self.assertIn(text, out["amplitude_error_note"])
+
+    def test_the_note_judges_the_error_of_plateau_value_itself(self):
+        """Review: the note gave the ratio of A for plateau_value, too. With A on its bound the error of A lacks the slope of the edge, that of plateau_value
+        does not. Here the error of A is 0, and that of plateau_value is not, if the range ends at the first plateau point. The lower distance is the same: here from
+        an own profile of plateau_value, A = value/G(end)."""
+        x = np.arange(0, 41) * 0.6
+        k = np.round(300 * scipy.stats.norm.cdf((x - 10) / 2)).astype(int)
+        n = np.full(41, 300)
+        first = float(self.tool.turn_on_extended(x, k, n, free=True)["amplitude_error_note"].split("from x = ")[1].split(" to ")[0])
+        ratios = {}
+        for end in (first, 24.0):
+            out = self.tool.turn_on_extended(x, k, n, free=True, declared_range=(0, end))
+            a, best, note = out["parameters"]["amplitude"], out["plateau_value"], out["amplitude_error_note"]
+            down = a["value"] - out["amplitude_lower_limit"]["value"]
+            self.assertTrue(out["amplitude_at_bound"])
+            if best["sigma"] > 0:
+                ratios[end] = down / best["sigma"]
+                self.assertIn(f"plateau_value has the same lower distance, which is {ratios[end]:.2g} times its quoted error: on the lower side that error is too small", note)
+            else:
+                self.assertIn("plateau_value has the same lower distance, and its quoted error is 0", note)
+
+            def cost(v, end=end, value=best["value"] - down):
+                g = scipy.stats.norm.cdf((np.array([*x, end]) - v[0]) / np.exp(v[1]))
+                p = value * g[:-1] / g[-1]
+                return -2.0 * float(scipy.stats.binom.logpmf(k, n, np.clip(p, 0, 1)).sum()) if value <= g[-1] and p.max() <= 1 else 1e9
+            lowest = scipy.optimize.minimize(cost, [out["parameters"]["mu"]["value"], math.log(out["parameters"]["sigma"]["value"])], method="Nelder-Mead",
+                                             options={"xatol": 1e-9, "fatol": 1e-10, "maxiter": 4000}).fun
+            least = -2.0 * float(scipy.stats.binom.logpmf(k, n, np.array(out["fitted_efficiency"])).sum())
+            self.assertAlmostEqual(lowest - least, 1.0, delta=0.1)
+            self.assertEqual(a["sigma"], 0)
+        self.assertTrue(10 < ratios[first] < 100, ratios)
+        out = self.tool.turn_on_extended(x, k, n, free=True, declared_range=(0, 14))   # 2 widths above the midpoint
+        self.assertIn("plateau_value lies at x = 14, where the edge still matters: its error is not checked", out["amplitude_error_note"])
+        self.assertNotIn("the same lower distance", out["amplitude_error_note"])
 
     def test_a_scan_that_ends_before_the_plateau(self):
         """Review: the error is about right or too large there, and the note called it far too small. The distances are the reviewer's own profile."""

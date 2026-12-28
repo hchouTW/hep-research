@@ -25,7 +25,8 @@ Method, with S, B_pass and B_fail the kept probes, summed over the columns after
 - V is a first-order formula: a warning says when fewer than about 10 effective passing or failing signal probes are expected to be kept,
   or when the subtracted background makes the number of signal probes uncertain by more than 10 % [Proposal]: for a relative uncertainty u
   up to 0.1 the realized standard deviation is larger by about 1.5 u^2 to 4 u^2 (1 to 5 % at u = 0.1). Above 0.1, where the warning is given, the
-  excess grows faster (8 to 60 % in toys at u = 0.2): do not correct a width with this estimate.
+  excess grows faster. In toys at u = 0.2 it is mostly 7 to 30 %, without a stable upper value: rare samples with almost no signal left
+  dominate the standard deviation, while the central 68 % interval is wider by about 5 % at most. Do not correct a width with this estimate.
 - width clopper-pearson-half-width: half the central Clopper-Pearson interval at the expected count, for n = eff (1 - eff)/V effective
   probes, continued to n that is not an integer. It is an approximation with background or weights. No acceptance test is registered for a
   prescale searched with this width (its definition for a non-integer number of kept probes is a choice of this tool); the registered tests

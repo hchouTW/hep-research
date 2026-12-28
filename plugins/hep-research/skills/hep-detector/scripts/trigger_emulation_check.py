@@ -30,9 +30,11 @@ online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --dat
   if every number of the column is a float32 number in one of these forms: all digits (%.17g), the shortest text, or 7, 8
   or 9 significant digits (%.7g, %.8g, %.9g). With 7 or 8 digits the other file is rounded to these digits, too. Text
   with 6 digits or less (%.6g) is compared at 7 digits, so a digitized input whose numbers need more, such as 1/3, is
-  flagged. Not recognized: a column of whole numbers up to 2^24 only, integers of a .npz or ROOT file, a column with one
-  number in another form, and half precision, unless a .npz or ROOT column has that type. In these cases round the column
-  alike in both files. If the rounding step is large for the
+  flagged. Not recognized, so that equal digitized numbers can be flagged: fixed point with 6 decimals (%f), which can
+  pass for text with 7 digits, and the warning then says so; single precision written with 10 to 16 digits (%.12g, %.15g),
+  against doubles; doubles written with 7 to 16 digits, against the full doubles; a column of whole numbers up to 2^24
+  only; integers of a .npz or ROOT file; a column with one number in another form; and half precision, unless a .npz or
+  ROOT column has that type. In these cases round the column alike in both files. If the rounding step is large for the
   values (narrow, far from 0), the warning advises to subtract a constant: do it in full precision, before the values are
   stored in the lower one, and in both files. Never subtract it from the stored values: the lost digits do not come back,
   the test flags the rounding as a difference, and no warning can say so. Without the original values, state the step as

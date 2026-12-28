@@ -932,8 +932,10 @@ The default level is 0.6827.
   erf it is usually too small where the scan reaches well onto the plateau, on the bound often by a large factor or it is 0,
   and often about right or too large where the scan ends less than about 3 widths above the midpoint. For logistic and
   Gompertz, on the bound, it is mostly too large up to about 7 widths above the midpoint, either way near 9, and too small
-  from about 12, by a large factor on a long plateau. The same ratio holds for the error of `plateau_value` only if `--range`
-  ends at or above the first plateau point, whose x the warning gives. The limit has no fixed coverage.
+  from about 12, by a large factor on a long plateau. Where `--range` reaches the plateau, the distance
+  is the same for `plateau_value`, but not the ratio: with A on the bound its error contains the slope of the edge, that of A
+  does not, so its ratio can be much smaller. The warning gives it, or says that the error is not checked because the
+  range ends where the edge still matters. The limit has no fixed coverage.
   For a steep edge it is that of a counting experiment: with no failure in N plateau events it is 1 - 1/(2N). So it always
   holds up to 0.5 expected failures, in only 39% of scans just above 0.5, in 63% at 1, and between 68% and 91% from 2 to 8,
   with jumps in between. Simulated scans with a wide edge and a short plateau (erf, sigma 1.5 to 3.6 times the spacing of the points,
