@@ -200,9 +200,15 @@ class WaldStep(unittest.TestCase):
                 self.assertLess(abs(out["results"]["mu"]["sigma_hessian"] / large_sigma(case) - 1.0), TOL)
 
 
+def rounded_sum():
+    """The likelihood summed as nu - n ln nu, as a user's function may do: its rounding grows with the counts."""
+    return mock.patch.object(ms.ModelSpec, "objective", ms.ModelSpec.nll, create=True)
+
+
 class Refusal(unittest.TestCase):
     def test_no_sigma_above_the_limit(self):
-        code, out = cli(card(HOPELESS))
+        with rounded_sum():
+            code, out = cli(card(HOPELESS))
         self.assertNotEqual(code, 0)
         self.assertIsNone(out.get("sigma"))
         self.assertIsNone(out.get("interval"))
@@ -212,12 +218,18 @@ class Refusal(unittest.TestCase):
 
     def test_other_tools_name_the_reason(self):
         tool = load("multi_era_fit")
-        out = tool.joint_fit(card(HOPELESS), ["mu"], [0.6827])
+        with rounded_sum():
+            out = tool.joint_fit(card(HOPELESS), ["mu"], [0.6827])
+            engine = load("uncertainty_breakdown").Engine(ms.from_document(card(HOPELESS)))
+            self.assertIsNone(engine.covariance(engine.fit().x)[0])
         self.assertFalse(out["hessian_pd"])
         self.assertEqual(out["no_covariance"], iv.STEP_REFUSAL)
-        engine = load("uncertainty_breakdown").Engine(ms.from_document(card(HOPELESS)))
-        self.assertIsNone(engine.covariance(engine.fit().x)[0])
         self.assertEqual(engine.no_covariance, iv.STEP_REFUSAL)
+
+    def test_the_step_error_is_twice_the_largest_change(self):
+        """Hessians of one parameter whose sigmas are 1, 1.02 and 0.99."""
+        hess = {1.0: [[1.0]], 2.0: [[1.02 ** -2]], 3.0: [[0.99 ** -2]]}
+        self.assertAlmostEqual(iv._step_error(lambda scale: hess[scale], [0])[1], 0.04, delta=1e-12)
 
     def test_no_step_error_is_no_number(self):
         with mock.patch.object(iv, "_step_error", side_effect=lambda at_scale, watch: (at_scale(1.0), math.inf)):
@@ -248,7 +260,8 @@ class Refusal(unittest.TestCase):
 
 class Controls(unittest.TestCase):
     def test_negative_control_the_fixed_step_alone_is_wrong(self):
-        with mock.patch.object(iv, "checked_hessian", lambda f, x, idx, watch=None: (iv._hessian(f, x, idx), 0.0), create=True):
+        with rounded_sum(), mock.patch.object(iv, "checked_hessian", lambda f, x, idx, watch=None: (iv._hessian(f, x, idx), 0.0),
+                                              create=True):
             for case in NARROW:
                 with self.subTest(case):
                     self.assertGreater(abs(wald(model(case))[2]["sigma"] / exact_sigma(case) - 1.0), TOL)

@@ -170,7 +170,7 @@ class ConditionalToys(unittest.TestCase):
     def test_a_fit_that_converges_inside_is_unchanged(self):
         from core.stats.fit_diagnostics import newton_fit
         spec = model_spec.from_document(self.two_bins(1.0))
-        fit = newton_fit(lambda z: spec.nll([1.4, z[0]]) if 0.0 <= z[0] <= 3.0 else math.inf, [1.0])
+        fit = newton_fit(lambda z: spec.objective([1.4, z[0]]) if 0.0 <= z[0] <= 3.0 else math.inf, [1.0])
         self.assertTrue(fit.ok)
         self.assertEqual(generated_at(self.two_bins(1.0), {"mu": 1.4, "b": 1.0}), (1.4, fit.x[0]))
 

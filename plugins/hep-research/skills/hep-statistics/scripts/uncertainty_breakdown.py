@@ -225,6 +225,7 @@ class Engine:
                 break
         if not best.ok:
             self.failed_fits += 1
+        best.constant = self.model.objective_constant()
         return best
 
     def covariance(self, x, frozen=(), watch=None) -> tuple[dict | None, list]:
@@ -322,7 +323,7 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
         return out
     p = eng.p
     mu_hat, sig_mu = glob.x[p], math.sqrt(cov[(p, p)])
-    out["best_fit"] = {"poi_hat": mu_hat, "poi_sigma_hessian": sig_mu, "nll": glob.nll}
+    out["best_fit"] = {"poi_hat": mu_hat, "poi_sigma_hessian": sig_mu, "nll": glob.nll + glob.constant}
     missing_width = [n for n in eng.nuisances if n not in prefit]
     ctx.check("prefit-widths-declared", not missing_width,
               evidence={"without_width": missing_width} if missing_width else None)
@@ -479,7 +480,7 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
     scale = math.sqrt(cov0[(p, p)]) if cov0 is not None else 0.1 * max(1.0, abs(glob.x[p]))
     sides = widths.sides
     total = widths.at("total", glob.x, glob.nll, {}, scale)
-    out["best_fit"] = {"poi_hat": glob.x[p], "nll": glob.nll}
+    out["best_fit"] = {"poi_hat": glob.x[p], "nll": glob.nll + glob.constant}
     out["total"] = total
 
     def frozen_at_hat(members) -> dict:

@@ -215,11 +215,12 @@ class Fit:
 
     def __init__(self, x, nll, ok, reasons=(), at_bound=None, boundary=None):
         self.x, self.nll, self.ok, self.reasons = list(x), nll, ok, list(reasons)
+        self.constant = 0.0      # nll + constant is the model's -ln L (ModelSpec.objective_constant)
         self.at_bound = dict(at_bound or {})
         self.boundary = boundary
 
     def as_dict(self, names) -> dict:
-        out = {"ok": self.ok, "nll": self.nll if math.isfinite(self.nll) else None,
+        out = {"ok": self.ok, "nll": self.nll + self.constant if math.isfinite(self.nll) else None,
                "theta": {n: v for n, v in zip(names, self.x)}}
         if self.reasons:
             out["reasons"] = self.reasons
@@ -255,7 +256,8 @@ class Problem:
         return self.lower[self.p], self.upper[self.p]
 
     def nll_fn(self, dataset=None):
-        return lambda x: self.model.nll(x, dataset)
+        """What the fits minimize: -ln L up to a constant of the data set (ModelSpec.objective)."""
+        return lambda x: self.model.objective(x, dataset)
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> Fit:
         """Global fit (mu None) or conditional fit at POI = mu, from the starts given then the model's init."""
@@ -276,6 +278,7 @@ class Problem:
             if best.ok:
                 break
         assert best is not None
+        best.constant = self.model.objective_constant(dataset)
         self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
 
