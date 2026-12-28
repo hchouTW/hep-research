@@ -681,8 +681,8 @@ def ended_by_signals():
     try:
         yield
     finally:
-        for number, handler in before.items():
-            signal.signal(number, handler)
+        for number, former in before.items():
+            signal.signal(number, former)
 
 
 def call(arguments: list, timeout, cwd=None, threads=1) -> subprocess.CompletedProcess:
@@ -1395,14 +1395,14 @@ def confirmations_of(document: dict, folder: Path) -> list[dict]:
     return found
 
 
-def register_confirmation(document: dict, folder: Path, key: str, source: str, data) -> dict:
+def register_confirmation(document: dict, folder: Path, key: str, source: str, new_table) -> dict:
     """The record of this confirmation, written before its first training. The same events keep their number."""
     while True:
         before = confirmations_of(document, folder)
         if known := next((r for r in before if r["key"] == key), None):
             return known
         record = {"format": CONFIRMATION_FORMAT, "plan": document["plan"], "number": len(before) + 1, "key": key, "source": source,
-                  "table": None if data is None else Path(data).name, "verdict": None, "outcome": "started, no result recorded"}
+                  "table": None if new_table is None else Path(new_table).name, "verdict": None, "outcome": "started, no result recorded"}
         path = confirmation_file(folder, record["number"])
         path.parent.mkdir(parents=True, exist_ok=True)
         handle, name = tempfile.mkstemp(dir=path.parent, prefix=".part-")

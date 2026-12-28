@@ -333,6 +333,8 @@ class BatchCampaign(Workspace):
         self.addCleanup(harness.cleanup)
         for number, chunks in ((0, 7), (1, 3), (2, 1)):
             plan = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", number, "--chunk-size", 4)
+            again = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", number)
+            self.assertEqual(again["batch"], plan["batch"])  # the command of this campaign, not one with another chunk size
             harness.cfg["campaign_dir"] = f"campaign{number}"
             harness.write_config()
             code, report = harness.cli("plan", "--manifest", plan["batch"]["campaign_manifest"], "--cmd", plan["batch"]["worker_command"])
@@ -349,8 +351,6 @@ class BatchCampaign(Workspace):
                              ["records_from_campaign"], 0)
         self.assertEqual(self.call("collect", "--manifest", manifest), expected)
         self.call("collect", "--manifest", local, "--campaign", harness.dir, code=2)
-        again = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", 2)
-        self.assertEqual(again["batch"], plan["batch"])  # the command of the running campaign, not one with another chunk size
         chunk = next((campaign / "chunks").glob("*.json"))
         content = json.loads(chunk.read_text())
         content["result"]["trials"][0]["objective"] = 0.123
@@ -744,11 +744,16 @@ class SearchOfABdt(Workspace):
         self.events()
         cfg, _ = tool.load_config(self.configuration(self.bdt()))
         searched, unused = (tool.read_events(cfg, self.folder / name) for name in ("events.npz", "unused.npz"))
-        first = tool.replica_scores(cfg, self.folder / "x", "all", searched, unused, {"max_depth": 3}, 0)
+        with mock.patch.object(tool, "train", wraps=tool.train) as training:
+            first = tool.replica_scores(cfg, self.folder / "x", "all", searched, unused, {"max_depth": 3}, 0)
+        self.assertEqual(training.call_count, 1)
         second = tool.replica_scores(cfg, self.folder / "y", "all", searched, {**unused, "y": 1 - unused["y"]}, {"max_depth": 3}, 0)
         np.testing.assert_array_equal(first["s"], second["s"])
         self.assertEqual(first["model_hash"], second["model_hash"])
         self.assertEqual(len(first["s"]), len(table["a"]))
+        found = ({"id": np.array([f"u{i}" for i in range(180)]), "s": np.zeros(180)}, ["other model", "wanted model"])
+        with mock.patch.object(tool, "train", return_value=found):
+            self.assertEqual(tool.replica_scores(cfg, self.folder / "w", "all", searched, unused, {"max_depth": 3}, 0)["model_hash"], "wanted model")
         groups = tool.replica_scores({**cfg, "confirm": {**cfg["confirm"], "vary": "groups"}}, self.folder / "z", "all", searched, unused,
                                      {"max_depth": 3}, 1)
         self.assertNotEqual(groups["model_hash"], first["model_hash"])
