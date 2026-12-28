@@ -1,4 +1,7 @@
-# Interfaces, version 1
+# Interfaces, version 2
+
+Version 2 (before any lane that uses them started): a null in `read_cells` comes back as `None` (I1); lane B2 writes `folds.validation_salt`
+(I2); class probabilities of other tools are `probability` (I3); rows with a non-finite particle at inference and 0/1 masks (I7).
 
 Early part, written at T0 for lanes A, N1 and N3. S1 completes the table (I1, I3, I4, I7 to I9 and the rest of I2) and
 adds one fixture and one test per interface. An optional field may be added at any time; any other change goes through
@@ -123,7 +126,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   written `""`.
 - There is no comment syntax. A line that starts with `#` is the header or a row like any other, so a comment line is refused when its
   number of cells differs, and is a data row when it does not.
-- Null values (Parquet, ROOT). In an `as_stored` column and in `read_cells` a null is refused with its column and row: an id, event number,
+- Null values (Parquet, ROOT). `read_cells` returns `None` for a null, so that a caller can apply its own rule (`--null-group-policy`); O1
+  builds this, and a caller without such a rule must refuse the row. In an `as_stored` column a null is refused with its column and row: an id, event number,
   group or class name must exist, and a column with nulls must never be converted to float to make room for them. In a column of a
   float type a null becomes NaN; in one of an integer type it is refused.
 - `TableError` (a `ValueError`): unreadable, cut or corrupted file, unknown format, missing or repeated column, ragged row, text in a numeric column,
@@ -139,7 +143,7 @@ consumer does then.
 | `folds.k` | integer ≥ 2 | Number of folds (present field) | – |
 | `folds.method` | string | Besides the two values of lane A: `"group hash mod K"` (rule in `assignment`, I9 `group_fold`) and `"manifest"` (only the manifest knows the folds) | – |
 | `folds.salt` | string or null | Salt of the group hash; null for every other method | null |
-| `folds.validation_salt` | string or null | Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
+| `folds.validation_salt` | string or null | Written by lane B2, not by A. Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
 | `fold_group_columns` | object or null | `{"columns": [names in hash order], "case_sensitive": bool}` of a run with `fold_manifest`; null otherwise | null |
 | `assignment` | object or null | The record of the manifest (I4), copied unchanged; null when the manifest has none | null |
 | `rounds_per_fold` | list of K integers ≥ 1 | Trees that prediction uses, in fold order | Read `best_iteration` from the model file |
@@ -184,7 +188,7 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `format` | `"hep-ml-scored-sample/1"` | |
 | `scores_sha256`, `rows` | string, integer | Hash and number of rows of the CSV file |
 | `score_columns`, `calibrated_score_columns`, `kept_columns` | lists of strings | Column names; the second is `[]` without a calibration |
-| `score_kind` | `"probability"` or `"value"` | Class probability, or the output of a regression or another tool |
+| `score_kind` | `"probability"` or `"value"` | Class probability, also one computed by another tool, or any other output (a regression, an uncalibrated score) |
 | `model_hash` | string | The `model_hash` of the training run |
 | `calibration` | null or object | `{"sha256": hash of the calibration file, "method": string}` |
 | `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null, "fallback": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model`. `fallback`: see below |
@@ -309,12 +313,15 @@ list and are not standardized; `standardize` names only the features.
 
 - **Stored particles.** One table column per name of `particle_features`: an `.npz` array `[N, P]`, or a list column of a Parquet or ROOT
   table, whose lists have one length per row. `mask` names a column `[N, P]` of an `.npz` table; null: list columns, or arrays without
-  padding, where every entry is a real particle. **True (or the integer 1) is a real particle**, False or 0 is padding.
+  padding, where every entry is a real particle. **True (or the integer 1) is a real particle**, False or 0 is padding. Every
+  function that takes stored values, `summary_features` included, converts an integer 0/1 mask and refuses any other value (D1).
 - **Cut.** `first_particles` keeps the first `max_particles` real particles of a row in their stored order, moves them to the front and
   puts zeros behind. `truncated_fraction` is the unweighted fraction of training rows that lost a particle.
 - **Preprocessing.** `standardize-particles`: `(value - mean) / std` for every real particle, `features` equal to `particle_features`. Mean
   and std run over all real particles of the training split after the cut, unweighted; std has the divisor n. A constant feature is
   refused. Padding is zero after the step. A non-finite value of a real particle is refused; `missing-values` applies to event features only.
+  At inference D2 takes the rows with such a particle out before these functions run and writes an empty score for them (I3); the
+  other rows are scored.
 - **Input order of the model:** `(particles [N, P, F] float32, mask [N, P] bool)`, and with event features `(particles, mask, event
   features [N, E] float32)`, where the event features have passed the steps `missing-values` (indicators appended) and `standardize`.
 - **Model types** of `build_model`: `PFN` (`n_feat`, `hidden`, `latent`, `pool`, `n_out`) and `ParTLite` (`n_feat`, `dim`, `heads`, `depth`,
