@@ -20,7 +20,8 @@ The degeneracy holds where the profile stays within "threshold" (default 1, in -
 region around the minimum gives valid_range. In a 1-D scan each end is where delta crosses the threshold (linear
 interpolation between scan points; range_ends "threshold") or the scan edge if it never crosses there ("scan-edge":
 where the box ends, not where the degeneracy breaks); in a plane the region is the 8-connected set of scan points within
-the threshold and its ends are scan points. The path of the profiled minimum in that region gives the exponents: least
+the threshold and its ends are scan points. When no scan point is within the threshold, a 1-D interval comes from the
+best fit and the scan points next to it (parabola), a plane gives the best fit alone, with a warning. The path of the profiled minimum in that region gives the exponents: least
 squares slope of each moving parameter on the pivot (the scanned parameter, the largest component of a direction, the
 first of a plane) in the fit coordinates. Its entries carry "evidence": "profile-scan" and valid_range. A scan with an
 unconverged profile point gives no entry (warning; exit 1 on the CLI).
@@ -372,8 +373,24 @@ def _objects_from_path(path, pivot, names, scales, valid_range, broken_by, units
     return objs
 
 
-def _one_d(points, s_values, k, names, scales, threshold, m_ref):
-    """Valid region of a 1-D scan: contiguous points around the minimum within threshold; interpolated ends."""
+def _around_best(deltas, thetas, s_values, threshold, best):
+    """Valid region when every scan point lies above the threshold: around the best fit (scan coordinate, theta), each
+    end from the parabola through it and the next scan point; without a scan point on a side the end is the best fit."""
+    s0, t0 = best
+    ends = []
+    for side in (np.flatnonzero(s_values < s0)[::-1], np.flatnonzero(s_values > s0)):
+        if not len(side):
+            ends.append((t0, float(s0), "scan-edge"))
+            continue
+        i = side[0]
+        f = math.sqrt(threshold / deltas[i])
+        ends.append((t0 + f * (thetas[i] - t0), float(s0 + f * (s_values[i] - s0)), "threshold"))
+    return ends, np.vstack([ends[0][0], t0, ends[1][0]])
+
+
+def _one_d(points, s_values, k, names, scales, threshold, m_ref, best):
+    """Valid region of a 1-D scan: contiguous points around the minimum within threshold; interpolated ends. best: the
+    fit's (scan coordinate, theta), used when no scan point is within the threshold (_around_best)."""
     deltas = np.array([v - m_ref for v, _, _ in points])
     thetas = np.array([q[:k] for _, q, _ in points])
     j0 = int(np.argmin(deltas))
@@ -389,9 +406,13 @@ def _one_d(points, s_values, k, names, scales, threshold, m_ref):
         f = (threshold - deltas[i_in]) / (deltas[i_out] - deltas[i_in])
         return (thetas[i_in] + f * (thetas[i_out] - thetas[i_in]),
                 float(s_values[i_in] + f * (s_values[i_out] - s_values[i_in])), "threshold")
-    t_lo, s_lo, kind_lo = end(lo_i, lo_i - 1 if lo_i > 0 else None)
-    t_hi, s_hi, kind_hi = end(hi_i, hi_i + 1 if hi_i < len(deltas) - 1 else None)
-    path = np.vstack([t_lo, thetas[lo_i:hi_i + 1], t_hi])
+    if deltas[j0] > threshold:
+        ((t_lo, s_lo, kind_lo), (t_hi, s_hi, kind_hi)), path = _around_best(deltas, thetas, np.asarray(s_values), threshold,
+                                                                            best)
+    else:
+        t_lo, s_lo, kind_lo = end(lo_i, lo_i - 1 if lo_i > 0 else None)
+        t_hi, s_hi, kind_hi = end(hi_i, hi_i + 1 if hi_i < len(deltas) - 1 else None)
+        path = np.vstack([t_lo, thetas[lo_i:hi_i + 1], t_hi])
     vr = {}
     for i, nm in enumerate(names):
         a, b = _natural(float(path[:, i].min()), scales[i]), _natural(float(path[:, i].max()), scales[i])
@@ -465,7 +486,12 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
                             "deltas are taken from the scan minimum")
         rec["unconverged_points"] = unconverged
         if kind in ("parameter", "direction"):
-            deltas, path, vr, (s_lo, s_hi), ends, wide = _one_d(pts, s_vals, k, names, scales, thr, m_ref)
+            best = (float(p_hat[pivot]) if kind == "parameter" else 0.0, np.asarray(p_hat, dtype=float)[:k])
+            deltas, path, vr, (s_lo, s_hi), ends, wide = _one_d(pts, s_vals, k, names, scales, thr, m_ref, best)
+            if deltas.min() > thr:
+                warnings.append(f"no point of the {kind} scan is within {thr:g} of the minimum: flat_interval and "
+                                "valid_range come from the best fit and the scan points next to it; scan closer to the "
+                                "best fit to see the profile")
             if kind == "parameter":
                 s_nat = [_natural(s, scales[pivot]) for s in s_vals]
                 rec["flat_interval"] = {"min": _natural(s_lo, scales[pivot]), "max": _natural(s_hi, scales[pivot])}
@@ -488,10 +514,15 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
                     stack += [(a + da, b + db) for da in (-1, 0, 1) for db in (-1, 0, 1) if da or db]
             thetas = np.array([q[:k] for _, q, _ in pts]).reshape(len(va), len(vb), k)
             sel = thetas[comp]
+            if not len(sel):
+                sel = np.asarray(p_hat, dtype=float)[:k][None, :]
+                warnings.append(f"no point of the plane scan is within {thr:g} of the minimum: valid_range holds the best "
+                                "fit only; scan closer to it")
             vr = {nm: {"min": _natural(float(sel[:, n].min()), sc), "max": _natural(float(sel[:, n].max()), sc)}
                   for n, (nm, sc) in enumerate(zip(names, scales))}
             rows_in = [int(np.argmin(np.where(comp[a], deltas[a], np.inf))) for a in range(len(va)) if comp[a].any()]
-            path = np.array([thetas[a, b] for a, b in zip([a for a in range(len(va)) if comp[a].any()], rows_in)])
+            path = np.array([thetas[a, b] for a, b in zip([a for a in range(len(va)) if comp[a].any()], rows_in)]
+                            or [np.asarray(p_hat, dtype=float)[:k]])
             wide = int(comp.sum()) > 1 and len(path) > 1
             rec["range_ends"] = "scan points (a plane is not interpolated)"
             rec["axes"] = {names[i]: [_natural(float(x), scales[i]) for x in va],

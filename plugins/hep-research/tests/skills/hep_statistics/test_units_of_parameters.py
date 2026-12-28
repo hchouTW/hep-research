@@ -202,5 +202,65 @@ class ProfileScanUnits(unittest.TestCase):
         self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
 
 
+class CoarseScan(unittest.TestCase):
+    """DEGENERACY-SCAN-EMPTY-INTERVAL: a scan whose points all lie outside the interval around the best fit."""
+
+    @staticmethod
+    def quadratic(values, rho=0.6, best=(0.31, -0.2), sigma=(0.02, 0.05)):
+        cov = np.array([[sigma[0] ** 2, rho * sigma[0] * sigma[1]], [rho * sigma[0] * sigma[1], sigma[1] ** 2]])
+        ci = np.linalg.inv(cov)
+
+        def m2ll(p):
+            d = np.asarray(p) - best
+            return float(d @ ci @ d)
+        spec = dg.parse_scan({"parameter": "x", "values": values}, ["x", "y"])
+        return dg.profile_scan(m2ll, np.array(best), [(-1.0, 1.0), (-1.0, 1.0)], ["x", "y"], ["linear", "linear"], spec, 0.0)
+
+    def test_interval_of_a_gaussian_profile_is_one_standard_deviation(self):
+        # Delta(-2 ln L) = 1 of a Gaussian profile lies one standard deviation from the best fit (Wilks)
+        for values in ([-0.5, 0.0, 0.2, 0.4, 0.9], [0.25, 0.36], [-0.2, 0.8]):   # y stays inside its box
+            with self.subTest(values):
+                _, scans, warnings = self.quadratic(values)
+                iv = scans[0]["flat_interval"]
+                self.assertAlmostEqual(iv["min"], 0.29, delta=1e-5)
+                self.assertAlmostEqual(iv["max"], 0.33, delta=1e-5)
+                y = scans[0]["valid_range"]["y"]                    # y moves by rho sigma_y per sigma_x
+                self.assertAlmostEqual(y["min"], -0.23, delta=1e-4)
+                self.assertAlmostEqual(y["max"], -0.17, delta=1e-4)
+                self.assertFalse(scans[0]["degenerate"])
+                self.assertTrue(any("no point of the parameter scan" in w for w in warnings), warnings)
+
+    def test_interval_against_a_scipy_root(self):
+        fit = cf.grid_fit(grid_doc(1.0, scan={"parameter": "delta"}))["fits"][0]          # the default 41 points
+        scan = fit["profile_scans"][0]
+        low = GridFitUnits.scipy_fit()
+        for key, away in (("min", -0.02), ("max", 0.02)):
+            end = optimize.brentq(lambda d: GridFitUnits.scipy_fit(d).fun - low.fun - 1.0, low.x[1], low.x[1] + away, xtol=1e-6)
+            self.assertAlmostEqual(scan["flat_interval"][key], end, delta=4e-4)       # sigma 0.0026; not quite a parabola
+
+    def test_the_interval_is_ordered_and_holds_the_best_fit(self):
+        rng = np.random.default_rng(11)
+        for _ in range(60):
+            values = sorted(set(rng.uniform(-1, 1, int(rng.integers(2, 8))).tolist()))
+            _, scans, _ = self.quadratic(values, rho=float(rng.uniform(-0.9, 0.9)))
+            iv, vr = scans[0]["flat_interval"], scans[0]["valid_range"]
+            self.assertLessEqual(iv["min"], iv["max"])
+            self.assertLessEqual(max(vr["x"]["min"] - 0.31, 0.31 - vr["x"]["max"]), 0.02 + 1e-6)
+
+    def test_a_plane_without_a_near_point_gives_the_best_fit(self):
+        _, scans, warnings = dg.profile_scan(lambda p: ((p[0] - 0.31) / 0.02) ** 2 + ((p[1] + 0.2) / 0.05) ** 2,
+                                             np.array([0.31, -0.2]), [(-1.0, 1.0)] * 2, ["x", "y"], ["linear"] * 2,
+                                             dg.parse_scan({"plane": ["x", "y"], "points": [3, 3]}, ["x", "y"]), 0.0)
+        self.assertEqual(scans[0]["valid_range"], {"x": {"min": 0.31, "max": 0.31}, "y": {"min": -0.2, "max": -0.2}})
+        self.assertFalse(scans[0]["degenerate"])
+        self.assertTrue(any("no point of the plane scan" in w for w in warnings))
+
+    def test_a_best_fit_outside_the_scanned_values_is_the_open_end(self):
+        _, scans, _ = self.quadratic([0.5, 0.7])
+        self.assertAlmostEqual(scans[0]["flat_interval"]["min"], 0.31, delta=1e-12)
+        self.assertAlmostEqual(scans[0]["flat_interval"]["max"], 0.33, delta=1e-5)
+        self.assertEqual(scans[0]["range_ends"], {"min": "scan-edge", "max": "threshold"})
+
+
 if __name__ == "__main__":
     unittest.main()
