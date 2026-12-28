@@ -174,11 +174,11 @@ class SearchWithAStub(Workspace):
         search_run = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
                                       env={**os.environ, "STUB_SLEEP": "0.2"}, stdout=subprocess.DEVNULL, start_new_session=True)
         deadline = time.monotonic() + 60
-        while len(list((self.folder / "out").glob("trials/*.json"))) < 5 and time.monotonic() < deadline:
+        while len(list((self.folder / "out").glob("trials/all-*.json"))) < 5 and time.monotonic() < deadline:
             time.sleep(0.02)
         os.killpg(search_run.pid, signal.SIGKILL)
         search_run.wait(timeout=60)
-        before = len(list((self.folder / "out").glob("trials/*.json")))
+        before = len(list((self.folder / "out").glob("trials/all-*.json")))  # not .part-*.json, a record that was not finished
         self.assertTrue(5 <= before < 39, before)
         self.assertEqual(self.call("collect", "--manifest", manifest, code=3)["counts"]["missing"], 27 - before)
         self.assertEqual(self.call("run", "--manifest", manifest, "--jobs", 4)["trials_run_now"], 39 - before)
@@ -536,7 +536,7 @@ class NumbersAndFolds(Workspace):
             outcome, found = self.comparison(0.0, 4000, smallest)
             self.assertEqual((outcome["verdict"], found["interval"]), (verdict, [low, high]))
         # a test that could have seen the gain with 80% probability, but whose interval contains it
-        result = {"mean_difference": 0.01, "interval": [-0.01, 0.03], "level": 0.95, "uncertainty": {
+        result = {"mean_difference": 0.01, "interval": [-0.01, 0.03], "level": 0.95, "minimum_detectable_effect": 0.02804, "uncertainty": {
             "dof": 1000.0, "test_sample_variance": 0.0001, "seed_variance": 0.0}}
         cfg = {"confirm": {**tool.CONFIRM_DEFAULTS, "smallest_effect": 0.0285}}
         outcome, found = tool.judge(cfg, "auc", result, 1.0, 100.0, 0.6, False)
@@ -623,8 +623,9 @@ class NumbersAndFolds(Workspace):
                 self.assertEqual(report["identical_rows"], copies)
                 self.assertIn(f"content: {copies} rows", report["not_checked"][1])
                 self.assertIn("proves no copy and excludes none", report["not_checked"][1])
+                self.assertIn("cannot tell them from values that repeat inside the tables", report["not_checked"][1])
             else:
-                with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Chance does not explain") as caught:
+                with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Independent rows do not explain") as caught:
                     tool.check_new_events(cfg, "table", searched, other)
                 self.assertNotIn("other names", str(caught.exception))
         # one frequent value is one value, however many rows have it
@@ -638,6 +639,81 @@ class NumbersAndFolds(Workspace):
         # repetitions inside the new table alone show that the values repeat by chance
         repeated = self.rows_table(np.vstack([x[:12], np.repeat(fresh[:60], 2, axis=0)]), 10 ** 6)
         self.assertEqual(tool.check_new_events(cfg, "table", searched, repeated)["identical_rows"], 12)
+
+    def test_one_row_for_each_channel_of_a_run(self):
+        """A value can occur once in a run at most, so chance repeats it in other runs only: in the same table and in the other one."""
+        def table(first, runs, mean, rng, channels=1000):
+            channel = np.tile(np.arange(channels), runs)
+            made = self.rows_table(np.column_stack([channel, np.round(mean[channel] + rng.normal(size=len(channel)))]), first)
+            return {**made, "group": (first + np.repeat(np.arange(runs), channels)).astype(str)}
+        for searched, other in ((2, 2), (3, 3), (10, 10), (10, 1), (3, 10)):
+            with self.subTest(searched=searched, other=other):
+                for toy in range(5):
+                    rng = np.random.default_rng([searched, other, toy])
+                    mean = rng.uniform(0, 100, 1000)
+                    found = tool.check_new_events({"group": ["run"], "id": None}, "table", table(0, searched, mean, rng),
+                                                  table(10 ** 6, other, mean, rng))
+                    self.assertGreater(found["identical_rows"], 300)
+        for searched, other in ((2, 1), (1, 2)):  # a constant of each channel, repeated in one of the two tables only
+            rng = np.random.default_rng(1)
+            mean = np.round(rng.uniform(0, 100, 1000)) + 0.0
+            tables = []
+            for first, runs in ((0, searched), (10 ** 6, other)):
+                made = self.rows_table(np.tile(np.column_stack([np.arange(1000), mean]), (runs, 1)), first)
+                tables.append({**made, "group": (first + np.repeat(np.arange(runs), 1000)).astype(str)})
+            found = tool.check_new_events({"group": ["run"], "id": None}, "table", *tables)
+            self.assertEqual(found["identical_rows"], 1000 * other)
+
+    def test_a_copied_run_is_refused_although_a_value_repeats_between_runs(self):
+        """One value that two searched runs share by chance does not make 200 copied events of one run a matter of chance."""
+        x = np.random.default_rng(12).normal(size=(2000, 3))
+        x[200] = x[0]
+        searched, copied = self.rows_table(x), self.rows_table(x[400:600], 10 ** 6)
+        searched["group"], copied["group"] = (np.arange(2000) // 200).astype(str), np.full(200, "another name")
+        with self.assertRaisesRegex(tool.InputError, "^200 rows of table .* with nested: true; contents are not compared there$"):
+            tool.check_new_events({"group": ["run"], "id": None}, "table", searched, copied)
+
+    def test_a_copied_run_with_some_events_written_twice_is_refused(self):
+        """300 of 1,000 events have two equal rows. These values repeat inside their group, so a group is not a place that holds a value once."""
+        x = np.random.default_rng(13).normal(size=(2800, 3))
+        run = np.concatenate([x[:1000], x[:300]])
+        searched, copied = self.rows_table(np.concatenate([run, x[1000:]])), self.rows_table(run, 10 ** 6)
+        searched["group"], copied["group"] = np.repeat(np.arange(10), [1300] + 9 * [200]).astype(str), np.full(1300, "another name")
+        with self.assertRaisesRegex(tool.InputError, "^1300 rows of table"):
+            tool.check_new_events({"group": ["run"], "id": None}, "table", searched, copied)
+
+    def test_records_are_compared_without_time_and_threads(self):
+        record = {"id": "a", "objective": 0.5, "seconds": 1.0, "threads": "1"}
+        self.assertEqual(tool.without_time(record), tool.without_time({**record, "seconds": 2.0, "threads": "4"}))
+        self.assertNotEqual(tool.without_time(record), tool.without_time({**record, "objective": 0.6}))
+
+    def test_only_successful_trials_count_for_the_warning_on_threads(self):
+        records = [{"status": "ok", "threads": "OMP 1, MKL 1"}, {"status": "failed", "threads": "OMP 4, MKL 4"}, {"status": "ok"}]
+        self.assertEqual(tool.threads_warning(records), [])
+        self.assertEqual(len(tool.threads_warning([*records, {"status": "ok", "threads": "OMP 1, MKL 3"}])), 1)
+
+    def test_a_refused_split_manifest_says_what_is_wrong(self):
+        path, groups = self.folder / "split.json", {"1": "a", "2": "a", "3": "b"}
+        for manifest, message in (
+                ({"train": ["1", "2"], "test": ["3"]}, '3 of 3 events have no group, first \'1\': add "groups": {id: group} for every event'),
+                ({"train": ["1", "2"], "test": ["3"], "groups": {"1": "a", "2": "a"}}, '1 of 3 events have no group, first \'3\': add "groups"'),
+                ({"train": ["1", "2"], "val": [], "test": ["3"], "groups": groups}, "no event in the split val: leave out a split that is not used"),
+                ({"train": ["1", "2"], "test": ["3"], "groups": {**groups, "2": "b"}}, "1 groups are in more than one split, first 'b' in test and train"),
+                ({"train": ["1", "2"], "test": ["2", "3"], "groups": groups}, "events are in more than one split, first '2' in test and train"),
+                ({"train": ["1", "2"], "test": 3}, "split 'test' must be a list of IDs")):
+            path.write_text(json.dumps(manifest))
+            with self.subTest(message), self.assertRaises(tool.InputError) as raised:
+                tool.manifest_parts({}, path, {})
+            self.assertIn(message, str(raised.exception))
+            self.assertNotIn("{\n", str(raised.exception))
+
+    def test_the_messages_on_signed_weights_offer_resampling(self):
+        table = self.events()
+        table["weight"][:3] = -1.0
+        np.savez(self.folder / "events.npz", **table)
+        for options, wanted in (({}, "trainer_options needs negative_weights: .*resample"), ({"negative_weights": "reject"}, "Choose resample, ")):
+            config = self.configuration(self.bdt(trainer_options=options))
+            self.assertRegex(self.call("plan", "--config", config, "--out-dir", self.folder / "o", code=2)["error"], wanted)
 
     def test_fresh_samples_of_discrete_features_are_accepted(self):
         rng = np.random.default_rng(7)
@@ -1006,6 +1082,37 @@ class SearchOfABdt(Workspace):
             expected = float(table["weight"].sum()) + 2
         self.assertEqual([t["objective"] for t in self.call("collect", "--manifest", manifest)["trials"]], [expected, expected])
 
+    def test_independent_runs_with_a_common_offset_have_a_way_to_a_confirmation(self):
+        """One row for each channel of a run, integer signal, every run with its own offset: --confirm-data refuses the second sample.
+        The two ways that the message names give a verdict on the same events."""
+        rng = np.random.default_rng([5, 9])  # about one in ten such pairs is refused
+        mean, samples = rng.uniform(0, 200, 2000), []
+        for first, runs in ((0, 10), (100, 12)):
+            channel, run = np.tile(np.arange(2000), runs), np.repeat(np.arange(runs), 2000)
+            signal = np.round(mean[channel] + rng.normal(size=len(run)) + 5 * rng.normal(size=runs)[run])
+            samples.append({"channel": channel * 1.0, "signal": signal, "kind": (rng.random(len(run)) < 1 / (1 + np.exp((100 - signal) / 20))).astype(int),
+                            "run": first + run, "event": first * 10 ** 5 + np.arange(len(run))})
+        for name, table in (("events", samples[0]), ("second", samples[1]), ("both", {k: np.concatenate([s[k] for s in samples]) for k in samples[0]})):
+            np.savez(self.folder / f"{name}.npz", **table)
+        split = {part: s["event"].tolist() for part, s in zip(("train", "test"), samples)}
+        split["groups"] = {str(e): str(g) for s in samples for e, g in zip(s["event"].tolist(), s["run"].tolist())}
+        (self.folder / "split.json").write_text(json.dumps(split))
+        config = {k: v for k, v in self.bdt().items() if k != "weight"}
+        config.update(features=["channel", "signal"], folds=2, method="grid", objective="auc", ranges={"max_depth": [1, 3]}, fixed={"n_estimators": 10},
+                      reference={"max_depth": 1, "n_estimators": 1}, trainer_options={"negative_weights": "reject", "validation_fraction": 0.4},
+                      confirm={"replicas": 5})
+        config.pop("trials", None)
+        manifest = self.planned(config, out="second")
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        error = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "second.npz", code=2)["error"]
+        self.assertRegex(error, "a run shifts all its channels.*split_manifest.*nested: true")
+        for out, extra, source in (("split", {"split_manifest": "split.json"}, "split manifest"), ("outer", {"nested": True, "outer_folds": 3}, "outer folds")):
+            manifest = self.planned({**config, "events": "both.npz", **extra}, out=out)
+            self.call("run", "--manifest", manifest, "--jobs", 4)
+            report = self.call("confirm", "--manifest", manifest, "--jobs", 4)
+            self.assertEqual((report["verdict"], report["unused_events"]["source"]), ("better-than-reference", source))
+            self.assertEqual(report["unused_events"]["groups"], 12 if out == "split" else 22)
+
 
 @unittest.skipUnless(np is not None and HAS_TORCH, "PyTorch not installed")
 class SearchOfANetwork(Workspace):
@@ -1022,8 +1129,13 @@ class SearchOfANetwork(Workspace):
             of = {p: {split["groups"][i] for i in split[p]} for p in ("train", "val", "test")}
             self.assertTrue(all(of.values()))
             self.assertFalse(of["train"] & of["val"] or of["train"] & of["test"] or of["val"] & of["test"])
-        self.call("run", "--manifest", manifest, "--jobs", 3)
+        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}):
+            self.assertNotIn("warnings", self.call("run", "--manifest", manifest, "--round", 0, "--jobs", 3))
+        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "2"}):  # continued with another setting
+            self.assertIn("(OMP 1, MKL 1; OMP 1, MKL 2)", self.call("run", "--manifest", manifest, "--jobs", 3)["warnings"][0])
         report = self.call("collect", "--manifest", manifest)
+        self.assertEqual([t["threads"] for t in report["trials"]], ["OMP 1, MKL 1", "OMP 1, MKL 1", "OMP 1, MKL 2"])
+        self.assertIn("(OMP 1, MKL 1; OMP 1, MKL 2)", report["warnings"][0])
         self.assertEqual([(t["params"]["epochs"], t["status"]) for t in report["trials"]], [(1, "ok"), (1, "ok"), (2, "ok")], report["failures"])
         self.assertEqual(report["searches"]["all"]["winner"]["params"], {"lr": 0.01, "epochs": 2})
         report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)
