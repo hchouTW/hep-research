@@ -214,14 +214,17 @@ Set `smallest_effect` from what matters to the analysis before the search, not f
 that is seen with 80% probability at `confirm.level`. It tells how many events a next test needs and decides nothing: a test that could have seen a
 gain has not excluded it when the interval contains it.
 
-**Only the first confirmation is a fresh one.** Each call with other events is registered before it starts, keeps its number, and is
-listed by `confirm` and `collect`. From the second on, all carry the label `repeated-confirmation`, and number k uses the level 1 - (1 - level)/k. The
-probability of at least one false claim in k confirmations is then at most (1 - level)(1 + 1/2 + ... + 1/k): 7.5% for two at 0.95. Report all
-of them, not the best. The tool does not know confirmations in another search folder.
+**Only the first confirmation is a fresh one.** Each call with other events, or with another winner (a retried trial can change it), is registered
+before it starts and keeps its number and verdict; `confirm` and `collect` list all. From the second on, all carry the label
+`repeated-confirmation`, and number k uses the level 1 - (1 - level)/k. The probability of at least one false claim in k confirmations is then
+at most (1 - level)(1 + 1/2 + ... + 1/k): 7.5% for two at 0.95. Report all of them, not the best. Scores whose record was removed give a
+warning and count as a confirmation. The tool does not know confirmations in another search folder.
 
-**What `--confirm-data` checks.** It refuses a group or id of the searched table, compared by value (`007` and 7 are the same run), and rows with the
-features and label of a searched event. If the features repeat between groups anyway, a copy cannot be told from chance, and `not_checked`
-says so. A copied event with other features (another calibration, rounding) and other names is not noticed.
+**What `--confirm-data` checks.** It refuses a group or id of the searched table, compared by value (`007` and 7 are the same run). It counts the
+rows with the features and label of a searched one and refuses the table when chance does not explain so many. Values that repeat by
+chance (few possible values, rounding, events without hits) do so inside one table at least as often as between two; the limit is a
+probability of 0.001 [Proposal], which ten copied events with continuous features reach. Fewer are reported in `identical_rows` and `not_checked` and
+are yours to explain. A copied event with other features (another calibration, rounding) and other names is not noticed.
 
 The training samples of outer folds overlap, so their results vary together. The interval of a nested search is therefore widened by
 sqrt(1 + K/(K-1)) for K outer folds. The factor follows from the corrected resampled t-test (Nadeau and Bengio, NIPS 12, 1999, p. 310: the
@@ -246,7 +249,8 @@ other half of the groups; it scales with the yields of these events and has no u
 **Batch.** `plan --chunk-size N` prints the command for `<plugin root>/adapters/batch-schedulers/batch_campaign.py plan`; submitting stays with
 that tool and your approval, and the search folder must be visible from the nodes. Then `collect --campaign <campaign_dir>`; the adapter's
 `merge` would add objectives up. Halving needs one campaign per round: `plan --round 1` after round 0 is collected, and so on. A chunk
-without output counts as `missing` until it is run again or `--missing-as-failed` declares it failed. `confirm` is one call, or one job.
+without output counts as `missing` until it is run again or `--missing-as-failed` declares it failed. `confirm` is one call, or one job: with
+300,000 searched and 300,000 unused events, 10 features, 2 replicas and one core about 3 minutes and 1.1 GB; one million is not measured.
 Ctrl-C and SIGTERM end the running trainings too; repeat the command to go on.
 
 ## Null and injection tests

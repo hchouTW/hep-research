@@ -26,11 +26,13 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
              inconclusive (it includes both, or fewer than 10 effective unused groups; status incomplete, exit 3).
              detectable_effect is the true gain that is seen with 80% probability at this level; it decides nothing. For
              outer folds the scores become ranks inside their fold, and the interval is widened by sqrt(1 + K/(K-1)).
-  sequence   every confirmation with other events is registered in confirmations/ before it starts and keeps its number;
-             confirm and collect list them all. From the second on, the label repeated-confirmation is set and number k
-             uses the level 1 - (1 - confirm.level)/k. A search in another folder is not known here.
+  sequence   every confirmation with other events or another winner (after run --retry-failed) is registered in
+             confirmations/ before it starts and keeps its number and verdict; confirm and collect list them all. From
+             the second on, the label repeated-confirmation is set and number k uses the level 1 - (1 - confirm.level)/k.
+             Scores without a record give a warning and count. A search in another folder is not known here.
   new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
-             when rows have the features and label of searched ones, unless the features repeat between groups anyway.
+             when more rows have the features and label of searched ones than chance explains (probability below 0.001;
+             ten copies of continuous features reach it). Fewer are reported: identical_rows and not_checked.
 
 Input of plan, --config JSON (paths are relative to its folder):
   {"trainer": "train_bdt"|"train_classifier"|"none", "events": TABLE, "features": [...], "label": COL, "group": COL or [COLS],
@@ -58,7 +60,8 @@ recorded; run --retry-failed trains it again.
 Batch: plan prints the command for batch_campaign.py plan; the folder must be visible from the nodes. One campaign for each
 round: collect --campaign DIR, then plan --round R for the next. In collect a success replaces a recorded failure.
 Limits: a small budget favours points that learn fast (a small learning rate can lose in an early round). confirm runs
-here with --jobs trainings at a time; it is not split into chunks. A training has one thread (n_threads of the BDT)
+here with --jobs trainings at a time; it is not split into chunks. With 300,000 searched and 300,000 unused events,
+10 features, 2 replicas and one core it took about 3 minutes and 1.1 GB; a million events are not measured. A training has one thread (n_threads of the BDT)
 unless OMP_NUM_THREADS is set. A resampled table repeats a group as a weight.
 Exit codes: 0 ok; 1 failed (no trial of a search succeeded); 2 bad input; 3 incomplete (trials without a record, no unused
 events, a failed training in confirm, an inconclusive verdict) or a missing dependency.
@@ -100,6 +103,7 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
@@ -122,6 +126,7 @@ PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search
 CONFIRMATION_FORMAT, REPEATED = "hep-ml-search-confirmation/1", "repeated-confirmation"
 OTHER_MODEL_ATTEMPTS = 5
 BIASED = "optimization-biased"
+COPIES_BY_CHANCE = 1e-3  # [Proposal] a table is refused when chance gives so many identical rows less often; 10 copies reach it
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
 PERFORMANCE_RESAMPLES = 500
 TABLE_KEYS = ("events", "features", "label", "group", "folds")
@@ -1310,20 +1315,45 @@ def collect(args) -> tuple[str, dict]:
                         "objective": None, "fold_objectives": None, "model_hashes": None, "reason": "no record: declared failed with "
                         "--missing-as-failed", "seconds": None})
     status, report = summarize(document, folder)
+    confirmations = confirmations_of(document, folder)
+    lost = lost_records_warning(without_record(document, folder))
     return status, {"status_labels": list(dict.fromkeys([args.status, BIASED])),
                     "note": "the objective of a winner is the largest of many trials on the events that chose it: it is too good on "
                             "average and is not the performance of the model. confirm gives that, on events that no trial used",
-                    **taken, **report, "confirmations": confirmations_of(document, folder)}
+                    **taken, **report, "confirmations": confirmations, **({"warnings": lost} if lost else {})}
 
 
 # ---------------------------------------------------------------- confirm
 
+def is_rounded(a: str, b: str) -> bool:
+    """Whether one of two numbers is the other one after rounding: to its decimals, or to single or half precision."""
+    np = numpy()
+    if apply_bdt.number_of(a) == apply_bdt.number_of(b):
+        return True
+    for x, y in ((Decimal(a), Decimal(b)), (Decimal(b), Decimal(a))):
+        with np.errstate(over="ignore", under="ignore"):
+            if float(y) in (float(np.float32(float(x))), float(np.float16(float(x)))):
+                return True
+        if abs(x - y) <= Decimal(1).scaleb(y.as_tuple().exponent) / 2:
+            return True
+    return False
+
+
 def same_names(known: set[str], others: set[str]) -> dict[str, str]:
-    """{name: the known name it equals}: as text without regard to case, or as a number up to rounding (007 and 7, 7.0000001
-    and 7), by the rule of apply_bdt.py."""
-    numbers, lower = apply_bdt.KnownTexts(known), {k.casefold(): k for k in known}
-    found = {o: o if o in known else numbers.other_text(o) or lower.get(o.casefold()) for o in others}
-    return {o: k for o, k in found.items() if k is not None}
+    """{name: the known name it equals}: as text, as a number (007 and 7), as a rounded number near it by the rule of
+    apply_bdt.py (7.0000001 and 7), or as text without regard to case, unless the case tells names of one table apart."""
+    numbers = apply_bdt.KnownTexts(known)
+    lower = {k.casefold(): k for k in known}
+    if len(lower) < len(known) or len({o.casefold() for o in others}) < len(others):
+        lower = {}
+    found = {}
+    for name in others:
+        near = name if name in known else numbers.other_text(name)
+        if near is not None and near != name and not is_rounded(near, name):
+            near = None  # two numbers close to each other, such as time stamps
+        if (same := near or lower.get(name.casefold())) is not None:
+            found[name] = same
+    return found
 
 
 def shared_groups(cfg: dict, searched, others) -> list[tuple[str, str]]:
@@ -1337,23 +1367,44 @@ def shared_groups(cfg: dict, searched, others) -> list[tuple[str, str]]:
     return sorted((g, k) for g, k in pairs if k is not None)
 
 
-def identical_rows(searched: dict, other: dict) -> tuple[int, float]:
-    """Rows of the other table with the features and label of a searched row, in single precision, and the number expected
-    by chance: the fraction of searched rows that occur again in another searched group."""
+def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
+    """Rows of the other table with the features and label of a searched row (single precision), the number of different
+    values they have, and an upper limit of the probability of so many shared values if the tables are independent.
+
+    A value in t groups is then in both tables with probability 1 - x^t - (1-x)^t <= 1 - 2^(1-t), whatever its frequency in
+    each table: a value in two groups is at least as often repeated in one table as shared by both. A frequent value (no
+    hits, a sentinel) counts once. Values in the same groups are not independent; r of them count as 1 + (r-1)//10."""
     np = numpy()
     with np.errstate(over="ignore"):
         rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
     rows[rows == 0] = 0.0  # one form of zero and of nan
     rows[np.isnan(rows)] = np.nan
     rows = np.ascontiguousarray(rows)
-    index = np.unique(rows.view(np.dtype((np.void, rows.shape[1] * 4))).ravel(), return_inverse=True)[1].ravel()
+    value = np.unique(rows.view(np.dtype((np.void, rows.shape[1] * 4))).ravel(), return_inverse=True)[1].ravel()
     count = len(searched["y"])
-    group = np.unique(searched["group"], return_inverse=True)[1]
-    first, last = np.full(index.max() + 1, len(group)), np.full(index.max() + 1, -1)
-    np.minimum.at(first, index[:count], group)
-    np.maximum.at(last, index[:count], group)
-    found = int((last[index[count:]] >= 0).sum())
-    return found, float((first != last)[index[:count]].mean()) * len(other["y"])
+    first, second = (np.unique(e["group"], return_inverse=True)[1] for e in (searched, other))
+    split = int(first.max()) + 1
+    group = np.concatenate([first, split + second])
+    groups = int(group.max()) + 1
+    pairs = np.unique(value.astype(np.int64) * groups + group)  # every value once for each group, sorted by value
+    start = np.flatnonzero(np.diff(pairs // groups, prepend=-1))
+    times = np.diff(start, append=len(pairs))
+    member = pairs % groups
+    shared = (np.minimum.reduceat(member, start) < split) & (np.maximum.reduceat(member, start) >= split)
+    found = int(shared[value[count:]].sum())
+    name = np.random.default_rng(0).integers(0, 2 ** 64, groups, dtype=np.uint64)
+    where = np.add.reduceat(name[member], start)  # equal for values that occur in the same groups
+    again = times > 1
+    _, one, alike = np.unique(where[again], return_index=True, return_counts=True)
+    if not len(one):
+        return found, 0, 1.0
+    counted = 1 + (alike - 1) // 10
+    times, both = times[again][one], shared[again][one]
+    theta = np.linspace(0.0, 50.0, 1001)[:, None]  # Chernoff bound of a sum of independent yes/no numbers
+    size, index = np.unique(np.minimum(times, 60), return_inverse=True)
+    total = np.bincount(index.ravel(), weights=counted)
+    exponent = (np.log1p((1.0 - 2.0 ** (1.0 - size)) * np.expm1(theta)) * total).sum(axis=1) - theta[:, 0] * counted[both].sum()
+    return found, int(shared.sum()), float(np.exp(min(exponent.min(), 0.0)))
 
 
 def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
@@ -1369,14 +1420,14 @@ def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
                              "events out; if only the numbering is the same, make the ids different in the two tables")
     else:
         unknown.append("ids: the configuration names no id column")
-    found, chance = identical_rows(searched, other)
-    if found > 1.5 * chance + 5.0 * math.sqrt(chance):
-        raise InputError(f"{found} rows of {path} have the features and label of a searched event (single precision); {chance:.3g} are expected "
-                         "from the repetitions between the groups of the searched table. They are events of the search under other names: "
-                         "leave them out")
+    found, values, probability = identical_rows(searched, other)
+    if probability < COPIES_BY_CHANCE:
+        raise InputError(f"{found} rows of {path} have the features and label of a searched row (single precision), {values} different values. "
+                         f"Chance does not explain so many: values that repeat by chance do so inside one table at least as often as between "
+                         f"two, and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search")
     if found:
-        unknown.append(f"content: {found} rows equal a searched row, as many as features that repeat between groups explain, so a copied event "
-                       "would not be noticed by its content")
+        unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). Chance can explain this "
+                       "number, so it proves no copy and excludes none: if the features are continuous, look where these rows come from")
     unknown.append("copies whose features were changed, for example by another calibration or by rounding")
     return {"identical_rows": found, "not_checked": unknown}
 
@@ -1395,15 +1446,31 @@ def confirmations_of(document: dict, folder: Path) -> list[dict]:
     return found
 
 
-def register_confirmation(document: dict, folder: Path, key: str, source: str, new_table) -> dict:
-    """The record of this confirmation, written before its first training. The same events keep their number."""
+def without_record(document: dict, folder: Path, but=None) -> list[str]:
+    """Folders with the scores of a confirmation that confirmations/ does not list: its record was removed."""
+    found = {p.name for p in folder.glob("confirmation-*") if p.is_dir()}  # before the records: these are written first
+    return sorted(found - {f"confirmation-{key}" for key in (but, *(r["key"] for r in confirmations_of(document, folder)))})
+
+
+def lost_records_warning(lost: list[str]) -> list[str]:
+    return [f"{len(lost)} confirmations have scores but no record in confirmations/ ({', '.join(lost[:5])}{', ...' if len(lost) > 5 else ''}). "
+            "Their verdicts are not known here: report that they were made"] if lost else []
+
+
+def register_confirmation(document: dict, folder: Path, key: str, source: str, new_table, winners: dict) -> dict:
+    """The record of this confirmation, written before its first training. The same winner on the same events keeps its
+    number and level."""
     while True:
         before = confirmations_of(document, folder)
         if known := next((r for r in before if r["key"] == key), None):
             return known
-        record = {"format": CONFIRMATION_FORMAT, "plan": document["plan"], "number": len(before) + 1, "key": key, "source": source,
-                  "table": None if new_table is None else Path(new_table).name, "verdict": None, "outcome": "started, no result recorded"}
-        path = confirmation_file(folder, record["number"])
+        number, lost = len(before) + 1, len(without_record(document, folder, key))
+        level = document["config"]["confirm"]["level"]
+        record = {"format": CONFIRMATION_FORMAT, "plan": document["plan"], "number": number, "key": key, "source": source,
+                  "table": None if new_table is None else Path(new_table).name, "winners": winners,
+                  "level": level if number + lost == 1 else 1.0 - (1.0 - level) / (number + lost),
+                  "verdict": None, "outcome": "started, no result recorded"}
+        path = confirmation_file(folder, number)
         path.parent.mkdir(parents=True, exist_ok=True)
         handle, name = tempfile.mkstemp(dir=path.parent, prefix=".part-")
         with os.fdopen(handle, "w", encoding="utf-8") as part:
@@ -1417,19 +1484,40 @@ def register_confirmation(document: dict, folder: Path, key: str, source: str, n
             Path(name).unlink()
 
 
+def record_result(folder: Path, record: dict, **result) -> None:
+    """Write what a confirmation found. A recorded verdict stays: another result of the same confirmation is an error."""
+    path = confirmation_file(folder, record["number"])
+    stored = read_json(path, "confirmation record")
+    if stored.get("verdict") is None:
+        write_whole(path, {**record, **result})
+        return
+    if result.get("verdict") is None:
+        return
+
+    def numbers(found):
+        return [found["difference"], *found["interval"]]
+    if stored["verdict"] != result["verdict"] or not numpy().allclose(numbers(stored), numbers(result), rtol=1e-6, atol=1e-12):
+        raise InputError(f"confirmation {record['number']} is recorded as {stored['verdict']} (difference {stored['difference']:.4g}); this call "
+                         f"found {result['verdict']} ({result['difference']:.4g}) for the same winner and events. The recorded verdict stays. "
+                         f"The scores in confirmation-{record['key']} were removed or changed, and the training does not repeat exactly")
+
+
 def confirmation_file(folder: Path, number: int) -> Path:
     return folder / "confirmations" / f"{number:04d}.json"
 
 
-def place_in_the_sequence(cfg: dict, number: int, total: int, others: list[dict]) -> dict:
-    """What a reader must know about the other confirmations of the same search, and the level that follows."""
-    level = cfg["confirm"]["level"] if number == 1 else 1.0 - (1.0 - cfg["confirm"]["level"]) / number
-    bound = (1.0 - cfg["confirm"]["level"]) * math.fsum(1.0 / k for k in range(1, total + 1))
-    return {"number": number, "of": total, "level": level,
-            "others": [{k: r.get(k) for k in ("number", "source", "table", "outcome", "verdict", "difference", "interval", "level")} for r in others],
-            "note": "the only confirmation of this search so far" if total == 1 else
-            f"confirmation {number} of {total} of the same search. Report all of them, not the one with the best verdict. Confirmation k uses the "
-            f"level 1 - (1 - {cfg['confirm']['level']:g})/k; the probability of at least one false claim among the {total} is then at most {min(bound, 1.0):.3g}"}
+def place_in_the_sequence(cfg: dict, record: dict, others: list[dict], lost: int) -> dict:
+    """What a reader must know about the other confirmations of the same search."""
+    number, total, level = record["number"], len(others) + 1, cfg["confirm"]["level"]
+    bound = (1.0 - level) * math.fsum(1.0 / k for k in range(1, total + lost + 1))
+    unlisted = f" and {lost} without a record" if lost else ""
+    return {"number": number, "of": total, "without_record": lost, "level": record["level"],
+            "others": [{k: r.get(k) for k in ("number", "source", "table", "winners", "outcome", "verdict", "difference", "interval", "level")}
+                       for r in others],
+            "note": "the only confirmation of this search so far" if total + lost == 1 else
+            f"confirmation {number} of {total}{unlisted} of the same search. Report all of them, not the one with the best verdict. Confirmation k "
+            f"uses the level 1 - (1 - {level:g})/k; the probability of at least one false claim among the {total + lost} is then at most "
+            f"{min(bound, 1.0):.3g}"}
 
 
 def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict]:
@@ -1619,13 +1707,15 @@ def confirm(args) -> tuple[str, dict]:
                           "that chose the winner")
     metric = "rmse" if regression(cfg) else "auc"
     reference = {**cfg["fixed"], **(cfg["reference"] or {})}
-    key = object_hash([document["plan"], file_hash(args.confirm_data) if args.confirm_data else None])[7:19]
+    tested = {name: won for name, (_, _, won) in samples.items()}
+    key = object_hash([document["plan"], file_hash(args.confirm_data) if args.confirm_data else None, tested])[7:19]
     target = folder / f"confirmation-{key}"
-    record = register_confirmation(document, folder, key, source, args.confirm_data)
+    record = register_confirmation(document, folder, key, source, args.confirm_data, tested)
     others = [r for r in confirmations_of(document, folder) if r["key"] != key]
-    place = place_in_the_sequence(cfg, record["number"], len(others) + 1, others)
-    repeated = [REPEATED] if others else []
-    head["confirmation"] = place
+    lost = without_record(document, folder)
+    repeated = [REPEATED] if others or lost else []
+    head["confirmation"] = place = place_in_the_sequence(cfg, record, others, len(lost))
+    head["warnings"] = lost_records_warning(lost)
     fits = {(name, object_hash(p), r): (p, r) for name, (_, _, won) in samples.items() for p in (reference, won)
             for r in range(cfg["confirm"]["replicas"])}
     results, problems = {}, []
@@ -1638,7 +1728,7 @@ def confirm(args) -> tuple[str, dict]:
             problems.append({"sample": name, "params": params, "replica": replica, "status": exc.status, "reason": str(exc)})
     in_parallel(fit, list(fits.items()), args.jobs)
     if problems:
-        write_whole(confirmation_file(folder, record["number"]), {**record, "outcome": "trainings failed, no comparison"})
+        record_result(folder, record, outcome="trainings failed, no comparison")
         raise Stop("incomplete", verdict="inconclusive", status_labels=list(dict.fromkeys([args.status, BIASED, *repeated])), **head,
                    reason=f"{len(problems)} of {len(fits)} trainings of the confirmation failed",
                    confirmation_failures=sorted(problems, key=lambda p: (p["sample"], p["replica"], str(p["params"]))))
@@ -1670,14 +1760,17 @@ def confirm(args) -> tuple[str, dict]:
         report["performance"]["command"] = "not evaluated on the unused events; the verdict rests on the AUC"
     same = all(object_hash(won) == object_hash(reference) for _, _, won in samples.values())
     outcome, comparison = compare_arms(cfg, target, metric, widening, effective, performance["reference"]["value"], same, place["level"])
-    write_whole(confirmation_file(folder, record["number"]), {
-        **record, "outcome": "compared", "verdict": outcome["verdict"], **{k: (comparison or {}).get(k) for k in ("difference", "interval", "level")}})
+    if comparison is None:
+        record_result(folder, record, outcome="the comparison failed")
+    else:
+        record_result(folder, record, outcome="compared", verdict=outcome["verdict"], difference=comparison["difference"],
+                      interval=comparison["interval"])
     if others:
         outcome["reason"] = f"confirmation {place['number']} of {place['of']} of this search: {outcome['reason']}"
     report.update(outcome, comparison=comparison)
     report["event_scores"] = {arm: str(target / f"{arm}-events.npz") for arm in arms}
     if cfg["confirm"]["replicas"] < 5:
-        report["warnings"] = [f"only {cfg['confirm']['replicas']} replicas: the interval can be too narrow; use 5 or more"]
+        report["warnings"].append(f"only {cfg['confirm']['replicas']} replicas: the interval can be too narrow; use 5 or more")
     return ("incomplete" if outcome["verdict"] == "inconclusive" else "ok"), report
 
 

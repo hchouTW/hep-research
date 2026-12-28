@@ -597,15 +597,72 @@ class NumbersAndFolds(Workspace):
         for x in (searched["x"], searched["x"].astype(np.float32)):
             with self.assertRaisesRegex(tool.InputError, "60 rows"):
                 tool.check_new_events(cfg, "table", searched, sample(lambda i: str(100 + i), 1000, x))
-        with self.assertRaisesRegex(tool.InputError, "^1 rows"):  # one copied event is enough
-            tool.check_new_events(cfg, "table", searched, sample(lambda i: str(100 + i), 1000, np.vstack([searched["x"][:1], rng.normal(size=(59, 2))])))
         found = tool.check_new_events({**cfg, "id": None}, "table", searched, sample(lambda i: str(100 + i), 0))
         self.assertEqual(found["identical_rows"], 0)
         self.assertIn("no id column", found["not_checked"][0])
-        cells = [rng.integers(0, 4, (600, 2)).astype(float) for _ in range(2)]  # features with few values repeat by chance
-        found = tool.check_new_events(cfg, "table", sample(lambda i: str(i // 6), 0, cells[0], 600), sample(lambda i: str(1000 + i), 1000, cells[1], 600))
-        self.assertGreater(found["identical_rows"], 500)
-        self.assertIn("would not be noticed", found["not_checked"][0])
+
+    @staticmethod
+    def rows_table(x, first=0, per_group=1):
+        rows = len(x)
+        return {"x": np.asarray(x, dtype=float), "y": np.zeros(rows), "w": np.ones(rows), "id": np.array([str(first + i) for i in range(rows)]),
+                "group": np.array([str(first + i // per_group) for i in range(rows)])}
+
+    def test_identical_rows_are_refused_when_chance_does_not_explain_them(self):
+        rng = np.random.default_rng(6)
+        cfg = {"group": ["event"], "id": None}
+        x, fresh = rng.normal(size=(300, 2)), rng.normal(size=(300, 2))
+        searched = self.rows_table(x)
+        for copies in (1, 9, 10, 300):
+            other = self.rows_table(np.vstack([x[:copies].astype(np.float32), fresh[copies:]]), 10 ** 6)
+            found, values, probability = tool.identical_rows(searched, other)
+            self.assertEqual((found, values), (copies, copies))
+            self.assertAlmostEqual(math.log2(probability), -copies, delta=1e-6)  # as if every pair fell in the two tables by a coin
+            if copies < 10:
+                report = tool.check_new_events(cfg, "table", searched, other)
+                self.assertEqual(report["identical_rows"], copies)
+                self.assertIn(f"content: {copies} rows", report["not_checked"][1])
+                self.assertIn("proves no copy and excludes none", report["not_checked"][1])
+            else:
+                with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Chance does not explain") as caught:
+                    tool.check_new_events(cfg, "table", searched, other)
+                self.assertNotIn("other names", str(caught.exception))
+        # one frequent value is one value, however many rows have it; so are the rows of one group in the other table
+        zeros = [self.rows_table(np.where(np.arange(300)[:, None] % 10 == 0, 0.0, v), f) for v, f in ((x, 0), (fresh, 10 ** 6))]
+        self.assertEqual(tool.identical_rows(*zeros)[:2], (30, 1))
+        self.assertGreater(tool.identical_rows(*zeros)[2], 0.99)
+        event = np.column_stack([np.arange(300) // 60, np.arange(300) % 60])  # 5 events, 60 rows each that follow from the event
+        self.assertAlmostEqual(math.log2(tool.identical_rows(self.rows_table(event, 0, 60), self.rows_table(event, 10 ** 6, 60))[2]), -5 * 6, delta=1e-6)
+        event = np.column_stack([np.arange(27) // 3, np.arange(27) % 3])  # 9 events, 3 rows each
+        self.assertAlmostEqual(math.log2(tool.identical_rows(self.rows_table(event, 0, 3), self.rows_table(event, 10 ** 6, 3))[2]), -9, delta=1e-6)
+        # repetitions inside the new table alone show that the values repeat by chance
+        repeated = self.rows_table(np.vstack([x[:12], np.repeat(fresh[:60], 2, axis=0)]), 10 ** 6)
+        self.assertEqual(tool.check_new_events(cfg, "table", searched, repeated)["identical_rows"], 12)
+
+    def test_fresh_samples_of_discrete_features_are_accepted(self):
+        rng = np.random.default_rng(7)
+        laws = {"100 values": lambda n: rng.integers(0, 100, (n, 3)), "10 values": lambda n: rng.integers(0, 10, (n, 3)),
+                "rounded": lambda n: np.round(rng.normal(size=(n, 2)), 3),
+                "no hits": lambda n: np.where(rng.random((n, 1)) < 0.99, rng.normal(size=(n, 2)), 0.0)}
+        for name, law in laws.items():
+            for searched, other in ((300, 300), (1000, 20000), (20000, 1000)):
+                with self.subTest(law=name, searched=searched, other=other):
+                    for _ in range(5):
+                        tool.check_new_events({"group": ["event"], "id": None}, "table", self.rows_table(law(searched)), self.rows_table(law(other), 10 ** 6))
+
+    def test_names_that_are_only_near_each_other_are_different(self):
+        rng = np.random.default_rng(8)
+        fractions = [{repr(v) for v in rng.random(1000)} for _ in range(2)]
+        self.assertEqual(tool.same_names(*fractions), {})
+        times = [{repr(1.7e9 + 10.0 * i + shift) for i in range(1000)} for shift in (0.25, 3.5)]
+        self.assertEqual(tool.same_names(*times), {})
+        self.assertEqual(tool.same_names({"0.12345678"}, {"0.12345679"}), {})
+        for known, name in (("0.1", repr(float(np.float32(0.1)))), ("0.12345678", "0.1234568"), ("0.3", "0.30000000000000004"), ("7", "7.0000001"),
+                            ("7", "007"), ("0", "1e-17")):
+            self.assertEqual(tool.same_names({known}, {name}), {name: known})
+            self.assertEqual(tool.same_names({name}, {known}), {known: name})
+        self.assertEqual(tool.same_names({"Run1"}, {"RUN1"}), {"RUN1": "Run1"})
+        self.assertEqual(tool.same_names({"aB3", "Ab3"}, {"AB3"}), {})  # the case tells names apart
+        self.assertEqual(tool.same_names({"AB3"}, {"aB3", "Ab3"}), {})
 
     def test_ranks_and_cross_fitted_significance(self):
         np.testing.assert_allclose(tool.ranks(np.array([5.0, 1.0, 5.0, 2.0])), np.array([3.5, 1.0, 3.5, 2.0]) / 4)
@@ -697,6 +754,90 @@ class SearchOfABdt(Workspace):
         self.assertEqual([(r["number"], r["table"], r["outcome"]) for r in listed], [(k, f"unused{k}.npz", "compared") for k in (1, 2, 3)])
         (self.folder / "out" / "confirmations" / "0001.json").unlink()
         self.assertIn("missing", self.call("collect", "--manifest", manifest, code=2)["error"])
+
+    def failed_winner(self):
+        """A finished search whose best trial is recorded as failed, so another point wins until it is replaced."""
+        self.events()
+        self.events("unused.npz", groups=60, first_group=5000, seed=4)
+        manifest = self.planned(self.bdt(ranges={"max_depth": [1, 4]}, reference={"max_depth": 2}, confirm={"replicas": 2, "smallest_effect": 0.02}))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        best = self.call("collect", "--manifest", manifest)["searches"]["all"]["winner"]
+        path = self.folder / "out" / "trials" / f"{best['id']}.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "status": "failed", "objective": None, "reason": "node lost"}))
+        return manifest, best["params"]
+
+    def check_second_winner(self, manifest, best, replace):
+        arguments = ["confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4]
+        first = self.call(*arguments, code=None)
+        self.assertNotEqual(first["selected"]["params"], best)
+        replace()
+        second = self.call(*arguments, code=None)
+        self.assertEqual(second["selected"]["params"], best)
+        self.assertEqual((second["confirmation"]["number"], second["confirmation"]["of"]), (2, 2))
+        self.assertAlmostEqual(second["comparison"]["level"], 0.975, delta=1e-12)
+        self.assertIn("repeated-confirmation", second["status_labels"])
+        self.assertEqual(second["confirmation"]["others"][0]["verdict"], first["verdict"])
+        listed = self.call("collect", "--manifest", manifest)["confirmations"]
+        self.assertEqual([(r["verdict"], r["difference"], r["winners"]["all"]) for r in listed],
+                         [(r["verdict"], r["comparison"]["difference"], r["selected"]["params"]) for r in (first, second)])
+
+    def test_another_winner_after_a_retry_is_the_next_confirmation(self):
+        manifest, best = self.failed_winner()
+        self.check_second_winner(manifest, best, lambda: self.call("run", "--manifest", manifest, "--retry-failed"))
+
+    def test_another_winner_from_a_campaign_is_the_next_confirmation(self):
+        from tests.adapters.batch_harness import Harness
+        manifest, best = self.failed_winner()
+        plan = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out")
+        harness = Harness("slurm")
+        self.addCleanup(harness.cleanup)
+        harness.cli("plan", "--manifest", plan["batch"]["campaign_manifest"], "--cmd", plan["batch"]["worker_command"])
+        failed = next(p for p in (self.folder / "out" / "trials").glob("*.json") if json.loads(p.read_text())["status"] == "failed")
+        content = failed.read_text()
+        failed.unlink()  # the campaign trains this trial itself
+        harness.cli("submit", "--submit")
+        harness.cli("status")
+        failed.write_text(content)
+        campaign = harness.dir / harness.cfg["campaign_dir"]
+
+        def replace():
+            self.assertEqual(self.call("collect", "--manifest", manifest, "--campaign", campaign)["failures_replaced"], 1)
+        self.check_second_winner(manifest, best, replace)
+
+    def test_verdicts_stay_and_removed_records_are_noticed(self):
+        self.events()
+        manifest = self.planned(self.bdt(confirm={"replicas": 2, "smallest_effect": 0.02}))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+
+        def confirm(number, **more):
+            path = self.folder / f"unused{number}.npz"
+            if not path.exists():
+                self.events(path.name, groups=60, first_group=5000 * number, seed=40 + number)
+            return self.call("confirm", "--manifest", manifest, "--confirm-data", path, "--jobs", 4, **{"code": None, **more})
+        first = confirm(1)
+        self.assertEqual(first["warnings"], ["only 2 replicas: the interval can be too narrow; use 5 or more"])
+        record = self.folder / "out" / "confirmations" / "0001.json"
+        stored = json.loads(record.read_text())
+        for path in (self.folder / "out").glob("confirmation-*/all-*.npz"):  # another training gave other scores
+            with np.load(path) as kept:
+                scores = {**kept}
+            scores["s"] = np.random.default_rng(len(path.name) + int(path.stem[-1])).random(len(scores["s"]))
+            np.savez(path, **scores)
+        self.assertIn(f"recorded as {stored['verdict']}", confirm(1, code=2)["error"])
+        with mock.patch.object(tool, "write_whole") as writer:
+            tool.record_result(self.folder / "out", stored, outcome="trainings failed, no comparison")
+        writer.assert_not_called()
+        self.assertEqual(json.loads(record.read_text()), stored)
+        record.unlink()
+        listed = self.call("collect", "--manifest", manifest)
+        self.assertEqual(listed["confirmations"], [])
+        self.assertIn("1 confirmations have scores but no record", listed["warnings"][0])
+        found = confirm(2)
+        self.assertEqual((found["confirmation"]["number"], found["confirmation"]["without_record"], found["comparison"]["level"]), (1, 1, 0.975))
+        self.assertIn("repeated-confirmation", found["status_labels"])
+        self.assertIn("no record", found["warnings"][0])
+        self.assertIn("1 without a record", found["confirmation"]["note"])
+        self.assertIn("at most 0.075", found["confirmation"]["note"])
 
     def test_few_unused_events_and_a_large_child_weight(self):
         """The model trained the other way round has too few events for a split; it must not decide."""
