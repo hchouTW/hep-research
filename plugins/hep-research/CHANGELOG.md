@@ -5,6 +5,56 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix BDT-WEIGHT-SCALE (S1, advisory SFA-2026-135; affected since 0.14.0): `train_bdt.py` divides the training weights of each fold by their
+  mean |w| (`training_weight_scale`: `mean-one`, the default, or `none`). Before, small weights fell below the absolute split limits of XGBoost and
+  scikit-learn, and the run ended with `ok` and an AUC near 0.5. **Changed results**: every run whose mean |w| is not 1. A selected fold model without a
+  split now gives `failed` (exit 1) and leaves no `run_summary.json`; a class with too little training weight gives a warning. An integer weight
+  equals that many copies of an event only with `none`.
+- `train_bdt.py`: new option `class_balancing: equal-sum`, per fold and on training weights only; the factors are in the run summary.
+- sci-fix BDT-ASIMOV-TIED-SCORES (S1, advisory SFA-2026-136; affected since 0.14.0): with `objective: asimov`, `train_bdt.py` evaluates cuts only between
+  distinct scores. **Changed results**: Z and the selected model no longer depend on the row order of the file (example: 10.59 with the signal rows
+  first and 1.71 in mixed order; now 1.71 for both). New output `asimov_best_cut` (cut, s, b, background n_eff), a warning below 10 effective
+  background entries, and the option `asimov_min_background_neff`.
+- sci-fix BDT-EVENT-KEY-FORM (S2; affected since 0.14.0): `train_bdt.py` keeps event numbers above 2^53 exact and gives each key column one form,
+  recorded in `folds.key_forms`. **Changed results**: the folds of event numbers above 2^53 (with 2 or 4 folds such input was refused), of float-typed
+  keys and of text keys with a zero fraction. Integer keys below 2^53 keep their folds.
+- robust-fix BDT-KEY-COLUMN-LENGTH, BDT-KEY-COLUMN-SCALAR: `train_bdt.py` refuses an event-number column whose length differs from the label column
+  (exit 2 instead of a traceback, or of silently ignoring extra rows before) and a `.npz` column that is a single value (exit 2 instead of a traceback).
+  After `failed` it names the files of an earlier run that are still in `--out-dir`.
+- sci-fix DOMAIN-SHIFT-CORRELATION-BLIND (S2, advisory SFA-2026-137; affected since 0.14.0): `domain_shift_report.py` sees a change of the
+  correlation between features. The logistic fit has the products of feature pairs, and its AUC is tested on the held-out half of the groups.
+  **Changed results**: samples that differ in correlations only are a shift now; `classifier_test` holds the AUC of the test half, and its p-value
+  has a valid null. The feature distances and the classifier test get half of `--alpha` each. `shift_detected` is `null` (exit 3,
+  `domain_shift.status: not-checked`) when a test could not run and none rejects; `not_run` names it. `--folds` has no effect any more. New:
+  `--classifier bdt`, `--pairs`, `pair_drivers`, `critical_auc`, `blind_to`, `groups`, `limits`.
+- sci-fix DOMAIN-SHIFT-GROUPS-AS-ROWS (S2, advisory SFA-2026-138; affected since 0.14.0): with a group column the p-values of
+  `domain_shift_report.py` come from a bootstrap of whole groups. **Changed results**: `ks.p`, `binned_chi2.p`, the per-period `ks_p`, `drivers` and
+  the verdict on grouped data; before, samples of one population in 20 runs were called shifted in 25 of 60 cases at 5% nominal, now in 2 of 60.
+  The error rate holds for groups of unequal size too. Every sample, grouped or not, and every period needs 8
+  effective units (1 / sum of the squared weight shares of its groups or rows), the p-value is never below that of independent rows, and a test that
+  cannot reject, with a critical value of 1 or more or too few degrees of freedom to find a shift of 1 sigma, counts as not run: with 20 runs, one of
+  them with 20% or more of the rows, `false` is no longer reported. **Loss of power**: with 8 equal runs a shift of 0.5 sigma is found in 51% of the
+  cases; with 20 runs of which one holds 20% to 30%, a shift of 1 sigma is found in 54% to 62% and is `null` otherwise. New:
+  `--reference-group-column`, `--target-group-column`, `--resamples`, `ks.critical_d`, `not_run.detail`, `remark` beside `--outcome no-shift` with
+  an open verdict. Without groups the distances are unchanged, and their p-values from 8 effective rows on; below, for example
+  3,000 events of which one holds 60% of the weight, the p-values and the verdict are `null` now.
+  **Features with few distinct values** (flags, counts, many zeros) are tested with a reference that is right for ties, with and without groups: a flag
+  in 1% against 4% of 2,000 rows per sample is a shift in 100 of 100 cases, before in 29. Without groups `ks.p` stays and the new `ks.p_ties` decides, so the
+  verdict can change to `shift`. New: `few_values`, which says what change of a fraction would have been found, `row_draws`, `n_eff_train_rows_per_sample`;
+  a period whose rows all have weight zero gives `null` instead of the invalid `NaN`.
+  **Not covered**: a value with large weights that a weighted sample does not contain, beside an unweighted one, such as weighted simulation beside data in
+  runs. The report says `shift` each time a flag of this kind is missing: false alarms in 3% to 83% of the comparisons for rows that weigh 5 to 200 times the others;
+  the earlier version gave 2% to 4% there with runs, and 11% to 56% beside single weighted rows. The new `remark` names the values, because a real loss looks
+  the same; a shift from the classifier test alone has no remark. With both samples weighted alike and
+  weights of 50 to 100 the rate is 10% to 14%, without a remark. `ks.decided_by` names the p-value that decided.
+- sci-fix MODEL-COMPARISON-TEST-SAMPLE (S2, advisory SFA-2026-139; affected since 0.3.0): `compare_model_runs.py` no longer calls a variant
+  better or worse from seed scores alone. All seeds are scored on one finite test sample, which favours one model by chance: two
+  models of equal true AUC (5 seeds, 2,000 test events) were called different in 57 of 60 trials. **Changed results**: for an
+  interval that excludes zero the verdict starts with `seed-difference-only` and speaks of this test sample; numbers and the
+  "Not supported" text stay. New: per-event scores (`--baseline-events`, `--variant-events`, `--metric auc|rmse`, optional weights and groups)
+  give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
+  `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
+  interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 - hep-ml, in preparation: ten new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
   `reason: not-implemented` (exit 3).
   - `scripts/apply_bdt.py`: scores a systematic variation, another background or data with the fold models and the fold rule of a training run.

@@ -1,0 +1,66 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-137",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "DOMAIN-SHIFT-CORRELATION-BLIND"
+ ],
+ "summary": "The domain-shift report did not see a change of the correlation between features.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/domain_shift_report.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "1a844ba0dba7c5f7b4507fcebc856ab958c9f7f4",
+    "fixed_commit": "b4d2a292004812db396e107cc28a413dab25e331",
+    "introduced_basis": "the commit that added the script; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "shift_detected, classifier_test (auc, z, p) and the domain_shift block"
+  ],
+  "bias": "no shift reported for samples that differ in the correlations only: z was between -6.3 and 0.5 for correlations of 0.1 to 0.8 against 0 with 20,000 rows per sample. Without a shift, the spread of z was 1.3 to 1.4 instead of 1",
+  "trigger": "a target whose features have the same single distributions as the reference but other correlations; the wrong spread applies to every run"
+ },
+ "applies_to": {
+  "artifact_types": [
+   "ml-artifact"
+  ],
+  "match": [
+   [
+    {
+     "path": "extension.domain_shift.method",
+     "op": "regex",
+     "value": "^domain_shift_report\\.py: .*grouped K-fold logistic two-sample test"
+    }
+   ]
+  ],
+  "match_basis": "the method text of the block names the old classifier test",
+  "no_trace": "possibly-affected",
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/domain_shift_report.py"
+   ],
+   "how_to_recognize": "JSON on stdout or the --domain-shift-out file; the method text names a grouped K-fold logistic two-sample test"
+  }
+ },
+ "remedy": "Run domain_shift_report.py again on the same samples with the fixed version. Exit 3 now means that a test could not run; not_run says which.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b4d2a292004812db396e107cc28a413dab25e331"
+ ]
+}
