@@ -237,6 +237,7 @@ except ModuleNotFoundError as _exc:
         raise
     print(f"{Path(__file__).name}: torch not available ({_exc}); check the environment with "
           "scripts/check_pytorch_env.py", file=sys.stderr)
+    print(json.dumps({"status": "missing-dependency", "status_label": "unvalidated", "error": "torch"}))
     sys.exit(3)
 
 sys.path.insert(0, str(HERE))
@@ -462,16 +463,16 @@ def run(args) -> int:
     regression, particle_names = args.task == "regression", _names(args.particle_columns) or []
     parameters = _names(args.parameter_columns) or []
     output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "config.json").write_text(json.dumps(vars(args), indent=2))
 
     columns = {"id_column": args.id_col, "label_column": args.label_col, "weight_column": args.weight_col,
                "label_names": _names(args.label_names), "units_file": args.units, "grouping_key": args.grouping_key,
                "task": args.task, "particle_features": particle_names, "mask_column": args.mask_column, "tree": args.tree}
-    if args.data:
+    if args.data:  # read before anything is written: a missing package or a bad table leaves no output
         data = read_events(args.data, args.split_manifest, features=_names(args.features),
                            protected_column=args.protected_column, parameter_columns=parameters, **columns)
-    else:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "config.json").write_text(json.dumps(vars(args), indent=2))
+    if not args.data:
         data = make_synthetic(output_dir, sizes=(args.train_size, args.val_size, args.test_size),
                               n_features=args.input_dim, n_classes=args.num_classes,
                               group_size=args.synthetic_group_size,
@@ -484,7 +485,7 @@ def run(args) -> int:
         if not args.allow_unchecked_split:
             print(f"refusing to train: {message} (report: {split_check['report']}); fix the split, or pass "
                   "--allow-unchecked-split to override (recorded in run_summary.json)", file=sys.stderr)
-            return 1
+            return _stopped("refused", 1, args, message)
         print(f"WARNING: training on an unchecked split ({message})", file=sys.stderr)
     idx = assign_splits(data)
     if idx["unassigned"]:
@@ -783,16 +784,23 @@ def _finite(o):
     return o
 
 
+def _stopped(status: str, code: int, args, message: str) -> int:
+    """JSON on stdout for a run that ends without a model; the message is also on stderr."""
+    label = ",".join(args.status or []) or ("unvalidated" if args.data else "synthetic")
+    print(json.dumps({"status": status, "status_label": label, "error": message}))
+    return code
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
     try:
         return run(args)
     except MissingDependency as exc:
         print(f"{Path(__file__).name}: {exc}", file=sys.stderr)
-        return 3
+        return _stopped("missing-dependency", 3, args, str(exc))
     except (InputError, OSError, json.JSONDecodeError) as exc:
         print(f"{Path(__file__).name}: error: {exc}", file=sys.stderr)
-        return 2
+        return _stopped("rejected", 2, args, str(exc))
 
 
 if __name__ == "__main__":

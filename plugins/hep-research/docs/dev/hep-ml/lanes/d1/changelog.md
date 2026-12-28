@@ -11,7 +11,7 @@
   - `--patience`, `--stop-after-epoch` and `--resume last.pt`; on a CPU a resumed run equals the uninterrupted one exactly.
   - Input tables: CSV and `.npz` through `assets/table_reader.py`, and Parquet and ROOT when that reader has them.
   - **Changed numbers:** `--num-workers` is now 0 by default (it was 2), and without workers the new `--loader memory` indexes whole
-    batches (about 15 times faster per epoch on 200,000 rows). The order of the batches no longer depends on the workers. A run with
+    batches (10 to 15 times faster per epoch on 200,000 rows). The order of the batches no longer depends on the workers. A run with
     the old default, or with workers, gets another order from the second epoch on and so other numbers for the same seed; the mean
     AUC over five seeds changed by much less than the spread between seeds. A run with `--num-workers 0` keeps its numbers.
 - hep-ml, **changed input rules** of `train_classifier.py`: a class label that is no whole number is refused (1.7 was read as 1), and
@@ -19,3 +19,5 @@
   label column among the features. `weights.used_in` of a sample with unit weights says `loss` (it was empty, which
   `write_ml_artifact.py` refused).
 - hep-ml: `training_data.py` accepts particle masks of the integers 0 and 1 in every function and refuses other values.
+- hep-ml: a run of `train_classifier.py` that is refused prints JSON with `status`, `status_label` and `error` on stdout, besides the line
+  on stderr. A bad or missing table, or a missing package for its format, leaves no output folder.

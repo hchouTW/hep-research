@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -72,8 +73,10 @@ class TrainerCase(unittest.TestCase):
         return checks.strict_json(self.dir / out / "run_summary.json")
 
     def refused(self, message, *arguments):
-        code, _, err = self.call(*arguments, "--output-dir", self.dir / "refused")
+        code, out, err = self.call(*arguments, "--output-dir", self.dir / "refused")
         self.assertEqual(code, 2, err)
+        self.assertRegex(json.loads(out)["error"], message)
+        self.assertEqual(json.loads(out)["status"], "rejected")
         self.assertRegex(err, message)
         self.assertEqual(len(err.strip().splitlines()), 1, err)
 
@@ -535,6 +538,16 @@ class RefusalTests(TrainerCase):
                 ("mask", [*sets, "--mask-column", "pt"]), ("not found", [*sets, "--mask-column", "absent"])):
             with self.subTest(message=message, arguments=arguments[8:]):
                 self.refused(message, *arguments)
+
+    def test_missing_package_or_table_leaves_no_output(self):
+        sample = write_sample(self.dir, a=np.arange(8.0), label=np.arange(8) % 2)
+        out = self.dir / "never"
+        self.assertEqual(self.call("--data", self.dir / "absent.csv", *sample[2:], "--output-dir", out)[0], 2)
+        with mock.patch.object(train_classifier, "read_events", side_effect=train_classifier.MissingDependency("numpy")):
+            code, stdout, err = self.call(*sample, "--output-dir", out)
+        report = json.loads(stdout)
+        self.assertEqual((code, report["status"], report["status_label"]), (3, "missing-dependency", "unvalidated"), err)
+        self.assertFalse(out.exists())
 
     def test_configuration_file(self):
         path = self.dir / "c.yaml"
