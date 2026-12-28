@@ -667,6 +667,27 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual((both["state"], none["state"], none["reason"]), ("closes", "inconclusive", "too-few-rows-pass-the-cut"))
         self.assertEqual((result["verdict"], result["reason"]), ("inconclusive", "too-few-rows-pass-the-cut"))
 
+    def test_errors_that_rest_on_few_rows_do_not_close(self):
+        """Without a failing row, or with nearly all rows at one value, the estimated error is 0 and says nothing."""
+        rng = np.random.default_rng(53)
+
+        def samples(off, continuous):       # off: rows that differ from the common value 0
+            return [rows_of([rng.uniform(0, 1, 4000)], [np.r_[rng.normal(5, 1, off), np.zeros(4000 - off)] if not continuous
+                                                       else np.r_[rng.normal(size=4000 - off), np.full(off, -50.0)]]) for _ in range(2)]
+        for off, reason in ((0, "too-few-rows-fail-the-cut"), (24, "too-few-rows-fail-the-cut"), (25, None)):
+            with self.subTest("cut", off=off):
+                entry = tool.compare_samples(*samples(off, True), settings(["y"], cuts=[{"name": "loose", "above": {"y": -20}, "tolerance": 0.1}]),
+                                             0.0)["entries"][-1]
+                self.assertEqual((entry["state"], entry["reason"]), ("inconclusive" if reason else "closes", reason))
+        for off, reason in ((24, "too-few-rows-off-the-most-common-value"), (25, None)):
+            with self.subTest("distance and correlation", off=off):
+                config = settings(["y"], tolerances={"ks": 0.1, "correlation": 0.9})
+                entries = [e for e in tool.compare_samples(*samples(off, False), config, 0.0)["entries"] if e["of"] == "feature"]
+                self.assertEqual({e["statistic"] for e in entries}, {"ks", "correlation"})
+                self.assertEqual({(e["state"], e["reason"]) for e in entries}, {("inconclusive" if reason else "closes", reason)})
+        few = [rows_of([rng.uniform(0, 1, 24)], [rng.normal(size=24)]) for _ in range(2)]
+        self.assertNotEqual(tool.compare_samples(*few, settings(["y"], tolerances={"ks": 0.99, "correlation": 0.99}), 0.0)["verdict"], "closes")
+
     def test_differing_conditions_are_no_failure_of_the_correction(self):
         rng = np.random.default_rng(28)
         x = rng.uniform(0, 1, 20_000), rng.uniform(0, 1, 20_000) ** 1.5
@@ -807,13 +828,17 @@ class RunTests(unittest.TestCase):
             code, answer = work.save().fit("--apply", work.folder / "other.npz")
             self.assertEqual(code, 3, answer)
             text = "\n".join(answer["warnings"])
-            self.assertRegex(text, "other.npz: 3 row\\(s\\) have 'width' = -999.0")
-            self.assertRegex(text, "control_target.npz: 8 row\\(s\\) have 'depth'")
+            self.assertRegex(text, "other.npz: 'width' has 1 repeated value.*: -999.0 \\(3 rows\\)")
+            self.assertRegex(text, "control_target.npz: 'depth' has 1 repeated value.*\\(8 rows\\)")
             self.assertEqual(text.count("apart from the other values"), 2)
             self.assertRegex(text, "validation, events: 100% of the ids")
             code, answer = work.call("--correction", work.folder / "out" / "correction", "--apply", work.folder / "other.npz", "--out-dir",
                                      work.folder / "later")
-            self.assertIn("'width' = -999.0", "\n".join(answer["warnings"]))
+            self.assertRegex("\n".join(answer["warnings"]), "'width' has .* -999.0")
+        notes = tool.mark_notes("t.csv", "n", [(float(v), 2 + (v == 30)) for v in range(11, 40)])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("'n' has 29 repeated value(s) apart from the other values: 30.0 (3 rows), 11.0 (2 rows), 12.0 (2 rows), ...", notes[0])
+        self.assertEqual(tool.mark_notes("t.csv", "n", []), [])
         rng = np.random.default_rng(50)
         self.assertEqual(tool.repeated_marks(rng.exponential(1, 100_000).astype(np.float32), False), [])
         self.assertEqual(tool.repeated_marks(rng.poisson(3, 100_000), True), [])

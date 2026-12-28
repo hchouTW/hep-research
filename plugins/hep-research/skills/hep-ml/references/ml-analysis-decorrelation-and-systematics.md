@@ -257,8 +257,11 @@ on the result, before the run; loosening it until the verdict is `closes` makes 
 feature. Example: 40,000 rows, tolerance 0.05, and 2% of the validation data in a tail at y = 3 to 6 that simulation lacks. The verdict is `closes` (KS
 0.025, upper bound 0.030), while the cut y > 3.2 keeps 0.0034 of the corrected simulation and 0.0214 of the data, a factor of 6. A narrow bump
 with 3% of the rows closes as well (KS 0.020). So d must be well below the efficiency of your tightest cut. If it can not be, name the cut:
-`"cuts": [{"name": "tight", "above": {"y": 3.2}, "tolerance": 0.001}]` compares the share of rows that pass, in both samples, with an absolute
-tolerance of its own. It can only close when at least 25 effective rows of each sample pass.
+`"cuts": [{"name": "tight", "above": {"y": 3.2}, "tolerance": 0.002}]` compares the share of rows that pass, in both samples, with an absolute
+tolerance of its own. Of 40,000 rows 20,000 are judged; at an efficiency of 0.0034 the error alone then
+adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective rows of each sample must pass the cut and 25
+must fail it: with fewer the error is not known, and the entry stays `inconclusive`. The same holds for a feature in which fewer than 25 rows
+differ from the most common value.
 
 **What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name
 `condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction
@@ -280,7 +283,8 @@ report too, without a part in the verdict: with enough rows it finds any imperfe
   0.045 for a true 0.027, and as 0.030 with `"quantile_levels": 99`. Raise the levels for such features and look at their KS distance.
 - Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. A value repeated by more than 1% of the
   control or validation rows is refused unless declared. Repeated values apart from the others, such as a few -999, are corrected like measured values
-  and named in the warnings, also for `--apply` tables: read these.
+  and named in one warning per column, also for `--apply` tables: read these.
+- Use only stored corrections from a source you trust: the hashes find damage, not intent, and a forged tree file can crash xgboost.
 - *Data are never corrected.* The map leads from simulation to data; applied to data it would move them away from themselves and count the
   difference twice. The tool refuses the files given as data; it can not recognise other data files.
 - *Relations between features* that hold by construction (one isolation sum is never below another) are not kept. Correct the

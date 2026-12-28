@@ -9,6 +9,7 @@ data)
 
   fit    --events SIMULATION --target DATA --config FILE --out-dir PATH [--apply SIMULATION ...]
   apply  --correction PATH/correction --apply SIMULATION [...] --out-dir PATH       a stored correction, no fit
+Use only stored corrections from a source you trust: hashes find damage, not intent, and a forged tree file can crash xgboost.
 Tables: CSV, .npz, Parquet, ROOT. --apply is for simulation only: data are never corrected, and a file that was given as data is
 refused. The data of both samples must come from control regions; never give a blinded signal region.
 
@@ -34,7 +35,8 @@ Optional, with the default:
                  classifier fitted on rows that are not judged
   condition_bins {}, or {condition: rising edges}: distributions are also compared in these bins (rows outside are not)
   cuts           [], or [{"name": , "above": {feature: value}, "below": {feature: value}, "tolerance": }]: the share of
-                 the rows that pass all conditions of a cut is compared as well; tolerance: absolute, in that share
+                 the rows that pass all conditions of a cut is compared as well; tolerance: absolute, in that share.
+                 To close, at least 25 effective rows of each sample must pass and 25 must fail
   replicas       10 refits on resampled groups (0: none), the statistical uncertainty of the correction
   confidence_level 0.95    quantile_levels 21 (between 0.01 and 0.99)    seed 0
   classifier     "logistic" or "bdt", of the split test only
@@ -109,7 +111,7 @@ REQUIRED = ("features", "conditioning", "tolerances", "validation")
 OUTER_LEVEL = 0.01
 MIN_FIT_ROWS = 500              # [Proposal] effective rows of a sample for a fit: five beyond the outermost quantile
 MIN_GROUPS = 10                 # [Proposal] effective groups of a sample for a verdict
-MIN_PASSING = 25                # [Proposal] effective rows of each sample that pass a cut before it can close
+MIN_CARRIERS = 25               # [Proposal] effective rows (groups) of each sample on which an error must rest to close
 LARGEST_VALUE = 1e100           # larger numbers overflow when they are squared
 FAR = 10                        # [Proposal] widths of the central 90% beyond which a repeated value looks like a mark
 REPEATED_SHARE = 0.01           # [Proposal] share of one repeated value above which a feature is not continuous
@@ -398,8 +400,12 @@ def repeated_marks(values, integer: bool, centre=None, edges=None) -> list:
 
 
 def mark_notes(path, name: str, marks: list) -> list:
-    return [f"{path}: {rows} row(s) have {name!r} = {value!r}, apart from the other values. If this marks a missing entry, declare it "
-            "as a spike in all samples or leave these rows out; it was treated as a measured value" for value, rows in marks]
+    """At most one warning for a column: how many repeated values, and the three with the most rows."""
+    if not marks:
+        return []
+    shown = ", ".join(f"{value!r} ({rows} rows)" for value, rows in sorted(marks, key=lambda m: -m[1])[:3])
+    return [f"{path}: {name!r} has {len(marks)} repeated value(s) apart from the other values: {shown}{', ...' if len(marks) > 3 else ''}. If "
+            "one marks a missing entry, declare it as a spike in all samples or leave these rows out; it was treated as a measured value"]
 
 
 def read_sample(path, side: str, config: dict) -> dict:
@@ -870,6 +876,14 @@ def rank_scores(reference, x):
     return (np.searchsorted(ordered, x, "left") + np.searchsorted(ordered, x, "right")) / (2 * len(ordered))
 
 
+def off_the_common_value(values, w, g) -> float:
+    """Effective groups of the rows that do not have the most common value: the error of a distance rests on them."""
+    import numpy as np
+    found, code, counts = np.unique(values, return_inverse=True, return_counts=True)
+    other = code != counts.argmax()
+    return effective_groups(w[other], g[other])
+
+
 def compare_samples(events: dict, target: dict, config: dict, background: float, seed_numbers=()) -> dict:
     """Distances of two samples with their bounds, and the verdict against the tolerances of the configuration.
 
@@ -921,10 +935,11 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
             found = [distribution_influence(v, u, b, n, np.zeros(1)) for v, u, (b, n) in zip(values, w, block)]
             exact = abs(float(found[0][0][0] - found[1][0][0]))
             entry["efficiency"] = {side: float(f[0][0]) for side, f in zip(("events", "target"), found)}
-            passing = [effective_groups(u[v == 0], s["g"][v == 0]) for v, u, s in zip(values, w, samples)]
-            degrees = max(min(degrees, *passing), 2)
-            if min(passing) < MIN_PASSING:
-                entry["reason"] = "too-few-rows-pass-the-cut"
+            for side, reason in ((0, "too-few-rows-pass-the-cut"), (1, "too-few-rows-fail-the-cut")):
+                carriers = min(effective_groups(u[v == side], s["g"][v == side]) for v, u, s in zip(values, w, samples))
+                degrees = max(min(degrees, carriers), 2)
+                if carriers < MIN_CARRIERS:
+                    entry["reason"] = entry["reason"] or reason
         elif statistic == "ks":
             x = [v[m] for v, m in zip(values, masks)]
             pooled = np.sort(np.concatenate(x))
@@ -937,6 +952,10 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
                 entry["reason"] = "a-column-does-not-vary"
                 continue
             exact = abs(float(found[0][0][0] - found[1][0][0]))
+        if statistic != "cut":
+            carried = [(c[m], v, s["g"][m]) for x, v, m, s in zip(values, w, masks, samples) for c in (x if statistic == "correlation" else (x,))]
+            if min(off_the_common_value(*c) for c in carried) < MIN_CARRIERS:
+                entry["reason"] = "too-few-rows-off-the-most-common-value"
         difference = np.abs(found[0][0] - found[1][0])
         error = np.sqrt(sum(n / (n - 1) * (influence ** 2).sum(axis=0) for (_, n), (_, influence) in zip(block, found)))
         t = float(stats.t.ppf(1 - alpha, degrees - 1))
