@@ -537,7 +537,32 @@ def early_stage() -> dict:
     return fixtures.list_open(doc)
 
 
+def behind_dead_time(path: bool = False) -> dict:
+    """The hardware stage is live for 0.9 of the time. The stage behind it takes everything; its rates contain that dead time."""
+    def edit(_doc: dict, ext: dict) -> None:
+        fixtures.stage(ext, "hardware")["dead_time"] = {"model": "measured", "live_fraction_target": 0.85}
+        ext["graph"]["stages"].append({"id": "builder", "kind": "software", "after": ["hardware"], "dead_time": {"model": "none"},
+                                       "budget": {"headroom": 0.0, "rate_hz": 1.0e4, "bandwidth_Bps": 1.0e7}})
+        if path:
+            ext["paths"].append({"id": "build_all", "stage": "builder", "class": "event", "role": "monitoring", "prescale": 1, "seeds": [],
+                                 "streams": ["monitor"], "logic": {"op": "accept"}})
+        for block in (ext["rate_estimate"], *ext["robustness"]):
+            block["live_time"] = [{"stage": "hardware", "condition_bin": b, "live_fraction": 0.9} for b in ("low", "high")]
+            for column in block["columns"]:
+                rate = 0.9 * column["stages"][0]["or_rate_hz"]
+                column["stages"].append({"stage": "builder", "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": 1000.0 * rate,
+                                         "bandwidth_uncertainty_Bps": 1000.0, **({"pattern_table": {"prescale_state": "after-prescale", "patterns": [
+                                             {"paths": ["build_all"], "rate_hz": rate, "bandwidth_Bps": 1000.0 * rate}]}} if path else {})})
+        ext["objective"]["live_fraction"]["within_bin_term"] = 0.0005
+    return trigger_design(edit)
+
+
+def path_behind_dead_time() -> dict:
+    return behind_dead_time(path=True)
+
+
 RIGHT = {  # design -> its findings; none is an error
+    behind_dead_time: set(), path_behind_dead_time: set(),
     rates_only: set(), streaming_readout: set(), prescaled_menu: set(), low_intensity_paths: set(), two_paths_of_one_reference: set(),
     orbit_with_radiation_belt: set(), neutrino_telescope: set(), dark_matter_chamber: set(), beam_test: set(), fixed_target: set(),
     tag_and_probe_pair: set(), bootstrap_chain: {"warning td2_column_not_measured"}, energy_window: set(), shower_array: set(), calibration_mode: set(),
