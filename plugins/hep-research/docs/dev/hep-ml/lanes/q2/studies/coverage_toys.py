@@ -65,8 +65,21 @@ def thinned(cal, z, y, w, size):
     return math.exp(hi)
 
 
+def by_noise(cal, z, table, line, w):
+    """Would the bins after the map raise the alarm without the true error of the map? It is known here: z is the truth."""
+    mapped = line["a"] * z + line["b"]
+    pulls = []
+    for r in table["bins"]:
+        if r["bias"] is not None:
+            c = (mapped > (-math.inf if r["lo"] is None else r["lo"])) & (mapped <= (math.inf if r["hi"] is None else r["hi"]))
+            told, true = (math.log(np.sum(w[c] * cal.sigmoid(v[c])) / np.sum(w[c] * cal.sigmoid(-v[c]))) for v in (mapped, z))
+            pulls.append((r["bias"] - (told - true)) / r["uncertainty"])
+    return bool(pulls) and 3 * len(pulls) * cal.two_sided(max(pulls, key=abs)) < cal.ALPHA
+
+
 def calibrated(cal, case, rng_of, toys):
     count, verdicts, outcomes, offsets, bins = Counter(), Counter(), Counter(), [], []
+    noise = 0
     shift = None
     for toy in range(toys):
         rng = rng_of(toy)
@@ -81,14 +94,17 @@ def calibrated(cal, case, rng_of, toys):
             offsets.append(table["offset"] / table["offset_uncertainty"])
             shift = shift or table["detectable_offset"]
             count["shift_found"] += cal.log_odds_table(z + shift, y, w, edges + shift)["verdict"] == "biased"
-        if used:
+        sized = [r for r in used if math.isfinite(r["detectable"])]           # without a size nothing is promised
+        if sized:
             count["bins_judged"] += 1
-            worst = max(used, key=lambda r: r["detectable"])
+            worst = max(sized, key=lambda r: r["detectable"])
             inside = np.searchsorted(edges, z) == worst["bin"]
             changed = np.where(inside & (y == 1), w * thinned(cal, z[inside], y[inside], w[inside], worst["detectable"]), w)
             count["factor_found"] += cal.log_odds_table(z, y, changed, edges)["verdict"] == "biased"
         try:
-            outcomes[platt(cal, fit, (z, y, w))[0]] += 1
+            outcome, test = platt(cal, fit, (z, y, w))
+            outcomes[outcome] += 1
+            noise += by_noise(cal, z, test["after"], cal.fit_platt(*fit), w)
         except ValueError:                  # signed weights or separated classes can leave the loss without a minimum
             outcomes["fit refused"] += 1
 
@@ -96,7 +112,7 @@ def calibrated(cal, case, rng_of, toys):
         return [float(np.mean(v)), float(np.std(v)), len(v)] if len(v) > 1 else None
 
     return {**{k: count[k] for k in ("offset_judged", "shift_found", "bins_judged", "factor_found")}, "verdicts": verdicts,
-            "outcomes": outcomes, "offset_pull": pull(offsets), "bin_pull": pull(bins), "detectable_offset": shift}
+            "outcomes": outcomes, "alarm_by_noise_after_the_map": noise, "offset_pull": pull(offsets), "bin_pull": pull(bins), "detectable_offset": shift}
 
 
 def shape(cal, case, rng_of, toys):
@@ -179,6 +195,7 @@ def judge(rows):
             checks = {"false_biased": r["verdicts"].get("biased", 0) <= most(0.02, n)}
             checks.update({f"outcome_{k}": r["outcomes"].get(k, 0) <= most(limit, n) for k, limit in
                            (("improved", 0.01), ("worse", 0.05), ("biased", 0.10))})
+            checks["alarm_by_noise_after_the_map"] = r["alarm_by_noise_after_the_map"] <= most(0.02, n)
             for judged, found in (("offset_judged", "shift_found"), ("bins_judged", "factor_found")):
                 if r[judged] >= n / 2:
                     checks[found] = r[found] >= r[judged] - most(0.15, r[judged])

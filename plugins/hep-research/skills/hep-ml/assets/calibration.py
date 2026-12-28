@@ -23,29 +23,47 @@ plus the reliability tables before and after, "status" (ok or rejected; core/sta
 "model_hash": the model the scores came from (--model-hash, or --run-summary of train_classifier.py; null when not
 given). inference.py --calibration refuses a calibration whose model_hash names another model (F-08).
 A successful run is a software check: it says the map was fit and evaluated on the samples given, not that the
-calibration holds on data or under a domain shift. Exit codes: 0 written, whatever "outcome" says (also worse,
-biased or inconclusive: read it); 1 the vector fit did not converge, no map is given; 2 bad input.
+calibration holds on data or under a domain shift.
+
+Verdict and exit codes. "verdict" decides: inconclusive when the test that "outcome" rests on is, and, in a call with more
+than two classes or with one of --classes, --class-prior-change, --working-point, --output-semantics, --outcome-basis,
+--group-col, also when any class or pair ("inconclusive_tests") is undecided after the map; otherwise it repeats the outcome.
+0: written, also when the outcome is worse or biased (read it). 3: such a new call with the verdict inconclusive, status
+incomplete; the full output with a usable map is still on stdout. An old call (two classes, none of these options) gives 0
+and a warning on stderr instead. 1: the vector fit did not converge, no map is given. 2: bad input.
 
 Rare signals and density ratios. ECE is an absolute difference of probabilities and vanishes with the prior: odds wrong
 by a factor of 3 give 0.16 at prior 0.5 and 2e-5 at prior 1e-5. The block "log_odds" therefore gives, before and after:
   * per bin the bias ln(sum w p / sum w (1 - p)) - ln(sum_signal w / sum_background w), positive when the odds are too
-    high, with its uncertainty. The bins start with equal shares of the two classes taken together (each normalized to
-    one); their edges come from the fit sample, and neighbours are merged until 25 effective entries per class are expected;
-  * "offset", one shift of all log-odds fitted to the evaluation sample, with its uncertainty, and "detectable_offset",
-    the shift that a sample of this kind finds with about 90 % probability;
-  * "verdict": biased (offset or bins deviate, p < 0.01), compatible (no deviation, and a shift by a factor of 1.25 in the
-    odds would have been found), or inconclusive (too few events for either, or in some of the bins).
-The uncertainties take events as independent; they are too small for events correlated in groups. "outcome" is based
-on the mean |bias| of the log-odds (bins weighted with the mean of their signal and background shares) instead of ECE
-when the weighted fraction of a class in the evaluation sample is below 1 % or with --output-semantics density-ratio
-(--outcome-basis chooses); validation.metric names the quantity. Its further values: biased (the calibrated log-odds
-are biased, without a clear change by the map) and inconclusive. The limits 0.01, 1.25, 1 %, 25 and 10 effective
-entries are proposals, not a published standard.
+    high, its uncertainty, and "detectable", the average bias of the bin that would be found with 90 % probability. The
+    edges come from the fit sample; neighbours are merged until 120 effective entries per class are expected;
+  * "offset", one shift of all log-odds fitted to the evaluation sample, with its uncertainty and "detectable_offset";
+  * "verdict": biased (offset, largest bin or all bins together deviate, p < 0.01 in total); compatible (no deviation, at
+    least two bins, all judged, and a common factor of 1.25 and a factor of 2 in any bin would have been found); or
+    inconclusive. "compatible" covers average errors of a bin down to "largest_bias_that_could_be_missed", not smaller ones
+    and not errors that cancel inside a bin.
+A bin or an offset is judged only when enough events carry it. With a well separating classifier and a rare signal, a few
+background events of large weight times p do, however many events the sample has; events that should be there and are
+missing are inferred from the other class. 25 effective terms are needed, the comment names what is lacking.
+"change" is a paired test of the map on the same evaluation events: the log-loss before minus after, over its spread.
+"outcome" follows it instead of the ECE when the weighted fraction of a class in the evaluation sample is below 1 % or
+with --output-semantics density-ratio (--outcome-basis chooses), and validation.metric is then log-loss: worse, improved
+(p < 0.005 each); else biased, no-op-within-floor or inconclusive, by the verdict after the map. Power: with 1,000
+signal events, a common error of the odds by 1.25 is called improved in about half of the cases, one by 1.5 nearly always.
+The limits are proposals, not a published standard.
+
+Assumptions of these uncertainties. Events are independent, or the groups of --group-col are; rows that repeat an id are
+taken as one group, with a warning. The number of events per class fluctuates. In a sample normalized to fixed class
+totals it does not, and the uncertainty of the offset is then too large, @FIXED@.
+That makes the verdict inconclusive more often, not wrong.
 
 More than two classes. The files have one column score_<class> per class (as train_classifier.py writes them) and no
 column "score"; "label" is the class index in column order (in the order of --classes if given), or the class name.
 Methods: temperature and vector. The validation "ece" is the mean over the classes of the ECE of each class against
-the rest; "per_class" has the single ones. A cut of --working-point is chosen on the fit sample, its efficiencies are
+the rest; "per_class" has the single ones. The log-odds of each class are tested as above, at 0.01 / number of classes. A
+class that gets worse makes the outcome worse, whatever the others gain ("worse_in" names it). With --output-semantics
+density-ratio, ln(p_i / p_j) is tested for every pair on the events of these two classes, and the outcome rests on the
+pairs: calibrated classes do not imply calibrated ratios. A cut of --working-point is chosen on the fit sample, its efficiencies are
 measured on the evaluation sample. --class-prior-change CLASS=R multiplies the odds of a class before the fit. The
 change becomes part of the written map, which then has the method vector: inference.py must not be given the prior a
 second time.
@@ -535,6 +553,10 @@ def term_entries(z, y, w, size, groups=None, share=None):
     background); the expected sums then count alone, because the few events there are too noisy a guide. 0 when a class
     has no positive net weight.
     """
+    heaviest, largest = float(np.abs(w).max(initial=0.0)), max(float(np.abs(g).max(initial=0.0)) for g in size)
+    if not (heaviest > 0 and largest > 0):
+        return 0.0
+    w, size = w / heaviest, [g / largest for g in size]         # so that no power below leaves the range of a float
     parts = []
     for c in (y, ~y):
         summed = _group_sums(w[c], None if groups is None else groups[c])
@@ -564,6 +586,7 @@ def _skew_entries(squares, cubes):
 def _class_entries(w, groups=None):
     """Entries of one class in a bin: enough for its net weight to be positive and for its spread to be known."""
     summed = _group_sums(w, groups)
+    summed = summed / max(float(np.abs(summed).max(initial=0.0)), 1e-300)
     u = np.abs(summed)
     return min(effective_entries(summed), _skew_entries(float(np.sum(u ** 2)), float(np.sum(u ** 3))))
 
@@ -586,12 +609,51 @@ def _bin_entries(z, y, w, groups=None, share=None):
     return (*entries, 0.0 if terms is None else term_entries(z, y, w, terms[2], groups, share))
 
 
+def _detectable_bias(z, y, w, pull_limit, groups=None, share=None):
+    """The average bias of a bin that passes pull_limit with 90 % probability; infinite if none does.
+
+    An error of the odds means that a class is less frequent in the bin than the scores say, by a factor f: its sums then scale
+    with f and its variance as well, so that a small class gives less power than the uncertainty at f = 1 suggests. The
+    larger of the values for the two classes. With such a loss the terms can also become too few to be judged. share: see
+    term_entries.
+    """
+    columns = np.stack([sigmoid(z), sigmoid(-z), np.ones(z.size)])
+    sums, squares = [], []
+    for c, r in zip((y, ~y), share or (1.0, 1.0)):
+        u = np.stack([_group_sums(w[c] * v[c], None if groups is None else groups[c]) for v in columns])
+        sums.append(u.sum(axis=1))
+        squares.append(u @ u.T / r)
+    f = np.exp(-np.linspace(0.0, 7.0, 701))
+    found = []
+    for n in (0, 1):
+        p1, p0 = (f * sums[n][k] + sums[1 - n][k] for k in (0, 1))
+        net, other = f * sums[n][2], sums[1 - n][2]
+        with np.errstate(all="ignore"):
+            bias = np.log(p1 / p0) - (np.log(net) - math.log(other)) * (1 if n == 0 else -1)
+            sign = 1 if n == 0 else -1
+            variance = 0.0
+            for matrix, scale, third in ((squares[n], f, -sign / net), (squares[1 - n], 1.0, np.full(f.size, sign / other))):
+                a = np.stack([1 / p1, -1 / p0, third])
+                variance = variance + scale * np.einsum("ik,ij,jk->k", a, matrix, a)
+            enough = np.abs(bias - bias[0]) >= (pull_limit + _POWER) * np.sqrt(np.maximum(variance, 0.0))
+        if not enough[1:].any():
+            return math.inf
+        k = int(np.argmax(enough))
+        if share is None:
+            fewer = np.where(y == (n == 0), f[k] * w, w)
+            if term_entries(z, y, fewer, _bin_terms(z, y, fewer)[2], groups) < MIN_ENTRIES:
+                return math.inf
+        found.append(float(abs(bias[k] - bias[0])))
+    return max(found)
+
+
 def log_odds_edges(z, labels, weights, eval_entries, n_bins=15, groups=None):
     """Upper edges (all but the last) of bins in the log-odds z, from the fit sample.
 
     Bins start with equal shares of |w|, each class normalized to one, and neighbours are merged until PLANNED_ENTRIES
-    entries of each class and PLANNED_TERMS of the terms of the bias are expected in the evaluation sample. A last range that cannot
-    reach this joins its neighbour if that keeps enough, and otherwise stays a bin of its own, which is then not judged.
+    entries of each class and PLANNED_TERMS of the terms of the bias are expected in the evaluation sample, and an average
+    error by TOLERATED_BIN_ODDS would be found there. A last range that cannot
+    reach this joins as many neighbours as it needs; if two bins would not remain, it stays a bin of its own, mostly not judged.
     eval_entries = (signal, background) effective entries there: only its size enters, so that the edges do not follow the
     labels that are judged. Edges lie halfway between distinct scores; scores that differ by rounding stay together.
     """
@@ -614,16 +676,21 @@ def log_odds_edges(z, labels, weights, eval_entries, n_bins=15, groups=None):
     bounds = [0, *(int(c) for c in cuts), z.size]
 
     def enough(a, b):
-        *classes, terms = _bin_entries(z[a:b], y[a:b], w[a:b], None if groups is None else groups[a:b], share)
-        return min(classes) >= PLANNED_ENTRIES and terms >= PLANNED_TERMS
+        part = z[a:b], y[a:b], w[a:b]
+        of = None if groups is None else groups[a:b]
+        *classes, terms = _bin_entries(*part, of, share)
+        return (min(classes) >= PLANNED_ENTRIES and terms >= PLANNED_TERMS
+                and _detectable_bias(*part, two_sided_limit(ALPHA / 3 / n_bins), of, share) <= 0.9 * math.log(TOLERATED_BIN_ODDS))
 
     kept, start = [], 0
     for end in bounds[1:]:
         if enough(start, end):
             kept.append(end)
             start = end
-    if start < z.size and kept and enough(kept[-2] if len(kept) > 1 else 0, z.size):
-        kept[-1] = z.size
+    for k in range(len(kept) - 1, 0, -1) if start < z.size else ():
+        if enough(kept[k - 1], z.size):
+            kept[k:] = [z.size]
+            break
     return np.array([(z[k - 1] + z[k]) / 2 for k in kept if k < z.size])
 
 
@@ -698,7 +765,7 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
     edges = np.asarray(edges, dtype=float)
     idx = np.searchsorted(edges, z, side="left")
     limits = [None, *(float(e) for e in edges), None]
-    rows, influences = [], []
+    rows, influences, judged = [], [], []
     for b in range(edges.size + 1):
         sel = idx == b
         zb, yb, wb, gb = z[sel], y[sel], w[sel], None if groups is None else groups[sel]
@@ -713,6 +780,7 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
             row.update(predicted_log_odds=predicted, observed_log_odds=observed, bias=predicted - observed,
                        uncertainty=float(math.sqrt(np.sum(_group_sums(influence, gb) ** 2))))
             influences.append((sel, influence))
+            judged.append((row, (zb, yb, wb), gb))
         rows.append(row)
     used = [r for r in rows if r["bias"] is not None]
     found = _offset(z, y, w, groups) if y.any() and not y.all() else None
@@ -726,9 +794,8 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
         pulls = [r["bias"] / r["uncertainty"] for r in used]
         chi_square = float(np.sum(np.square(pulls))) if groups is None else _correlated_chi_square(used, influences, groups)
         p_values += [len(used) * two_sided(max(pulls, key=abs)), chi_square_tail(chi_square, len(used))]
-    per_bin = two_sided_limit(alpha / 3 / max(len(used), 1)) + _POWER
-    for r in used:
-        r["detectable"] = per_bin * r["uncertainty"]
+    for r, events, of in judged:
+        r["detectable"] = _detectable_bias(*events, two_sided_limit(alpha / 3 / len(used)), of)
     worst = max(used, key=lambda r: r["detectable"], default=None)
     out = {"verdict": "inconclusive", "offset": None, "offset_uncertainty": None, "detectable_offset": None, "offset_entries": entries,
            "largest_bias_that_could_be_missed": None if worst is None else {k: worst[k] for k in ("lo", "hi", "detectable")},
@@ -768,7 +835,8 @@ def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups
     gain = [b - a for b, a in zip(*loss)]
     terms = w * np.where(y, *gain)
     spread = float(math.sqrt(np.sum(_group_sums(terms, groups) ** 2)))
-    entries = term_entries(after, y, w, gain, groups) if spread > 0 and y.any() and not y.all() else 0.0
+    # a bad map misjudges how many events are missing, and so can the scores before it
+    entries = min(term_entries(v, y, w, gain, groups) for v in (before, after)) if spread > 0 and y.any() and not y.all() else 0.0
     limit = two_sided_limit(alpha / 2)
     out = {"verdict": "none" if spread == 0 else "inconclusive", "loss_pull": None, "loss_entries": entries, "pull_limit": limit,
            "offset_moved_away": None, "offset_moved_away_uncertainty": None}
@@ -810,8 +878,8 @@ def log_odds_comment(table, name=""):
     where = f"{name}: " if name else ""
     used = [r for r in table["bins"] if r["bias"] is not None]
     missed = table["largest_bias_that_could_be_missed"]
-    power = "" if missed is None else (f"an average error of the odds in a bin up to a factor of {_odds(missed['detectable'])} could have "
-                                       f"been missed ({_range(missed)})")
+    size = "of any size" if missed is None or math.isinf(missed["detectable"]) else f"up to a factor of {_odds(missed['detectable'])}"
+    power = "" if missed is None else f"an average error of the odds in a bin {size} could have been missed ({_range(missed)})"
     if table["verdict"] == "biased":
         parts = [] if table["offset"] is None else [f"offset {table['offset']:+.3g} +- {table['offset_uncertainty']:.2g}"]
         if used:
