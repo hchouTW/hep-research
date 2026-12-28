@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 217204,
+   "bytes": 218663,
    "uncited": 0
   },
   "hep-review": {
@@ -5237,8 +5237,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 7872,
-   "lines": 117,
+   "bytes": 9331,
+   "lines": 133,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5257,7 +5257,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "3a28fca81 2026-12-28"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
