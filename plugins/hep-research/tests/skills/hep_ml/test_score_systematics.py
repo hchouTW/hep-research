@@ -564,8 +564,14 @@ class RefusalTests(Workdir):
                 self.assertIn(key, report["error"])
 
     def test_absent_and_null_fallback(self):
-        """fold_rule.fallback may be null or absent; both say that there is none."""
-        self.run_tool(self.pair(fold_rule={**HASHES["fold_rule"], "fallback": None}), configuration([rescored("scale", "scale_up.csv")]))
+        """fold_rule.fallback may be null or absent; both say that there is none, for the shared check and for the tool."""
+        nominal = self.pair(fold_rule={**HASHES["fold_rule"], "fallback": None})
+        paths = [nominal, self.folder / "scale_up.csv"]
+        self.assertEqual(checks.template_set_problems(paths), [])
+        self.assertEqual(checks.template_set_problems(paths[::-1]), [])
+        self.run_tool(nominal, configuration([rescored("scale", "scale_up.csv")]))
+        self.pair(fold_rule={**HASHES["fold_rule"], "salt": "other"})
+        self.assertIn("fold_rule", " ".join(checks.template_set_problems(paths)))
 
     def test_input_files(self):
         good = configuration([rescored("scale", "scale_up.csv")])
