@@ -687,6 +687,26 @@ class NumbersAndFolds(Workspace):
         self.assertEqual(tool.without_time(record), tool.without_time({**record, "seconds": 2.0, "threads": "4"}))
         self.assertNotEqual(tool.without_time(record), tool.without_time({**record, "objective": 0.6}))
 
+    def test_only_successful_trials_count_for_the_warning_on_threads(self):
+        records = [{"status": "ok", "threads": "OMP 1, MKL 1"}, {"status": "failed", "threads": "OMP 4, MKL 4"}, {"status": "ok"}]
+        self.assertEqual(tool.threads_warning(records), [])
+        self.assertEqual(len(tool.threads_warning([*records, {"status": "ok", "threads": "OMP 1, MKL 3"}])), 1)
+
+    def test_a_refused_split_manifest_says_what_is_wrong(self):
+        path, groups = self.folder / "split.json", {"1": "a", "2": "a", "3": "b"}
+        for manifest, message in (
+                ({"train": ["1", "2"], "test": ["3"]}, '3 of 3 events have no group, first \'1\': add "groups": {id: group} for every event'),
+                ({"train": ["1", "2"], "test": ["3"], "groups": {"1": "a", "2": "a"}}, '1 of 3 events have no group, first \'3\': add "groups"'),
+                ({"train": ["1", "2"], "val": [], "test": ["3"], "groups": groups}, "no event in the split val: leave out a split that is not used"),
+                ({"train": ["1", "2"], "test": ["3"], "groups": {**groups, "2": "b"}}, "1 groups are in more than one split, first 'b' in test and train"),
+                ({"train": ["1", "2"], "test": ["2", "3"], "groups": groups}, "events are in more than one split, first '2' in test and train"),
+                ({"train": ["1", "2"], "test": 3}, "split 'test' must be a list of IDs")):
+            path.write_text(json.dumps(manifest))
+            with self.subTest(message), self.assertRaises(tool.InputError) as raised:
+                tool.manifest_parts({}, path, {})
+            self.assertIn(message, str(raised.exception))
+            self.assertNotIn("{\n", str(raised.exception))
+
     def test_the_messages_on_signed_weights_offer_resampling(self):
         table = self.events()
         table["weight"][:3] = -1.0
@@ -1109,13 +1129,13 @@ class SearchOfANetwork(Workspace):
             of = {p: {split["groups"][i] for i in split[p]} for p in ("train", "val", "test")}
             self.assertTrue(all(of.values()))
             self.assertFalse(of["train"] & of["val"] or of["train"] & of["test"] or of["val"] & of["test"])
-        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "1"}):
+        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}):
             self.assertNotIn("warnings", self.call("run", "--manifest", manifest, "--round", 0, "--jobs", 3))
-        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "2"}):  # continued with another setting
-            self.assertIn("OMP_NUM_THREADS (1, 2)", self.call("run", "--manifest", manifest, "--jobs", 3)["warnings"][0])
+        with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "2"}):  # continued with another setting
+            self.assertIn("(OMP 1, MKL 1; OMP 1, MKL 2)", self.call("run", "--manifest", manifest, "--jobs", 3)["warnings"][0])
         report = self.call("collect", "--manifest", manifest)
-        self.assertEqual([t["threads"] for t in report["trials"]], ["1", "1", "2"])
-        self.assertIn("OMP_NUM_THREADS (1, 2)", report["warnings"][0])
+        self.assertEqual([t["threads"] for t in report["trials"]], ["OMP 1, MKL 1", "OMP 1, MKL 1", "OMP 1, MKL 2"])
+        self.assertIn("(OMP 1, MKL 1; OMP 1, MKL 2)", report["warnings"][0])
         self.assertEqual([(t["params"]["epochs"], t["status"]) for t in report["trials"]], [(1, "ok"), (1, "ok"), (2, "ok")], report["failures"])
         self.assertEqual(report["searches"]["all"]["winner"]["params"], {"lr": 0.01, "epochs": 2})
         report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)

@@ -216,7 +216,7 @@ each trained several times and compared by `compare_model_runs.py` on the unused
 - `inconclusive` (exit 3): it includes both, or fewer than 10 effective groups are unused. This is no sign that the two are equal.
 
 The interval is too narrow when the performance of one arm is skewed from replica to replica (hardly trained, or some trainings fail). Synthetic
-networks, 5 replicas: 90 to 93% coverage at 95%, and an unstable winner of equal mean AUC was called better in 8% of the toys instead of
+networks and simulated scores, 5 replicas: 90 to 93% coverage at 95%, and an unstable winner of equal mean AUC was called better in 8% of the toys instead of
 2.5%. Look at the `score_<replica>` of each training; train further or use 20 replicas, 10 did not repair it.
 
 Set `smallest_effect` from what matters to the analysis before the search, not from the result. `detectable_effect` is the true gain

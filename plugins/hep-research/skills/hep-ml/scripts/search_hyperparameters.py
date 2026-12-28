@@ -65,9 +65,10 @@ round: collect --campaign DIR, then plan --round R for the next. In collect a su
 Limits: a small budget favours points that learn fast (a small learning rate can lose in an early round). confirm runs
 here with --jobs trainings at a time; it is not split into chunks. With 300,000 searched and 300,000 unused events,
 10 features, 2 replicas and one core it took 3 to 4 minutes and 1.1 GB; a million events are not measured. A training
-has one thread (n_threads of the BDT) unless OMP_NUM_THREADS is set. A batch job does not inherit that setting, and a network
-trained with another number of threads is not identical: unset it before a local run that is compared with chunks. The
-trial record of a network holds the setting; run and collect warn when it differs between trials. A resampled table repeats a group as a weight.
+has one thread (n_threads of the BDT) unless OMP_NUM_THREADS and MKL_NUM_THREADS are set; PyTorch built with MKL follows the
+second. A batch job does not inherit them, and a network trained with another number of threads is not identical: unset
+both before a local run that is compared with chunks. The trial record of a network holds both; run and collect warn when
+they differ between successful trials, confirm does not check them. A resampled table repeats a group as a weight.
 Exit codes: 0 ok; 1 failed (no trial of a search succeeded); 2 bad input; 3 incomplete (trials without a record, no unused
 events, a failed training in confirm, an inconclusive verdict) or a missing dependency.
 Run: python3 <plugin root>/skills/hep-ml/scripts/search_hyperparameters.py plan --config search.json --out-dir search_run
@@ -571,13 +572,35 @@ def effective_groups(groups, y, w, classes: bool) -> float:
     return min(found)
 
 
+def split_problems(done: subprocess.CompletedProcess) -> str:
+    """What check_split_integrity.py found, in words: the part, group or id concerned."""
+    try:
+        report = json.loads(done.stdout)
+    except ValueError:
+        report = {}
+    found = [str(report["error"])] if report.get("error") else []
+    if empty := report.get("empty_splits"):
+        found.append(f"no event in the split {', '.join(empty)}: leave out a split that is not used")
+    coverage = report.get("group_coverage") or {}
+    if missing := coverage.get("missing_ids"):
+        found.append(f"{coverage['total'] - coverage['covered']} of {coverage['total']} events have no group, first {missing[0]!r}: "
+                     'add "groups": {id: group} for every event')
+    if groups := report.get("group_leakage"):
+        first = min(groups)
+        found.append(f"{len(groups)} groups are in more than one split, first {first!r} in {' and '.join(groups[first])}")
+    if shared := report.get("overlaps_between_splits"):
+        first = min(shared)
+        found.append(f"events are in more than one split, first {shared[first][0]!r} in {first.replace('|', ' and ')}")
+    return "; ".join(found) or f"{', '.join(report.get('failure_kind') or ['no reason given'])}; run it on this file for the whole report"
+
+
 def manifest_parts(cfg: dict, path: Path, events: dict):
     """The part of every event in a split manifest (I4), after check_split_integrity.py accepted it."""
     np = numpy()
     manifest = read_json(path, "split manifest")
     check = subprocess.run([sys.executable, "-B", str(SPLIT_CHECK), str(path), "--strict", "--json"], capture_output=True, text=True)
     if check.returncode:
-        raise InputError(f"{path} did not pass check_split_integrity.py --strict: {(check.stdout + check.stderr).strip()[-400:]}")
+        raise InputError(f"{path} did not pass check_split_integrity.py --strict: {split_problems(check)}")
     part = {}
     for name in (k for k in manifest if k not in RESERVED_KEYS):
         for identifier in manifest[name]:
@@ -699,10 +722,14 @@ def ended_by_signals():
             signal.signal(number, former)
 
 
+def thread_limits(threads=1) -> dict:
+    return {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+
+
 def call(arguments: list, timeout, cwd=None, threads=1) -> subprocess.CompletedProcess:
     """Run a program. After the timeout it is ended together with the programs it started. The number of threads is fixed
     and does not follow the machine, so that --jobs trainings share it and a sum comes out the same everywhere."""
-    limits = {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+    limits = thread_limits(threads)
     if STOPPED:
         raise Interrupted(STOPPED[0])
     try:
@@ -1128,7 +1155,8 @@ def run_trial(document: dict, folder: Path, trial: dict) -> dict:
     record = {"format": TRIAL_FORMAT, "plan": document["plan"], **trial, "folds": folds, "status": "ok", "objective": None,
               "fold_objectives": None, "model_hashes": None, "reason": None}
     if cfg["trainer"] == "train_classifier":  # its sums depend on it; a BDT has n_threads in its configuration
-        record["threads"] = os.environ.get("OMP_NUM_THREADS", "1")
+        limits = thread_limits()
+        record["threads"] = f"OMP {limits['OMP_NUM_THREADS']}, MKL {limits['MKL_NUM_THREADS']}"
     with tempfile.TemporaryDirectory(prefix="hpsearch-") as name:
         work = Path(name)
         try:
@@ -1253,9 +1281,9 @@ def without_time(record: dict) -> dict:
 
 
 def threads_warning(records: list[dict]) -> list[str]:
-    found = sorted({r["threads"] for r in records if r.get("threads")})
-    return [f"these networks were trained with different settings of OMP_NUM_THREADS ({', '.join(found)}): the same trial gives slightly "
-            "different models. A batch job does not inherit the setting"] if len(found) > 1 else []
+    found = sorted({r["threads"] for r in records if r.get("threads") and r["status"] == "ok"})
+    return [f"these networks were trained with different settings of OMP_NUM_THREADS and MKL_NUM_THREADS ({'; '.join(found)}): the same trial "
+            "can give slightly different models. A batch job does not inherit the settings"] if len(found) > 1 else []
 
 
 def summarize(document: dict, folder: Path) -> tuple[str, dict]:
