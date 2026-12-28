@@ -21,7 +21,7 @@ NEGATIVE, SEPARATIONS, TARGETS = (0.0, 0.05, 0.2, 0.35, 0.45), (0.5, 1.0, 2.5), 
 KINDS = {"equal weights": {}, "spread weights": {"spread": 0.5}, "three rows per event": {"rows": 3}, "scores in steps": {"step": 0.1},
          "wide weights": {"spread": 1.0}}
 ENTRIES = (3, 6, 10, 15, 25, 200)  # expected effective entries of the smallest part
-MOST_EVENTS, BASE_SEED = 20000, 20261228
+MOST_EVENTS, BASE_SEED = 20000, 20270101
 JUDGED = 20
 
 
@@ -135,7 +135,7 @@ def main():
     toys = int(sys.argv[5]) if len(sys.argv) > 5 else 4000
     sys.path.insert(0, str(root / "skills/hep-ml/assets"))
     import bdt_evaluation
-    rows = [study(bdt_evaluation, s, toys, BASE_SEED + i) for i, s in enumerate(settings()) if i % tasks == task]
+    rows = [study(bdt_evaluation, s, toys, BASE_SEED + i) for i, s in enumerate(settings()) if (i + i // len(ENTRIES)) % tasks == task]
     (folder / f"coverage-{task}.json").write_text(json.dumps(rows, indent=1))
     return 0
 

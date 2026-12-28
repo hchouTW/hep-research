@@ -186,9 +186,8 @@ class Events(unittest.TestCase):
                 self.assertEqual(twice["entries"][name][part]["rows"], 2 * count["rows"])
                 self.assertAlmostEqual(twice["entries"][name][part]["n_eff"] / count["n_eff"], 1, delta=1e-9)
 
-    def test_the_unit_is_the_event_key_and_not_the_split_group(self):
-        state = {"np": np, "event_keys": [str(i) for i in range(6)], "split_groups": ["A"] * 6}
-        self.assertIsNone(bdt_evaluation.event_units(np, state["event_keys"]))
+    def test_equal_keys_get_one_number(self):
+        self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
         self.assertEqual(bdt_evaluation.event_units(np, ["7", "9", "7", "8"]).tolist(), [0, 1, 0, 2])
 
 
@@ -258,6 +257,31 @@ class TiedScores(unittest.TestCase):
         self.assertTrue(any(text.startswith("chosen cut: two repeated choices") for text in found["limitations"]))
         self.assertEqual(found["statistics"], "ok")
 
+    def test_slope_and_jumps_of_the_repeated_choice(self):
+        """A straight line has a slope and no jumps; a single step between 0.2 and 0.4 at the target has the variance 0.1^2."""
+        line = bdt_evaluation._repeated_choice(np, lambda e: (e, 0.1 + 3 * (e - 0.5)), 0.5, 0.02)
+        self.assertAlmostEqual(line["slope"], 3, delta=1e-9)
+        self.assertAlmostEqual(line["jumps"], 0, delta=1e-12)
+        self.assertAlmostEqual(line["same_cut"], 1 / bdt_evaluation.CHOICES, delta=1e-12)
+        step = bdt_evaluation._repeated_choice(np, lambda e: (e > 0.5, np.where(e > 0.5, 0.4, 0.2)), 0.5, 0.02)
+        self.assertAlmostEqual((step["slope"] * 0.02) ** 2 + step["jumps"], 0.2 ** 2 / 2, delta=3e-4)  # half of the choices are 0.2 away
+        self.assertAlmostEqual(step["slope"] * 0.02, 0.1 * math.sqrt(2 / math.pi), delta=1e-3)  # half the step times E|z|
+        self.assertAlmostEqual(step["same_cut"], 0.5, delta=1e-3)
+
+    def test_roughness_equals_the_sum_over_all_cuts(self):
+        """The closed form against the plain sum over cuts and events, for one and for several rows per event."""
+        rng = np.random.default_rng(41)
+        score, weight, cuts = rng.normal(size=300).round(1), rng.normal(0.5, 1.0, 300), np.sort(rng.normal(0.3, 0.4, 11).round(1))
+        cut = float(cuts[5])
+        share = (score[:, None] >= cuts).mean(axis=1)
+        for unit in (None, rng.integers(0, 90, 300)):
+            events = np.arange(300) if unit is None else unit
+            moved = weight[:, None] * ((score[:, None] >= cuts).astype(float) - (score >= cut)[:, None])
+            sums = np.zeros((300, 11))
+            np.add.at(sums, events, moved)
+            expected = float((sums ** 2).mean(axis=1).sum()) / weight.sum() ** 2
+            self.assertAlmostEqual(bdt_evaluation._roughness(np, unit, weight, score >= cut, share) / expected, 1, delta=1e-9)
+
     def test_small_steps_keep_the_spread(self):
         rng, rows = np.random.default_rng(12), []
         for _ in range(500):
@@ -265,7 +289,7 @@ class TiedScores(unittest.TestCase):
             found = point(np.floor(score / 0.1 + 0.5) * 0.1, label, weight, 0.6)
             rows.append((found["background_efficiency"], found[CHOSEN]))
         value, size = np.array([row for row in rows if row[1] is not None]).T
-        self.assertGreater(len(value), 350)
+        self.assertGreater(len(value), 300)
         self.assertAlmostEqual(size.mean() / value.std(), 1, delta=0.10)
 
 
@@ -413,6 +437,20 @@ class Program:
         for found in out["working_points"]:
             for name in ("signal", "background"):
                 self.assertLess(found["entries"][name]["all"]["n_eff"], found["entries"][name]["all"]["rows"] / 2)
+
+    def test_the_unit_is_the_event_also_when_folds_follow_periods(self):
+        events = {**table(900), "id": np.arange(900), "period": np.array([f"P{i % 12:02d}" for i in range(900)]), "w": np.ones(900)}
+        fold = {f"P{i:02d}": i % 3 for i in range(12)}
+        manifest = {f"fold{k}": [str(i) for i, p in enumerate(events["period"]) if fold[p] == k] for k in range(3)}
+        manifest["groups"] = {str(i): p for i, p in enumerate(events["period"].tolist())}
+        path = self.folder / "folds.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        events["label"] = np.arange(900) // 12 % 2
+        code, out, _ = self.run_program(events, id="id", fold_manifest=str(path), fold_group_columns=["period"])
+        self.assertEqual((code, out["folds"]["method"]), (0, "manifest"), out.get("error"))
+        for found in out["working_points"]:
+            for count in found["entries"]["background"].values():
+                self.assertAlmostEqual(count["n_eff"], count["rows"], delta=1e-6)  # 12 periods would be at most 12 entries
 
     def test_few_events_in_a_bin_and_tied_scores_give_a_warning(self):
         hyperparameters = {"max_depth": [1], "learning_rate": [0.3], "n_estimators": [2]}

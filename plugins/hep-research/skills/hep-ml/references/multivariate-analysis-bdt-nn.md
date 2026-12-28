@@ -234,7 +234,43 @@ the correction's uncertainty is propagated.
 
 ## Working points per bin
 
-In preparation: cuts per bin of a declared column, with the uncertainty of each efficiency.
+`train_bdt.py` gives, for each target in `working_point_efficiencies`, a cut (`score >= score_cut`), the efficiencies of both
+classes there and their uncertainties; with `working_point_bins` also for each bin of a column, with a cut of its own:
+
+```
+"working_point_efficiencies": [0.7, 0.9], "working_point_bins": {"column": "energy", "edges": [1, 3, 10, 30, 100]}
+```
+
+- **The bin column** can be pT, energy, rigidity, a period number; it need not be a feature. A bin holds `low <= value < high`, the last
+  one also its upper edge. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
+  `rows_outside` counts them and the run warns. The result is `working_points_per_bin`, in the output and in `run_summary.json`.
+- **Efficiency reached and target.** No cut divides rows with equal scores, and a small model gives few distinct scores, so
+  `signal_efficiency` can lie well above the target. Quote the value reached. `signal_fraction_at_cut` is the share of the signal
+  weight at the score of the cut; more or deeper trees make it smaller.
+- **Two uncertainties of the background efficiency,** both one standard deviation from the number of simulated events:
+
+  | Field | Question | Formula |
+  |---|---|---|
+  | `background_efficiency_uncertainty_fixed_cut` | How well is the background efficiency of *this* cut known? Use it when the cut is now frozen | the weighted formula of [ml-analysis.md](ml-analysis.md) |
+  | `background_efficiency_uncertainty_chosen_cut` | How much would the result move if the cut were chosen again on a new sample? Use it to compare models or bins at equal signal efficiency | var_b + (dε_b/dε_s)² var_s |
+
+  The signal efficiency is fixed by construction, because the cut is chosen on the same rows;
+  `signal_efficiency_uncertainty_fixed_cut` says how well the value reached describes this cut on independent events.
+@@TOYS@@
+- **Too few events.** An uncertainty needs 10 effective entries, (Σw)²/Σw², **[Proposal]** in the passing part, in the failing part and in the whole of each
+  class it uses; with negative weights that can take many more rows. Below that it is null, `statistics` is `statistics-limited`, and
+  `limitations` names the part. The rejection 1/ε_b is still given but not measured. Without a passing background row there is no
+  rejection: quote an upper limit on the efficiency with hep-statistics' `efficiency.py`, starting from the raw count in `entries`. When the
+  needed rejection exceeds what the sample can show, as in a search for a rare species, only more simulated events or
+  a control sample in data helps.
+@@LIMIT@@
+- **What counts as one event.** The rows with one event key (`event_number`) are one entry of every variance and of the effective entries, also
+  when the folds follow runs or periods (`fold_manifest`). Not covered: a condition shared by the events of a run, a
+  period or a simulation seed. Where that matters, compare the efficiency between runs or periods; a spread above the quoted
+  uncertainties is the missing part.
+- **What else is missing.** Another training sample gives other models, and the out-of-fold scores of one sample are not fully independent.
+@@TRAINED@@
+  Data differ from simulation: measure the efficiency of the frozen cut there.
 
 ## Resampled training weights and user-supplied folds
 

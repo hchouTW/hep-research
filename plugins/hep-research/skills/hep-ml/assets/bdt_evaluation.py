@@ -20,7 +20,7 @@ from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asi
 ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
 WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class that the uncertainty of an efficiency needs
 CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
-SAME_CUT = 0.4  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
+SAME_CUT = 0.42  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
 TIE_EXCESS = 0.01  # signal efficiency reached above the target, from tied scores, that a warning names
 BIN_RULE = "low <= value < high; the last bin includes its upper edge"
 UNCERTAINTY_DEFINITION = {
@@ -35,7 +35,7 @@ UNCERTAINTY_DEFINITION = {
                                                     "on every new sample: var_b + (d eps_b / d eps_s)^2 var_s, with the slope from "
                                                     "the cuts for a signal efficiency that fluctuates about the target by its "
                                                     "uncertainty, plus the variance of jumps between tied scores; null "
-                                                    "when two repeated choices give the same cut with a chance above 0.4",
+                                                    "when two repeated choices give the same cut with a chance above 0.42",
     "statistics": "statistics-limited when a part of a class (passing, failing, all) has fewer than 10 effective entries; the "
                   "uncertainties that need it are null and limitations names it. Points just above the limit are a selection: with "
                   "an expected value below it they pass only after an upward fluctuation, and their efficiency is then too high",
@@ -43,8 +43,9 @@ UNCERTAINTY_DEFINITION = {
     "n_eff": "(sum W)^2 / sum W^2 over events, W = net weight of the rows of one event in that part",
     "unit": "event: the rows with one event key (event_number columns) are one entry of every variance and of n_eff. Correlations "
             "between events (events of one run, or of one simulation seed that share a condition) are not covered",
-    "not_covered": "the training (another training sample gives other models), the choice of the hyperparameters on part of the "
-                   "same events, and differences between simulation and data"}
+    "not_covered": "the training (another training sample gives other models, and out-of-fold scores of one sample are not fully "
+                   "independent), the choice of the hyperparameters on part of the same events, and differences between "
+                   "simulation and data"}
 DEFAULTS = {"working_point_efficiencies": [], "asimov_scale": 1.0, "mass_bins": 20}
 
 
@@ -307,17 +308,56 @@ def _signal_cuts(np, sorted_score, cumulated, targets):
     return sorted_score[np.minimum(index, len(sorted_score) - 1)]
 
 
-def _repeated_choice(np, chosen, target: float, sigma: float) -> tuple[float, float, float]:
-    """What the choice of the cut does when the signal efficiency of a cut fluctuates by sigma: the slope of the background
-    efficiency against that of the signal, the variance that a straight line does not hold (jumps between tied scores), and the
-    chance that two choices give the same cut. chosen(targets) gives the cuts for these targets and the
-    background efficiencies there."""
-    away = np.array([NormalDist().inv_cdf((i + 0.5) / CHOICES) for i in range(CHOICES)])
+def _roughness(np, unit, w, passed, share) -> float:
+    """What the finite number of events adds to the mean square distance between the efficiencies of a set of cuts and that of
+    one cut: the sum over events of the mean of (net weight above the other cut - net weight above this one)^2, relative to the squared
+    weight of the class. passed: rows above this cut; share: fraction of the other cuts that a row passes. Of two rows of one event
+    the lower one passes no cut that the higher one fails, so both pass for the smaller share."""
+    w = _scaled(np, w)
+    near = (share > 0) & (share < 1)  # any other row passes all cuts or none
+    total, w, share, passed, unit = float(w.sum()), w[near], share[near], passed[near], _part(unit, near)
+    if unit is None:
+        return float(np.sum(w * w * np.where(passed, 1 - share, share))) / total ** 2
+    order = np.lexsort((-share, unit))
+    unit, w, share, passed = unit[order], w[order], share[order], passed[order]
+    first = np.flatnonzero(np.append(True, unit[1:] != unit[:-1])) if len(unit) else np.empty(0, dtype=int)
+    before = np.cumsum(w) - w
+    before -= np.repeat(before[first], np.diff(np.append(first, len(unit))))  # weight of the higher rows of the same event
+    squares, mean, here = float(np.sum(w * share * (w + 2 * before))), _event_sums(np, unit, w * share), _event_sums(np, unit, w * passed)
+    return (squares - 2 * float(np.sum(mean * here)) + float(np.sum(here ** 2))) / total ** 2
+
+
+def _repeated_choice(np, chosen, target: float, sigma: float) -> dict:
+    """What the choice of the cut does when the signal efficiency of a cut fluctuates by sigma. chosen(targets) gives the cuts for these
+    targets and the background efficiencies there.
+
+    slope       of the background efficiency against that of the signal
+    jumps       mean square distance of the background efficiencies from the one at the target that a straight line does not
+                hold: with tied scores the choice jumps
+    same_cut    the chance that two choices give the same cut
+    cuts        the cuts, rising"""
+    away = np.array([NormalDist().inv_cdf((i + 0.5) / CHOICES) for i in range(CHOICES)])  # an odd number: the middle one is 0
     away /= math.sqrt(float(np.mean(away ** 2)))
     cuts, found = chosen(np.clip(target + sigma * away, 0.0, 1.0))
-    per_sigma = float(np.mean(found * away))
-    same = float(np.sum((np.unique(cuts, return_counts=True)[1] / CHOICES) ** 2))
-    return per_sigma / sigma, max(float(np.var(found)) - per_sigma ** 2, 0.0), same
+    distance = found - found[CHOICES // 2]
+    per_sigma = float(np.mean(distance * away))
+    return {"slope": per_sigma / sigma, "jumps": max(float(np.mean(distance ** 2)) - per_sigma ** 2, 0.0),
+            "same_cut": float(np.sum((np.unique(cuts, return_counts=True)[1] / CHOICES) ** 2)), "cuts": np.sort(cuts)}
+
+
+def _chosen_cut_uncertainty(np, score, y, w, unit, cut, signal_sigma, choice, signal_influence, background_influence) -> float:
+    """var_b + (d eps_b / d eps_s)^2 var_s + jumps, from the influence of each event on both efficiencies: one event may hold rows
+    of both classes. Both efficiency curves are those of finite samples; their own roughness between the cuts is no effect of
+    the choice and is taken out of the second and third term."""
+    signal, background = y == 1, y == 0
+    slope, jumps, passed = choice["slope"], choice["jumps"], score >= cut
+    share = np.searchsorted(choice["cuts"], score, side="right") / CHOICES
+    rough = [_roughness(np, _part(unit, own), w[own], passed[own], share[own]) for own in (background, signal)]
+    distance = (slope * signal_sigma) ** 2 + jumps
+    kept = max(1 - (rough[0] + slope ** 2 * rough[1]) / distance, 0.0) if distance > 0 else 0.0
+    influence = np.zeros(len(score))
+    influence[background], influence[signal] = background_influence, -slope * math.sqrt(kept) * signal_influence
+    return math.sqrt(float(np.sum(_event_sums(np, unit, influence) ** 2)) + kept * jumps)
 
 
 def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
@@ -334,15 +374,13 @@ def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
     reasons = few_s + few_b
     limited = bool(reasons)
     if not limited:
-        slope, jumps, same = _repeated_choice(np, chosen_at, target, signal_sigma)
-        if same > SAME_CUT:
-            reasons.append(f"chosen cut: two repeated choices give the same cut with a chance of {same:.2f} (limit {SAME_CUT}), because many "
-                           "signal rows share a score or one has a large weight; the choice jumps between a few cuts, which one standard "
-                           "deviation does not describe")
+        choice = _repeated_choice(np, chosen_at, target, signal_sigma)
+        if choice["same_cut"] > SAME_CUT:
+            reasons.append(f"chosen cut: two repeated choices give the same cut with a chance of {choice['same_cut']:.2f} (limit "
+                           f"{SAME_CUT:.2f}), because many signal rows share a score or one has a large weight; the choice jumps "
+                           "between a few cuts, which one standard deviation does not describe")
         else:
-            influence = np.zeros(len(score))
-            influence[background], influence[signal] = b["influence"], -slope * s["influence"]
-            chosen = math.sqrt(float(np.sum(_event_sums(np, unit, influence) ** 2)) + jumps)  # an event may hold rows of both classes
+            chosen = _chosen_cut_uncertainty(np, score, y, w, unit, cut, signal_sigma, choice, s["influence"], b["influence"])
     efficiency, passing = b["efficiency"], b["parts"]["passing"]
     if passing["rows"] == 0:
         reasons.append(f"no background row passes (0 of {b['parts']['all']['rows']}): give an upper limit on the efficiency "

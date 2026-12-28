@@ -75,6 +75,11 @@ Changed after further pilots (150 to 1,500 toys) and before the formal study; th
   between two or three cuts. The spread was still described within 15%, but +-1 standard deviation held the truth in only 52% to 78% of the toys. The chosen-cut
   uncertainty is now null there, with a reason. The limits 10% and 0.04 are unchanged and hold for every value that is given.
 - The slope comes from 101 repeated choices about the target instead of two; for scores without ties this is the same.
+- The first formal study (seeds from 20261228) did not pass: at 25 expected entries the chosen-cut uncertainty was up to 1.15 times the spread, in 18
+  settings more than 10% too large or with a coverage more than 0.04 too high. Cause: both efficiency curves are those of finite samples, and
+  their roughness between the repeated cuts was counted as an effect of the choice. It is now subtracted (expected value in closed form).
+  With tied scores the distance of the repeated choices is taken from the reported point and not from their mean, and the
+  null begins when two choices give the same cut with a chance above 0.42. The limits of this card did not change; the study is repeated with new seeds.
 - The study leaves out settings with more than 20,000 events per class (they need too much time) and lists them.
 
 ## Validation
