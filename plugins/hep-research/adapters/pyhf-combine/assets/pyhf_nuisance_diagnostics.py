@@ -103,11 +103,11 @@ def _nll_from(observed, model, reference):
         else:
             constraints.append((sl, aux, np.asarray(getattr(ps, "sigmas", None) or [1.0] * ps.n_parameters, float), None))
 
-    def poisson(n, new, old):
-        if np.any(~np.isfinite(new)) or np.any((n > 0) & ((new <= 0) | (old <= 0))):
+    def poisson(n, mean, before):
+        if np.any(~np.isfinite(mean)) or np.any((n > 0) & ((mean <= 0) | (before <= 0))):
             return math.inf
-        ratio = np.divide(new - old, old, out=np.zeros_like(new), where=n > 0)
-        return float(np.sum(new - old - n * np.log1p(ratio)))
+        ratio = np.divide(mean - before, before, out=np.zeros_like(mean), where=n > 0)
+        return float(np.sum(mean - before - n * np.log1p(ratio)))
 
     def nll(q):
         q = np.asarray(q, float)
