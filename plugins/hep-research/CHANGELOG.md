@@ -110,13 +110,15 @@ The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) we
   the acceptance test of the Poisson sampler, in Python and in `g4sim_digi` alike, and the variance of the draws was too large
   (up to 1.1 times the mean at 1e14, 1.3 at 1e15, 1.8 at 1e18). A digitization job whose `dark_rate_per_ns` x `gate_ns` is above
   1e12 now gives the error `dark-counts` before anything is drawn. No realistic sensor comes near it (1 GHz over 1 ms is 1e6), so
-  such a job most likely has a wrong unit. Draws below the limit are unchanged, and so is the C++ (G5's source hash stands).
+  such a job most likely has a wrong unit. Draws at or below the limit are unchanged.
+  The `g4sim_digi` program refuses such a job too when it is started by hand (exit 2, same text, no output file; geant4 adapter 0.22.1).
+  Its source hash changed and G5 is confirmed for the new one: **rebuild `g4sim_digi`**.
   Evidence: VALIDATION RNG-POISSON-LARGE-MEAN.
 - **Poisson draws of the response pipeline no longer depend on how Python was compiled**: at a mean of 30 or more,
   `core/simulation/rng.py` used `math.lgamma`. On macOS arm64 CPython compiles it with fused multiply-adds, which moves its
   last bit, so at very large means (1 of 200 test draws at 4.5e13; 3 % of draws at 4.5e14) Python drew another count than
   `g4sim_digi` and than Python on Linux. The module now has its own `log_gamma`, the unfused algorithm that `g4sim_digi`
-  already follows. Draws on Linux x86_64 are unchanged. The C++ is unchanged (G5's source hash stands), and `g4sim_digi`
+  already follows. Draws on Linux x86_64 are unchanged. This item changes no C++, and `g4sim_digi`
   still runs only on Linux x86_64. Self-check caches of `g4sim_digi` are renewed once, because the hash of `rng.py`
   enters their key. Evidence: VALIDATION G4SIM-DIGI-LOG-GAMMA.
 - Routing evaluation: a case can record a documented hand-over (`handover_from`); used by two simulator-tuning cases. No skill text changes.

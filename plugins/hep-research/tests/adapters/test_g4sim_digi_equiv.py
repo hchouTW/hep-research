@@ -3,6 +3,7 @@ channel rows where Python gives a value, and exit 2 wherever Python raises. Buil
 compiler is found. Larger cases run with HEP_SLOW_TESTS=1."""
 from __future__ import annotations
 
+import json
 import math
 import os
 import platform
@@ -345,11 +346,15 @@ class Equivalence(unittest.TestCase):
         self.assert_stricter(job, rows, "photoelectrons plus dark counts leaves int64")
 
     def test_an_accepted_poisson_dark_count_outside_int64_exits_2(self):
-        """A mean Python refuses (test_dark_counts_above_the_limit_never_reach_the_sampler); a job sent to g4sim_digi directly exits 2 too."""
+        """No job reaches such a mean any more (both sides refuse it, dark-counts); the sampler alone still never casts the count."""
         job = support.base_job(seed=530, channels=1)
         job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 1e17}  # a dark-count mean of 1e19
-        refused = self.assert_both_fail(job, [(0, 3, 0, 0.01, 0.0, 1)], "a PTRS count leaves int64")
+        refused = self.assert_both_fail(job, [(0, 3, 0, 0.01, 0.0, 1)], "dark-counts")
         self.assertEqual(refused.code, "dark-counts")
+        expected, done = self.poisson_both(1e19, [(0.3, 0.2)])
+        self.assertGreaterEqual(expected, 2 ** 63)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("a PTRS count leaves int64", done.stderr)
 
     def test_dark_counts_above_the_limit_never_reach_the_sampler(self):
         """The limit is in digitize.check_job: Python and the evaluator's path to g4sim_digi refuse the job alike, before any draw."""
@@ -362,6 +367,50 @@ class Equivalence(unittest.TestCase):
             with self.assertRaises(digitize.DigiError) as caught:  # the program does not exist: it is never called
                 evaluator.digitize_with_g4sim_digi(job, rows, coupling, str(self.folder / "absent"))
             self.assertEqual((caught.exception.code, str(caught.exception)), ("dark-counts", str(python)))
+
+    def started_by_hand(self, job: dict, rows: list) -> list:
+        """(exit code, stderr, names of the files written) of g4sim_digi in each of its modes, on a job no Python check has seen."""
+        type(self).count += 1
+        folder = self.folder / f"hand{self.count}"
+        folder.mkdir()
+        (folder / "job.json").write_text(json.dumps(support.keyed(job)), encoding="utf-8")
+        support.write_bins(folder / "bins.csv", rows)
+        pairs = len({row[:2] for row in rows})
+        photoelectrons = struct.pack(f"<{pairs * len(job['channels'])}q", *[7] * (pairs * len(job["channels"])))
+        (folder / "pe.bin").write_bytes(photoelectrons)
+        (folder / "pe.json").write_text(json.dumps({"schema": "g4sim-digi-quantile-pe/1", "pairs": pairs, "channels": len(job["channels"]),
+                                                    "bytes": len(photoelectrons)}), encoding="utf-8")
+        given = set(folder.iterdir())
+        found = []
+        for options, last in (([], ["channels.csv"]), (["--no-times"], ["channels.csv"]), (["--quantile-draws"], ["header.json", "photons.bin", "uniforms.bin"]),
+                              (["--quantile-channels"], ["pe.json", "pe.bin", "channels.csv"])):
+            done = subprocess.run([str(self.program), *options, "job.json", "bins.csv", *last], cwd=folder, capture_output=True, text=True, timeout=60, check=False)
+            written = sorted(set(folder.iterdir()) - given)
+            found.append((done.returncode, done.stderr, [path.name for path in written]))
+            for path in written:
+                path.unlink()
+        return found
+
+    def test_the_program_itself_refuses_dark_counts_above_the_limit(self):
+        """A job sent to g4sim_digi by hand, which digitize.check_job never saw: above rng.POISSON_MEAN_LIMIT every mode exits 2 with Python's
+        text and writes no file, also without a bin; at the limit and one step below it every mode runs, with Python's rows."""
+        some = [(0, 3, 0, 0.3, 0.01, 4), (1, 3, 0, 0.2, 0.01, 2)]
+        for rate, gate in ((math.nextafter(1e10, math.inf), 100.0), (1e12 + 1, 1), (2e10, 100), (0.05, 2 ** 53), (1e17, 100.0), (1e300, 1e300), (-2e10, -100.0)):
+            for rows in (some, []):
+                with self.subTest(rate=rate, gate=gate, bins=len(rows)):
+                    job = support.base_job(seed=536, channels=2)
+                    job["sensor"] = {**job["sensor"], "dark_rate_per_ns": rate, "gate_ns": gate}
+                    with self.assertRaises(digitize.DigiError) as python:
+                        digitize.check_job(job)
+                    self.assertEqual(python.exception.code, "dark-counts")
+                    self.assertEqual(self.started_by_hand(job, rows), [(2, f"g4sim_digi: dark-counts: {python.exception}\n", [])] * 4)
+        for rate, gate in ((1e10, 100.0), (math.nextafter(1e10, 0.0), 100.0), (10 ** 10, 100), (10 ** 12, 1)):
+            with self.subTest(rate=rate, gate=gate):
+                job = support.base_job(seed=536, channels=2)
+                job["sensor"] = {**job["sensor"], "dark_rate_per_ns": rate, "gate_ns": gate}
+                self.assertEqual(self.started_by_hand(job, some), [(0, "", ["channels.csv"])] * 2 + [(0, "", ["header.json", "photons.bin", "uniforms.bin"])] +
+                                 [(0, "", ["channels.csv"])])
+                self.assert_same(job, some)
 
     def test_a_code_below_minus_2_63_exits_2(self):
         job = support.base_job(seed=540, channels=1)

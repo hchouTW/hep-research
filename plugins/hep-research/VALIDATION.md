@@ -9086,7 +9086,7 @@ variates at a mean of 1e8 give -0.0017, so that is chance and not rounding.
 
 **Change**: `rng.SubStream.poisson` refuses a mean above 1e12 (`poisson-mean-limit`). `digitize.check_job` refuses a job with
 `dark_rate_per_ns` x `gate_ns` above it (`dark-counts`), with the same text. Every Python digitizer and the evaluator's path to `g4sim_digi`
-run `check_job` before a draw. The C++ is unchanged: source hash `60a8ab25...`, equal to `g5_confirmed.txt`, so G5 is not affected.
+run `check_job` before a draw. That commit leaves the C++ unchanged (source hash `60a8ab25...`); the limit inside g4sim_digi is in G4SIM-DIGI-DARK-COUNT-LIMIT.
 
 **Reach**: only dark counts can have such a mean; photon and carrier numbers use Poisson draws up to a mean of 10. A dark-count rate
 of 1 per ns (1 GHz) over 1 ms is 1e6. The shipped jobs and fixtures have means of 50 or less, and one deliberate fuzz case has 1e4.
@@ -9816,3 +9816,22 @@ Open, not fixed:
 - `shape-limit` can start in a false minimum at a negative background factor (signal above about 1,000 events per unit strength and a background
   uncertainty of 30 %); it reports failed.
 - The effect of the wrong toy generation point on a p-value was not measured.
+
+## G4SIM-DIGI-DARK-COUNT-LIMIT (2026-12-28, E6, Linux login host): the limit inside g4sim_digi; geant4 adapter 0.22.1
+
+**Problem**: RNG-POISSON-LARGE-MEAN refused a mean dark count above 1e12 in `digitize.check_job`. `g4sim_digi` started by hand on a job that
+`check_job` never saw still drew, exited 0 and wrote wrong counts.
+
+**Change**: `ReadJob` of `g4sim_digi.cc` refuses `dark_rate_per_ns` x `gate_ns` above 1e12 with Python's text (`dark-counts`, exit 2), in all
+four modes, before a draw and before an output file. `Samplers.hh` is unchanged: the sampler alone has no limit, unlike `rng.SubStream.poisson`.
+
+**Checks** (Python 3.13.18, g++ 11.5.0, `-ffp-contract=off`), old source hash 60a8ab25..., new 976441f7df9be552a290cca884b7f3971cc4994d22fc8a0597c71ded59920ce4:
+- `test_the_program_itself_refuses_dark_counts_above_the_limit`: 7 products above the limit, with and without bins, 4 modes: refused with Python's text,
+  no file. 4 products at or one step below the limit: every mode runs, rows equal Python's. On the old source the 14 refusal cases fail and the other 4 pass.
+- Old against new program, exit code, messages and output files byte for byte: the 50 cases of the self-check grid and 400 jobs with means 0.01 to 1e12
+  (20 at 1e12): 459 calls, all equal. The test modules equiv, conditions, hybrid and scifix_oracles: 1,513 calls, 1,456 equal, 57 differ, all of them the new refusal.
+- Tests of `g4sim_digi` (all ten modules; slow tier not run) and `test_geant4.py` (6 skipped): pass. Geant4 was not run.
+- Provenance scan (`g5_scan.py`, 5,657 files of the Geant4 11.4.3 examples): 0 shared runs of 3 and of 4 lines; control 863 and 880.
+
+**G5** (provenance): confirmed by the maintainer on 2026-12-28 in the Claude Code session, for the wording "G5 for the changed `g4sim_digi.cc` (commit 0b60c885a, source hash 976441f7...): that it is written from the Python reference and the C++ standard library, with no Geant4 example code", with the words "confirm G5 for
+g4sim_digi.cc". The hash was computed again before it was written into `g5_confirmed.txt`. Passing checks show software consistency, not physical validity.
