@@ -29,7 +29,8 @@ JSON object mapping split names to ID lists, optionally with "groups" (ID -> gro
 make_grouped_splits.py --stratify-column; reported as the coverage of each stratum: rows per split and the splits a
 stratum never reaches, a report that does not change the outcome), and "roles" ({"test": NAME}, read by
 write_ml_artifact.py to find the test split), and "assignment" (an object: the rule by which the splits were made, mode,
-salt, folds, group columns and case rule; not checked against the splits). IDs and group values are compared after
+salt, folds, group columns and case rule, written by make_grouped_splits.py --mode hash or --extend; not checked against
+the splits). IDs and group values are compared after
 normalization, so that a cosmetic difference cannot hide leakage: surrounding
 whitespace is stripped, a number with a zero fraction is written as an integer (1, 1.0, "1" and "1.0" are the
 same group) and, by default, case is folded ("Run7 " and "run7" are the
@@ -271,7 +272,7 @@ def check(payload, strict=False, case_sensitive=False):
     strata = payload.get("strata") or {}
     if not isinstance(groups, dict) or not isinstance(timestamps, dict) or not isinstance(strata, dict):
         raise ValueError("'groups', 'timestamps' and 'strata' must be objects mapping ID -> value")
-    if not isinstance(payload.get("assignment") or {}, dict):
+    if not isinstance(payload.get("assignment", {}), (dict, type(None))):
         raise ValueError("'assignment' must be an object (the rule by which the splits were made)")
     if not isinstance(order, list):
         raise ValueError("'temporal_order' must be a list of split names")
