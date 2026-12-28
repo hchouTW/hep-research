@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
+import sweighted_fit as sw  # noqa: E402
 from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
 
 
@@ -260,6 +261,98 @@ class CoarseScan(unittest.TestCase):
         self.assertAlmostEqual(scans[0]["flat_interval"]["min"], 0.31, delta=1e-12)
         self.assertAlmostEqual(scans[0]["flat_interval"]["max"], 0.33, delta=1e-5)
         self.assertEqual(scans[0]["range_ends"], {"min": "scan-edge", "max": "threshold"})
+
+
+def lifetimes(n, seed=3):
+    """Events (m, t): a Gaussian signal of 40% with lifetime 1.5 and a flat background with lifetime 0.5."""
+    rng = np.random.default_rng(seed)
+    ns = int(0.4 * n)
+    m = np.concatenate([rng.normal(0.5, 0.05, ns), rng.uniform(0, 1, n - ns)])
+    t = np.concatenate([rng.exponential(1.5, ns), rng.exponential(0.5, n - ns)])
+    keep = (m >= 0) & (m <= 1)
+    return m[keep], t[keep]
+
+
+class SweightedUnits(unittest.TestCase):
+    """SWEIGHTED-ASYMPTOTIC-STEP: the asymptotic uncertainty of a lifetime in seconds, and with a million events."""
+
+    @staticmethod
+    def symbolic(m, t):
+        """A^-1 B A^-T of the stacked estimating equations (Langenbruch 2022) with SymPy's derivatives."""
+        import sympy
+        from scipy.stats import norm
+        a, b, ns, nb, p, q, r, tau, x = sympy.symbols("a b ns nb p q r tau x")
+        den = ns * a + nb * b
+        weight = (r * a - q * b) / (p * r - q ** 2) / den
+        eq = sympy.Matrix([a / den, b / den, a ** 2 / den ** 2, a * b / den ** 2, b ** 2 / den ** 2,
+                           weight * sympy.diff(-sympy.log(tau) - x / tau, tau)])
+        theta = (ns, nb, p, q, r, tau)
+        value = sympy.lambdify((a, b, x) + theta, list(eq), "numpy", cse=True)
+        slope = sympy.lambdify((a, b, x) + theta, list(eq.jacobian(theta)), "numpy", cse=True)
+        fa = norm.pdf(m, 0.5, 0.05) / (norm.cdf(1, 0.5, 0.05) - norm.cdf(0, 0.5, 0.05))
+        fb = np.ones_like(m)
+        frac = optimize.brentq(lambda z: float(np.sum((fa - fb) / (z * fa + (1 - z) * fb))), 0.05, 0.9, xtol=1e-14)
+        y = np.array([frac, 1 - frac]) * len(m)
+        d = y[0] * fa + y[1] * fb
+        w = [float(np.sum(u * v / d ** 2)) for u, v in ((fa, fa), (fa, fb), (fb, fb))]
+        sweight = (w[2] * fa - w[1] * fb) / d
+        at = (fa, fb, t, *y, *w, float(np.sum(sweight * t) / np.sum(sweight)))
+        u = np.column_stack([np.broadcast_to(v, m.shape) for v in value(*at)])
+        jac = np.array([float(np.sum(np.broadcast_to(v, m.shape))) for v in slope(*at)]).reshape(6, 6)
+        jac -= np.diag([0, 0, 1.0, 1.0, 1.0, 0])
+        inv = np.linalg.inv(jac)
+        return float(np.sqrt((inv @ (u.T @ u) @ inv.T)[5, 5]))
+
+    def test_sigma_against_sympy_derivatives(self):
+        m, t = lifetimes(2000)
+        ref = self.symbolic(m, t)
+        for u in (1.0, 1e-6, 1e-9, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                self.assertAlmostEqual(sw.chain(m, t * u, 0.5, 0.05)["sigma"]["asymptotic"] / u / ref, 1.0, delta=1e-6)
+
+    def test_sigma_with_a_million_events(self):
+        m, t = lifetimes(1000000)
+        self.assertAlmostEqual(sw.chain(m, t, 0.5, 0.05)["sigma"]["asymptotic"] / self.symbolic(m, t), 1.0, delta=1e-6)
+
+    def test_sigma_against_the_jackknife(self):
+        # delete-one jackknife of the whole chain, the yields by scipy.optimize: 300 events, agreement to O(1/n)
+        from scipy.stats import norm
+        m, t = lifetimes(300, 5)
+        fa = norm.pdf(m, 0.5, 0.05)
+
+        def tau(keep):
+            f = fa[keep]
+            z = optimize.brentq(lambda v: float(np.sum((f - 1) / (v * f + 1 - v))), 0.01, 0.95, xtol=1e-14)
+            d = len(f) * (z * f + 1 - z)
+            q, r = float(np.sum(f / d ** 2)), float(np.sum(1 / d ** 2))
+            w = (r * f - q) / d
+            return float(np.sum(w * t[keep]) / np.sum(w))
+        n = len(m)
+        drop = np.array([tau(np.arange(n) != i) for i in range(n)])
+        ref = math.sqrt((n - 1) / n * float(np.sum((drop - drop.mean()) ** 2)))
+        for u in (1.0, 1e-12):
+            with self.subTest(unit=u):
+                self.assertAlmostEqual(sw.chain(m, t * u, 0.5, 0.05)["sigma"]["asymptotic"] / u / ref, 1.0, delta=0.05)
+
+    def test_command_line_in_seconds(self):
+        m, t = lifetimes(2000)
+        doc = {"m": m.tolist(), "t": (t * 1e-12).tolist(), "signal": {"mean": 0.5, "width": 0.05}}
+        code, out = run(sw, ["fit", "--input", "@i", "--bootstrap", "60"], i=doc)
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["sigma"]["asymptotic"] / out["sigma"]["bootstrap"], 1.0, delta=0.35)
+
+    def test_negative_control_differences_with_a_fixed_step(self):
+        def differences(theta, F, t):
+            def total(x):
+                u, k = sw._estimating(x, F, t)
+                return u.sum(axis=0) - k
+            steps = 1e-6 * np.maximum(1.0, np.abs(theta))
+            return np.column_stack([(total(theta + e) - total(theta - e)) / (2 * h) for h, e in zip(steps, np.diag(steps))])
+        m, t = lifetimes(2000)
+        ref = self.symbolic(m, t)
+        with mock.patch.object(sw, "_bread", differences, create=True):
+            self.assertAlmostEqual(sw.chain(m, t, 0.5, 0.05)["sigma"]["asymptotic"] / ref, 1.0, delta=1e-5)
+            self.assertGreater(sw.chain(m, t * 1e-12, 0.5, 0.05)["sigma"]["asymptotic"] / 1e-12 / ref, 1e3)
 
 
 if __name__ == "__main__":

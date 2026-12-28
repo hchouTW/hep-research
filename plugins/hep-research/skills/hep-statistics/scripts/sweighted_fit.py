@@ -96,6 +96,30 @@ def _estimating(theta, F, t):
     return u, np.array([1.0, 1.0, wss, wsb, wbb, 0.0])
 
 
+def _bread(theta, F, t):
+    """Derivative matrix of the summed estimating equations, in closed form. A finite difference has no step that suits
+    all parameters: the inverse yield covariances are of order 1/N and tau is in the user's unit of time."""
+    ns, nb, wss, wsb, wbb, tau = theta
+    f0, f1 = F[:, 0], F[:, 1]
+    D = F @ np.array([ns, nb])
+    V = np.linalg.inv(np.array([[wss, wsb], [wsb, wbb]]))
+    w = (V[0, 0] * f0 + V[0, 1] * f1) / D
+    score = t / tau ** 2 - 1 / tau
+    A = np.zeros((6, 6))
+    for c, fc in enumerate((f0, f1)):
+        A[0, c], A[1, c] = -np.sum(f0 * fc / D ** 2), -np.sum(f1 * fc / D ** 2)
+        A[2, c] = -2 * np.sum(f0 * f0 * fc / D ** 3)
+        A[3, c] = -2 * np.sum(f0 * f1 * fc / D ** 3)
+        A[4, c] = -2 * np.sum(f1 * f1 * fc / D ** 3)
+        A[5, c] = -np.sum(w * fc / D * score)
+    A[2, 2] = A[3, 3] = A[4, 4] = -1.0
+    # d(V) = -V dW V, first row only
+    for col, row in ((2, V[0, 0] * V[0]), (3, V[0, 0] * V[1] + V[0, 1] * V[0]), (4, V[0, 1] * V[1])):
+        A[5, col] = -np.sum((row[0] * f0 + row[1] * f1) / D * score)
+    A[5, 5] = np.sum(w * (1 / tau ** 2 - 2 * t / tau ** 3))
+    return A
+
+
 def chain(m, t, mean, width, errors=True):
     F = np.column_stack([f_sig(m, mean, width), np.ones_like(m)])
     y = fit_yields(F)
@@ -111,16 +135,10 @@ def chain(m, t, mean, width, errors=True):
     h = w.sum() / tau ** 2
     theta = np.array([y[0], y[1], W[0, 0], W[0, 1], W[1, 1], tau])
     u, _ = _estimating(theta, F, t)
-    A = np.empty((6, 6))
-    for j in range(6):
-        step = 1e-6 * max(1.0, abs(theta[j]))
-        tp, tm = theta.copy(), theta.copy()
-        tp[j] += step
-        tm[j] -= step
-        up, kp = _estimating(tp, F, t)
-        um, km = _estimating(tm, F, t)
-        A[:, j] = ((up.sum(axis=0) - kp) - (um.sum(axis=0) - km)) / (2 * step)
-    Ai = np.linalg.inv(A)
+    A = _bread(theta, F, t)
+    unit = np.ones(6)
+    unit[5] = tau                          # t in seconds or picoseconds: the inverse is taken with tau of order 1
+    Ai = np.linalg.inv(A * unit[:, None] * unit) * unit[:, None] * unit
     out["sigma"] = {"naive": tau / math.sqrt(w.sum()), "sumw2": float(tau * math.sqrt(np.sum(w ** 2)) / w.sum()),
                     "sandwich": float(math.sqrt(np.sum(w ** 2 * g ** 2)) / h),
                     "asymptotic": math.sqrt((Ai @ (u.T @ u) @ Ai.T)[5, 5])}
