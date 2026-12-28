@@ -7,7 +7,7 @@
  "ledger": [
   "GEANT4-LOSS-MEAN-ENERGY-LIMIT"
  ],
- "summary": "The Geant4 stopping-power benchmark judged slabs of any thickness against Bethe's value at the mean energy.",
+ "summary": "The Geant4 stopping-power benchmark judged slabs of any thickness against Bethe's value at the mean energy, on a straight track.",
  "affected": [
   {
    "paths": [
@@ -25,7 +25,7 @@
    ],
    "database_specific": {
     "introduced_commit": "3f4f9985388cf9c39131cd8819bc90050fd54314",
-    "fixed_commit": "837f1eaa742ceb4fed1a5144d6c9bcf84aa9c845",
+    "fixed_commit": "7ad0df5bb7218d97e94058e10250257b8787bf1b",
     "introduced_basis": "first release with the stopping-power benchmark"
    }
   }
@@ -34,8 +34,8 @@
   "observables": [
    "verdict and validation_evidence of the stopping-power benchmark"
   ],
-  "bias": "the reference is up to 1 % off at a loss of 0.5 of the energy and up to 7 % at 0.9; a correct run could fail there, a wrong one pass",
-  "trigger": "a stopping-power benchmark in a slab where the particle loses more than 0.30 of its energy"
+  "bias": "the reference is off by more than a tenth of a 3 % accuracy in thick slabs, and for light particles in heavy material from a loss of a few percent of the energy: 2.5 to 4 % for 10 to 100 MeV muons and 30 MeV pions that lose 0.29 of their energy in lead, up to 7 % without scattering at 0.9; a correct run could fail there, a wrong one pass. A slab beyond the range was refused (exit 2)",
+  "trigger": "a stopping-power benchmark in a slab where the particle loses a large part of its energy, or of a muon, pion or slow proton in heavy material"
  },
  "applies_to": {
   "artifact_types": [],
@@ -43,11 +43,11 @@
    "producer": [
     "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "geant4 x thickness (cm) / energy_MeV above 0.30 with a verdict pass or fail"
+   "how_to_recognize": "a stopping-power result with verdict pass or fail whose thin_slab_approximation has no reference_error; affected when the fixed version gives not-applicable"
   }
  },
  "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed unless the slab is beyond the limit: then use a thinner slab or the range benchmark.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/837f1eaa742ceb4fed1a5144d6c9bcf84aa9c845"
+  "https://github.com/hchouTW/hep-research/commit/7ad0df5bb7218d97e94058e10250257b8787bf1b"
  ]
 }

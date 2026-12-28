@@ -15,10 +15,13 @@ published measurement of the same configuration (target hash equal to the measur
 only validation evidence; `sanity` benchmarks are plausibility checks; `interface` hands a comparison to hep-statistics.
   stopping-power    (reference) mean energy loss of transmitted primaries (E_in - E_exit), as linear dE/dx, against
                     the Bethe mean rate (PDG RPP 2024 eq. 34.5, valid 0.1 <~ beta gamma <~ 1000 to a few percent)
-                    at the mean energy in the slab (not applicable when the particle loses more than 0.30 of its energy
-                    in the slab, thin_slab_approximation.limit_thickness_mm); non-transmitted primaries and
-                    primaries that ended in a process other than Transportation are excluded and counted. Deposit is not energy loss. Heavy charged
-                    particles only (mu+-, pi+-, proton, deuteron, alpha): e- and e+ are refused here and in
+                    at the mean energy in the slab. That reference holds for a straight track and a small loss: its
+                    error, estimated from the study spec (mean energy instead of the mean over the slab, plus the path
+                    excess by multiple scattering; thin_slab_approximation.reference_error), must not exceed a tenth
+                    of the declared accuracy, else not applicable. Give the material's radiation_length_mm (without
+                    it the shortest of all elements is assumed). Non-transmitted primaries and primaries that ended in
+                    a process other than Transportation are excluded and counted. Deposit is not energy loss. Heavy
+                    charged particles only (mu+-, pi+-, proton, deuteron, alpha): e- and e+ are refused here and in
                     thin-layer-mpv, thin-layer-width and the reference command (their collision stopping power is
                     RPP eqs. 34.23-34.24, and their mean loss includes bremsstrahlung).
   range             (reference) mean projected stopping depth of primaries in a thick block against a user-supplied
@@ -62,12 +65,12 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     = sum gev_per_mip x E_vis (arXiv:1412.2653 eq. 3.4); energy_scale available-energy (total energy
                     for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
                     source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
-                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit;
-                    sections sharing one MIP unit, the same summary file by content and observable, under any path,
-                    add its SE linearly, distinct units in quadrature). A non-finite
-                    CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
-                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
-                    resolution, radius, the profile from the shower start and the time structure have no benchmark
+                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit),
+                    all in units of the reference (sections sharing one MIP unit, the same summary file by content and
+                    observable, under any path, add its SE linearly, distinct units in quadrature). A non-finite CSV
+                    value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
+                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only: resolution,
+                    radius, the profile from the shower start and the time structure have no benchmark
                     (published-data, interface).
   published-data    (interface) the Geant4 mean of a named column and a published value, handed to hep-statistics.
 Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys, paths relative to the config file
@@ -250,10 +253,15 @@ R_E_CM = K.constant("classical_electron_radius", unit="m").value * 100
 N_A = K.constant("avogadro_constant").value
 K_BETHE = 4 * math.pi * N_A * R_E_CM ** 2 * ME  # MeV mol^-1 cm^2 (PDG Table 34.1: 0.307075)
 J_LANDAU = 0.200  # PDG RPP 2024 eq. 34.12
-# stopping-power: the largest fraction of its energy the particle may lose in the slab. Bethe at the mean energy differs
-# from the mean over the slab by at most 0.05 % at 0.14, 0.3 % at 0.30, 1 % at 0.5 and 7 % at 0.9 (dE/S integrated;
-# mu, pi, p, d, alpha in water, Al, Si and Pb): 0.30 keeps it below a tenth of the usual 3 % reference accuracy.
-MEAN_ENERGY_LOSS_LIMIT = 0.30
+# stopping-power: the reference holds for a straight track and a small loss (reference_error); no verdict when its
+# estimated error is above this fraction of the declared reference accuracy
+REFERENCE_ERROR_FRACTION = 0.1
+# <theta_space^2> = (E_S z / (p beta))^2 x / X0, E_S = m_e c^2 sqrt(4 pi / alpha) = 21.2 MeV: Rossi's mean square of all
+# angles, not Highland's core width (13.6 MeV and a logarithm), which leaves out the tails and is 1.2 to 1.8 times too
+# small for this in thin slabs. From memory, no source read; checked against a transport with the single-scattering
+# cross section (test_geant4_limits_oracles.Transport): within 25 % for charge 1 in water, Al, Si, Fe and Pb.
+E_SCATTER = ME * math.sqrt(4 * math.pi / K.constant("fine_structure_constant").value)  # MeV
+SHORTEST_X0 = 5.6  # g/cm^2, below the radiation length of every element (core/constants: 5.68 for Cf, 6.00 for U)
 PATH_LENGTH = "primary_path_length"  # element_sim's semantic name (column map) of the per-element primary path
 # RMS of a unit Gaussian truncated to its central 98 %: sqrt(1 - 2 z phi(z) / (2 Phi(z) - 1)), z = Phi^-1(0.99),
 # 0.93459 (its square, the truncated variance, is 0.87346)
@@ -555,12 +563,61 @@ def loss_ratio_response(loss: float, ekin: float, mass: float, z: int, mat: dict
     return 1 + loss * slope / (2 * bethe(e_mid, mass, z, mat))
 
 
-def thickness_of_loss(fraction: float, ekin: float, mass: float, z: int, mat: dict, steps: int = 100) -> float:
-    """The areal density (g/cm^2) in which the mean energy falls from ekin to (1 - fraction) ekin: Simpson's rule for
-    the integral of dE / S(E)."""
-    h = fraction * ekin / steps
-    return h / 3 * math.fsum((1 if i in (0, steps) else 4 if i % 2 else 2) / bethe(ekin - i * h, mass, z, mat)
-                             for i in range(steps + 1))
+def reference_error(ekin: float, mass: float, z: int, mat: dict, thickness_mm: float, steps: int = 200) -> dict | None:
+    """The estimated error of the stopping-power reference, thickness x Bethe at the mean energy, for a slab, from the
+    study spec alone; None when the particle slows below beta gamma 0.1 in the slab (about its range or beyond).
+    mean_energy_error: the loss on a straight track, dE/dx = -S(E) integrated, over the reference, minus 1.
+    path_excess: the mean of 1 / cos(theta) - 1 over the depth by multiple scattering, to first order <theta_space^2> /
+    2, with theta^2 accumulated along the depth at the falling energy. Runge-Kutta steps of fourth order in depth."""
+    e_min = mass * (math.sqrt(1.01) - 1)  # beta gamma = 0.1
+    x0 = mat["radiation_length_mm"] / 10 * mat["density_g_cm3"] if "radiation_length_mm" in mat else SHORTEST_X0
+    depth = thickness_mm / 10 * mat["density_g_cm3"]
+    h = depth / steps
+
+    def slope(y: tuple) -> tuple:
+        e = max(y[0], e_min)
+        p_beta = e * (e + 2 * mass) / (e + mass)
+        return -bethe(e, mass, z, mat), (E_SCATTER * z / p_beta) ** 2 / (2 * x0), y[1]
+
+    y = (ekin, 0.0, 0.0)  # energy, <theta^2> / 2, its integral over the depth
+    for _ in range(steps):
+        k1 = slope(y)
+        k2 = slope(tuple(a + h / 2 * k for a, k in zip(y, k1)))
+        k3 = slope(tuple(a + h / 2 * k for a, k in zip(y, k2)))
+        k4 = slope(tuple(a + h * k for a, k in zip(y, k3)))
+        y = tuple(a + h / 6 * (p + 2 * q + 2 * r + s) for a, p, q, r, s in zip(y, k1, k2, k3, k4))
+        if y[0] <= e_min:
+            return None
+    mean_energy = (ekin - y[0]) / depth / bethe((ekin + y[0]) / 2, mass, z, mat) - 1
+    return {"mean_energy_error": mean_energy, "path_excess": y[2] / depth,
+            "reference_error": abs(mean_energy) + y[2] / depth, "radiation_length_g_cm2": x0,
+            "radiation_length_from_spec": "radiation_length_mm" in mat}
+
+
+def stopping_power_limit(b: dict, mass: float, z: int, mat: dict) -> tuple[str | None, dict]:
+    """(why the stopping-power benchmark is not applicable to the declared slab or None, the reference_error keys).
+    From the study spec and the benchmark's settings alone: the same for the nominal and its controls, whatever the
+    run measured."""
+    limit = REFERENCE_ERROR_FRACTION * _accuracy(b)
+    _, _, bg = kinematics(b["energy_MeV"], mass)
+    if not 0.1 <= bg <= 1000:
+        return f"beta gamma = {bg:.4g} is outside 0.1 to 1000", {"reference_error_limit": limit}
+    way_out = "use a thinner slab, or the range benchmark"
+    err = reference_error(b["energy_MeV"], mass, z, mat, b["thickness_mm"])
+    if err is None:
+        return (f"the particle slows below beta gamma 0.1 in {b['thickness_mm']:g} mm, about its range or beyond: "
+                f"{way_out}"), {"reference_error_limit": limit}
+    err["reference_error_limit"] = limit
+    if err["reference_error"] <= limit:
+        return None, err
+    by_scattering = err["path_excess"] > abs(err["mean_energy_error"])
+    larger = ("the path excess by multiple scattering" if by_scattering else
+              "Bethe at the mean energy instead of the mean over the slab")
+    ask = ("; the study spec gives no radiation_length_mm, so the shortest of all elements is assumed: add it"
+           if not err["radiation_length_from_spec"] and abs(err["mean_energy_error"]) <= limit else "")
+    return (f"the reference is about {err['reference_error']:.2g} off in {b['thickness_mm']:g} mm (mean energy "
+            f"{err['mean_energy_error']:+.2g}, path excess {err['path_excess']:.2g}), more than {limit:.2g}, a tenth of "
+            f"the declared accuracy; mostly {larger}; {way_out}{ask}"), err
 
 
 def landau_mpv(ekin: float, mass: float, z: int, mat: dict, thickness_mm: float) -> dict:
@@ -684,15 +741,19 @@ def material(study: dict, name: str, need: tuple = FULL_INPUTS) -> dict:
     raise BenchmarkError(f"material {name} not in the study spec (reference inputs come from the spec, never the dump)")
 
 
-def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float]:
-    """The total tolerance on |value - reference| / reference, its parts, and total + 2 se_rel. se_rel is the SE in
-    units of the reference, as the difference it is compared with, never of the run's own value."""
-    t = b.get("tolerance", {})
-    acc = t.get("reference_accuracy_relative")
-    k = t.get("k_sigma", 3.0)
+def _accuracy(b: dict) -> float:
+    acc = b.get("tolerance", {}).get("reference_accuracy_relative")
     if not isinstance(acc, (int, float)) or isinstance(acc, bool) or not math.isfinite(acc) or acc < 0:
         raise BenchmarkError(f"{b['benchmark']}: tolerance.reference_accuracy_relative (a finite number >= 0) is "
                              "required")
+    return acc
+
+
+def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float]:
+    """The total tolerance on |value - reference| / reference, its parts, and total + 2 se_rel. se_rel is the SE in
+    units of the reference, as the difference it is compared with, never of the run's own value."""
+    acc = _accuracy(b)
+    k = b["tolerance"].get("k_sigma", 3.0)
     if not isinstance(k, (int, float)) or isinstance(k, bool) or not math.isfinite(k) or k < 0:
         raise BenchmarkError(f"{b['benchmark']}: tolerance.k_sigma must be a finite number >= 0, not {k!r}")
     total = acc + k * se_rel + extra
@@ -747,6 +808,15 @@ class Summary:
 def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
     mat = material(study, b["material"])
     mass, z = heavy_particle_props(b["particle"], "stopping-power")
+    reason, err = stopping_power_limit(b, mass, z, mat)
+    _, _, bg = kinematics(b["energy_MeV"], mass)
+    base = {"statistic": "mean energy loss of transmitted primaries / thickness (MeV/cm); deposit is not energy loss",
+            "beta_gamma": bg,
+            "reference": {"source": f"Bethe mean rate, {RPP}, eq. 34.5, with I, Z/A, density and Sternheimer "
+                                    f"parameters from the study spec ({mat['reference_source']})",
+                          "version": "RPP 2024", "validity": "0.1 <~ beta gamma <~ 1000, accuracy a few percent"}}
+    if reason:  # before the observable is read: a slab beyond the range has no transmitted primaries
+        return {**base, "verdict": "not-applicable", "reason": reason, "thin_slab_approximation": err}
     o = summ.obs(b["observable"], "primary.energy_loss", TRANSMITTED, "the energy loss of transmitted primaries")
     e = summ.estimate(o, "mean")
     t_cm = b["thickness_mm"] / 10
@@ -755,33 +825,18 @@ def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
     e_mid = b["energy_MeV"] - mean_loss / 2
     ref = bethe(e_mid, mass, z, mat) * mat["density_g_cm3"]
     ref_in = bethe(b["energy_MeV"], mass, z, mat) * mat["density_g_cm3"]
-    _, _, bg = kinematics(b["energy_MeV"], mass)
-    reason = limit_mm = None
-    if not 0.1 <= bg <= 1000:
-        reason = f"beta gamma = {bg:.4g} is outside 0.1 to 1000"
-    else:  # from the spec alone: the same for the nominal and its controls
-        limit_mm = 10 * thickness_of_loss(MEAN_ENERGY_LOSS_LIMIT, b["energy_MeV"], mass, z, mat) / mat["density_g_cm3"]
-    if limit_mm is not None and b["thickness_mm"] > limit_mm:
-        reason = (f"the particle loses more than {MEAN_ENERGY_LOSS_LIMIT} of its energy in {b['thickness_mm']:g} mm "
-                  f"(that fraction is lost in {limit_mm:.4g} mm): Bethe at the mean energy is not the mean over so thick "
-                  "a slab; use a thinner slab, or the range benchmark")
     rel = (g4 - ref) / ref
     response = loss_ratio_response(mean_loss, b["energy_MeV"], mass, z, mat)
     se_rel = e["se"] / t_cm / ref * response  # SE of g4 / ref: ref moves with the measured loss
     tol, parts, _ = _tol(b, se_rel)
-    return {"statistic": "mean energy loss of transmitted primaries / thickness (MeV/cm); deposit is not energy loss",
-            "geant4": g4, "geant4_se": e["se"] / t_cm, "geant4_dof": e["dof"], "reference_value": ref,
+    return {**base, "geant4": g4, "geant4_se": e["se"] / t_cm, "geant4_dof": e["dof"], "reference_value": ref,
             "relative_difference": rel, "relative_se": se_rel, "tolerance": {"total": tol, "parts": parts},
-            "verdict": "not-applicable" if reason else "pass" if abs(rel) <= tol else "fail",
-            **({"reason": reason} if reason else {}),
-            "selection": summ.selection(o), "beta_gamma": bg, "estimator": e["method"],
+            "verdict": "pass" if abs(rel) <= tol else "fail",
+            "selection": summ.selection(o), "estimator": e["method"],
             "thin_slab_approximation": {"bethe_at_entry": ref_in, "bethe_at_mean_energy": ref,
                                         "relative_change": (ref - ref_in) / ref_in,
                                         "loss_fraction": mean_loss / b["energy_MeV"], "loss_ratio_response": response,
-                                        "loss_fraction_limit": MEAN_ENERGY_LOSS_LIMIT, "limit_thickness_mm": limit_mm},
-            "reference": {"source": f"Bethe mean rate, {RPP}, eq. 34.5, with I, Z/A, density and Sternheimer "
-                                    f"parameters from the study spec ({mat['reference_source']})",
-                          "version": "RPP 2024", "validity": "0.1 <~ beta gamma <~ 1000, accuracy a few percent"}}
+                                        **err}}
 
 
 def bench_range(b: dict, summ: Summary, study: dict, cfg_dir: Path) -> dict:
@@ -1358,9 +1413,10 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
             key = (file_sha256(cfg_dir / m["summary"]), m["observable"])
             unit[key] = (unit.get(key, (0.0, m))[0] + w, m)
         rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in unit.values()))
-        em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))
+        em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))  # of the response
     if not ref > 0:
         raise BenchmarkError(f"hadronic-response: the published fit gives a nonpositive reference {ref:.4g}")
+    em *= est["value"] / ref  # in units of the reference, as the difference it is compared with
     se_tol = math.hypot(est["se"] / ref, rel_mip * est["value"] / ref)  # the MIP unit's SE enters the tolerance
     bt = {**b, "tolerance": {**(b.get("tolerance") or {}), "reference_accuracy_relative": ref_se / ref + syst + em}}
     tol, parts, _ = _tol(bt, se_tol)
@@ -2109,9 +2165,10 @@ def control_rule(b: dict) -> str:
 
 def control_detection_limit(res: dict, nres: dict) -> tuple[float, float]:
     """(SE of the shift, detection limit) of a control nres of the nominal res: DL = tol + |rel| + t_0.977(nu)
-    se_shift (A1.10). A control is caught by its own tolerance, so tol is the larger one of the two runs: a true shift
-    of DL is then caught with probability 0.977 also when the control has the larger SE, and a control with a smaller
-    SE than the nominal does not lower the limit below what the nominal's own tolerance can resolve."""
+    se_shift (A1.10). A control is caught by its own tolerance, so tol is at least that one: a true shift of DL is then
+    caught with probability at least about 0.977, whatever the SE of the control. It is the larger tolerance of the two
+    runs, because a shift inside the nominal's own tolerance is not resolved by the study however precise the control:
+    for a control with the smaller SE the limit is conservative (caught in nearly every case)."""
     se_n, se_c = res["relative_se"], nres["relative_se"]
     se_shift = math.hypot(se_n, se_c)
     tol = max(res["tolerance"]["total"], nres["tolerance"]["total"])

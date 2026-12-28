@@ -43,7 +43,7 @@
    "producer": [
     "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "tolerance.parts.mc_statistics differs from k_sigma x relative_se"
+   "how_to_recognize": "geant4 differs from reference_value and tolerance.parts.mc_statistics equals k_sigma x geant4_se / geant4 (fixed: k_sigma x geant4_se / reference_value, for stopping-power times loss_ratio_response)"
   }
  },
  "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",

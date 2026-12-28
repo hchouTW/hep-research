@@ -12,7 +12,8 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix GEANT4-DL-CONTROL-TOLERANCE (S1, advisory SFA-2026-137; affected since 0.39.0): the detection limit of every reference and
   setup-matched benchmark uses the larger tolerance of the nominal and the control. **Changed results**: `detection_limit_relative` rises for
   controls with a larger standard error than the nominal (about 14 to 25 % was missing at twice the error, 26 to 39 % at four times), and a
-  shift equal to the limit is caught with a probability of 0.977 there too (before: 0.83 to 0.92, and 0.41 to 0.67). New key
+  shift equal to the limit is caught with a probability of at least about 0.977 there too (before: 0.83 to 0.92, and 0.41 to 0.67). For a
+  control more precise than the nominal the limit does not fall below what the nominal's own tolerance can resolve. New key
   `controls[].tolerance_total`.
 - sci-fix GEANT4-LOSS-SE-MOVING-REFERENCE (S1, advisory SFA-2026-138; affected since 0.19.0): stopping-power benchmark: the Bethe reference is
   taken at the mean energy of the run and moves with the measured loss; the standard error and the shift of a control include that.
@@ -20,9 +21,18 @@ Software checks establish contract consistency only, not physical validity.
   of 0.14 of the energy, 12 % at 0.25). `plan-controls` expects the injected density change itself. New keys
   `thin_slab_approximation.loss_fraction` and `.loss_ratio_response`.
 - sci-fix GEANT4-LOSS-MEAN-ENERGY-LIMIT (S2, advisory SFA-2026-139; affected since 0.19.0): stopping-power benchmark: not applicable (exit 3) when
-  the particle loses more than 0.30 of its energy in the declared slab, because Bethe at the mean energy no longer stands for the slab
-  (0.3 % off at 0.30, 1 % at 0.5, up to 7 % at 0.9). **Changed results**: such slabs had a verdict before. Use a thinner slab or the range
-  benchmark. New keys `thin_slab_approximation.loss_fraction_limit` and `.limit_thickness_mm`.
+  the estimated error of its reference exceeds a tenth of the declared accuracy. The estimate adds the error of Bethe at the mean energy and
+  the path excess by multiple scattering, from the study spec alone, before the run is read. **Changed results**: thick slabs, and light or
+  slow particles in heavy material, had a verdict before although the reference was off (2.5 % for 100 MeV muons and 4 % for 10 MeV muons that
+  lose 0.29 of their energy in lead, with perfect physics); many slabs whose verdict was right get none now. At 3 % accuracy 100 MeV protons are
+  judged up to a loss of 0.35 in silicon and 0.18 in lead, 100 MeV muons up to 0.17 and 0.045. A slab beyond the range is not applicable instead of
+  refused (exit 2). A not-applicable result no longer carries `geant4`, `reference_value`, `relative_difference`, `tolerance` and `selection`.
+  Use a thinner slab or the range benchmark, and give the material's `radiation_length_mm` in the study spec: without it the shortest of all
+  elements is assumed. New keys `thin_slab_approximation.mean_energy_error`, `.path_excess`, `.reference_error`, `.reference_error_limit`,
+  `.radiation_length_g_cm2` and `.radiation_length_from_spec`.
+- sci-fix GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE (S1, advisory SFA-2026-142; affected since 0.71.0): hadronic-response benchmark with a power-law
+  reference: the calibration part of the tolerance (`tolerance.parts.em_scale`) is in units of the reference. **Changed results**: for a
+  response a fraction x above the reference it was a factor 1 / (1 + x) too small, too large below; verdicts change only next to the edge.
 - The output of `examples/geant4-thin-silicon` is regenerated: the detection limit of the most-probable-loss study is 0.0720 (was 0.0700); no
   verdict or label changes.
 - hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and

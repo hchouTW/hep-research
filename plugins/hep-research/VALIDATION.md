@@ -9202,12 +9202,14 @@ repeat: another unit (`3250 keV` for `3.25 MeV`), a fraction or hexadecimal numb
 
 S1, C3 D3 (proposed; not signed off). Fix `e77656810` on parent `25826b22f`. |value - reference| / reference was compared with accuracy + k SE / own value. Rule chosen: the reference, the unit of the difference, the shift and the limit. A1.10 does not state the unit of this term.
 
-| Evidence test (`tests/skills/hep_detector/test_geant4_limits_oracles.py`) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+| Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `ToleranceUnits::test_same_error_and_same_distance_give_the_same_verdict` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `ToleranceUnits::test_the_oracle_rejects_the_own_mean` | invariant, property or negative control | pass | pass | no | E6 |
 | `ToleranceUnits::test_tolerance_against_scipy` | independent-implementation | fail (assertion) | pass | no | E6 |
 | `ToleranceUnits::test_tolerance_in_closed_form` | symbolic | fail (assertion) | pass | no | E6 |
+
+Test file: `tests/skills/hep_detector/test_geant4_limits_oracles.py`.
 
 Mutants, all killed: SE over the run's own mean loss (revert); SE over the run's own range (revert); SE over the run's own shower maximum (revert).
 
@@ -9215,35 +9217,42 @@ Known limits:
 
 - synthetic events only; on recorded Geant4 runs the change was seen in the thin-silicon example alone (tolerance -0.02 %, +1.0 % in its 10 % density scenario; no verdict changes)
 - program rule A1.10 names the reference for the shift only and does not state the unit of k SE in the tolerance; the reference follows from |G4 - ref| / ref <= tolerance
-- the electromagnetic-scale part of the hadronic-response tolerance is still relative to the run's own response (not k SE; its relative error equals the relative difference); not changed
+- the calibration part of the hadronic-response tolerance had the same defect: GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE
 
 ## GEANT4-DL-CONTROL-TOLERANCE (2026-12-28, E6): sci-fix
 
-S1, C3 D3 (proposed; not signed off). Fix `0a0a03fdb` on parent `e77656810`. The limit used the tolerance of the nominal, the control is caught by its own. Toys with a true shift equal to the limit (400 per case, band 0.9545): on the direct parent caught 0.90 and 0.87 (positive, negative shift, twice the standard error of the nominal) and 0.55 and 0.55 (four times); on 0.93.0 0.92, 0.83, 0.67, 0.41.
+S1, C3 D3 (proposed; not signed off). Fix `0a0a03fdb` on parent `e77656810`, follow-up `7ad0df5bb`, `a41d8292b`. The limit used the tolerance of the nominal, the control is caught by its own. Toys with a true shift equal to the limit (400 per case, band 0.9545): on the direct parent caught 0.90 and 0.87 (positive, negative shift, twice the standard error of the nominal) and 0.55 and 0.55 (four times); on 0.93.0 0.92, 0.83, 0.67, 0.41; after the fix all pass the band. The slow toys of `tests/core/test_simulation_toys.py` (10000 per case, control standard errors 0.5, 1, 2 and 4 times the nominal) use the same rule and pass (HEP_SLOW_TESTS=1).
 
-| Evidence test (`tests/skills/hep_detector/test_geant4_limits_oracles.py`) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+| Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
+| `ControlTolerance::test_a_control_reports_the_tolerance_it_is_judged_with` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `ControlTolerance::test_a_shift_beyond_the_noise_margin_is_always_caught` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `ControlTolerance::test_controls_no_wider_than_the_nominal_kept_the_promise` | invariant, property or negative control | pass | pass | no | E6 |
-| `ControlTolerance::test_limit_against_scipy` | independent-implementation | fail (assertion) | pass | no | E6 |
+| `ControlTolerance::test_limit_against_scipy` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `ControlTolerance::test_multiple_scattering_reference_uses_the_same_rule` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `ControlTolerance::test_probability_at_the_limit_by_integration` | independent-implementation | fail (assertion) | pass | no | E6 |
 | `ControlTolerance::test_the_oracle_rejects_the_tolerance_of_the_nominal` | invariant, property or negative control | pass | pass | no | E6 |
 | `ControlTolerance::test_wide_controls_at_the_limit_are_caught` | analytic | fail (assertion) | pass | no | E6 |
 
-Mutants, all killed: tolerance of the nominal run (revert); tolerance of the control only, also when it is the smaller one (other).
+Test file: `tests/skills/hep_detector/test_geant4_limits_oracles.py`.
+
+Mutants, all killed: tolerance of the nominal run (revert); tolerance of the control only, also when it is the smaller one (other); tolerance_total of the nominal reported for the control (other).
 
 Known limits:
 
 - synthetic runs with Gaussian block means; toys at 1, 2 and 4 times the standard error of the nominal (400 per case, acceptance 0.977 - 3 binomial standard errors = 0.9545)
 - planned_detection_limit_relative still assumes a control with the standard error of the nominal; a noisier control can miss a shift of the planned size (stated in the protocol)
 - the committed multiple-scattering studies (design-minimal-spectrometer, design-search-j16) keep the limits they were recorded with: their crossings are not in the repository. Recomputed from their recorded standard errors the limits rise by up to 6 %; no verdict or at-the-limit decision changes
-- program rule A1.10 defines the limit with one tolerance and does not say whose; its design requirement (caught with 0.977) needs the one of the control
+- program rule A1.10 defines the limit with one tolerance and does not say whose; its design requirement (caught with 0.977) needs at least the one of the control. The amendment is proposed, not made
+- for a control with a smaller standard error the limit is conservative by choice (a study does not resolve a shift inside the tolerance of its nominal): at a quarter of the standard error it is about 23 % above the limit with the control's own tolerance and such a shift is caught nearly always
+- both independence records test one promise, the probability at the limit, by toys and by a SciPy integral; whether that is two oracle kinds (C3) is for the maintainer
+- test_limit_against_scipy repeats the rule of the script (the larger tolerance) and checks only its arithmetic; it is not independent support
 
 ## GEANT4-LOSS-SE-MOVING-REFERENCE (2026-12-28, E6): sci-fix
 
-S1, C3 D3 (proposed; not signed off). Fix `48debbbbd` on parent `0a0a03fdb`. r = L / (t S(E - L/2)), so SE(r) = SE(L) / (t S) (1 + L S' / (2 S)). A control's shift is the difference of the two ratios.
+S1, C3 D3 (proposed; not signed off). Fix `48debbbbd` on parent `0a0a03fdb`, follow-up `e2eee3fcb`, `7ad0df5bb`. r = L / (t S(E - L/2)), so SE(r) = SE(L) / (t S) (1 + L S' / (2 S)). A control's shift is the difference of the two ratios.
 
-| Evidence test (`tests/skills/hep_detector/test_geant4_limits_oracles.py`) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+| Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `ThickSlab::test_a_density_change_of_the_limit_is_caught` | invariant, property or negative control | pass | pass | no | E6 |
 | `ThickSlab::test_planned_injections_have_the_expected_shift` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
@@ -9254,32 +9263,68 @@ S1, C3 D3 (proposed; not signed off). Fix `48debbbbd` on parent `0a0a03fdb`. r =
 | `ThickSlab::test_the_oracle_rejects_a_fixed_reference` | invariant, property or negative control | pass | pass | no | E6 |
 | `ThickSlab::test_thin_slab_was_right_before` | invariant, property or negative control | pass | pass | no | E6 |
 
-Mutants, all killed: no propagation of the reference (revert); shift over the reference of the nominal (revert); expected shift from Bethe at the shifted energy (revert); half the derivative (other); wrong sign of the derivative (other).
+Test file: `tests/skills/hep_detector/test_geant4_limits_oracles.py`.
+
+Mutants, all killed: no propagation of the reference (revert); shift over the reference of the nominal (revert); expected shift from Bethe at the shifted energy (revert); proton mass for every particle in the derivative (other); half the derivative (other); wrong sign of the derivative (other).
 
 Known limits:
 
-- silicon and protons only in the tests; the derivative is general, the tolerance of a few percent of the Bethe equation itself is not tested
+- silicon only in the tests (protons, muons, alphas); the derivative is general, the tolerance of a few percent of the Bethe equation itself is not tested
 - synthetic runs with Gaussian block means; no Geant4 run in a thick slab was made
 - program rule A1.10 writes shift = (control - nominal) / reference with one reference; with a moving reference each run is divided by its own
 
 ## GEANT4-LOSS-MEAN-ENERGY-LIMIT (2026-12-28, E6): sci-fix
 
-S2, C2 D3 (proposed; not signed off). Fix `837f1eaa7` on parent `48debbbbd`. Error of Bethe at the mean energy against dE / S integrated through the slab: at most 0.05 % at a loss fraction of 0.14, 0.2 % at 0.25, 0.3 % at 0.30, 1 % at 0.5; 7 % at 0.9 (1 GeV protons).
+S2, C2 D3 (proposed; not signed off). Fix `7ad0df5bb` on parent `48debbbbd`, follow-up `5073052ae`. Estimated error of the reference = |error of Bethe at the mean energy| + path excess by multiple scattering, from the study spec before the run is read; not applicable above a tenth of the declared accuracy. Replaces the fixed loss fraction 0.30 of `837f1eaa7` on the same branch (never released), which an independent review showed to miss the path excess.
 
-| Evidence test (`tests/skills/hep_detector/test_geant4_limits_oracles.py`) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+| Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `MeanEnergyLimit::test_a_correct_thick_run_failed_before` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
-| `MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference` | independent-implementation | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_a_perfect_run_is_judged_only_where_the_reference_is_right` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_a_slab_beyond_the_range_is_not_applicable` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_mean_energy_error_against_scipy` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_path_excess_against_the_own_transport` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_the_declared_accuracy_decides` | independent-implementation | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_the_message_names_the_larger_part` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_thin_slabs_are_judged_as_before` | invariant, property or negative control | pass | pass | no | E6 |
+| `MeanEnergyLimit::test_without_a_radiation_length_the_bound_is_safe` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 
-Mutants, all killed: no limit (revert); limit on the measured loss, not on the declared slab (other); limit 0.31 (other).
+Test file: `tests/skills/hep_detector/test_geant4_limits_oracles.py`.
+
+Mutants, all killed: no limit (revert); without the path excess (other); without the mean-energy error (other); a fixed accuracy of 3 % instead of the declared one (other); charge 1 for every particle in the limit (other); charge 1 in the scattering angle (other); the observable estimated before the limit (other); the radiation length of silicon assumed when none is given (other); controls planned for a benchmark that is not applicable (other).
 
 Known limits:
 
-- the limit 0.30 is a choice: the approximation is off by at most 0.3 % there, a tenth of the usual reference accuracy of 3 %; it is not taken from a source
-- the scan over mu, pi, p, d and alpha in water, Al, Si and Pb used Sternheimer parameters typed from memory for water, Al and Pb; the test covers protons in silicon
-- energy straggling was estimated with a second-order moment equation (at most 0.02 % at 0.25 for muons of 10 MeV, below 0.01 % otherwise), not simulated; multiple scattering lengthens the path in thick slabs and is not in the reference
+- the path-excess part has no oracle that counts as independent under the ledger rule: test_a_perfect_run_is_judged_only_where_the_reference_is_right and test_path_excess_against_the_own_transport use a Monte Carlo transport written by the same assistant from memory (different method, no radiation length, no angle formula). C2 rests on the mean-energy part (SciPy)
+- one tenth of the declared accuracy is a choice (maintainer decision pending); it is not taken from a source
+- the constant of the scattering estimate (Rossi's 21.2 MeV for the mean square of all angles) and the single-scattering cross section of the test's transport (Rutherford, Moliere's screening angle, nuclear cut-off) are from memory, no source read; the two were written independently and agree within 25 % for charge 1 in water, Al, Si, Fe and Pb (for alphas the estimate is up to 36 % too high in Pb)
+- the Sternheimer parameters of water, Al, Fe and Pb in the tests are typed close to the PDG tables, not read from them; script and oracle get the same numbers
+- no straggling in the transport of the test (estimated separately with a second-order moment equation: at most 0.02 % at a loss of 0.25 for muons of 10 MeV); no Geant4 run in a thick or heavy slab was made
+- without radiation_length_mm in the study spec the shortest radiation length of all elements is assumed; that refuses more slabs (100 MeV muons in silicon above a loss of 0.06 instead of 0.17 at 3 %)
+- path_excess is a first-order estimate; far beyond the limit it is too small (10 MeV muons in Pb at a loss of 0.5: 7.2 % for 7.7 %)
 
-Examples: `examples/geant4-thin-silicon` regenerated by its script. Most-probable-loss limit 0.0700 to 0.0720, stopping-power limit 0.03935 to 0.03933, density-10 scenario 0.1338 to 0.1341; no verdict, caught or label changes.
+## GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE (2026-12-28, E6): sci-fix
+
+S1, C3 D3 (proposed; not signed off). Fix `cd585bb88` on parent `e2eee3fcb`, follow-up `3c7f19f48`, `e575dc4ff`. The calibration uncertainty moves the response, so its part of the tolerance is uncertainty x response / reference. The part of the MIP unit already was.
+
+| Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `EmScaleUnits::test_against_toys_of_the_calibration` | independent-implementation | fail (assertion) | pass | no | E6 |
+| `EmScaleUnits::test_in_closed_form` | symbolic | fail (assertion) | pass | no | E6 |
+| `EmScaleUnits::test_moving_one_constant_moves_the_difference` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `EmScaleUnits::test_the_oracle_rejects_the_own_response` | invariant, property or negative control | pass | pass | no | E6 |
+
+Test file: `tests/skills/hep_detector/test_t_hadbench_response.py`.
+
+Mutants, all killed: uncertainty over the run's own response (revert).
+
+Known limits:
+
+- synthetic events only; no committed example uses the power-law form
+- two earlier tests of this file asserted the old rule within the 1 % by which their run is off the reference; they follow the new one
+
+The mutants ran one at a time, each on its own clean copy. They include the five survivors of the independent review; the fifth, `relative_se` of the most-probable-loss benchmark over the run's own value (code older than these fixes), is killed by `test_geant4_block_statistics_oracles.py::MostProbableLoss::test_relative_standard_error_is_in_units_of_the_reference`.
+
+Examples: `examples/geant4-thin-silicon` regenerated by its script. Most-probable-loss limit 0.0700 to 0.0720, stopping-power limit 0.03935 to 0.03933, density-10 scenario 0.1338 to 0.1341; no verdict, caught or label changes. The estimated error of its stopping-power reference is 0.004 % against a limit of 0.3 %.
 The recorded multiple-scattering studies of `design-minimal-spectrometer` and `design-search-j16` were not regenerated (crossings not committed).

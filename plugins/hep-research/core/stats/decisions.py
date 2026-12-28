@@ -149,9 +149,11 @@ def change(diff: float | None, se: float | None, dof: float | None, tol: float, 
 
 
 def detection_limit(tol: float, rel: float, se_rel: float, dof: float) -> dict:
-    """Detection limit of a negative control: DL = tol + |rel| + t_0.977(dof) se_rel, with tol the total
-    tolerance that decides whether the control is caught (the larger one when nominal and control differ), rel the nominal's relative deviation from the reference and se_rel the combined SE of the shift
-    (control - nominal)/reference. An injection of size DL is caught (|rel_c| > tol) with probability about 0.977."""
+    """Detection limit of a negative control: DL = tol + |rel| + t_0.977(dof) se_rel, with tol the total tolerance that
+    decides whether the control is caught (the larger one when nominal and control differ), rel the nominal's relative
+    deviation from the reference and se_rel the combined SE of the shift rel_control - rel_nominal, each run over its
+    own reference (one number unless the reference moves with the run). An injection of size DL is caught
+    (|rel_control| > tol_control) with probability at least about 0.977."""
     trace.tag("geant4-detection-limit")
     return {"value": tol + abs(rel) + t_ppf(0.977, dof) * se_rel, "quantile": 0.977, "dof": dof,
             "definition": "tol + |rel| + t_0.977(dof) se_rel"}

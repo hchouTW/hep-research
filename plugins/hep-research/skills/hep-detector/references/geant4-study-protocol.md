@@ -191,7 +191,7 @@ material dump; constants from `core/constants`.
 
 | Benchmark | Grade | Reference |
 |---|---|---|
-| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; not applicable when the particle loses more than 0.30 of its energy there (the mean energy then no longer stands for the slab: 1 % off at 0.5, up to 7 % at 0.9), use a thinner slab or `range`; density effect Eq. 34.7 (p. 9) |
+| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; not applicable when the estimated error of that reference is above a tenth of the declared accuracy (see below); density effect Eq. 34.7 (p. 9) |
 | `range` | reference | user-supplied PSTAR/ASTAR projected range (no nuclear interactions) |
 | `thin-layer-mpv` | reference | Delta_p, RPP 2026 Eq. 34.12 (j = 0.200, p. 12), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
 | `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2026, p. 14) |
@@ -244,12 +244,26 @@ with the measured loss; the standard error and the shift include that (`thin_sla
 1 in a thin slab, 0.89 for 100 MeV protons that lose a quarter of their energy). A control is judged on the
 observable: shift = control / reference - nominal / reference; it is caught when its benchmark verdict fails and at
 the claimed limit when |shift| <= 1.1 DL. Controls in both directions are needed for a two-sided claim; one direction
-narrows it (`detection_limit_sign`). A control is judged with its own tolerance, so DL takes the larger tolerance of
-the two runs; a true shift of DL is then caught with probability 0.977 for any standard error of the control. The
-planned DL assumes a control with the nominal's standard error: a noisier control has a larger DL than planned, and a
-shift of the planned size can miss it, so give each control at least the nominal's events. A single miss is recorded,
-never rerun with another seed; gross controls (multiple scattering off) do not count. A benchmark whose control is not
-caught is not evidence for its scope.
+narrows it (`detection_limit_sign`). A control is judged with its own tolerance, so DL holds at least that one: a true
+shift of DL is then caught with probability at least about 0.977. DL takes the larger tolerance of the two runs,
+because a study cannot resolve a shift inside the nominal's own tolerance, however precise the control; for a control
+with the smaller standard error DL is therefore conservative (caught nearly always). The planned DL assumes a control
+with the nominal's standard error: a noisier control has a larger DL than planned, and a shift of the planned size can
+miss it, so give each control at least the nominal's events. A single miss is recorded, never rerun with another seed;
+gross controls (multiple scattering off) do not count. A benchmark whose control is not caught is not evidence for its
+scope.
+
+**Limit of the stopping-power reference.** Bethe at the mean energy is the mean loss of a particle on a straight track
+that loses little of its energy. The benchmark estimates the error of that from the study spec, before it reads the
+run (`thin_slab_approximation`): `mean_energy_error`, dE/S(E) integrated through the slab against Bethe at the mean
+energy, and `path_excess`, the longer path by multiple scattering (<theta^2>/2 accumulated over the depth; within
+about 25 % of a transport calculation for charge 1). When their sum `reference_error` is above a tenth of
+`reference_accuracy_relative` (`reference_error_limit`), or the particle nearly stops in the slab, the benchmark is
+not applicable and names the larger part: use a thinner slab, or `range`. For an accuracy of 3 %, 100 MeV protons are
+judged up to a loss of about 0.35 of their energy in silicon and 0.18 in lead, 100 MeV muons up to 0.17 in silicon and
+0.045 in lead, 10 MeV muons 0.12 in silicon and 0.024 in lead; protons of a few GeV further. Give the material's
+`radiation_length_mm` in the study spec: without it the shortest radiation length of all elements is assumed, which
+refuses more slabs but never fewer.
 
 New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare
 `control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power shifts by the
@@ -259,7 +273,7 @@ controls); the hadronic response falls with the absorber's areal density through
 records without an effective config, such as J14's, cannot use the rule. The window above is narrow compared with the
 scatter of a measured shift, so a correctly sized control is refused often; the declared rule fixes the size before
 the runs instead. Run the nominal, then `geant4_benchmarks.py plan-controls --config C`: it prints the planned DL
-(from the nominal alone) and the +- areal- density changes whose expected shift, through Lynch and Dahl's formula, is
+(from the nominal alone) and the +- areal-density changes whose expected shift, through Lynch and Dahl's formula, is
 1.25 x that DL (the width scales about as the square root of the density, so a density change of DL would move it only
 about DL/2). Write those `injected_relative` values and the rule into the config, then make the control runs. A
 control counts when it is caught and its expected shift is at most 1.5 x the planned DL (by construction for planned

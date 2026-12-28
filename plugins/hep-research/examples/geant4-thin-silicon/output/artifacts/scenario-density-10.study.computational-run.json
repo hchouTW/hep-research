@@ -19,7 +19,7 @@
    },
    {
     "path": "output/scenarios/density-10.benchmarks.json",
-    "sha256": "a557a49b4b611026c069b00134a435253af1ba12f6982546364faf49173bdece"
+    "sha256": "a2d5ae4ff5dbad1bc2707f9e6e1ca44407cd897533c4cd42c5504a7b0833d646"
    },
    {
     "path": "output/convergence-sp.json",
@@ -133,10 +133,14 @@
      "thin_slab_approximation": {
       "bethe_at_entry": 13.610500974233627,
       "bethe_at_mean_energy": 13.632877846910775,
-      "limit_thickness_mm": 19.519724353774848,
       "loss_fraction": 0.0044869580545439,
-      "loss_fraction_limit": 0.3,
       "loss_ratio_response": 0.9983551632803876,
+      "mean_energy_error": 2.0711457904276642e-07,
+      "path_excess": 3.8803197131082346e-05,
+      "radiation_length_from_spec": false,
+      "radiation_length_g_cm2": 5.6,
+      "reference_error": 3.901031171012511e-05,
+      "reference_error_limit": 0.003,
       "relative_change": 0.0016440888340194116
      },
      "tolerance": {
@@ -312,7 +316,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "f7375585a2065bd9"
+    "version": "7e3a0d4dc98813c4"
    }
   ]
  },

@@ -43,7 +43,7 @@
    "producer": [
     "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "thin_slab_approximation has no loss_ratio_response"
+   "how_to_recognize": "a stopping-power result with verdict pass or fail whose thin_slab_approximation has no loss_ratio_response"
   }
  },
  "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
