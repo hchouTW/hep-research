@@ -65,6 +65,8 @@ Features are divided by the standard deviation in full simulation (option: by th
 - Both failed rows stay not met. No change of the script follows from them.
 - Addition, fixed before its first run: toy C (`studies/unseen_toy.py`), never used before. U1: null, 400 toys, at most 33 with `difference-found`. U2: stated power (mean of 10 reports) against the fraction found in 400 toys for a changed factor, shift and lost correlation, difference at most 0.10. U3: the strengths of L2 have a stated power of 0.95 or more (10 reports each), which L2 requires and which was not recorded.
 
+**15. After job 784 (toy C).** U1 and U2 met, U3 not met for the tail: stated power 0.944 instead of 0.95, so row L2 tested the tail at a slightly weaker setting than it says (found 92 of 100). U2 is no test of the stated power: with the strengths chosen, every power was above 0.99 on both sides. Addition, fixed before its run: U4, as U2 with factor 0.025, shift 0.14 and lost correlation 0.3, chosen from the stated power of 4 reports each at seven neighbouring strengths (0.02 to 0.77), without looking at detections; difference at most 0.10.
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 

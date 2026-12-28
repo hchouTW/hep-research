@@ -1,5 +1,5 @@
 """Toy C, which was not used while the script was built, and the stated power of the faults of row L2 (card, item 14).
-Usage: unseen_toy.py OUT.json"""
+Usage: unseen_toy.py OUT.json [weak]; "weak" runs row U4 only."""
 import json
 import sys
 from pathlib import Path
@@ -11,6 +11,7 @@ import acceptance_study as study
 SEED = 20270101
 FEATURES = ["leakage", "angle", "charge", "time"]
 FAULTS = {"factor": (2, 0.04), "shift": (3, 0.25), "decorrelate": (3, 0.8)}  # column, strength
+WEAK_FAULTS = {"factor": (2, 0.025), "shift": (3, 0.14), "decorrelate": (3, 0.3)}
 
 
 def toy_c(rng, rows):
@@ -33,12 +34,9 @@ def configuration(kind="shift"):
                                         "distortions": [{"kind": kind, "feature": FEATURES[column], "strength": strength, "scan": []}]})
 
 
-def main():
-    alarms = 0
-    for toy in range(400):
-        alarms += study.verdict(configuration(), *pair(np.random.default_rng([SEED, 0, toy])))["found"]
-    rows = [{"case": "U1, null", "result": f"{alarms} of 400", "condition": "at most 33", "met": alarms <= 33}]
-    for number, (kind, (column, strength)) in enumerate(FAULTS.items(), 1):
+def compare_powers(row, first_number):
+    rows = []
+    for number, (kind, (column, strength)) in enumerate(FAULTS.items(), first_number):
         stated = [study.reported_power(configuration(kind), *pair(rng), rng, where=0) for rng in (np.random.default_rng([SEED, number, 1000 + k]) for k in range(10))]
         found = 0
         for toy in range(400):
@@ -50,8 +48,21 @@ def main():
             else:
                 generated["X"][inside] = study.change(generated["X"][inside], (kind, column), strength, rng)
             found += any(c.startswith("energy 0 ") for c in study.verdict(configuration(kind), reference, generated)["cells"])
-        rows.append({"case": f"U2, {kind}", "result": f"stated {np.mean(stated):.3f}, found {found / 400:.3f}", "condition": "difference at most 0.10",
+        rows.append({"case": f"{row}, {kind}", "result": f"stated {np.mean(stated):.3f}, found {found / 400:.3f}", "condition": "difference at most 0.10",
                      "met": bool(abs(np.mean(stated) - found / 400) <= 0.10)})
+    return rows
+
+
+def main():
+    if len(sys.argv) > 2 and sys.argv[2] == "weak":
+        FAULTS.update(WEAK_FAULTS)
+        rows = compare_powers("U4", 11)
+        Path(sys.argv[1]).write_text(json.dumps({"rows": rows, "not_met": [r["case"] for r in rows if not r["met"]]}, indent=1))
+        return
+    alarms = 0
+    for toy in range(400):
+        alarms += study.verdict(configuration(), *pair(np.random.default_rng([SEED, 0, toy])))["found"]
+    rows = [{"case": "U1, null", "result": f"{alarms} of 400", "condition": "at most 33", "met": alarms <= 33}, *compare_powers("U2", 1)]
     for name, toy, fault, strength, size in (("only-correlation", "A", ("decorrelate", 3), 1.0, 1000), ("only-tail", "A", ("tail-loss", 0), 1.0, 6000),
                                              ("only-width", "A", ("width", 3), 0.3, 1000), ("only-zeros", "B", ("dropout", 1), 0.1, 1000)):
         stated = [study.reported_power(study.power_configuration(toy, fault, strength), *study.pair_of_samples(toy, rng, size), rng)
