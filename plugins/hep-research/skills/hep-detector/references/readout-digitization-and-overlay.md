@@ -11,7 +11,8 @@ transport stage before it is in [detector simulation](detector-simulation.md).
 
 **Scope.** The order of operations and the correctness rules for a digitization and an
 overlay, and the closure checks that validate them. Production digitization code in an
-experiment's software is a hep-computing deliverable; learned fast digitization is hep-ml's.
+experiment's software is a hep-computing deliverable; learned fast digitization is hep-ml's
+([learned digitization](../../hep-ml/references/detector-signal-ml.md#learned-digitization)).
 `<plugin root>/skills/hep-detector/scripts/frontend_response.py` gives the quick checks named below
 (`hit-efficiency`, `optimal-filter`, `waveform-toy`).
 

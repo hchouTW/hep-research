@@ -19,7 +19,8 @@ background subtraction with sWeights, hep-statistics
 applying a PID efficiency or scale factor to a signal sample, hep-measurement
 [correction chain](../../hep-measurement/references/correction-chain.md#factorized-efficiency); neural-network
 estimators and the calibration of model outputs, hep-ml
-[multivariate analysis](../../hep-ml/references/multivariate-analysis-bdt-nn.md).
+[learned particle identification](../../hep-ml/references/detector-signal-ml.md#learned-particle-identification),
+[uncertainty and calibration](../../hep-ml/references/uncertainty-and-calibration.md).
 
 ## Relations
 
