@@ -1199,7 +1199,7 @@ class _ShapeModel:
         # a search that stalls against the domain edge at mu ~ 0 (for example b = 0 and n = 0: mu < 0 gives a negative
         # mean) has its optimum on the boundary: judge it there by KKT, not as a failed interior fit (STH-T3.11)
         at_edge = not r.ok and r.x[0] * u <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
-        if r.x[0] < 1e-6 or not math.isfinite(r.fval) or at_edge:       # below 1e-6 of its error mu is 0 but for rounding
+        if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
             # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
             # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
