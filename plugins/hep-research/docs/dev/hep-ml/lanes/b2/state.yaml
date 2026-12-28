@@ -1,0 +1,25 @@
+unit: B2
+status: gates passed, waits for the review
+base: e62d78d4b1d7563bf8868a865f7586bebbdea6d1  # integration branch with S2, taken in
+head: b5c142af7799c09890bc2b2460ae8e1ad37bebf2  # later commits change only this folder
+card_sha256: 93a7c38894956a473b0486a397e221e91bb1d0728bb009bf0b7760e4121fc447  # unchanged since its first commit
+gates:  # evidence in <work root>/lanes/b2/evidence/
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no new statement from a publication
+gate_commits:
+  G1_to_G7: b5c142af7
+  G8_and_studies: b018652bc  # up to the head only two names in the test module changed
+run_folders: {static: 407, modules: 405, backends: 406, readers: 404, studies: 385}
+earlier_runs:
+  343: pilot of the studies; 2 of 48 broken variants were found by no test, two test cases added (510cea061)
+  370: static part failed on two names in the test module, renamed (b5c142af7)
+studies:
+  broken_variants: 48 of 48 found
+  density_toy: {ratio_mean: 0.41, ratio_max: 0.48, limit_mean: 0.7, seeds: 5, backends: 2}
+  comparison_with_S2: 205 runs and 841 combinations of faults, only the added fields differ
+  large_samples: {events_1000000_groups_5000: 90 s and 2.1 GB (parent without a manifest 74 s and 2.0 GB), resampling_100000: 10 s and 0.4 GB}
+review: {rounds: 0, open_findings: 0}
+joins_passed: []
+core_hours: 7.9
+open_points:
+  - texts-for-other-files.md has the texts for the docstring of train_bdt.py (F2, JN-7), the section of lane A and the README
+next_action: review
