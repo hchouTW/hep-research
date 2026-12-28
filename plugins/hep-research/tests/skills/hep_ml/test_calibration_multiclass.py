@@ -139,6 +139,24 @@ class ClassMaps(unittest.TestCase):
         z = np.log(np.full((300, 3), 0.1) + 0.7 * np.eye(3)[np.arange(300) % 3])
         self.assertFalse(cal.fit_vector_scaling(z, np.arange(300) % 3)["converged"])
 
+    def test_score_that_is_the_same_for_every_event(self):
+        """Scale and offset of that class cannot be told apart: the map is found, and "flat" says so."""
+        rng = np.random.default_rng(9)
+        first = rng.uniform(0.1, 0.7, 5_000)
+        p = np.column_stack([first, 0.8 - first, np.full(first.size, 0.2)])
+        y = draw(p, rng)
+        res = cal.fit_vector_scaling(np.log(p), y)
+        self.assertEqual((res["converged"], res["flat"]), (True, True))
+        q = checks.apply_class_calibration(p, {"method": "vector", "params": res})
+        self.assertAlmostEqual(q[:, 2].mean(), np.mean(y == 2), places=8)        # condition of a minimum
+        other = cal.fit_vector_scaling(np.log(np.column_stack([first, 0.7 * (1 - first), 0.3 * (1 - first)])), y)
+        self.assertEqual((other["converged"], other["flat"]), (True, False))
+
+    def test_loss_that_falls_without_end_does_not_converge(self):
+        """Signed weights: a direction in which the loss has a maximum is no solution."""
+        z = np.log([[0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6], [0.5, 0.3, 0.2], [0.3, 0.2, 0.5]])
+        self.assertFalse(cal.fit_vector_scaling(z, [0, 1, 2, 1, 0], [3.0, 3.0, 1.0, -2.0, -2.0])["converged"])
+
     def test_every_class_needs_positive_net_weight(self):
         z = np.log(np.full((4, 3), 1 / 3))
         with self.assertRaisesRegex(ValueError, "positive net weight"):
@@ -240,9 +258,21 @@ class LogOdds(unittest.TestCase):
         fit = rare([15, 0], 1e-3)
         many, few = cal.log_odds_edges(*fit, (10000, 10000)), cal.log_odds_edges(*fit, (100, 10000))
         self.assertEqual(many.size, 14)
+        z, y, _ = fit
+        shares = np.bincount(np.searchsorted(many, z[y == 1]), minlength=15) / np.sum(y == 1)
+        self.assertLess(shares.max(), 0.15)             # equal shares of (signal + background) / 2: at most 2 / 15 of the signal
         self.assertLessEqual(few.size, 3)
         self.assertGreaterEqual(few.size, 1)
         self.assertEqual(cal.log_odds_edges(*fit, (20, 10000)).size, 0)
+
+    def test_one_heavy_event_counts_as_one(self):
+        """1,000 signal events, one of them with half of the weight: 4 effective entries, too few."""
+        self.assertAlmostEqual(cal.effective_entries([999.0, *np.ones(999)]), 1998 ** 2 / (999 ** 2 + 999), places=9)
+        self.assertEqual(cal.effective_entries([1.0, -1.0]), 0.0)
+        z, y, w = rare([19, 0], 0.5, signals=1000)
+        w[0] = 999 * w[1]
+        self.assertEqual(cal.log_odds_table(z, y, w)["verdict"], "inconclusive")
+        self.assertIsNone(cal.log_odds_table(z, y, w)["offset"])
 
     def test_bin_that_cannot_be_judged_is_not_called_compatible(self):
         """Calibrated log-odds, and one more bin that holds no event."""
@@ -372,14 +402,24 @@ class CommandLine(unittest.TestCase):
         self.assertLess(block["validation"]["after"], block["validation"]["before"])
 
     def test_labels_as_names_and_chosen_order(self):
-        (val, test), (p, y), (q, v) = self.samples(events=3_000)
+        (val, evaluation), (p, y), (q, v) = self.samples(events=3_000)
         names = [self.class_file(n, s, [CLASSES[k] for k in t], first=f) for n, s, t, f in (("a.csv", p, y, 0), ("b.csv", q, v, 3000))]
-        plain, named = self.run_tool(val, test), self.run_tool(*names)
+        plain, named = self.run_tool(val, evaluation), self.run_tool(*names)
         self.assertEqual(plain["calibration"]["params"], named["calibration"]["params"])
         turned = self.run_tool(*names, "--method", "vector", "--classes", "tau,bottom,charm,light")
         straight = self.run_tool(*names, "--method", "vector")
         self.assertEqual(turned["calibration"]["classes"], CLASSES[::-1])
         np.testing.assert_allclose(turned["calibration"]["params"]["scale"], straight["calibration"]["params"]["scale"][::-1], atol=1e-6)
+
+    def test_logits_equal_probabilities(self):
+        """A constant added to all logits of an event changes no probability, so it must not change the map."""
+        files, (p, y), (q, v) = self.samples(events=3_000)
+        move = np.random.default_rng(32).normal(0, 3, (3_000, 1))
+        logits = [self.class_file(n, np.log(s) + move, t, first=f) for n, s, t, f in (("a.csv", p, y, 0), ("b.csv", q, v, 3000))]
+        first, second = self.run_tool(*files, "--method", "vector"), self.run_tool(*logits, "--method", "vector", "--score-kind", "logit")
+        for name in ("scale", "offset"):
+            np.testing.assert_allclose(first["calibration"]["params"][name], second["calibration"]["params"][name], atol=1e-6)
+        self.assertAlmostEqual(first["metrics"]["ece_after"], second["metrics"]["ece_after"], places=6)
 
     def test_prior_change_is_part_of_the_map(self):
         """[M9] a model trained with other class fractions, temperature 2: softmax((ln p + ln r) / 2)."""
@@ -439,7 +479,7 @@ class CommandLine(unittest.TestCase):
         """[C2]"""
         files, (p, y), _ = self.samples(events=300)
         bad = {
-            "add up": self.class_file("a.csv", p * 1.2, y), "class index": self.class_file("b.csv", p, [*y[:-1], 4]),
+            "add up": self.class_file("a.csv", p * 0.9, y), "class index": self.class_file("b.csv", p, [*y[:-1], 4]),
             "nor one of": self.class_file("c.csv", p, [*y[:-1], "strange"]), "no number": self.class_file("d.csv", p, y, [*y[:-1], "x"]),
             "non-finite": self.class_file("e.csv", np.r_[p[:-1], [[math.nan] * 4]], y),
             "for two classes": self.write("f.csv", {"id": ["1"], "label": [0], "score_a": [0.5], "score_b": [0.5]}),

@@ -106,6 +106,7 @@ RARE_PRIOR = 0.01            # below this fraction of a class the outcome is bas
 ALPHA = 0.01                 # p-value below which the log-odds count as biased [Proposal]
 TOLERATED_ODDS = 1.25        # "compatible" needs a sample that would have found this factor [Proposal]
 PLANNED_ENTRIES = 25         # effective entries per class and bin, planned from the fit sample [Proposal]
+FLAT = 1e-13                 # curvature of the loss, relative to the largest one, that rounding cannot tell from zero
 MIN_ENTRIES = 10             # effective entries per class below which a bin is not judged [Proposal]
 
 
@@ -776,15 +777,12 @@ def fit_vector_scaling(z, labels, weights=None, max_iter=200):
     current, converged, n_iter = loss(theta), False, 0
     for n_iter in range(1, max_iter + 1):
         grad, hess = derivatives(theta)
-        lam = 0.0
-        while True:
-            try:
-                damped = hess + lam * np.eye(free.size)
-                np.linalg.cholesky(damped)
-                break
-            except np.linalg.LinAlgError:
-                lam = max(1e-10, 10 * lam)
-        step = np.linalg.solve(damped, grad)
+        values, vectors = np.linalg.eigh(hess)
+        curvature = np.abs(values)                  # downhill also where signed weights bend the loss the other way
+        steep = curvature > FLAT * curvature.max()
+        if not steep.any():
+            break
+        step = vectors[:, steep] @ ((vectors[:, steep].T @ grad) / curvature[steep])
         size, slope = 1.0, float(grad @ step)
         while True:
             trial = theta.copy()
@@ -800,15 +798,14 @@ def fit_vector_scaling(z, labels, weights=None, max_iter=200):
         if np.max(np.abs(size * step)) < 1e-9:
             converged = True
             break
-    if np.max(np.abs(theta)) > 1e4 or not np.all(np.isfinite(theta)):
-        converged = False
     return _vector_result(theta, c, current, n_iter, converged, derivatives(theta)[1])
 
 
 def _vector_result(theta, c, nll, n_iter, converged, hess):
-    lowest = float(np.linalg.eigvalsh(hess)[0])
+    values = np.linalg.eigvalsh(hess)
+    limit = FLAT * float(np.abs(values).max())
     return {"scale": [float(v) for v in theta[:c]], "offset": [float(v) for v in theta[c:]], "nll": nll,
-            "iterations": n_iter, "converged": bool(converged and lowest > -1e-9), "flat": bool(abs(lowest) <= 1e-12)}
+            "iterations": n_iter, "converged": bool(converged and values[0] >= -limit), "flat": bool(abs(values[0]) <= limit)}
 
 
 def class_map_log_probability(z, params):
