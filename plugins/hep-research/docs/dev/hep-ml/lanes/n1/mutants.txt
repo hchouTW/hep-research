@@ -1,0 +1,69 @@
+SURVIVED unchanged: .................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 26.933s
+
+OK
+
+killed   N1 revert: no products of pairs: test_auc_agrees_with_the_likelihood_ratio, test_change_of_correlation_is_a_shift, test_declared_outcome_beside_no_decision_gets_a_remark, test_no_decision_when_a_test_cannot_run, test_reasons_for_not_running
+killed   N1 degrees of freedom from the total number of groups: test_does_not_run_without_the_power_to_reject, test_standard_error_leaves_out_one_group_at_a_time, test_statistic_equals_the_brunner_munzel_test
+killed   N1 variance from rows, not groups: test_does_not_run_without_the_power_to_reject, test_false_alarms_of_one_population_in_runs, test_group_of_equal_rows_counts_like_one_weighted_row, test_reference_without_groups, test_standard_error_leaves_out_one_group_at_a_time
+killed   N1 variance without n / (n - 1): test_standard_error_leaves_out_one_group_at_a_time, test_statistic_equals_the_brunner_munzel_test
+killed   N1 ties do not count half: test_perfect_separation_and_constant_scores, test_rank_sum_test_equals_scipy, test_rank_sum_test_with_weights_that_depend_on_the_score, test_statistic_equals_the_brunner_munzel_test
+killed   N1 shared groups drawn separately: test_shared_group_stays_on_one_side
+killed   N1 zero variance not handled: test_does_not_run_without_the_power_to_reject, test_large_shifts_are_found, test_no_shift_is_not_reported_without_the_power_to_see_one, test_ordinary_shifts_are_not_marked, test_perfect_separation_and_constant_scores
+killed   N1 no smallest number of groups: test_critical_distance_of_rows, test_every_sample_needs_eight_effective_units, test_few_groups_give_no_p_value, test_few_values_without_a_test_say_nothing, test_output_records_groups_blocks_and_cells, test_period_of_few_rows_reports_the_distance_only, test_period_with_few_groups_reports_the_distance_only, test_reasons_for_not_running
+killed   N1 pairs dropped silently above 50 features: test_reasons_for_not_running
+killed   N1 a test that did not run counts as no shift: test_declared_outcome_beside_no_decision_gets_a_remark, test_every_sample_needs_eight_effective_units, test_few_groups_give_no_p_value, test_no_decision_when_a_test_cannot_run, test_no_shift_is_not_reported_without_the_power_to_see_one, test_unreachable_critical_distance_gives_no_verdict
+killed   N1 each test at the full alpha: test_critical_distance_of_rows, test_seed_drives_the_resamples_and_their_number_is_checked, test_unreachable_critical_distance_gives_no_verdict
+killed   N1 fit accepted without convergence: test_reasons_for_not_running
+killed   N2 revert: row-level p-values on grouped data: test_change_of_a_rare_value_in_runs_is_found, test_critical_distance_is_the_edge_of_the_rejection, test_false_alarms_of_one_population_in_runs, test_missing_heavy_value_is_marked, test_p_value_agrees_with_the_enumeration_of_all_resamples, test_p_value_agrees_with_the_t_test_of_the_runs, test_reference_without_groups, test_row_level_test_is_skipped_only_below_its_upper_limit
+killed   N2 resamples not centred: test_resamples_have_mean_zero_and_the_delete_one_group_variance
+killed   R1 variance without leaving the group out: test_does_not_run_without_the_power_to_reject, test_standard_error_leaves_out_one_group_at_a_time, test_statistic_equals_the_brunner_munzel_test
+killed   R1 bootstrap without leaving the group out: test_p_value_agrees_with_the_enumeration_of_all_resamples, test_resamples_have_mean_zero_and_the_delete_one_group_variance, test_unreachable_critical_distance_gives_no_verdict
+killed   R1 bootstrap without the chi2 factor: test_p_value_agrees_with_the_enumeration_of_all_resamples, test_resamples_have_mean_zero_and_the_delete_one_group_variance, test_unreachable_critical_distance_gives_no_verdict
+killed   R1 minimum counts labels: test_every_sample_needs_eight_effective_units, test_reasons_for_not_running
+killed   R3 single rows beside groups not checked: test_every_sample_needs_eight_effective_units
+killed   R3 single rows without groups not checked: test_every_sample_needs_eight_effective_units, test_few_values_without_a_test_say_nothing
+killed   R3 single rows not checked for the classifier: test_critical_distance_of_rows, test_every_sample_needs_eight_effective_units
+killed   R3 distances without the row-level test: test_false_alarms_with_a_rare_value, test_reported_p_value_is_the_larger_one
+killed   R4 row-level reference from the Kolmogorov distribution: test_change_of_a_rare_value_in_runs_is_found, test_missing_heavy_value_is_marked, test_p_value_agrees_with_the_enumeration_of_all_resamples, test_row_level_test_is_skipped_only_below_its_upper_limit
+killed   R4 p-value cut off at the level: test_reported_p_value_is_the_larger_one
+killed   R4 only one sample drawn on the row level: test_false_alarms_with_a_rare_value, test_loss_of_a_value_in_the_middle, test_reported_p_value_is_the_larger_one, test_row_level_test_of_a_continuous_feature, test_row_level_test_of_a_flag_agrees_with_the_binomials, test_row_level_test_with_weights_that_depend_on_the_feature
+killed   R4 each sample drawn from its own fractions: test_false_alarms_with_a_rare_value, test_missing_heavy_value_is_marked, test_ordinary_shifts_are_not_marked, test_reported_p_value_is_the_larger_one, test_row_level_test_of_a_flag_agrees_with_the_binomials
+killed   R4 weights taken as independent of the feature: test_rank_sum_test_with_weights_that_depend_on_the_score, test_row_level_test_with_weights_that_depend_on_the_feature, test_spread_of_a_value_that_a_sample_does_not_show
+killed   R4 weights of a missing value not taken from the other sample: test_spread_of_a_value_that_a_sample_does_not_show
+killed   R4 squares of the weights no lower limit: test_spread_of_a_value_that_a_sample_does_not_show
+killed   R4 variance from the pooled fractions only: test_false_alarms_with_a_heavy_row_in_a_tail, test_spread_of_a_value_that_a_sample_does_not_show
+killed   R4 row-level draws skipped always: test_false_alarms_with_a_rare_value, test_reported_p_value_is_the_larger_one
+killed   R4 rare cells merged: test_cells_are_merged_only_when_there_are_many
+killed   R4 ties without groups left to the asymptotic p-value: test_asymptotic_p_value_stays_beside_the_one_for_ties, test_change_of_a_flag_in_single_rows_is_found, test_missing_heavy_value_is_marked, test_ordinary_shifts_are_not_marked
+killed   R4 number of values without its critical distance: test_few_values_say_what_could_be_found, test_loss_of_a_value_in_the_middle
+killed   R4 constant feature with a critical distance: test_few_values_say_what_could_be_found
+killed   R4 rank-sum test without the weights of the score: test_rank_sum_test_with_weights_that_depend_on_the_score
+killed   R4 effective training rows not explained: test_reasons_for_not_running
+killed   R5 absent values never marked: test_absent_tail_of_a_continuous_feature_is_marked, test_missing_heavy_value_is_marked
+killed   R5 absent values marked with equal weights: test_absent_tail_of_a_continuous_feature_is_marked, test_missing_heavy_value_is_marked
+killed   R5 every gap of a sample counts as absent: test_absent_tail_of_a_continuous_feature_is_marked
+killed   R5 absent values marked when the shift stays without them: test_ordinary_shifts_are_not_marked
+killed   R5 remark not in the block: test_missing_heavy_value_is_marked
+killed   R5 loss of a value taken as its fraction: test_loss_of_a_value_in_the_middle
+killed   R5 few_values with limits when nothing ran: test_few_values_without_a_test_say_nothing
+killed   R5 deciding p-value always the asymptotic one: test_asymptotic_p_value_stays_beside_the_one_for_ties
+killed   R4 period of weight zero: test_period_of_weight_zero_has_no_distance
+killed   R3 classifier without the rank-sum test: test_false_alarms_with_a_rare_value, test_missing_rare_value_is_no_shift
+killed   R3 training rows not effective: test_reasons_for_not_running
+killed   R1 degrees of freedom from labels: test_does_not_run_without_the_power_to_reject, test_standard_error_leaves_out_one_group_at_a_time
+killed   R1 small sample hidden by a large one: test_reasons_for_not_running
+killed   R1 nan accepted as a label: test_bad_input_is_refused
+killed   R2 minimum degrees of freedom of the distances not applied: test_distances_need_three_degrees_of_freedom
+killed   R2 minimum degrees of freedom of the classifier not applied: test_does_not_run_without_the_power_to_reject
+killed   R2 unreachable critical distance counts as run: test_unreachable_critical_distance_gives_no_verdict
+killed   R2 unreachable critical AUC counts as run: test_does_not_run_without_the_power_to_reject
+killed   R2 critical distance one draw off: test_critical_distance_belongs_to_the_p_value
+killed   R2 power of 50% in the rule: test_critical_distance_is_the_edge_of_the_rejection, test_distances_need_three_degrees_of_freedom, test_does_not_run_without_the_power_to_reject, test_smallest_degrees_of_freedom
+killed   R2 no remark beside an open verdict: test_declared_outcome_beside_no_decision_gets_a_remark
+killed   N2 normal draws without the squared weights: test_resampled_spread_of_ungrouped_rows
+killed   N2 rows resampled instead of groups: test_false_alarms_of_one_population_in_runs, test_p_value_agrees_with_the_enumeration_of_all_resamples, test_p_value_agrees_with_the_t_test_of_the_runs, test_reference_without_groups, test_resamples_have_mean_zero_and_the_delete_one_group_variance, test_row_level_test_is_skipped_only_below_its_upper_limit, test_unreachable_critical_distance_gives_no_verdict
+killed   N2 reference taken as fixed: test_p_value_agrees_with_the_enumeration_of_all_resamples, test_p_value_agrees_with_the_t_test_of_the_runs, test_unreachable_critical_distance_gives_no_verdict
+killed   N2 number of resamples not checked: test_seed_drives_the_resamples_and_their_number_is_checked
+killed   N2 period with few groups gets a p-value: test_period_of_few_rows_reports_the_distance_only, test_period_with_few_groups_reports_the_distance_only
