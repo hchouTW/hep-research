@@ -22,6 +22,8 @@ MODULES += ["tests.contracts.test_ml_contract", "tests.contracts.test_ml_provena
 
 def main():
     root, lane, jobs = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[4]) if len(sys.argv) > 4 else 2
+    if lane != "none" and lane not in LANES:
+        sys.exit(f"unknown lane {lane!r}: one of {', '.join(LANES)}, or none")
     for file, code in LANES.get(lane, {}).items():
         path = root / "skills/hep-ml/assets" / file
         path.write_text(path.read_text(encoding="utf-8") + "\n" + code, encoding="utf-8")

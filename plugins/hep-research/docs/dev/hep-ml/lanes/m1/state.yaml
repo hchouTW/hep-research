@@ -1,0 +1,14 @@
+unit: M1
+status: gates-passed        # round 1 fixed, waits for the second review
+branch: task/hep-ml-m1
+base: 12f0ef674        # integration branch taken in
+card_sha256: 8131cef0c6e95788a433abac7e14c2daacf8c4e83ff7c90aec3cee3919fd18fa
+studies:
+  broken_variants: {variants: 46, caught: 46}
+  settings_grid: {points: 2304, at_or_above_bar: 1244, refused_of_these: 0, accepted_below_bar: 76, lowest_accepted: 0.7274}
+model_runs: none        # commands and estimates in follow-ups.md
+head: cd9d88e227bf424c8aad094b0251db01e927a7d7     # product files; later commits change only this folder
+gates: {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: na, G8: na, G9: na, ACC: pass}
+core_hours: 2.6        # limit 4
+note: commit fbbaabc2d is the automatic commit of the take-in; it also holds the first version of settings_grid.py, written while the take-in was still running
+next_action: second review

@@ -1,0 +1,31 @@
+{
+ "commit": "7b7d1dc66ecd9b85bb3d9c65a99a784576d32819",
+ "reviewer": "reviewer-g-2",
+ "worker": "worker-g",
+ "critical": 0,
+ "major": 2,
+ "minor": 1,
+ "findings": [
+  {
+   "severity": "major",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1373",
+   "problem": "check_new_events refuses independent samples when the features are discrete or rounded, and says 'They are events of the search under other names'. The number expected by chance comes from the repetitions inside the searched table; with few searched rows it is 0 or very uncertain, and then one coincidence refuses the table. Card amendment K2: 'discrete features that repeat by chance are accepted, with a statement'.",
+   "reproduction": "review-2/names_rows.py, fresh samples of the same law, 40 trials each: 3 features of 100 values, 1,000 against 1,000 rows 17 refused, 1,000 against 100,000 27; two features rounded to 0.001, 1,000 against 100,000 38 and 3,000 against 30,000 33; 1 event in 1,000 with all features 0, 1,000 against 1,000 10.",
+   "fix": "Include the uncertainty of the expected number (also when no repetition was seen), or refuse only when a substantial fraction of the new rows is identical and otherwise report the count; do not state as a fact that the rows are events of the search. Test with fresh discrete samples, small against large."
+  },
+  {
+   "severity": "major",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1622",
+   "problem": "A second winner can be tested on the same events without a new number. The key holds plan and table, not the winner. After a failed trial was replaced (run --retry-failed, or collect --campaign) another point can win; confirm then keeps number 1, the first level and no label, and overwrites the earlier verdict.",
+   "reproduction": "review-2/seq.py A: worse-than-reference for max_depth 4, retry, then inconclusive for max_depth 1 on the same table: 'number 1 of 1', 'the only confirmation of this search so far'; the list holds only the second verdict.",
+   "fix": "Put the winners into the key (or refuse a changed winner once a confirmation is registered) and never overwrite a verdict."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1386",
+   "problem": "The last record, or the whole folder confirmations/, can be deleted without a message, though the confirmation-<key> folders remain; the tool then says 'the only confirmation of this search so far'.",
+   "reproduction": "review-2/seq.py B: three confirmation folders, number 1 of 1",
+   "fix": "Compare the records with the confirmation-* folders and refuse or warn."
+  }
+ ]
+}

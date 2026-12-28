@@ -103,6 +103,7 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:S2524 | Limits and Confidence Intervals in the Presence of Nuisance Parameters | W. A. Rolke, A. M. Lopez, J. Conrad | 2005 | 10.1016/j.nima.2005.05.068 | 1 | page |
 | scifix:S2525 | A Geometric Approach to Confidence Sets for Ratios: Fieller's Theorem, Generalizations, and Bootstrap | U. von Luxburg, V. H. Franz | 2007 | https://arxiv.org/abs/0711.0198v1 | 1 | page |
 | scifix:S2526 | Asymptotic formulae for likelihood-based tests of new physics | G. Cowan, K. Cranmer, E. Gross, O. Vitells | 2011 | 10.1140/epjc/s10052-011-1554-0 | 1 | page |
+| scifix:S2527 | ROC curves for LDA classifiers | M. Krukowski | 2025 | https://arxiv.org/abs/2507.18307v2 | 2 | page |
 <!-- END GENERATED: source-table -->
 
 ## Claim ledger
@@ -276,4 +277,6 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:C2539 | The confidence set of a ratio of normal means is bounded if and only if the denominator is significantly different from zero; otherwise it is unbounded. | general_method | scifix:S2525 | arXiv:0711.0198v1 sec. 2.1 p. 6 | rare_event_limits.py, Rolke interval with an uncertain efficiency (ROLKE-UNBOUNDED-END) | |
 | scifix:C2540 | The unified intervals without background: 90% C.L. for n0 = 10 is [5.50, 16.50] (Table IV); 95% C.L. for n0 = 5 is [1.84, 11.26] (Table VI). | general_method | scifix:S06 | arXiv:physics/9711021v2 Table IV p. 37 and Table VI p. 38, column b = 0.0 | resonance fit, outer ends of the Feldman-Cousins interval (RESONANCE-OUTER-BRANCH-END) | |
 | scifix:C2541 | The likelihood equations hold at the true parameters when the data equal their expectation values (the Asimov data set). | general_method | scifix:S2526 | arXiv:1007.1727v3 sec. 3.2 eqs. (23)-(25), p. 10 | likelihood-model-spec with auxiliary values (MODEL-SPEC-AUXILIARY-ORDER) | |
+| scifix:C2542 | For two classes with normal distributions of equal covariance, the area under the ROC curve of the linear discriminant is 1 - int Phi(v - d) phi(v) dv, where d is the difference of the projected means in units of the projected standard deviation. | general_method | scifix:S2527 | arXiv:2507.18307v2 equation after eq. (4), p. 5 | AUC of the toy in test_train_bdt.py (BDT-WEIGHT-SCALE) | |
+| scifix:C2543 | The median discovery significance of a counting experiment with known background is sqrt(2 ((s + b) ln(1 + s/b) - s)). | general_method | scifix:S2526 | arXiv:1007.1727v3 eq. (97), p. 26 | Asimov objective of train_bdt.py (BDT-ASIMOV-TIED-SCORES) | |
 <!-- END GENERATED: claim-ledger -->
