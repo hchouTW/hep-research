@@ -1,8 +1,9 @@
 unit: O1
 status: gates submitted, ready for the review
 branch: task/hep-ml-o1
-product_commit: 69b031d2d34689ffd10b82d7fa689075368edace   # later commits change this record folder only
+product_commit: 57b9be1ef4f0ab87a888f202a0d6031b510d98bb   # later commits change this record folder only
 reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their own
+interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, csv_time: unchanged}
 card_sha256: 6c8e113a21ede4d21c45417d96514bbbfbdf7d6336087c3bf3e51775687a9030
 interfaces: {provides: [I1], uses: [I4, I5]}
 studies:

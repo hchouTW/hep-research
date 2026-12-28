@@ -11,7 +11,8 @@ Remove the line of `scripts/check_training_inputs.py` from the list "in preparat
   splits, permuted labels, and whether the splits or the source files can be told apart by the features. It changes nothing, and says which
   check could not run (exit 3).
 - hep-ml: `assets/table_reader.py` also reads Parquet and ROOT files (TTree and RNTuple). Ids keep their last digit, list columns come
-  back unpadded, and a null is refused in an id column.
+  back unpadded, and a null is refused in an id column. CSV columns without a name (a pandas index) are left out, and a file with another
+  suffix is read as CSV.
 
 ## docs/capability-matrix.md
 
