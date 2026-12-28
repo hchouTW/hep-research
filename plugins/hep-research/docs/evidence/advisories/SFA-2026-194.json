@@ -7,7 +7,7 @@
  "ledger": [
   "INTERVALS-OTHER-MINIMUM"
  ],
- "summary": "The conditional fits of core/stats/intervals.py, and of the tools that use it, started at the best fit alone. In a likelihood with a second minimum such a fit could jump there, and the jump was printed as the end of the interval with exit 0. The best fit could be another minimum as well.",
+ "summary": "The fits of core/stats/intervals.py, and of the tools that use it, took one minimum of -ln L when the data have several. Several minima are ordinary when the up and down factors of a systematic lie on the same side of 1, also for one systematic of 1 to 3 %, and possible with correlated nuisances. The best fit, an end of the interval, or a test statistic could then belong to a higher minimum, with exit 0. The fixed version searches for other minima, uses the lowest one it finds, and says when it saw several or when others are likely. It cannot exclude a minimum that no start reaches.",
  "affected": [
   {
    "paths": [
@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "7c8592ea7cacf2969974884def7dafb0f5fd533b"
    }
   },
   {
@@ -46,7 +46,7 @@
    "database_specific": {
     "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "83feba48bd2341f25c7ee90f049fda8e2227198d"
    }
   },
   {
@@ -66,7 +66,7 @@
    "database_specific": {
     "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "83feba48bd2341f25c7ee90f049fda8e2227198d"
    }
   },
   {
@@ -87,7 +87,7 @@
    "database_specific": {
     "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
     "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "2491c8d3d4c8ab22bdba570efe91f00675db556e"
    }
   },
   {
@@ -107,7 +107,7 @@
    "database_specific": {
     "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "7c8592ea7cacf2969974884def7dafb0f5fd533b"
    }
   },
   {
@@ -127,7 +127,7 @@
    "database_specific": {
     "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "83feba48bd2341f25c7ee90f049fda8e2227198d"
    }
   },
   {
@@ -147,7 +147,7 @@
    "database_specific": {
     "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "2491c8d3d4c8ab22bdba570efe91f00675db556e"
    }
   },
   {
@@ -167,7 +167,7 @@
    "database_specific": {
     "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+    "fixed_commit": "83feba48bd2341f25c7ee90f049fda8e2227198d"
    }
   }
  ],
@@ -177,8 +177,8 @@
    "test statistics at one value of the parameter",
    "best-fit values"
   ],
-  "bias": "in either direction. Example: upper end 1.5878 instead of 2.2105 at CL 0.95 (three bins, 39,000 events, three nuisances)",
-  "trigger": "a likelihood with more than one minimum in the nuisances, found with three or more nuisances of 10 to 30 % and from about 1e3 events; 4 of 343 random problems of a review"
+  "bias": "in either direction, and without a limit in size. Examples: upper end 1.5878 instead of 2.2105 at CL 0.95 (three bins, 39,000 events, three nuisances); lower end 1.210 instead of 1.1155 at CL 0.95, so that the 95 % interval lay inside the 68 % one (7 bins, 1.1e6 events, a 3 % normalization and one 2 % same-side systematic); lrt t 16.2 instead of 11.6 (10 bins, 2,700 events, four two-sided nuisances of 12 to 46 %)",
+  "trigger": "a likelihood with more than one minimum in the nuisances: a systematic whose up and down factors are both above or both below 1, of any size (one of 1 % is enough at many events); or two or more correlated nuisances, mostly of 10 to 30 % and from about 1e3 events. In 600 random cards with same-side factors, wrong results were flagged in 135 of 435 that 0.93.0 accepted (all causes, a few of them because the reference was not the lowest minimum)"
  },
  "applies_to": {
   "artifact_types": [],
@@ -194,11 +194,15 @@
     "skills/hep-statistics/scripts/point_source.py",
     "skills/hep-statistics/scripts/multi_era_fit.py"
    ],
-   "how_to_recognize": "not from the numbers alone: run again. A sign is an end where -ln L, minimized again over the nuisances, is not higher than at the best fit by half the squared quantile (1.92 at CL 0.95)"
+   "how_to_recognize": "not from the numbers alone: run again. A result of a card with same-side factors should always be repeated. Signs are an end where -ln L, minimized again over the nuisances from several starts, is not higher than at the best fit by half the squared quantile (1.92 at CL 0.95), a 68 % interval that is not inside the 95 % one, and different best fits from two tools"
   }
  },
- "remedy": "Run again with the fixed version. With an older version, minimize the likelihood again at the printed ends from several starts and compare the rise.",
+ "remedy": "Run again with the fixed version. Limit of the fixed version: in 600 random cards with same-side factors 2 of 579 accepted best fits were still not the lowest minimum (both with more than 5e9 events, one 150 standard deviations off); such results have the warning several-minima or several-minima-possible. Toys take fewer starts. For these cards, or with an older version, minimize the likelihood again at the best fit and at the printed ends from several starts.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+  "https://github.com/hchouTW/hep-research/commit/3c5ae5d026f955192b71f9c0737a7fff11ec104b",
+  "https://github.com/hchouTW/hep-research/commit/2491c8d3d4c8ab22bdba570efe91f00675db556e",
+  "https://github.com/hchouTW/hep-research/commit/83feba48bd2341f25c7ee90f049fda8e2227198d",
+  "https://github.com/hchouTW/hep-research/commit/7cebf9b1b06b19c569c00bc4bbfd56caa17cbc29",
+  "https://github.com/hchouTW/hep-research/commit/7c8592ea7cacf2969974884def7dafb0f5fd533b"
  ]
 }

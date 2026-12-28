@@ -25013,7 +25013,7 @@
     "the limit of 1 % is a choice",
     "above 1e6 events with almost degenerate parameters no sigma is given in 24 of 211 accepted random fits",
     "the oracles cover the narrow nuisance; the large counts are tested against a closed form at the best fit and against analytic second derivatives in the comparison",
-    "the rule for older results comes from compared inputs; it is not proven"
+    "the rule for older results comes from compared inputs; it is not proven, and it missed 2 of 29 wrong errors of two-sided cards of the eighth review"
    ],
    "note": "S1: a printed error was wrong with no message. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-147. The rule for older results was rewritten: the earlier one missed 18 of 25 wrong errors at ordinary counts. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN."
   },
@@ -34383,7 +34383,7 @@
   },
   {
    "id": "INTERVALS-OTHER-MINIMUM",
-   "title": "core/stats/intervals.py: each conditional fit started at the best fit alone; when it jumped to another minimum, the jump was taken as the end of the interval, with exit 0 (three bins, 39,000 events, three nuisances: upper end 1.5878 instead of 2.2105, where -ln L rises by 81 instead of 1.92), and a best fit could be another minimum too. Conditional fits now start at the nearest accepted point and at the initial values, an end needs a rise equal to the level, and a conditional fit below the best fit repeats the global fit",
+   "title": "core/stats/intervals.py: the fits took one of several minima of -ln L with exit 0. A conditional fit started at the best fit alone, and its jump to another minimum was taken as the end of the interval (three bins, 39,000 events, three nuisances: upper end 1.5878 instead of 2.2105; -ln L rises there by 0.82 instead of 1.92). With systematics whose up and down factors lie on the same side, also of 1 to 3 %, and with correlated nuisances, the best fit, the ends and the test statistic could belong to a higher minimum (lower end 1.210 instead of 1.1155 at CL 0.95; t 16.2 instead of 11.6). The fits of the data now also start from displaced nuisances and take the lowest minimum, the scan stays on the lowest branch, no fit ends above its start, and a refused start that lies lower refuses the fit",
    "changelog": {
     "kind": "unreleased"
    },
@@ -34395,7 +34395,23 @@
     "tests/core/test_other_minimum.py::OtherMinimum::test_pre_fix_emulation_takes_the_jump_as_the_end",
     "tests/core/test_other_minimum.py::OtherMinimum::test_the_likelihood_rises_by_the_level_at_both_ends",
     "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
-    "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats"
+    "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats",
+    "tests/core/test_several_minima.py::LowestMinimum::test_profile_ends_rise_by_the_level_on_the_lowest_branch",
+    "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch",
+    "tests/core/test_several_minima.py::LowestMinimum::test_likelihood_ratio_takes_the_lowest_conditional_fit",
+    "tests/core/test_several_minima.py::LowestMinimum::test_best_fit_with_two_sided_correlated_systematics",
+    "tests/core/test_several_minima.py::LowestMinimum::test_a_minimum_close_to_the_best_fit_is_found",
+    "tests/core/test_several_minima.py::LowestMinimum::test_breakdown_uses_the_starts_of_the_interval_tools",
+    "tests/core/test_several_minima.py::LowestMinimum::test_an_oscillation_interval_repeats_from_a_lower_conditional_fit",
+    "tests/core/test_several_minima.py::Invariants::test_intervals_are_nested",
+    "tests/core/test_several_minima.py::Invariants::test_expansion_is_the_objective",
+    "tests/core/test_several_minima.py::Invariants::test_a_fit_never_ends_above_its_start",
+    "tests/core/test_several_minima.py::Invariants::test_a_search_that_ends_in_a_higher_minimum_is_not_believed",
+    "tests/core/test_several_minima.py::Invariants::test_a_refused_start_that_ends_lower_refuses_the_fit",
+    "tests/core/test_several_minima.py::Warned::test_two_equal_minima_are_reported",
+    "tests/core/test_several_minima.py::Warned::test_a_systematic_on_one_side_with_one_minimum_seen_says_that_others_are_possible",
+    "tests/core/test_several_minima.py::Warned::test_one_minimum_gives_no_warning",
+    "tests/core/test_several_minima.py::Warned::test_normalizations_alone_need_no_search"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -34432,12 +34448,32 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_profile_ends_rise_by_the_level_on_the_lowest_branch",
+     "basis": "third-party",
+     "detail": "the rise at both printed ends from a second likelihood (NumPy) minimized by scipy.optimize from many random starts",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
     "fix": "3c5ae5d026f955192b71f9c0737a7fff11ec104b",
-    "follow_up": []
+    "follow_up": [
+     "2491c8d3d4c8ab22bdba570efe91f00675db556e",
+     "83feba48bd2341f25c7ee90f049fda8e2227198d",
+     "43602bda4ded1e03740b1e28d5de53ba3d0eb0a2",
+     "7cebf9b1b06b19c569c00bc4bbfd56caa17cbc29",
+     "7c8592ea7cacf2969974884def7dafb0f5fd533b"
+    ]
    },
    "parent_records": [
     {
@@ -34535,19 +34571,348 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_profile_ends_rise_by_the_level_on_the_lowest_branch",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_likelihood_ratio_takes_the_lowest_conditional_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_best_fit_with_two_sided_correlated_systematics",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_a_minimum_close_to_the_best_fit_is_found",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_breakdown_uses_the_starts_of_the_interval_tools",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::LowestMinimum::test_an_oscillation_interval_repeats_from_a_lower_conditional_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Invariants::test_intervals_are_nested",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Invariants::test_expansion_is_the_objective",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Invariants::test_a_fit_never_ends_above_its_start",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Invariants::test_a_search_that_ends_in_a_higher_minimum_is_not_believed",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Invariants::test_a_refused_start_that_ends_lower_refuses_the_fit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Warned::test_two_equal_minima_are_reported",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Warned::test_a_systematic_on_one_side_with_one_minimum_seen_says_that_others_are_possible",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Warned::test_one_minimum_gives_no_warning",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_several_minima.py::Warned::test_normalizations_alone_need_no_search",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-SEVERAL-MINIMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
     {
-     "function": "core/stats/intervals.py::Problem.profile",
+     "function": "core/stats/intervals.py::Problem.fit_held",
      "mutation": "revert",
-     "detail": "one start, and a jump is an end (the parent's behavior)",
+     "detail": "no search for other minima on the data (the parent's behavior)",
      "killed_by": [
-      "tests/core/test_other_minimum.py::OtherMinimum::test_a_jump_is_no_end",
+      "tests/core/test_several_minima.py::LowestMinimum::test_a_minimum_close_to_the_best_fit_is_found",
+      "tests/core/test_several_minima.py::LowestMinimum::test_likelihood_ratio_takes_the_lowest_conditional_fit",
+      "tests/core/test_several_minima.py::Warned::test_normalizations_alone_need_no_search",
       "tests/core/test_other_minimum.py::OtherMinimum::test_pre_fix_emulation_takes_the_jump_as_the_end",
+      "tests/core/test_several_minima.py::LowestMinimum::test_profile_ends_rise_by_the_level_on_the_lowest_branch",
       "tests/core/test_other_minimum.py::OtherMinimum::test_the_likelihood_rises_by_the_level_at_both_ends",
+      "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch",
       "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
-      "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats"
+      "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats",
+      "tests/core/test_several_minima.py::Warned::test_two_equal_minima_are_reported"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::beside",
+     "mutation": "other",
+     "detail": "no start beside the best fit",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_a_minimum_close_to_the_best_fit_is_found"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_Lowest.result",
+     "mutation": "other",
+     "detail": "a refused start that ended lower does not refuse the fit",
+     "killed_by": [
+      "tests/core/test_several_minima.py::Invariants::test_a_refused_start_that_ends_lower_refuses_the_fit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_profile_ends",
+     "mutation": "other",
+     "detail": "the scan stops at an end that is not on the lowest branch",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch"
+     ]
+    },
+    {
+     "function": "core/stats/model_spec.py::_Card.convex",
+     "mutation": "other",
+     "detail": "a model with one minimum is searched",
+     "killed_by": [
+      "tests/core/test_several_minima.py::Warned::test_normalizations_alone_need_no_search"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_stat_on",
+     "mutation": "other",
+     "detail": "a lower fit found by the construction does not repeat it",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_an_oscillation_interval_repeats_from_a_lower_conditional_fit"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::displaced",
+     "mutation": "other",
+     "detail": "no start at 1.5 and 3 widths",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_best_fit_with_two_sided_correlated_systematics",
+      "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_bounded_fit",
+     "mutation": "other",
+     "detail": "an end above the start is believed",
+     "killed_by": [
+      "tests/core/test_several_minima.py::Invariants::test_a_search_that_ends_in_a_higher_minimum_is_not_believed",
+      "tests/core/test_several_minima.py::LowestMinimum::test_an_oscillation_interval_repeats_from_a_lower_conditional_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/uncertainty_breakdown.py::Engine.fit",
+     "mutation": "other",
+     "detail": "one start (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_breakdown_uses_the_starts_of_the_interval_tools"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem._note",
+     "mutation": "other",
+     "detail": "several minima are not reported",
+     "killed_by": [
+      "tests/core/test_several_minima.py::Warned::test_two_equal_minima_are_reported"
+     ]
+    },
+    {
+     "function": "core/stats/model_spec.py::_Card.convex",
+     "mutation": "other",
+     "detail": "every model counts as one with a single minimum",
+     "killed_by": [
+      "tests/core/test_several_minima.py::LowestMinimum::test_a_minimum_close_to_the_best_fit_is_found",
+      "tests/core/test_several_minima.py::LowestMinimum::test_likelihood_ratio_takes_the_lowest_conditional_fit",
+      "tests/core/test_several_minima.py::Warned::test_normalizations_alone_need_no_search",
+      "tests/core/test_several_minima.py::LowestMinimum::test_profile_ends_rise_by_the_level_on_the_lowest_branch",
+      "tests/core/test_several_minima.py::LowestMinimum::test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch",
+      "tests/core/test_several_minima.py::Warned::test_two_equal_minima_are_reported"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem.minima_warnings",
+     "mutation": "other",
+     "detail": "no warning when one minimum was seen in a card with same-side factors",
+     "killed_by": [
+      "tests/core/test_several_minima.py::Warned::test_a_systematic_on_one_side_with_one_minimum_seen_says_that_others_are_possible"
      ]
     },
     {
@@ -34573,23 +34938,16 @@
      "killed_by": [
       "tests/core/test_other_minimum.py::OtherMinimum::test_a_lower_conditional_fit_replaces_the_best_fit"
      ]
-    },
-    {
-     "function": "core/stats/intervals.py::Problem.t_stat",
-     "mutation": "other",
-     "detail": "no start per nuisance far from the best fit",
-     "killed_by": [
-      "tests/core/test_other_minimum.py::OtherMinimum::test_far_from_the_best_fit_each_nuisance_is_tried"
-     ]
     }
    ],
    "gaps": [
-    "synthetic inputs only; both oracles were written by the assistant on third-party densities",
-    "a minimum that no start reaches is not found: a local search cannot exclude it",
-    "toys take a second start only when the first fails or when the two starts on the data disagree",
+    "synthetic inputs only; the oracles were written by the assistant on third-party densities or minimizers",
+    "a minimum that no start reaches is not found: in 600 random cards with same-side factors (new seeds) the best fit was not the lowest minimum in 2 of 579 accepted ones, both with more than 5e9 events; none in 269 accepted two-sided and 118 accepted correlated cards",
+    "toys and the Asimov data set take fewer starts and no search; models without constraint information (matrix_element) and with a likelihood of their own (resonance_search) get no search",
+    "a parameter without a constraint, such as an oscillation dm2, gets no displaced start: a second minimum in it is found only when a conditional fit falls below the best fit",
     "older results of this kind cannot be recognized from their numbers alone"
    ],
-   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN. Advisory SFA-2026-194."
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. The eighth review found that the first repair took wrong branches (same-side factors, correlated nuisances) and that uncertainty_breakdown.py went from right to wrong (0.273 instead of 0.0100). VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN and HEPSTATS-SEVERAL-MINIMA. Advisory SFA-2026-194."
   },
   {
    "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",

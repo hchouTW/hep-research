@@ -11170,3 +11170,111 @@ Errors of 1e-3 and 1e-8 give the same numbers in both versions. 0.3.0 was run to
 
 Mutants, one at a time: 3 of 3 killed (the revert, the common scale left out, the limit 1e-3 instead of 1e-9). Not covered: a background of zero, which
 has no scale of its own. Synthetic inputs only.
+
+## HEPSTATS-SEVERAL-MINIMA (2026-12-28, login node E6 and Slurm): the interval fits of data whose -ln L has several minima
+
+Base `437d74032`. Commits `2491c8d3d`, `83feba48b`, `43602bda4`, `7cebf9b1b`, `7c8592ea7`
+(INTERVALS-OTHER-MINIMUM, follow-up, SFA-2026-194). An eighth independent review found wrong accepted results of the fitter of HEPSTATS-INTERVAL-FITTER-DESIGN.
+
+### Corrections to HEPSTATS-INTERVAL-FITTER-DESIGN
+
+- "0 of 1,115 accepted and wrong": its generator made only symmetric normalizations, never up and down factors, so it could not show this defect.
+- "0.64 times the likelihood calls" holds for the total, which `profile` dominates. By command the median ratio to 0.93.0 was 2.0 for `wald` and `lrt`, 1.5 for `profile`.
+- "An end is accepted only if its rise equals the level": true on the branch the fit was on, not on the lowest branch.
+- "-ln L rises by 81 instead of 1.92" at the old end 1.5878 is the rise on the branch the old fit had jumped to; the true rise there is 0.82.
+- Rule 147 for older results missed 2 of 29 wrong errors of the review's two-sided cards (ord201-50 and ord201-137).
+
+### Change
+
+- Descents (`core/stats/minima.py`): least-squares steps on the residuals of the likelihood, with its own derivatives for built-in cards and with
+  differences for other models. A descent that runs into a known minimum stops.
+- Starts, data only: each constrained nuisance at 1.5 and 3 widths on both sides, around the best point and around the centres; up to 15 pairs at 1.5 widths;
+  and 0.75 widths beside the best point, repeated when a lower minimum is found (at most 3 rounds). An accepted fit still needs its certificate.
+- Scan: conditional fits follow the known minima; each accepted end gets a full search. When its rise there is less than the level, the scan goes on from it.
+- No fit ends above its start. A refused start that ended lower refuses the fit. `uncertainty_breakdown.py` and the other direct callers use the same rules.
+- A Neyman construction starts again when its own scan finds a fit of the data below the best one.
+- A model with at most one normalization per sample has one minimum: no search, one start.
+- Fewer starts: toys and Asimov data sets take one start when the data showed one minimum, else two, and no search. Models without constraint information
+  (matrix elements) and with a likelihood of their own (`resonance_search.py`) get no search.
+
+### The review's cases
+
+| Input | 0.93.0 | base | now | reference |
+|---|---|---|---|---|
+| repro_breakdown: best fit | 0.010001 | 0.27345 | 0.010000 +0.00085 -0.00078 | 0.0100 |
+| repro_profile: lower end at 0.95 | 1.210 | 1.210 | 1.11554 | 1.11554 |
+| repro_lrt: t at 0.20 / 0.25 / 0.30 | 10.9 / 16.2 / 21.5 | 10.9 / 16.2 / 14.6 | 8.497 / 11.646 / 14.627 | 8.497 / 11.646 / 14.627 |
+| oscillation fit, 2.6e6 events: dm2 | failed | 3.2 (bound) | 0.9056 | 0.9056 |
+
+The review gave 1.11531 for the lower end; 2 dNLL is 3.857 there and 3.8415, the level, at 1.11554.
+
+### Acceptance
+
+The limits were written before each run. Judge: the review's rules (best fit more than 1e-3 in -ln L above the minimum, or off by 1 % of the error; an end whose rise
+is off by 2 %; sqrt(t) or sigma off by 1 %), with references from 40 random starts. A flagged result was fitted again from 60 more starts, also from the
+tool's own point; where the reference was not the lowest minimum, the result counts as right.
+
+First run (870 new cards, 1,330 of the review): 12 cards flagged, 4 of them wrong, all same-side (best fit too high by 0.004 to 0.42 in -ln L). At least two of them had been
+right in 0.93.0 or in the base, so limit 3 failed. The start at 0.75 widths was then added; it was chosen on these 4 cards.
+
+Second run (new seeds, and all cards of the first run), 3,200 cards, none missing. New seeds:
+
+| Cards | Number | Accepted | Flagged | Wrong | 0.93.0: accepted / flagged | base: accepted / flagged |
+|---|---|---|---|---|---|---|
+| same-side factors | 600 | 579 | 8 | **2** | 435 / 135 | 576 / 79 |
+| two-sided | 280 | 269 | 0 | 0 | 222 / 23 | 267 / 1 |
+| correlated (some with same-side factors) | 120 | 118 | 0 | 0 | 113 / 18 | 118 / 7 |
+
+Of the 2,200 cards of the first run 10 were flagged and none is wrong.
+
+| Limit | Result |
+|---|---|
+| 1. two-sided cards: no wrong accepted number | met |
+| 2. same-side cards: as near to 0 as possible | 2 of 579, listed below |
+| 3. nothing that 0.93.0 or the base has right becomes wrong | met on the new seeds |
+| 4. at most 3 times the likelihood calls of 0.93.0 (median, ordinary cards) | met: `wald` 1.12, `lrt` 1.08, `profile` 0.46 same-side; 1.14, 1.08, 0.40 two-sided |
+| 5. the review's cases | met |
+| 6. the 68 % interval inside the 95 % interval | met on all 3,013 cards with both ends |
+
+The two wrong results, both with more than 5e9 events and up to 30 % systematics:
+- sameboth91228-0 (1.7e10 events): best fit 0.011575 instead of 0.006717, 150 standard deviations, 48.4 too high in -ln L. The base gave the same number;
+  0.93.0 refused the fit.
+- sameboth91234-1 (5.8e9 events): best fit 119.1 instead of 104.4, 1.06 standard deviations, at least 0.34 too high. `profile` and `lrt` fail, only `wald` gives a
+  number. 0.93.0 and the base refused the fit. The reference did not converge fully either.
+
+The starts were not changed again for these two. Their results carry the warning `several-minima-possible`, which states this rate.
+
+12 cards that 0.93.0 accepted are refused, all with a direction in which -ln L is flat; the base refuses the same ones. Cards above 1e6 events cost more: median 2.6 times the
+calls of 0.93.0 for `lrt`, 32 times for one in ten; the longest commands take 10 to 17 s.
+Fits without a search can cost more too, since a fit without a certificate is now repeated from two points: the slowest resonance test
+(`PulledGrid.test_branches_and_what_is_not_tested`) takes 164 s of CPU instead of 107 s.
+
+### Tests and mutants
+
+`tests/core/test_several_minima.py`, on the base and now:
+
+| Test | On the base |
+|---|---|
+| test_profile_ends_rise_by_the_level_on_the_lowest_branch | fail (assertion) |
+| test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch | fail (assertion) |
+| test_likelihood_ratio_takes_the_lowest_conditional_fit | fail (assertion) |
+| test_best_fit_with_two_sided_correlated_systematics | pass |
+| test_a_minimum_close_to_the_best_fit_is_found | fail (assertion) |
+| test_breakdown_uses_the_starts_of_the_interval_tools | fail (assertion) |
+| test_an_oscillation_interval_repeats_from_a_lower_conditional_fit | fail (assertion) |
+| test_intervals_are_nested | pass |
+| test_expansion_is_the_objective | error (a new name or key is missing) |
+| test_a_fit_never_ends_above_its_start | pass |
+| test_a_search_that_ends_in_a_higher_minimum_is_not_believed | pass |
+| test_a_refused_start_that_ends_lower_refuses_the_fit | error (a new name or key is missing) |
+| test_two_equal_minima_are_reported | error (a new name or key is missing) |
+| test_a_systematic_on_one_side_with_one_minimum_seen_says_that_others_are_possible | error (a new name or key is missing) |
+| test_one_minimum_gives_no_warning | pass |
+| test_normalizations_alone_need_no_search | error (a new name or key is missing) |
+
+All pass at the last commit. 12 mutants, one at a time, a revert among them: all killed.
+
+Open, not fixed:
+- A minimum that no start reaches is not found; no local search can exclude one.
+- A parameter without a constraint (an oscillation dm2) gets no displaced start.
+- Synthetic inputs only.

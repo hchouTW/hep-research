@@ -133,7 +133,7 @@
     "skills/hep-statistics/scripts/syst_templates.py",
     "skills/hep-statistics/scripts/multi_era_fit.py"
    ],
-   "how_to_recognize": "a Hessian error of a result with a parameter whose conditional uncertainty is below 1e-3 of max(1, |value|), or with sigma^2 |ln L| / max(1, value^2) above 300 for the parameter of interest (ln L as the tool evaluates it, without the constant terms), or with a parameter whose uncertainty is above about 1e3 units, or a best fit at its start value or on a bound. The limit 300 replaces 1e5, which missed 22 of 108 wrong errors. In 418 results of new random problems (not used to choose it) the rule found all 74 wrong errors; it also marks about half of the right ones. An error that disagrees with the profile interval of the same run is a sign too"
+   "how_to_recognize": "a Hessian error of a result with a parameter whose conditional uncertainty is below 1e-3 of max(1, |value|), or with sigma^2 |ln L| / max(1, value^2) above 300 for the parameter of interest (ln L as the tool evaluates it, without the constant terms), or with a parameter whose uncertainty is above about 1e3 units, or a best fit at its start value or on a bound. The limit 300 replaces 1e5, which missed 22 of 108 wrong errors. In 418 results of new random problems (not used to choose it) the rule found all 74 wrong errors; it also marks about half of the right ones. An error that disagrees with the profile interval of the same run is a sign too. The rule is not complete: in a later review it missed 2 of 29 wrong errors of cards with two-sided systematics and 2 of 32 of cards with same-side ones"
   }
  },
  "remedy": "Run again with the fixed version, or use the profile interval.",

@@ -20,10 +20,14 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix INTERVALS-WIDE-PARAMETER (S1, advisory SFA-2026-193; affected since 0.81.0): a parameter much wider than its unit (a signal strength
   with 1e-5 events per unit) is fitted. **Changed results**: it was held at its start value or on its bound with exit 0. Example: `lrt` p 0.5
   instead of 6.3 standard deviations, `cls` limit 5.0e6 instead of 2.5e6. Affected: `intervals.py` and the tools that use its fits.
-- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): an end of an interval is accepted only where -ln L rises
-  by the level; conditional fits have more than one start, and a conditional fit below the best fit repeats the global fit (`multi_era_fit.py`:
-  `best_fit_replaced`). **Changed results**: a jump of the conditional fit to another minimum was printed as the end, with exit 0 (upper end
-  1.5878 instead of 2.2105 at CL 0.95, three bins, three nuisances).
+- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): the fits of the data look for other minima of -ln L and use
+  the lowest one found. Several minima are ordinary when the up and down factors of a systematic lie on the same side, also for one of 1 to 3 %.
+  Each constrained nuisance is displaced by 0.75, 1.5 and 3 widths, alone and in pairs; the scan goes on when an end is not on the lowest branch; a fit
+  never ends above its start; it is refused when a refused start ended lower. **Changed results**, all with exit 0 before: upper end 1.5878
+  instead of 2.2105; lower end 1.210 instead of 1.1155 (CL 0.95, one 2 % same-side systematic); `lrt` t 16.2 instead of 11.6. Affected:
+  `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`, `oscillation_stats.py`. New output: `several_minima`,
+  warnings `several-minima` and `several-minima-possible`. Limit: a minimum that no start reaches is not found (2 of 579 accepted fits of random
+  same-side cards, both above 5e9 events); toys take fewer starts.
 - sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
   data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
   Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed
