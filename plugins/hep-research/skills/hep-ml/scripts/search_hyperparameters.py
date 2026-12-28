@@ -31,9 +31,10 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
              the second on, the label repeated-confirmation is set and number k uses the level 1 - (1 - confirm.level)/k.
              Scores without a record give a warning and count. A search in another folder is not known here.
   new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
-             when more rows have the features and label of searched ones than chance explains (probability below 0.001;
-             with continuous features ten copies from ten groups reach it, or about 100 from one group; more are needed when
-             rows repeat inside a table). Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
+             when rows with the features and label of searched ones clearly outnumber the values that repeat inside the
+             tables (probability below 0.001; with continuous features ten copies from ten groups reach it, or about 100 from
+             one group). A table with several equal rows per event, or with one row for each channel of a run, is in practice
+             not checked by content: use an id or the original group names. Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
              two names of one table differ only in case; not_checked says so.
 
 Input of plan, --config JSON (paths are relative to its folder):
@@ -64,7 +65,10 @@ round: collect --campaign DIR, then plan --round R for the next. In collect a su
 Limits: a small budget favours points that learn fast (a small learning rate can lose in an early round). confirm runs
 here with --jobs trainings at a time; it is not split into chunks. With 300,000 searched and 300,000 unused events,
 10 features, 2 replicas and one core it took 3 to 4 minutes and 1.1 GB; a million events are not measured. A training
-has one thread (n_threads of the BDT) unless OMP_NUM_THREADS is set. A resampled table repeats a group as a weight.
+has one thread (n_threads of the BDT) unless OMP_NUM_THREADS and MKL_NUM_THREADS are set; PyTorch built with MKL follows the
+second. A batch job does not inherit them, and a network trained with another number of threads is not identical: unset
+both before a local run that is compared with chunks. The trial record of a network holds both; run and collect warn when
+they differ between successful trials, confirm does not check them. A resampled table repeats a group as a weight.
 Exit codes: 0 ok; 1 failed (no trial of a search succeeded); 2 bad input; 3 incomplete (trials without a record, no unused
 events, a failed training in confirm, an inconclusive verdict) or a missing dependency.
 Run: python3 <plugin root>/skills/hep-ml/scripts/search_hyperparameters.py plan --config search.json --out-dir search_run
@@ -116,6 +120,7 @@ PLUGIN = HERE.parents[2]
 for _folder in (HERE, HERE.parent / "assets", PLUGIN):
     sys.path.insert(0, str(_folder))
 import apply_bdt  # noqa: E402
+import bdt_weights  # noqa: E402
 import compare_model_runs  # noqa: E402
 import fold_rules  # noqa: E402
 import table_reader  # noqa: E402
@@ -130,6 +135,7 @@ PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search
 CONFIRMATION_FORMAT, REPEATED = "hep-ml-search-confirmation/1", "repeated-confirmation"
 OTHER_MODEL_ATTEMPTS = 5
 BIASED = "optimization-biased"
+REPEATED_BY_GROUPS = 0.25  # [Proposal] see identical_rows; independent tables of one law have about half as many or more
 COPIES_BY_CHANCE = 1e-3  # [Proposal] a table is refused when chance gives so many identical rows less often; 10 copies from 10 groups reach it
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
 PERFORMANCE_RESAMPLES = 500
@@ -442,8 +448,8 @@ def check_table_keys(cfg: dict, defaults: list[str]) -> None:
     if trainer == "train_classifier":
         check_full_names("trainer_options", options)
     if trainer == "train_bdt":
-        if options.get("negative_weights") not in ("reject", "abs-train-signed-eval", "drop"):
-            raise InputError("trainer_options needs negative_weights: reject, abs-train-signed-eval or drop (no default)")
+        if options.get("negative_weights") not in bdt_weights.POLICIES:
+            raise InputError(f"trainer_options needs negative_weights: {bdt_weights.policy_names()} (no default)")
         if "backend" not in options:
             options["backend"] = "xgboost"
             defaults.append("trainer_options.backend")
@@ -539,7 +545,7 @@ def read_events(cfg: dict, path: Path) -> dict:
         raise InputError(f"{path}: a weight or target is not finite")
     if cfg["trainer"] == "train_bdt" and cfg["trainer_options"]["negative_weights"] == "reject" and (w < 0).any():
         raise InputError(f"{path}: {int((w < 0).sum())} negative weights under negative_weights reject; every trial would "
-                         "stop. Choose abs-train-signed-eval or drop")
+                         "stop. Choose resample, abs-train-signed-eval or drop")
     order = np.argsort(ids, kind="stable") if cfg["id"] else np.arange(rows)
     return {"id": ids[order], "group": group[order], "x": x[order], "y": y[order], "w": w[order]}
 
@@ -566,13 +572,35 @@ def effective_groups(groups, y, w, classes: bool) -> float:
     return min(found)
 
 
+def split_problems(done: subprocess.CompletedProcess) -> str:
+    """What check_split_integrity.py found, in words: the part, group or id concerned."""
+    try:
+        report = json.loads(done.stdout)
+    except ValueError:
+        report = {}
+    found = [str(report["error"])] if report.get("error") else []
+    if empty := report.get("empty_splits"):
+        found.append(f"no event in the split {', '.join(empty)}: leave out a split that is not used")
+    coverage = report.get("group_coverage") or {}
+    if missing := coverage.get("missing_ids"):
+        found.append(f"{coverage['total'] - coverage['covered']} of {coverage['total']} events have no group, first {missing[0]!r}: "
+                     'add "groups": {id: group} for every event')
+    if groups := report.get("group_leakage"):
+        first = min(groups)
+        found.append(f"{len(groups)} groups are in more than one split, first {first!r} in {' and '.join(groups[first])}")
+    if shared := report.get("overlaps_between_splits"):
+        first = min(shared)
+        found.append(f"events are in more than one split, first {shared[first][0]!r} in {first.replace('|', ' and ')}")
+    return "; ".join(found) or f"{', '.join(report.get('failure_kind') or ['no reason given'])}; run it on this file for the whole report"
+
+
 def manifest_parts(cfg: dict, path: Path, events: dict):
     """The part of every event in a split manifest (I4), after check_split_integrity.py accepted it."""
     np = numpy()
     manifest = read_json(path, "split manifest")
     check = subprocess.run([sys.executable, "-B", str(SPLIT_CHECK), str(path), "--strict", "--json"], capture_output=True, text=True)
     if check.returncode:
-        raise InputError(f"{path} did not pass check_split_integrity.py --strict: {(check.stdout + check.stderr).strip()[-400:]}")
+        raise InputError(f"{path} did not pass check_split_integrity.py --strict: {split_problems(check)}")
     part = {}
     for name in (k for k in manifest if k not in RESERVED_KEYS):
         for identifier in manifest[name]:
@@ -694,10 +722,14 @@ def ended_by_signals():
             signal.signal(number, former)
 
 
+def thread_limits(threads=1) -> dict:
+    return {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+
+
 def call(arguments: list, timeout, cwd=None, threads=1) -> subprocess.CompletedProcess:
     """Run a program. After the timeout it is ended together with the programs it started. The number of threads is fixed
     and does not follow the machine, so that --jobs trainings share it and a sum comes out the same everywhere."""
-    limits = {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+    limits = thread_limits(threads)
     if STOPPED:
         raise Interrupted(STOPPED[0])
     try:
@@ -1122,6 +1154,9 @@ def run_trial(document: dict, folder: Path, trial: dict) -> dict:
     started = time.monotonic()
     record = {"format": TRIAL_FORMAT, "plan": document["plan"], **trial, "folds": folds, "status": "ok", "objective": None,
               "fold_objectives": None, "model_hashes": None, "reason": None}
+    if cfg["trainer"] == "train_classifier":  # its sums depend on it; a BDT has n_threads in its configuration
+        limits = thread_limits()
+        record["threads"] = f"OMP {limits['OMP_NUM_THREADS']}, MKL {limits['MKL_NUM_THREADS']}"
     with tempfile.TemporaryDirectory(prefix="hpsearch-") as name:
         work = Path(name)
         try:
@@ -1187,6 +1222,8 @@ def run(args) -> tuple[str, dict]:
         done, _ = stored_records(document, folder, trials)
         records += done
     report = {"manifest": str(args.manifest), "rounds": list(rounds), "trials_run_now": trained, **counted(records, [])}
+    if mixed := threads_warning(records):
+        report["warnings"] = mixed
     if args.out is not None:  # the chunk is done when its trials are recorded, failed ones too
         write_whole(Path(args.out), {"format": "hep-ml-search-chunk/1", "plan": document["plan"], "round": args.round, "trials": records})
         return "ok", report
@@ -1240,7 +1277,13 @@ def take_campaign(document: dict, folder: Path, campaign: Path) -> dict:
 
 
 def without_time(record: dict) -> dict:
-    return {k: v for k, v in record.items() if k != "seconds"}
+    return {k: v for k, v in record.items() if k not in ("seconds", "threads")}
+
+
+def threads_warning(records: list[dict]) -> list[str]:
+    found = sorted({r["threads"] for r in records if r.get("threads") and r["status"] == "ok"})
+    return [f"these networks were trained with different settings of OMP_NUM_THREADS and MKL_NUM_THREADS ({'; '.join(found)}): the same trial "
+            "can give slightly different models. A batch job does not inherit the settings"] if len(found) > 1 else []
 
 
 def summarize(document: dict, folder: Path) -> tuple[str, dict]:
@@ -1263,6 +1306,8 @@ def summarize(document: dict, folder: Path) -> tuple[str, dict]:
         for r in done:
             row = {k: r[k] for k in ("id", "search", "round", "point", "params", "budget", "seed", "folds", "status", "objective",
                                      "fold_objectives", "model_hashes", "reason")}
+            if r.get("threads"):
+                row["threads"] = r["threads"]
             table.append({**row, "eliminated": number + 1 < len(rounds) and r["status"] == "ok" and (r["search"], r["point"]) not in promoted})
     counts = counted(records, missing)
     counts["counts"]["eliminated"] = sum(r["eliminated"] for r in table)
@@ -1320,7 +1365,7 @@ def collect(args) -> tuple[str, dict]:
                         "--missing-as-failed", "seconds": None})
     status, report = summarize(document, folder)
     confirmations = confirmations_of(document, folder)
-    lost = lost_records_warning(without_record(document, folder))
+    lost = lost_records_warning(without_record(document, folder)) + threads_warning(report["trials"])
     return status, {"status_labels": list(dict.fromkeys([args.status, BIASED])),
                     "note": "the objective of a winner is the largest of many trials on the events that chose it: it is too good on "
                             "average and is not the performance of the model. confirm gives that, on events that no trial used",
@@ -1403,12 +1448,18 @@ def chance_of_both(times: int, first: int, second: int) -> float:
 
 def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     """Rows of the other table with the features and label of a searched row (single precision), the number of different
-    values they have, and an upper limit of the probability of so many shared values if the tables are independent.
+    values they have, and an upper limit of the probability of so many shared values if the tables are independent and
+    every row can hold every value.
 
-    A value in t rows is then in both tables with probability chance_of_both(t) at most, whatever its frequency in each table
-    and the sizes of the groups: values that repeat by chance do so inside the tables too. A frequent value (no hits, a
-    sentinel) counts once. Values that are in the same groups, r of them, are not independent: the logarithm is divided by
-    the mean of r over the values, r cut at 10."""
+    A value in t rows is then in both tables with probability chance_of_both(t) at most, whatever its frequency in each
+    table: values that repeat by chance do so inside the tables too. A frequent value (no hits, a sentinel) counts once.
+    Values that are in the same groups, r of them, are not independent: the logarithm is divided by the mean of r over the
+    values, r cut at 10.
+    A value that a group can hold only once (one row for each channel of a run) has the groups as places, not the rows. That
+    is assumed, and the larger of the two limits is taken, when no value repeats inside a group and many repeat inside a table:
+    at least REPEATED_BY_GROUPS times the shared ones, which a copied group does not give. Known false refusals: such tables with a
+    few rows that do repeat inside a group; such tables whose runs have a common offset (pedestal, temperature) or another
+    change that all rows of a group share; more than 10 rows that all follow from one discrete value of their group."""
     np = numpy()
     with np.errstate(over="ignore"):
         rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
@@ -1429,7 +1480,10 @@ def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     where = np.add.reduceat(name[group[np.argsort(value, kind="stable")]], np.cumsum(times) - times)  # equal for the same groups
     _, index, alike = np.unique(where[again], return_inverse=True, return_counts=True)
     size, of = np.unique(np.minimum(times[again], 60), return_inverse=True)
-    limit = np.array([chance_of_both(int(t), count, len(other["y"])) for t in size])
+    places, inside = [(count, len(other["y"]))], again & ((searched_times > 1) | (times - searched_times > 1))
+    if inside.sum() >= max(REPEATED_BY_GROUPS * shared.sum(), 1) and len(np.unique(value * (int(group.max()) + 1) + group)) == len(value):
+        places.append((int(first.max()) + 1, int(second.max()) + 1))
+    limit = np.array([max(chance_of_both(int(t), *p) for p in places) for t in size])
     theta = np.linspace(0.0, 50.0, 1001)[:, None]  # Chernoff bound of a sum of independent yes/no numbers
     exponent = (np.log1p(limit * np.expm1(theta)) * np.bincount(of.ravel())).sum(axis=1) - theta[:, 0] * shared.sum()
     return found, int(shared.sum()), float(np.exp(min(exponent.min(), 0.0) / np.minimum(alike[index.ravel()], 10).mean()))
@@ -1455,11 +1509,15 @@ def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
     found, values, probability = identical_rows(searched, other)
     if probability < COPIES_BY_CHANCE:
         raise InputError(f"{found} rows of {path} have the features and label of a searched row (single precision), {values} different values. "
-                         f"Chance does not explain so many: values that repeat by chance do so inside the two tables as well, "
-                         f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search")
+                         f"Independent rows do not explain so many: values that repeat by chance do so inside the two tables as well, "
+                         f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search. If "
+                         "the rows of a group share something discrete (all follow from one value of it, or a run shifts all its channels), the "
+                         "tables can be independent all the same. If you know that they are, put both samples into one table and search with "
+                         "split_manifest, this sample as its test split, or with nested: true; contents are not compared there")
     if found:
-        unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). Chance can explain this "
-                       "number, so it proves no copy and excludes none: if the features are continuous, look where these rows come from")
+        unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). This rule cannot tell "
+                       "them from values that repeat inside the tables, so the number proves no copy and excludes none: if the features are "
+                       "continuous, look where these rows come from")
     unknown.append("copies whose features were changed, for example by another calibration or by rounding")
     return {"identical_rows": found, "not_checked": unknown}
 
@@ -1826,23 +1884,13 @@ def compare_arms(cfg: dict, target: Path, metric: str, widening: float, effectiv
     return judge(cfg, metric, result, widening, effective, reference_value, same)
 
 
-def seen_with_80_percent(result: dict) -> float:
-    """The true gain for which the interval of this level lies above zero with 80% probability, before any widening.
-    minimum_detectable_effect of compare_model_runs.py is that of the level 0.95 whatever --level says."""
-    variance, dof = result["uncertainty"], result["uncertainty"]["dof"]
-    if dof is None:  # no variance at all: the arms are the same
-        return 0.0
-    quantiles = [compare_model_runs.student_t_quantile(p, dof) for p in (1.0 - (1.0 - result["level"]) / 2.0, 0.80)]
-    return sum(quantiles) * math.sqrt(variance["test_sample_variance"] + variance["seed_variance"])
-
-
 def judge(cfg: dict, metric: str, result: dict, widening: float, effective: float, reference_value, same: bool) -> tuple[dict, dict]:
     """The verdict. "No better" says that a gain of smallest_effect is not there, so the interval must exclude it."""
     difference, smallest, level = result["mean_difference"], cfg["confirm"]["smallest_effect"], result["level"]
     if smallest is None:
         smallest = 0.01 if metric == "auc" else 0.02 * (reference_value or 0.0)
     low, high = (difference + widening * (end - difference) for end in result["interval"])
-    detectable = widening * seen_with_80_percent(result)
+    detectable = widening * result["minimum_detectable_effect"]  # at the level of the interval
     comparison = {"tool": "compare_model_runs.py", "metric": metric, "difference": difference, "interval": [low, high],
                   "level": level, "widened_by": widening, "detectable_effect": detectable, "smallest_effect": smallest,
                   "positive_means": "the winner is better", "uncertainty": result["uncertainty"], "vary": cfg["confirm"]["vary"]}
