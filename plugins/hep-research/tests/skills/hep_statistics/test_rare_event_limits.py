@@ -826,6 +826,66 @@ class Rolke(unittest.TestCase):
         found = prob.log.summary()
         self.assertEqual((found["observed"]["fits"], found["observed"]["failed"], found["events"]), (1, 1, {}))
 
+    def test_widths_beyond_a_double_keep_the_numerical_fit(self):
+        """A width whose square overflows: the exact minimum cannot be computed, so the numerical fit is kept and the run
+        ends with JSON, not a traceback. b is then free, and the lower end is 0; an efficiency known to 1e200 leaves the
+        upper side unbounded. A failed fit without an exact minimum stays failed."""
+        code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--sigma-b", "1e155")
+        self.assertEqual((code, out["status"], out["interval"]["lower"]), (0, "ok", 0.0))
+        self.assertGreater(out["interval"]["upper"], 50.0)
+        code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--sigma-eff", "1e200")
+        self.assertEqual((code, out["unbounded"]["side"]), (1, "upper"))
+        setup = R.RolkeSetup(50, b=10.0, sigma_b=1.0)
+        prob = R._RolkeProblem(setup.model(), setup)
+        failed = R.iv.Fit([1.0, 1.0, 1.0], 0.0, False, ["mocked"], {}, None)
+        lost = R.iv.Fit([math.nan] * 3, math.nan, True, [], {}, None)
+        for exact in ({"side_effect": OverflowError}, {"side_effect": R.ms.ModelEvaluationError}, {"return_value": lost}):
+            with mock.patch.object(R._RolkeProblem, "_numerical_fit", return_value=failed), \
+                    mock.patch.object(R._RolkeProblem, "exact_minimum", **exact):
+                self.assertIs(prob.fit(None, 1.0), failed)
+        self.assertEqual(prob.log.summary()["events"], {})
+
+    def test_every_replaced_fit_is_printed(self):
+        """n 3, no OFF event at tau 2, 50 of 50, 20 toys: replaced_fits counts the fits of the asymptotic interval, of the
+        toys' generation points and of the construction, and its sum is the number of all replaced fits of the run. A run
+        without toys prints its count too, and a run with ordinary fits prints zeros."""
+        total, real = [], R._RolkeProblem.fit
+
+        def counted(prob, *args, **kwargs):
+            before = prob.log.events[R.EXACT_EVENT]
+            found = real(prob, *args, **kwargs)
+            total.append(prob.log.events[R.EXACT_EVENT] - before)
+            return found
+        case = ("rolke", "--n", "3", "--off", "0", "--tau", "2", "--eff-trials", "50", "--eff-passed", "50")
+        with mock.patch.object(R._RolkeProblem, "fit", counted):
+            _, out = main_in_process(*case, "--toys", "20", "--seed", "5", "--ensemble", "conditional-fixed-aux",
+                                     "--poi-range", "0", "10", "--points", "3")
+            count = out["replaced_fits"]
+            self.assertEqual(sum(count.values()), sum(total))
+            self.assertEqual(count["toy_construction"], out["engine"]["fit_diagnostics"]["events"]["rolke_exact_minimum"])
+            self.assertTrue(all(count[k] > 0 for k in ("asymptotic_interval", "toy_generation", "toy_construction")), count)
+            total.clear()
+            _, out = main_in_process(*case)
+            self.assertEqual((sum(out["replaced_fits"].values()), out["replaced_fits"]["asymptotic_interval"] > 0),
+                             (sum(total), True))
+        _, out = main_in_process("rolke", "--n", "30", "--b", "10", "--sigma-b", "1", "--efficiency", "0.5")
+        self.assertEqual(set(out["replaced_fits"].values()), {0})
+
+    def test_generation_point_whose_fit_failed_stops_the_run(self):
+        """The toys' generation point is a conditional fit. When it fails (mocked), no toys are made at start values."""
+        real = R._RolkeProblem.fit
+
+        def fit(prob, *args, **kwargs):
+            found = real(prob, *args, **kwargs)
+            if prob.use == "toy_generation":
+                found.ok, found.reasons = False, ["mocked"]
+            return found
+        with mock.patch.object(R._RolkeProblem, "fit", fit):
+            code, out = main_in_process("rolke", "--n", "30", "--b", "10", "--sigma-b", "1", "--toys", "5", "--seed", "5",
+                                        "--ensemble", "conditional-fixed-aux", "--poi-range", "0", "10", "--points", "2")
+        self.assertEqual((code, out["status"]), (1, "failed"))
+        self.assertIn("generation point", out["error"])
+
     # sci-fix ROLKE-FLAT-PROFILE-END: a converged fit above the exact minimum moved the upper end of a flat profile
     def test_flat_profile_end_against_scipy_densities(self):
         """Oracle (third party): the upper end from scipy.stats' Poisson, binomial and normal densities, minimized over

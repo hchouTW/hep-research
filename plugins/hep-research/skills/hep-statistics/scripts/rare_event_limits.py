@@ -136,6 +136,7 @@ ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov d
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
 EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
+REPLACED_USES = ("asymptotic_interval", "toy_generation", "toy_construction")   # the keys of replaced_fits
 IMPOSSIBLE_NLL = 1e300          # stands for +inf at probability 0 (n > 0, s = b = 0): the engine takes finite values only
 CONSTANT_AUX = 1e-6             # toys with equal auxiliary counts at least this probable do not decide the ensemble check
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
@@ -557,6 +558,7 @@ class RolkeSetup:
         rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": min(e0, e_top),
                      "lower": 1e-9, "upper": e_top})
         self.rows = rows
+        self.replaced = dict.fromkeys(REPLACED_USES, 0)   # fits replaced by the exact minimum, by use
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
 
@@ -619,6 +621,7 @@ class RolkeSetup:
         kind, value, width = self.bkg
         bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
         fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
+        fixed.replaced = self.replaced   # its fit belongs to the asymptotic interval
         try:
             fit = _RolkeProblem(fixed.model(), fixed).fit(None, None)
         except ms.ModelEvaluationError:   # the limit cannot be evaluated: rolke reports limit_not_evaluated
@@ -675,10 +678,12 @@ class RolkeSetup:
             aux0 = list(setup.aux0) if aux_obs is None else list(aux_obs)
             th_gen = list(th)
             if kind.startswith("conditional"):
-                prob = _RolkeProblem(box[0], setup)
+                prob = _RolkeProblem(box[0], setup, "toy_generation")
                 fit = prob.fit({"observed": [float(setup.n)], "aux": aux0}, th[0])
-                if fit.ok:
-                    th_gen = list(fit.x)
+                if not fit.ok:
+                    raise iv.FitFailed(f"fit-converged: the fit for the generation point of the toys failed at s = "
+                                       f"{th[0]:g}: {fit.reasons}")
+                th_gen = list(fit.x)
 
             def generate(rng, index):
                 t = list(th_gen)
@@ -732,11 +737,12 @@ class _RolkeProblem(iv.Problem):
     (exact_minimum), is replaced by it. The second happens on a flat profile: at large s the minimum in e is narrower
     than the finite-difference step, and the fit accepts a point beside it. Each fit is counted once in the log, by its
     final verdict, and a replaced one also as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays
-    failed; every other fit is the numerical one, unchanged."""
+    failed, and so does one whose exact minimum is not finite or cannot be computed in double precision; every other fit
+    is the numerical one, unchanged. setup.replaced counts the replaced fits by their use (REPLACED_USES)."""
 
-    def __init__(self, model, setup: RolkeSetup) -> None:
+    def __init__(self, model, setup: RolkeSetup, use: str = "asymptotic_interval") -> None:
         super().__init__(model, "s")
-        self.setup = setup
+        self.setup, self.use = setup, use
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
         log, self.log = self.log, iv.FitLog()   # one record per fit: the final verdict
@@ -744,10 +750,15 @@ class _RolkeProblem(iv.Problem):
             found = self._numerical_fit(dataset, mu, starts)
         finally:
             self.log = log
-        exact = self.exact_minimum(dataset, mu)
-        if math.isfinite(exact.nll) and (not found.ok or found.nll - exact.nll > EDM_TOL):
+        try:
+            exact = self.exact_minimum(dataset, mu)
+        except (ArithmeticError, ValueError, ms.ModelEvaluationError):   # beyond the range of a double: no exact point
+            exact = None
+        if exact is not None and all(map(math.isfinite, (exact.nll, *exact.x))) and (
+                not found.ok or found.nll - exact.nll > EDM_TOL):
             found = exact
             log.events[EXACT_EVENT] += 1
+            self.setup.replaced[self.use] += 1
         log.record(iv._Verdict(found))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
         return found
 
@@ -765,7 +776,7 @@ class _RolkeProblem(iv.Problem):
 
         def efficiency_slope(e, fail):
             if kind == "gaussian":
-                return (e - aux_e) / width ** 2
+                return (e - aux_e) / (width * width)
             return -aux_e / e + ((width - aux_e) / fail if width > aux_e else 0.0)
 
         def slope(e, fail, s):
@@ -813,8 +824,8 @@ class _RolkeProblem(iv.Problem):
         if kind == "poisson":   # (1 + tau) b^2 + (signal (1 + tau) - n - off) b - off signal = 0
             a, h = 1.0 + width, signal * (1.0 + width) - n - aux_b
         else:                   # with y = signal + b: y^2 + (sigma_b^2 - aux_b - signal) y - n sigma_b^2 = 0
-            a, h = 1.0, width ** 2 - aux_b - signal
-        c = aux_b * signal if kind == "poisson" else n * width ** 2
+            a, h = 1.0, width * width - aux_b - signal   # not width ** 2, which raises OverflowError
+        c = aux_b * signal if kind == "poisson" else n * (width * width)
         root = math.sqrt(h * h + 4.0 * a * c)
         v = 2.0 * c / (h + root) if h > 0 else (root - h) / (2.0 * a)
         return v if kind == "poisson" else max(v - signal, 0.0)
@@ -1005,6 +1016,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     mexp = setup.min_expected(glob.x)
     parts: list = [own]
     if toys is None:
+        out["replaced_fits"] = dict(setup.replaced)
         item = own.check("asymptotic-counts", mexp)
         if item["result"] == "pass":
             out.update(interval={"lower": asym["lower"], "upper": asym["upper"]}, rolke=asym,
@@ -1018,7 +1030,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     args = argparse.Namespace(command="neyman", cl=cl, ordering="feldman-cousins", statistic="q-mu", step=None,
                               plain_construction=False, toys=n_toys, seed=seed, ensemble=ensemble, theta_gen=None,
                               poi_range=[lo, hi], points=points, allow_plugin=False, extension_registry=None)
-    run = _DomainRun(args, options, model, _RolkeProblem(model, setup))
+    run = _DomainRun(args, options, model, _RolkeProblem(model, setup, "toy_construction"))
     res = iv.run_neyman(run, args)
     for row in (res.get("construction") or {}).get("rows", []):
         if setup.impossible(setup.n, row["mu"]):
@@ -1035,6 +1047,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     for k in ("status", "incomplete_reasons", "warnings", "empty"):
         if k in res:
             out[k] = res[k]
+    out["replaced_fits"] = dict(setup.replaced)
     parts.insert(0, run)
     return out, parts
 
