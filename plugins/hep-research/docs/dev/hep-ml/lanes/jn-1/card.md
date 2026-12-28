@@ -59,6 +59,10 @@ After a pilot with 4 seeds, which had no near miss in the burst case, only the s
 After the first full run (commit 34f76648d, no refusal in 700 samples) the rule for rounded forms was made stricter and the whole-second case was added: single precision has a spacing of
 128 s at present-day stamps, so whole seconds can equal the rounded form of a training stamp by chance, with nothing beside it. A form now counts only where its spacing is at most the smallest step.
 
+Second full run (commit b98482b12): R5 failed for one case, bursts 100/100,000 in whole seconds, with 35 refusals in 100; all other cases had none. Events of one burst then have one name, so the
+new names are never within `t` of each other and estimate 2 sees no bursts; the study had also dropped the repeated names. Now repetitions count as near pairs when the new names are coarser than `t`,
+except when most new names are near misses, as in a copy of the training sample; the study keeps the repeated names. The limits are unchanged.
+
 Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of the smallest step between the `n` training numbers, `m` the number of new names.
 
 - **What chance gives.** For stamps that are uniform over a period T the smallest step is about T/n^2, so about 2 t m n / T = 0.002 m/n training numbers have a new one within t: 0.2, 0.8 and 0.16 for the three sizes of R5. Within runs or spills the density is higher than m/T and this formula is too small. So it is not used; two estimates from the sample replace it:

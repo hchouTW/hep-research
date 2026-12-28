@@ -581,6 +581,7 @@ class KnownTexts:
         self.texts, self.events = set(texts), events
         self._read = False
         self._unknown: list = []  # numbers of the sample that are no training text, as arrays
+        self._unknown_rows = 0
 
     def _read_numbers(self):
         """Sorted numbers with their texts: fractions and what a narrower type makes of them, and the same with the whole numbers."""
@@ -639,10 +640,14 @@ class KnownTexts:
                 return same
         return None
 
-    def add_unknown(self, texts):
-        """Remembers the numbers of one chunk that name no training event."""
+    def add_unknown(self, counted):
+        """Remembers the numbers of one chunk that name no training event. counted: (text, rows with it)."""
         import numpy as np
-        numbers = [number_of(text) for text in texts if text not in self.texts]
+        numbers = []
+        for text, rows in counted:
+            if text not in self.texts and (number := number_of(text)) is not None:
+                numbers.append(number)
+                self._unknown_rows += rows
         for kind in (int, float):  # whole numbers are near a fraction only
             found = [float(n) for n in numbers if isinstance(n, kind) and abs(n) < 1e300]
             if found:
@@ -656,14 +661,15 @@ class KnownTexts:
            density that is even over one step, a share of 1/500 of all numbers within half a step is within t. Runs and spills do not matter.
         2. Among themselves: how often new names are within t of each other. If new and training events come from one process, m new and n
            training names have 2 n m near pairs across for every m^2 + n^2 within the two samples (none within the training, by the
-           choice of t). This covers events in bursts, which are closer than chance.
+           choice of t). This covers events in bursts, which are closer than chance. If the new names are coarser than t (whole seconds),
+           events of one burst have one name, and its repetitions count instead; not if most new names are near misses, as in a copy.
         "clear" needs both to give a probability below CHANCE; one near miss is never clear."""
         import numpy as np
         if not self._unknown:
             return None
         if not self._read:
             self._read_numbers()
-        texts, examples, beside = set(), [], 0
+        texts, examples, beside, inside = set(), [], 0, 0
         everything = np.unique(np.concatenate([numbers for _, numbers in self._unknown]))
         for whole, pairs in ((True, self._near_fractions), (False, self._near)):
             chosen = [numbers for is_whole, numbers in self._unknown if is_whole == whole]
@@ -673,6 +679,7 @@ class KnownTexts:
             tolerance = np.maximum(self._relative * np.abs(centres), self._step)
             (first, last), (left, right) = ((np.searchsorted(numbers, centres - width, "left"), np.searchsorted(numbers, centres + width, "right"))
                                             for width in (tolerance, tolerance * REACH))
+            inside += int((last - first).sum())
             beside += int((right - left - (last - first)).sum())
             for place in np.flatnonzero(last > first).tolist():
                 texts.add(pairs[place][1])
@@ -683,6 +690,8 @@ class KnownTexts:
         centres = np.array([number for number, _ in self._near])
         places = 1 + int((np.diff(centres) > self._step).sum())
         among = int((np.diff(everything) <= self._step).sum())
+        if not among and 2 * inside < len(everything):
+            among = self._unknown_rows - len(everything)
         odds = 2 * places * len(everything) / (len(everything) ** 2 + places ** 2)
         count = len(texts)
         clear = (binomial_tail(count, count + beside, 1 / REACH) < CHANCE and binomial_tail(count, count + among, odds / (1 + odds)) < CHANCE)
@@ -714,7 +723,8 @@ class NameColumn:
     def check(self, path, values):
         import numpy as np
         known, where = self.known, f"{path}: column {self.name!r}"
-        texts = {value: self.text_of(value) for value in np.unique(values).tolist() if not (self.nullable and is_null_group(value))}
+        rows = dict(zip(*(found.tolist() for found in np.unique(values, return_counts=True))))
+        texts = {value: self.text_of(value) for value in rows if not (self.nullable and is_null_group(value))}
         for value, text in texts.items():
             if NO_NUMBER.fullmatch(text) and not (known and text in known.texts):
                 raise InputError(f"{where} holds {value!r}, which names no event or group")
@@ -737,7 +747,7 @@ class NameColumn:
                                  f"rounding, as its {other!r}: another text gives another fold, or hides a training event. {NAME_REMEDY}")
         if known.events:
             self._refuse_rounded_events(where, texts)
-            known.add_unknown(texts.values())
+            known.add_unknown((text, rows[value]) for value, text in texts.items())
         self._watch_half_precision(texts.values())
 
     def _refuse_rounded_events(self, where, texts):

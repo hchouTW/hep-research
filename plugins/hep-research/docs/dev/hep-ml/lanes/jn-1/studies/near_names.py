@@ -52,7 +52,7 @@ def one(job):
     order = rng.permutation(len(both))
     training, fresh = both[order[:count]], both[order[count:]]
     honest = judge(training, fresh)
-    seconds = judge(training, np.unique(np.floor(fresh)))
+    seconds = judge(training, np.floor(fresh))  # events of one second keep their rows
     step = np.diff(np.sort(training)).min()
     noisy = training + rng.uniform(0.3, 0.9, count) * 1e-3 * step * rng.choice([-1, 1], count)
     changed = noisy[noisy != training]

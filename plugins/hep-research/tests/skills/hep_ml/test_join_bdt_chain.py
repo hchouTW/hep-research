@@ -306,7 +306,7 @@ class OtherManifestTests(Chain):
     def near_misses(self, training, sample):
         known = apply_bdt.KnownTexts([repr(v) for v in training.tolist()], events=True)
         for first in range(0, len(sample), 100_000):
-            known.add_unknown(map(repr, sample[first:first + 100_000].tolist()))
+            known.add_unknown((repr(v), 1) for v in sample[first:first + 100_000].tolist())
         return known.near_misses() or {"names": 0, "clear": False}
 
     def test_chance_does_not_make_new_time_stamps_training_events(self):
@@ -330,16 +330,17 @@ class OtherManifestTests(Chain):
                 training, fresh = stamps[:count], stamps[count:]
                 near = self.near_misses(training, fresh)
                 self.assertFalse(near["clear"], (draw.__name__, count, size, seed, near))
+                seconds = self.near_misses(training, np.floor(fresh))  # another clock: 128 s are a step of single precision
+                self.assertFalse(seconds["clear"], (draw.__name__, count, size, seed, seconds))
+                whole += seconds["names"]
                 if draw is not bursts:
                     self.assertLess(near["names"], 15)
-                    seconds = self.near_misses(training, np.unique(np.floor(fresh)) + 0.0)  # another clock: 128 s are a step of single precision
-                    self.assertFalse(seconds["clear"], (draw.__name__, count, size, seed, seconds))
-                    whole += seconds["names"]
                 found.setdefault((draw.__name__, size), []).append(near["names"])
                 step = np.diff(np.sort(training)).min()
                 noisy = training + 0.0008 * step
                 if draw is not bursts and (noisy != training).all():
                     self.assertTrue(self.near_misses(training, noisy)["clear"])
+                    self.assertTrue(self.near_misses(training, np.repeat(noisy, 2))["clear"])  # two candidates in every event
                     self.assertTrue(self.near_misses(training, np.concatenate([noisy, fresh]))["clear"])
         self.assertGreater(sum(map(bool, found["uniform", 400_000])), 1)
         self.assertGreater(whole, 5)

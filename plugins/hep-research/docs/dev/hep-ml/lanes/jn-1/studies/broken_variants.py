@@ -56,6 +56,8 @@ VARIANTS = [
     ("near misses never refused", APPLY, '"clear": clear,', '"clear": False,', NOISE),
     ("events in bursts not considered", APPLY, "binomial_tail(count, count + among, odds / (1 + odds)) < CHANCE", "True", CHANCE),
     ("the numbers beside not considered", APPLY, "binomial_tail(count, count + beside, 1 / REACH) < CHANCE", "True", DENSE),
+    ("repetitions of coarse names not counted", APPLY, "            among = self._unknown_rows - len(everything)\n", "            pass\n", CHANCE),
+    ("repetitions counted for a copy too", APPLY, "if not among and 2 * inside < len(everything):", "if not among:", CHANCE),
     ("near misses not stated", APPLY, "        warnings += sample.near_misses\n", "        pass\n", LARGE),
     ("near misses not in not_checked", APPLY, "    sample.not_checked += sample.near_misses\n", "", NOISE),
     ("noise refused between data and simulation", APPLY, 'if near["clear"] and not opposed:', 'if near["clear"]:', NOISE),
