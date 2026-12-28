@@ -236,8 +236,8 @@ CONTRACTS_VERSION = "3.39.0"
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
 # 3.39.0 (minor; trigger-selection task, phase T0; unreleased, the number is provisional until the task's final merge):
-# new artifact type trigger-design (contracts/schemas/ext_trigger_design.json, schema trigger-design/1-rc, a release
-# candidate that becomes /1 before any release) with the rules TD0 to TD13 of contracts/trigger_design.py, run whatever
+# new artifact type trigger-design (contracts/schemas/ext_trigger_design.json, schema trigger-design/1; its release
+# candidate 1-rc was never released and is refused) with the rules TD0 to TD13 of contracts/trigger_design.py, run whatever
 # the validation mode; the standalone schema trigger-rate-table/1 (trigger_rate_table.json); the project check
 # contracts/trigger_design.py check. New artifact statuses: illustrative (sticky, fails the publication gate:
 # gate.illustrative; never with observed or validated-in-scope) and provisional (simulated rates; not sticky, no gate,

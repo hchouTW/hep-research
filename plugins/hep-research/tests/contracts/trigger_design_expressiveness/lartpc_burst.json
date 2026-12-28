@@ -63,13 +63,10 @@
   "paths[15].class: the source is still studying the algorithm",
   "paths[16].class: the source is still studying the algorithm",
   "rate_estimate.source_class: the source gives an expected rate and not the kind of sample",
-  "efficiency_plan[0].method: the source uses simulated events, for which the schema has no method",
-  "efficiency_plan[0].reference_path: the source names no reference sample",
-  "efficiency_plan[1].method: the source uses simulated events, for which the schema has no method",
-  "efficiency_plan[2].method: the source uses simulated events, for which the schema has no method"
+  "efficiency_plan[0].reference_path: the source names no reference sample"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -756,6 +753,9 @@
      "extended_low_energy_burst",
      "burst_from_other_module"
     ],
+    "logic": {
+     "op": "accept"
+    },
     "evidence_ids": [
      "arxiv:2002.03010"
     ],
@@ -839,7 +839,7 @@
    {
     "id": "primitive_threshold_efficiency",
     "path": "channel_primitive",
-    "method": "unknown",
+    "method": "simulation",
     "reference_path": "unknown",
     "evidence_ids": [
      "arxiv:2002.03010"
@@ -849,20 +849,20 @@
    {
     "id": "localized_efficiency",
     "path": "localized_high_energy",
-    "method": "unknown",
+    "method": "simulation",
     "evidence_ids": [
      "arxiv:2002.03010"
     ],
-    "notes": "The source uses simulated events; no method of the schema stands for that."
+    "notes": "The source uses simulated events."
    },
    {
     "id": "burst_efficiency",
     "path": "extended_low_energy_burst",
-    "method": "unknown",
+    "method": "simulation",
     "evidence_ids": [
      "arxiv:2002.03010"
     ],
-    "notes": "The source uses simulated bursts at an allowed rate of fake triggers; no method of the schema stands for that."
+    "notes": "The source uses simulated bursts at an allowed rate of fake triggers."
    }
   ]
  }

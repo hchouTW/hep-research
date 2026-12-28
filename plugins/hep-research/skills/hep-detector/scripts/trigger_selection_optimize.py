@@ -1330,7 +1330,7 @@ def draft_design(work, report, files, root) -> tuple:
     crossed = report.get("cross_fitting")
     optimism, flat = report["optimism"], report["flatness"]
     extension = {
-        "schema": "trigger-design/1-rc", "mode": "new",
+        "schema": "trigger-design/1", "mode": "new",
         "conditions": {"variables": [axis], "bins": [{"id": b, "intervals": {axis["name"]: intervals[b]}, "wall_clock_s": e["wall_clock_s"]} for b, e in problem.bins.items()]},
         "prescale_columns": [{"id": name, "intervals": {axis["name"]: merged_interval([intervals[b] for b in members])},
                               "prescales": {p: Space.count(problem.columns[column]["prescales"][p], result["design"]) for p in active}} for name, (column, members) in columns.items()],
@@ -1352,6 +1352,7 @@ def draft_design(work, report, files, root) -> tuple:
                          "evaluation_samples": ids["evaluation"] or ids["optimization"], "search_run": files["search_run"], "pareto_file": files["pareto_file"], "selection_rule": json.dumps(problem.rule),
                          "optimism": {k: optimism[k] for k in ("value", "uncertainty")},
                          "flatness": {"description": "largest relative change of the figure of merit one step away in one gene" + (", on the evaluation sample" if ids["evaluation"] else "; not computed in a cross-fitting"), "value": flat if flat == "unknown" else flat["largest_relative_change"]},
+                         "figure_of_merit_value": (crossed or report["chosen"]["evaluation"])["figure_of_merit"],
                          "figure_of_merit_uncertainty": crossed["figure_of_merit_uncertainty"] if crossed else report["chosen"]["evaluation"]["figure_of_merit_uncertainty"]}}
     if crossed:
         remarks.append(f"optimization, figure_of_merit_uncertainty and optimism.uncertainty: {NO_UNCERTAINTY}")

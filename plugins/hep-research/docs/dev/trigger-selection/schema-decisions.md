@@ -7,7 +7,7 @@ Input: `schema-gaps.md` and "Carried to later phases" in `gates/T1.md`, `gates/T
 
 ## Group 1: all 15 rows are closed
 
-The direct form of each case in `test_trigger_design_refused_designs.py` passes without an error or an open finding. Beside every row a wrong design with
+The direct form of each case (now in `test_trigger_design_accepted_designs.py`) passes without an error or an open finding. Beside every row a wrong design with
 the same property is still refused, and has a test.
 
 | Row | Change | Wrong design that stays refused |
@@ -54,3 +54,21 @@ the same property is still refused, and has a test.
 | Strict comparisons, `not`, categories | Decline: `>=` and `<=` with the next value say the same for counts, and there is no difference for continuous quantities |
 | Budgets of streams, limits by column, readout windows, held data, cut values by column, event size by column, states, member counts, several objectives, all rows of group 4 | Decline: no rule or tool reads them; `notes` |
 | Group 5 | Decline, but for N2 |
+
+## Added during the revision: needs of the worked examples
+
+The streaming example found both. They are part of the same revision.
+
+| Need | Change | Wrong design that stays refused |
+| --- | --- | --- |
+| A window multiplicity now states its accidentals, but no window convention and no test of independence fitted a sliding window | `window_convention` `sliding-window` and test method `control-count` (rate counted in a control sample over the prediction, with its uncertainty), for `window-multiplicity` only. The validity variable is asked with the leading-order formula only | either of them on a k-of-n; a control count without its uncertainty; the leading-order formula outside its range |
+| A buffer without paths may keep an unreduced sample | TD8 does not ask for one there; one that is stated is allowed and judged | a stated fraction below that of its sizing plan |
+
+## Details settled while the rules were written
+
+- A stage without paths and without a rate entry has the rates of the one stage before it. A limit of its depth (`buffer_s`, `buffer_bytes`) still needs
+  the stated use, since nothing else gives it. So "no rate entry" passes with limits of the rate and the bandwidth only.
+- A majority without a window in a path of class event or score passes with a warning, because a coincidence of signals can be written that way by
+  mistake. A coincidence with a veto and one single term behind seeds passes with the warning that `veto` on the path says the same.
+- The uncertainty of a measured efficiency above the target of the sizing is a warning, not an error: it may hold systematic parts.
+- With the method `none`, the block `objective` may stay.

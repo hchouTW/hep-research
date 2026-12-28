@@ -1,4 +1,4 @@
-"""TD1 (bootstrap) and TD8 of trigger-design/1-rc against brute force: random menus whose events are enumerated. The truth is
+"""TD1 (bootstrap) and TD8 of trigger-design/1 against brute force: random menus whose events are enumerated. The truth is
 computed here from the logic trees and prescales alone, with no function of contracts/trigger_design.py."""
 from __future__ import annotations
 

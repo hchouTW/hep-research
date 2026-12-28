@@ -1,4 +1,4 @@
-"""trigger-design/1-rc (contracts 3.39.0): rules TD0 to TD13, the trigger-rate-table/1 reader, the project check, the
+"""trigger-design/1 (contracts 3.39.0): rules TD0 to TD13, the trigger-rate-table/1 reader, the project check, the
 statuses illustrative and provisional, and the binding of a measurement-spec. Fixtures: trigger_design_fixtures.py."""
 from __future__ import annotations
 
