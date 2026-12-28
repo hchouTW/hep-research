@@ -1583,12 +1583,12 @@ def _beyond_bound(q_obs, q_a, cl: float, highest: float) -> str | None:
             if beyond else None)
 
 
-DATA, ASIMOV = (0,), (1,)            # the data sets that a limit of _searched_limits uses
+MEASURED, ASIMOV = (0,), (1,)            # the data sets that a limit of _searched_limits uses
 
 
 def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, limits: tuple) -> tuple:
     """(values of each of limits, q on the data, q on the Asimov data). limits holds (f, sets): f of these two statistics returns a list,
-    and sets says for each entry which of them it uses (DATA, ASIMOV). The root searches follow the known minima only (Problem.scan). A
+    and sets says for each entry which of them it uses (MEASURED, ASIMOV). The root searches follow the known minima only (Problem.scan). A
     limit stands when the full search at it finds nothing lower on the data sets that it uses. Else the searches are repeated with the
     minima found, and at last, or when one of them fails, with the full search in every fit. A refused fit during a root search only
     says on which side the root lies; a limit within SIDE_MARGIN of one does not stand."""
@@ -1682,9 +1682,9 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
         try:
             limits, q_obs, q_a = _searched_limits(prob, expected, (glob, glob_a), sel, (
                 (lambda q_o, q_e, _hi=reach if hi is None or not 0.0 < hi < reach else hi: cls_limits(inside(q_o), inside(q_e), _hi),
-                 (DATA + ASIMOV, *(ASIMOV for _ in BANDS))),
+                 (MEASURED + ASIMOV, *(ASIMOV for _ in BANDS))),
                 (lambda q_o, q_e, _top=top: [_root_decreasing(lambda m: _clsb_asymptotic(q_o(m), q_e(m)) - (1.0 - cl), mu_b, _top)],
-                 (DATA + ASIMOV,)),
+                 (MEASURED + ASIMOV,)),
                 (lambda q_o, q_e, _top=top: [expected_band_limit_asymptotic(q_e, cl, k, mu_b, _top) for _, k in BANDS],
                  [ASIMOV for _ in BANDS])))
             break

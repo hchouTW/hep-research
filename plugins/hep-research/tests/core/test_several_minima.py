@@ -523,6 +523,16 @@ class Invariants(unittest.TestCase):
 
 
 class Warned(unittest.TestCase):
+    def test_the_texts_of_the_warnings_are_complete(self):
+        """Every text about other minima is final: its placeholders are filled and no reminder of the author is left."""
+        texts = [w for rate in (iv.FIT_RATE, iv.CLS_RATE) for several in (True, False)
+                 for w in iv.minima_messages(several, ("t",), ("dm2",), True, rate)]
+        self.assertEqual(len(texts), 2 * (1 + 3))
+        guide = (PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-commands.md").read_text(encoding="utf-8")
+        for text in (*texts, guide):
+            self.assertNotRegex(text, r"TO COME|RATE-|TODO|\{\}")
+        self.assertRegex(iv.CLS_RATE, r"\d+ of [\d,]+ accepted")
+
     def test_two_equal_minima_are_reported(self):
         """The same template for up and down: t and -t fit the excess equally well."""
         code, out = run("wald", one_bin(1.05, 1.05, (10500, 10500)))
