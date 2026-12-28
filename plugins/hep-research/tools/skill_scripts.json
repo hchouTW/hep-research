@@ -1464,6 +1464,7 @@
    "path": "skills/hep-statistics/scripts/efficiency.py",
    "depth": 3,
    "skills": [
+    "hep-ml",
     "hep-statistics"
    ]
   },
