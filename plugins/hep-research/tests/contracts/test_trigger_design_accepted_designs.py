@@ -1304,6 +1304,67 @@ def dead_copy(ext: dict) -> None:
         block["live_time"] += [{"stage": "event_copy", "condition_bin": b, "live_fraction": 0.9} for b in ("low", "high")]
 
 
+def behind_dead_time(factor: float, fraction=0.9, own: float | None = None, path: bool = False, second: float | None = None, between: bool = False):
+    """Behind the hardware stage, live for `fraction` of the time (None: not stated), a stage that takes everything and states `factor` times
+    1000 and 2000 Hz. own: its own live fraction; path: it has an accept path; second: a second stage of 1200 and 2400 Hz with this
+    live fraction feeds it, too; between: a stage without rates of its own stands between the two."""
+    def edit(ext: dict) -> None:
+        stated_dead_time("measured", fraction)(ext)
+        stages, limit = ext["graph"]["stages"], {"headroom": 0.0, "rate_hz": 1.0e5, "bandwidth_Bps": 1.0e8}
+        named(stages, "hardware")["dead_time"]["live_fraction_target"] = 0.4
+        ext["objective"]["live_fraction"]["within_bin_term"] = 0.0005
+        after = ["hardware"]
+        if between:
+            stages.append({"id": "link", "kind": "software", "after": ["hardware"], "dead_time": {"model": "none"}, "budget": "not-applicable"})
+            after = ["link"]
+        if second:
+            stages.append({"id": "second", "kind": "hardware", "after": ["front_end"], "budget": limit,
+                           "dead_time": {"model": "measured", "live_fraction_target": 0.4}})
+            ext["paths"].append({"id": "second_random", "stage": "second", "class": "periodic-random", "role": "monitoring", "prescale": 1,
+                                 "streams": ["monitor"], "logic": {"op": "external", "signal": "clock", "cut_variables": []}})
+            after.append("second")
+        stages.append({"id": "event_copy", "kind": "software", "after": after, "budget": limit, "dead_time": {"model": "none"} if own is None else {
+            "model": "measured", "live_fraction_target": 0.4}})
+        if path:
+            ext["paths"].append({"id": "copy_all", "stage": "event_copy", "class": "event", "role": "monitoring", "prescale": 1, "seeds": [],
+                                 "streams": ["monitor"], "logic": {"op": "accept"}})
+        for column in rate_columns(ext):
+            read = named_stage(column, "hardware")["or_rate_hz"]
+            for name, part, taken in (("second", 1.2, "second_random"), ("event_copy", factor, "copy_all")):
+                if name == "event_copy" or second:
+                    rates = {"rate_hz": part * read, "bandwidth_Bps": 1000.0 * part * read}
+                    entry = {"stage": name, "or_rate_hz": rates["rate_hz"], "or_rate_uncertainty_hz": 1.0, "bandwidth_uncertainty_Bps": 1.0,
+                             "bandwidth_Bps": rates["bandwidth_Bps"]}
+                    if name == "second" or path:
+                        entry["pattern_table"] = {"prescale_state": "after-prescale", "patterns": [{"paths": [taken], **rates}]}
+                    column["stages"].append(entry)
+        for block in (ext["rate_estimate"], *ext["robustness"]):
+            block["live_time"] += [{"stage": name, "condition_bin": b, "live_fraction": f} for name, f in (("event_copy", own), ("second", second))
+                                   for b in ("low", "high") if f]
+    return edit
+
+
+def named_stage(column: dict, stage_id: str) -> dict:
+    return next(s for s in column["stages"] if s["stage"] == stage_id)
+
+
+def variation(must_hold: bool, *edits):
+    """The variation of 10 % higher rates, with this must_hold, after these edits of it."""
+    def edit(ext: dict) -> None:
+        ext["robustness"][0]["must_hold"] = must_hold
+        for change in edits:
+            change(ext["robustness"][0])
+    return edit
+
+
+def no_live_time(block: dict) -> None:
+    del block["live_time"]
+
+
+def unknown_target(block: dict) -> None:
+    block["targets"][0]["value"] = "unknown"
+
+
 def rejecting_gate(rate: float):
     """The first stage has a path that accepts every event, and a table with rejected ones."""
     def edit(ext: dict) -> None:
@@ -1436,6 +1497,32 @@ THIRD_CORRECTIONS = {
             "unresolved td3_input_unknown", "error unresolved_not_listed"}),
         "unknown prescale": (steps(later_stage(role="monitoring"), copy_prescale("unknown"), copied_rates(0.5)), {
             "unresolved td3_input_unknown", "error unresolved_not_listed"})},
+    "rate behind a stage with dead time": {
+        "right: per live time of the stage before": (behind_dead_time(1.0), set()),
+        "right: per live time of the stage itself": (behind_dead_time(0.9), set()),
+        "just below": (behind_dead_time(0.898), {NOT_PASSED_ON}),
+        "just above": (behind_dead_time(1.002), {NOT_PASSED_ON}),
+        "right: with a path": (behind_dead_time(0.9, path=True), set()),
+        "just below, with a path": (behind_dead_time(0.898, path=True), {NOT_PASSED_ON}),
+        "right: live less than the stage before": (behind_dead_time(0.9, own=0.5), set()),
+        "its own dead time in the rate": (behind_dead_time(0.45, own=0.5), {NOT_PASSED_ON}),
+        "more than the stage before gives while it is live": (behind_dead_time(1.8, own=0.5), {
+            NOT_PASSED_ON, "warning td4_output_above_input"}),
+        "right: the stage before is always live": (behind_dead_time(1.0, fraction=1.0), set()),
+        "the stage before is always live": (behind_dead_time(0.9, fraction=1.0), {NOT_PASSED_ON}),
+        "right: a stage without rates between": (behind_dead_time(0.9, between=True), set()),
+        "just below, a stage without rates between": (behind_dead_time(0.898, between=True), {NOT_PASSED_ON}),
+        "right: two stages before": (behind_dead_time(0.96, second=0.8), set()),
+        "just below, two stages before": (behind_dead_time(0.958, second=0.8), {NOT_PASSED_ON}),
+        "live fraction not stated": (behind_dead_time(0.9, fraction=None), {"error td4_live_time_missing", "unresolved td3_input_unknown"}),
+        "above, live fraction not stated": (behind_dead_time(1.002, fraction=None), {"error td4_live_time_missing", NOT_PASSED_ON})},
+    "variation that need not hold": {
+        "right: mean above the limit, no live fraction": (steps(dead_time_average(1600.0, 1.0), variation(False, no_live_time)), {
+            "warning td4_variation_not_complete", "warning td4_input_unknown"}),
+        "it must hold": (steps(dead_time_average(1600.0, 1.0), variation(True, no_live_time)), {
+            "warning td4_variation_not_complete", "unresolved td4_input_unknown"}),
+        "right: unknown target": (variation(False, unknown_target), {"error unresolved_not_listed", "warning td4_input_unknown"}),
+        "unknown target, it must hold": (variation(True, unknown_target), {"error unresolved_not_listed", "unresolved td4_input_unknown"})},
     "schema N3 hits joined into events": {
         "a stage without a path": (budgeted_buffer("no table", rate=0.1), {NOT_PASSED_ON, INPUT}),
         "right: its path says how they are joined": (
@@ -1564,6 +1651,30 @@ class AcceptedDesigns(unittest.TestCase):
         rules = DesignRules({**trigger_design(), "extension": ext}, Report())
         self.assertAlmostEqual(rules.live_share(rules.stages["hardware"], block, "low_intensity"), 0.6)
         self.assertIsNone(rules.live_share(rules.stages["hardware"], {"live_time": block["live_time"][:1]}, "low_intensity"))
+
+    def test_the_live_range_of_a_column(self):
+        """Without the times of its bins the live share is between those of the bins; without a live fraction it can be anything."""
+        ext = trigger_design()["extension"]
+        dead_time_average(830.0)(ext)
+        low = ext["conditions"]["bins"][0]
+        ext["conditions"]["bins"][:1] = [{**{k: v for k, v in low.items() if k != "wall_clock_s"}, "id": name,
+                                          "intervals": {"instantaneous_intensity": {"low": start, "high": start + 5.0}}} for name, start in (
+                                              ("first", 0.0), ("second", 5.0))]
+        rows = [{"stage": "hardware", "condition_bin": name, "live_fraction": f} for name, f in (("first", 0.5), ("second", 0.9))]
+        rules = DesignRules({**trigger_design(), "extension": ext}, Report())
+        for given, expected in ((rows, (0.5, 0.9)), (rows[:1], (0.0, 1.0))):
+            with self.subTest(rows=len(given)):
+                self.assertEqual(rules.live_range(rules.stages["hardware"], {"live_time": given}, "low_intensity"), expected)
+
+    def test_a_listed_unknown_of_a_variation(self):
+        """Listed in unresolved_inputs it is open where the variation must hold, and a warning where it need not."""
+        for must_hold, severity in ((True, "unresolved"), (False, "warning")):
+            doc = trigger_design()
+            variation(must_hold, unknown_target)(doc["extension"])
+            doc["unresolved_inputs"] = ["robustness[0].targets[0].value"]
+            with self.subTest(must_hold=must_hold):
+                got = {(f.severity, f.code.removeprefix("trigger_design.")) for f in validate_artifact(doc).findings if f.code != PROJECT_CHECK}
+                self.assertEqual(got, {(severity, "input_unresolved"), (severity, "td4_input_unknown")})
 
     def test_raw_bits_of_a_path_that_is_off_itself(self):
         """With a prescale of its own of 0 the path adds nothing to the total, so its raw bits do no harm."""

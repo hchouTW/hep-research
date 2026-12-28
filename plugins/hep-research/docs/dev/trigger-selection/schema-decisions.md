@@ -153,7 +153,9 @@ An independent review of the rules gave these corrections, without a new field. 
 - A veto is a condition of its own on every operator, with the variables of the veto only. It rejects the event, so the window of the coincidence is not
   part of it. Before, it was tied to the terms, and the same veto on path and reference hid a reference that was not looser.
 - A count of one has no window, whether one is stated or not.
-- A stage in which one `accept` path takes everything must have the event rate of what feeds it, and rejects nothing.
+- A stage in which one `accept` path takes everything must have the event rate of what feeds it, and rejects nothing. Its rate can be stated with or
+  without the dead time of the stage that feeds it.
+- A variation that need not hold leaves nothing open: its missing or unknown inputs are warnings.
 - A rate-table file is compared with the paths of the stage like an inline table, and the budgets are judged with its totals.
 - The mean over the columns contains the live fraction of the stage.
 - New findings: a warning for a stream whose event size differs from its rates by more than a factor of 5, an error for a read interval with low above high.
