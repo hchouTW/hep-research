@@ -132,6 +132,7 @@ MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rol
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
+EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
@@ -677,13 +678,99 @@ class _RolkeProblem(iv.Problem):
     the fitter's finite-difference step and its bound tolerance in e, so a fit in e stops on the bound
     (boundary_not_a_minimum) or beside the minimum. In u the efficiency term has the curvature m e (1 - e) and no
     nearby edge. The bounds are the images of those of e; the returned point is in e. With k = m the minimum is the
-    bound itself and the fit in e is kept."""
+    bound itself and the fit in e is kept.
+
+    A fit that does not converge is replaced by the exact minimum (exact_minimum), counted once in the log, by its
+    final verdict, and as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays failed."""
 
     def __init__(self, model, setup: RolkeSetup) -> None:
         super().__init__(model, "s")
         self.setup = setup
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
+        log, self.log = self.log, iv.FitLog()   # one record per fit: the final verdict
+        try:
+            found = self._numerical_fit(dataset, mu, starts)
+        finally:
+            self.log = log
+        if not found.ok:
+            exact = self.exact_minimum(dataset, mu)
+            if math.isfinite(exact.nll):
+                found = exact
+                log.events[EXACT_EVENT] += 1
+        log.record(iv._Verdict(found))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
+        return found
+
+    def exact_minimum(self, dataset=None, mu: float | None = None) -> iv.Fit:
+        """The minimum over (b, e) at s = mu, or over (s, b, e) when mu is None, without a step size or a tolerance in
+        the NLL. At fixed s the NLL is convex in (b, e): the Poisson mean e s + b is linear in both and each auxiliary
+        term is convex. So b has a closed form (_background), and the score in e with b profiled,
+        s (1 - n / (e s + b(e))) + d(efficiency term)/de, never falls with e: bisection in ln(e / (1 - e)) finds its
+        only zero, or the bound it points to. With s free, e s is a free mean >= 0, so e and b sit at their auxiliary
+        estimates and s = (n - b) / e, or s = 0 when n <= b."""
+        blocks = dataset or self.model.blocks
+        n, (aux_b, aux_e) = blocks["observed"][0], blocks["aux"]
+        low, top = self.lower[2], self.upper[2]
+        kind, value, width = self.setup.eff
+
+        def efficiency_slope(e, fail):
+            if kind == "gaussian":
+                return (e - aux_e) / width ** 2
+            return -aux_e / e + ((width - aux_e) / fail if width > aux_e else 0.0)
+
+        def slope(e, fail, s):
+            nu = e * s + self._background(e * s, n, aux_b)
+            return (s * (1.0 - n / nu) if s > 0 and n > 0 else s) + efficiency_slope(e, fail)
+
+        def best_e(s):
+            if kind == "known":
+                return value
+            if slope(low, 1.0 - low, s) >= 0:
+                return low
+            if (top < 1.0 or kind == "gaussian" or width <= aux_e) and slope(top, 1.0 - top, s) <= 0:
+                return top
+            a, c = math.log(low / (1.0 - low)), 40.0   # 1 - e at u = 40 is 4e-18: e = 1 in double precision
+            while c - a > 1e-14 * max(1.0, abs(a), abs(c)):
+                u = 0.5 * (a + c)
+                if u in (a, c):
+                    break
+                if slope(1.0 / (1.0 + math.exp(-u)), 1.0 / (1.0 + math.exp(u)), s) < 0:
+                    a = u
+                else:
+                    c = u
+            return min(max(1.0 / (1.0 + math.exp(-0.5 * (a + c))), low), top)
+        if mu is None:
+            e, b = best_e(0.0), self._background(None, None, aux_b)
+            s = max(n - b, 0.0) / e
+        else:
+            s = float(mu)
+            e = best_e(s)
+        if mu is not None or s == 0:
+            b = self._background(e * s, n, aux_b)
+        x = [s, b, e]
+        at = {i: side for i in self.free if i != self.p or mu is None
+              for bound, side in ((self.lower[i], "lower"), (self.upper[i], "upper")) if x[i] == bound}
+        return iv.Fit(x, self.model.nll(x, dataset), True, [], at, {"ok": True, "method": EXACT_EVENT} if at else None)
+
+    def _background(self, signal, n, aux_b) -> float:
+        """argmin over b >= 0 of the count term at the mean signal + b plus the background term; without the count
+        term (signal None) the background term's own minimum."""
+        kind, value, width = self.setup.bkg
+        if kind == "known":
+            return self.setup.rows[1]["init"]   # the value the model holds b at
+        if signal is None:
+            return aux_b / width if kind == "poisson" else max(aux_b, 0.0)
+        if kind == "poisson":   # (1 + tau) b^2 + (signal (1 + tau) - n - off) b - off signal = 0
+            a, h = 1.0 + width, signal * (1.0 + width) - n - aux_b
+        else:                   # with y = signal + b: y^2 + (sigma_b^2 - aux_b - signal) y - n sigma_b^2 = 0
+            a, h = 1.0, width ** 2 - aux_b - signal
+        c = aux_b * signal if kind == "poisson" else n * width ** 2
+        root = math.sqrt(h * h + 4.0 * a * c)
+        v = 2.0 * c / (h + root) if h > 0 else (root - h) / (2.0 * a)
+        return v if kind == "poisson" else max(v - signal, 0.0)
+
+    def _numerical_fit(self, dataset, mu: float | None, starts) -> iv.Fit:
+        """intervals.Problem.fit, in ln(e / (1 - e)) when k < m."""
         aux = (dataset or self.model.blocks)["aux"]
         if self.setup.eff[0] != "binomial" or not 0 < aux[1] < self.setup.eff[2]:
             return super().fit(dataset, mu, starts)

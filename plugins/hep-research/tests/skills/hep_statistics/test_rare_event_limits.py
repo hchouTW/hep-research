@@ -741,6 +741,63 @@ class Rolke(unittest.TestCase):
         out, _ = R.rolke(R.RolkeSetup(60, b=20.0, eff_trials=50, eff_passed=50), 0.9, None)
         self.assertEqual(out["rolke"]["theta_hat"]["e"], 1.0)
 
+    # sci-fix ROLKE-FIT-FAILED-CONVEX: a fit that does not converge takes the exact minimum of the convex problem
+    def test_failed_fit_takes_the_stationary_point_of_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): three events, no OFF event at tau = 2 and 50 of 50 trials, s = 0.
+        The score in b of -ln[Poisson(b) at 3] - ln[Poisson(2 b) at 0] gives b = 1; -ln[Binomial(50, e) at 50] falls with
+        e, so e = 1. The fit started from the global fit (b = 0, where Poisson(b) at 3 is 0) must end there."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        b_, e_ = sympy.symbols("b e", positive=True)
+        nll = -sympy.log(density(Poisson("N", b_))(3)) - sympy.log(density(Poisson("M", 2 * b_))(0))
+        b_hat = sympy.solve(sympy.diff(sympy.expand_log(nll, force=True), b_), b_)
+        self.assertEqual(b_hat, [1])
+        slope = sympy.simplify(sympy.diff(-sympy.log(density(Binomial("K", 50, e_))(50)), e_))
+        self.assertTrue(slope.is_negative)
+        setup = R.RolkeSetup(3, off=0, tau=2.0, eff_trials=50, eff_passed=50)
+        prob = R._RolkeProblem(setup.model(), setup)
+        fit = prob.profile(None, 0.0, prob.fit())
+        self.assertTrue(fit.ok, fit.reasons)
+        for value, expected in zip(fit.x, (0.0, 1.0, 1.0)):
+            self.assertAlmostEqual(value, expected, delta=1e-6)
+
+    def test_flat_profile_end_without_events_closed_form(self):
+        """Oracle (analytic): no event and 1 of 1 trials passed. The background separates, and min over e of
+        e s - ln e is 1 + ln s for s >= 1, against 0 at s = 0: the upper end is exp(z^2 / 2 - 1), 5.3e5 at CL 0.9999999.
+        Before, the conditional fits stopped and the run failed."""
+        for cl in (0.999, 0.99999, 0.9999999):
+            z = statistics.NormalDist().inv_cdf((1 + cl) / 2)
+            try:
+                out, _ = R.rolke(R.RolkeSetup(0, off=200, tau=0.5, eff_trials=1, eff_passed=1), cl, None)
+            except R.RareFailed as exc:
+                self.fail(f"CL {cl}: {exc}")
+            end = (out.get("rolke") or out["not_used"]["rolke_asymptotic"])["upper"]
+            self.assertAlmostEqual(end / math.exp(0.5 * z * z - 1.0), 1.0, delta=1e-4)
+
+    def test_toys_with_an_off_count_of_zero_have_no_failed_fit(self):
+        """n 0, no OFF event at tau 2, 999 of 1000, 100 toys: before, 152 toys failed (invalid_domain: their fits
+        started at b = 0) and the run ended incomplete. The replaced fits are counted as an event."""
+        code, out = main_in_process("rolke", "--n", "0", "--off", "0", "--tau", "2", "--eff-trials", "1000", "--eff-passed",
+                                    "999", "--cl", "0.9", "--toys", "100", "--seed", "990528", "--ensemble",
+                                    "unconditional-prior", "--poi-range", "0", "20", "--points", "11")
+        fits = out["engine"]["fit_diagnostics"]
+        self.assertEqual((code, out["status"], fits["toy"]["failed"]), (0, "ok", 0), out.get("incomplete_reasons"))
+        self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in out["engine"]["construction"]["rows"]))
+        self.assertGreater(fits["events"]["rolke_exact_minimum"], 0)
+
+    def test_fit_without_a_finite_minimum_stays_failed_and_counted(self):
+        """Negative: three events, a background held at 0 and s = 0 have probability 0: the fit fails, and the log
+        counts it once as failed and as no replaced fit."""
+        setup = R.RolkeSetup(3, b=0.0, eff_trials=50, eff_passed=49)
+        setup.rows[1]["init"] = 0.0
+        prob = R._RolkeProblem(setup.model(), setup)
+        self.assertFalse(prob.fit(None, 0.0).ok)
+        found = prob.log.summary()
+        self.assertEqual((found["observed"]["fits"], found["observed"]["failed"], found["events"]), (1, 1, {}))
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
@@ -996,8 +1053,9 @@ class ConditionsThatFire(unittest.TestCase):
         self.assertIn("calibration-toys", out["error"])
 
     def test_rolke_fit_failure_fails_with_the_ledger(self):
+        """The whole fit is mocked: a failure of the engine's fit alone is replaced by the exact minimum."""
         failed = SimpleNamespace(ok=False, reasons=["mocked non-convergence"], x=[0.0, 10.0, 1.0], nll=0.0)
-        with mock.patch.object(R.iv.Problem, "fit", return_value=failed):
+        with mock.patch.object(R._RolkeProblem, "fit", return_value=failed):
             code, out = main_in_process("rolke", "--n", "50", "--b", "10")
         self.assertEqual((code, out["status"]), (1, "failed"), out)
         self.assertEqual(ledger(out)["fit-converged"]["result"], "fail")
