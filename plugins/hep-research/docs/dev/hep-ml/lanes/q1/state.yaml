@@ -1,0 +1,24 @@
+unit: Q1
+status: built, gates passed, waits for review round 1
+base: f3b500e51057021574e6e78f6e5752387646b4b9
+head: 74015fe2e7b51f26c0cc59f41e634eb4192f48d5  # product files; later commits change only this folder
+card_sha256: cf176472ae5f1fd88c556e97018f503be266694261d034ebe029c2212b147f79  # unchanged since before the first run
+gates:  # all at head; evidence in <work root>/lanes/q1/evidence/
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+run_folders: {static: 521, modules: 523, backends: 525, readers: 531, broken_variants: 527, verdict_rates: 380, chain_study: 354, large_input: 382}
+study_commits:
+  verdict_rates: 8291c8ea2  # 1,000 toys per case, 0 cases above the limit
+  chain_study: c5e9f0b53  # before the change of declared bounds; corrected values without bounds were identical bit for bit before and after it
+  large_input: 8291c8ea2  # 892 s with 4 threads, peak 1.7 GB
+  broken_variants: 74015fe2e  # 36 of 36 caught by a failing test, none by the time limit
+found_and_fixed_while_building:
+  - spike fraction too large by 0.02 on average in one third of the condition (limit 0.02); values are now kept off a declared bound by a logarithm
+  - three broken variants survived the first run (random number from the row number, hashes of the trees, absolute weights in the closure); tests extended
+review: {rounds: 0, open_findings: 0}
+joins_passed: []
+core_hours: 35.8
+open_points:
+  - split_test is not on the integration branch at this base; the tool then names it as not-available. JN-6 removes that branch (elsewhere.md)
+  - in the gates of this head the bare tree has no split_test, so test_split_test_is_reported took its not-available branch; the part with numbers (factor 5 of A1) ran in the broken-variants job with the file of lane N1
+  - single tests sometimes take 10 to 100 times longer in a job (276 s and 561 s), on changing nodes and in changing tests; cause not found, no result differs
+next_action: review round 1
