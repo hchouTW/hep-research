@@ -1,5 +1,6 @@
-# Interfaces, version 2
+# Interfaces, version 3
 
+Version 3: a `hash` record in a manifest is verified (I4; producer O2, consumer B2). No valid manifest changes.
 Version 2 (before any lane that uses them started): a null in `read_cells` comes back as `None` (I1); lane B2 writes `folds.validation_salt`
 (I2); class probabilities of other tools are `probability` (I3); rows with a non-finite particle at inference and 0/1 masks (I7).
 
@@ -219,7 +220,9 @@ score is compared only when both files have one. Fixture without a sidecar: `sco
 ## I4: split manifest with `assignment` (lane O2)
 
 The manifest is as before: split name to list of ids, `groups`, and the other reserved keys. The new reserved key `assignment` is
-optional. `check_split_integrity.py` accepts it, wants an object, and does not check it against the splits.
+optional. `check_split_integrity.py` wants an object with a known `mode`, and verifies a `hash` record: every
+group must be in the split that the rule below gives, otherwise the check fails and names the first groups. Lane B2 does the same before it
+trains on such a manifest, because new samples are later assigned by the rule. The other modes have no rule to verify.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
