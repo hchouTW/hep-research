@@ -42,6 +42,7 @@ def events(rows=600, seed=1):
              "run": 1 + np.arange(rows) // 60, "mass": rng.gamma(4.0, 20.0, rows) + 10 * label,
              "energy": 5 + 2 * f[:, 0] + f[:, 1] + rng.normal(size=rows) * 0.3, "row": np.arange(rows)[::-1] + 5}
     table["gappy"] = np.where(rng.random(rows) < 0.2, -999.0, f[:, 1])
+    table["coarse"] = np.round(f[:, 1])
     table["period"] = np.array([f"P{r:03d}" for r in table["run"]])
     table["whole"] = table["event"].astype(float)
     table["flag"] = np.arange(rows) % 7 > 2
@@ -105,6 +106,10 @@ def all_cases():
             "ubj": {"model_format": "ubj"}, "approx": {"tree_method": "approx"}, "sculpting at the median": {"mass_column": "mass"},
             "sculpting bins": {"mass_column": "mass", "mass_bins": 5}, "missing values": {
                 "features": ["f0", "gappy"], "missing_values": {"gappy": -999.0}, "units": {"f0": "GeV"}},
+            "sentinel inside the range": {"features": ["f0", "coarse"], "missing_values": {"coarse": 0.0}},
+            "stop on a noisy loss": {"early_stopping_rounds": 2, "weight": "w", "hyperparameters": {
+                "max_depth": [3], "learning_rate": [0.05, 0.6, 0.9], "n_estimators": [40]}},
+            "many working points": {"working_point_efficiencies": [i / 40 for i in range(1, 41)], "mass_column": "mass"},
             "id column": {"id": "row"}, "two keys": {"event_number": ["run", "event"]}, "text keys": {
                 "event_number": ["period", "event"]}, "one text key": {"event_number": "period", "folds": 2},
             "float key": {"event_number": "whole"}, "large key": {"event_number": "huge", "folds": 4},
@@ -282,7 +287,7 @@ VARIANTS = (
     ("bdt_backends.py", "if since >= es:", "if since > es:"),
     ("bdt_evaluation.py", "float(target) - 1e-12", "float(target) + 1e-3"),
     ("bdt_evaluation.py", "np.abs(ratio - med) > 5 * res", "np.abs(ratio - med) > 3 * res"),
-    ("bdt_records.py", '"device": "cpu", "precision": "fp32"', '"precision": "fp32", "device": "cpu"'),
+    ("bdt_backends.py", '"device": "cpu", "precision": "fp32"', '"precision": "fp32", "device": "cpu"'),
     ("bdt_records.py", "repr(float(score[i]))", "str(round(float(score[i]), 15))"))
 
 
@@ -311,7 +316,8 @@ def main():
     if args.variants:
         report["variants"] = []
         few = {k: v for k, v in all_cases().items() if k in (
-            "xgboost missing values", "sklearn infinite weight", "xgboost equal-sum", "sklearn regression drop signed stop3",
+            "xgboost sentinel inside the range", "sklearn stop on a noisy loss", "xgboost many working points", "xgboost missing values",
+            "sklearn infinite weight", "xgboost equal-sum", "sklearn regression drop signed stop3",
             "sklearn classification drop signed stop3", "xgboost classification drop signed stop3")}
         for file, text, other in VARIANTS:
             with tempfile.TemporaryDirectory() as top:
