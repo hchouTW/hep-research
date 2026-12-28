@@ -16,5 +16,5 @@ earlier_failures:           # at eefe3395d, fixed in the head
   - stale reference inventory (G1, and two tests of tests/tools)
   - subprocess call without a time limit in test_lane_p1.py (test_subprocess_timeouts)
 reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 12, answered: 15}}     # review-dispositions.md
-core_hours: 4.2
+core_hours: 4.3
 next_action: check of the answers to review 1, then the train
