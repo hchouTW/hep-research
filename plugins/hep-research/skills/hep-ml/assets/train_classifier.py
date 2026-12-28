@@ -246,7 +246,8 @@ from table_reader import MissingDependency  # noqa: E402
 from training_data import (TREATMENT, InputError, apply_particle_preprocessing, apply_preprocessing,  # noqa: E402
                            assign_splits, canonical_key, domain_record, draw_background_parameters, fill_missing,
                            first_particles, fit_missing_values, fit_particle_standardization, fit_standardization,
-                           make_synthetic, read_events, run_split_check, summary_features, training_weights)
+                           is_sentinel, make_synthetic, read_events, run_split_check, summary_features,
+                           training_weights)
 from training_loop import (FitError, FitSettings, batch_loader, classification_loss, decorrelated_loss,  # noqa: E402
                            evaluate, evaluate_regression, fit, get_device, predict, regression_loss, regression_report,
                            save_checkpoint, sculpting, seed_everything, validation_dependence, weighted_auc,
@@ -359,10 +360,9 @@ def declared_missing_values(tokens, x, rows: dict, features, parameters) -> dict
     found: dict = {}
     for j, feature in enumerate(features):
         for number in [] if feature in parameters else dict.fromkeys(named.get(feature, []) + common):
-            stored = (number, float(np.float32(number)))
-            if np.isin(x[rows["train"], j], stored).any():
+            if is_sentinel(x[rows["train"], j], [number]).any():
                 found.setdefault(feature, []).append(number)
-            elif np.isin(x[np.concatenate([rows["val"], rows["test"]]), j], stored).any():
+            elif is_sentinel(x[np.concatenate([rows["val"], rows["test"]]), j], [number]).any():
                 raise InputError(f"feature {feature!r} has the missing value {number} in validation or test but not in "
                                  "training: the model cannot learn what it means")
             elif feature in named and number in named[feature]:

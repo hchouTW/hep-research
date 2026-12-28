@@ -463,6 +463,8 @@ class PhysicsOptionTests(TrainerCase):
         summary = self.train(*write_sample(self.dir, a=a, theta=theta, label=label), "--features", "a", "--parameter-columns",
                              "theta", "--epochs", "10", "--batch-size", "200", "--lr", "0.005", "--dropout", "0")
         self.assertEqual((summary["features"], summary["parameters"]), (["a", "theta"], ["theta"]))
+        self.assertEqual(self.check_files("out")[1]["metadata"]["parameterization"],
+                         {"columns": ["theta"], "seed": summary["parameterization"]["seed"], "range": {"theta": [-2.0, 2.0]}})
         for point in summary["parameterization"]["auc_per_point_test"]:
             # the best cut is on |a - theta|; for signal N(theta, 0.5) and background uniform on [-4, 4] its AUC is
             # 1 - E|e| of the signal times 2 / 8 (all of |e| < 2 lies inside), with E|e| = 0.5 sqrt(2 / pi)

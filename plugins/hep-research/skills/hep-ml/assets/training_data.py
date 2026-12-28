@@ -8,6 +8,7 @@
   training_weights              training weights from the signed evaluation weights, with a record
   draw_background_parameters    parameter columns of background events, drawn from the signal of the same split
   fit_missing_values, fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
+  is_sentinel                   where a value stands for "no value"; training, filling and inference share the rule
   fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
   first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
   domain_record                 the training domain stored in the checkpoint
@@ -355,7 +356,7 @@ def draw_background_parameters(x: np.ndarray, y: np.ndarray, w: np.ndarray, colu
     return out
 
 
-def _is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
+def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
     """Equal to a sentinel, also when the table stored it in single precision."""
     return np.isin(values, [v for s in sentinels for v in (float(s), float(np.float32(s)))])
 
@@ -370,7 +371,7 @@ def fit_missing_values(x_train: np.ndarray, sentinels: dict, features: list[str]
         raise InputError(f"missing values declared for unknown feature(s) {sorted(set(sentinels) - set(features))}")
     for name in names:
         values = x_train[:, features.index(name)]
-        absent = _is_sentinel(values, sentinels[name])
+        absent = is_sentinel(values, sentinels[name])
         if absent.all() or not absent.any():
             raise InputError(f"feature {name!r}: {'every' if absent.all() else 'no'} training value is one of the declared "
                              f"missing values {sentinels[name]}")
@@ -390,7 +391,7 @@ def _filled(x: np.ndarray, step: dict, features: list[str]) -> tuple[np.ndarray,
         if name not in features:
             raise InputError(f"the step missing-values names {name!r}, which is no feature")
         column = features.index(name)
-        absent = _is_sentinel(x[:, column], sentinels)
+        absent = is_sentinel(x[:, column], sentinels)
         x[absent, column] = step["fill"][name]
         indicators[:, k] = absent
     return x, indicators

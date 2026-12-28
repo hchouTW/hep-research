@@ -149,6 +149,10 @@ class ReadEventsTests(unittest.TestCase):
 
 
 class PreprocessingTests(unittest.TestCase):
+    def test_sentinel_in_single_precision(self):
+        values = np.array([-999.9, float(np.float32(-999.9)), -999.8, np.nan])
+        self.assertEqual(training_data.is_sentinel(values, [-999.9]).tolist(), [True, True, False, False])
+
     def test_missing_values_on_a_hand_made_table(self):
         """A12: fill value, rate, indicators, order and the standardization of the filled values, computed by hand."""
         x = np.array([[1.0, 10.0], [3.0, -999.0], [5.0, 30.0], [-1.0, -999.0]])
