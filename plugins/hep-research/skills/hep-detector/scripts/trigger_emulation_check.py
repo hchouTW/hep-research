@@ -550,12 +550,13 @@ def run_online_inputs(args, recorded, emulation):
         changed = np.unique(np.concatenate([sample[name][sample[name] != values] for sample, values in zip(samples, rounded)]))
         if changed.size:
             typical = float(np.median(np.abs(changed)))
-            step = float(np.spacing(precision.type(typical)))
-            spread = float(np.subtract(*np.quantile(changed, [0.84, 0.16])))
+            step = float(np.spacing(min(precision.type(typical), np.nextafter(np.finfo(precision).max, precision.type(0)))))
+            half = changed.size // 2
+            width = float(np.min(changed[half:] - changed[:changed.size - half]))  # the shortest interval with half of them: a narrow peak beside a tail counts
             warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision, those of the other have more: both were rounded to "
                             f"{precision.name} before the comparison, and relative differences below {np.finfo(precision).eps:.0e} are not seen, "
                             f"here steps of {step:.2g} at {typical:.3g}, the median size of the changed numbers"
-                            + (f", which is {step / spread:.2g} of their central 68 %: subtract a constant from both files" if 0 < 0.01 * spread < step else ""))
+                            + (f", which is {step / width:.2g} of the shortest interval with half of them: subtract a constant from both files" if 0 < 0.01 * width < step else ""))
         for sample, values in zip(samples, rounded):
             sample[name] = values
         if name in bins:

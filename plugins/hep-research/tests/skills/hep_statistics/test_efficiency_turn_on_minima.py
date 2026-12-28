@@ -414,18 +414,80 @@ class PlateauCloseToOne(Base):
         fixed = self.tool.turn_on_extended(x, k, [2000] * 31, plateau=out["amplitude_lower_limit"]["value"], falling=True)
         self.assertAlmostEqual(fixed["goodness_of_fit"]["value"] - out["goodness_of_fit"]["value"], 1.0, delta=1e-3)
 
-    def test_the_note_follows_the_size_of_the_gap(self):
+    def test_the_note_gives_the_distance_in_units_of_the_error(self):
         """Failures only on the plateau, 1000 events in each of 20 points behind a steep rise: the gap is the root of their number."""
         steep, x = [0] * 9 + [50, 950], list(range(31))
-        for failures, text in ((2, "a little too small"), (4, "a little too small"), (8, "a little too small"), (10, None), (12, None)):
+        for failures, ratio in ((2, 1.24), (4, 1.17), (8, 1.12), (10, None), (12, None)):  # Poisson: the f > k with 2 (f - k - k log(f/k)) = 1, less k, over root k
             k = steep + [999] * failures + [1000] * (20 - failures)
             out = self.tool.turn_on_extended(x, k, [1000] * 31, free=True)
             a = out["parameters"]["amplitude"]
             self.assertAlmostEqual((1 - a["value"]) / a["sigma"], failures ** 0.5, delta=0.05)
-            self.assertIn(text or "no note", out.get("amplitude_error_note", "no note"), failures)
-            self.assertEqual("amplitude_lower_limit" in out, text is not None)
-        for gap, text in ((0.49, "much too small"), (0.51, "too small on the lower side, typically by a factor of 1.3"), (0.99, "factor of 1.3"), (1.01, "a little too small")):
-            self.assertIn(text, next(words for below, words in self.tool.AMPLITUDE_NOTES if gap < below))
+            self.assertEqual(("amplitude_lower_limit" in out, "amplitude_error_note" in out), (ratio is not None,) * 2)
+            if ratio is not None:
+                self.assertAlmostEqual((a["value"] - out["amplitude_lower_limit"]["value"]) / a["sigma"], ratio, delta=0.02)
+                for text in (f"which is {ratio:.2g} times the quoted error: on the lower side that error is too small", "Points on the plateau: 20, from x = 11 to 30",
+                             f"with {failures} failures in 20000 events"):
+                    self.assertIn(text, out["amplitude_error_note"])
+
+    def test_a_scan_that_ends_before_the_plateau(self):
+        """Review: the error is about right or too large there, and the note called it far too small. The distances are the reviewer's own profile."""
+        x, k = [-15 + 2.5 * i for i in range(13)], [1, 6, 23, 67, 159, 309, 500, 691, 841, 933, 977, 994, 999]
+        more = [13, 62, 228, 668, 1587, 3085, 5000, 6915, 8413, 9332, 9772, 9938]
+        for ks, n, bound, ratio, text in ((k, 1000, True, 0.89, "too large"), (k[:9], 1000, False, 0.94, "about right"), (more, 10000, False, 1.03, "about right")):
+            code, out = self.run_tool(points(x[:len(ks)], ks, [n] * len(ks)), "--free-plateau", "--shape", "erf")
+            a, note = out["parameters"]["amplitude"], out["amplitude_error_note"]
+            self.assertEqual((code, out["amplitude_at_bound"]), (0, bound))
+            self.assertAlmostEqual((a["value"] - out["amplitude_lower_limit"]["value"]) / a["sigma"], ratio, delta=0.01)
+            self.assertIn(f"on the lower side that error is {text}", note)
+            self.assertIn("No point lies so far on the plateau", note)
+            self.assertNotIn("clopper-pearson", note)
+            self.assertIn(note, out["warnings"])
+
+    def test_the_note_for_gaps_below_one(self):
+        """The same short scan with fewer passing events at its end; the note states the ratio of the two numbers in the report."""
+        x = [-15 + 2.5 * i for i in range(12)]
+        for last, low, high in ((993, 0.0, 0.5), (991, 0.5, 1.0)):
+            out = self.tool.turn_on_extended(x, [1, 6, 23, 67, 159, 309, 500, 691, 841, 933, 977, last], [1000] * 12, free=True)
+            a = out["parameters"]["amplitude"]
+            self.assertFalse(out["amplitude_at_bound"])
+            gap, ratio = (1 - a["value"]) / a["sigma"], (a["value"] - out["amplitude_lower_limit"]["value"]) / a["sigma"]
+            self.assertTrue(low < gap < high, gap)
+            self.assertIn(f"1 - A is {gap:.2g} of the error of A;", out["amplitude_error_note"])
+            self.assertIn(f"which is {ratio:.2g} times the quoted error", out["amplitude_error_note"])
+
+    def test_a_lower_limit_below_half_of_the_amplitude(self):
+        """Review: a scan that ends at the midpoint; the deviance rises by 1 at A = 0.4578, and the search ended at 0.5."""
+        x, k, n = [-15 + 2.5 * i for i in range(7)], [0, 0, 0, 3, 4, 6, 10], [19, 25, 27, 19, 20, 33, 17]
+        self.assertAlmostEqual(self.tool.turn_on_extended(x, k, n, free=True)["amplitude_lower_limit"]["value"], 0.4578, delta=1e-4)
+
+    def test_the_limit_goes_on_from_a_lower_minimum(self):
+        """No scan with two such minima was found among some thousand, so the fit that follows the last one is made to miss the lower one by 0.5 until
+        the full search has run. The limit stays; and when it always misses it, the search ends."""
+        x, k, n = list(range(31)), [0] * 9 + [50, 950] + [999] * 2 + [1000] * 18, [1000] * 31
+        right = self.tool.turn_on_extended(x, k, n, free=True)["amplitude_lower_limit"]["value"]
+        limit, solve, search = self.tool._amplitude_limit, self.tool._solve_turn_on, self.tool._best_turn_on
+        for once in (True, False):
+            state = {"misses": False, "searches": 0}
+
+            def misses(*args, solve=solve, state=state, **options):
+                fit = solve(*args, **options)
+                return {**fit, "deviance": fit["deviance"] + 0.5} if state["misses"] and fit else fit
+
+            def searched(*args, once=once, state=state):
+                missed, state["misses"], state["searches"] = state["misses"], False, state["searches"] + 1
+                fit = search(*args)
+                state["misses"] = missed and not once
+                return fit
+
+            def limited(*args, state=state):
+                state["misses"] = True
+                with mock.patch.object(self.tool, "_best_turn_on", searched):
+                    return limit(*args)
+            with mock.patch.object(self.tool, "_solve_turn_on", misses), mock.patch.object(self.tool, "_amplitude_limit", limited):
+                found = self.tool.turn_on_extended(x, k, n, free=True)["amplitude_lower_limit"]["value"]
+            self.assertGreaterEqual(state["searches"], 2)
+            if once:
+                self.assertAlmostEqual((1 - found) / (1 - right), 1.0, delta=1e-3)
 
 
 if __name__ == "__main__":

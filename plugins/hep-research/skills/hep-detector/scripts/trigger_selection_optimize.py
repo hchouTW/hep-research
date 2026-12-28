@@ -114,7 +114,7 @@ one of these names, or cutflow_*.csv, is not from a complete earlier run or was 
 The folder is checked again before the files are written, no file is written over another one, and at the end all of them must still be there. The
 input and the samples that are read again for cutflow.json must have the same sha256 as before. If a check fails, the report is printed with status
 rejected, error and status_of_the_search, the files that this run wrote are removed, except one that was changed meanwhile (a change of its mode
-counts), and the exit code is 2. Use one folder for each run: a run
+counts) or cannot be removed, which error names, and the exit code is 2. Use one folder for each run: a run
 that starts after the end of another one removes its files, and one that starts while another one writes its last file can stop both.
 A change of computational_run.json itself, or of spaces and line breaks in the draft, is not noticed.
 To complete the draft: before the search, write the decision record of the objective (category selection) and name it in registration; keep DIR and the
@@ -1087,7 +1087,7 @@ class NewFiles:
             state = path.lstat()
         except OSError:
             return None
-        return state.st_dev, state.st_ino, state.st_ctime_ns
+        return state.st_dev, state.st_ino, state.st_size, state.st_ctime_ns  # two writes within one tick of the clock have the same time
 
     def __enter__(self):
         present = [p.name for p in output_files(self.folder)]
@@ -1098,12 +1098,16 @@ class NewFiles:
     def __exit__(self, kind, error, _) -> None:
         own = [p for p, state in self.written.items() if state and self.identity(p) == state]
         lost = [p.name for p in self.written if p not in own]
+        problems = [f"{', '.join(lost)}: removed or changed by another program while the files were written, and left as found; use one folder for each run"] if lost else []
         if kind or lost:
             for path in own:
-                path.unlink(missing_ok=True)
-        if lost and (kind is None or isinstance(error, (OSError, InputError, Refusal))):
-            raise FileNotFoundError((f"{error}; " if error else "") + f"{', '.join(lost)}: removed or changed by another program while the files were written, "
-                                    "and left as found; use one folder for each run") from error
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as exc:
+                    problems.append(f"{path.name}: left, it could not be removed ({exc.strerror})")
+        if problems and (kind is None or issubclass(kind, Exception)):
+            first = [] if error is None else [str(error) if isinstance(error, (OSError, InputError, Refusal)) else f"{kind.__name__}: {error}"]
+            raise OSError("; ".join(first + problems)) from error
 
     def write(self, name, raw) -> str:
         """The sha256 of the file."""
@@ -1515,7 +1519,7 @@ def main(argv=None) -> int:
                         names = write_files(work, report, args, doc, target)
                     report["files"] = {"folder": str(args.out), "names": names}
                 except (OSError, InputError, Refusal) as exc:
-                    report.update(status="rejected", status_of_the_search=report["status"], error=f"no result in {args.out}, the unchanged files of this run were removed: {exc}")
+                    report.update(status="rejected", status_of_the_search=report["status"], error=f"no result in {args.out}, the files of this run were removed, except any that is named here as left: {exc}")
                     print(report["error"], file=sys.stderr)
         return report
     if args.out is not None:

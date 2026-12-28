@@ -10,9 +10,10 @@ Software checks establish contract consistency only, not physical validity.
   charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
   burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
   what that comparison can and cannot find. The collider example shows that its gain comes from a first sequential step that ignores the plateau rule:
-  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. It warns when the error of
-  such a plateau is too small, graded by the distance from 1 and also on the bound, and `amplitude_lower_limit` gives the amplitude where the profile
-  deviance is 1 higher (no fixed coverage). `trigger_emulation_check.py online-inputs` gives the rounding step at a typical value.
+  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. For a plateau on its bound 1, or closer to
+  it than 3 errors, `amplitude_lower_limit` gives the amplitude where the profile deviance is 1 higher (no fixed coverage), and a warning states this
+  distance in units of the quoted error, which can be too small or too large. The streaming example states the uncertainty of its fake-burst rates, computed
+  from the measured hits. `trigger_emulation_check.py online-inputs` gives the rounding step at a typical value.
 - trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
   3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
   (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and

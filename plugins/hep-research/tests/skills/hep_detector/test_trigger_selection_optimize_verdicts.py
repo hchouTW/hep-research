@@ -1,5 +1,6 @@
 """trigger_selection_optimize.py: what it may say without data (rates and live fractions that no event shows, menus that select nothing), copied events, and
 files of others in the output folder; and one verdict on the limits of a design wherever a report states it. All events are SYNTHETIC."""
+import contextlib
 import io
 import itertools
 import json
@@ -626,9 +627,27 @@ class OutputFolder(unittest.TestCase):
             with mock.patch.object(tool.NewFiles, "write_json", fails):
                 code, report, errors = self.during("search", lambda: None, root)
             self.assertEqual((code, report["status"], [p.name for p in (root / "artifacts").iterdir()]), (2, "rejected", ["pareto.json"]))
-            for text in ("disk full", "the unchanged files of this run were removed", "pareto.json: removed or changed by another program", "left as found"):
+            for text in ("disk full", "were removed, except any that is named here as left", "pareto.json: removed or changed by another program", "left as found"):
                 self.assertIn(text, report["error"])
                 self.assertIn(text, errors)
+
+    def test_every_file_that_stays_is_named_with_the_first_error(self):
+        """found in review: a file that cannot be removed was called removed and hid the first error, and a ValueError hid a changed file"""
+        cannot = mock.patch.object(Path, "unlink", side_effect=PermissionError(13, "Permission denied"))
+        for changed, first, message in ((False, OSError("disk full"), "disk full"), (True, ValueError("nan"), "ValueError: nan"), (False, ValueError("nan"), "nan")):
+            with tempfile.TemporaryDirectory() as folder:
+                target = tool.NewFiles(Path(folder))
+                with self.assertRaises((OSError, ValueError)) as caught, cannot if not changed and isinstance(first, OSError) else contextlib.nullcontext(), target:
+                    target.write_json("pareto.json", {})
+                    target.write_json("cutflow.json", {})
+                    if changed:
+                        (target.folder / "pareto.json").write_text("of another one", encoding="utf-8")
+                    raise first
+                left = sorted(p.name for p in Path(folder).iterdir())
+                self.assertEqual(left, ["pareto.json"] if changed else ["cutflow.json", "pareto.json"] if isinstance(first, OSError) else [])
+                self.assertTrue(str(caught.exception).startswith(message), caught.exception)
+                self.assertEqual([name for name in ("cutflow.json", "pareto.json") if f"{name}: " in str(caught.exception)], left)
+                self.assertIs(caught.exception.__cause__ if left else caught.exception, first)
 
     def test_inputs_that_change_during_the_search(self):
         """The cutflow needs the samples again: another content, no content or no file ends the writing, not the report."""

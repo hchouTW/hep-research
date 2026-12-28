@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -576,6 +577,21 @@ class OnlineInputs(Folder):
         first, second = 3e4 + generator.normal(size=(2, 4000))     # steps of 16 for values of width 1: nearly all are equal after the rounding
         out = self.compare({"pt": first.astype(np.float16)}, {"pt": second}, "--input", "pt")[1]
         self.assertTrue(any("steps of 16 at 3e+04" in w and "subtract a constant" in w for w in out["warnings"]), out["warnings"])
+
+    def test_a_narrow_peak_beside_other_values(self):
+        """found in review: 20 % of the values far away hid that the rounding removes the shape of the others; without the offset there is no advice"""
+        generator = np.random.default_rng(74)
+        for offset, told in ((1e8, True), (0.0, False)):
+            first, second = np.where(generator.random((2, 4000)) < 0.8, generator.normal(offset, 1.0, (2, 4000)), generator.random((2, 4000)))
+            out = self.compare({"pt": first.astype(np.float32)}, {"pt": second}, "--input", "pt")[1]
+            self.assertEqual(any("subtract a constant" in w for w in out["warnings"]), told, out["warnings"])
+
+    def test_the_largest_number_of_half_precision(self):
+        """found in review: the next number after 65504 is infinite; the spacing there is 32"""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            out = self.compare({"pt": np.full(50, 65504, dtype=np.float16)}, {"pt": np.linspace(65505, 65519, 50)}, "--input", "pt")[1]
+        self.assertTrue(any("steps of 32 at 6.55e+04" in w and "subtract a constant" in w for w in out["warnings"]), out["warnings"])
 
 
 class ContractBlock(Folder):
