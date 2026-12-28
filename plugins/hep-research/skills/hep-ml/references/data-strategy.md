@@ -215,12 +215,13 @@ probe also share the event: occupancy, period, detector region and, for close pa
 of loose but not tight ones, separately for each class,** in simulation with truth and, where both parts are pure enough, in data.
 
 Loose working points normally contain the tight ones. No event may be in both tables: shared events make the tables alike and hide a link
-without any warning. So take the tight ones out of the loose table and keep one probe per event. The first command stops with exit code 1 and
-the number of shared events; `id` must name the event (run and event number), not the row:
+without any warning. So take the tight ones out of the loose table and keep one probe per event. The first command
+prints the number of shared events and stops; the comparison then does not run, and exit code 1 says nothing about a link. `id` must name the
+event (run and event number), not the row, and be written the same way in both tables: `1` and `1.0` count as different.
 
 ```
-python3 -c "import csv, sys; a, b = ({r['id'] for r in csv.DictReader(open(f))} for f in sys.argv[1:]); sys.exit(f'{len(a & b)} shared' if a & b else 0)" \
-  probes_tight_tag.csv probes_loose_tag.csv
+python3 -c "import csv, sys; a, b = ({r['id'].strip() for r in csv.DictReader(open(f))} for f in sys.argv[1:]); sys.exit(f'{len(a & b)} shared' if a & b else 0)" \
+  probes_tight_tag.csv probes_loose_tag.csv && \
 python3 <plugin root>/skills/hep-ml/scripts/domain_shift_report.py --reference probes_tight_tag.csv --target probes_loose_tag.csv \
   --features x0,x1,x2,x3 --weight-column weight --control-sample "probes of one class, tight against loose tag" --alpha 0.01
 ```

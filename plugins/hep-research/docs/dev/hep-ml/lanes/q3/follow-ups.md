@@ -8,9 +8,9 @@
 ## Texts for files that this lane does not own
 - `references/ml-analysis-weights.md`, "Negative weights", option 2 (lines 57 to 63), and `references/multivariate-analysis-bdt-nn.md`, lines 164 to 166
   and "Resampled training weights and user-supplied folds" (lines 300 to 319), recommend cell resampling without a condition on the number of
-  features. Proposed sentence: "Only for few features: with 20 features no neighbour is near, and the averaging blurs the classes
-  ([data-strategy.md](data-strategy.md), "sWeights as training weights")." The numbers there are for sWeights with 37% negative weights;
-  simulation with few negative weights was not measured.
+  features. Proposed sentence: "With many negative weights and many features the cells become wide: for sWeights with 37% negative
+  weights resampling lost 0.018 in AUC with 20 features and 0.003 with 4 ([data-strategy.md](data-strategy.md), "sWeights as training
+  weights"). Compare on test events." With 10% negative weights the second review found a small loss at 20 features, and less than with |w|.
 - `references/ml-analysis.md`, row "Mass sculpting and decorrelation; ...": "training labels from data" now belongs to `data-strategy.md`. About 70
   bytes; the file is under the limit of G7.
 - `references/ml-analysis-training-and-data.md`, CWoLa entry: link to "Contaminated control samples" for the efficiencies.

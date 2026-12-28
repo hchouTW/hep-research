@@ -12,6 +12,10 @@ studies:
   label_study:              # trainings with 4 features from da5851cf6, everything else from b2dbf9109
     seeds: {train: 20261228-20261237, checks: 20262228-20262237, features: 20263228-20263237}
     rows: {R2: pass, R3: pass, R5: pass, R6: pass, R7: reported, W1: pass, W2: pass, W3: pass, W4: reported, W5: averaged weights are the default, P1: pass, P2: pass, P3: pass, P4: pass, P5: pass}
+    pilot: >-
+      The revision 2 study was piloted on 2026-12-28 from 15:14 to 15:17 UTC, before the card with revision 2 was committed (15:18:47); the
+      job started after it. The pilot used other seeds for W5, R7 and P3 to P5. For R6 it was the full computation with the final
+      numbers, so the commits do not show that the tolerance of R6 was fixed first; "fixed before the runs" in the card is not shown for R6.
   check_records: {numbers: 30, phrases: 15, problems: 0}
   broken_variants: {variants: 46, caught: 46}
 reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 5, fixed: 8}}

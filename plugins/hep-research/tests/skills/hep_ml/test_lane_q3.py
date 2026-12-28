@@ -46,7 +46,7 @@ def commands(text):
     """The commands of all code blocks, as lists of arguments that can be run."""
     found = []
     for block in re.findall(r"^```\n(.*?)^```", text, re.S | re.M):
-        for line in block.replace("\\\n", " ").splitlines():
+        for line in re.sub(r" && +(?=python3 )", "\n", block.replace("\\\n", " ")).splitlines():
             if line.startswith("python3 "):
                 found.append([sys.executable, *(a.replace("PLUGIN", str(ROOT)) for a in shlex.split(line.replace("<plugin root>", "PLUGIN"))[1:])])
     return found
@@ -96,7 +96,8 @@ class ContaminationTests(unittest.TestCase):
         for c1, c2 in ((0.1, 0.2), (0.7, 0.2), (0.7, 0.4), (0.9, 0.9)):
             stated = eval(f"{low} {relation} {high}", {"__builtins__": {}}, {"c1": c1, "c2": c2})  # noqa: S307
             self.assertEqual(stated, bool(np.diff(self.mixture(pure, c1, c2))[0] > 0), (c1, c2))
-        self.assertIn("when the contaminations add up to less than one", flat(section(SUMMARY_PAGE, "## Training labels from data")))
+        self.assertIn("when both samples hold the same two classes with the same feature distributions, and the contaminations add up to less than one",
+                      flat(section(SUMMARY_PAGE, "## Training labels from data")))
 
     def test_purity_or_size(self):
         text = flat(self.text)
@@ -297,6 +298,23 @@ class IndependenceCheckTests(unittest.TestCase):
                 codes[name] = first.returncode, run(report, folder).returncode
                 self.assertEqual(first.stderr.strip(), f"{tight.sum()} shared" if name == "nested" else "")
         self.assertEqual(codes, {"apart": (0, 1), "nested": (1, 0)})
+
+    def test_the_block_stops_at_shared_events(self):
+        """The block as a user pastes it: the comparison runs only when no event is shared."""
+        text = section(DATA_PAGE, "### Tag and probe")
+        self.assertIn("written the same way in both tables: `1` and `1.0` count as different", flat(text))
+        block = re.search(r"^```\n(.*?)^```", text, re.S | re.M).group(1)
+        block = block.replace("<plugin root>", shlex.quote(str(ROOT))).replace("python3 ", shlex.quote(sys.executable) + " ")
+        x = np.random.default_rng(13).normal(size=(2000, 4))
+        row = "{},{:.7g},{:.7g},{:.7g},{:.7g},1".format
+        with tempfile.TemporaryDirectory() as folder:
+            for first, form, code, words in ((1001, "{}", 0, ""), (1, "{}", 1, "1000 shared"), (1, " {}", 1, "1000 shared"), (1, "{}.0", 0, "")):
+                for name, ids, part in (("tight", range(1, 1001), x[:1000]), ("loose", range(first, first + 1000), x[1000:])):
+                    lines = [row((form if name == "loose" else "{}").format(i), *values) for i, values in zip(ids, part)]
+                    (Path(folder) / f"probes_{name}_tag.csv").write_text("\n".join(["id,x0,x1,x2,x3,weight", *lines]) + "\n")
+                result = subprocess.run(["bash", "-c", block], cwd=folder, capture_output=True, text=True, timeout=600)
+                self.assertEqual((result.returncode, result.stderr.strip()), (code, words), form)
+                self.assertEqual(bool(result.stdout), code == 0)
 
     def test_pooled_classes_differ_through_the_purity_alone(self):
         self.assertIn("- Never pool the classes:", section(DATA_PAGE, "### Tag and probe"))
