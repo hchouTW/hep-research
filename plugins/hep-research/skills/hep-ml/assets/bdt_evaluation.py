@@ -22,7 +22,9 @@ WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class 
 CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
 SAME_CUT = 0.42  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
 TIE_EXCESS = 0.01  # signal efficiency reached above the target, from tied scores, that a warning names
-BIN_RULE = "low <= value < high; the last bin includes its upper edge"
+ROUNDING = 1e-12  # a sum of weights below this fraction of the sum of |w| is rounding, not a net weight
+BIN_RULE = ("low <= value < high; the last bin includes its upper edge; a column whose values are all single-precision numbers is compared "
+            "with the edges in single precision")
 UNCERTAINTY_DEFINITION = {
     "signal_efficiency": "net weight of the signal rows with score >= score_cut over that of all signal rows of the same bin (or "
                          "sample); fixed by construction, because the cut is chosen on these rows: at least the target when all "
@@ -443,6 +445,19 @@ def _bin_values(state: dict, column: str):
     return values
 
 
+def _comparable_edges(np, value, edges: list[float]) -> list[float]:
+    """The edges, rounded to single precision when the column holds single-precision numbers only: 0.7 stored so lies below 0.7.
+    An integer edge, as for run numbers, stays."""
+    finite = value[np.isfinite(value)]
+    with np.errstate(over="ignore"):
+        single, rounded = finite.astype(np.float32), [e if e.is_integer() else float(np.float32(e)) for e in edges]
+    if not len(finite) or not np.array_equal(single, finite):
+        return edges
+    if any(not low < high for low, high in zip(rounded[:-1], rounded[1:])):
+        raise InputError("working_point_bins: two edges are equal in single precision, in which the column is stored")
+    return rounded
+
+
 def _no_working_point(target: float, reasons: list[str]) -> dict:
     """A bin without a usable class: every number is null."""
     return {"target_signal_efficiency": target, "score_cut": None, "signal_efficiency": None, "background_efficiency": None,
@@ -456,8 +471,9 @@ def working_points_per_bin(np, score, y, w, targets, value, edges, unit=None) ->
     """working_points for the rows of each bin of value, each bin with its own cut; and the rows outside all bins."""
     edges = [float(e) for e in edges]
     bins, inside_any = [], np.zeros(len(value), dtype=bool)
-    for low, high in zip(edges[:-1], edges[1:]):
-        rows = (value >= low) & ((value < high) | ((value == high) & (high == edges[-1])))
+    limits = _comparable_edges(np, value, edges)
+    for low, high, first, last in zip(edges[:-1], edges[1:], limits[:-1], limits[1:]):
+        rows = (value >= first) & ((value < last) | ((value == last) & (last == limits[-1])))
         inside_any |= rows
         in_unit = None if unit is None else np.unique(unit[rows], return_inverse=True)[1]
         s, label, weight = score[rows], y[rows], w[rows]
@@ -466,7 +482,7 @@ def working_points_per_bin(np, score, y, w, targets, value, edges, unit=None) ->
             own = label == number
             classes[name] = {"rows": int(own.sum()), "n_eff": _event_n_eff(np, _part(in_unit, own), weight[own]),
                              "weight_sum": float(weight[own].sum())}
-            if not classes[name]["weight_sum"] > 0:
+            if not classes[name]["weight_sum"] > ROUNDING * float(np.abs(weight[own]).sum()):
                 unusable.append(f"the net weight of the {name} in the bin is not positive ({classes[name]['rows']} rows)")
         points = ([_no_working_point(float(t), unusable) for t in targets] if unusable
                   else working_points(np, s, label, weight, targets, in_unit))
@@ -511,13 +527,24 @@ def _add_working_points(state: dict) -> None:
 
 
 def _check_weight_sums(state: dict, test_metrics: dict) -> None:
-    """A class whose weights cancel exactly has no efficiency and no AUC, in the whole sample or in one fold."""
+    """A class whose weights cancel has no efficiency and no AUC, in the whole sample or in one fold: exactly 0 ends the run; a sum
+    that is only rounding gives a warning and an AUC that is null."""
     np, y, w, fold = (state[name] for name in ("np", "y", "w", "fold"))
     samples = [("", np.ones(len(y), dtype=bool), test_metrics["auc_weighted"])]
     samples += [(f" of fold {k}", fold == k, auc) for k, auc in enumerate(test_metrics["auc_weighted_per_fold"])]
     for where, rows, auc in samples:
         if math.isnan(auc) or not (w[rows & (y == 1)].sum() and w[rows & (y == 0)].sum()):
             raise InputError(f"the physical weights of a class{where} sum to 0, so its efficiency and its AUC do not exist")
+    empty = [[name for number, name in ((1, "signal"), (0, "background"))
+              if abs(w[rows & (y == number)].sum()) <= ROUNDING * np.abs(w[rows & (y == number)]).sum()] for _, rows, _ in samples]
+    for (where, _, _), names in zip(samples, empty):
+        if names:
+            state["warnings"].append(f"the physical weights of the {' and of the '.join(names)}{where} cancel up to rounding: the AUC{where} is "
+                                     "null" + ("" if where else ", and the efficiencies of this class and its working points have no meaning"))
+    if empty[0]:
+        test_metrics["auc_weighted"] = None
+    if any(empty[1:]):
+        test_metrics["auc_weighted_per_fold"] = [None if names else auc for names, auc in zip(empty[1:], test_metrics["auc_weighted_per_fold"])]
 
 
 def _evaluate_classifier(state: dict) -> None:

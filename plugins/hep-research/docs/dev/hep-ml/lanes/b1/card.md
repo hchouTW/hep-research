@@ -91,6 +91,15 @@ Results (runs in `state.yaml`). Every row is met except the fourth, **which is n
 - In seven of the eight the ratio is within 2% to 3% of 1 and even the true standard deviation holds the truth in only 0.637 to 0.656 of the
   toys: the distribution has steps. The eighth is too large, not too small. The threshold was not tuned again to pass; the page gives the numbers.
 
+After review round 1 (code right, condition wrong for tied scores; the row above stays as it is and **not met**):
+
+- What the row judges: 293 of the 1,087 settings have 25 or 200 expected entries. 48 of these have wide weights (log-normal, 1.0), which are listed apart and not
+  judged; one of them is outside, with a chosen-cut coverage of 0.640. Of the 63 with tied scores, 31 have a chosen-cut uncertainty in at least a
+  quarter of the toys. Outside are 6 of these 31 and 2 of the 63 values of the signal efficiency. Skipped as too large at 45%
+  negative weights: all settings with 200 entries and most with 25 (8 of 27 without ties were run).
+- Replacement row, proposed by the reviewer **after the results were seen**, for tied scores only: coverage at most 0.04 below that of the
+  true spread, mean uncertainty / spread 0.90 to 1.15. Same toys: every judged value is inside; the largest shortfall is 0.034, the ratio 0.96 to 1.12.
+
 ## Validation
 
 - Largest input: 1,000,000 rows, 20 bins, 3 targets; time and peak memory recorded, no limit.

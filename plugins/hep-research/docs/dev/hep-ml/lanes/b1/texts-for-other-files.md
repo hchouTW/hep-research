@@ -7,7 +7,7 @@
   the efficiency reached, the uncertainty of each efficiency for a given and for a chosen cut, raw and effective entries, and the mark
   statistics-limited below 10 effective entries; with working_point_bins also per bin of a column".
 - In "Output": "working_point_definition" and, with bins, "working_points_per_bin" (also in run_summary.json).
-- Exit code 2 also when the physical weights of a class sum to 0 in the sample or in a fold (a traceback before).
+- Exit code 2 also when the physical weights of a class sum to 0 in the sample or in a fold (a traceback before); up to rounding: a warning, and the AUC concerned is null.
 
 **CHANGELOG.md**, section Unreleased:
 

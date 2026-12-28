@@ -225,6 +225,15 @@ class SmallSamples(unittest.TestCase):
         self.assertEqual((at["statistics"], at["limitations"]), ("ok", []))
         self.assertGreater(at[FIXED], 0)
 
+    def test_the_limit_holds_for_the_whole_class_too(self):
+        """60 tied signal rows with +1 pass and 45 with -1 fail: enough in both parts, 15^2 / 105 = 2.1 effective entries in all."""
+        score = np.concatenate([np.ones(60), -np.arange(1.0, 46.0), np.linspace(-1, 2, 100)])
+        found = point(score, np.repeat([1, 0], [105, 100]), np.repeat([1.0, -1.0, 1.0], [60, 45, 100]), 0.5)
+        entries = found["entries"]["signal"]
+        self.assertEqual([round(entries[k]["n_eff"], 6) for k in ("passing", "failing", "all")], [60, 45, round(225 / 105, 6)])
+        self.assertEqual((found["statistics"], found[UNCERTAINTIES[0]], found[CHOSEN]), ("statistics-limited", None, None))
+        self.assertEqual(found["limitations"], ["signal, all: 2.14 effective entries (limit 10)"])
+
     def test_effective_and_not_raw_entries_decide(self):
         rng = np.random.default_rng(8)
         score, label, weight = gaussians(rng, 400)
@@ -375,6 +384,32 @@ class Bins(unittest.TestCase):
         self.assertEqual([(b["signal"]["rows"], b["background"]["rows"]) for b in block["bins"]], [(1, 1), (1, 1)])
         self.assertEqual(block["rows_outside"], {"signal": 2, "background": 2, "without_finite_value": 2})
 
+    def test_single_precision_values_at_an_edge(self):
+        """0.7 in single precision is below 0.7, and 0.1 is above 0.1; both belong to the bin of the decimal number."""
+        single = np.array([0.1, 0.3, 0.7, 0.9], dtype=np.float32).astype(float)
+        self.assertTrue(single[2] < 0.7 and single[0] > 0.1)
+
+        def rows(value, edges):
+            value = np.tile(value, 2)
+            block = bdt_evaluation.working_points_per_bin(np, np.arange(float(len(value))), np.repeat([1, 0], len(value) // 2), np.ones(len(value)),
+                                                          [0.5], value, edges)
+            self.assertEqual([(b["low"], b["high"]) for b in block["bins"]], list(zip(edges[:-1], edges[1:])))
+            return [b["signal"]["rows"] for b in block["bins"]]
+        self.assertEqual(rows(single, [0.1, 0.3, 0.7, 0.9]), [1, 1, 2])
+        self.assertEqual(rows(single, [0.0, 0.1]), [1])
+        double = np.append(single, 0.2)  # one value that single precision cannot hold: nothing is rounded
+        self.assertEqual(rows(double, [0.1, 0.3, 0.7, 0.9]), [2, 2, 1])
+        self.assertEqual(rows(np.array([16777216.0, 16777218.0]), [16777215, 16777217, 16777219]), [1, 1])
+        with self.assertRaisesRegex(train_bdt.InputError, "equal in single precision"):
+            rows(single, [0.1, 0.1 + 1e-12, 0.9])
+
+    def test_a_bin_whose_weights_cancel_up_to_rounding(self):
+        weight = np.concatenate([np.ones(30), np.tile([0.1, 0.2, -0.3], 10)])
+        self.assertNotEqual(weight[30:].sum(), 0)
+        one, = bdt_evaluation.working_points_per_bin(np, np.arange(60.0), np.repeat([1, 0], 30), weight, [0.5], np.ones(60), [0, 2])["bins"]
+        self.assertIsNone(one["working_points"][0]["background_efficiency"])
+        self.assertIn("background", one["working_points"][0]["limitations"][0])
+
     def test_a_bin_without_a_usable_class_has_no_number(self):
         score, label, weight = gaussians(np.random.default_rng(23), 100)
         value = np.where(label == 1, 0.5, 1.5)
@@ -385,6 +420,7 @@ class Bins(unittest.TestCase):
         usable, no_signal, negative, empty = block["bins"]
         self.assertIsNotNone(usable["working_points"][0]["score_cut"])
         for one, text in ((no_signal, "(0 rows)"), (negative, "(50 rows)"), (empty, "(0 rows)")):
+            self.assertEqual([found["target_signal_efficiency"] for found in one["working_points"]], [0.5, 0.9])
             for found in one["working_points"]:
                 self.assertEqual(set(found), set(usable["working_points"][0]))
                 self.assertTrue(all(found[k] is None for k in ("score_cut", "signal_efficiency", "background_efficiency", "background_rejection", *UNCERTAINTIES)))
@@ -419,6 +455,35 @@ class Configuration(unittest.TestCase):
         cfg = {"mass_column": "mass", "working_point_bins": {"column": "energy", "edges": [0, 1]}}
         self.assertEqual(bdt_evaluation.needed_columns(cfg), ["mass", "energy"])
         self.assertEqual(bdt_evaluation.needed_columns({"mass_column": "mass"}), ["mass"])
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class CancelledWeights(unittest.TestCase):
+    def check(self, weight):
+        """12 rows, signal and background by turns, in two folds of six; returns the metrics and the warnings."""
+        state = {"np": np, "y": np.tile([1, 0], 6), "w": np.array(weight), "fold": np.repeat([0, 1], 6), "warnings": []}
+        metrics = {"auc_weighted": 0.5, "auc_weighted_per_fold": [0.6, 0.7]}
+        bdt_evaluation._check_weight_sums(state, metrics)
+        return metrics, state["warnings"]
+
+    def test_exactly_0_in_one_fold_ends_the_run(self):
+        with self.assertRaisesRegex(train_bdt.InputError, "of a class of fold 1 sum to 0"):
+            self.check([1.0] * 6 + [1, 1, 1, 1, 1, -2])
+
+    def test_rounding_in_one_fold(self):
+        metrics, warnings = self.check([1.0] * 6 + [1, 0.1, 1, 0.2, 1, -0.3])
+        self.assertEqual(metrics, {"auc_weighted": 0.5, "auc_weighted_per_fold": [0.6, None]})
+        self.assertEqual(warnings, ["the physical weights of the background of fold 1 cancel up to rounding: the AUC of fold 1 is null"])
+
+    def test_rounding_in_the_whole_sample(self):
+        metrics, warnings = self.check([1, 0.1, 1, 0.2, 1, 0.1, 1, -0.3, 1, -0.2, 1, 0.1])
+        self.assertEqual(metrics, {"auc_weighted": None, "auc_weighted_per_fold": [0.6, 0.7]})
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("working points have no meaning", warnings[0])
+
+    def test_a_small_net_weight_is_no_rounding(self):
+        metrics, warnings = self.check([1, 1, 1, 1e-9, 1, -1] * 2)
+        self.assertEqual((metrics["auc_weighted"], warnings), (0.5, []))
 
 
 class Program:
@@ -507,6 +572,16 @@ class Program:
         text = " ".join(out["warnings"])
         self.assertIn("too few effective entries (limitations) in [0, 1] at 0.5", text)
         self.assertIn("above its target", text)
+
+    def test_weights_that_cancel_up_to_rounding(self):
+        events = table(900, negative=0.0)
+        background = np.flatnonzero(events["label"] == 0)
+        events["w"][background] = np.resize([0.1, 0.2, -0.3], len(background))
+        self.assertEqual(len(background) % 3, 0)
+        code, out, _ = self.run_program(events)
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(out["metrics"]["test"]["auc_weighted"])
+        self.assertTrue(any("the background cancel up to rounding" in text for text in out["warnings"]), out["warnings"])
 
     def test_bad_input_ends_with_a_message(self):
         bins = {"column": "energy", "edges": [0, 1]}
