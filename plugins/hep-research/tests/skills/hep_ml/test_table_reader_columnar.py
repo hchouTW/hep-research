@@ -198,7 +198,7 @@ class ParquetTests(Folder):
         """The rows, hive partitions and types of pyarrow.parquet.read_table; every way to read it gives the same."""
         import pyarrow as pa
         import pyarrow.parquet as pq
-        columns, folder = {**columns_of(50), "gap": [None if i % 9 == 4 else i for i in range(50)]}, self.dir / "t.parquet"
+        columns, folder = {**columns_of(50), "gap": [None if i % 9 == 4 else i for i in range(50)], "half": [0.5 * (i == 45) for i in range(50)]}, self.dir / "t.parquet"
         for name, (start, stop) in {"year=2021/b.parquet": (0, 13), "year=2020/part-10.parquet": (13, 40), "year=2020/part-2.parquet": (40, 50)}.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             self.parquet({k: v[start:stop] for k, v in columns.items()}, f"t.parquet/{name}", row_group_size=4, write_page_checksum=True)
@@ -209,6 +209,8 @@ class ParquetTests(Folder):
         self.assertEqual({k: [np.asarray(v).tolist() for v in table[k]] for k in ("id", "x", "run", "jets", "year")}, {k: expected[k] for k in table})
         self.assertEqual(reader.read_cells(folder), expected)
         self.refused("'gap', row 1", folder, columns=["gap"], as_stored="gap")
+        for size in (4, 50, None):  # the row in the whole folder: after the 27 rows of part-10
+            self.refused("'half', row 33: 0.5 is not", folder, read=lambda p, **a: list(reader.iter_table(p, **a)), columns=["half"], dtype="int64", chunk_rows=size)
         self.refused("not found", folder, columns=["none"])
         self.parquet({k: v[:3] for k, v in columns.items() if k != "x"}, "t.parquet/year=2021/c.parquet")
         self.refused(r"c.parquet has no column\(s\) \['x'\]", folder, columns=["id", "x"])

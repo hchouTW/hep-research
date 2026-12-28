@@ -38,7 +38,7 @@ def write(path, table):
             else:
                 types = {k: "var * float64" if k == "jets" else "string" if isinstance(v, list) else np.asarray(v).dtype for k, v in columns.items()}
                 tree = out.mktree("events", types)
-                half = len(columns["pt"]) // 2
+                half = len(next(iter(columns.values()))) // 2
                 for part in (slice(0, half), slice(half, None)):
                     tree.extend({k: v[part] for k, v in columns.items()})
     else:

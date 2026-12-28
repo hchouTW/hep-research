@@ -7,7 +7,8 @@
   also as stored in single precision, and the short form of a declared single-precision number, too. Before, such a sample was refused, or its values were used as numbers
   with a warning. Runs without the record are scored as before.
 - hep-ml: `apply_bdt.py` no longer refuses new time stamps in bursts that are stored more coarsely than those of the training (milliseconds against microseconds).
-  Where events come in bursts, chance hides noise in any number of names: only the warning tells.
+  Where events come in bursts, chance hides noise in any number of names: only the warning tells. The price: 1,000 training names with noise among 100,000 new
+  events of 3 rows each were refused in 36 of 40 toys before and now give a warning only; with one row for each event they are refused in 40 of 40 as before.
 - hep-ml: `apply_bdt.py` warns when a field of an RNTuple was added after the first rows (the format gives zeros there).
 - hep-ml: `inference.py` says that a calibration map of two classes is undecided also when only the test of the log-odds is.
 - hep-ml: `train_bdt.py` announces a feature without values in one class only when chance does not explain it (5 or more expected), with the number of events that have

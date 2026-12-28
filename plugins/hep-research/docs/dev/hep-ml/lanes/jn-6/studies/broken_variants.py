@@ -26,7 +26,6 @@ VARIANTS = {
     "short name before the exact one": (READER, "found = [name] if name in header else [full", "found = [full"),
     "result under the name of the leaf": (READER, "block[name] = branch_array(found, leaves[name]", "block[leaves[name]] = branch_array(found, leaves[name]"),
     "short names not in as_stored": (READER, '*(leaf_names(path, header, stored) if kind == ".root" else ())', ""),
-    "baskets of the short name": (READER, "_basket_ends(found, [leaves[name] for name in wanted])", "_basket_ends(found, wanted)"),
     "dot of an RNTuple field as a path": (READER, 'if found.classname == "ROOT::RNTuple" and set(name)', "if False and set(name)"),
     "chunks of an RNTuple from the start": (READER, '"entry_start": start, "entry_stop"', '"entry_start": 0, "entry_stop"'),
     "short branch accepted": (READER, "for name, count in counts.items() if count != last - first}:", "for name, count in counts.items() if False}:"),

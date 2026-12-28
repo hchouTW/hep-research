@@ -398,7 +398,8 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed. In a
   large sample some new events come that near by chance. Many more than chance gives are refused; otherwise the number, examples
   and the expectation are a warning and stand in `not_checked`. Then look at the examples: if they are training events, restore their names.
-  Where events come in bursts, chance hides noise in any number of names: only the warning tells.
+  Where events come in bursts, chance hides noise in any number of names: only the warning tells. The same holds for noisy names among
+  many new ones when each event has several rows: rows with one name look like a burst.
 - **Missing values.** Sentinels follow the rule of the training: a sample may hold the declared number in double or in single precision. For runs
   without `"single_precision": true` in `run_summary.json`, whose training did not know the single-precision form, it stays a number.
 - **Group names alone are not proof.** When `compared_by` is only `group`, and the sample can hold training events, a wrong or rounded group name that is itself a
