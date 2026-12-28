@@ -169,16 +169,28 @@ class AcceptingPathTests(unittest.TestCase):
         cases = {"no named seed": later_path(), "physics seeds": later_path("single_charge", "ions"),
                  "an unbiased seed beside them": later_path("single_charge", "ions", "unbiased"),
                  "a random seed beside them": both(later_path("single_charge", "ions", "unbiased"), random_unbiased),
-                 "no named seed, one is random": both(later_path(), random_unbiased),
-                 "its own plan": later_path(own_plan=True),
-                 "its own plan, a random seed": both(later_path("single_charge", "unbiased", own_plan=True), random_unbiased)}
+                 "no named seed, one is random": both(later_path(), random_unbiased)}
+        for name, edit in cases.items():
+            self.assertEqual(found(edit), {}, name)
         for role in ("reference", "monitoring", "calibration"):
             def other(design, role=role):
-                extra = dict(path_of(design, "ions"), id="extra", role=role)
-                design["extension"]["paths"].append(extra)
-            cases[f"a seed of role {role}"] = both(other, later_path())
+                design["extension"]["paths"].append(dict(path_of(design, "ions"), id="extra", role=role))
+            self.assertNotIn(self.CODE, found(both(other, later_path())), role)
+
+    def test_own_plan_of_an_accepting_path(self):
+        """It measures the events of the physics seeds. The bit of the path itself is set for every unbiased event that it gets."""
+        physics = ("single_charge", "ions")
+        cases = {"no named seed": later_path(own_plan=True), "physics seeds": later_path(*physics, own_plan=True),
+                 "an unbiased seed beside them": later_path(*physics, "unbiased", own_plan=True),
+                 "a random seed beside one": both(later_path("single_charge", "unbiased", own_plan=True), random_unbiased)}
         for name, edit in cases.items():
-            self.assertNotIn(self.CODE, found(edit), name)
+            self.assertEqual(found(edit), {}, name)
+
+        def alone(design):
+            later_path(own_plan=True)(design)
+            for path in physics:
+                design["extension"]["efficiency_plan"].remove(plan(design, path))
+        self.assertEqual(found(alone).get(self.CODE), "error")  # the seeds are physics paths themselves
 
     def test_a_physics_seed_that_cuts_needs_its_plan(self):
         def drop(design):
@@ -191,12 +203,20 @@ class AcceptingPathTests(unittest.TestCase):
         self.assertEqual(found(later_path("unbiased")).get(self.CODE), "error")
 
     def test_first_stage_that_takes_every_event_loses_nothing(self):
-        def edit(design):
+        def takes_all(design):
             path = path_of(design, "single_charge")
             path["logic"] = {"op": "accept"}
             del path["probed_variables"]
             design["extension"]["efficiency_plan"].remove(plan(design, "single_charge"))
-        self.assertNotIn(self.CODE, found(edit))
+
+        def rates(design):  # every event of the stage has the path
+            stage = design["extension"]["rate_estimate"]["columns"][0]["stages"][0]
+            fired = {("single_charge",): 600.0, ("single_charge", "unbiased"): 2.0, ("single_charge", "ions"): 50.0,
+                     ("single_charge", "ions", "unbiased"): 0.5}
+            stage["pattern_table"]["patterns"] = [{"paths": list(k), "rate_hz": v, "bandwidth_Bps": 1000 * v} for k, v in fired.items()]
+            stage.update(or_rate_hz=652.5, bandwidth_Bps=652500.0)
+        self.assertEqual(found(both(takes_all, rates)), {})
+        self.assertEqual(found(takes_all), {"trigger_design.invalid": "error"})  # a table with events that no path took contradicts it
 
 
 class SwitchedOffAndOverlapTests(unittest.TestCase):

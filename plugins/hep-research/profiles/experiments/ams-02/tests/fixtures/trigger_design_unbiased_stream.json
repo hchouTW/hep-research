@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-spectrometer-trigger-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC test input of audit_analysis_spec.py; all values are placeholders and describe no experiment",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
