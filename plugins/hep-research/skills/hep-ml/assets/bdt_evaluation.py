@@ -34,7 +34,8 @@ UNCERTAINTY_DEFINITION = {
     "background_efficiency_uncertainty_chosen_cut": "one standard deviation of the background efficiency when the cut is chosen again "
                                                     "on every new sample: var_b + (d eps_b / d eps_s)^2 var_s, with the slope from "
                                                     "the cuts for a signal efficiency that fluctuates about the target by its "
-                                                    "uncertainty, plus the variance of jumps between tied scores; null "
+                                                    "uncertainty, plus the variance of jumps between tied scores, without the "
+                                                    "roughness that both curves have as finite samples; null "
                                                     "when two repeated choices give the same cut with a chance above 0.42",
     "statistics": "statistics-limited when a part of a class (passing, failing, all) has fewer than 10 effective entries; the "
                   "uncertainties that need it are null and limitations names it. Points just above the limit are a selection: with "
@@ -64,6 +65,9 @@ def check_config(cfg: dict) -> None:
         raise InputError("working_point_bins: edges must be a list of at least two finite numbers")
     if any(not float(low) < float(high) for low, high in zip(edges[:-1], edges[1:])):
         raise InputError("working_point_bins: edges must increase")
+    sentinels = cfg.get("missing_values")
+    if isinstance(sentinels, dict) and bins["column"] in sentinels and not _is_finite_number(sentinels[bins["column"]]):
+        raise InputError(f"missing_values of the bin column {bins['column']!r} must be a finite number")
     if cfg["task"] != "classification":
         raise InputError("working_point_bins applies to a classifier only")
     if not cfg["working_point_efficiencies"]:
@@ -373,7 +377,9 @@ def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
         fixed = math.sqrt(float(np.sum(_event_sums(np, _part(unit, background), b["influence"]) ** 2)))
     reasons = few_s + few_b
     limited = bool(reasons)
-    if not limited:
+    if not limited and signal_sigma == 0:  # every event has the same share of its rows above the cut: nothing moves the choice
+        chosen = fixed
+    elif not limited:
         choice = _repeated_choice(np, chosen_at, target, signal_sigma)
         if choice["same_cut"] > SAME_CUT:
             reasons.append(f"chosen cut: two repeated choices give the same cut with a chance of {choice['same_cut']:.2f} (limit "

@@ -186,6 +186,15 @@ class Events(unittest.TestCase):
                 self.assertEqual(twice["entries"][name][part]["rows"], 2 * count["rows"])
                 self.assertAlmostEqual(twice["entries"][name][part]["n_eff"] / count["n_eff"], 1, delta=1e-9)
 
+    def test_events_that_all_pass_with_the_same_share(self):
+        """A passing and a failing signal row in every event: the signal efficiency is 0.5 in every sample."""
+        rng = np.random.default_rng(6)
+        signal = np.concatenate([rng.uniform(1, 2, 200), rng.uniform(-1, 0, 200)])
+        score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], 400)
+        found = point(score, label, np.ones(800), 0.5, np.concatenate([np.tile(np.arange(200), 2), np.arange(200, 600)]))
+        self.assertAlmostEqual(found[UNCERTAINTIES[0]], 0, delta=1e-12)
+        self.assertAlmostEqual(found[CHOSEN], found[FIXED], delta=1e-6)
+
     def test_equal_keys_get_one_number(self):
         self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
         self.assertEqual(bdt_evaluation.event_units(np, ["7", "9", "7", "8"]).tolist(), [0, 1, 0, 2])
@@ -363,6 +372,9 @@ class Configuration(unittest.TestCase):
                            ({**good, "edges": [0, 1, 1]}, "increase"), ({**good, "edges": [2 ** 53, 2 ** 53 + 1]}, "increase")):
             with self.subTest(bins=str(bins)[:60]), self.assertRaisesRegex(train_bdt.InputError, text):
                 bdt_evaluation.check_config({**base, "working_point_bins": bins})
+        for sentinel in ("none", math.nan, None, [1]):
+            with self.assertRaisesRegex(train_bdt.InputError, "missing_values of the bin column"):
+                bdt_evaluation.check_config({**base, "working_point_bins": good, "missing_values": {"energy": sentinel}})
         with self.assertRaisesRegex(train_bdt.InputError, "classifier"):
             bdt_evaluation.check_config({"task": "regression", "working_point_efficiencies": [], "working_point_bins": good})
         with self.assertRaisesRegex(train_bdt.InputError, "working_point_efficiencies"):
