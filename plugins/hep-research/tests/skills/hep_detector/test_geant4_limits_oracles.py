@@ -482,8 +482,9 @@ class ThickSlab(_IntegratedLoss):
                 self.assertAlmostEqual(plan["expected_shift_relative"], ratio(moved) - ratio(nominal), delta=0.002)
 
 
-# (density g/cm3, Z / A, I / eV, Sternheimer a, k, x0, x1, Cbar, delta0, X0 g/cm2, [(Z, A, mass fraction)]); SYNTHETIC
-# inputs close to the PDG tables: script and oracle get the same numbers, so their exact values do not matter here
+# (density g/cm3, Z / A, I / eV, Sternheimer a, k, x0, x1, Cbar, delta0, X0 g/cm2, [(Z, A, mass fraction)]). Read
+# 2026-12-28 from the PDG Atomic and Nuclear Properties, 2024 edition: headers of the muon tables muE_*.pdf (five digits
+# of a) and the HTML pages (X0); Z / A = Z over the printed A, mass fractions of water from the atomic masses
 MATERIALS = {
     "H2O": (1.0, 0.55509, 79.7, 0.09116, 3.4773, 0.2400, 2.8004, 3.5017, 0.0, 36.08,
             [(1, 1.008, 0.1119), (8, 15.999, 0.8881)]),
@@ -505,10 +506,7 @@ def study_material(name):
 class Transport:
     """An own transport of primaries through a slab: energy loss by the Bethe rate (no straggling) and multiple
     scattering in three dimensions, small Gaussian steps whose mean 1 - cos(theta) per path is the integral of the
-    single-scattering cross section (Rutherford for a point nucleus of charge Z, Z (Z + 1) for the electrons, Moliere's
-    screening angle, cut at the angle where the nucleus stops being a point). It knows neither a radiation length nor a
-    scattering-angle formula. The cross section is written from memory of the standard treatment, not read for this
-    test."""
+    single-scattering cross section. It knows neither a radiation length nor a scattering-angle formula."""
 
     def __init__(self, material, particle):
         import numpy as np
@@ -526,17 +524,29 @@ class Transport:
             energy * (1 - fraction / 2)) - 1
 
     def scattering(self, e):
-        """Mean 1 - cos(theta) per g/cm2."""
+        """Mean 1 - cos(theta) per g/cm2 by SciPy's integral over u = 1 - cos(theta) of the cross section in the Geant4
+        Physics Reference Manual 11.5: Wentzel's with the screening parameter of Moliere and Bethe (eq. 9.15, p. 99),
+        its Z^2 part times the nuclear form factor squared (eqs. 9.57, 9.60, 9.61, p. 113), its Z part, the
+        electrons, up to the largest angle in a collision with one at rest, sin(theta) = m_e / M. The projectile's
+        charge in the screening parameter follows Gottschalk, arXiv:1804.00022v1 eqs. 12-15, p. 11."""
         from scipy import constants
+        from scipy.integrate import quad
         alpha, hbarc = constants.fine_structure, constants.value("reduced Planck constant times c in MeV fm")
         p2, beta2 = e * (e + 2 * self.mass), 1 - 1 / (1 + e / self.mass) ** 2
+        electrons = 1 - math.sqrt(1 - (constants.value("electron mass energy equivalent in MeV") / self.mass) ** 2)
         total = 0.0
         for z, a, w in self.v[10]:
             screen = 0.885 * constants.value("Bohr radius") * 1e15 / z ** (1 / 3)
-            chi = hbarc ** 2 / p2 / screen ** 2 * (1.13 + 3.76 * (alpha * z * self.charge) ** 2 / beta2)
-            cut = min(4.0, 3 * hbarc ** 2 / p2 / (1.2 * a ** (1 / 3)) ** 2)
-            strength = 2 * constants.pi * (self.charge * alpha * hbarc) ** 2 / p2 / beta2 * z * (z + 1)
-            total += w * constants.N_A / a * 1e-26 * strength * (math.log((cut + chi) / chi) - cut / (cut + chi))
+            chi = hbarc ** 2 / p2 / screen ** 2 / 2 * (1.13 + 3.76 * (alpha * z * self.charge) ** 2 / beta2)    # 2 A
+            size = 2 * p2 / hbarc ** 2 * (1.27 * a ** 0.27) ** 2 / 12       # (q R)^2 / 12 = size u
+
+            def nucleus(log_u):
+                u = math.exp(log_u)
+                return (u / (u + chi)) ** 2 / (1 + size * u) ** 4
+            logs = (z ** 2 * quad(nucleus, math.log(chi) - 12, math.log(2), epsrel=1e-6, limit=200)[0]
+                    + z * (math.log((electrons + chi) / chi) - electrons / (electrons + chi)))
+            total += w * constants.N_A / a * 1e-26 * 2 * constants.pi * (self.charge * alpha * hbarc) ** 2 / (
+                p2 * beta2) * logs
         return total
 
     def run(self, energy, fraction, seed, events=4000, steps=250):
@@ -555,7 +565,8 @@ class Transport:
             ds = np.minimum(depth / steps, left)
             x[inside] += forward * ds
             path[inside] += ds
-            e[inside] -= np.interp(e[inside], grid, rate) * ds
+            half = e[inside] - np.interp(e[inside], grid, rate) * ds / 2    # midpoint; Euler steps: 0.1 % off at 0.5
+            e[inside] -= np.interp(half, grid, rate) * ds
             kick = rng.normal(size=(len(inside), 3)) * np.sqrt(np.interp(e[inside], grid, scatter) * ds)[:, None]
             kick -= (kick * u[inside]).sum(1)[:, None] * u[inside]      # two transverse angles, mean theta^2 / 2 each
             v = u[inside] + kick
@@ -612,7 +623,7 @@ class MeanEnergyLimit(_IntegratedLoss):
 
     def test_path_excess_against_the_own_transport(self):
         """The reported excess for the slabs of charge 1 up to a loss of 0.29, light and heavy material, and for alphas in
-        iron. Band: 25 % (the scattering constant holds for all these materials to that accuracy) and 0.0002, a
+        iron. Band: 25 % (set before the first run; X0 stands for the integrated cross section) and 0.0002, a
         fifteenth of the limit at 3 % accuracy."""
         cases = [c for c in self.GOOD + self.BAD if c[1] != "alpha" and c[3] < 0.3] + [("Fe", "alpha", 100.0, 0.5)]
         for seed, case in enumerate(cases):
@@ -621,6 +632,32 @@ class MeanEnergyLimit(_IntegratedLoss):
             self.assertIn("path_excess", slab)
             with self.subTest(case=case, excess=round(excess, 5)):
                 self.assertAlmostEqual(slab["path_excess"], excess, delta=0.25 * excess + 0.0002)
+
+    def test_path_excess_against_printed_scattering_lengths(self):
+        """Protons: the excess is <theta_space^2> / 2 = <theta_plane^2>, averaged over the depth, with
+        d<theta_plane^2> = (15.0 MeV / (p v))^2 dx / X_S, the integral of the screened Rutherford cross section up to the nuclear size
+        (Gottschalk, arXiv:0908.1413v1 eq. 24, p. 8, after Rossi and ICRU Report 35; 3 to 300 MeV, nuclei only). The
+        script has the radiation length instead of X_S, so its excess is larger by X_S / X0, printed in Table 2 (p. 9)
+        for the same X0. Band: 0.5 % (15.0 and the ratio are rounded to 0.04 %, quadrature)."""
+        from scipy.integrate import quad
+        for material, length, ratio in (("H2O", 46.88, 1.299), ("Al", 28.75, 1.197), ("Pb", 6.62, 1.040)):
+            t = Transport(material, "proton")
+            for energy, fraction in ((50.0, 0.1), (100.0, 0.004), (100.0, 0.29), (250.0, 0.2)):
+                depth = t.depth(energy, energy * (1 - fraction))
+
+                def rate(e):    # by energy; what is scattered at x acts on the rest of the slab
+                    pv = e * (e + 2 * t.mass) / (e + t.mass)
+                    return (15.0 / pv) ** 2 / length * (1 - t.depth(energy, e) / depth) / t.rate(e)
+                want = quad(rate, energy * (1 - fraction), energy, epsabs=0, epsrel=1e-6)[0]
+                run = [energy * fraction * (1 + 1e-4 * z) for z in ZIGZAG]
+                slab = self.judge(material, "proton", energy, depth, run).get("thin_slab_approximation", {})
+                self.assertIn("path_excess", slab)
+                with self.subTest(material=material, energy=energy, fraction=fraction):
+                    self.assertLess(abs(slab["path_excess"] / want / ratio - 1), 0.005)
+
+    def test_scale_energy_is_the_printed_one(self):
+        """E_s = sqrt(4 pi / alpha) m_e c^2 = 21.2052 MeV, PDG RPP 2026, sec. 34, Table 34.1 (p. 2)."""
+        self.assertAlmostEqual(G.E_SCATTER, 21.2052, delta=5e-5)
 
     def test_mean_energy_error_against_scipy(self):
         """The other part, for 24 slabs: SciPy's integral of dE / S on a straight line, to 2e-5; and the sum and the
