@@ -57,7 +57,16 @@ p-values of the distances come from a bootstrap of whole groups within each samp
 - Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
 - What counts is the effective number of groups, 1 / sum of the squared weight shares: 20 equal runs count as 20, but 20
   runs of which one holds half of the rows count as 4. Below 8 in a grouped sample neither test runs, and a period below
-  8 shows its distance without a p-value. Splitting a long run into pieces does not help: its rows still move together.
+  8 shows its distance without a p-value.
+- One large run can take the power away even above 8. A test also counts as not run when its critical value
+  (`ks.critical_d` per feature, `critical_auc`) is 1 or more, so that even a complete separation would not be found, or
+  when its degrees of freedom (`groups.*.dof` for the distances, `classifier_test.dof`) are below
+  `limits.dof_feature_distances` or `limits.dof_classifier`: the fewest that find a shift of one width in 20 equal runs
+  with a power of 95% (3 and 2 for 2 features at `--alpha 0.05`). With 20 runs the distances stop when the largest run
+  holds more than about 18%; the classifier test then depends on where the split puts that run, which is no reason to try
+  other seeds.
+- `not_run` names the sample and the number found and needed. More runs, or runs of more equal size, help; more rows in
+  the same runs do not, and neither does splitting a long run (its rows still move together) or merging the short ones.
 - More than 1,024 groups are merged at random into 1,024 blocks, and a feature is compared on at most 1,024 cells; the
   output gives the numbers used (`groups`, `ks.cells`) and the `limits`.
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
@@ -74,7 +83,8 @@ p-values of the distances come from a bootstrap of whole groups within each samp
 
 With large samples tiny shifts are significant: read the distances and the driver ranking, then decide whether the
 shift matters for the output (slices of the score, not only the inputs). `false` is no proof of agreement:
-`critical_auc` is the smallest AUC the classifier test would have called a shift.
+`critical_auc` and `ks.critical_d` are the smallest AUC and distance that the tests would have called a shift. An
+`--outcome no-shift` beside an open verdict gets a `remark`: the report does not support it.
 
 Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-run, in units of the width of a feature):
 
@@ -84,14 +94,26 @@ Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-ru
 | 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 2.4% to 5.0% of 1,000 in 18 cases |
 | 8 runs of 100 rows in both samples; offsets 0.3, 1 | 2.2%, 3.5% of 400 |
 | 8 runs of 100 rows beside 20,000 ungrouped rows; offsets 0.3, 1 | 2.8%, 4.8% of 1,000 |
-| 20 runs of unequal size, log-normal of width 0.5; both samples in runs, or beside 20,000 ungrouped rows | 1.4% to 3.0% of 1,000 in 4 cases |
-| the same, width 1 and 1.5 | 0% to 0.9%; no decision in 21% to 40% and 74% to 93% |
-| the same, one run with 50% or 80% of the rows | no decision in any of 8,000 |
+| 20 runs of unequal size, log-normal of width 0.5; both samples in runs, or beside 20,000 ungrouped rows | 1.4% to 3.0% of 1,000 in 4 cases; no decision in 4% to 6% |
+| the same, width 1 and 1.5 | 0% to 0.9%; no decision in 64% to 77% and 91% to 98% |
+| the same, one run with 18% of the rows | 1.3% to 1.7%; no decision in 15% to 52% |
+| the same, one run with 20%, 25% or 30% | 0.7% to 2.1%; no decision in all others |
+| the same, one run with 50% or 80% | no decision in any of 8,000 |
 
-Unequal runs make the test conservative, and often there is no decision: more runs help, more rows in the long run do not.
-A correlation of 0.1 in one pair at 20,000 rows per sample was found in 100 of 100 cases with 2 and with 5 features, in 76
-with 20 features, and in 75 with 2 features and the BDT. A shift of half a width in 20 runs with offsets of 0.3 was found
-in 100 of 100 cases with equal runs and in 84 with sizes of width 0.5.
+| Real change, 2 features, runs of 100 rows, offsets 0.3 | `true` | `false` | `null` |
+|---|---|---|---|
+| shift of 1 width, 20 equal runs | 100% | 0% | 0% |
+| the same, one run with 18%; 20% to 30% | 98%; 54% to 62% | 0.5%; 0% | 2%; 38% to 46% |
+| correlation 0 against 0.8, 20 equal runs | 100% | 0% | 0% |
+| the same, one run with 18%; 20% to 30% | 78%; 59% to 60% | 0%; 0% | 22%; 40% to 41% |
+| shift of 0.5 width, 20 equal runs | 98% | 2% | 0% |
+| the same, one run with 18%; 20% to 30% | 61%; 44% to 47% | 24%; 0% | 15%; 53% to 56% |
+| 8 equal runs, shift of 0.5; 1 width | 51%; 99% | 49%; 0.6% | 0%; 0% |
+
+So `false` with 8 runs does not exclude a shift of half a width: the median critical distance is 0.22 there and 0.12 with 20
+equal runs, while that shift makes a distance of about 0.19. Unequal runs cost power or the decision.
+Without groups a correlation of 0.1 in one pair at 20,000 rows per sample was found in 100 of 100 cases with 2 and with 5
+features, in 76 with 20 features, and in 75 with 2 features and the BDT.
 
 Without groups the binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or
 uniformly weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.

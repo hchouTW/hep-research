@@ -494,6 +494,31 @@ class GroupedData(unittest.TestCase):
         self.assertAlmostEqual(out["groups"]["target"]["dof"], 19, places=6)
         self.assertEqual((out["limits"]["dof_feature_distances"], out["limits"]["dof_classifier"]), (3, 2))
 
+    def test_critical_distance_belongs_to_the_p_value(self):
+        """With the same random numbers a level just above the p-value rejects and one just below does not."""
+        k = np.repeat(np.arange(20), 50)
+        x, y = (self.rng.normal(size=1000) + self.rng.normal(0, 0.4, 20)[k] for _ in range(2))
+
+        def run(level):
+            return dsr.bootstrap_p_values((x, np.ones(1000), k), (y, np.ones(1000), k), 20, 2000, np.random.default_rng(90),
+                                          level=level)
+        d, p = dsr.ks_test(x, np.ones(1000), y, np.ones(1000))["d"], run(0.05)["ks"]
+        self.assertTrue(0.005 < p < 0.995, p)
+        self.assertGreater(d, run(p * (1 + 1e-6))["critical_d"])
+        self.assertLessEqual(d, run(p * (1 - 1e-6))["critical_d"] + 1e-12)
+
+    def test_distances_need_three_degrees_of_freedom(self):
+        """One run of 20 with 20% of the rows: 13.6 effective groups, but 2.3 degrees of freedom. With 15% there are 5.3."""
+        for share, dof in ((0.2, 2.3), (0.15, 5.3)):
+            rows = np.r_[round(1900 * share / (1 - share)), np.full(19, 100)]
+            _, out = report(runs(self.rng, "a", 0.3, rows=rows), runs(self.rng, "b", 0.3, rows=rows), "--group-column", "run")
+            self.assertAlmostEqual(out["groups"]["target"]["dof"], dof, delta=0.05)
+            ran = "feature-distances" not in [t["test"] for t in out["not_run"]]
+            self.assertEqual((ran, out["features"]["x0"]["ks"]["p"] is not None), (dof > 3, dof > 3))
+            if not ran:
+                self.assertIn("the largest with 20% of the weight, give 2.3 degrees of freedom, 3 are needed",
+                              out["not_run"][0]["detail"])
+
     def test_unreachable_critical_distance_gives_no_verdict(self):
         """Every run has one value, so the run fractions are 0 or 1, and ten features share the error rate."""
         group = np.repeat(np.arange(8), 50)
