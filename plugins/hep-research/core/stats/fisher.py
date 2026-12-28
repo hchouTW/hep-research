@@ -166,7 +166,7 @@ def scale_information(parts: dict, k: float) -> np.ndarray:
 def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndarray:
     """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector.
     A column that is not stable under halving of the step because of the rounding of func is taken with a larger step;
-    any other such column is refused."""
+    any other such column is refused, and so is a 0 that only the rounding makes (_slope_lost)."""
     out = _differences(func, theta, lower, upper, step)
     half = _differences(func, theta, lower, upper, 0.5 * step)
     if not (np.all(np.isfinite(out)) and np.all(np.isfinite(half))):
@@ -175,7 +175,8 @@ def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndar
         change, top = np.max(np.abs(out[:, i] - half[:, i])), np.max(np.abs(out[:, i]))
         h = step * max(1.0, abs(float(theta[i])))
         rounding = np.finfo(float).eps * np.max(np.abs(np.asarray(func(np.array(theta, dtype=float)), dtype=float)))
-        if change > JACOBIAN_TOL * top or 0.0 < top * h < 50.0 * rounding:
+        lost = top == 0.0 and _slope_lost(func, theta, lower, upper, step, i, 4.0 * rounding / h)
+        if lost or change > JACOBIAN_TOL * top or 0.0 < top * h < 50.0 * rounding:
             if min(change, top) * h <= 50.0 * rounding:
                 column = _enlarged_step(func, theta, lower, upper, step, i)
                 if column is not None:
@@ -185,6 +186,21 @@ def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndar
                               "resolve the derivative (it changes when the step is halved): give the parameter in a unit "
                               "in which its error is between about 1e-3 and 1e6")
     return out
+
+
+def _slope_lost(func, theta, lower, upper, step: float, i: int, resolution: float) -> bool:
+    """Whether column i, which is 0 at the step, has a slope that the rounding of func hides there: with 10 to 1e5
+    times the step func changes, by a slope below `resolution`. A larger slope would have been seen at the step itself, so
+    it belongs to another place (a threshold nearby) and the 0 is right."""
+    for grow in (10.0, 100.0, 1e3, 1e4, 1e5):
+        try:
+            with np.errstate(all="ignore"):
+                top = np.max(np.abs(_differences(func, theta, lower, upper, grow * step, (i,))[:, i]))
+        except Exception:            # outside the domain of func
+            return False
+        if top > 0.0:
+            return bool(top <= resolution)
+    return False
 
 
 def _enlarged_step(func, theta, lower, upper, step: float, i: int):
