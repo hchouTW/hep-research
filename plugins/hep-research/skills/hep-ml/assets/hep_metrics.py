@@ -38,6 +38,7 @@ import csv
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -294,6 +295,81 @@ def read_label(value, where=""):
     return int(x)
 
 
+@np.errstate(over="ignore", invalid="ignore")  # a distance that overflows proves nothing, and the tree decides
+def _neighbour_rows(z):
+    """Function of a set of seeds that returns, for each, (events, squared distances, bound): the nearest events in order,
+    and a bound below which none is missing. None if the square of a norm overflows: then no bound can be trusted."""
+    n, d = z.shape
+    eps = np.finfo(float).eps
+    y = z - z.mean(axis=0)
+    # |a|^2 + |b|^2 - 2ab with the squared norms scaled down by more than its rounding error is a lower bound of |a-b|^2
+    half_norm = 0.5 * (1 - 8 * (d + 8) * eps) * np.einsum("ij,ij->i", y, y)
+    if not np.all(np.isfinite(half_norm)):
+        return None
+    step = max(1, n // 4096)  # the threshold comes from about 4,096 events
+    rank = 4 + 64 // step
+
+    @np.errstate(over="ignore", invalid="ignore")
+    def rows(seeds):
+        found = []
+        for seed, product in zip(seeds, y[seeds] @ y.T):
+            low = half_norm - product
+            sample = low[::step]
+            threshold = np.partition(sample, rank)[rank] if rank < len(sample) else np.inf
+            near = np.flatnonzero(low < threshold)
+            apart = z[near] - z[seed]
+            square = np.einsum("ij,ij->i", apart, apart)
+            order = np.argsort(square)
+            found.append((near[order], square[order], 2 * (threshold + half_norm[seed])))
+        return found
+    return rows
+
+
+def _cell_from_row(row, w, cap):
+    """(cell, resolved) from one result of _neighbour_rows, or None if it does not prove the cell: too few events, or
+    distances equal within rounding, where the order is a matter of the tree."""
+    events, square, bound = row
+    enough = np.flatnonzero(np.cumsum(w[events]) >= 0)
+    size = enough[0] + 1 if enough.size else len(w) + 1
+    resolved = bool(enough.size and size <= cap)
+    size = min(size, cap, len(w))
+    reach = min(size + 1, len(w))  # the first event outside the cell must be farther as well
+    if reach > len(events):
+        return None
+    square = square[:reach]
+    # 1e-12 is more than the rounding of a squared distance (up to 4,000 features); 1e-290 covers underflow
+    with np.errstate(over="ignore", invalid="ignore"):
+        proven = (square[-1] * (1 + 1e-12) + 1e-290 < bound
+                  and np.all(np.diff(square) > 1e-12 * square[1:] + 1e-290))
+    return (events[:size], resolved) if proven else None
+
+
+def _cell_from_tree(tree, point, w, cap):
+    """(cell, resolved) with as many tree queries as the cell needs."""
+    n, k = len(w), 2
+    while True:
+        k = min(k, n)
+        _, idx = tree.query(point, k=k)
+        idx = np.atleast_1d(idx)
+        ok = np.flatnonzero(np.cumsum(w[idx]) >= 0)
+        if ok.size and ok[0] + 1 <= cap:
+            return idx[: ok[0] + 1], True
+        if k >= min(n, cap):
+            return idx[:min(k, cap)], False
+        k *= 2
+
+
+def _blocks_are_faster(tree, z, seeds, rows):
+    """Time a few seeds both ways. The answer changes the time of cell_resample, never its result."""
+    probe = seeds[:: max(1, len(seeds) // 8)][:8]
+    start = time.perf_counter()
+    rows(probe)
+    middle = time.perf_counter()
+    for seed in probe:
+        tree.query(z[seed], k=2)
+    return middle - start < time.perf_counter() - middle
+
+
 def cell_resample(x, w, metric_scale=None, max_cell=None):
     """Cell resampling of signed event weights (Andersen & Maier, EPJC 82 (2022) 433, arXiv:2109.07851, Sec. 2,
     eq. (2.2), p. 3): for each event with negative weight (the seed), add the nearest events (Euclidean distance in x,
@@ -303,7 +379,16 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     is then only partly absorbed). Returns (new weights, report).
 
     The distance here is in the model's (standardized) input features; the paper defines a phase-space distance on
-    physics objects. Choose features in which nearby events are experimentally indistinguishable."""
+    physics objects. Choose features in which nearby events are experimentally indistinguishable.
+
+    Seeds are taken in row order. Among events at equal distance the order is that of SciPy's k-d tree. So with
+    duplicated points a cell can close before it reaches its own seed, which then stays negative; n_negative_after counts
+    such events, cells_still_negative does not.
+
+    Cost: up to 8 features, or when the data has few effective dimensions, one tree query or more per seed. Otherwise the
+    distances of a seed to all events are computed in blocks, so time grows as events x seeds. 20 independent normal
+    features, 15% negative, 2 cores, time and added memory: 100,000 events 4 s, 0.2 GB; 300,000 events 32 s, 0.25 GB;
+    1,000,000 events 6 min, 0.5 GB. Many equal distances, or cells of hundreds of events, are slower."""
     from scipy.spatial import cKDTree
 
     x = np.asarray(x, dtype=float)
@@ -315,28 +400,27 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     n = len(w)
     cap = n if max_cell is None else int(max_cell)
     sizes, unresolved = [], 0
-    for seed in np.flatnonzero(w < 0):
-        if w[seed] >= 0:
-            continue  # absorbed by an earlier cell
-        k = 2
-        while True:
-            k = min(k, n)
-            _, idx = tree.query(z[seed], k=k)
-            idx = np.atleast_1d(idx)
-            csum = np.cumsum(w[idx])
-            ok = np.flatnonzero(csum >= 0)
-            if ok.size and ok[0] + 1 <= cap:
-                cell = idx[: ok[0] + 1]
-                break
-            if k >= min(n, cap):
-                cell = idx[:min(k, cap)]
-                unresolved += 1
-                break
-            k *= 2
-        total, absolute = w[cell].sum(), np.abs(w[cell]).sum()
-        if absolute > 0:
-            w[cell] = np.abs(w[cell]) * total / absolute
-        sizes.append(len(cell))
+    seeds = np.flatnonzero(w < 0)
+    rows = None
+    if z.shape[1] > 8 and len(seeds) and cap >= 1:  # up to 8 features the tree is faster
+        rows = _neighbour_rows(z)
+        if rows and not _blocks_are_faster(tree, z, seeds, rows):
+            rows = None
+    block = min(256, max(1, 2 ** 24 // max(n, 1)))  # at most 128 MB of products at once
+    for start in range(0, len(seeds), block):
+        chunk = seeds[start:start + block]
+        pending = chunk[w[chunk] < 0]
+        known = dict(zip(pending, rows(pending))) if rows and len(pending) else {}
+        for seed in chunk:
+            if w[seed] >= 0:
+                continue  # absorbed by an earlier cell
+            found = _cell_from_row(known[seed], w, cap) if seed in known else None
+            cell, resolved = found or _cell_from_tree(tree, z[seed], w, cap)
+            unresolved += not resolved
+            total, absolute = w[cell].sum(), np.abs(w[cell]).sum()
+            if absolute > 0:
+                w[cell] = np.abs(w[cell]) * total / absolute
+            sizes.append(len(cell))
     return w, {"method": "cell resampling (Andersen & Maier, arXiv:2109.07851, eq. 2.2)",
                "cells": len(sizes), "median_cell_size": float(np.median(sizes)) if sizes else 0.0,
                "max_cell_size": int(max(sizes)) if sizes else 0, "cells_still_negative": unresolved,

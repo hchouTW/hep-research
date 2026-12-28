@@ -1,0 +1,16 @@
+unit: O1
+status: review round 2 fixed, gates submitted
+branch: task/hep-ml-o1
+product_commit: 056a7d1ab   # later commits change tests, the page, inventories and this record folder only
+reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their own
+interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, csv_time: unchanged}
+card_sha256: 3c5e415e3e19e670cc9e1c2727ed7ed85aadeff7640e4cbefd5252bc983b357e
+interfaces: {provides: [I1], uses: [I4, I5]}
+studies:   # round 2 of the review; the runs before it are in the history of this file
+  toys: {commit: 056a7d1ab, base_seed: 20261229, tasks: 16, toys: 4520, split_test_from: b8823a69a}
+  large: {commit: 056a7d1ab}
+  failed_first: "S6 at 54b937738 to 5 of 60 tables; rule changed, limit kept; replaced in round 2"
+broken_variants: {reader: "12 of 12 caught (round 1; reader unchanged)", tool: "57 of 57 caught", note: "seven were caught only after their test was made stronger"}
+review: {round_1: review-round1.json, round_2: review-round2.json, answers: review-dispositions.md}
+joins: {JN-1: open, JN-3: open, JN-6: open}
+next_action: "second look of the reviewer (W6)"
