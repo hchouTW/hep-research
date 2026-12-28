@@ -98,7 +98,12 @@ and decides no verdict. If the interval contains both zero and `smallest_effect`
   first level; comparison of group text only; reverse model trained on the unused events alone.
 - Core-hours: 40 for the lane (coordinator).
 
-## Amendment after review 2 (written before any run of the changed code)
+## Amendment after review 2 (written before the studies; row K7 changed after a pilot)
+
+The first wording was committed before the code was changed. Then the reviewer's table of independent samples was run with the changed code (20 toys in
+each row, none refused), and three toys for each of 52 rows of the study. K7 was changed between the two, before the study: the first wording asked for "1 event in
+1,000 at zero" at all sizes, from 300 rows on. The reason was a calculation, not a failed toy: with ten copies in 300 rows, one value that repeats by
+chance lifts the probability above 0.001. The parts on the limit 1 - 2^(1-t) and on the count of values of the same groups are replaced by the amendment after review 3.
 
 **Identical rows, replaces the rule of K2 for content.** The old rule took the expected number from the repetitions inside the searched table
 and gave it no uncertainty. New rule, without an assumption on the law of the features, and valid when the two tables follow different laws:
@@ -138,3 +143,38 @@ different. Case is ignored only if no table holds two names that differ in case 
 - Not run again, because no line on their path changes (search, folds, training, replicas, comparison, `judge`, level of confirmation 1): N1 to N3, E1, P1
   (toy searches), C1a to C1d. Run again: all tests, all broken variants, and `confirm` at 300,000 rows, whose content check changes.
 - Core-hours: 48 for the lane (coordinator).
+
+## Amendment after review 3 (written after a trial of 10 toys for each of 55 cases with a prototype, before the code, its tests and the study)
+
+**The limit for a value that occurs t times.** The former limit took the t places of a value as drawn with replacement. Exact: let the two tables have
+n1 and n2 places, and let a value be in a place of table 1 with probability p, of table 2 with probability q, independently. Then i of the t
+occurrences lie in table 1 with a probability proportional to C(n1,i) C(n2,t-i) w^i, with the odds ratio w = p(1-q) / (q(1-p)); all other factors depend on t
+alone. The value is in both tables unless i = 0 or i = t:
+
+P(both | t) = 1 - (C(n2,t) + C(n1,t) w^t) / sum_i C(n1,i) C(n2,t-i) w^i, and the limit L(t; n1, n2) is its maximum over w.
+
+For t = 2 the maximum is 1 / (1 + sqrt((1-1/n1)(1-1/n2))): 0.5217 for 12 and 12 places, 0.5 for many. For t larger than n1 or n2 it is 1.
+This is the reviewer's expression.
+
+**A place is a row, not a group.** With groups as places all groups of a table must have the same p. Groups of unequal size do not: two large runs hold most
+repeated values, and a value that is in both is shared, while a repetition inside one of them was not counted. In the trial the exact limit with groups still
+refused independent tables in 8 of 8 toys for "one run of 20,000 rows and 50 of 100", for sizes that halve from run to run, and for log-normal sizes. With
+rows as places the size of a group does not enter, and repetitions inside a group count. The number of occurrences in a table is then a sum
+over its rows, also when every run has its own law of the features; for rare values it follows the same distribution. The price: rows that
+repeat inside a group (several candidates with the same features) look like chance and raise the number of copies that is needed.
+
+**Values of the same groups.** The former count, 1 + (r-1)//10 for r values of the same groups, favours values spread over many pairs of groups, and those are the
+shared ones when one table has few groups. Now one factor holds for all values: with r the number of values that occur in exactly the same groups, cut at 10, the
+logarithm of the bound is divided by the mean of r over the values. If all r are equal this is exact for values that depend completely on
+each other (Jensen's inequality for the moment generating function). The cut is a [Proposal]: ten copies from ten groups reach 0.001, about 100 from one run.
+
+**Names.** For a name near a known number both neighbours in the list of the known numbers and of their single-precision forms are compared, not only one.
+
+| Id | Check | Limit | Basis |
+| --- | --- | --- | --- |
+| K11 | L(t; n1, n2) against the enumeration of all subsets for n1, n2 up to 5, all t, over a grid of p and q | never exceeded, reached within 0.001 | derivation |
+| K12 | Independent tables with few or unequal groups: 12, 20 or 50 equal runs, 2 against 2, 5 against 50, 1 against 100 and exchanged, one large and 50 small, sizes falling by 0.7 or 0.5, log-normal sizes; 5 laws; the same law in every run, or a law that changes from run to run; 100 toys each | at most 1 of 100 in each row | reviewer; same limit as K5 |
+| K5 to K7 | again, unchanged limits, with the changed rule | as above | the rule changed |
+| K13 | 2,000 time stamps, copied with 3 decimals, in both directions | all recognized; K10 unchanged | reviewer |
+
+- Broken variants: for the changed lines only. Core-hours: 54 for the lane (coordinator).
