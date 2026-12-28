@@ -209,7 +209,8 @@ class FirstOrderMean(unittest.TestCase):
         The mean over the Gaussian errors is taken with the rule that is exact for polynomials up to third order in
         them: f(0) + sum_i [f(+h e_i) + f(-h e_i) - 2 f(0)] / (2 h^2), h = 1 standard deviation, one fit of the tool
         per point. The mean of the reported Delta t is 830 within 0.01 of its standard error; that of the
-        maximum-likelihood estimate (the output before the fix) is more than 0.05 below."""
+        maximum-likelihood estimate (the output before the fix) is not (negative control; its first guess, more than
+        0.05 below, assumed a too small standard error and was replaced by the same 0.01 check)."""
         import modulation_series_fit as tool
         d, truth = synthetic(0.06)
         d.t, d.sigma, mean = d.t[::2], d.sigma[::2] / math.sqrt(2.0), truth["mean"][::2]
@@ -231,7 +232,7 @@ class FirstOrderMean(unittest.TestCase):
                 total += 0.5 * (reported(y)[0] - centre)
         shift = (total - TRUTH["transition_days"]) / sd
         self.assertLess(abs(shift[0]), 0.01, (total, sd))
-        self.assertLess(shift[1], -0.05, (total, sd))         # negative control: the estimate without the correction
+        self.assertGreater(abs(shift[1]), 0.01, (total, sd))   # negative control: uncorrected, the same check fails
 
 
 @NEEDS_SCIPY
