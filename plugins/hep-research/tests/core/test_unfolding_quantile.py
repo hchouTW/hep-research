@@ -45,6 +45,9 @@ class Quantile(unittest.TestCase):
             with self.subTest(q), self.assertRaises(ValueError):
                 UD._chi2_quantile(q, 3)
 
+    def test_negative_control_the_old_end(self):
+        """The end of the old search, 41 for one degree of freedom, has a tail probability 152 times too large."""
+        self.assertGreater(stats.chi2(1).sf(1 + 20.0 * math.sqrt(1) + 20.0) / 1e-12, 100.0)
 
 if __name__ == "__main__":
     unittest.main()

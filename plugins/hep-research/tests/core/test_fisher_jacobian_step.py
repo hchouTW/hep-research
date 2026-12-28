@@ -4,6 +4,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -59,6 +60,22 @@ class Step(unittest.TestCase):
                     continue
                 np.testing.assert_allclose(got, exact, rtol=0.01)
 
+    def test_against_scipy_derivative(self):
+        """Oracle (third party): the adaptive scipy.differentiate.derivative of the model at tau = 1.5; right or refused."""
+        try:
+            from scipy.differentiate import derivative
+        except ImportError:
+            self.skipTest("needs scipy 1.15")
+        exact = [float(derivative(lambda t, x=x: 1000.0 * np.exp(-x / t), 1.5).df) for x in X]
+        for k in (-13, -10, -8, -2, 1):
+            with self.subTest(k):
+                try:
+                    got, _ = decay(10.0 ** k)
+                except FI.FisherError:
+                    self.assertLess(k, -3)
+                    continue
+                np.testing.assert_allclose(got, exact, rtol=0.01)
+
     def test_a_slope_below_the_rounding(self):
         """A linear yield s per unit on a background of 1e4: right within 2%, refused, or zero (then the information is
         zero and the direction is reported as degenerate)."""
@@ -81,6 +98,10 @@ class Step(unittest.TestCase):
     def test_a_parameter_without_effect(self):
         self.assertEqual(FI.jacobian(lambda t: np.array([3.0, 4.0]) * t[0], [1.0, 2.0])[:, 1].tolist(), [0.0, 0.0])
 
+    def test_negative_control_without_the_check(self):
+        with mock.patch.object(FI, "JACOBIAN_TOL", math.inf, create=True):
+            got, exact = decay(1e-9)
+        self.assertGreater(abs(got[0] / exact[0] - 1.0), 0.5)
 
 if __name__ == "__main__":
     unittest.main()

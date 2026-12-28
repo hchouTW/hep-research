@@ -121,6 +121,12 @@ class Units(unittest.TestCase):
         self.assertTrue(s.in_domain({"x": 1e-12}))
         self.assertFalse(s.in_domain({"x": 1.5e-12}))
 
+    def test_negative_control_a_threshold_that_is_not_relative(self):
+        """The rule before the fix used at least 1 in place of the mean; a mean of 1 gives the same rule: the response in a
+        small unit counts as constant, with the variance 0."""
+        values = [[1.0 + 1e-13 * response(x)] for x in X]
+        s = EM.Surrogate(["x"], {"x": [0.0, 1.0]}, [{"x": x} for x in X], values)
+        self.assertEqual((s.varying.tolist(), s.B[0, 0]), ([False], 0.0))
 
 if __name__ == "__main__":
     unittest.main()

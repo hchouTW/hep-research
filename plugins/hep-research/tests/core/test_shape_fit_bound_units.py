@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 try:
     import numpy  # noqa: F401
-    import scipy  # noqa: F401
+    from scipy import stats
     from core.stats import shapes
 except ImportError:  # pragma: no cover
     shapes = None
@@ -44,6 +44,19 @@ class Bound(unittest.TestCase):
                 out = lifetime(unit, lower=0.0)
                 self.assertAlmostEqual(out["estimates"]["tau"] / unit / mean, 1.0, places=5)
                 self.assertAlmostEqual(out["errors"]["tau"] / unit / (mean / math.sqrt(len(TIMES))), 1.0, places=3)
+                self.assertFalse(fired(out))
+
+    def test_against_scipy_densities(self):
+        """Oracle (third party): tau of scipy.stats.expon.fit; by the scipy.stats densities a value within 1e-3 errors of the
+        bound 0 is excluded (ln L lower by more than 1000), so the fit did not end there."""
+        best = stats.expon.fit(TIMES, floc=0.0)[1]
+        near_bound = 1e-3 * best / math.sqrt(len(TIMES))
+        drop = float(stats.expon(scale=best).logpdf(TIMES).sum() - stats.expon(scale=near_bound).logpdf(TIMES).sum())
+        self.assertGreater(drop, 1000.0)
+        for unit in UNITS:
+            with self.subTest(unit):
+                out = lifetime(unit, lower=0.0)
+                self.assertAlmostEqual(out["estimates"]["tau"] / unit / best, 1.0, places=5)
                 self.assertFalse(fired(out))
 
     def test_an_upper_bound_only(self):
