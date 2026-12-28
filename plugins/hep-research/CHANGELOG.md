@@ -153,7 +153,9 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix TIME-FIT-LOCAL-MINIMUM (S1, advisory SFA-2026-198): amplitude_and_angular.py time-fit: with dm and S or C
   free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest,
   or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start
-  +- 3 / tau and the lowest minimum is given.
+  +- 3 / tau and the lowest minimum found there is given, also when the first fit ends at dm near 0 with a very large S.
+  `dm_search.window` is the scanned range, `dm_search.point_near_zero` the extra point beside it. A minimum outside the
+  window is not found.
   **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when dm was free
   together with S or C in time-fit; the output does not show whether a lower minimum exists.
 - sci-fix TIME-FIT-ZERO-ERROR (S1, advisory SFA-2026-199): amplitude_and_angular.py time-fit: where the data fix only
@@ -164,10 +166,20 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix GRID-FIT-KINK (S1, advisory SFA-2026-200): covariance_fit.py, tabulated grid: the interpolated chi2 has
   kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
   stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
-  goes on inside the cells it touches, also from the 16 lowest nodes, and keeps the lowest end.
+  goes on inside the cells it touches, also from the 16 lowest nodes and, in a fit, from the lowest points that a
+  linearized prediction gives for the cells, and keeps the lowest end. Whether the fit converged is judged at that end.
   **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
   when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
   normalization nuisance; the output does not show whether a lower minimum exists.
+- sci-fix GRID-FIT-NODE-ERROR (S1, advisory SFA-2026-202): covariance_fit.py, tabulated grid: for a best fit on a grid
+  node the error used the width of one cell on both sides, and rounding chose the cell; between cells of unequal width
+  the error was wrong (up to 30 % in random problems) and the mirrored problem gave another one; each side now uses its
+  own cell.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0): run an older result again when the best fit of a
+  parameter is an inner grid node whose two cells have unequal widths (on a log axis: unequal in ln).
+- These fixes make some tools slower than 0.93.0, by the factors in VALIDATION HEPSTATS-STEP-SCRIPTS: tabulated grids
+  3 times (40 x 40 nodes) to about 30 times (4^5 nodes, 15.6 s), 21-point grid scans 13 to 25 times (four parameters: 55 s),
+  time-fit 5 to 7 times (20,000 events: 8.8 s, with resolution 36 s), other covariance_fit models 3 to 4 times.
 - sci-fix SWEIGHTED-YIELD-STOP (S4): sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding
   does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample.
 - sci-fix MODEL-COMPARISON-NARROW-MINIMUM (S4): model_comparison.py: the fit's verdict called newton_fit, whose fixed

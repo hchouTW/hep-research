@@ -10899,6 +10899,96 @@ One mutant survives and is equivalent: with the second term of the lifetime deri
 Limits of the second part: a time fit searches dm within 3 / tau of the start only. A line fitted to points of a relative precision of 1e-9 at x a
 thousand times its spread is right to 5% in its errors or refused.
 
+### Third part of HEPSTATS-STEP-SCRIPTS (2026-12-28, login node, E6): after the ninth review
+
+Base `de022638f`. Commits: `1c5d28f88`, `1a048a994`, `7a722f6e5` (time-fit), `4a245d24d` (GRID-FIT-NODE-ERROR), `2b2d7ec41`, `a0be827c0`, `60ee89424`
+(GRID-FIT-KINK). Synthetic inputs only. "Too high" below means accepted with exit 0 and more than 0.001 above the reference.
+
+**time-fit.** The scan started S and C at every dm from the first fit. When that fit ended at dm near 0 with |S| of 6 to 90, the density was negative at
+all other dm and no other minimum was seen. The scan now starts from S = C = 0 or from the first fit's values, whichever has the lower -ln L. 320 new
+samples against an own scan of the closed-form likelihood (240 slow oscillations with 300 to 400 events, 80 ordinary or mixed with 800 and 1,500):
+
+| | Base | Now |
+|---|---|---|
+| lowest minimum | 218 | 262 |
+| too high | 10 | 4 |
+| refused | 92 | 54 |
+
+Of the 10, 7 are right now and 3 are not; one refused fit became the fourth. In all four the lowest minimum is outside the scanned range. The 54 refused fits
+have their lowest -ln L where only dm S is measured. Fits that were right moved by at most 4e-7 of an error; no fit got worse in -ln L.
+`dm_search.window` is now the scanned range; the point at dm tau = 0.01 is printed separately.
+Three of the four samples of `TimeFitDegenerate` had a lower minimum elsewhere, which the scan now finds; the tests use two others.
+Parent `633b95732`: the same outcomes as in the table of TIME-FIT-ZERO-ERROR.
+
+**Error on a grid node.** Mirrored pair of the review (seed 9): 0.0300 and 0.0245 before, 0.02614 for both now. Random coarse tables of a smooth model: 127
+errors changed, 82 of them nearer to the error of the smooth model; within 10 % of it 33 before and 49 now, 3 of the 33 no longer. The tool warns when the best fit is on a node.
+
+**Grid fits: converged or not, and narrow valleys.** The distance to the minimum was estimated with the gradient at the end of the first search. The new
+estimate is taken at the final point, from exact differences of the residuals in each cell. A second defect was found on the way: a valley that passes
+between the nodes (correlation nearly 1) can be missed by the starts at the lowest nodes. Two problems (seed 32) ended 2.36 and 0.105 too high.
+0.93.0 ended there too but said "not converged"; the base accepted them. Now the first gives the lowest chi2, and the second is refused because its lowest
+chi2 is on the grid edge. 1,110 new random grids (750 narrow valleys in two parameters, 60 in three, 150 with a normalization nuisance, 150 ordinary), references
+from bounded least squares in the cells:
+
+| | 0.93.0 | Base | Now |
+|---|---|---|---|
+| lowest chi2, converged | 632 | 812 | 881 |
+| lowest chi2 or not, "not converged" | 106 | 68 | 0 |
+| too high | 159 | 2 | 1 |
+| refused | 213 | 228 | 228 |
+
+The last one is 0.0026 above a chi2 of 3.1e6, a relative 1e-9. The iteration in the cells (step lengths) was chosen on these grids, so they are not an independent test of
+the second case of the base (0.0075 too high). 3 fits that 0.93.0 accepted within 0.001 are refused, as in the base: their lowest chi2 is on the grid edge.
+
+**Times** (s; review of `de022638f`, one thread). No optimization was made. The later commits change the grid times by less than the scatter
+between runs (about 20 %).
+
+| Input | 0.93.0 | Base |
+|---|---|---|
+| tabulated grid 40 x 40 | 0.15 | 0.46 |
+| 8^3 / 15^3 nodes | 0.08 / 0.37 | 1.9 / 2.8 |
+| 6^4 / 4^5 nodes | 0.3 to 0.7 / 0.55 | 8 to 10 / 15.6 |
+| 21-point scan, 3 / 4 parameters | 0.4 to 0.9 / 4.3 | 9 to 13 / 55 |
+| covariance_fit plugin model, without / with bounds | 0.04 to 0.07 / 0.7 to 1.8 | 0.11 to 0.24 / 2.4 to 6.9 |
+| time-fit, 5,000 / 20,000 events | 0.6 / 1.7 | 3.2 / 8.8 |
+| time-fit with resolution, 5,000 / 20,000 events | 1.7 / 6.4 | 11.2 / 36.4 |
+
+### Additions to the tables
+
+**TIME-FIT-LOCAL-MINIMUM**: follow-up `1c5d28f88`, `1a048a994`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima | fail (assertion) | pass |
+| test_the_window_is_the_range_that_was_scanned | error | pass |
+
+Mutant killed: S and C start from the first fit at every point of the scan (other).
+
+**GRID-FIT-KINK**: follow-up `2b2d7ec41`, `a0be827c0`, `60ee89424`. Classes `GridKinks`, `GridVerdict`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_valley_between_the_nodes | fail (assertion) | pass |
+| test_a_point_beside_the_minimum_is_not_converged | pass | pass |
+| test_the_distance_is_the_rise_of_a_parabola | error | pass |
+| test_the_minimum_found_in_the_cells_is_converged | fail (assertion) | pass |
+
+Mutants killed: no estimate in the cells (revert); gradient of the first search (revert). Limits: the points of a profile scan do not use the estimate in every cell, so in
+such a valley they can end too high (not measured); above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at.
+The sentence "the errors at a node use the mean slope over the cells on both sides" is replaced by GRID-FIT-NODE-ERROR.
+
+**GRID-FIT-NODE-ERROR** (S1, C3 D3). Parent `1a048a994`, fix `4a245d24d`. Class `GridNodeErrors`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_parabolas_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_two_parameters_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_mirrored_problem_has_the_same_errors | fail (assertion) | pass |
+| test_negative_control_one_width_for_both_sides (negative control) | pass | pass |
+
+Mutant killed: one cell width on both sides (revert). Limits: the prediction has a kink at a node, so the error there is a convention, the parabola through three
+nodes; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+
 ## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
 
 `fit_diagnostics.newton_fit` takes derivatives with the step 1e-4 max(1, |x|). `resolved_fit` and `conditional_units` give the shared remedy, but these callers did not use them.

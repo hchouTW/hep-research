@@ -36043,16 +36043,18 @@
   },
   {
    "id": "TIME-FIT-LOCAL-MINIMUM",
-   "title": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum is given",
+   "title": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum found there is given",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima",
     "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_against_a_scan_with_scipy",
     "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_expected_density_from_a_start_in_another_dip",
     "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_negative_control_one_start_ends_elsewhere",
-    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_the_mirror_image_is_given_on_the_side_of_the_start"
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_the_mirror_image_is_given_on_the_side_of_the_start",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_the_window_is_the_range_that_was_scanned"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -36095,9 +36097,28 @@
    "commits": {
     "parent": "0564b453ee6edbb72058e78953e44e9e04796b4a",
     "fix": "a61333610b0aaf4282fb5e6963d4a12eb998f979",
-    "follow_up": []
+    "follow_up": [
+     "1c5d28f881ac5737caac6a76e46db261f21e5dd5",
+     "1a048a994fc7e1097034ea7813317c412653a2f8"
+    ]
    },
    "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
     {
      "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_against_a_scan_with_scipy",
      "parent": "fail",
@@ -36161,6 +36182,22 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_the_window_is_the_range_that_was_scanned",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -36180,10 +36217,18 @@
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_against_a_scan_with_scipy"
      ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/amplitude_and_angular.py::_dm_search",
+     "mutation": "other",
+     "detail": "S and C start from the first fit at every point of the scan",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitMinima::test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima"
+     ]
     }
    ],
    "gaps": [
-    "minima further than 3 / tau from the start are not searched; the window is in the output",
+    "minima further than 3 / tau from the start are not searched (4 of 266 accepted fits of the last study); the scanned range is in the output",
     "lowest does not mean true: with a few hundred events the lowest minimum can be a fluctuation, so dm_search lists the others",
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
@@ -36245,7 +36290,8 @@
     "parent": "633b95732f7d983d7164307d7fd5a1de3d03eb8d",
     "fix": "0564b453ee6edbb72058e78953e44e9e04796b4a",
     "follow_up": [
-     "a61333610b0aaf4282fb5e6963d4a12eb998f979"
+     "a61333610b0aaf4282fb5e6963d4a12eb998f979",
+     "7a722f6e504764545c65dd6d81016311f3ee632f"
     ]
    },
    "parent_records": [
@@ -36333,17 +36379,21 @@
   },
   {
    "id": "GRID-FIT-KINK",
-   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes, and keeps the lowest end",
+   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and from the points that a linearized prediction gives as the lowest of each cell, and keeps the lowest end",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_without_the_cells_it_stops_early",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
-    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter"
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_a_point_beside_the_minimum_is_not_converged",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_distance_is_the_rise_of_a_parabola",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_minimum_found_in_the_cells_is_converged"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -36387,10 +36437,29 @@
     "parent": "3d7c370ef466c8f07966597baaaed92d52f04df7",
     "fix": "a1203aadce2697808d094d95a2819362a1c19944",
     "follow_up": [
-     "e6cd1e389dfefe1e0d57ebaab66865770b60acd7"
+     "e6cd1e389dfefe1e0d57ebaab66865770b60acd7",
+     "2b2d7ec41ff5a0cd37d5e4a2f21d50bdc42f813d",
+     "a0be827c06d855a08367d2a26c637977193bff93",
+     "60ee89424699510672bf56f0043615e7486979c6"
     ]
    },
    "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
     {
      "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
      "parent": "fail",
@@ -36470,6 +36539,54 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_a_point_beside_the_minimum_is_not_converged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_distance_is_the_rise_of_a_parabola",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_minimum_found_in_the_cells_is_converged",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -36483,17 +36600,178 @@
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter"
      ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_points_below",
+     "mutation": "revert",
+     "detail": "no estimate of the lowest chi2 in every cell",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_cell_edm",
+     "mutation": "revert",
+     "detail": "the distance to the minimum uses the gradient at the end of the first search",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_minimum_found_in_the_cells_is_converged"
+     ]
     }
    ],
    "gaps": [
-    "the errors at a node use the mean slope over the cells on both sides; the fit then warns",
+    "the errors at a node are those of the parabola through the three nodes (GRID-FIT-NODE-ERROR); the fit then warns",
+    "the points of a profile scan do not use the estimate in every cell; in a valley that passes between the nodes they can end too high (not measured)",
+    "above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at",
     "the starts of a scan point from the lowest nodes are covered by the random study only, not by a test",
     "a scan with more than 5,000 nodes in its free parameters starts from the end of the search only",
-    "a fit takes longer: about 0.6 s instead of 0.02 s for 6 x 6 nodes",
+    "a fit takes longer: 0.5 s instead of 0.15 s for 40 x 40 nodes, 8 to 10 s instead of 0.3 to 0.7 s for 6^4, 15.6 s instead of 0.55 s for 4^5",
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
    "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-200. Not signed off."
+  },
+  {
+   "id": "GRID-FIT-NODE-ERROR",
+   "title": "covariance_fit.py, tabulated grid: for a best fit on a grid node the error used the width of one cell on both sides, and rounding chose the cell; between cells of unequal width the error was wrong and the mirrored problem gave another one; each side now uses its own cell",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_negative_control_one_width_for_both_sides",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_parabolas_against_sympy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_the_mirrored_problem_has_the_same_errors",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_two_parameters_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_two_parameters_against_scipy",
+     "basis": "third-party",
+     "detail": "derivatives of scipy.interpolate.KroghInterpolator through the three nodes of each axis",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_parabolas_against_sympy",
+     "basis": "third-party",
+     "detail": "the derivative of a parabola in SymPy, tabulated on unequal cells",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "1a048a994fc7e1097034ea7813317c412653a2f8",
+    "fix": "4a245d24d16adc615fe296883e0e29da204e929d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_negative_control_one_width_for_both_sides",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_parabolas_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_the_mirrored_problem_has_the_same_errors",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_two_parameters_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_grid_one",
+     "mutation": "revert",
+     "detail": "one cell width on both sides of a node",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_parabolas_against_sympy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_the_mirrored_problem_has_the_same_errors",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridNodeErrors::test_two_parameters_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the prediction has a kink at a node, so the error there is a convention: the parabola through three nodes; on coarse tables it can be far from the error of the true model, and the fit warns",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-202. Not signed off."
   }
  ],
  "documentation_fixes": [
