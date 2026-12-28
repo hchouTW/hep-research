@@ -222,6 +222,20 @@ class ZeroFluxBins(unittest.TestCase):
                 for a, b in zip(self.errors([1.0, 0.0, 2.0], scale), ref):
                     self.assertAlmostEqual(a / b, 1.0, delta=1e-9)
 
+    def test_mapped_edges_keep_the_error_of_a_zero_bin(self):
+        # the default mode (one isotope, no --to-edges): sigma_y = sigma_x (x2 - x1) / (y2 - y1) in every bin. Rounding of
+        # the mapped edges leaves a sliver of the neighbour in some bins, and next to it a step on a zero was lost
+        edges = [float(i) for i in range(1, 10)]
+        sigma = [0.5, 0.2, 0.3, 0.2, 0.2, 0.2, 0.1, 0.2]
+        for low in (0.0, 1e-12, 1e-9):
+            doc = {"variable": "rigidity", "Z": Z, "edges": edges, "values": [5.0, low, 3.0, low, 2.0, low, 1.0, low],
+                   "uncertainties": sigma, "composition": ONE}
+            _, out = run(doc, "--to", "kinetic_energy_per_nucleon", expect=0)
+            ek = [(math.hypot(Z * r, M4) - M4) / 4 for r in edges]
+            for i, u in enumerate(sigma):
+                with self.subTest(low=low, bin=i):
+                    self.assertAlmostEqual(math.sqrt(out["covariance"][i][i]) / (u / (ek[i + 1] - ek[i])), 1.0, delta=1e-9)
+
     def test_control_a_step_scaled_to_a_zero_bin_vanishes(self):
         # negative control: the old step 1e-6 max(|v|, 1e-300) is lost against the neighbouring bin
         h = 1e-6 * max(abs(0.0), 1e-300)
