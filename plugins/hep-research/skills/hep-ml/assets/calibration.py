@@ -93,6 +93,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -106,10 +107,16 @@ import numpy as np
 _EPS = 1e-12
 RARE_PRIOR = 0.01            # below this fraction of a class the outcome is based on log-odds [Proposal]
 ALPHA = 0.01                 # p-value below which the log-odds count as biased [Proposal]
-TOLERATED_ODDS = 1.25        # "compatible" needs a sample that would have found this factor [Proposal]
-PLANNED_ENTRIES = 25         # effective entries per class and bin, planned from the fit sample [Proposal]
+TOLERATED_ODDS = 1.25        # "compatible" needs a sample that would have found this common factor [Proposal]
+TOLERATED_BIN_ODDS = 2.0     # and this factor in every single bin [Proposal]
+MIN_ENTRIES = 25             # entries below which a sum is too skewed for a normal approximation at p = 0.01 [Proposal]
+PLANNED_ENTRIES = 120        # entries per class and bin planned from the fit sample, to find a factor of 2 in it [Proposal]
+PLANNED_TERMS = 50           # and entries of the terms of the bias there, twice what is needed [Proposal]
+FEW_FIT_ENTRIES = 25         # effective entries of a class in the fit sample below which a remark is made [Proposal]
 FLAT = 1e-13                 # curvature of the loss, relative to the largest one, that rounding cannot tell from zero
-MIN_ENTRIES = 10             # effective entries per class below which a bin is not judged [Proposal]
+SAME_SCORE = 1e-9            # log-odds closer than this are one score
+_LOG_ODDS_END = 700.0        # exp() of it is still a number; probabilities do not change beyond
+_POWER = NormalDist().inv_cdf(0.9)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -494,51 +501,135 @@ def chi_square_tail(x, k):
     return min(1.0, total)
 
 
-def log_odds_edges(z, labels, weights, eval_entries, n_bins=15):
+def two_sided(pull):
+    """P(|normal variable| > |pull|)."""
+    return math.erfc(abs(pull) / math.sqrt(2))
+
+
+def two_sided_limit(p):
+    return NormalDist().inv_cdf(1 - p / 2)
+
+
+def _odds(d):
+    """exp(d) as text, also where it exceeds the range of a float."""
+    return f"{math.exp(d):.3g}" if abs(d) < 700 else f"exp({d:.3g})"
+
+
+def _group_sums(u, groups):
+    """The sums of u over each group; u itself for independent events."""
+    return u if groups is None else np.bincount(np.unique(groups, return_inverse=True)[1].ravel(), u) if u.size else u
+
+
+def _log_odds_arrays(z, labels, weights):
+    z, y = np.clip(np.asarray(z, dtype=float).ravel(), -_LOG_ODDS_END, _LOG_ODDS_END), np.asarray(labels).ravel() == 1
+    return z, y, np.ones_like(z) if weights is None else np.asarray(weights, dtype=float).ravel()
+
+
+def term_entries(z, y, w, size, groups=None, share=None):
+    """The number of equal terms whose sum is as skewed as a sum of independent terms: (sum u^2)^3 / (sum |u|^3)^2.
+
+    size = (g1, g0): the term is u = w g1 for a signal and w g0 for a background event, both given at every event. Where a
+    class is the more thinly sampled one, the sample may lack just the few events that dominate the sum. There the other
+    class says what to expect, because calibrated log-odds z mean W0 f0(z) = W1 f1(z) exp(-z); the larger of the observed
+    and the expected sums counts. share: this is the fit sample, which plans one of that relative size, per class (signal,
+    background); the expected sums then count alone, because the few events there are too noisy a guide. 0 when a class
+    has no positive net weight.
+    """
+    parts = []
+    for c in (y, ~y):
+        summed = _group_sums(w[c], None if groups is None else groups[c])
+        net = float(summed.sum())
+        if not net > 0:
+            return 0.0
+        parts.append((c, float(np.sum(summed ** 2)) / net, float(np.sum(np.abs(summed) ** 3)) / net))
+    split = math.log(parts[0][1] / parts[1][1])         # above it the background has fewer effective events per unit of z
+    totals = [0.0, 0.0]
+    for (own, *moment), (other, *_), sign, thin, g, r in zip(parts, parts[::-1], (1.0, -1.0), (z <= split, z > split), size,
+                                                              share or (1.0, 1.0)):
+        u = np.abs(_group_sums(w[own] * g[own], None if groups is None else groups[own]))
+        few, there = own & thin, other & thin
+        near = np.abs(_group_sums(w[few] * g[few], None if groups is None else groups[few]))
+        carried = w[there] * np.exp(sign * z[there])
+        for n, (power, m) in enumerate(zip((2, 3), moment)):
+            missing = m * float(np.sum(carried * np.abs(g[there]) ** power)) - float(np.sum(near ** power))
+            totals[n] += (float(np.sum(u ** power)) + (missing if share or missing > 0 else 0.0)) / r ** (power - 1)
+    return _skew_entries(*totals)
+
+
+def _skew_entries(squares, cubes):
+    """squares^3 / cubes^2, without leaving the range of a float; 0 without terms."""
+    return squares * (squares / cubes) ** 2 if squares > 0 and cubes > 0 else 0.0
+
+
+def _class_entries(w, groups=None):
+    """Entries of one class in a bin: enough for its net weight to be positive and for its spread to be known."""
+    summed = _group_sums(w, groups)
+    u = np.abs(summed)
+    return min(effective_entries(summed), _skew_entries(float(np.sum(u ** 2)), float(np.sum(u ** 3))))
+
+
+def _bin_terms(z, y, w):
+    """Bias of ln(P1 / P0) - ln(W1 / W0) in one bin, and the influence per unit weight (signal, background); None if undefined."""
+    p, q = sigmoid(z), sigmoid(-z)
+    w1, w0, p1, p0 = (float(v) for v in (w[y].sum(), w[~y].sum(), np.sum(w * p), np.sum(w * q)))
+    if min(w1, w0, p1, p0) <= 0:
+        return None
+    common = p / p1 - q / p0
+    predicted, observed = math.log(p1) - math.log(p0), math.log(w1) - math.log(w0)
+    return predicted, observed, (common - 1 / w1, common + 1 / w0)
+
+
+def _bin_entries(z, y, w, groups=None, share=None):
+    """The smallest of: entries of the signal, of the background, and of the terms of the bias. All three must suffice."""
+    entries = [r * _class_entries(w[c], None if groups is None else groups[c]) for c, r in zip((y, ~y), share or (1.0, 1.0))]
+    terms = _bin_terms(z, y, w) if min(entries) > 0 else None
+    return (*entries, 0.0 if terms is None else term_entries(z, y, w, terms[2], groups, share))
+
+
+def log_odds_edges(z, labels, weights, eval_entries, n_bins=15, groups=None):
     """Upper edges (all but the last) of bins in the log-odds z, from the fit sample.
 
-    Bins start with equal shares of |w|, each class normalized to one, and neighbours are merged until
-    PLANNED_ENTRIES effective entries per class are expected in the evaluation sample. eval_entries = (signal,
-    background) effective entries there: only its size enters, so that the edges do not follow the labels that are judged.
+    Bins start with equal shares of |w|, each class normalized to one, and neighbours are merged until PLANNED_ENTRIES
+    entries of each class and PLANNED_TERMS of the terms of the bias are expected in the evaluation sample. A last range that cannot
+    reach this joins its neighbour if that keeps enough, and otherwise stays a bin of its own, which is then not judged.
+    eval_entries = (signal, background) effective entries there: only its size enters, so that the edges do not follow the
+    labels that are judged. Edges lie halfway between distinct scores; scores that differ by rounding stay together.
     """
-    z, y, w = np.asarray(z, dtype=float), np.asarray(labels) == 1, np.asarray(weights, dtype=float)
+    z, y, w = _log_odds_arrays(z, labels, weights)
+    share = [n / max(effective_entries(_group_sums(w[c], None if groups is None else groups[c])), 1e-300)
+             for n, c in zip(eval_entries, (y, ~y))]
+    if n_bins < 2 or not y.any() or y.all() or min(share) <= 0:
+        return np.empty(0)
+    order = np.argsort(z, kind="stable")
+    z, y, w, groups = z[order], y[order], w[order], None if groups is None else groups[order]
     balanced = np.zeros_like(w)
     for chosen in (y, ~y):
         balanced[chosen] = np.abs(w[chosen]) / max(np.abs(w[chosen]).sum(), 1e-300)
-    inner = _weighted_quantile_edges(z, balanced, n_bins) if n_bins > 1 else np.empty(0)
-    idx = np.searchsorted(inner, z, side="left")
-    size = inner.size + 1
-    sums = [(np.bincount(idx[c], w[c], size), np.bincount(idx[c], w[c] ** 2, size)) for c in (y, ~y)]
-    ratio = [n / max(effective_entries(w[c]), 1e-300) for n, c in zip(eval_entries, (y, ~y))]
-    edges, start = [], 0
-    for b in range(size):
-        planned = []
-        for (net, squares), r in zip(sums, ratio):
-            total, square = net[start:b + 1].sum(), squares[start:b + 1].sum()
-            planned.append(r * total ** 2 / square if total > 0 and square > 0 else 0.0)
-        if min(planned) >= PLANNED_ENTRIES and b < size - 1:
-            edges.append(inner[b])
-            start = b + 1
-    # the last bin must hold enough as well: otherwise it joins its neighbour
-    while edges:
-        last = np.searchsorted(inner, edges[-1], side="left") + 1
-        planned = [r * net[last:].sum() ** 2 / max(squares[last:].sum(), 1e-300) if net[last:].sum() > 0 else 0.0
-                   for (net, squares), r in zip(sums, ratio)]
-        if min(planned) >= PLANNED_ENTRIES:
-            break
-        edges.pop()
-    return np.array(edges)
+    filled = np.cumsum(balanced)
+    ends = np.flatnonzero(np.diff(z) > SAME_SCORE) + 1          # an event that starts a new score
+    if ends.size == 0:
+        return np.empty(0)
+    at = np.searchsorted(filled, np.arange(1, n_bins) * filled[-1] / n_bins)
+    cuts = np.unique(ends[np.minimum(np.searchsorted(ends, at, side="right"), ends.size - 1)])
+    bounds = [0, *(int(c) for c in cuts), z.size]
+
+    def enough(a, b):
+        *classes, terms = _bin_entries(z[a:b], y[a:b], w[a:b], None if groups is None else groups[a:b], share)
+        return min(classes) >= PLANNED_ENTRIES and terms >= PLANNED_TERMS
+
+    kept, start = [], 0
+    for end in bounds[1:]:
+        if enough(start, end):
+            kept.append(end)
+            start = end
+    if start < z.size and kept and enough(kept[-2] if len(kept) > 1 else 0, z.size):
+        kept[-1] = z.size
+    return np.array([(z[k - 1] + z[k]) / 2 for k in kept if k < z.size])
 
 
-def log_odds_offset(z, labels, weights=None):
-    """The shift d of all log-odds with sum w (y - sigmoid(z - d)) = 0, and its uncertainty; None without a solution.
-
-    d > 0: the odds are too high by the factor exp(d). The uncertainty is that of an M-estimator for independent
-    events, sqrt(sum w^2 (y - q)^2) / sum w q (1 - q), also valid when the weights set the prior.
-    """
-    z, y = np.asarray(z, dtype=float), (np.asarray(labels) == 1).astype(float)
-    w = np.ones_like(z) if weights is None else np.asarray(weights, dtype=float)
-    target = float(np.sum(w * y))
+def _offset(z, y, w, groups=None):
+    """Offset, its uncertainty, the influence of every event, and the entries of its terms; None without a solution."""
+    target = float(np.sum(w[y]))
 
     def excess(d):
         return float(np.sum(w * sigmoid(z - d))) - target      # falls with d for positive weights
@@ -572,109 +663,183 @@ def log_odds_offset(z, labels, weights=None):
         if abs(trial - d) < 1e-10:
             break
         d = trial
-    q = sigmoid(z - d)
-    slope = float(np.sum(w * q * (1 - q)))
+    q, rest = sigmoid(z - d), sigmoid(d - z)
+    slope = float(np.sum(w * q * rest))
     if not slope > 0:
         return None
-    return float(d), float(math.sqrt(np.sum((w * (y - q)) ** 2)) / slope)
+    influence = -w * np.where(y, rest, -q) / slope
+    entries = min(term_entries(z - d, y, w, size, groups) for size in ((rest, q), (q * rest, q * rest)))
+    return {"offset": float(d), "uncertainty": float(math.sqrt(np.sum(_group_sums(influence, groups) ** 2))),
+            "influence": influence, "entries": entries}
 
 
-def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA):
+def log_odds_offset(z, labels, weights=None, groups=None):
+    """The shift d of all log-odds with sum w (y - sigmoid(z - d)) = 0, and its uncertainty; None without a solution.
+
+    d > 0: the odds are too high by the factor exp(d). The uncertainty is that of an M-estimator for independent
+    events, sqrt(sum w^2 (y - q)^2) / sum w q (1 - q), also valid when the weights set the prior.
+    """
+    found = _offset(*_log_odds_arrays(z, labels, weights), groups)
+    return None if found is None else (found["offset"], found["uncertainty"])
+
+
+def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
     """Bias of the log-odds z = ln(p / (1 - p)) against the labels, per bin and over all events, with a verdict.
 
     Per bin: bias = ln(P1 / P0) - ln(W1 / W0) with P1 = sum w p, P0 = sum w (1 - p), and W1, W0 the net weights of signal
     and background; its expectation is zero for calibrated p, however wide the bin. Variance: the sum over the events of
-    w^2 [p / P1 - (1 - p) / P0 - y / W1 + (1 - y) / W0]^2 (first order, independent events). A bin with fewer than
-    MIN_ENTRIES effective entries of either class has null values and enters no summary. edges: log_odds_edges of
-    another sample. The verdict is explained in the module docstring; alpha is its p-value limit.
+    w^2 [p / P1 - (1 - p) / P0 - y / W1 + (1 - y) / W0]^2 (first order, independent events or groups). A bin or an offset
+    with fewer than MIN_ENTRIES entries (term_entries) has null values and enters no test. "detectable": the size that is
+    found with 90 % probability. edges: log_odds_edges of another sample. The verdict is explained in the module
+    docstring; alpha is its p-value limit.
     """
-    z, y = np.asarray(z, dtype=float).ravel(), np.asarray(labels).ravel() == 1
-    w = np.ones_like(z) if weights is None else np.asarray(weights, dtype=float).ravel()
+    z, y, w = _log_odds_arrays(z, labels, weights)
+    groups = None if groups is None else np.unique(groups, return_inverse=True)[1].ravel()
     edges = np.asarray(edges, dtype=float)
-    p, q = sigmoid(z), sigmoid(-z)
     idx = np.searchsorted(edges, z, side="left")
     limits = [None, *(float(e) for e in edges), None]
-    rows = []
+    rows, influences = [], []
     for b in range(edges.size + 1):
         sel = idx == b
-        wb, yb = w[sel], y[sel]
-        w1, w0 = float(wb[yb].sum()), float(wb[~yb].sum())
-        p1, p0 = float(np.sum(wb * p[sel])), float(np.sum(wb * q[sel]))
+        zb, yb, wb, gb = z[sel], y[sel], w[sel], None if groups is None else groups[sel]
+        signal, background, terms = _bin_entries(zb, yb, wb, gb)
         row = {"bin": b, "lo": limits[b], "hi": limits[b + 1], "n_signal": int(yb.sum()), "n_background": int((~yb).sum()),
-               "effective_signal": effective_entries(wb[yb]), "effective_background": effective_entries(wb[~yb]),
-               "sum_w_signal": w1, "sum_w_background": w0, "predicted_log_odds": None, "observed_log_odds": None,
-               "bias": None, "uncertainty": None}
-        if min(row["effective_signal"], row["effective_background"]) >= MIN_ENTRIES and p1 > 0 and p0 > 0:
-            influence = wb * (p[sel] / p1 - q[sel] / p0 - np.where(yb, 1 / w1, -1 / w0))
-            predicted, observed = math.log(p1) - math.log(p0), math.log(w1) - math.log(w0)
+               "effective_signal": signal, "effective_background": background, "effective_terms": terms,
+               "sum_w_signal": float(wb[yb].sum()), "sum_w_background": float(wb[~yb].sum()), "predicted_log_odds": None,
+               "observed_log_odds": None, "bias": None, "uncertainty": None, "detectable": None}
+        if min(signal, background, terms) >= MIN_ENTRIES:
+            predicted, observed, size = _bin_terms(zb, yb, wb)
+            influence = wb * np.where(yb, *size)
             row.update(predicted_log_odds=predicted, observed_log_odds=observed, bias=predicted - observed,
-                       uncertainty=float(math.sqrt(np.sum(influence ** 2))))
+                       uncertainty=float(math.sqrt(np.sum(_group_sums(influence, gb) ** 2))))
+            influences.append((sel, influence))
         rows.append(row)
-    used = [r for r in rows if r["bias"] is not None and r["uncertainty"] > 0]
-    entries = {"effective_signal": effective_entries(w[y]), "effective_background": effective_entries(w[~y])}
-    out = {"verdict": "inconclusive", "offset": None, "offset_uncertainty": None, "detectable_offset": None,
-           "mean_abs_bias": None, "mean_abs_bias_floor": None, "chi_square": None, "n_bins_used": len(used),
-           "n_bins_not_judged": len(rows) - len(used),
-           "p_value": None, "p_value_limit": alpha, **entries, "bins": rows}
-    offset = log_odds_offset(z, y, w) if used and min(entries.values()) >= MIN_ENTRIES else None
-    if offset is None or not offset[1] > 0:
-        return out
-    share = np.array([r["sum_w_signal"] for r in used]) / sum(r["sum_w_signal"] for r in used) / 2 + \
-        np.array([r["sum_w_background"] for r in used]) / sum(r["sum_w_background"] for r in used) / 2
-    bias, unc = np.array([r["bias"] for r in used]), np.array([r["uncertainty"] for r in used])
-    chi_square = float(np.sum((bias / unc) ** 2))
-    p_offset = math.erfc(abs(offset[0] / offset[1]) / math.sqrt(2))
-    p_value = min(1.0, 2 * min(p_offset, chi_square_tail(chi_square, len(used))))      # two looks at one sample
-    detectable = (NormalDist().inv_cdf(1 - alpha / 4) + NormalDist().inv_cdf(0.9)) * offset[1]
-    out.update(offset=offset[0], offset_uncertainty=offset[1], detectable_offset=detectable,
-               mean_abs_bias=float(np.sum(share * np.abs(bias))),
-               mean_abs_bias_floor=float(np.sum(share * unc) * math.sqrt(2 / math.pi)), chi_square=chi_square,
-               p_value=p_value)
-    if p_value < alpha:
+    used = [r for r in rows if r["bias"] is not None]
+    found = _offset(z, y, w, groups) if y.any() and not y.all() else None
+    entries = 0.0 if found is None else found["entries"]
+    if entries < MIN_ENTRIES:
+        found = None
+    # three looks at one sample: the offset, the largest bin, all bins together
+    p_values = [] if found is None else [two_sided(found["offset"] / found["uncertainty"])]
+    chi_square = None
+    if used:
+        pulls = [r["bias"] / r["uncertainty"] for r in used]
+        chi_square = float(np.sum(np.square(pulls))) if groups is None else _correlated_chi_square(used, influences, groups)
+        p_values += [len(used) * two_sided(max(pulls, key=abs)), chi_square_tail(chi_square, len(used))]
+    per_bin = two_sided_limit(alpha / 3 / max(len(used), 1)) + _POWER
+    for r in used:
+        r["detectable"] = per_bin * r["uncertainty"]
+    worst = max(used, key=lambda r: r["detectable"], default=None)
+    out = {"verdict": "inconclusive", "offset": None, "offset_uncertainty": None, "detectable_offset": None, "offset_entries": entries,
+           "largest_bias_that_could_be_missed": None if worst is None else {k: worst[k] for k in ("lo", "hi", "detectable")},
+           "chi_square": chi_square, "n_bins_used": len(used), "n_bins_not_judged": len(rows) - len(used), "entries_needed": MIN_ENTRIES,
+           "p_value": min(1.0, 3 * min(p_values)) if p_values else None, "p_value_limit": alpha,
+           "effective_signal": effective_entries(w[y]), "effective_background": effective_entries(w[~y]), "bins": rows}
+    if found is not None:
+        out.update(offset=found["offset"], offset_uncertainty=found["uncertainty"],
+                   detectable_offset=(two_sided_limit(alpha / 3) + _POWER) * found["uncertainty"])
+    if p_values and out["p_value"] < alpha:
         out["verdict"] = "biased"
-    elif detectable <= math.log(TOLERATED_ODDS) and len(used) == len(rows):
+    elif (found is not None and len(rows) > 1 and len(used) == len(rows)
+          and out["detectable_offset"] <= math.log(TOLERATED_ODDS) and worst["detectable"] <= math.log(TOLERATED_BIN_ODDS)):
         out["verdict"] = "compatible"
     return out
 
 
-def log_odds_outcome(before, after):
-    """improved, worse, no-op-within-floor, biased or inconclusive, from the log_odds_table of both (two lists of tables,
-    one per class).
+def _correlated_chi_square(used, influences, groups):
+    """Chi-square of the bins when a group can have events in several of them."""
+    sums = np.zeros((int(groups.max()) + 1, len(used)))
+    for k, (sel, influence) in enumerate(influences):
+        sums[:, k] = np.bincount(groups[sel], influence, sums.shape[0])
+    bias = np.array([r["bias"] for r in used])
+    return float(bias @ np.linalg.pinv(sums.T @ sums, hermitian=True) @ bias)
 
-    The rule of calibration_outcome on the mean over the classes of the mean |bias|, but improved needs a significant
-    bias before, worse one after, and both a difference of two floors: the fit sample's own noise shifts a map, and a
-    small sample would otherwise often be called worse. biased: neither of the two, and the calibrated log-odds are biased.
+
+def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups=None):
+    """Did the map help? A paired test on the same events, and the terms of the change per event.
+
+    The sum of w (loss before - loss after), with the log-loss of signal against background, over its own spread: the noise
+    that both share cancels. "better" or "worse" at a two-sided alpha / 2. "worse" also when the offset moves away from zero
+    significantly (one-sided alpha / 2) and is significant after the map. "none": no significant change. "inconclusive":
+    too few entries for the test.
     """
-    errors = [[t["mean_abs_bias"] for t in side] for side in (before, after)]
-    if any(e is None for side in errors for e in side):
-        return "inconclusive"
-    floor = float(np.mean([t["mean_abs_bias_floor"] for t in after]))
-    outcome = calibration_outcome(float(np.mean(errors[0])), float(np.mean(errors[1])), 2 * floor)
-    verdicts = [{t["verdict"] for t in side} for side in (before, after)]
-    if outcome == "improved" and "biased" in verdicts[0] or outcome == "worse" and "biased" in verdicts[1]:
-        return outcome
-    if "biased" in verdicts[1]:
+    (before, y, w), (after, *_) = (_log_odds_arrays(z, labels, weights) for z in (z_before, z_after))
+    loss = [[np.minimum(np.logaddexp(0.0, s * z), -math.log(_EPS)) for s in (-1.0, 1.0)] for z in (before, after)]
+    gain = [b - a for b, a in zip(*loss)]
+    terms = w * np.where(y, *gain)
+    spread = float(math.sqrt(np.sum(_group_sums(terms, groups) ** 2)))
+    entries = term_entries(after, y, w, gain, groups) if spread > 0 and y.any() and not y.all() else 0.0
+    limit = two_sided_limit(alpha / 2)
+    out = {"verdict": "none" if spread == 0 else "inconclusive", "loss_pull": None, "loss_entries": entries, "pull_limit": limit,
+           "offset_moved_away": None, "offset_moved_away_uncertainty": None}
+    if spread > 0 and entries >= MIN_ENTRIES:
+        pull = float(terms.sum()) / spread
+        out.update(loss_pull=pull, verdict="better" if pull > limit else "worse" if pull < -limit else "none")
+    offsets = [_offset(z, y, w, groups) if y.any() and not y.all() else None for z in (before, after)]
+    if all(o is not None and o["entries"] >= MIN_ENTRIES for o in offsets):
+        old, new = offsets
+        moved = abs(new["offset"]) - abs(old["offset"])
+        influence = math.copysign(1, new["offset"]) * new["influence"] - math.copysign(1, old["offset"]) * old["influence"]
+        unc = float(math.sqrt(np.sum(_group_sums(influence, groups) ** 2)))
+        out.update(offset_moved_away=moved, offset_moved_away_uncertainty=unc)
+        if moved > limit * unc and 3 * two_sided(new["offset"] / new["uncertainty"]) < alpha:
+            out["verdict"] = "worse"
+    return out, [w * np.where(y, *side) for side in loss]
+
+
+def log_odds_outcome(changes, after):
+    """worse, improved, biased, no-op-within-floor or inconclusive, from the changes (log_odds_change) and the tables after the
+    map, one of each per class or pair. One that got worse decides, whatever the others gain."""
+    found, verdicts = {c["verdict"] for c in changes}, {t["verdict"] for t in after}
+    if "worse" in found:
+        return "worse"
+    if "better" in found:
+        return "improved"
+    if "biased" in verdicts:
         return "biased"
-    return "no-op-within-floor" if verdicts[1] == {"compatible"} else "inconclusive"
+    return "no-op-within-floor" if verdicts == {"compatible"} else "inconclusive"
+
+
+def _range(row):
+    lo, hi = ("-inf" if row["lo"] is None else f"{row['lo']:.3g}"), ("inf" if row["hi"] is None else f"{row['hi']:.3g}")
+    return f"log-odds {lo} to {hi}"
 
 
 def log_odds_comment(table, name=""):
-    """What the verdict means, in one sentence; None when it is compatible."""
-    where = f"class {name}: " if name else ""
+    """What the verdict means: what was found, what could have been missed, what is lacking."""
+    where = f"{name}: " if name else ""
+    used = [r for r in table["bins"] if r["bias"] is not None]
+    missed = table["largest_bias_that_could_be_missed"]
+    power = "" if missed is None else (f"an average error of the odds in a bin up to a factor of {_odds(missed['detectable'])} could have "
+                                       f"been missed ({_range(missed)})")
     if table["verdict"] == "biased":
-        worst = max((r for r in table["bins"] if r["bias"] is not None), key=lambda r: abs(r["bias"]))
-        return (f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): offset {table['offset']:+.3g} +- "
-                f"{table['offset_uncertainty']:.2g}, largest bin bias {worst['bias']:+.3g} +- {worst['uncertainty']:.2g}")
+        parts = [] if table["offset"] is None else [f"offset {table['offset']:+.3g} +- {table['offset_uncertainty']:.2g}"]
+        if used:
+            worst = max(used, key=lambda r: abs(r["bias"] / r["uncertainty"]))
+            parts.append(f"most significant bin {worst['bias']:+.3g} +- {worst['uncertainty']:.2g} ({_range(worst)})")
+        return f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): {', '.join(parts)}"
     if table["verdict"] == "compatible":
-        return None
-    seen = f"{table['effective_signal']:.3g} effective signal and {table['effective_background']:.3g} background entries"
-    if table["detectable_offset"] is None:
-        return f"{where}the evaluation sample is too small to judge the log-odds ({seen}; {MIN_ENTRIES} of each are needed)"
-    if table["n_bins_not_judged"]:
-        return (f"{where}{table['n_bins_not_judged']} of {len(table['bins'])} bins have fewer than {MIN_ENTRIES} effective entries of a class "
-                "in the evaluation sample, so the log-odds there are not judged; do both samples have the same composition?")
-    return (f"{where}the evaluation sample is too small to call the log-odds calibrated ({seen}): only a common error of the "
-            f"odds above a factor of {math.exp(table['detectable_offset']):.3g} would have been found with about 90 % probability")
+        return (f"{where}no bias found; a common error of the odds by a factor of {_odds(table['detectable_offset'])} would have been found "
+                f"with 90 % probability; {power}")
+    lacks = []
+    for r in table["bins"]:
+        if r["bias"] is None:
+            kind = min(("signal", "background", "terms"), key=lambda k: r[f"effective_{k}"])
+            lacks.append(f"{_range(r)}: {r[f'effective_{kind}']:.3g} effective " + {
+                "terms": "terms of the bias (a few events with large weight times probability carry it)"}.get(kind, f"{kind} entries"))
+    if table["offset"] is None:
+        lacks.append(f"common offset: {table['offset_entries']:.3g} effective terms")
+    text = (f"{where}the evaluation sample does not decide whether the log-odds are calibrated ({table['effective_signal']:.3g} effective "
+            f"signal and {table['effective_background']:.3g} background entries)")
+    if lacks:
+        text += f". Not judged, {table['entries_needed']} are needed: {'; '.join(lacks)}"
+    if len(table["bins"]) == 1:
+        text += ". One bin only: an error of the shape cannot be seen"
+    if table["detectable_offset"] is not None:
+        text += f". A common error of the odds is found with 90 % probability above a factor of {_odds(table['detectable_offset'])}"
+    if power:
+        text += f". Where judged, {power}"
+    return text + ". More events of both classes in the ranges named, or weights that spread less, would help"
 
 
 # --------------------------------------------------------------------------- more than two classes
@@ -833,19 +998,21 @@ def ratio_score(log_p, i, j):
         return p[:, 0] / (p[:, 0] + p[:, 1])
 
 
-def _pass_efficiency(passed, w):
+def _pass_efficiency(passed, w, groups=None):
     """Weighted efficiency and its uncertainty (the formula of hep_metrics.efficiency_with_uncertainty)."""
     total = float(w.sum())
     eff = float(w[passed].sum() / total)
+    if groups is not None:
+        return eff, float(math.sqrt(np.sum(_group_sums(w * (passed - eff), groups) ** 2)) / total)
     return eff, float(math.sqrt((1 - eff) ** 2 * np.sum(w[passed] ** 2) + eff ** 2 * np.sum(w[~passed] ** 2)) / total)
 
 
-def ratio_working_point(fit, evaluation, i, j, target):
+def ratio_working_point(fit, evaluation, i, j, target, groups=None):
     """Cut on p_i / (p_i + p_j) with an efficiency of at least `target` for class i.
 
     fit and evaluation are (ln p [N, C], class index, weights). The cut is the highest one that reaches the target on
     the fit sample, placed halfway to the next lower score there, so that rounding cannot move tied scores across it.
-    The efficiencies of class i and class j are measured on the evaluation sample.
+    The efficiencies of class i and class j are measured on the evaluation sample; groups: its correlated units.
     """
     if not 0.0 < target <= 1.0:
         raise ValueError(f"the target efficiency must be in (0, 1], got {target}")
@@ -868,7 +1035,7 @@ def ratio_working_point(fit, evaluation, i, j, target):
         if w[own].sum() <= 0:
             raise ValueError(f"class index {c} has no positive net weight in the evaluation sample")
         passed = s[own] >= cut
-        out[f"{name}_efficiency"], out[f"{name}_efficiency_uncertainty"] = _pass_efficiency(passed, w[own])
+        out[f"{name}_efficiency"], out[f"{name}_efficiency_uncertainty"] = _pass_efficiency(passed, w[own], None if groups is None else groups[own])
         out[f"{name}_effective_entries_passing"] = effective_entries(w[own][passed])
     return out
 
@@ -983,6 +1150,35 @@ def _weights_and_ids(d, path, id_col, n):
     return w, ids
 
 
+def _event_groups(a, samples, remarks):
+    """Codes of the correlated units of both samples (None: independent events), and what is taken as independent."""
+    codes = []
+    if a.group_col:
+        names = []
+        for path, d, ids in samples:
+            values = d.get(a.group_col)
+            if not isinstance(values, list) or len(values) != len(d["label"]) or any(v is None or str(v).strip() == "" for v in values):
+                raise ValueError(f"{path}: --group-col {a.group_col!r} needs one group name per event")
+            names.append([str(v) for v in values])
+        shared = len(set(names[0]) & set(names[1]))
+        if shared and not a.allow_same_sample:
+            raise ValueError(f"{shared} groups of column {a.group_col!r} are in the fit and in the evaluation sample; split by group")
+        text = f"the groups of column {a.group_col!r} are independent of each other"
+    else:
+        names = [None if ids is None or len(set(map(str, ids))) == len(ids) else [str(v) for v in ids] for _, _, ids in samples]
+        text = "events are independent; correlated events (objects of one event, oversampled copies) need --group-col"
+        for (path, *_), found in zip(samples, names):
+            if found:
+                remarks.append(f"{path}: {len(found) - len(set(found))} rows repeat the id of another row; rows with one id were "
+                               "taken as one correlated group in the uncertainties of the log-odds. Name the unit with --group-col")
+        if any(names):
+            text = "rows with the same id are one group, the groups are independent of each other"
+    for found in names:
+        place = {} if found else None
+        codes.append(np.array([place.setdefault(v, len(place)) for v in found]) if found else None)
+    return codes, text
+
+
 def _binary_sample(d, path, id_col=None):
     if "score" not in d or "label" not in d:
         raise ValueError(f"{path}: needs 'score' and 'label'")
@@ -1031,12 +1227,12 @@ def _class_labels(values, classes, path):
     return np.array([known[str(v)] for v in values], dtype=int)
 
 
-def _class_sample(d, repeated, path, classes, kind, id_col):
+def _class_sample(d, repeated, path, classes, kind, id_col, group_col=None):
     names = [f"score_{c}" for c in classes]
     absent = [n for n in (*names, "label") if n not in d]
     if absent:
         raise ValueError(f"{path}: the columns {absent} are missing")
-    if set(repeated) & {*names, "label", "weight", id_col}:
+    if set(repeated) & {*names, "label", "weight", id_col, group_col}:
         raise ValueError(f"{path}: repeated columns {repeated}")
     columns = [_numbers(d[n], path, n) for n in names]
     if len({c.size for c in columns}) != 1:
@@ -1090,6 +1286,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     es, ey, ew, eid = _binary_sample(eval_columns, a.eval, a.id_col)
     prov = _provenance(a, fid, eid)
     remarks = []
+    (fg, eg), assumption = _event_groups(a, ((a.fit, fit_columns, fid), (a.eval, eval_columns, eid)), remarks)
     if a.score_kind == "prob":
         for path, s in ((a.fit, fs), (a.eval, es)):
             outside, ends = int(np.sum((s < 0) | (s > 1))), int(np.sum((s == 0) | (s == 1)))
@@ -1147,20 +1344,19 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     rb = calibration_report(before_p, ey, ew, a.bins, a.binning)
     ra = calibration_report(after_p, ey, ew, a.bins, a.binning)
     uw = [np.ones(y.size) if w is None else w for y, w in ((fy, fw), (ey, ew))]
-    entries = [effective_entries(uw[1][ey == c]) for c in (1, 0)]
-    tables = {when: log_odds_table(z_eval, ey, uw[1], log_odds_edges(z_fit, fy, uw[0], entries, a.bins))
-              for when, z_fit, z_eval in (("before", fz, ez), ("after", fz_after, ez_after))}
+    test = _log_odds_test((fz, ez), (fz_after, ez_after), (fy, uw[0], fg), (ey, uw[1], eg), a.bins, ALPHA)
     net = float(uw[1].sum())
     prior_fraction = float(uw[1][ey == 1].sum()) / net if net > 0 else 0.0
     basis, reason = _outcome_basis(a.outcome_basis, a.output_semantics, [prior_fraction, 1 - prior_fraction])
     fit_entries = min(effective_entries(uw[0][fy == c]) for c in (1, 0))
-    if fit_entries < PLANNED_ENTRIES:
+    if fit_entries < FEW_FIT_ENTRIES:
         remarks.append(f"the fit sample has only {fit_entries:.3g} effective entries of a class: the map is not well determined")
     validation = {"metric": "ece", "sample": a.eval, "before": rb["ece"], "after": ra["ece"],
                   "bins": a.bins, "binning": a.binning, "floor": ra["ece_floor"]}
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
-        outcome = _judge_log_odds([tables["before"]], [tables["after"]], [""], validation, warnings)
+        outcome = _judge_log_odds({"": test}, validation, warnings)
+    undecided = ["signal against background"] if test["after"]["verdict"] == "inconclusive" else []
     return {
         "model_hash": model_hash,
         "calibration": {
@@ -1176,22 +1372,49 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
                     "nll_before": weighted_nll(before_p, ey, ew), "nll_after": weighted_nll(after_p, ey, ew)},
         "reliability": {"before": rb["table"], "after": ra["table"]},
         "outcome_basis": {"basis": basis, "reason": reason, "signal_fraction": prior_fraction},
-        "log_odds": {**tables, "comment": log_odds_comment(tables["after"])},
+        **_verdict(a, outcome, undecided),
+        "log_odds": {"assumption": assumption, **{k: test[k] for k in ("before", "after", "change")},
+                     "comment": log_odds_comment(test["after"])},
         "warnings": [*warnings, *remarks],
     }
 
 
-def _judge_log_odds(before, after, names, validation, warnings):
-    """Outcome on the log-odds; enters the quantity in the validation record and the reasons in the warnings."""
-    outcome = log_odds_outcome(before, after)
-    if all(t["mean_abs_bias"] is not None for t in (*before, *after)):
-        validation.update(metric="mean-abs-log-odds-bias", before=float(np.mean([t["mean_abs_bias"] for t in before])),
-                          after=float(np.mean([t["mean_abs_bias"] for t in after])),
-                          floor=float(np.mean([t["mean_abs_bias_floor"] for t in after])))
-        validation.pop("binning")                      # the bins of --bins and --binning belong to the ECE
-        validation["bins"] = max(t["n_bins_used"] for t in after)
-    warnings.extend(c for c in map(log_odds_comment, after, names) if c)
+def _log_odds_test(before, after, fit, evaluation, bins, alpha):
+    """Tables before and after the map and the paired test of the change, for one class or pair.
+
+    before, after: log-odds of the (fit, evaluation) sample; fit, evaluation: (signal or not, weights, groups).
+    """
+    y, w, groups = evaluation
+    entries = [effective_entries(_group_sums(w[c], None if groups is None else groups[c])) for c in (y == 1, y != 1)]
+    tables = [log_odds_table(z, y, w, log_odds_edges(z_fit, fit[0], fit[1], entries, bins, fit[2]), alpha, groups)
+              for z_fit, z in (before, after)]
+    change, losses = log_odds_change(before[1], after[1], y, w, alpha, groups)
+    return {"before": tables[0], "after": tables[1], "change": change, "losses": losses, "net": float(w.sum()), "groups": groups}
+
+
+def _judge_log_odds(tests, validation, warnings):
+    """Outcome on the log-odds; enters the loss in the validation record and the reasons in the warnings.
+
+    tests: name to _log_odds_test. The loss is the mean over the tests; floor is the change that would be significant for one test.
+    """
+    outcome = log_odds_outcome([t["change"] for t in tests.values()], [t["after"] for t in tests.values()])
+    if all(t["net"] > 0 for t in tests.values()):
+        size = max(t["losses"][0].size for t in tests.values())
+        before, after = (sum(t["losses"][k] / t["net"] for t in tests.values()) / len(tests) for k in (0, 1))
+        groups = next(iter(tests.values()))["groups"]
+        spread = math.sqrt(float(np.sum(_group_sums(before - after, groups) ** 2))) if size else 0.0
+        limit = next(iter(tests.values()))["change"]["pull_limit"]
+        validation.update(metric="log-loss", before=float(before.sum()), after=float(after.sum()), floor=limit * spread)
+        for name in ("bins", "binning"):
+            validation.pop(name)                       # they belong to the ECE
+    warnings.extend(log_odds_comment(t["after"], name) for name, t in tests.items() if t["after"]["verdict"] != "compatible")
     return outcome
+
+
+def _verdict(a, outcome, undecided):
+    """The deciding field: inconclusive when the outcome is or, in a call of a new kind, when any test after the map is."""
+    asked = a.new_mode and undecided or outcome == "inconclusive"
+    return {"verdict": "inconclusive" if asked else outcome, "inconclusive_tests": undecided}
 
 
 def _provenance(a, fit_ids, eval_ids):
@@ -1221,11 +1444,29 @@ def _declared_ratio(text, classes):
     return *pairs[0], target
 
 
+def _pair_test(scores, i, j, fit, evaluation, bins, alpha):
+    """ln(p_i / p_j) against the labels, on the events of these two classes."""
+    chosen = [(s[0] == i) | (s[0] == j) for s in (fit, evaluation)]
+    odds = [[p[c, i] - p[c, j] for p, c in zip(side, chosen)] for side in scores]
+    parts = [(s[0][c] == i, s[1][c], None if s[2] is None else s[2][c]) for s, c in zip((fit, evaluation), chosen)]
+    test = _log_odds_test(*odds, *parts, bins, alpha)
+    losses = [np.zeros(chosen[1].size) for _ in range(2)]
+    for full, part in zip(losses, test["losses"]):
+        full[chosen[1]] = part
+    return {**test, "losses": losses, "groups": evaluation[2]}
+
+
+def _by_time(tests):
+    return {when: {name: t[when] for name, t in tests.items()} for when in ("before", "after", "change")}
+
+
 def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     """The output for more than two classes (calibration block: interface for inference.py), or None without a map."""
-    (fs, fy, fw, fid), (es, ey, ew, eid) = (_class_sample(*columns, path, classes, a.score_kind, a.id_col)
+    (fs, fy, fw, fid), (es, ey, ew, eid) = (_class_sample(*columns, path, classes, a.score_kind, a.id_col, a.group_col)
                                             for columns, path in ((fit_columns, a.fit), (eval_columns, a.eval)))
     prov = _provenance(a, fid, eid)
+    remarks = []
+    (fg, eg), assumption = _event_groups(a, ((a.fit, fit_columns[0], fid), (a.eval, eval_columns[0], eid)), remarks)
     count = len(classes)
     ratios = [_declared_ratio(text, classes) for text in a.working_point]
     change = dict(_named_number(text, "--class-prior-change", "CLASS=RATIO") for text in a.class_prior_change)
@@ -1233,8 +1474,8 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         raise ValueError(f"--class-prior-change {a.class_prior_change}: need each class once, out of {classes}")
     shift = np.log([change.get(name, 1.0) for name in classes])
     fz, ez = class_log_probability(fs, a.score_kind), class_log_probability(es, a.score_kind)
-    remarks = [f"{path}: {n} probabilities at or below 1e-12 were set to 1e-12"
-               for path, z in ((a.fit, fz), (a.eval, ez)) if (n := int(np.sum(z <= math.log(_EPS))))]
+    remarks += [f"{path}: {n} probabilities at or below 1e-12 were set to 1e-12"
+                for path, z in ((a.fit, fz), (a.eval, ez)) if (n := int(np.sum(z <= math.log(_EPS))))]
     numbered = [n for i, n in enumerate(classes) if re.fullmatch(r"\d+", n) and int(n) != i]
     if numbered:
         remarks.append(f"class names {numbered} are numbers; a whole-number label was read as the class index, not as the name")
@@ -1268,18 +1509,19 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         turned = [n for n, v in zip(classes, res["scale"]) if v <= 0]
         if turned:
             warnings.append(f"scales of {turned} are not positive: a higher score lowers the calibrated probability")
-    small = {n: round(e, 1) for c, n in enumerate(classes) if (e := effective_entries(fw[fy == c])) < PLANNED_ENTRIES}
+    small = {n: round(e, 1) for c, n in enumerate(classes) if (e := effective_entries(fw[fy == c])) < FEW_FIT_ENTRIES}
     if small:
         warnings.append(f"the fit sample has few effective entries in {small}: their part of the map is not well determined")
     log_before, log_after = log_softmax(ez + shift), class_map_log_probability(ez, params)
     rb, ra = (class_calibration_report(p, ey, ew, a.bins, a.binning) for p in (log_before, log_after))
-    tables = {"before": [], "after": []}
-    for when, p_fit, p_eval in (("before", log_softmax(fz + shift), log_before),
-                                ("after", class_map_log_probability(fz, params), log_after)):
-        for c in range(count):
-            entries = [effective_entries(ew[chosen]) for chosen in (ey == c, ey != c)]
-            edges = log_odds_edges(one_vs_rest_log_odds(p_fit, c), fy == c, fw, entries, a.bins)
-            tables[when].append(log_odds_table(one_vs_rest_log_odds(p_eval, c), ey == c, ew, edges, ALPHA / count))
+    scores = ((log_softmax(fz + shift), log_before), (class_map_log_probability(fz, params), log_after))
+    tests = {name: _log_odds_test(*[[one_vs_rest_log_odds(p, c) for p in side] for side in scores], (fy == c, fw, fg), (ey == c, ew, eg),
+                                  a.bins, ALPHA / count) for c, name in enumerate(classes)}
+    pairs = {}
+    if a.output_semantics == "density-ratio":
+        for i, j in itertools.combinations(range(count), 2):
+            pairs[f"{classes[i]}/{classes[j]}"] = _pair_test(scores, i, j, (fy, fw, fg), (ey, ew, eg), a.bins,
+                                                             ALPHA / (count * (count - 1) / 2))
     net = np.bincount(ey, ew, count)
     fractions = [float(v) for v in net / net.sum()]
     absent = [n for n, v in zip(classes, net) if v <= 0]
@@ -1289,19 +1531,25 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     validation = {"metric": "ece", "sample": a.eval, "before": rb["ece"], "after": ra["ece"], "bins": a.bins,
                   "binning": a.binning, "floor": ra["ece_floor"]}
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
+    named = {**{f"class {n}": t for n, t in tests.items()}, **{f"pair {n}": t for n, t in pairs.items()}}
+    deciding = {n: t for n, t in named.items() if n.startswith("pair ") or not pairs}
     if basis == "log-odds":
-        outcome = _judge_log_odds(tables["before"], tables["after"], classes, validation, warnings)
+        outcome = _judge_log_odds(deciding, validation, warnings)
+    worse = [n for n, t in deciding.items() if t["change"]["verdict"] == "worse"]
+    if worse:
+        outcome = "worse"                              # also when the mean of the ECE improves
+        warnings.append(f"the map makes the log-odds of {', '.join(worse)} worse")
     points = [{"numerator": i, "denominator": j,
                **ratio_working_point((class_map_log_probability(fz, params), fy, fw), (log_after, ey, ew),
-                                     classes.index(i), classes.index(j), target)} for i, j, target in ratios]
+                                     classes.index(i), classes.index(j), target, eg)} for i, j, target in ratios]
     for point in points:
         if min(point["numerator_effective_entries_passing"], point["denominator_effective_entries_passing"]) < MIN_ENTRIES:
             remarks.append(f"working point {point['numerator']}/{point['denominator']} = {point['target_efficiency']}: fewer than "
                            f"{MIN_ENTRIES} effective entries of a class pass; its efficiency and uncertainty are not reliable")
     per_class = [{"class": name, "fraction": fractions[c], "ece_before": rb["per_class"][c]["ece"],
                   "ece_after": ra["per_class"][c]["ece"], "ece_floor_after": ra["per_class"][c]["ece_floor"],
-                  "verdict_before": tables["before"][c]["verdict"], "verdict_after": tables["after"][c]["verdict"],
-                  "comment": log_odds_comment(tables["after"][c])} for c, name in enumerate(classes)]
+                  "verdict_before": tests[name]["before"]["verdict"], "verdict_after": tests[name]["after"]["verdict"],
+                  "change": tests[name]["change"]["verdict"], "comment": log_odds_comment(tests[name]["after"])} for c, name in enumerate(classes)]
     sizes = {side: {"path": path, "n_events": int(y.size), "n_per_class": np.bincount(y, minlength=count).tolist(),
                     "sum_w": float(w.sum()), "n_negative_weights": int(np.sum(w < 0)), "sha256": _sha256(path)}
              for side, path, y, w in (("fit", a.fit, fy, fw), ("eval", a.eval, ey, ew))}
@@ -1310,7 +1558,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         "calibration": {
             "method": "temperature" if "temperature" in params else "vector", "classes": classes,
             "params": {**params, "input": "log-probability"}, "fit_sample": a.fit, "validation": validation,
-            "sample_check": prov, "outcome": outcome, "scope": "classwise", "warnings": warnings,
+            "sample_check": prov, "outcome": outcome, **({"worse_in": worse} if worse else {}), "scope": "classwise", "warnings": warnings,
         },
         **({"ratio_working_points": points} if points else {}),
         "fit_details": {"fitted_method": a.method, **extra},
@@ -1324,7 +1572,8 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         "reliability": {when: {name: r["per_class"][c]["table"] for c, name in enumerate(classes)}
                         for when, r in (("before", rb), ("after", ra))},
         "outcome_basis": {"basis": basis, "reason": reason},
-        "log_odds": {when: dict(zip(classes, tables[when])) for when in tables},
+        **_verdict(a, outcome, [n for n, t in named.items() if t["after"]["verdict"] == "inconclusive"]),
+        "log_odds": {"assumption": assumption, **_by_time(tests), **({"pairs": _by_time(pairs)} if pairs else {})},
         "warnings": [*warnings, *remarks],
     }
 
@@ -1358,6 +1607,7 @@ def _run(a):
     other = class_columns(eval_columns[0], chosen)
     if other != classes:
         raise ValueError(f"the evaluation sample has the classes {other}, the fit sample {classes}")
+    a.new_mode = True
     return _class_run(a, fit_columns, eval_columns, classes, model_hash)
 
 
@@ -1396,11 +1646,17 @@ def main(argv=None):
                     help="multiply the odds of a class before the fit (repeatable); becomes part of the map")
     ap.add_argument("--working-point", action="append", default=[], metavar="I/J=EFF",
                     help="cut on p_i / (p_i + p_j) for this efficiency of class I (repeatable)")
-    ap.add_argument("--output-semantics", choices=("probability", "density-ratio"), default="probability",
-                    help="how the output will be used; density-ratio bases the outcome on the log-odds")
-    ap.add_argument("--outcome-basis", choices=("auto", "ece", "log-odds"), default="auto",
-                    help="auto: log-odds for a density ratio or a class fraction below 1 %%, otherwise ece")
+    ap.add_argument("--output-semantics", choices=("probability", "density-ratio"),
+                    help="how the output will be used (default probability); density-ratio bases the outcome on the log-odds, with "
+                    "more than two classes on those of every pair")
+    ap.add_argument("--outcome-basis", choices=("auto", "ece", "log-odds"),
+                    help="auto (default): log-odds for a density ratio or a class fraction below 1 %%, otherwise ece")
+    ap.add_argument("--group-col", help="column that names the unit of correlated events (event of an object, original of a copy); "
+                    "without it events are taken as independent")
     a = ap.parse_args(argv)
+    a.new_mode = bool(a.classes is not None or a.class_prior_change or a.working_point or a.output_semantics or a.outcome_basis
+                      or a.group_col)
+    a.output_semantics, a.outcome_basis = a.output_semantics or "probability", a.outcome_basis or "auto"
     try:
         with np.errstate(over="ignore"):
             out = _run(a)
@@ -1414,8 +1670,12 @@ def main(argv=None):
                           "leave the loss without a minimum; use --method temperature or a larger fit sample"}))
         return exit_code("not-converged")
     out["note"] = "software check on the samples given; re-check calibration per slice and under the deployment shift"
-    print(json.dumps(_sanitize({"status": "ok", "status_label": a.status, **out}), indent=2, allow_nan=False))
-    return 0
+    status = "incomplete" if a.new_mode and out["verdict"] == "inconclusive" else "ok"
+    print(json.dumps(_sanitize({"status": status, "status_label": a.status, **out}), indent=2, allow_nan=False))
+    if out["verdict"] == "inconclusive":
+        print("warning: the map is written, but the evaluation sample does not decide whether it is calibrated (verdict inconclusive: "
+              f"{', '.join(out['inconclusive_tests']) or 'no test'}); see \"warnings\"", file=sys.stderr)
+    return exit_code(status)
 
 
 if __name__ == "__main__":

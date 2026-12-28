@@ -35,7 +35,7 @@ One command fits temperature or vector scaling for any number of classes and wri
 9. Outcome: the present rule on the present numbers, or the same rule on the mean absolute log-odds bias when the weighted prior is below 1% **[Proposal]** or the output is declared a density ratio. Then `validation.metric` names that quantity. Without enough events the outcome is `inconclusive`.
 10. Exit code 0 means that the map was fitted and evaluated, as before, also for the outcomes `worse` and `inconclusive`: present calls with small samples must keep working (D3). The outcome, the verdict and a warning say it. This is a decision against the letter of G8, for the orchestrator to confirm.
 
-### Revision 2 (review round 1; fixed before the first run of the changed code)
+**Revision 2 (review round 1; fixed before the first run of the changed code)**
 
 Steps 6 to 10 are replaced where they differ. The fits, the maps and every number of the parent stay.
 
