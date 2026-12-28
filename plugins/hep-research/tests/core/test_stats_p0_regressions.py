@@ -221,9 +221,10 @@ class T04FitStatus(unittest.TestCase):
         ok = ll.shape_limit(doc, 0.95, 0, 1)
         self.assertEqual(ok["status"], "ok")
         self.assertEqual(ok["fit_diagnostics"]["observed"]["failed"], 0)
-        orig = ll.newton_fit
+        orig, others = ll.newton_fit, ll._ShapeModel._others       # no step, and no second fitter that would find the minimum
         try:
             ll.newton_fit = lambda f, x0, fixed_first=False, max_iter=60: orig(f, x0, fixed_first, 0)
+            ll._ShapeModel._others = lambda *_a, **_k: []
             bad = ll.shape_limit(doc, 0.95, 0, 1)
             self.assertEqual(bad["status"], "failed")
             self.assertGreater(bad["fit_diagnostics"]["observed"]["failed"], 0)
@@ -237,7 +238,7 @@ class T04FitStatus(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(json.loads(buf.getvalue())["status"], "failed")
         finally:
-            ll.newton_fit = orig
+            ll.newton_fit, ll._ShapeModel._others = orig, others
 
 
 class T04AnalyticOracle(unittest.TestCase):

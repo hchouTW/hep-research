@@ -134,7 +134,7 @@ from core import trace
 from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import (DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit,
+from core.stats.fit_diagnostics import (DNLL_TOL, INVALID, FitLog, FitResult, boundary_ledger_item, boundary_minimum, newton_fit,
                                         resolved_fit)
 from core.stats.tail_estimation import toy_tail
 
@@ -983,6 +983,12 @@ def _factor_edge(d: dict):
     return t
 
 
+SAME_MINIMUM = 1e-9         # a fit from another start replaces the first only when it ends lower than this
+KNOWN_STARTS = 3            # known minima from which a conditional fit of the data starts, those nearest in mu
+FOLLOWED = 3                # root searches along the known minima before every fit looks for others (_ShapeModel.searched)
+FAR_FIT = 32.0              # rise (8 sigma) of a conditional fit above which the result warns, as intervals.FAR_FIT
+
+
 class _ShapeModel:
     def __init__(self, bins, nuis, corr_chol=None):
         self.n = [x["n"] for x in bins]
@@ -998,11 +1004,28 @@ class _ShapeModel:
         self.mc_rel = [x.get("mc_stat", 0.0) / x["b"] if x.get("mc_stat", 0.0) > 0 else 0.0 for x in bins] \
             if any(x.get("mc_stat", 0.0) > 0 for x in bins) else None
         self.log = FitLog()  # every fit and its verdict, by context (observed data or toys)
+        self.known: dict = {}          # counts of the data or their Asimov set -> [(mu, theta)] of the lowest minima seen
+        self.follow = False            # True inside a root search: the fits start at the known minima and look for no others
+        self.several = False           # several minima of the data or the Asimov set were seen
+        self.heights: dict = {}        # counts -> the lowest global -ln L seen
+        self.far = False               # a fit lies more than intervals.FAR_FIT above it
         self.better_global: dict = {}  # counts -> a global fit better than the one a caller passed to q
         # nuisance bounds (FIX-SHAPE-LIMIT-INNERFIT): the lower end of each linear normalization factor's domain, and
         # the valid minima found there, by context: counts by regime and the nuisances that were on the bound
         self.edge = [_factor_edge(d) for d in nuis]
         self.bound_minima: dict = {}
+
+    @property
+    def same_side(self) -> tuple:
+        """The nuisances whose up and down variations lie on one side in some bin (model_spec.same_side)."""
+        from core.stats.model_spec import same_side
+
+        def one_side(d) -> bool:
+            if d["kind"].endswith("_shape"):
+                base = self.b if d["kind"] == "background_shape" else self.s
+                return any(same_side(u - v, w - v) for u, w, v in zip(d["up"], d["down"], base))
+            return "hi" in d and same_side(d["hi"] - 1.0, d["lo"] - 1.0)
+        return tuple(d["name"] for d in self.nuis if one_side(d))
 
     def aux_obs(self):
         return [t if g else 0.0 for g, t in zip(self.gamma, self.tau)] + ([1.0] * len(self.b) if self.mc_rel else [])
@@ -1113,11 +1136,42 @@ class _ShapeModel:
             val = self.nll(mu, [], ns, aux)
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = newton_fit(lambda x: self.nll(mu, x, ns, aux), th0)
-        if not r.ok:
-            r = self._edge_fit(lambda x: self.nll(mu, x, ns, aux), r, 0)
+        def f(x):
+            return self.nll(mu, x, ns, aux)
+
+        def fit(x0):
+            r = newton_fit(f, x0)
+            return r if r.ok else self._edge_fit(f, r, 0)
+        r = fit(th0)
+        if self.log.context != "toy":
+            near = sorted(self.known.get(tuple(ns), ()), key=lambda q: abs(q[0] - mu))[:KNOWN_STARTS]
+            for th in dict.fromkeys(tuple(q[1]) for q in near):
+                again = fit(list(th))
+                if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                    r = again
+            if not self.follow or not r.ok:
+                for x in self._others(f, r, ns, mu):
+                    again = fit(x)
+                    if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                        r = again
+                self.known.setdefault(tuple(ns), []).append((mu, list(r.x)))
+                self.far = self.far or r.fval - self.heights.get(tuple(ns), math.inf) > FAR_FIT
         r = self.log.record(r)
         return r.x, r.fval
+
+    def _others(self, f, r, ns, mu=None, lower=None) -> list:
+        """Starts for another fit of the data: the lowest point that the search of intervals.py (other_minima) finds below the fit r of
+        f, or its certified fit when r failed."""
+        from core.stats import intervals as iv
+        x = list(r.x)
+        found = iv._Lowest(f, list(range(len(x))), lower or [None] * len(x), [None] * len(x))
+        if not found.attempt(x):
+            return []
+        best, low = found.best, self.heights.get(tuple(ns), math.inf)
+        ends = iv.other_minima(found, {len(x) - self.k + j: (0.0, 1.0) for j in range(self.k)}, lambda v: math.sqrt(2.0 * max(v - low, 0.0)))
+        own = [e for e in iv.minima.distinct(ends, found.free) if e[0] <= found.best.nll + iv.FAR_END]
+        self.several = self.several or len(own) > 1
+        return [found.best.x] if found.best is not best or not r.ok else []
 
     def _edge_fit(self, f, r, off, mu_max=None):
         """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
@@ -1191,7 +1245,6 @@ class _ShapeModel:
                               free_verified=True)
         if not bm.ok:
             return None
-        from core.stats.fit_diagnostics import FitResult
         return (FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
                           sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
                           sub.hessian if sub else None), bm.regime, [j - off for j in on])
@@ -1250,7 +1303,37 @@ class _ShapeModel:
 
     def glob(self, ns, aux, start=None):
         mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-300), 0.1 * self._mu_unit(ns))
-        return self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        g = self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        if self.log.context == "toy" or not self.k:
+            return g
+        u = self._mu_unit(ns)                       # the data, or their Asimov set: is there a lower minimum?
+        here = FitResult([g[0] / u, *g[1]], g[2], "converged")
+        for x in self._others(lambda v: self.nll(v[0] * u, v[1:], ns, aux), here, ns, None, [0.0] + [None] * self.k):
+            again = self._glob_from(ns, aux, [x[0] * u, *x[1:]])
+            g = again if again[2] < g[2] - SAME_MINIMUM else g
+        self.heights[tuple(ns)] = min(g[2], self.heights.get(tuple(ns), math.inf))
+        self.known.setdefault(tuple(ns), []).append((g[0], list(g[1])))
+        return g
+
+    def searched(self, limits, sets) -> list:
+        """limits(), a list of roots in mu of q on the data sets sets[i] (counts), each checked by the search for other minima: the root
+        searches follow the known minima (follow), and are repeated while the search at a root finds a lower fit there."""
+        aux = self.aux_obs()
+        for _ in range(FOLLOWED):
+            self.follow = True
+            try:
+                values = limits()
+                at = [(m, ns, self.cond(m, ns, aux)[1]) for m, used in zip(values, sets) for ns in used if self.k]
+            finally:
+                self.follow = False
+            if not [m for m, ns, before in at if self.cond(m, ns, aux)[1] < before - DNLL_TOL]:
+                return values
+        return limits()
+
+    def minima_warnings(self) -> list:
+        """The warnings of a result on the data about other minima (intervals.minima_messages)."""
+        from core.stats import intervals as iv
+        return iv.minima_messages(self.several, self.same_side, (), self.far)
 
     def q(self, mu, ns, aux, g=None):
         """q-tilde_mu = 2 (conditional NLL at mu - global NLL), 0 when mu-hat > mu. A conditional minimum below the
@@ -1273,6 +1356,11 @@ class _ShapeModel:
             if mu_hat > mu:
                 return 0.0
         return max(0.0, 2.0 * (cval - val))
+
+
+def _warn_minima(out: dict, model: _ShapeModel) -> None:
+    if model.minima_warnings():
+        out.setdefault("warnings", []).extend(model.minima_warnings())
 
 
 def _verdict_no_free(val):
@@ -1534,7 +1622,7 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         g = model.glob(ns, aux0)
         for _attempt in range(3):   # a refit that finds a better global minimum restarts the limit from it
             hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
-            lim = _bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)
+            lim = model.searched(lambda g=g, hi=hi: [_bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)], [[ns]])[0]
             better = model.better_global.pop(tuple(ns), None)
             if better is None:
                 return lim, g
@@ -1549,8 +1637,14 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
            "bins": len(bins), "nuisances": [d["name"] for d in nuis], "cl": cl, "seed": seed, "toys": toys,
            "best_fit_mu": g_obs[0], "best_fit_nuisances": dict(zip([d["name"] for d in nuis], g_obs[1])),
            "asymptotic_observed_upper_limit": obs, "asymptotic_asimov_median_expected_limit": asimov}
-    out.update(_asymptotic_cls_results(lambda m: model.q(m, model.n, aux0, g_obs), lambda m: model.q(m, asimov_ns, aux0, g_a),
-                                       cl, max(obs, asimov, 1e-6) * 2.0))
+
+    def cls_limits() -> list:
+        found.update(_asymptotic_cls_results(lambda m: model.q(m, model.n, aux0, g_obs), lambda m: model.q(m, asimov_ns, aux0, g_a),
+                                             cl, max(obs, asimov, 1e-6) * 2.0))
+        return [found["asymptotic_observed_cls_upper_limit"], *(v for b in found["asymptotic_expected_limits"].values() for v in b.values())]
+    found: dict = {}
+    model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))])
+    out.update(found)
     toy_fails = 0
     if toys:
         q_obs = model.q(obs, model.n, aux0, g_obs)
@@ -1585,8 +1679,10 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         # hypothesis and grid point; time three on the data and extrapolate before starting
         import time
         t0 = time.perf_counter()
+        model.follow = True                 # a toy looks for no other minima
         for f in (0.3, 0.6, 0.9):
             model.q(f * hi, model.n, aux0, g_obs)
+        model.follow = False
         per_q = (time.perf_counter() - t0) / 3.0
         estimate = per_q * 2 * cls_toys * cls_points
         out["toy_cls_runtime_estimate_s"] = estimate
@@ -1603,6 +1699,7 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
     out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails,
                                         model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
+    _warn_minima(out, model)
     out["constraints"] = {d["name"]: d.get("prior", "gaussian") for d in nuis}
     out["priors"] = out["constraints"]  # legacy key: the frequentist constraint terms, kept for older readers
     out["interpolation"] = {d["name"]: d["interpolation"] for d in nuis if "interpolation" in d}
@@ -1693,6 +1790,7 @@ def shape_significance(doc: dict, toys: int, seed: int, record: ToyRecord | None
                     "toy_ensemble": "conditional-fluctuated-aux at mu = 0"})
     fd = _fit_summary(model.log, toys, out.get("toys_failed", 0), model.bound_minima)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
+    _warn_minima(out, model)
     out["note"] = ("q0 is one-sided (0 when mu_hat <= 0); the asymptotic p-value assumes the half-chi2 distribution "
                    "(Cowan et al. 2011), which needs enough events, so check it with toys at small counts; a scan over "
                    "signal positions needs a look-elsewhere correction (look_elsewhere.py, global_significance.py)")
@@ -1752,6 +1850,7 @@ def shape_gof(doc: dict, toys: int, seed: int, mu: float | None = None) -> dict:
                    "approximation that fails at low counts; a good p-value does not show the absence of bias")
     out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails, model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
+    _warn_minima(out, model)
     return out
 
 
