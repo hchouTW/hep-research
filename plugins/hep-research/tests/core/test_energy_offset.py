@@ -22,7 +22,7 @@ except ImportError:  # pragma: no cover
 from core.stats import distribution_tests as dt  # noqa: E402
 
 OFFSETS = (0, 10 ** 4, 10 ** 7, -1_700_000_000)
-FIRST, SECOND = [0, 3, 1, 4, 2, 1], [2, 5, 4, 3, 6, 4]     # in milliunits; many arrangements tie
+FIRST, SECOND = [0, 1, 2, 4, 6, 7], [3, 5, 8, 9, 10, 11]     # in milliunits; mirror images and others tie
 
 
 def gram_distances(z):

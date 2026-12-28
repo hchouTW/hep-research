@@ -77,6 +77,15 @@ class Resample(unittest.TestCase):
                     want = float(np.mean(np.abs(null) >= abs(r.statistic) - 1e-10))
                 self.assertAlmostEqual(p_value(scaled(A, 1e-12), scaled(B, 1e-12), alternative), want, places=12)
 
+    def test_ties_of_values_far_from_zero(self):
+        """Oracle (exhaustive): values of 1e5 to 1e7 in steps of 0.1. Their rounding is above 1e-12, so ties were missed and p
+        was too small."""
+        for offset, paired in itertools.product((10 ** 5, 10 ** 6, 10 ** 7), (False, True)):
+            a, b = ([float(f"{offset + v}.{t}") for v, t in part] for part in
+                    (((1, 0), (2, 1), (1, 7), (0, 1), (1, 0), (2, 9)), ((3, 7), (3, 2), (2, 8), (2, 5), (3, 1), (1, 8))))
+            with self.subTest(offset=offset, paired=paired):
+                self.assertEqual(p_value(a, b, paired=paired), exact_p(a, b, "two-sided", paired))
+
     def test_random_arrangements_do_not_depend_on_the_unit(self):
         rng = random.Random(3)
         a, b = [rng.gauss(1.50, 0.02) for _ in range(12)], [rng.gauss(1.55, 0.02) for _ in range(12)]
