@@ -157,5 +157,92 @@ class ConstructedWorkspaces(unittest.TestCase):
             self.assertIn("unknown parameter", p.stdout)
 
 
+@unittest.skipUnless(HAVE, "pyhf, numpy or scipy not installed: nuisance diagnostics unverified")
+class ScaleOfTheSignalYield(unittest.TestCase):
+    """The nominal signal yield only sets the unit of the signal strength: mu times the yield, and its error, must not
+    depend on it, or the fit is refused."""
+
+    @staticmethod
+    def one_bin(signal, background, observed, rel):
+        bound = max(10.0, 1000.0 / signal)
+        return {"channels": [{"name": "synthetic", "samples": [
+                    {"name": "signal", "data": [signal], "modifiers": [{"name": "mu", "type": "normfactor", "data": None}]},
+                    {"name": "background", "data": [background], "modifiers": [
+                        {"name": "k", "type": "normsys", "data": {"hi": 1 + rel, "lo": 1 - rel}}]}]}],
+                "observations": [{"name": "synthetic", "data": [observed]}],
+                "measurements": [{"name": "synthetic", "config": {"poi": "mu", "parameters": [
+                    {"name": "mu", "bounds": [[-bound, bound]], "inits": [1.0]}]}}], "version": "1.0.0"}
+
+    def events(self, *args):
+        out, code = diag.diagnostics(self.one_bin(*args))
+        self.assertEqual(code, 0, out["failures"])
+        return out["best_fit"]["poi_hat"] * args[0], out["best_fit"]["poi_sigma_hessian"] * args[0]
+
+    def test_counting_error_closed_form(self):
+        # an inert nuisance: s_hat = n - b and sigma = sqrt(n)
+        for signal in (1.0, 1e3, 2e4, 1e5):
+            for b, n in ((3.0, 8.0), (100.0, 120.0)):
+                with self.subTest(signal=signal, background=b):
+                    s, err = self.events(signal, b, n, 0.0)
+                    self.assertAlmostEqual((s - (n - b)) / math.sqrt(n), 0.0, delta=0.05)
+                    self.assertAlmostEqual(err / math.sqrt(n), 1.0, delta=2e-3)
+
+    def test_background_uncertainty_propagation(self):
+        # sigma^2 = n + (0.05 b)^2 up to the interpolation of the normsys (d ln(1 + 0.05 a) / da at 0: 0.050042)
+        for signal in (1.0, 2e4, 1e5):
+            with self.subTest(signal=signal):
+                _, err = self.events(signal, 100.0, 120.0, 0.05)
+                self.assertAlmostEqual(err / math.sqrt(120 + 5.0042 ** 2), 1.0, delta=1e-3)
+
+    def test_shape_workspace_against_the_reference_likelihood(self):
+        spec = json.loads(WS.read_text(encoding="utf-8"))
+        ref = ShapeModel(spec)
+        x, _ = ref.fit()
+
+        def hessian(q):
+            h = 1e-3 * np.ones(8)
+            H = np.zeros((8, 8))
+            for a in range(8):
+                for b in range(8):
+                    ea, eb = np.eye(8)[a] * h, np.eye(8)[b] * h
+                    H[a, b] = (ref.nll(q + ea + eb) - ref.nll(q + ea - eb) - ref.nll(q - ea + eb) + ref.nll(q - ea - eb)) / (4e-6)
+            return H
+        want = math.sqrt(np.linalg.inv(hessian(np.array(x, float)))[0, 0])
+        for factor in (1.0, 3e3, 1e4):
+            with self.subTest(factor=factor):
+                big = copy.deepcopy(spec)
+                for channel in big["channels"]:
+                    for sample in channel["samples"]:
+                        if any(m["type"] == "normfactor" for m in sample["modifiers"]):
+                            sample["data"] = [v * factor for v in sample["data"]]
+                            for m in sample["modifiers"]:
+                                if m["type"] in ("staterror", "shapesys"):
+                                    m["data"] = [v * factor for v in m["data"]]
+                                if m["type"] == "histosys":
+                                    m["data"] = {k: [v * factor for v in c] for k, c in m["data"].items()}
+                config = big["measurements"][0]["config"]
+                config["parameters"] = [p for p in config["parameters"] if p["name"] != config["poi"]] + [
+                    {"name": config["poi"], "bounds": [[0.0, 10.0 / factor]], "inits": [1.0 / factor]}]
+                out, code = diag.diagnostics(big)
+                self.assertEqual(code, 0, out["failures"])
+                self.assertAlmostEqual(out["best_fit"]["poi_sigma_hessian"] * factor / want, 1.0, delta=5e-3)
+
+    def test_a_fit_that_did_not_move_is_refused(self):
+        # pyhf's minimizer reports success at the start value mu = 1 for these two yields
+        for signal in (4e5, 1e-6):
+            with self.subTest(signal=signal):
+                out, code = diag.diagnostics(self.one_bin(signal, 100.0, 120.0, 0.05))
+                right = "best_fit" in out and abs(out["best_fit"]["poi_hat"] * signal - 20.0) < 1.0
+                self.assertTrue(code == 1 or right, out.get("best_fit"))
+
+    def test_control_a_fixed_step_overestimates_the_curvature(self):
+        # negative control: central second difference of -ln L = S mu - n ln(S mu + b) with the shift 2 x 1e-4 for S = 2e4
+        def nll(mu):
+            return 2e4 * mu + 3 - 8 * math.log(2e4 * mu + 3)
+        mu, h = 5 / 2e4, 2e-4  # the shifts +h +h and -h -h of the four-point formula
+        err = 2e4 * h / math.sqrt(nll(mu + h) + nll(mu - h) - 2 * nll(mu))
+        self.assertGreater(abs(err / math.sqrt(8) - 1), 0.05)
+
+
 if __name__ == "__main__":
     unittest.main()
