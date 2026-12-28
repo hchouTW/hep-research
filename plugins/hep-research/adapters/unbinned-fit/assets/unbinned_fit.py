@@ -369,13 +369,13 @@ def sweights(F):
             step = np.linalg.solve(H, -g)
         except np.linalg.LinAlgError:
             raise FitError("the yield fit of the discriminating variable is singular: its components are not distinct") from None
-        new = neg_log_l(y + step)
+        trial_value = neg_log_l(y + step)
         for _ in range(60):
-            if new <= value + 1e-12 * (1.0 + abs(value)):  # rounding of a sum over the events
+            if trial_value <= value + 1e-12 * (1.0 + abs(value)):  # rounding of a sum over the events
                 break
             step = 0.5 * step
-            new = neg_log_l(y + step)
-        y, value = y + step, new
+            trial_value = neg_log_l(y + step)
+        y, value = y + step, trial_value
         # done when the step is below 1e-12 of the yields, or when two steps in a row are below 1e-8 of the yields' error
         # (g . step is the step squared in units of that error): in a large sample rounding holds the step above 1e-12
         small = small + 1 if abs(float(g @ step)) < 1e-16 else 0

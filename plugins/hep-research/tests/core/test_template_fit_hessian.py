@@ -42,8 +42,8 @@ def templates(mc_events):
 
 def document(events, fraction, mc_events, nuisance=True):
     m = templates(mc_events)
-    data = [float(round(events * (fraction * a / sum(m[0]) + (1.0 - fraction) * b / sum(m[1])))) for a, b in zip(*m)]
-    doc = {"data": data, "templates": {"sig": m[0], "bkg": m[1]}}
+    observed = [float(round(events * (fraction * a / sum(m[0]) + (1.0 - fraction) * b / sum(m[1])))) for a, b in zip(*m)]
+    doc = {"data": observed, "templates": {"sig": m[0], "bkg": m[1]}}
     if nuisance:
         doc["nuisances"] = [{"name": "norm", "kind": "norm", "template": "bkg", "sigma": SIGMA}]
     return doc
@@ -66,7 +66,7 @@ class LargeSamples(unittest.TestCase):
         for case in CASES:
             with self.subTest(case):
                 doc, at, errors = fitted(case)
-                data, m = np.array(doc["data"]), np.array([doc["templates"]["sig"], doc["templates"]["bkg"]])
+                observed, m = np.array(doc["data"]), np.array([doc["templates"]["sig"], doc["templates"]["bkg"]])
                 mc = m.sum(axis=1)
 
                 def deviance_root(count, mean):
@@ -79,7 +79,7 @@ class LargeSamples(unittest.TestCase):
                         contents = m + np.sqrt(m) * p[2:].reshape(m.shape)
                         signal, nuisance = at[0] + math.sqrt(at[0]) * p[0], at[2] + p[1]
                         nu = signal * contents[0] / mc[0] + background * (1.0 + SIGMA * nuisance) * contents[1] / mc[1]
-                        return np.concatenate([deviance_root(data, nu), deviance_root(m, contents).ravel(), [nuisance]])
+                        return np.concatenate([deviance_root(observed, nu), deviance_root(m, contents).ravel(), [nuisance]])
                     return 2.0 * optimize.least_squares(residuals, np.full(2 + m.size, 10.0), diff_step=1e-4, xtol=1e-12,
                                                         ftol=1e-13, gtol=1e-12).cost
                 low = minimum(at[1])
@@ -135,9 +135,9 @@ class LargeSamples(unittest.TestCase):
         shapes = [[math.exp(-k * (i + 0.5) / 60) for i in range(60)] for k in (2.0, 1.9)]
         p = [[v / sum(s) for v in s] for s in shapes]
         m = [[float(round(5e7 * v)) for v in row] for row in p]
-        data = [500.0 * a + 500.0 * b for a, b in zip(*p)]
-        _, cov, _, _ = tf.fit_yields_full(data, m, [sum(row) for row in m], "bb", [500.0, 500.0])
-        ss, sb, bb = (sum(u * v / n for u, v, n in zip(p[j], p[k], data)) for j, k in ((0, 0), (0, 1), (1, 1)))
+        observed = [500.0 * a + 500.0 * b for a, b in zip(*p)]
+        _, cov, _, _ = tf.fit_yields_full(observed, m, [sum(row) for row in m], "bb", [500.0, 500.0])
+        ss, sb, bb = (sum(u * v / n for u, v, n in zip(p[j], p[k], observed)) for j, k in ((0, 0), (0, 1), (1, 1)))
         self.assertAlmostEqual(math.sqrt(cov[0][0]) / math.sqrt(bb / (ss * bb - sb * sb)), 1.0, delta=0.01)
 
 
@@ -159,11 +159,11 @@ class SmallYield(unittest.TestCase):
         shapes /= shapes.sum(axis=1)[:, None]
         yields = [0.3, 2.1e4, 1.3e4]
         nu = np.array(yields) @ shapes
-        data = nu * (1.0 + 0.3 * np.cos(40.0 * x))
+        observed = nu * (1.0 + 0.3 * np.cos(40.0 * x))
         rows = [[float(v) for v in row] for row in shapes * 1e7]
         total = [math.fsum(row) for row in rows]
-        got = tf._hessian_cov(lambda y: tf._ll_naive([float(v) for v in data], rows, total, y, True), yields)
-        want = np.linalg.inv((shapes * data / nu ** 2) @ shapes.T)
+        got = tf._hessian_cov(lambda y: tf._ll_naive([float(v) for v in observed], rows, total, y, True), yields)
+        want = np.linalg.inv((shapes * observed / nu ** 2) @ shapes.T)
         self.assertGreater(want[0, 0] ** 0.5, 1e4)
         self.assertIsNotNone(got)
         for j in range(3):
@@ -175,14 +175,14 @@ class Offset(unittest.TestCase):
         """ln L with and without `offset` differ by the same number at every point, for every likelihood."""
         doc = document(1e3, 0.3, 2e3)
         doc["templates"]["sig"][0] = 0.0          # a bin without MC of one template
-        _, data, w, c, total, nuis = tf._load_w(doc)
+        _, observed, w, c, total, nuis = tf._load_w(doc)
         s2 = [[c[j][i] * w[j][i] for i in range(BINS)] for j in range(2)]
         points = [[300.0, 700.0, 0.0], [250.0, 760.0, 0.4], [900.0, 90.0, -1.2]]
-        likelihoods = {"naive": lambda x, o: tf._ll_w(data, w, total, c, nuis, x, "naive", o),
-                       "bb": lambda x, o: tf._ll_w(data, w, total, c, nuis, x, "bb", o),
-                       "unweighted naive": lambda x, o: tf._ll_naive(data, w, total, x[:2], o),
-                       "unweighted bb": lambda x, o: tf._ll_bb(data, w, total, x[:2], o),
-                       "effective": lambda x, o: tf._ll_eff(data, w, s2, total, nuis, x, (), o)}
+        likelihoods = {"naive": lambda x, o: tf._ll_w(observed, w, total, c, nuis, x, "naive", o),
+                       "bb": lambda x, o: tf._ll_w(observed, w, total, c, nuis, x, "bb", o),
+                       "unweighted naive": lambda x, o: tf._ll_naive(observed, w, total, x[:2], o),
+                       "unweighted bb": lambda x, o: tf._ll_bb(observed, w, total, x[:2], o),
+                       "effective": lambda x, o: tf._ll_eff(observed, w, s2, total, nuis, x, (), o)}
         for name, ln_l in likelihoods.items():
             with self.subTest(name):
                 shift = [ln_l(x, True) - ln_l(x, False) for x in points]

@@ -393,7 +393,7 @@ class Equivalence(unittest.TestCase):
 
     def test_the_program_itself_refuses_dark_counts_above_the_limit(self):
         """A job sent to g4sim_digi by hand, which digitize.check_job never saw: above rng.POISSON_MEAN_LIMIT every mode exits 2 with Python's
-        text and writes no file, also without a bin; at the limit and one step below it every mode runs, with Python's rows."""
+        text and writes no file (the C++ prints the mean with 6 digits, Python with more where 6 would show the limit itself), also without a bin; at the limit and one step below it every mode runs, with Python's rows."""
         some = [(0, 3, 0, 0.3, 0.01, 4), (1, 3, 0, 0.2, 0.01, 2)]
         for rate, gate in ((math.nextafter(1e10, math.inf), 100.0), (1e12 + 1, 1), (2e10, 100), (0.05, 2 ** 53), (1e17, 100.0), (1e300, 1e300), (-2e10, -100.0)):
             for rows in (some, []):
@@ -403,7 +403,9 @@ class Equivalence(unittest.TestCase):
                     with self.assertRaises(digitize.DigiError) as python:
                         digitize.check_job(job)
                     self.assertEqual(python.exception.code, "dark-counts")
-                    self.assertEqual(self.started_by_hand(job, rows), [(2, f"g4sim_digi: dark-counts: {python.exception}\n", [])] * 4)
+                    text, replaced = re.subn(r"(?<=a Poisson mean of )\S+", lambda shown: f"{float(shown[0]):.6g}", str(python.exception))
+                    self.assertEqual(replaced, 1)
+                    self.assertEqual(self.started_by_hand(job, rows), [(2, f"g4sim_digi: dark-counts: {text}\n", [])] * 4)
         for rate, gate in ((1e10, 100.0), (math.nextafter(1e10, 0.0), 100.0), (10 ** 10, 100), (10 ** 12, 1)):
             with self.subTest(rate=rate, gate=gate):
                 job = support.base_job(seed=536, channels=2)
