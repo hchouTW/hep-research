@@ -9,12 +9,15 @@ Method and advice: <plugin root>/skills/hep-ml/references/sbi-training.md, "Diag
   sbc       ranks of the true value among the draws, equal values in random order: L + 1 equally likely ranks
   tarp      ranks of its distance to a random point (arXiv:2302.03026), for all parameters together
   coverage  the same ranks in bins of --data-columns. These columns must be computed from the simulated data alone: never from the true
-            values, never from the draws in the file. A column that is recognized as one of these is named and not used.
-  sharpness width of the posterior over the width of the prior
+            values, never from the draws in the file. A column that is recognized as one of these is named and not used; checks that
+            the values do not allow (whole numbers, few draws) are listed as not made.
+  sharpness width of the posterior over the width of the prior, from the chance that two draws are closer than two true values
   --draws-are is needed. independent: serial correlation, copied draws and random numbers shared by the simulations are looked for,
   and make the report inconclusive. Shuffled chains and a bias common to all draws of a simulation cannot be seen.
   The simulations must be independent, with true values from the prior; one data set or parameter point per simulation.
   correlated: chains in the order of the sampler, without burn-in; they are thinned.
+  Draws count once each: resample weighted draws to unweighted ones first. Memory: about 80 bytes per draw, 7 GB for 100,000 simulations
+  of 1,000 draws. For larger files use fewer draws of each simulation, or a random part of the simulations.
 --kind ratio: r = p1/p0 for independent, unweighted events of p1 (label 1) and p0 (label 0), as --ratio-column or as the natural
   logarithm in --log-ratio-column.
   reliability    in bins of r: number of events of p1 against the probability that r gives
@@ -80,6 +83,9 @@ SERIAL_LIMIT = 0.01        # mean autocorrelation of draws called independent th
 THINNED_LIMIT = 0.02       # largest autocorrelation left after thinning
 TAIL_LIMIT = 0.1           # skewness of r over sqrt(events) up to which the normal error of its mean is used
 MIN_FOR_COLUMN_CHECK = 200
+COLUMN_PAIRS = 5000        # neighbours in a data column that are compared
+COARSE = 100               # fewer distinct values than this: whole numbers or classes, where equal values are no sign of a copy
+LARGEST_LIMIT = 0.1        # chains too few or too short to show an autocorrelation below this are not tested
 SPLIT_EXPLAINED = 0.01     # share of the class variance explained by r below which r is called uninformative
 
 
@@ -369,51 +375,116 @@ def equal_content_bins(values, bins: int):
     return of_value[group]
 
 
-def neighbour_step(order, values):
-    return float(np.quantile(np.abs(np.diff(values[order])), 0.25))
+def closeness(gap, draw_gaps, rng):
+    """Position in (0, 1) of each gap among the gaps of the draws, equal values in random order: uniform if they have one law."""
+    below, equal = (draw_gaps < gap[:, None]).sum(axis=1), (draw_gaps == gap[:, None]).sum(axis=1)
+    return (below + rng.random(len(gap)) * (equal + 1)) / (draw_gaps.shape[1] + 1)
+
+
+def computed_from_truth(column, truth, draws, names, first, second, rng) -> tuple[str | None, list[str]]:
+    """Neighbours in a data column have true values as far apart as two draws of the same two simulations, if the posterior is right. The
+    comparison is made pair by pair, so the width of the posterior may differ from simulation to simulation."""
+    rows, notes = np.concatenate([first, second]), []
+    reading = ": it was computed from it, or the data fix this value far better than the posterior says"
+    values = column[rows] - column[rows].mean()
+    design = np.column_stack([np.ones(len(rows)), truth[rows] - truth[rows].mean(axis=0)])
+    solution = np.linalg.lstsq(design, values, rcond=None)[0]
+    rest = values - design @ solution
+    if values.std() > 0 and rest.std() < 1e-3 * values.std():
+        moved = ((draws[rows] - truth[rows][:, None]) * solution[1:]).sum(axis=2)
+        unit = 1e-9 * values.std()  # draws of a simulation without noise obey the relation up to the rounding of the computer
+        if (closeness(np.abs(rest) // unit, np.abs(rest[:, None] - moved) // unit, rng) <= 0.1).mean() > 0.9:
+            return "is a linear function of the true values, which the draws do not follow" + reading, notes
+    for k, name in enumerate(names):
+        t, d = truth[:, k], draws[:, :, k]
+        gap, draw_gaps = np.abs(t[first] - t[second]), np.abs(d[first] - d[second])
+        place = closeness(gap, draw_gaps, rng)
+        distinct, dense = np.unique(t, return_inverse=True)
+        if len(distinct) < COARSE:  # whole numbers and classes: neighbours are equal, except at the few borders
+            differ, expected = int((gap > 0).sum()), float((draw_gaps > 0).mean(axis=1).sum())
+            fixed = differ <= len(distinct) and expected >= 20 + 4 * differ
+        else:
+            near = (np.abs(dense[first] - dense[second]) <= 3).mean()
+            fixed = near >= 0.2 and (place <= 0.1).mean() >= 0.1 + max(0.15, 1.5 / math.sqrt(len(gap)))
+        if fixed:
+            return f"fixes the true value of {name} far better than the posterior does" + reading, notes
+        closer = float(1 - place.mean())
+        if closer > 0.6 and (closer - 0.5) * math.sqrt(12 * len(gap)) > 5:
+            notes.append(f"given this column, {name} varies less than its posterior says (true values closer than draws in {closer:.0%} of the pairs): either the "
+                         "posterior is too wide or does not use the information in the column, or the column was computed from the true value; "
+                         "then a finding in its bins means nothing")
+    return None, notes
+
+
+def computed_from_draws(column, truth, draws, names, first, second, rng) -> tuple[str | None, list[str]]:
+    """Halves a, b of the draws of two neighbours 1 and 2 in the column: a1 + b1 is as far from a2 + b2 as a1 + a2 from b1 + b2, and as
+    a1 + b2 from b1 + a2, when the column knows the data only: four values of one law. A column computed from the draws brings a1 + b1
+    and a2 + b2 together. This holds for every law, also with equal values."""
+    rows = np.concatenate([first, second])
+    column, truth, draws = column[rows], truth[rows], draws[rows]
+    first, second = np.arange(len(first)), np.arange(len(first), len(rows))
+    count, length, _ = draws.shape
+    unchecked: list[str] = []
+    half = length // 2
+    noise_of_means = []
+    order = rng.random((count, length), dtype="float32").argsort(axis=1)  # the draws may be sorted; one order for all parameters
+    for k, name in enumerate(names):
+        d = draws[:, :, k]
+        own = (d == column[:, None]).any(axis=1) | (d.astype("float32") == column.astype("float32")[:, None]).any(axis=1)
+        if own.all() and (d.max(axis=1) > d.min(axis=1)).mean() > 0.5:
+            if (d == truth[:, k][:, None]).any(axis=1).mean() < 0.5:
+                return f"is one of the draws of {name}", unchecked
+            unchecked.append(f"whether it is one of the draws of {name}: these values repeat too often")
+        if length < 4:
+            continue
+        mixed = np.take_along_axis(d, order, axis=1)
+        parts = mixed[:, :half], mixed[:, half: 2 * half]
+        for what, f in (("mean", lambda a: a.mean(axis=1)), ("median", lambda a: np.median(a, axis=1)), ("spread", lambda a: a.std(axis=1)),
+                        ("16% quantile", lambda a: np.quantile(a, 0.16, axis=1)), ("84% quantile", lambda a: np.quantile(a, 0.84, axis=1))):
+            one, two = f(parts[0]), f(parts[1])
+            if what == "mean":
+                noise_of_means.append((one - two) / 2)
+            a1, a2, b1, b2 = one[first], one[second], two[first], two[second]
+            gap, others = np.abs(a1 + b1 - a2 - b2), np.abs(np.stack([a1 + a2 - b1 - b2, a1 + b2 - b1 - a2], axis=1))
+            if ((others == gap[:, None]).all(axis=1)).mean() > 0.5:
+                unchecked.append(f"whether it was computed from the {what} of the draws of {name}: this takes few values")
+                continue
+            share = float((closeness(gap, others, rng) <= 1 / 3).mean())
+            if share > 1 / 3 + max(0.1, 2.4 / math.sqrt(len(first))):
+                return f"follows the {what} of the tested draws of {name} more closely than their random fluctuation allows", unchecked
+    if length < 4:
+        return None, [*unchecked, "whether it was computed from the draws: fewer than 4 draws"]
+    means = draws.mean(axis=1)
+    design = np.column_stack([np.ones(count), means - means.mean(axis=0)])
+    solution = np.linalg.lstsq(design, column - column.mean(), rcond=None)[0]
+    rest = column - column.mean() - design @ solution
+    noise = np.abs(np.column_stack(noise_of_means) @ solution[1:])
+    if ((np.abs(rest) < 0.25 * noise) & (noise > 1e-9 * column.std())).mean() > 0.5:
+        return "is a linear function of the means of the draws", unchecked
+    return None, unchecked
 
 
 def data_column_problem(column, truth, draws, names, rng):
-    """(reason to refuse the column or None, note or None). Correct for a column that depends on the data alone, whatever the posterior."""
+    """(reason to refuse the column or None, notes, checks that could not be made)."""
     count, length, _ = draws.shape
-    if count < MIN_FOR_COLUMN_CHECK:
-        return None, f"with fewer than {MIN_FOR_COLUMN_CHECK} simulations it is not checked whether the column was computed from the true value or the draws"
+    for k, name in enumerate(names):
+        if np.array_equal(column, truth[:, k]) or np.array_equal(column.astype("float32"), truth[:, k].astype("float32")):
+            return f"is the true value of {name}", [], []
+        if (draws[:, :, k] == column[:, None]).all(axis=0).any() and count > 1 and (draws[:, :, k].max(axis=1) > draws[:, :, k].min(axis=1)).mean() > 0.5:
+            return f"is one of the draws of {name}", [], []
+    if count < MIN_FOR_COLUMN_CHECK or length < 3:
+        return None, [], [f"whether it was computed from the true value or the draws: needs {MIN_FOR_COLUMN_CHECK} simulations and 3 draws"]
     mixed = rng.permutation(count)  # equal values of the column in random order, whatever the order of the file
     order = mixed[np.argsort(column[mixed], kind="stable")]
-    note = None
-    spread = draws.std(axis=1)
-    centred = column - column.mean()
-    for what, table in (("true values", truth), ("means of the draws", draws.mean(axis=1))):
-        design = np.column_stack([np.ones(count), table - table.mean(axis=0)])
-        rest = centred - design @ np.linalg.lstsq(design, centred, rcond=None)[0]
-        if count > 2 * design.shape[1] and column.std() > 0 and rest.std() < 1e-6 * column.std() and len(np.unique(column)) > count / 2:
-            return f"is a linear function of the {what}", None
-    for k, name in enumerate(names):
-        t, d = truth[:, k], draws[:, :, k]
-        if (d == t[:, None]).any():
-            continue  # a discrete parameter: equal values say nothing
-        if (column == t).mean() > 0.5:
-            return f"is the true value of {name}", None
-        if (d == column[:, None]).any(axis=1).mean() > 0.5:
-            return f"is one of the draws of {name}", None
-        if len(np.unique(t)) > count / 2:
-            near = neighbour_step(order, t)
-            if near < 5 * (np.quantile(t, 0.75) - np.quantile(t, 0.25)) / count and near < 0.1 * np.median(spread[:, k]):
-                return f"fixes the true value of {name} far better than the posterior does: it looks computed from it", None
-            ratio = float(np.mean(np.diff(t[order]) ** 2) / 2 / max(np.mean(spread[:, k] ** 2), 1e-300))
-            if ratio < 0.5:
-                note = (f"given this column, {name} varies less than the width of its posterior (variance ratio {ratio:.2g}): either the posterior "
-                        "does not use the information in the column, or the column was computed from the true value; then a finding in its "
-                        "bins means nothing")
-        if length >= 4:
-            mixed_draws = rng.permuted(d, axis=1)  # row by row: the draws may be sorted
-            parts = mixed_draws[:, : length // 2], mixed_draws[:, length // 2: 2 * (length // 2)]
-            for what, f in (("mean", lambda a: a.mean(axis=1)), ("median", lambda a: np.median(a, axis=1)), ("spread", lambda a: a.std(axis=1)),
-                            ("16% quantile", lambda a: np.quantile(a, 0.16, axis=1)), ("84% quantile", lambda a: np.quantile(a, 0.84, axis=1))):
-                noise = float(np.quantile(np.abs(f(parts[0]) - f(parts[1])), 0.25)) / math.sqrt(2)
-                if neighbour_step(order, f(d)) < 0.5 * noise:
-                    return f"follows the {what} of the tested draws of {name} more closely than their random fluctuation allows", None
-    return None, note
+    first, second = order[: count // 2 * 2: 2], order[1::2]
+    if len(first) > COLUMN_PAIRS:
+        some = rng.permutation(len(first))[:COLUMN_PAIRS]
+        first, second = first[some], second[some]
+    problem, notes = computed_from_truth(column, truth, draws, names, first, second, rng)
+    if problem:
+        return problem, notes, []
+    problem, unchecked = computed_from_draws(column, truth, draws, names, first, second, rng)
+    return problem, notes, unchecked
 
 
 # ---- independence of the draws ---------------------------------------------------------------------------------------
@@ -459,20 +530,86 @@ def dependence_found(draws, truth, names) -> tuple[list[str], list[str]]:
                 found.append(f"{name}: the draws of different simulations rise and fall together, as with the same random numbers")
         if length < 2:
             continue
-        ordered = np.sort(x, axis=1)
-        same = ordered[:, 1:] == ordered[:, :-1]
-        if same.mean() > 1e-3 and not (x == truth[:, k][:, None]).any():  # a true value equal to a draw: a discrete parameter
-            first = np.concatenate([np.ones((count, 1), dtype=bool), ~same], axis=1)
-            values, sizes = ordered[first], np.diff(np.append(np.flatnonzero(first.ravel()), first.size))
-            _, where, number = np.unique(values, return_inverse=True, return_counts=True)
-            private = number[where] == 1
-            excess = float((sizes * (sizes - 1))[private].sum() / (count * length))
-            if excess > 0.02:
-                found.append(f"{name}: draws are copies of each other (resampled, or a chain that stood still)")
-        rows = ordered[np.argsort(ordered[:, 0], kind="stable")]
-        if count > 1 and same.mean() < 0.5 and (rows[1:] == rows[:-1]).all(axis=1).mean() > 0.01:
+        ordered = np.sort(x, axis=1) + 0.0
+        copies, reason = copied_draws(ordered, x, truth[:, k])
+        if copies:
+            found.append(f"{name}: draws are copies of each other (resampled, or a chain that stood still)")
+        elif reason:
+            unseen.append(f"{name}: {reason}")
+        equal, reason = equal_simulations(ordered)
+        if equal:
             found.append(f"{name}: different simulations have the same draws")
+        elif reason:
+            unseen.append(f"{name}: {reason}")
     return found, unseen
+
+
+def runs_of_equal(ordered):
+    """Of sorted rows: every distinct value of a row, how often it occurs there, and its row."""
+    starts = np.concatenate([np.ones((len(ordered), 1), dtype=bool), ordered[:, 1:] != ordered[:, :-1]], axis=1)
+    return ordered[starts], np.diff(np.append(np.flatnonzero(starts.ravel()), starts.size)), np.nonzero(starts)[0]
+
+
+def more_equal_than_rounding(values, sizes, row) -> bool:
+    """Rounded independent values are equal about as often as they differ by one unit of the rounding, half of the pairs either way."""
+    pairs = float((sizes * (sizes - 1.0)).sum() / 2)
+    inside = row[1:] == row[:-1]
+    gap = np.where(inside, np.diff(values), np.inf)
+    unit = np.full(int(row.max()) + 1, np.inf)
+    np.minimum.at(unit, row[1:], gap)
+    beside = float((sizes[1:] * sizes[:-1] * 1.0)[inside & (gap <= 1.5 * unit[row[1:]])].sum() / 2)
+    return pairs > 3 * beside + 3
+
+
+def copied_draws(ordered, draws, truth) -> tuple[bool, str | None]:
+    """Copies make draws equal more often than rounding does, and more often than a draw equals the true value."""
+    count, length = ordered.shape
+    if not (ordered[:, 1:] == ordered[:, :-1]).any():
+        return False, None
+    part = np.unique(np.linspace(0, count - 1, min(count, 5000)).astype(int))
+    values, sizes, row = runs_of_equal(ordered[part])
+    distinct, where = np.unique(values, return_inverse=True)
+    if len(distinct) < min(COARSE, 0.5 * len(part) * length):
+        return False, "whole numbers or classes: copied draws and shared parameter points cannot be told from equal values"
+    share = np.bincount(where, weights=sizes) / sizes.sum()
+    single = (share >= 0.01) & (share > 10 * np.median(share))  # a value with a probability of its own, such as a bound
+    kept = ~single[where]
+    if not kept.any():
+        return False, None
+    values, sizes, row = values[kept], sizes[kept], row[kept]
+    within = float((sizes * (sizes - 1.0)).sum() / (len(part) * length * (length - 1)))
+    with_truth = (draws == truth[:, None]).mean(axis=1) * ~np.isin(truth, distinct[single])
+    by_chance = float(with_truth.mean() + 4 * with_truth.std() / math.sqrt(count) + 3 / (count * length))
+    return within * length > 0.02 and within > 3 * by_chance and more_equal_than_rounding(values, sizes, row), None
+
+
+def equal_simulations(ordered) -> tuple[bool, str | None]:
+    """Simulations with the same draws, unless that many can agree by chance, as for whole numbers and few draws."""
+    count, length = ordered.shape
+    numbers: dict = {}
+    for k, r in enumerate(ordered):
+        numbers.setdefault(hashlib.blake2b(r.tobytes(), digest_size=16).digest(), []).append(k)
+    doubles = [members for members in numbers.values() if len(members) > 1 and ordered[members[0], 0] < ordered[members[0], -1]]
+    extra = sum(len(m) - 1 for m in doubles)
+    if extra <= 0.01 * count:
+        return False, None
+    unique = np.array([m[0] for m in numbers.values()])
+    unique = unique[np.unique(np.linspace(0, len(unique) - 1, min(len(unique), 5000)).astype(int))]
+    distinct, times = np.unique(runs_of_equal(ordered[unique])[0], return_counts=True)
+    improbable = tried = 0
+    for members in doubles[:: max(1, len(doubles) // 500)]:
+        values, sizes, _ = runs_of_equal(ordered[members[:1]])
+        place = np.minimum(np.searchsorted(distinct, values), len(distinct) - 1)
+        elsewhere = np.where(distinct[place] == values, times[place], 0) - np.isin(members[0], unique)
+        # an upper bound of the probability of these draws: 100 times the frequency in the file, or the frequency in the row
+        chance = np.where(elsewhere <= 0, 0.0, np.where(sizes > 1, sizes / length, np.minimum(1.0, 100 * elsewhere / (len(unique) * length))))
+        tried += len(members) - 1
+        if (chance == 0).any() or (special.gammaln(length + 1) - special.gammaln(sizes + 1).sum() + (sizes * np.log(chance)).sum()
+                                   + math.log(count)) < math.log(0.01):
+            improbable += len(members) - 1
+    if improbable / tried * extra > 0.01 * count:
+        return True, None
+    return False, "different simulations have equal draws, as often as such values can agree by chance"
 
 
 def thinning(draws, names, groups) -> tuple[int | None, dict]:
@@ -484,7 +621,7 @@ def thinning(draws, names, groups) -> tuple[int | None, dict]:
         return None, {**record, "reason": "fewer than 10 states per chain"}
     good, size = np.ones(longest + 1, dtype=bool), 2 ** math.ceil(math.log2(2 * length))
     good[0] = False
-    least = math.inf
+    least, largest = math.inf, THINNED_LIMIT
     for k, name in enumerate(names):
         z, varied = chain_ranks(draws[:, :, k])
         if z is None:
@@ -504,10 +641,15 @@ def thinning(draws, names, groups) -> tuple[int | None, dict]:
                 below = np.flatnonzero(rho < 0.02)
                 time = max(1.0, 1 + 2 * rho[1: below[0] if len(below) else None].sum())
                 rho = rho + time / length  # the chain mean takes this much away
-                good &= np.abs(rho) <= max(THINNED_LIMIT, 3 * math.sqrt(time / (rows.sum() * length)))
+                limit = max(THINNED_LIMIT, 3 * math.sqrt(time / (rows.sum() * length)))  # 3 standard errors, when these are larger
+                largest = max(largest, limit)
+                good &= np.abs(rho) <= limit
                 least = min(least, length / time)
     lags = [t for t in range(1, longest + 1) if good[t] and (2 * t > longest or good[2 * t]) and (3 * t > longest or good[3 * t])]
     record["effective_size"] = None if math.isinf(least) else round(least, 1)
+    record["autocorrelation_limit"] = round(largest, 4)
+    if largest > LARGEST_LIMIT:
+        return None, {**record, "reason": f"too few or too short chains: an autocorrelation below {largest:.2f} cannot be shown"}
     if not lags:
         return None, {**record, "reason": f"the chains are correlated over more than a tenth of their length ({longest} states)"}
     return lags[0], {**record, "every": lags[0], "kept": len(range(0, length, lags[0]))}
@@ -536,6 +678,8 @@ def faulty_shares(cumulative, sorted_draws, edges):
 def posterior_report(args) -> tuple[str, dict]:
     rng = np.random.default_rng(args.seed)
     names, truth, draws, data_columns, notes = read_posterior(args, rng)
+    notes += [f"column {c} is not used: every draw and every simulation counts once. Weighted draws must be resampled to unweighted ones first"
+              for c in table_reader.table_columns(args.estimates, tree=args.tree) if "weight" in str(c).lower() and c not in data_columns]
     count, defaults = len(truth), []
     reasons: list[str] = []
     bins = args.data_bins
@@ -568,11 +712,11 @@ def posterior_report(args) -> tuple[str, dict]:
 
     columns: list[dict] = []
     for name in data_columns:
-        problem, note = data_column_problem(data_columns[name], truth, draws, names, rng)
+        problem, remarks, unchecked = data_column_problem(data_columns[name], truth, draws, names, rng)
         used = problem is None and int(groups[name].max()) > 0
         if problem is None and not used:
             problem = "has one bin only"
-        columns.append({"name": name, "used": used, "bins": int(groups[name].max()) + 1, **({"problem": problem} if problem else {}), **({"note": note} if note else {})})
+        columns.append({"name": name, "used": used, "bins": int(groups[name].max()) + 1, **({"problem": problem} if problem else {}), **({"notes": remarks} if remarks else {}), **({"not_checked": unchecked} if unchecked else {})})
         if problem:
             reasons.append(f"data column {name} not used: it {problem}")
     if not data_columns and not args.average_only:
@@ -630,9 +774,7 @@ def posterior_report(args) -> tuple[str, dict]:
 
     sharpness = []
     for k, name in enumerate(names):
-        prior = mean_difference(np.sort(truth[:, k])[None])[0] if count > 1 else 0.0
-        width = float(mean_difference(np.sort(draws[:, :, k], axis=1)).mean()) if length > 1 else None
-        ratio = float(width / prior) if prior > 0 and width is not None else None
+        ratio = width_ratio(truth[:, k], draws[:, :, k], rng)
         sharpness.append({"parameter": name, "posterior_over_prior_width": ratio, "uninformative": None if ratio is None else ratio >= UNINFORMATIVE})
     findings = [t for t in tests if t["found"]] if valid else []
     if findings:
@@ -641,10 +783,13 @@ def posterior_report(args) -> tuple[str, dict]:
         status, verdict = "incomplete", "inconclusive"
     else:
         status, verdict = "ok", "uninformative" if all(s["uninformative"] for s in sharpness) else "no-problem-found"
-    repeated = [n for k, n in enumerate(names) if n in ranks and len(np.unique(truth[:, k])) < 0.9 * count and not (draws[:, :, k] == truth[:, k][:, None]).any()]
+    repeated = [n for k, n in enumerate(names) if n in ranks and COARSE <= len(np.unique(truth[:, k])) < 0.9 * count
+                and more_equal_than_rounding(*runs_of_equal(np.sort(truth[:, k])[None]))]
     if repeated:
-        notes.append(f"true values of {', '.join(repeated)} occur several times. If simulations share a parameter point, their ranks are not independent and "
-                     "the error rate does not hold; rounded values do no harm")
+        notes.append(f"true values of {', '.join(repeated)} occur several times, more often than by rounding. If simulations share a parameter point, "
+                     "their ranks are not independent and the error rate does not hold")
+    if independence.get("not_looked_at") or any(c.get("not_checked") for c in columns):
+        notes.append("not every check of the input could be made: see independence.not_looked_at and data_columns, not_checked")
     if any(s["uninformative"] for s in sharpness):
         notes.append("a posterior as wide as the prior says nothing about its parameter, also when it is calibrated: "
                      + ", ".join(s["parameter"] for s in sharpness if s["uninformative"]))
@@ -683,10 +828,23 @@ def posterior_report(args) -> tuple[str, dict]:
     return status, report
 
 
-def mean_difference(ordered):
-    """Mean absolute difference of two values of each sorted row."""
-    n = ordered.shape[1]
-    return (ordered * (2 * np.arange(n) - n + 1)).sum(axis=1) * 2 / (n * (n - 1))
+def width_ratio(truth, draws, rng) -> float | None:
+    """Width of the posterior over that of the prior, from the chance that two draws of a simulation are closer than two true values:
+    the ratio of the widths for normal laws, and meaningful for heavy tails and classes too."""
+    count, length = draws.shape
+    if count < 2 or length < 2 or truth.min() == truth.max():
+        return None
+    mixed = rng.permutation(truth)
+    steps = rng.permutation(np.arange(1, min(count, 1000)))[: max(1, min(20, 2_000_000 // count))]
+    prior = np.sort(np.concatenate([np.abs(mixed - np.roll(mixed, step)) for step in steps]))
+    row = np.arange(count)
+    closer = []
+    for _ in range(10):  # random places: the draws may be sorted
+        one = rng.integers(0, length, count)
+        gap = np.abs(draws[row, one] - draws[row, (one + rng.integers(1, length, count)) % length])
+        closer.append(1 - (np.searchsorted(prior, gap, "left") + np.searchsorted(prior, gap, "right")).mean() / 2 / len(prior))
+    share = float(np.mean(closer))
+    return float(min(1e6, 1 / math.tan(math.pi / 2 * share))) if share > 0 else 1e6
 
 
 def distance_curve(ranks, draws: int) -> list[list[float]]:
@@ -860,9 +1018,11 @@ def ratio_report(args) -> tuple[str, dict]:
         wrong = np.clip(np.bincount(group, weights=special.expit(changed + prior)) / events, 0, 1)
         injections.append({"fault": fault, "power": float((binomial_p(tables, events, wrong) <= level).any(axis=1).mean())})
     minimum = min(i["power"] for i in injections)
-    if minimum < args.min_power:
-        reasons.append(f"too few events: a declared fault would be found with a power of {minimum:.2f}, below {args.min_power:g}")
     explained = float(1 - (chance * (1 - chance)).mean() / (n1 / n * (1 - n1 / n)))
+    if minimum < args.min_power:
+        reasons.append((f"r is close to 1 for nearly all events, so a stretched log r changes little: found with a power of {minimum:.2f}, below "
+                        f"{args.min_power:g}. At r = 1 no number of events helps" if explained < SPLIT_EXPLAINED else
+                        f"too few events: a declared fault would be found with a power of {minimum:.2f}, below {args.min_power:g}"))
     findings = [t for t in tests if t["found"]]
     if findings:
         status, verdict = "failed", "miscalibrated"

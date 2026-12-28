@@ -52,6 +52,24 @@ def normal(seed, simulations, draws, width=1.0, shift=0.0):
     return {"truth": theta, "x": x, "draws": x[:, None] / 2 + HALF * (shift + width * rng.standard_normal((simulations, draws)))}
 
 
+def log_uniform(seed, simulations, draws, decades, resolution):
+    """ln theta uniform, measured with a constant error: exact posterior, a truncated normal of ln theta."""
+    rng = np.random.default_rng([79, seed])
+    top = decades * math.log(10)
+    theta = top * rng.random(simulations)
+    x = theta + resolution * rng.standard_normal(simulations)
+    values = stats.truncnorm.rvs((-x[:, None]) / resolution, (top - x[:, None]) / resolution, size=(simulations, draws), random_state=rng)
+    return {"truth": np.exp(theta), "x": np.exp(x), "draws": np.exp(x[:, None] + resolution * values)}
+
+
+def thinned_counts(seed, simulations, draws):
+    """theta ~ Poisson(6), x ~ Binomial(theta, 1/2): theta - x given x is Poisson(3)."""
+    rng = np.random.default_rng([80, seed])
+    theta = rng.poisson(6, simulations)
+    x = rng.binomial(theta, 0.5)
+    return {"truth": theta * 1.0, "x": x * 1.0, "draws": 1.0 * x[:, None] + rng.poisson(3, (simulations, draws))}
+
+
 def chains(seed, simulations, draws, coefficient):
     d, z = normal(seed, simulations, 1), np.random.default_rng([78, seed]).standard_normal((simulations, draws))
     for k in range(1, draws):
@@ -168,9 +186,94 @@ class PosteriorReport(unittest.TestCase):
         for name, column in {"exact": d["x"], "monotone": np.exp(d["x"]), "rounded": np.round(d["x"]), "useless": np.arange(3000.0)}.items():
             self.assertTrue(call({**d, "x": column}, *BINNED)[1]["data_columns"][0]["used"], name)
         noisy = d["truth"] + 0.3 * np.random.default_rng(1).standard_normal(3000)
-        self.assertIn("computed from the true value", call({**d, "x": noisy}, *BINNED)[1]["data_columns"][0]["note"])
+        self.assertIn("computed from the true value", call({**d, "x": noisy}, *BINNED)[1]["data_columns"][0]["notes"][0])
         for forbidden in ("truth", "draws"):
             self.assertEqual(call(d, *INDEPENDENT, "--data-columns", forbidden)[0], 2)
+
+    def test_rounded_input_is_checked_too(self):
+        """Rounding makes some draws equal to the true value by chance; this must not switch a check off."""
+        d = normal(30, 4000, 150)
+        rng = np.random.default_rng(31)
+        copies = np.take_along_axis(d["draws"], rng.integers(0, 60, (4000, 150)), 1)
+        for places in (3, 4, 5):
+            def rounded(columns):
+                return {k: np.round(v, places) for k, v in columns.items()}
+            self.assertTrue(places == 5 or (rounded(d)["draws"] == rounded(d)["truth"][:, None]).any())
+            for name, column in {"truth": np.exp(d["truth"]), "mean": np.exp(d["draws"].mean(axis=1)), "draw": d["draws"][:, 7]}.items():
+                code, report = call(rounded({**d, "x": column}), *BINNED)
+                self.assertFalse(report["data_columns"][0]["used"], (places, name))
+                self.assertNotEqual(code, 0)
+            code, report = call(rounded({**d, "draws": copies}), *BINNED)
+            self.assertEqual(code, 3)
+            self.assertIn("copies", report["independence"]["found"][0])
+            report = call(rounded(d), *BINNED)[1]
+            self.assertTrue(report["data_columns"][0]["used"])
+            self.assertEqual(report["independence"]["found"], [])
+
+    def test_whole_numbers(self):
+        """The true value and a function of it are named; checks that whole numbers do not allow are listed; equal rows of few draws are chance."""
+        d = thinned_counts(32, 4000, 50)
+        for column, reason in ((d["truth"], "is the true value"), (d["truth"] ** 2, "fixes the true value")):
+            entry = call({**d, "x": column}, *BINNED)[1]["data_columns"][0]
+            self.assertIn(reason, entry["problem"])
+        for draws in (3, 4, 5, 50):
+            report = call(thinned_counts(33, 2000, draws), *BINNED)[1]
+            self.assertEqual(report["independence"]["found"], [], draws)
+            self.assertTrue(report["data_columns"][0]["used"], draws)
+            self.assertIn("whole numbers", str(report["independence"]["not_looked_at"]))
+            self.assertTrue(any("not every check" in n for n in report["notes"]))
+        twice = {k: np.concatenate([v, v]) for k, v in normal(34, 1000, 3).items()}
+        self.assertIn("same draws", call(twice, *BINNED)[1]["independence"]["found"][-1])
+
+    def test_widths_that_vary_from_simulation_to_simulation(self):
+        """A measured energy with constant relative resolution over four decades is data; a function of the true energy is not."""
+        for simulations, resolution in ((300, 0.05), (3000, 0.05), (3000, 0.01), (1000, 0.2)):
+            d = log_uniform(35, simulations, 60, 4, resolution)
+            report = call(d, *BINNED)[1]
+            self.assertTrue(report["data_columns"][0]["used"], (simulations, resolution, report["data_columns"]))
+            self.assertNotIn("notes", report["data_columns"][0])
+        for name, column in {"truth": d["truth"] ** 2, "mean": np.log(d["draws"].mean(axis=1))}.items():
+            self.assertFalse(call({**d, "x": column}, *BINNED)[1]["data_columns"][0]["used"], name)
+
+    def test_two_modes_and_no_noise(self):
+        rng = np.random.default_rng(36)
+        size = rng.standard_normal(2000)
+        x = size + 0.01 * rng.standard_normal(2000)
+        values = np.exp(x[:, None] + 0.01 * rng.standard_normal((2000, 60))) * rng.choice([-1, 1], (2000, 60))
+        modes = {"truth": np.exp(size) * rng.choice([-1, 1], 2000), "x": np.exp(x), "draws": values}
+        theta, half = rng.standard_normal((2000, 2)), HALF * rng.standard_normal((2000, 60))
+        total = theta.sum(axis=1)
+        exact = {"truth": theta, "x": total, "draws": np.stack([total[:, None] / 2 + half, total[:, None] / 2 - half], 2)}
+        for name, d in {"two modes": modes, "sum without noise": exact}.items():
+            column = call(d, *BINNED)[1]["data_columns"][0]
+            self.assertTrue(column["used"], (name, column))
+        ignorant = {**exact, "draws": rng.standard_normal((2000, 60, 2))}
+        self.assertIn("linear function of the true values", call(ignorant, *BINNED)[1]["data_columns"][0]["problem"])
+
+    def test_wide_posterior_is_miscalibrated_and_its_column_used(self):
+        rng = np.random.default_rng(37)
+        theta = rng.standard_normal(3000)
+        x = theta + 0.1 * rng.standard_normal(3000)
+        code, report = call({"truth": theta, "x": x, "draws": x[:, None] + rng.standard_normal((3000, 60))}, *BINNED)
+        self.assertEqual((code, report["data_columns"][0]["used"]), (1, True))
+        self.assertIn("too wide", report["data_columns"][0]["notes"][0])
+
+    def test_width_against_the_prior(self):
+        """For normal laws the ratio of the widths; defined for heavy tails and classes too."""
+        rng = np.random.default_rng(38)
+        for width in (0.05, 0.5, 1.0):
+            self.assertAlmostEqual(tool.width_ratio(rng.standard_normal(20_000), width * rng.standard_normal((20_000, 9)), rng) / width, 1, delta=0.04)
+        a = rng.standard_normal(3000)
+        tails = {"truth": a + 0.05 * rng.standard_cauchy(3000), "x": a, "draws": a[:, None] + 0.05 * rng.standard_cauchy((3000, 60))}
+        report = call(tails, *BINNED)[1]
+        self.assertLess(report["sharpness"][0]["posterior_over_prior_width"], 0.3)
+        self.assertNotIn("notes", report["data_columns"][0])
+        self.assertAlmostEqual(tool.width_ratio(rng.integers(0, 2, 20_000), rng.integers(0, 2, (20_000, 9)), rng), 1, delta=0.05)
+
+    def test_weights_are_mentioned(self):
+        d = normal(39, 1000, 30)
+        report = call({**d, "weight": np.ones((1000, 30))}, *BINNED)[1]
+        self.assertTrue(any("weight is not used" in n for n in report["notes"]))
 
     def test_bins_keep_equal_values_together(self):
         values = np.repeat([1.0, 2.0, 3.0, 4.0], [500, 3, 400, 97])
@@ -260,6 +363,10 @@ class Independence(unittest.TestCase):
         code, report = call(chains(16, 500, 100, 0.95), *CHAINS)
         self.assertEqual((code, report["verdict"]), (3, "inconclusive"))
         self.assertIn("tenth of their length", report["reasons"][0])
+        self.assertLessEqual(record["autocorrelation_limit"], 0.03)
+        code, report = call(chains(16, 20, 50, 0.8), *CHAINS)
+        self.assertEqual(code, 3)
+        self.assertIn("cannot be shown", report["reasons"][0])
 
 
 class Ratios(unittest.TestCase):

@@ -75,6 +75,19 @@ Fixed before the first study. "At most x of n" is the declared rate 0.05 plus 3 
 - Largest input: 100,000 simulations, 1,000 draws, one parameter; time and peak memory reported.
 - Core-hours: 12 (G1 1, G2 5, G3 1, studies 2, repeats the rest).
 
+### Round 1 of the review: rows added before their study was run
+The rows above stay as they were. Changed parts of the approach (point 6 and 7): neighbours in a data column are compared with the draws of the same two simulations. For a correct posterior and a column that knows the data only, |t1 - t2| of the true values is one of L + 1 exchangeable gaps |d1 - d2|, whatever the widths; for halves a, b of the draws, a1 + b1 - a2 - b2 is one of three exchangeable contrasts. Copies are told from rounded values by pairs one unit apart, and by the share of draws equal to the true value. The width over the prior comes from the chance that two draws are closer than two true values.
+
+`studies/input_checks.py`, base seed 20270101. Tuned on pilots with other seeds (900000000 and up): log-uniform, two modes, sum without noise. Looked at once with these pilots but not tuned on: two regions, Cauchy, 3 significant digits, counts.
+
+| Id | Check | Condition | Basis |
+| --- | --- | --- | --- |
+| D2 | Honest input, 48 log-uniform cases (2, 3, 3.5, 4 decades; resolution 1, 5, 20%; N 300 to 10,000) of 25 runs, 12 others of 50 runs: 1,800 reports | columns refused: at most 1; draws refused: at most 1; false alarms at most 5% plus 3 standard deviations, 118; Cauchy: never `uninformative`, no note at the column | exchangeability |
+| D3 | Functions of the truth, mean, median, one draw as column, and draws resampled from 60, at full precision and 5, 4, 3 decimals; four of them at varying width; truth and its square for whole numbers | named in 50 of 50, each | |
+| D4 | Honest column, wrong posterior: 10 times too wide; 5 times too narrow with 3 decimals; half too wide at varying width | `miscalibrated` in 50 of 50, each | |
+
+Rows N1 (100 draws), N2, F2, F3, M2 and D1 are repeated, because the changed functions act in them. The others rest on commit 369ce142f. Hours: hard limit 17 in all.
+
 ## Validation
 - `python3 -m unittest tests.skills.hep_ml.test_sbi_diagnostics`; `studies/false_alarms.py`, `studies/broken_variants.py`; gates as Slurm jobs.
 

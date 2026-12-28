@@ -76,7 +76,9 @@ python3 sbi_diagnostics.py --estimates ratio.npz --kind ratio --log-ratio-column
 ```
 
 **Input.** True parameters from the prior of the posterior, one simulated data set each, none used in training. The first axis is the
-simulation; some frameworks return the draws first.
+simulation; some frameworks return the draws first. Draws count once each: weighted draws, for example after importance reweighting, are
+resampled to unweighted ones first, from many more draws than are kept, since copies are not independent draws. Memory grows with N x L (about 7 GB for
+100,000 x 1,000): for more, use fewer draws of each simulation or a random part of the simulations.
 
 | Check | What a correct posterior does | Blind to |
 |---|---|---|
@@ -90,11 +92,13 @@ simulation; some frameworks return the draws first.
 - **Bins come from the data alone:** a summary statistic, an energy, a number of hits. Not from the true parameter: for a correct posterior the
   coverage is then too high in the middle of the prior and too low at its edge (`--true-value-bins` shows it, without a verdict). Not from
   the draws under test, which share their fluctuation with the ranks. The tool names a column that is recognized as one of these; a noisy
-  copy of the true value, a mixture of several parameters or a column of a few draws can escape.
+  copy of the true value, a mixture of several parameters or a column of a few draws can escape. Data that fix a parameter almost exactly
+  look the same if the posterior is far too wide: the message names both readings. Checks that the values do not allow are listed as not made.
 - **Which quantity?** One that the posterior should depend on, and one that describes the conditions (multiplicity, angle, exposure). Every
   further column and bin raises the number of tests, and so the size of the fault that can still be found.
 - **Draws must be independent.** Declare chains with `--draws-are correlated`, in the order of the sampler and without burn-in: they are
-  thinned until the autocorrelation is at most 0.02, and the number of draws left is reported. Serial correlation, copies and shared
+  thinned until the autocorrelation is at most 0.02, or 3 of its standard errors for few or short chains; the limit used and the number of
+  draws left are reported, and above 0.1 the chains are not tested. Serial correlation, copies and shared
   random numbers in draws that were called independent make the report inconclusive. Shuffled chains and chains that all missed a mode
   look like independent draws.
 - **Finding nothing needs power.** The report gives the chance to find a posterior too narrow by 0.7 or shifted by 0.3 of its width, everywhere
