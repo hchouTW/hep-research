@@ -10,7 +10,8 @@ and `multisample_pid.py` in [multisample PID](multisample-pid-and-reference-pdfs
 gas-gain equalization in [in-situ calibration](in-situ-calibration-methods.md#gas-gain-equalization); straws in
 [gaseous tracking](gaseous-and-specialized-tracking-technologies.md#mwpcs-straw-tubes-and-rpcs);
 simulator tuning is simcal ([TRD simcal](simulation-calibration/trd.md), hep-statistics);
-training networks is hep-ml's ([space ML](../../hep-ml/references/space-and-astroparticle-ml.md)).
+training networks is hep-ml's ([learned particle identification](../../hep-ml/references/detector-signal-ml.md#learned-particle-identification),
+[space ML](../../hep-ml/references/space-and-astroparticle-ml.md)).
 
 Environment codes: COL collider; FXT fixed-target and test beam; SPC space and balloon; UGD underground, neutrino
 and rare-event; GND ground-based arrays; NUC nuclear and low-energy. Radiator, gas, layers, field, rate and track
