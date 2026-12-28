@@ -1,5 +1,7 @@
 # software_trigger_with_buffer.json
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Sources, all read on 2026-12-27 from arxiv.org (PDF): 2506.20309v2 full text and Figures 1, 2; 2305.10515 sections 10.5, 10.6 (first part), 11 to 11.5.3, the stream passage and Table 13 of 12.8.3 (p. 177), and Fig. 124 with footnote 91 only;
 2503.19582 text and Figure 6; 2502.09557v2 full text.
 

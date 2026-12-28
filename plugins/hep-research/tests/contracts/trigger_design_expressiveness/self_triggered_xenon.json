@@ -617,6 +617,9 @@
     "streams": [
      "continuous_pulses"
     ],
+    "logic": {
+     "op": "accept"
+    },
     "budget_share": "unknown",
     "evidence_ids": [
      "arxiv:1906.00819"

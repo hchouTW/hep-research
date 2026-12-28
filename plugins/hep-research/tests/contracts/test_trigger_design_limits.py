@@ -301,6 +301,11 @@ def scored(of_path: dict, of_reference: dict, node: dict | None = None):
     return extension(edit)
 
 
+def further_score(_doc: dict, ext: dict) -> None:
+    """A score node beside the terms of the path that the bootstrap measures."""
+    path(ext, "sw_muon_tight")["logic"]["terms"].append({"op": "score", "cut_variables": ["another_score"]})
+
+
 def vetoed(of_path: str, of_reference: str, reference: float = 10.0):
     """Both paths of the bootstrap with a veto, the same one or two."""
     def edit(ext: dict) -> None:
@@ -646,6 +651,10 @@ CASES = {
                                                        {FAR, UNDECIDED}),
     "scores of two models as thresholds, no working point": (scored({"model": "network 1"}, {"model": "network 2"}, SCORE_CUT), {FAR, UNDECIDED}),
     "scores of two models as thresholds, one working point": (scored(NETWORK, {"model": "network 2"}, SCORE_CUT), {FAR, UNDECIDED}),
+    "scores of two models as thresholds, a score node beside the one at its working point": (all_of(
+        scored(NETWORK, {"model": "network 2"}, SCORE_CUT), further_score), {FAR, UNDECIDED, "warning td1_cut_not_probed"}),
+    "scores of two models, a score node beside another threshold": (all_of(
+        scored(dict(NETWORK, working_point=0.9), {"model": "network 2"}, SCORE_CUT), further_score), {FAR, "warning td1_cut_not_probed"}),
     "one model as a threshold, no working point": (scored({"model": "network 1"}, {"model": "network 1"}, SCORE_CUT), {FAR}),
     "thresholds of which one path names a score": (all_of(scored({"model": "network 1"}, {"model": "network 2"}, SCORE_CUT), extension(
         lambda e: path(e, "sw_muon_loose").pop("score"))), {FAR}),

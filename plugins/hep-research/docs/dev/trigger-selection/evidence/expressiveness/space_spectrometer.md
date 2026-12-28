@@ -1,5 +1,7 @@
 # space_spectrometer.json: notes
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Sources read (full text, copies under `T3/sources/`). The two ids of the task are what the task expects:
 - arXiv:1402.0467, C. Consolandi, proton flux of AMS-02 (proceedings). Section 5.2: unbiased sample. Nothing on charge-dependent paths.
 - arXiv:1402.0437, C. Corti, electron and positron spectra of AMS-02 (proceedings). Section 4.1: three paths, veto, two prescales.

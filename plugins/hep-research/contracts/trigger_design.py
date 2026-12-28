@@ -1992,16 +1992,18 @@ class DesignRules:
         return out
 
     def scores_in_thresholds(self, path_ids: frozenset) -> dict:
-        """{variable: {(model, path, working point)}} of the thresholds of the paths that have a score block and no score node. The path
-        is named with an unknown model only, which is another one in every path; of the working point only whether it is stated."""
+        """{variable: {(model, path, working point)}} of the thresholds of the paths that have a score block. In a path with a score node
+        that node is the score, unless a threshold is at the stated working point: then only such thresholds count. The path is named with
+        an unknown model only, which is another one in every path; of the working point only whether it is stated."""
         out: dict = {}
         for path in (self.paths[k] for k in path_ids if "score" in self.paths[k]):
             nodes, score = list(logic_nodes(path.get("logic"))), path["score"]
-            if any(n["op"] == "score" for n in nodes):
-                continue
             point = score.get("working_point")
+            names = {n["variable"] for n in nodes if n["op"] == "threshold"}
+            if any(n["op"] == "score" for n in nodes):
+                names &= set(self.scores_by_threshold({path["id"]}))
             row = score["model"], path["id"] if score["model"] == "unknown" else None, point if point in (None, "unknown") else "stated"
-            for name in {n["variable"] for n in nodes if n["op"] == "threshold"}:
+            for name in names:
                 out.setdefault(name, set()).add(row)
         return out
 
@@ -3046,8 +3048,9 @@ class DesignRules:
                 self.unknown(8, where, f"unreduced fraction in column '{column}'")
                 continue
             self.fraction_sized(where, stated[column], {column: needed[column]}, perhaps)
-            if column in kept and column in perhaps and stated[column] > 0:
-                self.unknown(8, where, f"whether the stage runs in column '{column}', where '{trigger}' is off")
+            if column in kept and column in perhaps and stated[column] > kept[column][1] * (1.0 + SAME_VALUE):
+                self.unknown(8, where, f"whether the stage runs in column '{column}', where '{trigger}' "
+                             + (f"keeps less than the fraction {stated[column]:g}" if kept[column][1] else "is off"))
             elif column in kept:
                 view.compare_kept_share(8, "fraction_not_kept", where, stated[column], trigger, [column])
         if stated:
@@ -3072,7 +3075,10 @@ class DesignRules:
         on += [c for c in nothing if c not in perhaps]
         if perhaps & set(nothing):
             self.unknown(8, where, f"whether the stage runs in columns {sorted(perhaps & set(nothing))}, where '{trigger}' is off")
-        if on:
+        above = sorted(c for c in on if c in perhaps and fraction > kept[c][1] * (1.0 + SAME_VALUE))
+        if above:
+            self.unknown(8, where, f"whether the stage runs in columns {above}, where '{trigger}' keeps less than the fraction {fraction:g}")
+        if on := [c for c in on if c not in above]:
             view.compare_kept_share(8, "fraction_not_kept", where, fraction, trigger, on)
 
     def fraction_sized(self, where: str, fraction: float, needed: dict, perhaps: set) -> None:
