@@ -102,6 +102,19 @@ Changed during development, before the recorded seeds; no limit was touched:
 - Row S3, common shift: the size that the same sample states, not the one of the first toy.
 - Row S3 with a factor in one bin: the signal weights there are lowered until the average bias equals the stated size.
 
+**Revision 3 (review round 2; no decision rule, limit or margin changed)**
+
+- Margin of step 14: the number 2.5 is empirical, not derived. It was set after the run with seed 20261229 on the two cases that failed there. The explanation above (the pull shift of -0.46) fits case 37 (78% found) only; case 79 (66% found, mean pull -0.07) is not explained by it. With the margin all cases of the next run on other seeds found at least 89%; it can only make `compatible` rarer.
+- Step 20, **the fit sample.** N of step 11 is taken on the fit sample too, before and after the map, the smaller value: for the offset (as in step 11) and for the slope (the terms w (y - q) z and w q (1 - q) z^2). Below 25 the run warns: Platt and vector by the smaller of the two, isotonic by the offset, "does not determine the map"; a temperature by the slope, over the classes that share it by the largest count, "may not determine the temperature". The verdict, the outcome and the exit code do not depend on it. Declared new fields: `fit_sample_terms`, `map_warnings`.
+- Step 21: a map after which the log-odds are biased, while they were not found to be biased before it and the paired test does not call the map better, gives the warning to keep the uncorrected scores.
+
+| Id | Check | Limit |
+| --- | --- | --- |
+| F1 | Warning of step 20 for Platt at separation 5, priors 1e-3 and 1e-5; for a temperature at separation 6, prior 1e-2 | given |
+| F2 | The same for calibrated input at separation 1.2 (priors 0.5, 1e-3), 2 (0.5, 1e-2) and 3 (0.5), 10,000 events per class | not given |
+| F3 | `fit_sample_terms.py`: share of maps warned and odds error at the mean of the signal, 26 cases | reported; for a temperature the count does not separate good from bad maps, which the message, help and page say |
+| F4 | `same_decisions.py`: every case of the coverage toys against commit c3f1b82e7, new fields and warnings removed | identical |
+
 - Every defect of the broken-variants study must be caught by at least one test.
 - Largest input: 1,000,000 rows with four classes; time and peak memory are reported, no limit.
 - Core-hours: 25 (raised from 8 by the orchestrator for the fix round), gate jobs included. At most three fix rounds.

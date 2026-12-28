@@ -54,11 +54,11 @@ def temperature_block(value):
 VECTOR = {"method": "vector", "params": {"scale": SCALE, "offset": OFFSET}}
 
 
-def rare(seed, prior, factor=1.0, signals=10000, backgrounds=10000):
-    """Log-odds that are too high by ln(factor), labels, and weights that set the prior. Separation 1.2 standard deviations."""
+def rare(seed, prior, factor=1.0, signals=10000, backgrounds=10000, separation=1.2):
+    """Log-odds that are too high by ln(factor), labels, and weights that set the prior. Classes `separation` standard deviations apart."""
     rng = np.random.default_rng(seed)
     y = np.r_[np.ones(signals), np.zeros(backgrounds)].astype(int)
-    z = 1.2 * (rng.normal(size=y.size) + 1.2 * y) - 0.72 + math.log(prior / (1 - prior))
+    z = separation * (rng.normal(size=y.size) + separation * y) - separation ** 2 / 2 + math.log(prior / (1 - prior))
     return z + math.log(factor), y, np.where(y == 1, prior / signals, (1 - prior) / backgrounds)
 
 
@@ -466,6 +466,47 @@ class LogOdds(unittest.TestCase):
         self.assertEqual(change["verdict"], "worse")
 
 
+class FitSample(unittest.TestCase):
+    def test_labels_as_numbers_and_as_booleans(self):
+        """Labels 0 and 1 as whole numbers index events instead of selecting them (it misled review 2)."""
+        z, y, w = rare(63, 1e-2, separation=2)
+        size = cal.sigmoid(-z), cal.sigmoid(z)
+        for function in (lambda y: cal._offset(z, y, w)["entries"], lambda y: cal.term_entries(z, y, w, size), lambda y: cal._bin_entries(z, y, w),
+                         lambda y: cal._bin_terms(z, y, w)[:2], lambda y: cal._detectable_bias(z, y, w, 3.0)):
+            self.assertEqual(function(y), function(y == 1))
+            self.assertEqual(function(y.astype(float)), function(y == 1))
+
+    def test_terms_of_offset_and_slope(self):
+        """The smaller count of the terms of the equation and of its derivative, before and after the map."""
+        z, y, w = rare(64, 1e-3, separation=2)
+        after = 1.3 * z + 0.4
+        slopes, offsets = [], []
+        for v in (z, after):
+            q, rest = cal.sigmoid(v), cal.sigmoid(-v)
+            slopes += [cal.term_entries(v, y == 1, w, (v * rest, v * q)), cal.term_entries(v, y == 1, w, (v ** 2 * q * rest,) * 2)]
+            offsets.append(cal._offset(v, y == 1, w)["entries"])
+        self.assertEqual(cal.fit_sample_terms((z, after), y, w), {"offset": min(offsets), "slope": min(slopes)})
+        self.assertNotEqual(offsets[0], offsets[1])
+        self.assertEqual(cal.fit_sample_terms((z, z), np.ones_like(y), w), {"offset": 0.0, "slope": 0.0})
+
+    def test_advice(self):
+        def case(before="compatible", after="compatible", change="none", offset=100.0, slope=100.0):
+            return {"before": {"verdict": before}, "after": {"verdict": after}, "change": {"verdict": change},
+                    "fit_terms": {"offset": offset, "slope": slope}}
+        def advice(method="platt", **k):
+            return cal._map_warnings({"pair a/b": case(**k)}, method, "--known")
+        self.assertEqual(advice(), [])
+        self.assertEqual(advice(offset=25.0), [])
+        for method, name, expected in (("platt", "offset", 1), ("platt", "slope", 1), ("vector", "slope", 1), ("isotonic", "offset", 1),
+                                       ("isotonic", "slope", 0), ("temperature", "offset", 0), ("temperature", "slope", 1)):
+            self.assertEqual(len(advice(method, **{name: 24.9})), expected, (method, name))
+        self.assertIn("--known and --method temperature", advice(before="biased", offset=3.0)[0])
+        self.assertNotIn("keep", advice(before="biased", offset=3.0)[0])
+        self.assertTrue(advice(before="inconclusive", after="biased")[0].startswith("pair a/b: the log-odds are biased after the map"))
+        self.assertEqual(advice(before="biased", after="biased"), [])
+        self.assertEqual(advice(before="inconclusive", after="biased", change="better"), [])
+
+
 class WorkingPoints(unittest.TestCase):
     def test_against_exhaustive_search(self):
         """[M8] tied scores and signed weights included."""
@@ -529,7 +570,11 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(report["status"], {0: "ok", 1: "not-converged", 2: "rejected", 3: "incomplete"}[r.returncode])
         self.assertEqual("calibration" in report, r.returncode in (0, 3))
         if "calibration" in report:
-            self.assertEqual("warning:" in r.stderr, report["verdict"] == "inconclusive")
+            self.assertEqual("(verdict inconclusive" in r.stderr, report["verdict"] == "inconclusive")
+            self.assertEqual(r.stderr.count("warning:"), len(report["map_warnings"]) + (report["verdict"] == "inconclusive"))
+            for text in report["map_warnings"]:
+                self.assertIn(text, r.stderr)
+                self.assertIn(text, report["warnings"])
         return report
 
     def samples(self, block=VECTOR, events=8_000, w=None):
@@ -687,7 +732,7 @@ class CommandLine(unittest.TestCase):
         np.testing.assert_allclose(first["calibration"]["params"]["scale"], second["calibration"]["params"]["scale"], atol=1e-4)
 
     def test_undecided_new_call_is_incomplete_and_complete_in_content(self):
-        """[card, step 19] exit 3 with a usable map; the old call keeps exit 0 and warns; worse and biased are results."""
+        """[card, step 19] exit 3 with the map; the old call keeps exit 0 and warns; worse and biased are results."""
         few = self.rare_files(1e-3, 1.0, signals=60)
         old = self.run_tool(*few, "--method", "platt")
         self.assertEqual((old["verdict"], old["inconclusive_tests"]), ("inconclusive", ["signal against background"]))
@@ -701,6 +746,61 @@ class CommandLine(unittest.TestCase):
         files = self.binary_file("a.csv", *bad), self.binary_file("b.csv", *good, first=bad[0].size)
         out = self.run_tool(*files, "--method", "platt", "--output-semantics", "density-ratio")
         self.assertEqual((out["verdict"], out["calibration"]["outcome"]), ("worse", "worse"))
+
+    def apart(self, separation, prior, seed=60):
+        """Two files of calibrated log-odds for classes `separation` standard deviations apart, 10,000 events each."""
+        for k, name in enumerate(("val.csv", "test.csv")):
+            yield self.binary_file(name, *rare([seed, k], prior, separation=separation), first=k * 20_000)
+
+    def test_fit_sample_that_does_not_determine_the_map(self):
+        """[review 2, Q2-R2-1] a few heavy events carry the fit, however many events there are; converged is not right."""
+        text = "the fit sample does not determine the map"
+        for prior in (1e-3, 1e-5):
+            files = list(self.apart(5, prior))
+            for method in ("platt", "isotonic"):
+                old = self.run_tool(*files, "--method", method)
+                self.assertEqual(len([t for t in old["map_warnings"] if text in t and "keep the uncorrected scores" in t]), 1)
+                self.assertIn(text, " ".join(old["calibration"]["warnings"]))
+                self.assertLess(old["fit_sample_terms"]["signal against background"]["offset"], 25)
+            self.run_tool(*files, "--method", "platt", "--output-semantics", "density-ratio", code=3)
+        for separation, prior in ((1.2, 1e-3), (1.2, 0.5), (2, 1e-2), (2, 0.5), (3, 0.5)):
+            files = list(self.apart(separation, prior))
+            for method in ("platt", "isotonic", "temperature"):
+                self.assertNotIn("the fit sample", " ".join(self.run_tool(*files, "--method", method)["map_warnings"]), (separation, prior, method))
+
+    def test_temperature_is_asked_for_its_own_terms(self):
+        """[review 2, Q2-R2-1] at separation 2 the offset lacks terms, the temperature does not."""
+        out = self.run_tool(*self.apart(2, 1e-3), "--method", "temperature")
+        terms = out["fit_sample_terms"]["signal against background"]
+        self.assertTrue(terms["offset"] < 25 < terms["slope"], terms)
+        self.assertEqual(out["map_warnings"], [])
+        out = self.run_tool(*self.apart(6, 1e-2), "--method", "temperature")
+        self.assertIn("may not determine the temperature", " ".join(out["map_warnings"]))
+        self.assertIn("does not determine the map", " ".join(self.run_tool(*self.apart(6, 0.5), "--method", "platt")["map_warnings"]))   # slope only
+
+    def test_map_that_brings_a_bias_in(self):
+        """[review 2, Q2-R2-2] the fit file has other odds than the evaluation file, whose scores are calibrated."""
+        for prior in (1e-3, 0.5):
+            good, bad = rare([61, 1], prior), rare([61, 2], prior, 3.0)
+            files = self.binary_file("a.csv", *bad), self.binary_file("b.csv", *good, first=bad[0].size)
+            out = self.run_tool(*files, "--method", "platt")
+            self.assertEqual(len(out["map_warnings"]), 1)
+            self.assertIn("biased after the map and were not found to be before it: keep the uncorrected", out["map_warnings"][0])
+            # with the ECE as basis the calibration block of an old call stays as it was
+            self.assertEqual(out["map_warnings"][0] in out["calibration"]["warnings"], prior < 0.01)
+
+    def test_undetermined_class_is_named(self):
+        fraction = np.array([0.6, 0.399, 0.001])
+        files = []
+        for k, name in enumerate(("val.csv", "test.csv")):
+            rng, y = np.random.default_rng([62, k]), np.arange(30_000) % 3
+            p = softmax(1.8 * (rng.normal(size=(y.size, 3)) + 1.8 * np.eye(3)[y]) + np.log(fraction))
+            files.append(self.class_file(name, p, y, fraction[y] / 1e4, ["a", "b", "rare"], first=k * y.size))
+        out = self.run_tool(*files, "--method", "vector", code=None)
+        self.assertTrue(any(t.startswith("class rare: the fit sample does not determine the map") for t in out["map_warnings"]))
+        self.assertFalse(any(t.startswith("class a: the fit") for t in out["map_warnings"]), out["fit_sample_terms"])
+        # one temperature for all classes: the common ones determine it
+        self.assertFalse(any("temperature:" in t for t in self.run_tool(*files, code=None)["map_warnings"]))
 
     def unequal(self, events=60_000):
         """Three classes, log-odds twice too sharp around the prior; one temperature then moves the rare class away."""
@@ -904,7 +1004,7 @@ class CommandLine(unittest.TestCase):
         now = subprocess.run([sys.executable, "-B", str(ASSET), "--help"], capture_output=True, text=True, timeout=60).stdout
         options = set(re.findall(r"--[a-z][a-z-]*[a-z]", now))
         self.assertLessEqual(set(before), options)
-        for statement in ("usable map on stdout", "fixed class totals", "often really biased"):
+        for statement in ("written, not shown to be right", "fixed class totals", "often really wrong", "keep the uncorrected scores", "empirical margin"):
             self.assertIn(statement, " ".join(now.split()))
         for option in before:
             for size in range(3, len(option)):

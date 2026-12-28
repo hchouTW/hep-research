@@ -29,8 +29,8 @@ Verdict and exit codes. "verdict" decides: inconclusive when the test that "outc
 than two classes or with one of --classes, --class-prior-change, --working-point, --output-semantics, --outcome-basis,
 --group-col, also when any class or pair ("inconclusive_tests") is undecided after the map; otherwise it repeats the outcome.
 0: written, also when the outcome is worse or biased (read it). 3: such a new call with the verdict inconclusive, status
-incomplete; the full output with a usable map is still on stdout. An old call (two classes, none of these options) gives 0
-and a warning on stderr instead. 1: the vector fit did not converge, no map is given. 2: bad input.
+incomplete; the full output with the map is still on stdout: written, not shown to be right. An old call (two classes, none
+of these options) gives 0 and a warning on stderr instead. 1: the vector fit did not converge, no map is given. 2: bad input.
 
 Rare signals and density ratios. ECE is an absolute difference of probabilities and vanishes with the prior: odds wrong
 by a factor of 3 give 0.16 at prior 0.5 and 2e-5 at prior 1e-5. The block "log_odds" therefore gives, before and after:
@@ -52,12 +52,18 @@ with --output-semantics density-ratio (--outcome-basis chooses), and validation.
 signal events, a common error of the odds by 1.25 is called improved in about half of the cases, one by 1.5 nearly always.
 The limits are proposals, not a published standard.
 
-Rare signal and good separation: do not trust a Platt map because it converged. For classes 2 to 4 standard deviations
-apart and 10,000 events per class, 10 % to 20 % of the Platt maps fitted to calibrated scores were found to be biased at
-a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below (positive weights), because a few heavy background events determine the fit. Compare
-before and after: when the scores before the map are not biased, keep them. Otherwise enrich the background in the
-signal-like range (more events of smaller weight), or fit an offset alone with --prior-ratio-change from known fractions.
-
+Rare signal and good separation: do not trust a fitted offset because the fit converged. From a separation of about 2 standard
+deviations on, a few heavy background events determine it. With 10,000 events per class of positive weight, 10 % to 20 % of
+the Platt maps fitted to calibrated scores were found to be biased at a signal fraction of 1 % and separations of 2 to 4,
+and 30 % to 85 % at 0.1 % or below. Beyond 4 it is worse, and the evaluation sample can no longer show it: at separation 5
+and a fraction of 0.1 %, half of the maps had the odds of a typical signal event wrong by more than 3.9, a tenth by more than 27.
+"fit_sample_terms" counts the terms in the fit sample that carry an offset and a slope, as above. Below 25 (offset for isotonic,
+the smaller of the two for platt and vector) "map_warnings" and stderr say that the fit sample does not determine the map.
+They also say when the log-odds are biased after the map and were not found to be before it. In both cases keep the uncorrected
+scores. If these are biased themselves, enrich the background in the signal-like range (more events of smaller weight), or give
+known class fractions with --prior-ratio-change and --method temperature, which always fits a temperature on top. Do not
+fit an offset there. For a temperature the count (slope) does not tell good from bad maps: below 25 the odds were right
+within 5 % at separations 3 and 4 and a fraction of 0.1 %, but wrong by 3 at separation 6 and 1 %; the message says "may not".
 Assumptions of these uncertainties. Events are independent, or the groups of --group-col are; rows that repeat an id are
 taken as one group, with a warning. The number of events per class fluctuates. In a sample normalized to fixed class
 totals it does not, and the uncertainty of the offset is then too large: about 2 times at a
@@ -138,6 +144,7 @@ MIN_ENTRIES = 25             # entries below which a sum is too skewed for a nor
 PLANNED_ENTRIES = 120        # entries per class and bin planned from the fit sample, to find a factor of 2 in it [Proposal]
 PLANNED_TERMS = 50           # and entries of the terms of the bias there, twice what is needed [Proposal]
 FEW_FIT_ENTRIES = 25         # effective entries of a class in the fit sample below which a remark is made [Proposal]
+OFFSET_MARGIN = 2.5          # times 1 / sqrt(entries), added to the size an offset can find; empirical (log_odds_table) [Proposal]
 FLAT = 1e-13                 # curvature of the loss, relative to the largest one, that rounding cannot tell from zero
 SAME_SCORE = 1e-9            # log-odds closer than this are one score
 _LOG_ODDS_END = 700.0        # exp() of it is still a number; probabilities do not change beyond
@@ -560,6 +567,7 @@ def term_entries(z, y, w, size, groups=None, share=None):
     background); the expected sums then count alone, because the few events there are too noisy a guide. 0 when a class
     has no positive net weight.
     """
+    y = np.asarray(y) == 1                              # as numbers, y and ~y would pick wrong events
     heaviest = float(np.abs(w).max(initial=0.0))
     if not heaviest > 0:
         return 0.0
@@ -605,6 +613,7 @@ def _class_entries(w, groups=None):
 
 def _bin_terms(z, y, w):
     """Bias of ln(P1 / P0) - ln(W1 / W0) in one bin, and the influence per unit weight (signal, background); None if undefined."""
+    y = np.asarray(y) == 1                              # as numbers, y and ~y would pick wrong events
     p, q = sigmoid(z), sigmoid(-z)
     w1, w0, p1, p0 = (float(v) for v in (w[y].sum(), w[~y].sum(), np.sum(w * p), np.sum(w * q)))
     if min(w1, w0, p1, p0) <= 0:
@@ -616,6 +625,7 @@ def _bin_terms(z, y, w):
 
 def _bin_entries(z, y, w, groups=None, share=None):
     """The smallest of: entries of the signal, of the background, and of the terms of the bias. All three must suffice."""
+    y = np.asarray(y) == 1                              # as numbers, y and ~y would pick wrong events
     entries = [r * _class_entries(w[c], None if groups is None else groups[c]) for c, r in zip((y, ~y), share or (1.0, 1.0))]
     terms = _bin_terms(z, y, w) if min(entries) > 0 else None
     return (*entries, 0.0 if terms is None else term_entries(z, y, w, terms[2], groups, share))
@@ -629,6 +639,7 @@ def _detectable_bias(z, y, w, pull_limit, groups=None, share=None):
     larger of the values for the two classes. With such a loss the terms can also become too few to be judged. share: see
     term_entries.
     """
+    y = np.asarray(y) == 1                              # as numbers, y and ~y would pick wrong events
     columns = np.stack([sigmoid(z), sigmoid(-z), np.ones(z.size)])
     sums, squares = [], []
     for c, r in zip((y, ~y), share or (1.0, 1.0)):
@@ -708,6 +719,7 @@ def log_odds_edges(z, labels, weights, eval_entries, n_bins=15, groups=None):
 
 def _offset(z, y, w, groups=None):
     """Offset, its uncertainty, the influence of every event, and the entries of its terms; None without a solution."""
+    y = np.asarray(y) == 1                              # as numbers, y and ~y would pick wrong events
     target = float(np.sum(w[y]))
 
     def excess(d):
@@ -769,8 +781,8 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
     and background; its expectation is zero for calibrated p, however wide the bin. Variance: the sum over the events of
     w^2 [p / P1 - (1 - p) / P0 - y / W1 + (1 - y) / W0]^2 (first order, independent events or groups). A bin or an offset
     with fewer than MIN_ENTRIES entries (term_entries) has null values and enters no test. "detectable": the size that is
-    found with 90 % probability. edges: log_odds_edges of another sample. The verdict is explained in the module
-    docstring; alpha is its p-value limit.
+    found with 90 % probability; for the offset it contains an empirical margin (OFFSET_MARGIN). edges: log_odds_edges of
+    another sample. The verdict is explained in the module docstring; alpha is its p-value limit.
     """
     z, y, w = _log_odds_arrays(z, labels, weights)
     groups = None if groups is None else np.unique(groups, return_inverse=True)[1].ravel()
@@ -816,8 +828,8 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
            "effective_signal": effective_entries(w[y]), "effective_background": effective_entries(w[~y]), "bins": rows}
     if found is not None:
         out.update(offset=found["offset"], offset_uncertainty=found["uncertainty"],
-                   # near the smallest sample that is judged, the judged ones lack heavy events by selection, which moves the pull
-                   detectable_offset=(two_sided_limit(alpha / 3) + _POWER + 2.5 / math.sqrt(entries)) * found["uncertainty"])
+                   # empirical margin, not derived: set after a toy run in which two cases found only 78 % and 66 % of such shifts
+                   detectable_offset=(two_sided_limit(alpha / 3) + _POWER + OFFSET_MARGIN / math.sqrt(entries)) * found["uncertainty"])
     if p_values and out["p_value"] < alpha:
         out["verdict"] = "biased"
     elif (found is not None and len(rows) > 1 and len(used) == len(rows)
@@ -1440,6 +1452,8 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
         outcome = _judge_log_odds({"": judged}, validation, warnings)
+    advice = _map_warnings({"": judged}, a.method, "--prior-ratio-change")
+    (warnings if basis == "log-odds" else remarks).extend(advice)
     undecided = ["signal against background"] if judged["after"]["verdict"] == "inconclusive" else []
     return {
         "model_hash": model_hash,
@@ -1459,6 +1473,8 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
         **_verdict(a, outcome, undecided),
         "log_odds": {"assumption": assumption, **{k: judged[k] for k in ("before", "after", "change")},
                      "comment": log_odds_comment(judged["after"])},
+        "fit_sample_terms": {"signal against background": judged["fit_terms"]},
+        "map_warnings": advice,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1473,7 +1489,46 @@ def _log_odds_test(before, after, fit, evaluation, bins, alpha):
     tables = [log_odds_table(z, y, w, log_odds_edges(z_fit, fit[0], fit[1], entries, bins, fit[2]), alpha, groups)
               for z_fit, z in (before, after)]
     change, losses = log_odds_change(before[1], after[1], y, w, alpha, groups)
-    return {"before": tables[0], "after": tables[1], "change": change, "losses": losses, "net": float(w.sum()), "groups": groups}
+    return {"before": tables[0], "after": tables[1], "change": change, "losses": losses, "net": float(w.sum()), "groups": groups,
+            "fit_terms": fit_sample_terms((before[0], after[0]), *fit)}
+
+
+def fit_sample_terms(log_odds, labels, weights=None, groups=None):
+    """Entries (term_entries) of the terms that determine an offset and a slope of the log-odds in the fit sample.
+
+    offset: w (y - q) and w q (1 - q). slope: the first times z, the second times z^2, as in the equation of a temperature.
+    log_odds: before and after the map; the smaller count holds, because a bad map misjudges how many events are missing.
+    """
+    counts = {"offset": [], "slope": []}
+    for values in log_odds:
+        z, y, w = _log_odds_arrays(values, labels, weights)
+        found, q, rest = _offset(z, y, w, groups), sigmoid(z), sigmoid(-z)
+        counts["offset"].append(0.0 if found is None else found["entries"])
+        counts["slope"].append(min(term_entries(z, y, w, size, groups) for size in ((z * rest, z * q), (z * z * q * rest,) * 2)))
+    return {name: min(values) for name, values in counts.items()}
+
+
+def _map_warnings(tests, method, known_fractions):
+    """When to keep the uncorrected scores: the fit sample does not determine the map, or the map brings a bias in.
+
+    tests: name to _log_odds_test. All classes share one temperature, so that the class with the most terms decides there.
+    """
+    keep, texts = "keep the uncorrected scores", []
+    most = max(t["fit_terms"]["slope"] for t in tests.values())
+    if method == "temperature" and most < MIN_ENTRIES:
+        texts.append(f"the fit sample may not determine the temperature: {most:.3g} effective terms carry it, {MIN_ENTRIES} are needed "
+                     f"to be sure; unless the uncorrected scores are biased, {keep}")
+    for name, t in tests.items():
+        where, biased = f"{name}: " if name else "", t["before"]["verdict"] == "biased"
+        terms = t["fit_terms"]["offset"] if method == "isotonic" else min(t["fit_terms"].values())
+        if method != "temperature" and terms < MIN_ENTRIES:
+            advice = ("the uncorrected scores are biased as well: enrich the background in the signal-like range, or give known class "
+                      f"fractions with {known_fractions} and --method temperature" if biased else keep)
+            texts.append(f"{where}the fit sample does not determine the map: {terms:.3g} effective terms carry it, {MIN_ENTRIES} "
+                         f"are needed (a few events with large weight times probability decide it); {advice}")
+        if t["after"]["verdict"] == "biased" and not biased and t["change"]["verdict"] != "better":
+            texts.append(f"{where}the log-odds are biased after the map and were not found to be before it: {keep}")
+    return texts
 
 
 def _judge_log_odds(tests, validation, warnings):
@@ -1623,6 +1678,8 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     if worse:
         outcome = "worse"                              # also when the mean of the ECE improves
         warnings.append(f"the map makes the log-odds of {', '.join(worse)} worse")
+    advice = _map_warnings(named, a.method, "--class-prior-change")
+    warnings.extend(advice)
     points = [{"numerator": i, "denominator": j,
                **ratio_working_point((class_map_log_probability(fz, params), fy, fw), (log_after, ey, ew),
                                      classes.index(i), classes.index(j), target, eg)} for i, j, target in ratios]
@@ -1659,6 +1716,8 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         **_verdict(a, outcome, [n for n, t in named.items() if t["after"]["verdict"] == "inconclusive"]),
         "worse_in": worse,
         "log_odds": {"assumption": assumption, **_by_time(tests), **({"pairs": _by_time(pairs)} if pairs else {})},
+        "fit_sample_terms": {n: t["fit_terms"] for n, t in named.items()},
+        "map_warnings": advice,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1702,13 +1761,16 @@ def main(argv=None):
     from core.status import add_status_argument, exit_code
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  epilog="Fit and evaluation samples must be disjoint. "
-                                 "Exit 3 (status incomplete, verdict inconclusive) still delivers a usable map on stdout: the evaluation "
-                                 "sample does not decide whether it is calibrated. It occurs with more than two classes and with the options "
+                                 "Exit 3 (status incomplete, verdict inconclusive) still delivers the map on stdout, written, not shown to be right: the "
+                                 "evaluation sample does not decide whether it is calibrated. It occurs with more than two classes and with the options "
                                  "from --classes on; other two-class calls give 0 and a warning on stderr. The uncertainties of the log-odds "
-                                 "are too large, by up to a factor of 2 to 3, for samples normalized to fixed class totals. With a rare signal "
-                                 "and classes 2 to 4 standard deviations apart a Platt map is often really biased, because few heavy "
-                                 "background events determine it: if the scores before the map show no bias, keep them; otherwise add "
-                                 "background events in the signal-like range. Details: the module docstring.")
+                                 "are too large, by up to a factor of 2 to 3, for samples normalized to fixed class totals. The offset that is "
+                                 "said to be detectable contains an empirical margin, set on toys and not derived. With a rare signal "
+                                 "and classes 2 or more standard deviations apart, worse above 4, a fitted offset (platt, isotonic, vector) is "
+                                 "often really wrong, because few heavy background events determine it. map_warnings, also on stderr, tells "
+                                 "when the fit sample does not determine the map: keep the uncorrected scores. If they are biased, add "
+                                 "background events in the signal-like range, or give known class fractions with --prior-ratio-change and "
+                                 "--method temperature. Details: the module docstring.")
     add_status_argument(ap)
     ap.add_argument("--fit", required=True, help="sample to fit the calibration map on (CSV or JSON)")
     ap.add_argument("--eval", required=True, help="separate sample to evaluate it on (CSV or JSON)")
@@ -1764,6 +1826,8 @@ def main(argv=None):
     out["note"] = "software check on the samples given; re-check calibration per slice and under the deployment shift"
     status = "incomplete" if a.new_mode and out["verdict"] == "inconclusive" else "ok"
     print(json.dumps(_sanitize({"status": status, "status_label": a.status, **out}), indent=2, allow_nan=False))
+    for text in out["map_warnings"]:
+        print(f"warning: {text}", file=sys.stderr)
     if out["verdict"] == "inconclusive":
         print("warning: the map is written, but the evaluation sample does not decide whether it is calibrated (verdict inconclusive: "
               f"{', '.join(out['inconclusive_tests']) or 'no test'}); see \"warnings\"", file=sys.stderr)

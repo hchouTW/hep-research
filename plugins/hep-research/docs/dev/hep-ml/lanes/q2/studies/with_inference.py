@@ -32,7 +32,7 @@ class WrittenByTheTool(inference_tests.TableModelTests):
             done = subprocess.run([sys.executable, "-B", "skills/hep-ml/assets/calibration.py", "--fit", str(files[0]), "--eval", str(files[1]),
                                    "--id-col", "id", "--model-hash", rows["model_hash"], "--working-point", f"{classes[2]}/{classes[1]}=0.7",
                                    "--method", *options], capture_output=True, text=True)
-            self.assertIn(done.returncode, (0, 3), done.stdout)        # 3: usable map, calibration undecided
+            self.assertIn(done.returncode, (0, 3), done.stdout)        # 3: map written, calibration undecided
             (self.dir / "cal.json").write_text(done.stdout)
             document = json.loads(done.stdout)
             self.assertEqual(checks.class_calibration_problems(document, classes), [])

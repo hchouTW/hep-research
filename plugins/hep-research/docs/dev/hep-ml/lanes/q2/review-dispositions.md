@@ -11,4 +11,27 @@ Dispositions of the reviews of lane Q2. Limits: `card.md`, revision 2.
 | Q2-7 minor, correlated events | Fixed: `--group-col`; repeated ids reported and taken as groups; `log_odds.assumption` |
 | Q2-8 minor, tied scores | Fixed: edges halfway between scores that differ by more than 1e-9 |
 | Q2-9 minor, fixed class totals | Fixed: in the help and on the page, with the measured size |
-| Row S2, `biased` after a map from calibrated input | Not met, condition disputed; for the re-review (S2b, S2c beside it) |
+| Row S2, `biased` after a map from calibrated input | Not met. Round 2: condition judged wrong by the reviewer (Section 3.8, step 4), the code is right; the row stays unedited |
+
+## Round 2
+
+| Finding | Disposition |
+| --- | --- |
+| Q2-R2-1 major, a map that the fit sample does not determine is called usable | Fixed: terms of offset and slope counted on the fit sample, warning below 25 in the output and on stderr (card, step 20); "written, not shown to be right" in help, docstring and page; the trap gets worse beyond separation 4. Rows F1 to F3 |
+| Q2-R2-2 minor, biased after the map and not before | Fixed: the run says to keep the uncorrected scores (step 21) |
+| Q2-R2-3 minor, advice names a mode that does not exist | Fixed: known fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top; do not fit an offset there |
+| Q2-R2-4 minor, margin presented as derived | Fixed: called empirical in card, code, help text and page, with cases 37 and 79 |
+
+**Correction of the counts in finding Q2-R2-1.** The scripts of the review passed labels 0 and 1 as whole numbers to the private function `_offset`, which needed booleans, so that `w[y]` and `~y` took wrong events. On the reviewer's own samples (Platt, 10,000 events per class, 40 toys), median count of the offset:
+
+| Prior, separation | Whole numbers (review) | Booleans (right) | Odds error of the map, median and 90% |
+| --- | --- | --- | --- |
+| 1e-3, 2 | 1,080 | 10.9 | 1.07, 1.15 |
+| 1e-3, 3 | 45 | 5.8 | 1.23, 1.45 |
+| 1e-3, 5 | 0.003 | 1.1 | 4.1, 46 |
+| 1e-5, 5 | 0.026 | 0.025 | 690, 2e5 |
+| 1e-2, 3 | 126 | 52 | 1.12, 1.27 |
+| 0.5, 3 | 20,000 | 2,110 | 1.06, 1.15 |
+| 0.5, 1.2 | 20,000 | 10,300 | 1.02, 1.04 |
+
+The finding stands. The warning therefore also comes at separation 3 with prior 1e-3, inside the trap that row S2 found; the limit of 25 is unchanged (orchestrator). The functions now accept labels as numbers, with a test.

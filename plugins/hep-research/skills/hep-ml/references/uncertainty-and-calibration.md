@@ -28,16 +28,24 @@ reports their bias per bin and one common offset, with uncertainties (block `log
 below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `verdict` first:
 
 - `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in
-  every bin. The comment names the range and what is lacking. The map is written all the same; exit 3 (new options, more
-  than two classes) does not mean that it is unusable, only that this sample does not show whether it is calibrated.
-- `compatible` covers average errors of a bin down to the stated size, not smaller ones and not errors that cancel inside it.
+  every bin. The comment names the range and what is lacking. The map is written, not shown to be right (exit 3 with new
+  options or more than two classes).
+- `compatible` covers average errors of a bin down to the stated size (for the common offset with a margin set from toys, not derived), not smaller ones and not errors that cancel inside it.
 - `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). With 1,000 signal
   events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
 
-A rare signal and classes 2 to 4 standard deviations apart are a trap: a few heavy background events at high score
-determine a Platt fit. With 10,000 events of positive weight per class, 10 % to 20 % of the maps fitted to calibrated
-toy scores were really biased at a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below. If the scores before the map show no bias, keep them; otherwise enrich the
-background in the signal-like range (more events of smaller weight), or correct a known prior change alone (`--prior-ratio-change`).
+A rare signal and classes 2 or more standard deviations apart are a trap: a few heavy background events at high score
+determine a fitted offset. With 10,000 events of positive weight per class, 10 % to 20 % of the Platt maps fitted to calibrated
+toy scores were really biased at a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below (separation 2 to 4). Beyond 4 it is
+worse, and the evaluation sample no longer shows it: at separation 5 and 0.1 %, half of the maps had the odds of a typical
+signal event wrong by more than 3.9, a tenth by more than 27.
+
+`map_warnings` (also on stderr) says when fewer than 25 effective terms of the fit sample carry a Platt, isotonic or vector map,
+and when the log-odds are biased after the map and were not found to be before it. Then keep the uncorrected scores. If these are
+biased themselves, enrich the background in the signal-like range (more events of smaller weight), or give known class
+fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top. Do not fit an offset
+there. A temperature is better determined, but the count does not tell its good maps from its bad ones: below 25 terms the odds
+were right within 5 % at separations 3 and 4 and 0.1 %, and wrong by 3 at separation 6 and 1 %. Its message says "may not".
 
 Not shown: for well separated classes nearly every fitted map in the toys had a real error, so about half of the sample
 types studied (most of those 4 or more standard deviations apart) had too few correct maps to say how often a correct map is
