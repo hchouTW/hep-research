@@ -22,11 +22,25 @@ found while reading: `is_sentinel` turned a sentinel beyond the range of float32
 | JN-2 tests with domain models | the runs have them; every scored sample is checked for `full_model.checked` > 0 |
 | option names of a prior change | help, docstring, page |
 
-**For the owner of `interfaces.md`** (I3, sidecar, one optional row):
+**For the owner of `interfaces.md`**
 
-> | `training_events` | object | Optional (JN-3), written by `inference.py`: `{"status": "checked" or "not-checked", "train": n or null, "val": n or null, "reason": null or text}`. Rows whose id is in the training or validation part of the split that the model was trained on; the numbers are null and the reason is given when it was not checked. An absent key means not checked |
+I3, sidecar, one optional row:
 
-I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch of a run with DisCo.
+> | `training_events` | object | Optional (JN-3), written by `inference.py` for the fold rule `single-model` only. `{"status": "checked" or "not-checked", "train": n, "val": n, "test": n, "unlisted": n, "reason": null or text}`. Number of rows of the CSV file, over all of them (also those without a score or out of domain), whose id is in the training, validation or test part of the split that the model was trained with, and in none of the three; the four add up to `rows`. Ids are compared in the form of `canonical_key` (whole numbers in every spelling are one id) and without case. "checked" with `unlisted` equal to `rows` does not show that the file has no training events: its ids may be spelled in another way. "not-checked": all four numbers are null and `reason` says why. An absent key means not checked. Readers accept a record without `test` and `unlisted` |
+
+I2, `run_summary.json`, only for a run with DisCo:
+
+> | `decorrelation.batches` | integer | Training batches of all epochs (JN-3) |
+> | `decorrelation.batches_without_penalty` | integer | Those with too few background events for the penalty, trained without it |
+> | `decorrelation.share_without_penalty` | number in [0, 1] | The second divided by the first; above 0.1 the trainer warns [Proposal] |
+
+I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch of a run with DisCo. The rule for sentinels: "A value is a
+sentinel s when it equals s, or `float32(s)` if that differs from s by at most 2^-24 of s (not infinity for 1e39, not zero for 1e-50), or,
+when s is itself a float32 number with a fraction, its short decimal form (-999.9 for -999.9000244140625)."
+
+**For JN-6: one function for sentinels.** `training_data.sentinel_forms` and `bdt_inputs.sentinel_forms` (branch of F2) are the same rule
+written twice, with another argument list. On 5,016 numbers (the table of `test_forms_of_a_sentinel` and random ones from 1e-60 to 1e60)
+they give the same lists. That table can serve both sides.
 
 **Decisions**
 
@@ -40,6 +54,21 @@ I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch 
   `score_systematics.py` does warn: a template needs the answer.
 - `inference.py` applies a biased map as before and warns; a refusal would break calls that work.
 - A manifest whose split tool kept upper and lower case apart is compared without case, as the trainer does.
+
+- `inference.py` warns when none of the ids is in the split, as the coordinator decided. An independent sample, which is right, gets this
+  text, too; it says so first. Declared data get none. `score_systematics.py` does not repeat it; the numbers stand under `inputs` in its summary.
+- Bias after a map: the ECE of a good map lies above its floor in about half of the cases, because the floor is the expected ECE. The
+  warning therefore needs twice the floor, always together with a significant bias. All numbers are in `bias_after`, also when small.
+
+**Review round 1**
+
+| Finding | Answer |
+| --- | --- |
+| r1-M1 | fixed: `bias_warnings` in `inference.py`; tests with files of `calibration.py`; rates below. In these files the tables of more classes stand under the plain class name |
+| r1-M2, r1-m4 | fixed: `training_data.sentinel_forms`, the rule of F2 |
+| r1-m1 | fixed: `test` and `unlisted`, and a warning when no id is listed |
+| r1-m2 | not here: on the list of T9 (coordinator) |
+| r1-m3 | texts above |
 
 **Follow-ups**
 

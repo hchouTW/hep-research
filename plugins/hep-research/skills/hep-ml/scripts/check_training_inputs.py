@@ -152,7 +152,7 @@ def declared_values(items, features, option: str) -> dict[str, list[float]]:
 
 
 def matches(np, values, declared: float):
-    """Where the values equal a declared number, in double or in single precision (the rule for sentinels of this skill)."""
+    """Where the values equal a declared number, in double or in single precision (training_data.is_sentinel, the rule of this skill)."""
     if math.isnan(declared):
         return np.isnan(values)
     from training_data import is_sentinel  # here, because it needs NumPy and --help does not

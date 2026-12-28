@@ -482,8 +482,9 @@ class NetworkChain(base.Workdir):
                 report = call(ASSETS / "inference.py", self.folder / "over" / "last.pt", "--input", path, "--device", "cpu", "--status", "synthetic",
                               "--scored-sample", files[side], "--keep-columns", "label,weight")
                 self.assertIn("training_events", report)
-                self.assertEqual((report["training_events"]["status"], report["training_events"]["train"], report["training_events"]["val"]),
-                                 ("checked", count, 0))
+                self.assertEqual([report["training_events"].get(k, "absent") for k in ("status", "train", "val", "test", "unlisted")],
+                                 ["checked", count, 0, 4000 * (name == "test"), 4000 * (name == "new")])
+                self.assertEqual(sum("none of the 4000 ids" in w for w in report["warnings"]), int(name == "new"))
                 self.assertEqual(sum("training part" in w for w in report["warnings"]), int(count > 0))
             report, out = self.run_tool(files["nominal"], base.configuration([base.rescored("shift", files["up"])],
                                                                              score_edges=[0.0, 0.25, 0.5, 0.75, 1.0]))

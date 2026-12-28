@@ -869,8 +869,8 @@ class RefusalTests(Workdir):
             return [w for w in found if "not checked" not in w], [w for w in found if "not checked" in w]
 
         def checked(train, val):
-            return {"status": "checked", "train": train, "val": val, "reason": None}
-        unknown = {"status": "not-checked", "train": None, "val": None, "reason": "no id column"}
+            return {"status": "checked", "train": train, "val": val, "test": 4 - train - val, "unlisted": 0, "reason": None}
+        unknown = {"status": "not-checked", **dict.fromkeys(("train", "val", "test", "unlisted")), "reason": "no id column"}
         for nominal, up, numbers, files in ((checked(0, 0), checked(0, 0), None, 0), (checked(3, 0), checked(0, 0), (1, 3, 0), 0),
                                             (checked(0, 0), checked(0, 2), (1, 0, 2), 0), (checked(3, 1), checked(2, 1), (2, 5, 2), 0),
                                             (checked(0, 0), unknown, None, 1), (None, None, None, 2), (checked(4, 0), unknown, (1, 4, 0), 1)):

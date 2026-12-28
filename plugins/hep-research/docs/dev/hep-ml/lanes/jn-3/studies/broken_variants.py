@@ -1,5 +1,6 @@
 """Broken variants on copies of the needed files: which tests of join JN-3 catch each one?
-Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [PROCESSES [TITLE_PART]]; prints one line per variant, exit 1 when one survives."""
+Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [PROCESSES [TITLE_PART]]; prints one line per variant, exit 1 when one survives.
+The variants for the changes after review round 1 have "round 2" in their title."""
 import os
 import re
 import shutil
@@ -37,10 +38,13 @@ VARIANTS = [
     ("ids go through a float", ARRAYS, NETWORK, "return [str(v) for v in cells[id_col].tolist()]", "return [str(int(float(v))) for v in cells[id_col].tolist()]"),
     ("the real split test is not found", SPLIT, CHECK, "from domain_shift_report import split_test as run_test", "from domain_shift_report import no_test as run_test"),
     # one rule for sentinels
-    ("sentinel in double precision only", COLUMNS, EVENTS, "return np.isin(values, numbers + [", "return np.isin(values, numbers + 0 * ["),
-    ("far sentinel becomes infinite", COLUMNS, EVENTS, "if abs(s) <= FLOAT32_ROUNDS_TO_FINITE", "if True"),
-    ("the largest float32 counts as out of range", COLUMNS, EVENTS, "3.4028235677973366e38", "3.4028234e38"),
-    ("far sentinel becomes infinite, inference", SETS, EVENTS, "if abs(s) <= FLOAT32_ROUNDS_TO_FINITE", "if True"),
+    ("round 2: sentinel in double precision only", COLUMNS, EVENTS, "return [value] if other == value else [value, other]", "return [value]"),
+    ("round 2: every sentinel has a second form", COLUMNS, EVENTS, "if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):", "if False:"),
+    ("round 2: infinity excluded, zero not", COLUMNS, EVENTS, "if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):", "if not np.isfinite(single):"),
+    ("round 2: rounding limit too narrow", COLUMNS, EVENTS, "2.0 ** -24 * abs(value)", "2.0 ** -40 * abs(value)"),
+    ("round 2: no short decimal form", COLUMNS, EVENTS, "float(str(single)) if float(single) == value and not value.is_integer() else float(single)", "float(single)"),
+    ("round 2: numpy warns about overflow", COLUMNS, EVENTS, 'np.errstate(over="ignore", under="ignore")', 'np.errstate(over="warn", under="ignore")'),
+    ("round 2: sentinel becomes infinite, inference", SETS, EVENTS, "if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):", "if False:"),
     ("the check has no value for nan", INPUTS, CHECK, "    if math.isnan(declared):", "    if False:"),
     ("the check compares in double precision", INPUTS, CHECK, "return is_sentinel(values, [declared])", "return values == declared"),
     # training events in inference.py
@@ -55,8 +59,14 @@ VARIANTS = [
     ("the hash is not compared", SETS, NETWORK, "if recorded and \"sha256:\" + hashlib.sha256(content).hexdigest() != recorded:", "if False:"),
     ("ids compared as text", SETS, NETWORK, "keys, listed = [canonical_key(i) for i in ids], {name: set(map(canonical_key, part))",
      "keys, listed = [str(i) for i in ids], {name: set(map(str, part))"),
-    ("training and validation exchanged", SETS, NETWORK, 'parts = {"train": manifest["train"], "val": manifest.get("val", manifest.get("validation", []))}',
-     'parts = {"val": manifest["train"], "train": manifest.get("val", manifest.get("validation", []))}'),
+    ("round 2: training and validation exchanged", SETS, NETWORK, 'parts = {"train": manifest["train"], "val": manifest.get("val", manifest.get("validation", [])),',
+     'parts = {"val": manifest["train"], "train": manifest.get("val", manifest.get("validation", [])),'),
+    ("round 2: test part not read", SETS, NETWORK, '"test": manifest.get("test", [])}', '"test": []}'),
+    ("round 2: unlisted counts the listed", SETS, NETWORK, "sum(not any(k in part for part", "sum(any(k in part for part"),
+    ("round 2: unlisted leaves the test part out", SETS, NETWORK, "for part in listed.values()) for k in keys)", "for part in list(listed.values())[:2]) for k in keys)"),
+    ("round 2: no warning without a listed id", SETS, NETWORK, 'if rows and record["unlisted"] == rows:', "if False:"),
+    ("round 2: one unlisted id warns", SETS, NETWORK, 'if rows and record["unlisted"] == rows:', 'if rows and record["unlisted"]:'),
+    ("round 2: chain, no warning without a listed id", TRAINED, NETWORK, 'if rows and record["unlisted"] == rows:', "if False:"),
     ("distinct ids counted, not the listed ones", SETS, NETWORK, "sum(k in part for k in keys)", "len(part)"),
     ("rounded ids are compared", SETS, NETWORK, "    if not exact:", "    if False:"),
     ("rounded ids: limit of float64 for float32", SETS, NETWORK, "np.finfo(cells[args.id_col].dtype).nmant", "52"),
@@ -67,7 +77,7 @@ VARIANTS = [
     ("ids that cannot be compared end the run", SETS, NETWORK, 'except ValueError as exc:\n        return unknown(', 'except KeyError as exc:\n        return unknown('),
     ("table without ids: row numbers are compared", SETS, NETWORK, 'training_events(scored["cells"].get(args.id_col),', 'training_events(ids,'),
     ("no record in the sidecar", SETS, NETWORK, '            "training_events": trained,\n', ""),
-    ("no warning in the output", SETS, NETWORK, '        summary["warnings"] += training_event_warnings(trained, len(ids))\n', "        pass\n"),
+    ("no warning in the output", SETS, NETWORK, '        summary["warnings"] += training_event_warnings(trained, ids)\n', "        pass\n"),
     ("chain: no record in the sidecar", TRAINED, NETWORK, '            "training_events": trained,\n', ""),
     # warnings of a calibration
     ("calibration: nothing passed on", SETS, NETWORK, "    warnings += calibration_warnings(path, doc)\n", ""),
@@ -81,6 +91,25 @@ VARIANTS = [
     ("calibration: own fit sample accepted", SETS, NETWORK, 'check.get("disjoint") is False', "False"),
     ("calibration: every sample check warns", SETS, NETWORK, 'check.get("disjoint") is False', "True"),
     ("calibration: outcome not recorded", SETS, NETWORK, '"outcome": doc["calibration"].get("outcome"),\n', '\n'),
+    # a bias that the map leaves
+    ("round 2: bias never read", SETS, NETWORK, "[*judged, *bias_warnings(doc, texts), *texts]", "[*judged, *texts]"),
+    ("round 2: bias of two classes not read", SETS, NETWORK, "return [(None, tables, doc", "return [] and [(None, tables, doc"),
+    ("round 2: only the first class", SETS, NETWORK, 'names = [c for c in doc["calibration"]["classes"] if', 'names = [c for c in doc["calibration"]["classes"][:1] if'),
+    ("round 2: every verdict counts", SETS, NETWORK, 'if table.get("verdict") != "biased":', "if False:"),
+    ("round 2: every significant size counts", SETS, NETWORK, "max(SIGNIFICANT * found[1], math.log(limit))", "SIGNIFICANT * found[1]"),
+    ("round 2: insignificant sizes count", SETS, NETWORK, "max(SIGNIFICANT * found[1], math.log(limit))", "math.log(limit)"),
+    ("round 2: high and low exchanged", SETS, NETWORK, "'high' if found[0] > 0 else 'low'", "'low' if found[0] > 0 else 'high'"),
+    ("round 2: common factor of a bin", SETS, NETWORK, "BIN_FACTOR, ECE_OVER_FLOOR, SIGNIFICANT = 1.25, 2.0,", "BIN_FACTOR, ECE_OVER_FLOOR, SIGNIFICANT = 1.25, 1.25,"),
+    ("round 2: bins not read", SETS, NETWORK, "    if bins:\n", "    if False:\n"),
+    ("round 2: the smallest bin is named", SETS, NETWORK, "max(bins, key=", "min(bins, key="),
+    ("round 2: ECE above its floor is enough", SETS, NETWORK, "left > ECE_OVER_FLOOR * floor", "left > floor"),
+    ("round 2: ECE not read", SETS, NETWORK, "if is_numbers([left, floor]) and", "if False and"),
+    ("round 2: ECE of another class", SETS, NETWORK, "tables[c], ece.get(c, {})", "tables[c], per_class[0]"),
+    ("round 2: ECE text as number", SETS, NETWORK, "if is_numbers([left, floor]) and", "if"),
+    ("round 2: size said twice", SETS, NETWORK, 'if any("the calibrated log-odds are biased" in text for text in texts):', "if False:"),
+    ("round 2: no offsets in the summary", SETS, NETWORK, "for name, table, _ in log_odds_after(doc)]}", "for name, table, _ in []]}"),
+    ("round 2: odd log-odds end the run", SETS, NETWORK, "if not isinstance(tables, dict):\n        return []", "if tables is None:\n        return []"),
+    ("round 2: odd bins end the run", SETS, NETWORK, "for r in table[\"bins\"] if isinstance(r, dict)]", "for r in table[\"bins\"]]"),
     # training events in score_systematics.py
     ("templates: no warning for training events", HAND, TEMPLATES, "        if seen:\n", "        if False:\n"),
     ("templates: no warning for unchecked files", HAND, TEMPLATES, "        if reasons:\n", "        if False:\n"),

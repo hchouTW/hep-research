@@ -34,7 +34,6 @@ from table_reader import TableError, read_table, table_columns  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
-FLOAT32_ROUNDS_TO_FINITE = 3.4028235677973366e38  # larger numbers become infinite in single precision
 
 
 class InputError(Exception):
@@ -363,11 +362,22 @@ def draw_background_parameters(x: np.ndarray, y: np.ndarray, w: np.ndarray, colu
     return out
 
 
+def sentinel_forms(declared) -> list[float]:
+    """The numbers that stand for a declared sentinel: itself; its float32 value, if that is the same number up to rounding (1e39 would
+    become infinity, 1e-50 zero); and for a float32 number with a fraction, -999.9000244140625, its short decimal form, -999.9."""
+    value = float(declared)
+    with np.errstate(over="ignore", under="ignore"):
+        single = np.float32(value)
+    if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):
+        return [value]
+    other = float(str(single)) if float(single) == value and not value.is_integer() else float(single)
+    return [value] if other == value else [value, other]
+
+
 def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
     """Equal to a sentinel, also when the table stored it in single precision. A sentinel beyond the range of float32 has no
     such second form: it would be infinite there, and infinity is no missing value."""
-    numbers = [float(s) for s in sentinels]
-    return np.isin(values, numbers + [float(np.float32(s)) for s in numbers if abs(s) <= FLOAT32_ROUNDS_TO_FINITE])
+    return np.isin(values, [form for s in sentinels for form in sentinel_forms(s)])
 
 
 def fit_missing_values(x_train: np.ndarray, sentinels: dict, features: list[str]) -> dict:

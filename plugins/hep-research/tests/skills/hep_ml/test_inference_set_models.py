@@ -631,7 +631,7 @@ class TableModelTests(InferenceCase):
         return {"split_manifest": str(path), "split_manifest_sha256": checks.sha256_of(path)}
 
     def counted(self, table, *options):
-        """(status, training rows, validation rows, is there a warning) of the summary; the sidecar says the same."""
+        """(status, rows in training, validation, test, in no part; is there a warning) of the summary; the sidecar says the same."""
         report = self.infer(table, *options, "--status", "synthetic", "--scored-sample", self.dir / "s.csv")
         self.assertIn("training_events", report)
         record = report["training_events"]
@@ -642,7 +642,9 @@ class TableModelTests(InferenceCase):
         self.assertLessEqual(len(warned), 1)
         if warned:
             self.assertTrue(warned[0].startswith(f"{record['train']} of {report['n_rows']} rows"), warned)
-        return record["status"], record["train"], record["val"], bool(warned)
+        nameless = [w for w in report["warnings"] if "none of the" in w]
+        self.assertEqual(len(nameless), int(record["status"] == "checked" and record.get("unlisted") == report["n_rows"]), report["warnings"])
+        return record["status"], *(record.get(part, "absent") for part in ("train", "val", "test", "unlisted")), bool(warned)
 
     def test_training_events_are_counted(self):
         """e0 to e4 train, e5 and e6 validate, e7 to e9 test: exact counts; only training events give a warning."""
@@ -655,9 +657,9 @@ class TableModelTests(InferenceCase):
         some = {name: self.dir / f"{name}.csv" for name in ("test", "val")}
         some["test"].write_text("\n".join([lines[0], *lines[8:]]) + "\n")       # and e10 to e12, which the manifest does not list
         some["val"].write_text("\n".join([lines[0], *lines[6:8]]) + "\n")
-        self.assertEqual(self.counted(whole), ("checked", 5, 2, True))
-        self.assertEqual(self.counted(some["test"]), ("checked", 0, 0, False))
-        self.assertEqual(self.counted(some["val"]), ("checked", 0, 2, False))
+        self.assertEqual(self.counted(whole), ("checked", 5, 2, 3, 3, True))
+        self.assertEqual(self.counted(some["test"]), ("checked", 0, 0, 3, 3, False))
+        self.assertEqual(self.counted(some["val"]), ("checked", 0, 2, 0, 0, False))
         self.assertEqual(self.infer(some["test"], "--status", "synthetic")["warnings"], [])
         plain = self.infer(whole, "--status", "synthetic", "--output", self.dir / "o.csv")      # also without a scored sample
         self.assertEqual((plain["training_events"]["train"], len(plain["warnings"])), (5, 1))
@@ -669,15 +671,15 @@ class TableModelTests(InferenceCase):
         # another manifest is given: the recorded one still tells what trained
         other = self.dir / "other.json"
         other.write_text(json.dumps({"train": names[9:], "val": [], "test": names[:9]}))
-        self.assertEqual(self.counted(whole, "--split-manifest", other), ("checked", 5, 2, True))
+        self.assertEqual(self.counted(whole, "--split-manifest", other), ("checked", 5, 2, 3, 3, True))
         # the recorded file has moved: a copy that is given has its hash; without one nothing was checked
         moved = self.dir / "moved.json"
         (self.dir / "plan.json").rename(moved)
-        self.assertEqual(self.counted(whole, "--split-manifest", moved), ("checked", 5, 2, True))
-        self.assertEqual(self.counted(whole), ("not-checked", None, None, False))
-        self.assertEqual(self.counted(whole, "--split-manifest", other), ("not-checked", None, None, False))
+        self.assertEqual(self.counted(whole, "--split-manifest", moved), ("checked", 5, 2, 3, 3, True))
+        self.assertEqual(self.counted(whole), ("not-checked", None, None, None, None, False))
+        self.assertEqual(self.counted(whole, "--split-manifest", other), ("not-checked", None, None, None, None, False))
         (self.dir / "plan.json").write_text(other.read_text())                 # another file under the recorded name
-        self.assertEqual(self.counted(whole), ("not-checked", None, None, False))
+        self.assertEqual(self.counted(whole), ("not-checked", None, None, None, None, False))
 
     def test_training_events_of_other_inputs(self):
         """Whole numbers in every spelling; no recorded hash; tables and manifests that cannot tell; none of them is refused."""
@@ -688,8 +690,8 @@ class TableModelTests(InferenceCase):
         recorded = {"split_manifest": str(plan), "split_manifest_sha256": checks.sha256_of(plan)}
         self.dense_model(**recorded)
         columns = {f: x[:, j] for j, f in enumerate(FEATURES)}
-        self.assertEqual(self.counted(self.arrays(id=9007199254740990 + np.arange(6), **columns)), ("checked", 1, 0, True))
-        self.assertEqual(self.counted(self.arrays(id=np.arange(6.0), **columns)), ("checked", 1, 1, True))
+        self.assertEqual(self.counted(self.arrays(id=9007199254740990 + np.arange(6), **columns)), ("checked", 1, 0, 0, 5, True))
+        self.assertEqual(self.counted(self.arrays(id=np.arange(6.0), **columns)), ("checked", 1, 1, 1, 3, True))
         # a rounded number is no id: 2^24 + 1 in float32, 2^53 + 1 in float64 are the numbers below
         for first, kind, status in ((2 ** 24, np.float32, "not-checked"), (2 ** 24 - 16, np.float32, "checked"),
                                     (2.0 ** 53, np.float64, "not-checked"), (2.0 ** 53 - 16, np.float64, "checked")):
@@ -701,12 +703,32 @@ class TableModelTests(InferenceCase):
         old = torch.load(self.dir / "model.pt", weights_only=True)
         del old["metadata"]["split_manifest_sha256"]                                       # trained before the hash was kept
         torch.save(old, self.dir / "model.pt")
-        self.assertEqual(self.counted(table), ("not-checked", None, None, False))
-        self.assertEqual(self.counted(table, "--split-manifest", plan), ("checked", 1, 1, True))
+        self.assertEqual(self.counted(table), ("not-checked", None, None, None, None, False))
+        self.assertEqual(self.counted(table, "--split-manifest", plan), ("checked", 1, 1, 1, 3, True))
         for text in ("[1]", "{", '{"train": 3, "val": [], "test": []}', '{"train": [[1]], "val": []}', '{"fold0": [1], "fold1": [2]}'):
             plan.write_text(text)
             with self.subTest(manifest=text):
-                self.assertEqual(self.counted(table, "--split-manifest", plan), ("not-checked", None, None, False))
+                self.assertEqual(self.counted(table, "--split-manifest", plan), ("not-checked", None, None, None, None, False))
+
+    def test_ids_that_the_split_does_not_list(self):
+        """Training events under another spelling look like new ones: "checked" with no listed id says so, except for declared data."""
+        self.dense_model(**self.split_plan(train=["e0", "e1"], val=["e2"], test=["e3"]))
+        x, _ = self.events(4)
+        table = self.table(x)
+        renamed = self.dir / "renamed.csv"
+        lines = table.read_text().splitlines()
+        renamed.write_text("\n".join([lines[0], *(f"new-{line}" for line in lines[1:])]) + "\n")
+        self.assertEqual(self.counted(renamed), ("checked", 0, 0, 0, 4, False))
+        (text,) = self.infer(renamed, "--status", "synthetic")["warnings"]
+        for part in ("none of the 4 ids", "new-e0", "independent sample"):
+            self.assertIn(part, text)
+        renamed.write_text("\n".join([*renamed.read_text().splitlines()[:4], lines[4]]) + "\n")          # one id of the test part is enough
+        self.assertEqual(self.counted(renamed), ("checked", 0, 0, 1, 3, False))
+        self.assertEqual(self.infer(renamed, "--status", "synthetic")["warnings"], [])
+        renamed.write_text("\n".join([lines[0], *(f"new-{line}" for line in lines[1:])]) + "\n")
+        for options in (("--sample-kind", "data"), ("--status", "observed")):
+            report = self.infer(renamed, *options, "--region", "control")
+            self.assertEqual((report["training_events"].get("unlisted"), report["warnings"]), (4, []))
 
     # ---- warnings of a calibration
 
@@ -754,6 +776,94 @@ class TableModelTests(InferenceCase):
         self.model_hash = self.infer(table)["model_hash"]
         self.calibration(outcome="biased", warnings=texts)
         self.assertEqual(len(run(json.loads(path.read_text()))[1]), 3)
+
+    def fitted_map(self, method, signal=1.0, classes=("background", "signal"), rows=20000, *options):
+        """The file of calibration.py for scores that are overconfident by 1.5 in the logit: every map can correct them. signal: how many
+        times more signal the evaluation sample has than the fit sample, which no map can know."""
+        import calibration
+        files, names = [], ["score"] if len(classes) == 2 else [f"score_{c}" for c in classes]
+        for k, factor in enumerate((1.0, signal)):
+            z = self.rng.normal(0, 1.2, (rows, len(classes)))
+            truth = softmax(z / 1.5) * np.array([1.0] * (len(classes) - 1) + [factor])
+            truth /= truth.sum(axis=1, keepdims=True)
+            label = (self.rng.random((rows, 1)) > truth.cumsum(axis=1)[:, :-1]).sum(axis=1)
+            scores = softmax(z)[:, 1:] if len(classes) == 2 else softmax(z)
+            files.append(self.csv({"id": range(k * rows, (k + 1) * rows), "label": label.tolist(), **dict(zip(names, scores.T.tolist()))}, f"part{k}.csv"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            calibration.main(["--fit", str(files[0]), "--eval", str(files[1]), "--id-col", "id", "--method", method, "--model-hash", self.model_hash, *options])
+        path = self.dir / "map.json"
+        path.write_text(out.getvalue())
+        return path, json.loads(out.getvalue())
+
+    def test_bias_left_by_a_real_map(self):
+        """Files of calibration.py whose outcome is not "biased" although the log-odds are: the warning has class and size; none for good maps."""
+        import inference
+        x, _ = self.events(4)
+        table = self.table(x)
+        three = ("light", "charm", "tau")
+        for classes, methods in ((("background", "signal"), ("platt", "temperature", "isotonic")), (three, ("temperature", "vector"))):
+            self.dense_model(outputs=1 if len(classes) == 2 else 3, labels=list(classes))
+            self.model_hash = self.infer(table)["model_hash"]
+            for method in methods:
+                with self.subTest(method=method, classes=len(classes)):
+                    path, document = self.fitted_map(method, 3.0, classes)
+                    self.assertNotEqual(document["calibration"]["outcome"], "biased")
+                    report = self.infer(table, "--calibration", path, "--status", "synthetic")
+                    texts = [w for w in report["warnings"] if "still biased after the map" in w]
+                    self.assertEqual(len(texts), 1, report["warnings"])
+                    self.assertTrue(texts[0].startswith(f"{path}: "))
+                    tables = document["log_odds"]["after"]
+                    last = tables if len(classes) == 2 else tables["tau"]
+                    self.assertIn(f"offset {last['offset']:+.3g} +- {last['offset_uncertainty']:.2g}", texts[0])
+                    self.assertIn(f"too low by a factor of {np.exp(-last['offset']):.3g}", texts[0])
+                    self.assertEqual("class 'tau'" in texts[0], len(classes) > 2)
+                    record = report["calibration"].get("bias_after")
+                    self.assertEqual([(r["class"], r["verdict"], r["offset"]) for r in record or []], [
+                        (None, "biased", last["offset"])] if len(classes) == 2 else [
+                        (c, tables[c]["verdict"], tables[c]["offset"]) for c in classes])
+                    path, document = self.fitted_map(method, 1.0, classes)
+                    undecided = [f"{path}: {inference.JUDGED['inconclusive']}"] * (document["verdict"] == "inconclusive")      # too few events
+                    self.assertEqual(self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"],
+                                     [*undecided, *(f"{path}: {t}" for t in document["warnings"])])
+                    fixed = [t for t in document["calibration"]["warnings"] if t.startswith("temperature scaling")]     # said for every such map
+                    self.assertEqual((document["calibration"]["warnings"], len(fixed)), (fixed, int(method == "temperature")))
+            path, document = self.fitted_map(methods[0], 3.0, classes, 20000, "--outcome-basis", "log-odds")    # the file has the sizes itself
+            named = self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"]
+            self.assertEqual(sum("log-odds are biased" in w for w in named), sum("log-odds are biased" in w for w in document["warnings"]))
+            self.assertFalse([w for w in named if "still biased" in w])
+
+    def test_which_bias_matters(self):
+        """Significant and large: a common factor above 1.25, a bin above 2, or an ECE above twice its floor. All else is only recorded."""
+        import inference
+        block = {"method": "platt", "params": {"a": 1.0, "b": 0.0}, "outcome": "improved"}
+
+        def said(verdict="biased", offset=0.0, error=0.01, bins=(), ece=(0.01, 0.01)):
+            after = {"verdict": verdict, "offset": offset, "offset_uncertainty": error, "p_value": 1e-3,
+                     "bins": [{"lo": None, "hi": 0.5, "bias": b, "uncertainty": u} for b, u in bins]}
+            two = {"calibration": block, "log_odds": {"after": after}, "metrics": {"ece_after": ece[0], "ece_floor_after": ece[1]}}
+            more = {"calibration": {**block, "classes": ["a", "b", "c"]}, "log_odds": {"after": {"a": {"verdict": "compatible"}, "b": after}},
+                    "metrics": {"ece_after": 0.0, "ece_floor_after": 1.0},
+                    "per_class": [{"class": "a", "ece_after": 1.0, "ece_floor_after": 0.1}, {"class": "b", "ece_after": ece[0], "ece_floor_after": ece[1]}]}
+            texts = [inference.calibration_warnings("f", d) for d in (two, more)]
+            self.assertEqual(len(texts[0]), len(texts[1]))
+            self.assertTrue(all("class 'b'" in t and "class 'a'" not in t for t in texts[1]), texts)
+            return texts[0]
+        for quiet in ({"verdict": "compatible", "offset": 1.0}, {"verdict": "inconclusive", "offset": 1.0}, {"offset": 0.2}, {"offset": -0.2},
+                      {"offset": 0.5, "error": 0.3}, {"offset": None, "error": None}, {"bins": [(0.6, 0.01)]}, {"bins": [(0.9, 0.5), (None, None)]},
+                      {"ece": (0.019, 0.01)}, {"ece": (None, 0.01)}, {"ece": ("x", 0.01)}, {"offset": True}, {"offset": "1"}):
+            self.assertEqual(said(**quiet), [], quiet)
+        for size, part in (({"offset": 0.25}, "too high by a factor of 1.28"), ({"offset": -0.25}, "too low by a factor of 1.28"),
+                           ({"bins": [(0.1, 0.01), (-0.8, 0.1), (None, None)]}, "too low by a factor of 2.23 for log-odds up to 0.5"),
+                           ({"offset": 0.1, "ece": (0.021, 0.01)}, "ECE 0.021"), ({"offset": None, "error": None, "ece": (0.021, 0.01)}, "ECE 0.021")):
+            found = said(**size)
+            self.assertEqual(len(found), 1, size)
+            self.assertIn(part, found[0])
+        for odd in (3, {}, {"after": 3}, {"after": {"a": 3}}, {"after": {"verdict": "biased"}}, {"after": {"verdict": "biased", "bins": 3}},
+                    {"after": {"verdict": "biased", "bins": [3]}}):
+            for classes in ({}, {"classes": ["a", "b", "c"]}):
+                document = {"calibration": {**block, **classes}, "log_odds": odd, "metrics": 3, "per_class": [3]}
+                self.assertEqual(inference.calibration_warnings("f", document), [], odd)
 
     @staticmethod
     def missing_package(table_reader):

@@ -234,18 +234,18 @@ def scored_sample_problems(path) -> list[str]:
 
 
 def training_event_problems(side: dict) -> list[str]:
-    """The optional record of the rows that the model was trained on, or selected with."""
+    """The optional record of the rows by their part of the split that the model was trained with."""
     record = side.get("training_events")
     if record is None:
         return []
-    problems = _fields(record, {"status": str, "train": (int, NULL), "val": (int, NULL), "reason": (str, NULL)}, "training_events")
+    problems = _fields(record, {"status": str, **dict.fromkeys(("train", "val", "test", "unlisted"), (int, NULL)), "reason": (str, NULL)}, "training_events")
     if problems:
         return problems
-    counts = (record["train"], record["val"])
+    counts = tuple(record[part] for part in ("train", "val", "test", "unlisted"))
     if record["status"] == "checked":
-        good = record["reason"] is None and None not in counts and min(counts) >= 0 and sum(counts) <= side["rows"]
+        good = record["reason"] is None and None not in counts and min(counts) >= 0 and sum(counts) == side["rows"]
     else:
-        good = record["status"] == "not-checked" and record["reason"] and counts == (None, None)
+        good = record["status"] == "not-checked" and record["reason"] and counts == (None,) * 4
     return [] if good else [f"training_events: {record} for {side['rows']} rows"]
 
 
