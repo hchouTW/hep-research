@@ -75,12 +75,21 @@ Changed after further pilots (150 to 1,500 toys) and before the formal study; th
   between two or three cuts. The spread was still described within 15%, but +-1 standard deviation held the truth in only 52% to 78% of the toys. The chosen-cut
   uncertainty is now null there, with a reason. The limits 10% and 0.04 are unchanged and hold for every value that is given.
 - The slope comes from 101 repeated choices about the target instead of two; for scores without ties this is the same.
-- The first formal study (seeds from 20261228) did not pass: at 25 expected entries the chosen-cut uncertainty was up to 1.15 times the spread, in 18
-  settings more than 10% too large or with a coverage more than 0.04 too high. Cause: both efficiency curves are those of finite samples, and
+- The first formal study (seeds from 20261228) did not pass: at 25 expected entries the chosen-cut uncertainty was up to 1.15 times the spread, and
+  21 settings were outside the limits. Cause of 19 of them: both efficiency curves are those of finite samples, and
   their roughness between the repeated cuts was counted as an effect of the choice. It is now subtracted (expected value in closed form).
   With tied scores the distance of the repeated choices is taken from the reported point and not from their mean, and the
-  null begins when two choices give the same cut with a chance above 0.42. The limits of this card did not change; the study is repeated with new seeds.
+  null begins when two choices give the same cut with a chance above 0.42. This threshold was chosen on pilots of 3,000 toys with other seeds, in which 0.25, 1/3 and 0.42 were
+  compared. The limits of this card did not change; the study is repeated with new seeds.
 - The study leaves out settings with more than 20,000 events per class (they need too much time) and lists them.
+
+Results (runs in `state.yaml`). Every row is met except the fourth, **which is not met**:
+
+- Repeated study, 1,087 settings run and 263 skipped as too large: 8 settings are outside 10% or 0.04, all with scores in steps of 0.1. The 182 settings
+  without ties are inside. Six are the chosen cut at 25 expected entries: five at target 0.95 with a coverage of 0.631 to 0.641, one
+  with a ratio of 1.119. Two are the signal efficiency at 200 entries, coverage 0.632 and 0.642. The limit for the coverage is 0.643.
+- In seven of the eight the ratio is within 2% to 3% of 1 and even the true standard deviation holds the truth in only 0.637 to 0.656 of the
+  toys: the distribution has steps. The eighth is too large, not too small. The threshold was not tuned again to pass; the page gives the numbers.
 
 ## Validation
 

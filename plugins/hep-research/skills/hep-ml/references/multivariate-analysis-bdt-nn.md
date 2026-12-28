@@ -256,20 +256,30 @@ classes there and their uncertainties; with `working_point_bins` also for each b
 
   The signal efficiency is fixed by construction, because the cut is chosen on the same rows;
   `signal_efficiency_uncertainty_fixed_cut` says how well the value reached describes this cut on independent events.
-@@TOYS@@
+
+  Checked with synthetic Gaussian scores of known efficiency, 4,000 toys per setting, 0 to 45% negative weights, targets 0.3 to 0.95.
+  In the 182 settings without tied scores and with 25 or 200 expected effective entries in the smallest part, the mean chosen-cut
+  uncertainty was 0.96 to 1.08 times the spread of the toys, and ±1 standard deviation held the truth in 65% to 71% of them.
+  The fixed-cut value was only 0.53 to 0.97 times that spread (median 0.70), so it is too small for a comparison at equal signal efficiency.
+- **Tied scores.** With many equal scores the choice jumps between a few cuts, and the chosen-cut uncertainty is null, with a reason. Where it is
+  still given, it is rougher: with scores in steps of 0.1 standard deviations it was 0.96 to 1.12 times the spread and held the truth in 63% to
+  71% of the toys, with a background efficiency up to 0.4 standard deviations too high, because the cut takes the whole step.
 - **Too few events.** An uncertainty needs 10 effective entries, (Σw)²/Σw², **[Proposal]** in the passing part, in the failing part and in the whole of each
   class it uses; with negative weights that can take many more rows. Below that it is null, `statistics` is `statistics-limited`, and
   `limitations` names the part. The rejection 1/ε_b is still given but not measured. Without a passing background row there is no
   rejection: quote an upper limit on the efficiency with hep-statistics' `efficiency.py`, starting from the raw count in `entries`. When the
   needed rejection exceeds what the sample can show, as in a search for a rare species, only more simulated events or
   a control sample in data helps.
-@@LIMIT@@
+  Just above the limit the points are a selection: with 10 expected entries (no ties) about half of the toys got a chosen-cut uncertainty, and
+  among those the background efficiency was too high by 0.3 standard deviations in the median setting and by 1.1 in the worst. With 15, 0.1 and 0.5.
 - **What counts as one event.** The rows with one event key (`event_number`) are one entry of every variance and of the effective entries, also
   when the folds follow runs or periods (`fold_manifest`). Not covered: a condition shared by the events of a run, a
   period or a simulation seed. Where that matters, compare the efficiency between runs or periods; a spread above the quoted
   uncertainties is the missing part.
 - **What else is missing.** Another training sample gives other models, and the out-of-fold scores of one sample are not fully independent.
-@@TRAINED@@
+  With XGBoost models trained in 3 folds on 1,500 or 6,000 synthetic events, the fixed-cut uncertainties were 0.84 to 1.02 times the real
+  spread, and the chosen-cut one 0.78 to 1.00 times the spread over repeated trainings (51% to 70% of the toys within ±1
+  standard deviation). Weak separation and few events are the worst case.
   Data differ from simulation: measure the efficiency of the frozen cut there.
 
 ## Resampled training weights and user-supplied folds
