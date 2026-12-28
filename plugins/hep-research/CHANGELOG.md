@@ -50,25 +50,19 @@ Software checks establish contract consistency only, not physical validity.
   multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
   unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
   and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
-  After an independent probe with 87 designs the rules were corrected once more, without a new field: reduction stages and plans of paths that accept
-  everything, required seeds that are off, implied references that are not looser (`reference_not_looser`, `reference_loses_all`), seeds shared by
-  subsystems, counts without named channels, window lists, checks in synthetic designs, and warnings for a stage that makes events smaller, a variation
-  taken from monitoring and an uncertainty of 0.
-  A second probe (126 designs, simulated logic pairs) led to a last round: number, window and thresholds of a count with terms are compared as one
-  condition (a reference with a tighter window passed before); one `accept` path that takes everything makes a stage unreduced; a seed with
-  its own plan ends its branch; seeds that are off ask for no plan; counts known only by their number are not compared between different `subsystems`.
-  After the second formal review: a veto is compared as a condition of its own; a rate-table file is checked like an inline table, and the budgets are
-  judged with its totals; a stage that accepts everything has the event rate of its inflow; a mean over the columns contains the live fraction; an unknown
-  read limit is unresolved where it decides, a reversed one is an error.
-  A stage that takes everything may state its rate with or without the dead time of the stage that feeds it; what is open in a variation that need not hold
-  is a warning, unless the variation has no numbers at all.
-  After the third formal review: a reference that misses events only for a mixture of its further conditions is unresolved, no longer accepted; an open
-  `wall_clock_s` no longer stops the check; `schema-decisions.md` and the known limits in `rule-inputs.md` advise only forms that the rules accept.
+  Further points of the rules: the number, window and thresholds of a count with terms are compared as one condition, and a veto as a condition of its own;
+  counts known only by their number are not compared between different `subsystems`. One `accept` path that takes everything makes a stage
+  unreduced, with the event rate of its inflow; it may state its rate with or without the dead time of the stage that feeds it. Implied references that are not
+  looser, or that lose all events, are errors (`reference_not_looser`, `reference_loses_all`); a reference that misses events only for a mixture of its
+  further conditions is unresolved. A rate-table file is checked like an inline table, and the budgets are judged with its totals; a mean over the
+  columns contains the live fraction. An unknown read limit is unresolved where it decides, a reversed one is an error. What is open in a variation that
+  need not hold is a warning, unless the variation has no numbers at all. Seeds that are off ask for no plan. Warnings for a stage that makes events
+  smaller, a variation taken from monitoring and an uncertainty of 0. Known limits: `docs/dev/trigger-selection/rule-inputs.md`.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
   detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
-  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refused then has a test.
+  (`docs/dev/trigger-selection/schema-gaps.md`).
 - trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
   event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
   `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
