@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "fb9bb9c6dba081e87d2d42da8baa02ba735e4c18",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "22dc05169275e4ce5ff973a027e07fed40db7ecd"
+    "fixed_commit": "4d4afb376f9061635738233f47dca4d308799b3a"
    }
   }
  ],
@@ -50,6 +50,6 @@
  },
  "remedy": "Run the tool again on the same input with the fixed version.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/22dc05169275e4ce5ff973a027e07fed40db7ecd"
+  "https://github.com/hchouTW/hep-research/commit/4d4afb376f9061635738233f47dca4d308799b3a"
  ]
 }

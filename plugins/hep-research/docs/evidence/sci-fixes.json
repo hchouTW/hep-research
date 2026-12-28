@@ -30969,7 +30969,8 @@
     "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_slope_with_a_bound_against_scipy",
     "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_the_size_of_a_parameter_is_its_error_or_its_box",
     "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information",
-    "tests/skills/hep_statistics/test_units_of_parameters.py::ComparisonInNarrowBox::test_statistic_in_closed_form"
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ComparisonInNarrowBox::test_statistic_in_closed_form",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingOfModels::test_group_errors_against_the_normal_equations"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -31014,7 +31015,8 @@
     "parent": "2b11503de0bae9358ddb9422ac871e383d30ac3c",
     "fix": "73662ef8249315ec052316596f34ce8433507fda",
     "follow_up": [
-     "22dc05169275e4ce5ff973a027e07fed40db7ecd"
+     "22dc05169275e4ce5ff973a027e07fed40db7ecd",
+     "4d4afb376f9061635738233f47dca4d308799b3a"
     ]
    },
    "parent_records": [
@@ -31130,6 +31132,22 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingOfModels::test_group_errors_against_the_normal_equations",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -31164,6 +31182,7 @@
     }
    ],
    "gaps": [
+    "partial_pooling.py with a model per group uses these fits: between 73662ef82 and 4d4afb376 (never released) it read the scaled matrix as the raw one and gave wrong group errors; 0.93.0 refused such small parameters",
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],

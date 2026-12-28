@@ -10597,8 +10597,8 @@ Mutants killed: full Newton steps, whatever the density (revert); a step that le
 the tool has exactly two components; three or more cannot occur; the oracles were written by the assistant on third-party algorithms; synthetic inputs
 only.
 
-**MODEL-COMPARISON-PARAMETER-UNIT** (S1, C3 D3). Parent `2b11503de`, fix `73662ef82`, follow-up `22dc05169`. Class `ModelComparisonUnits`,
-`ComparisonInNarrowBox`.
+**MODEL-COMPARISON-PARAMETER-UNIT** (S1, C3 D3). Parent `2b11503de`, fix `73662ef82`, follow-up `22dc05169`, `4d4afb376`. Class `ModelComparisonUnits`,
+`ComparisonInNarrowBox`, `PoolingOfModels`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10609,6 +10609,10 @@ only.
 | test_the_size_of_a_parameter_is_its_error_or_its_box | error | pass |
 | test_weights_of_two_bounded_strengths_against_an_exact_information (oracle, symbolic) | fail (assertion) | pass |
 | test_statistic_in_closed_form | fail (assertion) | pass |
+| test_group_errors_against_the_normal_equations | fail (assertion) | pass |
+
+partial_pooling.py with a model per group uses these fits. Between `73662ef82` and `4d4afb376` (never released) it read the scaled information matrix as the raw
+one and gave wrong group errors with exit 0; 0.93.0 refused such small parameters.
 
 Mutants killed: every parameter has the size 1 (revert); the information matrix is not converted to the unit (other); a box narrower than the error
 has the size 1 (other). Limits: the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
