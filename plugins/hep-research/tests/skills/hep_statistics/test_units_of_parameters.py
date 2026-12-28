@@ -286,6 +286,72 @@ class GridKinks(unittest.TestCase):
             self.assertGreater(self.fit(*case)["chi2"] - self.lowest(*case), 1e-3)
 
 
+class GridNodeErrors(unittest.TestCase):
+    """GRID-FIT-NODE-ERROR: a best fit on a node between cells of unequal width. The tool took the width of one of the two cells for
+    both sides. Data equal to a tabulated prediction put the best fit exactly on its node, with chi2 = 0."""
+    AXES = ([0.0, 0.2, 0.5, 0.6, 0.8, 1.0], [0.0, 0.1, 0.4, 0.5, 0.95, 1.0])
+    X = np.linspace(0, 1, 8)
+    fit = GridKinks.fit
+
+    def errors(self, axes, model, at, e=0.03):
+        """Errors of a fit to the prediction at the nodes with the indices at."""
+        values = np.array([model(*p) for p in itertools.product(*axes)]).reshape([len(a) for a in axes] + [len(self.X)])
+        out = self.fit([np.array(a) for a in axes], values, values[tuple(at)].copy(), e)
+        for p, a, i in zip(out["parameters"], axes, at):
+            self.assertAlmostEqual(p["best_fit"], a[i], delta=1e-7)
+        return [p["error_coordinate"] for p in out["parameters"]]
+
+    def test_parabolas_against_sympy(self):
+        # a prediction quadratic in p: the slope at the node, so the error, is known exactly
+        import sympy
+        p = sympy.Symbol("p")
+        c = [(sympy.Rational(2 + i, 3), sympy.Rational(3 - i, 2), sympy.Rational(5 + i * i, 4)) for i in range(len(self.X))]
+        terms = [a + b * p + d * p ** 2 for a, b, d in c]
+        table = sympy.lambdify(p, terms)
+        for axis in self.AXES:
+            for i in range(1, len(axis) - 1):
+                with self.subTest(axis=axis, node=axis[i]):
+                    info = sum(sympy.diff(t, p).subs(p, sympy.Rational(str(axis[i]))) ** 2 for t in terms) / sympy.Rational(3, 100) ** 2
+                    got, = self.errors([axis], lambda v: np.array(table(v)), [i])
+                    self.assertAlmostEqual(got * math.sqrt(float(info)), 1.0, delta=1e-6)
+
+    def test_two_parameters_against_scipy(self):
+        # slopes of the interpolating polynomial through the node and its neighbours (scipy.interpolate), any smooth prediction
+        def model(a, b):
+            return 10 * np.exp(1.2 * a ** 2 * (1 + self.X) + 0.8 * b * self.X * (1 + a))
+        for at in itertools.product((1, 2, 3), (1, 3, 4)):
+            with self.subTest(node=at):
+                jac = []
+                for j in range(2):
+                    near = [self.AXES[j][at[j] + s] for s in (-1, 0, 1)]
+                    v = [model(*[x if k == j else self.AXES[k][at[k]] for k in range(2)]) for x in near]
+                    jac.append(interpolate.KroghInterpolator(near, np.array(v)).derivative(near[1]))
+                want = np.sqrt(np.diag(np.linalg.inv(np.array(jac) @ np.array(jac).T))) * 0.03
+                for got, w in zip(self.errors(self.AXES, model, at), want):
+                    self.assertAlmostEqual(got / w, 1.0, delta=1e-5)
+
+    def test_the_mirrored_problem_has_the_same_errors(self):
+        def model(a, b):
+            return 10 * np.exp(1.2 * a ** 2 * (1 + self.X) + 0.8 * b * self.X * (1 + a))
+        mirrored = [[1 - v for v in reversed(a)] for a in self.AXES]
+        for at in itertools.product((1, 2, 3), (1, 3, 4)):
+            with self.subTest(node=at):
+                one = self.errors(self.AXES, model, at)
+                two = self.errors(mirrored, lambda a, b: model(1 - a, 1 - b), [5 - i for i in at])
+                for a, b in zip(one, two):
+                    self.assertAlmostEqual(a / b, 1.0, delta=1e-6)
+
+    def test_negative_control_one_width_for_both_sides(self):
+        # the plain mean of the two slopes, which the old steps gave where the right cell is the narrower one
+        slope = lambda p: 2.0 + 2.5 * p  # noqa: E731
+        for lo, x, hi, off in ((0.2, 0.5, 0.6, 0.03), (0.4, 0.5, 0.95, 0.03), (0.0, 0.5, 1.0, 0.0)):
+            left, right = slope((lo + x) / 2), slope((x + hi) / 2)       # chords of a parabola
+            wide, narrow = x - lo, hi - x
+            exact = (narrow * left + wide * right) / (narrow + wide)
+            self.assertAlmostEqual(exact, slope(x), delta=1e-12)
+            (self.assertGreater if off else self.assertLess)(abs((left + right) / 2 / slope(x) - 1), off or 1e-12)
+
+
 class ProfileScanUnits(unittest.TestCase):
     """DEGENERACY-SCAN-AXIS-UNIT: the profiled parameters of a scan follow the data in every unit."""
     DELTAS = (0.55, 0.57, 0.6)

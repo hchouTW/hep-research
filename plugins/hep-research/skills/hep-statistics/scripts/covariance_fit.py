@@ -1541,6 +1541,9 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         h = min(grid.cell(j, p[j]), 0.5 * (grid.hi[j] - grid.lo[j]))
         # every step is cut at the grid edges: a point inside an edge cell has less than one cell on one side
         hu, hd = min(h, grid.hi[j] - p[j]), min(h, p[j] - grid.lo[j])
+        a, i = grid.axes[j], int(np.argmin(np.abs(grid.axes[j] - p[j])))
+        if 0 < i < len(a) - 1 and abs(a[i] - p[j]) <= _deg.NEAR * (a[-1] - a[0]):
+            hu, hd = a[i + 1] - p[j], p[j] - a[i - 1]   # on a node: to the next node on each side, also for unequal cells
         if min(hu, hd) > 1e-6 * h:
             # three-point central difference with unequal steps (second order; hu = hd gives the symmetric one)
             jac[:, j] = (hd ** 2 * at(j, hu) - hu ** 2 * at(j, -hd) - (hd ** 2 - hu ** 2) * pred0) / (hu * hd * (hu + hd))
@@ -1624,7 +1627,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
              <= _deg.NEAR * (grid.hi[j] - grid.lo[j])]
     if kinks:
         warnings.append(f"the best fit lies on a grid node of {', '.join(kinks)}, where the interpolated model has a kink: "
-                        "the errors use the mean slope over the cells on both sides; a finer grid there shows how far they "
+                        "the errors use the slope there of the parabola through this node and the next on each side; a finer grid there shows how far they "
                         "and the value depend on the interpolation")
     for nm in at_edge:
         warnings.append(f"the best fit lies on the grid edge of {nm} along a flat direction; its position there is not "

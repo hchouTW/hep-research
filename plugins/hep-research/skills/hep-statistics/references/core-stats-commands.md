@@ -506,7 +506,7 @@ The nodes must form the full rectilinear grid, at least two per axis. Paths are 
   `envelope()` (min-max, a hep-theory prescription, never Gaussian) over the fitted parameters and combinations.
   `cross_section_uncertainty.mode` records `none`, `nuisance`, `model-set` or `nuisance+model-set`.
 - **Kinks:** the interpolated chi2 has kinks at the nodes; the fit searches on from cell to cell and warns when the best
-  fit is on a node, where the errors use the mean slope over both cells.
+  fit is on a node, where the errors use the slope of the parabola through that node and the next on each side.
 - **No extrapolation:** interpolation is multilinear in the fit coordinates; a start or an evaluation outside the
   grid, or a best fit on an edge with chi2 still falling outward, is refused (exit 1).
 - **Degenerate directions:** the Fisher matrix J^T C^-1 J (J over one grid cell; the nuisance profiled) is
