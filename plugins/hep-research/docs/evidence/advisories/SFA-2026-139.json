@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-139",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "GEANT4-LOSS-MEAN-ENERGY-LIMIT"
+ ],
+ "summary": "The Geant4 stopping-power benchmark judged slabs of any thickness against Bethe's value at the mean energy.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.19.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3f4f9985388cf9c39131cd8819bc90050fd54314",
+    "fixed_commit": "837f1eaa742ceb4fed1a5144d6c9bcf84aa9c845",
+    "introduced_basis": "first release with the stopping-power benchmark"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "verdict and validation_evidence of the stopping-power benchmark"
+  ],
+  "bias": "the reference is up to 1 % off at a loss of 0.5 of the energy and up to 7 % at 0.9; a correct run could fail there, a wrong one pass",
+  "trigger": "a stopping-power benchmark in a slab where the particle loses more than 0.30 of its energy"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "geant4 x thickness (cm) / energy_MeV above 0.30 with a verdict pass or fail"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed unless the slab is beyond the limit: then use a thinner slab or the range benchmark.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/837f1eaa742ceb4fed1a5144d6c9bcf84aa9c845"
+ ]
+}

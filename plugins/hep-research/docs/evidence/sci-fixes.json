@@ -21482,6 +21482,762 @@
     "synthetic inputs only"
    ],
    "note": "Study plan docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md, result in docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_result.json."
+  },
+  {
+   "id": "GEANT4-TOLERANCE-SE-OWN-MEAN",
+   "title": "geant4_benchmarks.py scaled the statistical part of the tolerance (k_sigma x SE) of the stopping-power, range and longitudinal-profile benchmarks by the run's own value, but compared it with a difference in units of the reference. It is in units of the reference now, as in the most-probable-loss, multiple-scattering and hadronic benchmarks",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_same_error_and_same_distance_give_the_same_verdict",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_the_oracle_rejects_the_own_mean",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "synthetic events only; on recorded Geant4 runs the change was seen in the thin-silicon example alone (tolerance -0.02 %, +1.0 % in its 10 % density scenario; no verdict changes)",
+    "program rule A1.10 names the reference for the shift only and does not state the unit of k SE in the tolerance; the reference follows from |G4 - ref| / ref <= tolerance",
+    "the electromagnetic-scale part of the hadronic-response tolerance is still relative to the run's own response (not k SE; its relative error equals the relative difference); not changed"
+   ],
+   "note": "For a run off by a fraction x of the reference, the statistical part was a factor 1 / (1 + x) off: too small for values above the reference, too large below. A value 5.9 % above with SE 1 % and accuracy 3 % failed (tolerance 0.0583) and passes now (0.0600); 6.1 % below passed (0.0619) and fails now. Present since 0.19.0.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.sem of the block values over the reference, 17 benchmarks of three kinds, values up to 30 % off the reference (longitudinal profile: up to 10 %)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form",
+     "basis": "third-party",
+     "detail": "SymPy's variance of the block distribution: SE = s / sqrt(K - 1) of the reference, the offset drops out",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "25826b22f898f56252ddb4ec31ff25c3ad6cc0a8",
+    "fix": "e77656810160ce70e3ddad3c50020f2136570220",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_same_error_and_same_distance_give_the_same_verdict",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-TOLERANCE-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_the_oracle_rejects_the_own_mean",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-TOLERANCE-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-TOLERANCE-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-TOLERANCE-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "revert",
+     "detail": "SE over the run's own mean loss",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_range",
+     "mutation": "revert",
+     "detail": "SE over the run's own range",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_same_error_and_same_distance_give_the_same_verdict",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_profile",
+     "mutation": "revert",
+     "detail": "SE over the run's own shower maximum",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_same_error_and_same_distance_give_the_same_verdict",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_against_scipy",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ToleranceUnits::test_tolerance_in_closed_form"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "GEANT4-DL-CONTROL-TOLERANCE",
+   "title": "The detection limit of geant4_benchmarks.py used the tolerance of the nominal run, but a control is caught by its own tolerance. For a control with a larger standard error a true shift equal to the limit was caught with much less than the promised probability of 0.977. The limit takes the larger tolerance of the two runs now (slab and detector-level benchmarks)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_a_shift_beyond_the_noise_margin_is_always_caught",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_controls_no_wider_than_the_nominal_kept_the_promise",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_limit_against_scipy",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_multiple_scattering_reference_uses_the_same_rule",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_the_oracle_rejects_the_tolerance_of_the_nominal",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_wide_controls_at_the_limit_are_caught"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "synthetic runs with Gaussian block means; toys at 1, 2 and 4 times the standard error of the nominal (400 per case, acceptance 0.977 - 3 binomial standard errors = 0.9545)",
+    "planned_detection_limit_relative still assumes a control with the standard error of the nominal; a noisier control can miss a shift of the planned size (stated in the protocol)",
+    "the committed multiple-scattering studies (design-minimal-spectrometer, design-search-j16) keep the limits they were recorded with: their crossings are not in the repository. Recomputed from their recorded standard errors the limits rise by up to 6 %; no verdict or at-the-limit decision changes",
+    "program rule A1.10 defines the limit with one tolerance and does not say whose; its design requirement (caught with 0.977) needs the one of the control"
+   ],
+   "note": "Present since the limit is computed from the standard error of the shift (3710ac62e, 0.39.0). With an accuracy of 3 %, k = 3 and a nominal block scatter of 2 % the limit was 14 to 25 % too low at twice the standard error, 26 to 39 % at four times, 40 to 44 % at eight times. Toys on 0.93.0: caught 0.92 and 0.83 (positive, negative shift) at twice, 0.67 and 0.41 at four times; on the direct parent, which already has the tolerance in units of the reference, see VALIDATION. A control with a smaller standard error than the nominal does not lower the limit. Oracles of GEANT4-DETECTION-LIMIT, GEANT4-CONTROL-SHIFT and GEANT4-LOSS-SE-OWN-MEAN in test_geant4_a1_oracles.py use the larger tolerance since this fix.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_limit_against_scipy",
+     "basis": "third-party",
+     "detail": "SciPy's Welch confidence interval plus the larger of the two tolerances (scipy.stats.sem), 24 benchmarks",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_wide_controls_at_the_limit_are_caught",
+     "basis": "locator",
+     "detail": "general result: the promised probability is the fraction caught in an ensemble of repeated experiments (the definition of coverage, RPP 2025 Statistics sec. 40.4.2, p. 27); 1600 toys, control standard error 2 and 4 times the nominal, both signs",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": "scifix:S1201",
+     "locator_id": "scifix:C1204"
+    }
+   ],
+   "commits": {
+    "parent": "e77656810160ce70e3ddad3c50020f2136570220",
+    "fix": "0a0a03fdb7e0e6aa7e0aebd8677c9c703ee87080",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_a_shift_beyond_the_noise_margin_is_always_caught",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_controls_no_wider_than_the_nominal_kept_the_promise",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_limit_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_multiple_scattering_reference_uses_the_same_rule",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_the_oracle_rejects_the_tolerance_of_the_nominal",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_wide_controls_at_the_limit_are_caught",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-DL-CONTROL-TOLERANCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::control_detection_limit",
+     "mutation": "revert",
+     "detail": "tolerance of the nominal run",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_a_shift_beyond_the_noise_margin_is_always_caught",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_limit_against_scipy",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_multiple_scattering_reference_uses_the_same_rule",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_wide_controls_at_the_limit_are_caught"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::control_detection_limit",
+     "mutation": "other",
+     "detail": "tolerance of the control only, also when it is the smaller one",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ControlTolerance::test_limit_against_scipy"
+     ]
+    }
+   ],
+   "regression_of": [
+    "GEANT4-DETECTION-LIMIT"
+   ]
+  },
+  {
+   "id": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+   "title": "The reference of the Geant4 stopping-power benchmark is Bethe's value at the mean energy of the run, so it moves with the measured loss. The standard error of the ratio ignored that and was too large in thick slabs, and the shift of a control was divided by the reference of the nominal although its verdict uses its own. Both follow the ratio now, and declared-size/1 expects the injected density change itself",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_a_density_change_of_the_limit_is_caught",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_planned_injections_have_the_expected_shift",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_and_verdict_use_one_scale",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_is_the_injected_density_change",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_is_the_scatter_of_repeated_runs",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_the_oracle_rejects_a_fixed_reference",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_thin_slab_was_right_before"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "silicon and protons only in the tests; the derivative is general, the tolerance of a few percent of the Bethe equation itself is not tested",
+    "synthetic runs with Gaussian block means; no Geant4 run in a thick slab was made",
+    "program rule A1.10 writes shift = (control - nominal) / reference with one reference; with a moving reference each run is divided by its own"
+   ],
+   "note": "SE(r) = SE(loss) / (t S) (1 + loss S' / (2 S)). Size for 100 MeV protons in silicon: the standard error and the shift were 2 % too large at a loss of 0.05 of the energy, 6 % at 0.14, 12 % at 0.25, 14 % at 0.29; at 10 GeV up to 1.5 % too small. In the thin-silicon example 0.15 %. relative_se is therefore not geant4_se / reference_value any more: the recognition rule of SFA-2026-134 needs that note. Standard error and moving reference since 0.19.0.",
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+     "basis": "third-party",
+     "detail": "SymPy's derivative of the Bethe rate (RPP eqs. 34.4, 34.5, 34.7; constants from scipy.constants) for 12 slabs, 100 MeV to 10 GeV",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_is_the_injected_density_change",
+     "basis": "third-party",
+     "detail": "the expected shift is the injected density change; the losses of both runs come from scipy.integrate.quad of dE / S and scipy.optimize.brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    }
+   ],
+   "commits": {
+    "parent": "0a0a03fdb7e0e6aa7e0aebd8677c9c703ee87080",
+    "fix": "48debbbbd9fb60b12743edb1b85df9f535dd4bff",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_a_density_change_of_the_limit_is_caught",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_planned_injections_have_the_expected_shift",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_and_verdict_use_one_scale",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_is_the_injected_density_change",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_is_the_scatter_of_repeated_runs",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_the_oracle_rejects_a_fixed_reference",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_thin_slab_was_right_before",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-MOVING-REFERENCE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "revert",
+     "detail": "no propagation of the reference",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_is_the_scatter_of_repeated_runs"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::controls",
+     "mutation": "revert",
+     "detail": "shift over the reference of the nominal",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_and_verdict_use_one_scale",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_shift_is_the_injected_density_change"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::slab_expected_shift",
+     "mutation": "revert",
+     "detail": "expected shift from Bethe at the shifted energy",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_planned_injections_have_the_expected_shift"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::loss_ratio_response",
+     "mutation": "other",
+     "detail": "half the derivative",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_is_the_scatter_of_repeated_runs"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::loss_ratio_response",
+     "mutation": "other",
+     "detail": "wrong sign of the derivative",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_against_the_symbolic_derivative",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::ThickSlab::test_standard_error_is_the_scatter_of_repeated_runs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+   "title": "The Geant4 stopping-power benchmark judged slabs of any thickness against Bethe's value at the mean energy. In very thick slabs that value is not the mean over the slab, and a correct run could fail. The benchmark is not applicable now when the particle loses more than 0.30 of its energy in the declared slab",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_correct_thick_run_failed_before",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_thin_slabs_are_judged_as_before"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the limit 0.30 is a choice: the approximation is off by at most 0.3 % there, a tenth of the usual reference accuracy of 3 %; it is not taken from a source",
+    "the scan over mu, pi, p, d and alpha in water, Al, Si and Pb used Sternheimer parameters typed from memory for water, Al and Pb; the test covers protons in silicon",
+    "energy straggling was estimated with a second-order moment equation (at most 0.02 % at 0.25 for muons of 10 MeV, below 0.01 % otherwise), not simulated; multiple scattering lengthens the path in thick slabs and is not in the reference"
+   ],
+   "note": "Error of the approximation (largest over the scan): 0.05 % at a loss of 0.14 of the energy, 0.2 % at 0.25, 0.3 % at 0.30, 1 % at 0.5; protons in silicon 4.5 % at 0.8 and 7 % at 0.9 (1 GeV), where a run with the exact mean loss failed. Runs between 0.30 and about 0.7 that passed were not wrong by more than 3 %, but give no verdict now (exit 3). The decision comes from the study spec, so the nominal and its controls get the same one. Present since 0.19.0.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference",
+     "basis": "third-party",
+     "detail": "scipy.integrate.quad of dE / S gives the slab of each loss fraction and the exact mean loss; 48 runs, 10 MeV to 3 GeV, fractions 0.05 to 0.9",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "48debbbbd9fb60b12743edb1b85df9f535dd4bff",
+    "fix": "837f1eaa742ceb4fed1a5144d6c9bcf84aa9c845",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_correct_thick_run_failed_before",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_thin_slabs_are_judged_as_before",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "revert",
+     "detail": "no limit",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_correct_thick_run_failed_before",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "other",
+     "detail": "limit on the measured loss, not on the declared slab",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::MEAN_ENERGY_LOSS_LIMIT",
+     "mutation": "other",
+     "detail": "limit 0.31",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_exact_loss_is_never_judged_against_a_wrong_reference"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [

@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-136; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and
+  longitudinal-profile benchmarks: the statistical part of the tolerance (k x SE) is in units of the reference, as the difference
+  it is compared with. **Changed results**: `tolerance`, the detection limit and verdicts next to the edge (a value 5.9 % above
+  the reference with SE 1 % passes, one 6.1 % below fails; before, both were the other way round).
+- sci-fix GEANT4-DL-CONTROL-TOLERANCE (S1, advisory SFA-2026-137; affected since 0.39.0): the detection limit of every reference and
+  setup-matched benchmark uses the larger tolerance of the nominal and the control. **Changed results**: `detection_limit_relative` rises for
+  controls with a larger standard error than the nominal (about 14 to 25 % was missing at twice the error, 26 to 39 % at four times), and a
+  shift equal to the limit is caught with a probability of 0.977 there too (before: 0.83 to 0.92, and 0.41 to 0.67). New key
+  `controls[].tolerance_total`.
+- sci-fix GEANT4-LOSS-SE-MOVING-REFERENCE (S1, advisory SFA-2026-138; affected since 0.19.0): stopping-power benchmark: the Bethe reference is
+  taken at the mean energy of the run and moves with the measured loss; the standard error and the shift of a control include that.
+  **Changed results** in thick slabs: `relative_se`, `se_of_shift`, `shift`, tolerance and limit (100 MeV protons: 6 % too large at a loss
+  of 0.14 of the energy, 12 % at 0.25). `plan-controls` expects the injected density change itself. New keys
+  `thin_slab_approximation.loss_fraction` and `.loss_ratio_response`.
+- sci-fix GEANT4-LOSS-MEAN-ENERGY-LIMIT (S2, advisory SFA-2026-139; affected since 0.19.0): stopping-power benchmark: not applicable (exit 3) when
+  the particle loses more than 0.30 of its energy in the declared slab, because Bethe at the mean energy no longer stands for the slab
+  (0.3 % off at 0.30, 1 % at 0.5, up to 7 % at 0.9). **Changed results**: such slabs had a verdict before. Use a thinner slab or the range
+  benchmark. New keys `thin_slab_approximation.loss_fraction_limit` and `.limit_thickness_mm`.
+- The output of `examples/geant4-thin-silicon` is regenerated: the detection limit of the most-probable-loss study is 0.0720 (was 0.0700); no
+  verdict or label changes.
 - hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and
   gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
   failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Summed over all outcomes of 10 to

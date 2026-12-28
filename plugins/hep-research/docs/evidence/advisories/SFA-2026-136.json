@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-136",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GEANT4-TOLERANCE-SE-OWN-MEAN"
+ ],
+ "summary": "geant4_benchmarks.py scaled the statistical part of the tolerance (k_sigma x SE) of the stopping-power, range and longitudinal-profile benchmarks by the run's own value, but compared it with a difference in units of the reference.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.19.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3f4f9985388cf9c39131cd8819bc90050fd54314",
+    "fixed_commit": "e77656810160ce70e3ddad3c50020f2136570220",
+    "introduced_basis": "first release with the benchmarks (the longitudinal-profile benchmark came in 0.21.0)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "tolerance.parts.mc_statistics, tolerance.total and, near the edge, the verdict of the stopping-power, range and longitudinal-profile benchmarks; detection_limit_relative through the tolerance"
+  ],
+  "bias": "statistical part of the tolerance too small by 1 / (1 + x) for values a fraction x above the reference, too large below; a verdict changes only next to the edge",
+  "trigger": "a stopping-power, range or longitudinal-profile benchmark whose value is off the reference"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "tolerance.parts.mc_statistics differs from k_sigma x relative_se"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e77656810160ce70e3ddad3c50020f2136570220"
+ ]
+}
