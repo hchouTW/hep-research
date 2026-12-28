@@ -93,6 +93,17 @@ When the delay of a second pulse is undetermined: with fitted amplitude A, unit 
 
 - Core-hours: 32 for the lane.
 
+### Rows added after review round 3
+Fixed before any run of the changed code. An absent second pulse has no delay, so the target second_delay needs probability 1. The parts of W25 and W26 with probability below 1
+and this target are replaced by W28; at commit 45210a10c they passed as written. The rows themselves stay as they are.
+
+| Id | Check | Expected value and tolerance | Kind |
+| --- | --- | --- | --- |
+| W28 | Target second_delay with a probability below 1, in training or in a test sample | exit 2 before training, the message names the reason and both ways out; probability 1, and the targets amplitude and second_amplitude at probability 0.5: accepted | behavioral |
+| W29 | Fit not converged in a second-pulse target, with saturated samples | the message says that a finer scan may not help and to use the target amplitude only; without saturation: raise fit_grid | behavioral |
+
+- Core-hours: 38 for the lane. No study is repeated.
+
 ## Validation
 - The test module on the login node or as a job; G1, lane-level G2 and G3 as jobs; the study as an array of 10 tasks at the commit under test.
 
