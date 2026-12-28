@@ -610,10 +610,11 @@ class MeanEnergyLimit(_IntegratedLoss):
                     self.assertEqual(r["verdict"], "not-applicable")
 
     def test_path_excess_against_the_own_transport(self):
-        """The reported excess for 15 slabs, light and heavy material, muons, pions, protons and alphas. Band: 25 % for
-        charge 1 (the scattering constant holds for all materials to that accuracy) and 0.0002; the excess of one slab
-        in four is below that floor."""
-        for seed, case in enumerate(c for c in self.GOOD + self.BAD if c[1] != "alpha" and c[3] < 0.3):
+        """The reported excess for the slabs of charge 1 up to a loss of 0.29, light and heavy material, and for alphas in
+        iron. Band: 25 % (the scattering constant holds for all these materials to that accuracy) and 0.0002, a
+        fifteenth of the limit at 3 % accuracy."""
+        cases = [c for c in self.GOOD + self.BAD if c[1] != "alpha" and c[3] < 0.3] + [("Fe", "alpha", 100.0, 0.5)]
+        for seed, case in enumerate(cases):
             depth, losses, excess = Transport(*case[:2]).run(*case[2:], seed=seed + 100)
             slab = self.judge(*case[:3], depth, losses).get("thin_slab_approximation", {})
             self.assertIn("path_excess", slab)
