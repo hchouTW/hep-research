@@ -1160,6 +1160,35 @@ class RuleTests(Workspace):
         np.savez(self.folder / "single.npz", event=np.arange(600), pt=x[:, 0], eta=filled[:, 1].astype(np.float32))
         self.assertIn("single precision", self.apply(run, self.folder / "single.npz", "x.csv", code=2)["error"])
 
+    def test_the_rule_of_the_training_for_sentinels(self):
+        """A run that records single_precision: both forms are missing, whichever was declared. A run without the record: as it was trained."""
+        import numpy as np
+        x, label = self.sample(600, 1)
+        x[::5, 1] = np.nan
+        single = float(np.float32(-999.1))
+        expected = None
+        for number, (declared, stored, record) in enumerate(((-999.1, single, {}), (single, -999.1, {}), (-999.1, single, {
+                "rounded_sentinels": {"eta": {"declared": -999.1, "stored": single, "rows": 3}}}), (-9.0, -9.0, {}))):
+            run, problems = make_run(self.folder / f"run{number}", x, label, [str(i) for i in range(600)], [i % 2 for i in range(600)],
+                                     method="event number mod 2", key_columns=["event"], key_forms=["integer"],
+                                     preprocessing=[{"step": "missing-value sentinels to NaN", "features": {"eta": declared}, "single_precision": True}], **record)
+            self.assertEqual(problems, [])
+            expected = expected or self.direct_scores(run, x, [i % 2 for i in range(600)]).tolist()
+            filled = np.where(np.isnan(x[:, 1]), np.where(np.arange(600) % 2, stored, declared), x[:, 1])
+            np.savez(self.folder / "events.npz", event=np.arange(600), pt=x[:, 0], eta=filled)
+            with self.subTest(declared=declared, record=record):
+                report = self.apply(run, self.folder / "events.npz", f"{number}.csv")
+                self.assert_same([float(r["score"]) for r in read_csv(self.folder / f"{number}.csv")], expected)
+                self.assertEqual(report["missing_rates"]["sample"]["eta"], 0.2)
+                said = [w for w in report["warnings"] if "single precision" in w]
+                self.assertEqual(len(said), int(declared != stored and not record), report["warnings"])
+                self.assertTrue(all(f"60 value(s) are {stored!r}, which equals the sentinel {declared!r}" in w for w in said))
+        old = [{"step": "missing-value sentinels to NaN", "features": {"eta": single}}]
+        run, _ = make_run(self.folder / "old", x, label, [str(i) for i in range(600)], [i % 2 for i in range(600)],
+                          method="event number mod 2", key_columns=["event"], key_forms=["integer"], preprocessing=old)
+        np.savez(self.folder / "events.npz", event=np.arange(600), pt=x[:, 0], eta=np.where(np.isnan(x[:, 1]), -999.1, x[:, 1]))
+        self.assertEqual(self.apply(run, self.folder / "events.npz", "old.csv")["missing_rates"]["sample"]["eta"], 0)
+
     def test_fold_fractions(self):
         run, x, _ = self.number_run()
         even = self.events("even.csv", x[:900], event=list(range(5000, 5900)))

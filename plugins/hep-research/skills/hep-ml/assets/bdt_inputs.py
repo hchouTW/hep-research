@@ -29,7 +29,7 @@ Keys of state, by the stage that sets them (n events, K folds; masks are Boolean
   open_backend         backend
   read_events          columns (text: list; numbers: array of the stored type), n, ids (texts), regression (bool), x (n x features,
                        float64, NaN = missing), y (classes: 1 signal, 0 background), w (signed physical weights), mass (or None),
-                       rounded_sentinels (per feature: sentinels in another precision than declared, taken as missing)
+                       rounded_sentinels (per feature: numbers that equal the sentinel only in single precision, taken as missing)
   apply_policy         negative (mask), weights (the output's "weights"), training_weight (before the factors of a fold),
                        used_in_training (mask of the policy)
   assign_folds         n_folds, fold (0 to K-1 per event), fold_rule (method, key columns, forms), grouping_key,
@@ -78,6 +78,7 @@ DEFAULTS = {"signal_label": 1, "seed": 0, "n_threads": 1, "missing_values": {}, 
 BALANCING = ("none", "equal-sum")
 WEIGHT_SCALES = ("mean-one", "none")
 CHUNK_ROWS = 65_536
+EXPECTED_VALUES = 5  # [Proposal] of a feature in a class that has none, before a warning; chance leaves the class empty with less than exp(-5)
 REQUIRED = ("features", "label", "weight", "event_number", "folds", "backend", "hyperparameters", "objective")
 
 
@@ -246,13 +247,11 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
     tree = cfg["tree"] if suffix == ".root" else None  # other formats never looked at it
     names, problem = [*stored, *numeric], None
     try:
-        if path.is_dir() and suffix == ".parquet":
-            raise table_reader.TableError(f"cannot read the folder {path}")
         header = table_reader.table_columns(path, tree=tree)
-        leaves = leaf_names(path, header, names) if suffix == ".root" else {c: c for c in names if c in header}
+        leaves = table_reader.leaf_names(path, header, names) if suffix == ".root" else {c: c for c in names if c in header}
         if suffix == ".npz":
             _check_lengths(path, cfg["label"], leaves)
-        if late := late_fields(path, tree, list(leaves.values())) if suffix == ".root" else []:
+        if late := table_reader.late_fields(path, tree, list(leaves.values())) if suffix == ".root" else []:
             notes.append(f"field(s) {late} were added to the RNTuple after its first rows; the format gives 0 or an empty text for the rows before. "
                          "No event was measured so: when these rows are mostly of one class, a model learns the zeros")
         if held := bytes_columns(path, suffix, [c for c in stored if c in leaves]):
@@ -269,20 +268,7 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
     except (InputError, Stop, MemoryError):
         raise
     except Exception as exc:  # the packages raise many types for a damaged file; the shared reader has said what is wrong
-        raise InputError(f"{problem}: {exc}" if path.is_dir() else str(problem or exc)) from exc
-
-
-def leaf_names(path, header, names) -> dict[str, str]:
-    """{wanted column: its name in header}. The leaves of a split branch are "branch/leaf" there; the last part alone will do when
-    only one leaf has it, as in the names that ROOT shows for a branch without a dot at its end."""
-    leaves = {}
-    for name in names:
-        found = [name] if name in header else [full for full in header if full.rpartition("/")[2] == name]
-        if len(found) > 1:
-            raise InputError(f"{path}: column {name!r} is ambiguous; write one of {found}")
-        if found:
-            leaves[name] = found[0]
-    return leaves
+        raise InputError(str(problem or exc)) from exc
 
 
 def _chunks(path, suffix, tree, leaves, stored) -> list[dict]:
@@ -309,27 +295,11 @@ def _refuse_uneven(path, chunk) -> int:
     return max(rows.values(), default=0)
 
 
-def late_fields(path, tree, names) -> list[str]:
-    """The fields of an RNTuple whose values begin after row 0; the reader fills the rows before with zeros."""
-    import uproot
-    with uproot.open({str(path.absolute()): None})[tree] as source:
-        if source.classname != "ROOT::RNTuple":
-            return []
-        fields, late = source.field_records, set()
-        for column in source.column_records:
-            number = column.field_id
-            while fields[number].parent_field_id != number:
-                number = fields[number].parent_field_id
-            if column.first_element_index:
-                late.add(fields[number].field_name)
-    return [name for name in names if name in late]
-
-
 # ---------------------------------------------------------------- tables that the shared reader refuses
 
 def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[list[str], list[dict]]:
     """(names of all columns, chunks) from the needed columns alone, each value converted by str() or float() when it is no plain
-    number: a folder of Parquet parts, dates and decimals, numbers as text, nulls, bytes, fields of an RNTuple with a dot; and CSV
+    number: dates and decimals, numbers as text, nulls, bytes; and CSV
     files with blank lines, repeated names in other columns, empty cells after the last column or loose quotes."""
     names = [*stored, *numeric]
     if suffix == ".csv":
@@ -391,29 +361,9 @@ def _npz_parts(path, names, tree):
 
 
 def _parquet_parts(path, names, tree):
-    """The rows in the order of pyarrow.parquet.read_table, which reads a folder with its hive partitions as one table. It fills a column
-    that a part lacks with nulls; when the parts are samples, these tell a model the class. So such a part is refused."""
-    import pyarrow.parquet as parquet
-    from pyarrow.dataset import get_partition_keys
-    table = parquet.ParquetDataset(path)
-    header = table.schema.names
+    header, batches = table_reader.parquet_batches(path, names, CHUNK_ROWS)
     _refuse_repeated(path, header, names)
-    wanted = [name for name in dict.fromkeys(names) if name in header]
-    for fragment in table.fragments:
-        own = {*fragment.physical_schema.names, *get_partition_keys(fragment.partition_expression)}
-        if (absent := [name for name in wanted if name not in own]) and fragment.count_rows():
-            raise InputError(f"the part {fragment.path} has no column(s) {absent}, which other parts of the folder have")
-
-    def parts():
-        rows = 0
-        for fragment in table.fragments:
-            for batch in fragment.to_batches(schema=table.schema, columns=wanted, batch_size=CHUNK_ROWS):
-                if len(batch):
-                    rows += len(batch)
-                    yield {name: _arrow_values(batch.column(name)) for name in wanted}
-        if not rows:
-            yield {name: [] for name in wanted}
-    return header, parts()
+    return header, ({name: _arrow_values(batch.column(name)) if len(batch) else [] for name in batch.schema.names} for batch in batches)
 
 
 def _arrow_values(column):
@@ -429,16 +379,12 @@ def _root_parts(path, names, tree):
     ntuple = source.classname == "ROOT::RNTuple"
     header = list(source.keys(recursive=False)) if ntuple else [k for k, b in source.iteritems(recursive=True, full_paths=True) if not b.branches]
     _refuse_repeated(path, header, names)
-    leaves = leaf_names(path, header, names)
+    leaves = table_reader.leaf_names(path, header, names)
 
     def parts():
         for start in range(0, max(int(source.num_entries), 1), CHUNK_ROWS):
-            place = {"library": "np", "entry_start": start, "entry_stop": min(start + CHUNK_ROWS, int(source.num_entries))}
-            if ntuple:  # a dot in source[name] would mean a field inside a field
-                found = source.arrays(filter_name=lambda field: field in leaves.values(), **place)
-                yield {name: _plain(found[leaf]) for name, leaf in leaves.items()}
-            else:
-                yield {name: _plain(source[leaf].array(**place)) for name, leaf in leaves.items()}
+            stop = min(start + CHUNK_ROWS, int(source.num_entries))
+            yield {name: _plain(table_reader.branch_array(source, leaf, "np", start, stop)) for name, leaf in leaves.items()}
     return [*header, *leaves], parts()
 
 
@@ -474,12 +420,11 @@ def bytes_columns(path, suffix, names) -> list[str]:
     if suffix != ".parquet":
         return []
     import pyarrow as pa
-    import pyarrow.parquet as parquet
 
     def binary(kind):
         kind = kind.value_type if pa.types.is_dictionary(kind) else kind
         return pa.types.is_binary(kind) or pa.types.is_large_binary(kind) or pa.types.is_fixed_size_binary(kind)
-    schema = parquet.read_schema(path)
+    schema = table_reader.parquet_schema(path)
     return [name for name in names if binary(schema.field(name).type)]
 
 
@@ -564,27 +509,12 @@ def class_labels(np, values, signal_label):
     return np.array([1.0 if str(v).strip() in signal else 0.0 for v in (values.tolist() if kind else values)])
 
 
-def sentinel_forms(np, declared) -> list[float]:
-    """The numbers that stand for a declared sentinel: itself and its value in single precision, as in training_data.is_sentinel; and for a declared
-    number that is itself a single-precision one with a fraction, -999.0999755859375, its short decimal form, -999.1. A number that single
-    precision cannot hold (1e300, 1e-50) has no second form: it would be infinity or 0."""
-    value = float(declared)
-    with np.errstate(over="ignore", under="ignore"):
-        single = np.float32(value)
-    if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):
-        return [value]
-    other = float(single)
-    if other == value and not value.is_integer():
-        other = float(str(single))
-    return [value] if other == value else [value, other]
-
-
 def mark_missing(np, cfg: dict, x) -> dict:
     """Sentinels become NaN. Returns, for each feature with values that only equal the second form of its sentinel, {declared, stored, rows}."""
     rounded = {}
     for j, f in enumerate(cfg["features"]):
         if f in cfg["missing_values"]:
-            declared, *others = sentinel_forms(np, cfg["missing_values"][f])
+            declared, *others = table_reader.sentinel_forms(cfg["missing_values"][f])
             x[x[:, j] == declared, j] = np.nan
             for other in others:
                 if len(rows := np.flatnonzero(x[:, j] == other)):
@@ -607,6 +537,8 @@ def keep_inputs(args, cfg: dict) -> None:
     try:
         written = [path for path in sorted(out_dir.iterdir()) if RUN_FILES.fullmatch(path.name)] if out_dir.is_dir() else []
         for path in written:
+            if path.is_dir() and not path.is_symlink():
+                raise InputError(f"{path} is a folder, and the run writes a file of this name. Remove it, or choose another --out-dir")
             for name, given in inputs.items():
                 if path.exists() and given.exists() and path.samefile(given):
                     raise InputError(f"{name} {given} is {path}, a file that this run writes: it would be lost. Copy it to another folder, or choose "
@@ -702,12 +634,15 @@ def read_events(args, state: dict) -> None:
 
 
 def missing_in_one_class(np, x, y, features) -> list[str]:
-    """Warnings about features that no event of one class has, while events of the other class do."""
+    """Warnings about features that no event of one class has, while so many of the other class do that chance does not explain it."""
     found = []
     for j, name in enumerate(features):
         have = np.isfinite(x[:, j])
-        signal, background = bool((have & (y == 1)).any()), bool((have & (y == 0)).any())
-        if signal != background:
-            found.append(f"feature {name!r} has no value in any {'background' if signal else 'signal'} event, but it has in the other class: a model "
-                         "reads the class from what is missing. Leave the feature out, or fill it in both samples")
+        signal, background = int((have & (y == 1)).sum()), int((have & (y == 0)).sum())
+        if bool(signal) == bool(background):
+            continue
+        expected = (signal + background) * float((y == (0 if signal else 1)).mean())  # in the empty class, if the class made no difference
+        if expected >= EXPECTED_VALUES:
+            found.append(f"feature {name!r} has no value in any {'background' if signal else 'signal'} event, but it has one in {signal or background} "
+                         "events of the other class: a model reads the class from what is missing. Leave the feature out, or fill it in both samples")
     return found

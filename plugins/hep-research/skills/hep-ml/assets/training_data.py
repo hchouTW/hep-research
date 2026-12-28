@@ -8,7 +8,7 @@
   training_weights              training weights from the signed evaluation weights, with a record
   draw_background_parameters    parameter columns of background events, drawn from the signal of the same split
   fit_missing_values, fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
-  is_sentinel                   where a value stands for "no value"; training, filling and inference share the rule
+  is_sentinel                   where a value stands for "no value" (table_reader.py); training, filling and inference share the rule
   fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
   first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
   domain_record                 the training domain stored in the checkpoint
@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))  # check_surrogate_domain.DomainModel: one domain method (PML-WP0.7)
 from hep_metrics import cell_resample  # noqa: E402
-from table_reader import TableError, read_table, table_columns  # noqa: E402
+from table_reader import TableError, is_sentinel, read_table, table_columns  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
@@ -360,24 +360,6 @@ def draw_background_parameters(x: np.ndarray, y: np.ndarray, w: np.ndarray, colu
     out = x.copy()
     out[np.ix_(~signal, columns)] = points[drawn]
     return out
-
-
-def sentinel_forms(declared) -> list[float]:
-    """The numbers that stand for a declared sentinel: itself; its float32 value, if that is the same number up to rounding (1e39 would
-    become infinity, 1e-50 zero); and for a float32 number with a fraction, -999.9000244140625, its short decimal form, -999.9."""
-    value = float(declared)
-    with np.errstate(over="ignore", under="ignore"):
-        single = np.float32(value)
-    if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):
-        return [value]
-    other = float(str(single)) if float(single) == value and not value.is_integer() else float(single)
-    return [value] if other == value else [value, other]
-
-
-def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
-    """Equal to a sentinel, also when the table stored it in single precision. A sentinel beyond the range of float32 has no
-    such second form: it would be infinite there, and infinity is no missing value."""
-    return np.isin(values, [form for s in sentinels for form in sentinel_forms(s)])
 
 
 def fit_missing_values(x_train: np.ndarray, sentinels: dict, features: list[str]) -> dict:
