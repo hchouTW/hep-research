@@ -337,6 +337,38 @@ class LowestMinimum(unittest.TestCase):
         self.assertAlmostEqual(theta["sin2_2theta"], 0.00304, delta=1e-5)
 
 
+    def test_toys_start_from_the_minima_of_the_data(self):
+        """Oracle: the second likelihood on three generated data sets, from the starts of the data's minima. A fit from the init and from
+        the best fit of the data only gave t 1.254, 0.457 and 0.485."""
+        cards = CARDS["toys"]
+        problem = iv.Problem(ms.from_document(cards["document"]))
+        best = problem.fit(None)
+        known = [x for _, x in problem.several[None]]
+        self.assertGreater(len(known), 1)
+        for block, expected in zip(cards["sets"], cards["t"]):
+            second = Second(cards["document"])
+            toy = second.on(list(block["observed"]), dict(zip(second.width, block["aux"])))
+            t = 2.0 * (toy.lowest(cards["mu"], [*known, best.x]) - toy.lowest(None, [*known, best.x]))
+            self.assertAlmostEqual(t, expected, delta=2e-3)
+            self.assertAlmostEqual(iv._stat_on(problem, block, cards["mu"], "two-sided"), t, delta=2e-3)
+
+    def test_a_refused_fit_far_from_the_limit_does_not_refuse_the_limits(self):
+        """The fit at mu 1370 stops at a saddle. Oracle: q of the second likelihood at the median. A limit near a refused fit does not stand."""
+        code, out = run("cls", CARDS["refused"], "--cl", "0.6827")
+        self.assertEqual(code, 0, out)
+        at, second, median = list(out["detail"]["asimov_at"]), Second(CARDS["refused"]), out["expected"]["median"]
+        asimov = second.on(second.counts(at), {n: at[second.names.index(n)] for n in second.width})
+        self.assertAlmostEqual(math.sqrt(2.0 * asimov.lowest(median, [at])), statistics.NormalDist().inv_cdf(1.0 - 0.3173 / 2.0), delta=5e-3)
+        profile = iv.Problem.profile
+
+        def refused(problem, dataset, mu, glob, start=None):
+            fit = profile(problem, dataset, mu, glob, start)
+            if abs(mu / median - 1.0) < 0.01:
+                fit.ok = False
+            return fit
+        with mock.patch.object(iv.Problem, "profile", refused):
+            self.assertNotEqual(run("cls", CARDS["refused"], "--cl", "0.6827")[0], 0)
+
     def test_a_free_mass_splitting_is_scanned(self):
         """Oracle: the best of a grid in the mass splitting and the amplitude, 120 x 50 points, refined. The old fit gave 2.355."""
         import oscillation_stats as osc
