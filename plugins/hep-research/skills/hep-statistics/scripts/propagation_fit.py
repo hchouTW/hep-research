@@ -342,6 +342,7 @@ NOMINAL = 0.6827
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
 PROFILE_DOUBLINGS = 60      # step doublings of a profile scan before its end is reported as not reached
 UNIT_SPANS = (0.05, 1e3)    # domain widths of a linear axis that is fitted in the user's unit
+LONG_STEP, SHORT_STEP = 0.5, 0.1   # a verdict step above LONG_STEP conditional sigma is set to SHORT_STEP of it
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
 # noise-aware convergence (optimizer.noise, K1; VALIDATION.md CRPROP-K1): EDM <= max(EDM_TOL, k x sigma of -2 ln L)
@@ -2262,6 +2263,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
             t_hat = np.asarray(verdict.pop("x"), dtype=float)
             polish = 0
         else:
+            if noise_cfg is None and names:
+                v_steps = _verdict_steps(steps, [model.params[n]["step"] is not None for n in names], jac)
             verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
                 "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
         if polish and "x" in verdict:   # optimizer.polish_steps (F1): the verdict judged the polished point
@@ -2592,6 +2595,19 @@ def profile_interval(model, fit, name, opt):
     return {"parameter": name, "coordinate": fit["parameters"][i]["fit_coordinate"], "threshold": 1.0, **ends}
 
 
+def _verdict_steps(steps, stated, jac):
+    """steps with every step that the user did not state (None: 1e-4) set to SHORT_STEP conditional sigma where it is
+    longer than LONG_STEP of them (sigma from the residuals' Jacobian): the truncation error of the gradient over such
+    a step looks like a missed minimum. steps itself when no step is that long."""
+    root = np.sqrt(np.sum(np.asarray(jac, dtype=float) ** 2, axis=0))
+    out = [None] * len(root) if steps is None else list(steps)
+    long = [i for i, c in enumerate(root) if not stated[i] and np.isfinite(c)
+            and (1e-4 if out[i] is None else out[i]) * c > LONG_STEP]
+    for i in long:
+        out[i] = SHORT_STEP / float(root[i])
+    return out if long else steps
+
+
 def _in_units(F, units):
     """The Fisher matrix with its leading coordinates in the units of model.units (1: unchanged), and all units."""
     u = np.ones(len(F))
@@ -2904,12 +2920,14 @@ class SurrogateFit:
         if steps is not None:   # a difference step never straddles a bound the point is close to but not on
             steps = [None if h is None else (h if min(x - a, b - x) <= 0 else min(h, 0.5 * min(x - a, b - x)))
                      for h, x, (a, b) in zip(steps, w, bounds)]
-        v = _verdict(nll, w, bounds, set(), steps)
+        given = [self.model.params[n]["step"] is not None for n in self.names] if steps is not None else []
+        judged = _verdict_steps(steps, given + [False] * (len(w) - len(given)), res.jac)
+        v = _verdict(nll, w, bounds, set(), judged)
         if steps is not None and v["status"] != "converged" and set(v["reasons"]) <= {"gradient_not_small",
                                                                                        "max_iterations"}:
             # a nearly flat direction (a parameter not identifiable under the toy's null, e.g. V_A near 0) leaves
             # the optimizer short of the minimum: a few damped Newton steps finish it before the verdict
-            v = _verdict(nll, w, bounds, set(), steps, polish=30)
+            v = _verdict(nll, w, bounds, set(), judged, polish=30)
             w = np.asarray(v["x"], dtype=float)
             z = to_z(w)
         return v["status"] == "converged", ("ok" if v["status"] == "converged" else "not-converged"), z

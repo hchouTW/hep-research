@@ -1217,5 +1217,41 @@ class PropagationToysUnits(unittest.TestCase):
         self.assertNotEqual(status, "ok")
 
 
+class PropagationVerdictSteps(unittest.TestCase):
+    """PROPAGATION-VERDICT-STEP: precise points, or a narrow axis: the step 1e-4 is longer than the error."""
+    WIDTHS = (0.051, 0.06, 0.08, 0.1, 0.3, 7.0)
+
+    def test_against_scipy(self):
+        fits = PropagationFitUnits("test_against_scipy")
+        for case in range(6):
+            rng = np.random.default_rng([12, case])
+            truth = (rng.uniform(2, 5), rng.uniform(0.35, 0.7))
+            rel = (1e-2, 1e-3, 1e-4)[case % 3]
+            exact = fits.flux(*truth, fits.X)
+            y, error = exact * (1 + rel * rng.standard_normal(12)), rel * exact
+            want, cov = optimize.curve_fit(lambda x, a, b: fits.flux(a, b, x), fits.X, y, truth, sigma=error,
+                                           absolute_sigma=True, xtol=1e-14, ftol=1e-14)
+            chi2 = float(np.sum(((y - fits.flux(*want, fits.X)) / error) ** 2))
+            for width in self.WIDTHS:
+                with self.subTest(case=case, width=width):
+                    fits.compare(fits.fitted(width / 7, fits.flux, y, error, truth), width / 7, want, cov, chi2)
+
+    def test_a_point_that_is_not_the_minimum_still_fails(self):
+        # the verdict with the short step: 0.5 sigma beside the minimum is refused, the minimum is accepted
+        curvature = 1e10
+        jac = np.array([[np.sqrt(curvature)]])
+        steps = pf._verdict_steps(None, [False], jac)
+        self.assertAlmostEqual(steps[0], 0.1 / np.sqrt(curvature), delta=1e-12)
+        for shift, status in ((0.0, "converged"), (0.5, "failed")):
+            verdict = pf._verdict(lambda t: 0.5 * curvature * (t[0] - 0.3) ** 2, [0.3 + shift / np.sqrt(curvature)],
+                                  [(0.0, 1.0)], set(), steps)
+            self.assertEqual(verdict["status"], status)
+
+    def test_stated_and_ordinary_steps_stay(self):
+        jac = np.array([[1e5, 1e5, 100.0]])
+        self.assertIsNone(pf._verdict_steps(None, [False], jac[:, 2:]))
+        self.assertEqual(pf._verdict_steps([1e-3, None, None], [True, False, False], jac), [1e-3, 1e-6, None])
+
+
 if __name__ == "__main__":
     unittest.main()
