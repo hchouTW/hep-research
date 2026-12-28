@@ -110,6 +110,10 @@ class Pooled:
             grid = common_grid(self.z[:, c].tolist())
             if grid is not None:
                 self.place[:, c], self.measure[c] = grid
+                for b in range(c):       # steps that agree within the rounding are one step
+                    error = 4.0 * np.finfo(float).eps * np.abs(self.z[:, [b, c]]).max()
+                    if abs(self.measure[b] - self.measure[c]) * self.place[:, c].max() <= error:
+                        self.measure[c] = self.measure[b]
         if scale == "pooled-std":
             sd = (self.z - self.z.min(axis=0)).std(axis=0)
             if np.any(sd <= 0):
