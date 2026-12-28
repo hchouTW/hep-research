@@ -171,7 +171,31 @@ def _nelder_mead(f, x0, steps, max_iter: int = 600, tol: float = 1e-10, info: di
 
 
 # ------------------------------------------------------------------------- likelihoods
-def _ll_naive(data, m, mc, y) -> float:
+# Every likelihood below takes `offset`. False: only constants of the Poisson terms are dropped, which leaves terms of
+# the size n ln n (data) and w ln w (MC). True: the value is ln L minus the ln L of a model that equals the data and the
+# MC in every bin, so its terms are of the size of the deviance. The two differ by a constant. The Hessian uses True: its
+# steps change ln L by about 5e-7, which is lost in the rounding of the large terms from about 1e6 data or MC events on.
+def _poisson_term(n: float, nu: float, offset: bool) -> float:
+    """n ln nu - nu for nu > 0 (n = 0: -nu); with `offset`, minus its value at nu = n."""
+    if n <= 0:
+        return -nu
+    if not offset:
+        return n * math.log(nu) - nu
+    if 0.5 < nu / n < 2.0:
+        r = (nu - n) / n
+        return n * (math.log1p(r) - r)
+    return n * math.log(nu / n) - (nu - n)
+
+
+def _content_term(w: float, u: float, offset: bool) -> float:
+    """w ln v - v of the MC sum w for the true content v = w / (1 + u); with `offset`, minus its value at v = w."""
+    if offset:
+        return w * (u / (1.0 + u) - math.log1p(u))
+    v = w / (1.0 + u)
+    return w * math.log(v) - v if v > 0 else 0.0
+
+
+def _ll_naive(data, m, mc, y, offset: bool = False) -> float:
     total = 0.0
     for i, n in enumerate(data):
         nu = sum(y[j] * m[j][i] / mc[j] for j in range(len(y)))
@@ -179,11 +203,11 @@ def _ll_naive(data, m, mc, y) -> float:
             if n > 0:
                 return NEG
             continue
-        total += (n * math.log(nu) if n > 0 else 0.0) - nu
+        total += _poisson_term(n, nu, offset)
     return total
 
 
-def _ll_bb(data, m, mc, y) -> float:
+def _ll_bb(data, m, mc, y, offset: bool = False) -> float:
     """Profiled Barlow-Beeston log-likelihood (unit weights: the weighted per-bin form with c = 1).
     A template with no MC count in a bin keeps its nuisance there (Barlow and Beeston 1993, sec. 3.3)."""
     k = len(y)
@@ -192,14 +216,21 @@ def _ll_bb(data, m, mc, y) -> float:
         p = [y[j] / mc[j] for j in range(k)]
         act = [j for j in range(k) if m[j][i] > 0 and p[j] > 0]
         empty = [(p[j], 1.0) for j in range(k) if m[j][i] <= 0 and p[j] > 0]
-        val = _bb_bin_w(n, [p[j] for j in act], [m[j][i] for j in act], [1.0] * len(act), 0.0, empty)
+        val = _bb_bin_w(n, [p[j] for j in act], [m[j][i] for j in act], [1.0] * len(act), 0.0, empty, offset)
         if val <= NEG / 2:
             return NEG
         total += val
     return total
 
 
+HESSIAN_MIN_CHANGE = 1e-5      # the change of ln L a Hessian step should make: far above its rounding, still a parabola
+
+
 def _hessian_cov(ll, y):
+    """The inverse of minus the matrix of second differences of ll at y, or None when it is singular. The steps are 1e-3 of
+    the parameter or of its Poisson error; a step that changes ll by less than HESSIAN_MIN_CHANGE (a small yield under a
+    large background or a similar template, whose error is far above sqrt(yield)) is enlarged, to at most a quarter of the
+    parameter. ll should not carry large constants (`offset` of the likelihoods above)."""
     k = len(y)
     h = [max(1e-3 * abs(v), 1e-3 * math.sqrt(abs(v) + 1.0), 1e-6) for v in y]
     hess = [[0.0] * k for _ in range(k)]
@@ -210,6 +241,13 @@ def _hessian_cov(ll, y):
         for idx, d in da:
             z[idx] += d
         return ll(z)
+    for a in range(k):
+        for _ in range(4):
+            change = abs(shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0))
+            room = 0.25 * abs(y[a]) / h[a]
+            if change >= 0.25 * HESSIAN_MIN_CHANGE or room <= 1.0:
+                break
+            h[a] *= min(max(math.sqrt(HESSIAN_MIN_CHANGE / max(change, 1e-9)), 2.0), room)
     for a in range(k):
         hess[a][a] = (shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0)) / h[a] ** 2
         for b in range(a + 1, k):
@@ -284,7 +322,7 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
     x, val = _nelder_mead(neg, x0, steps, info=i1)
     x, val = _nelder_mead(neg, x, [0.05 * max(v, 1.0) for v in x], info=i2)
     y = [max(v, 1e-9) for v in x]
-    cov = _hessian_cov(lambda z: ll_fn(data, m, mc, [max(v, 1e-9) for v in z]), y)
+    cov = _hessian_cov(lambda z: ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True), y)
     # only the naive fit can be infeasible: Barlow-Beeston lets a template's true content be positive where its MC has none
     return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [])
 
@@ -644,7 +682,7 @@ def _fit_from_naive(fit, naive, total: float):
     return best
 
 
-def _bb_bin_at_zero(a, w, c, d, empty) -> float:
+def _bb_bin_at_zero(a, w, c, d, empty, offset: bool = False) -> float:
     """_bb_bin_w of a bin without data whose shape shift d < 0 exceeds the profiled contents of t = 1: a mean below 0 is
     outside the model, so the best contents give nu = 0 exactly, sum_j a_j at_j = -d, with at_j = w_j / (1 + c_j a_j t)
     at the t < 1 that solves it. A template without MC (true content observed as 0) takes the rest of -d when that t
@@ -666,12 +704,11 @@ def _bb_bin_at_zero(a, w, c, d, empty) -> float:
                 break
             lo, hi = (t, hi) if given(t) > need else (lo, t)
         t = hi
-    contents = [w[j] / (1.0 + c[j] * a[j] * t) for j in range(len(a))]
-    return sum((w[j] * math.log(contents[j]) - contents[j]) / c[j] for j in range(len(a))) - extra
+    return sum(_content_term(w[j], c[j] * a[j] * t, offset) / c[j] for j in range(len(a))) - extra
 
 
-def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
-    """Profiled per-bin log-likelihood of the weighted Barlow-Beeston model (constants dropped).
+def _bb_bin_w(n, a, w, c, d=0.0, empty=(), offset: bool = False):
+    """Profiled per-bin log-likelihood of the weighted Barlow-Beeston model (constants dropped, `offset`: see above).
     nu = d + sum_j a_j * at_j with the profiled true weight sums at_j = w_j / (1 + c_j a_j t); d is the
     deterministic shape shift sum_j a_j * delta_j. `empty` lists (a_k, c_k) for the templates with no MC in this bin:
     their true sums are nuisances too, observed as zero (Barlow and Beeston 1993, sec. 3.3). When the empty template
@@ -686,14 +723,14 @@ def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
             nu = n * ca_k / (1.0 + ca_k)
             share = nu - d - sum(a[j] * nuis[j] for j in range(len(a)))
             if share > 0.0:
-                ll = n * math.log(nu) - nu - share / a_k / c_k
-                return ll + sum((w[j] * math.log(nuis[j]) - nuis[j]) / c[j] for j in range(len(a)) if nuis[j] > 0)
+                ll = _poisson_term(n, nu, offset) - share / a_k / c_k
+                return ll + sum(_content_term(w[j], c[j] * a[j] * t, offset) / c[j] for j in range(len(a)) if nuis[j] > 0)
     if n == 0 and d < 0.0 and d + sum(a[j] * w[j] / (1.0 + c[j] * a[j]) for j in range(len(a))) < 0.0:
-        return _bb_bin_at_zero(a, w, c, d, empty)
+        return _bb_bin_at_zero(a, w, c, d, empty, offset)
     if not a:
         if d <= 0.0:
             return NEG if n > 0 else 0.0
-        return (n * math.log(d) if n > 0 else 0.0) - d
+        return _poisson_term(n, d, offset)
     ca = max(c[j] * a[j] for j in range(len(a)))
     lo, hi = -1.0 / ca + 1e-12, 1.0
     t = 0.5 * (lo + hi)
@@ -717,12 +754,12 @@ def _bb_bin_w(n, a, w, c, d=0.0, empty=()):
     nu = d + sum(a[j] * nuis[j] for j in range(len(a)))
     if nu <= 0.0:
         return NEG if n > 0 else 0.0
-    ll = (n * math.log(nu) if n > 0 else 0.0) - nu
-    ll += sum((w[j] * math.log(nuis[j]) - nuis[j]) / c[j] for j in range(len(a)) if nuis[j] > 0)
+    ll = _poisson_term(n, nu, offset)
+    ll += sum(_content_term(w[j], c[j] * a[j] * t, offset) / c[j] for j in range(len(a)) if nuis[j] > 0)
     return ll
 
 
-def _ll_w(data, w, t_tot, c, nuis, x, kind):
+def _ll_w(data, w, t_tot, c, nuis, x, kind, offset: bool = False):
     """x = yields then nuisance values; kind 'naive' (templates exact) or 'bb' (finite-MC nuisances).
     The observed MC is the nominal sample w; a shape nuisance adds the deterministic shift
     theta * (up - w) (theta >= 0) or -theta * (down - w) (theta < 0) to the expected weight sum."""
@@ -751,12 +788,12 @@ def _ll_w(data, w, t_tot, c, nuis, x, kind):
                 if n > 0:
                     return NEG
                 continue
-            total += (n * math.log(nu) if n > 0 else 0.0) - nu
+            total += _poisson_term(n, nu, offset)
         else:
             act = [j for j in range(k) if w[j][i] > 0 and a[j] > 0]
             empty = [(a[j], c[j][i]) for j in range(k) if w[j][i] <= 0 and a[j] > 0]
             try:
-                val = _bb_bin_w(n, [a[j] for j in act], [w[j][i] for j in act], [c[j][i] for j in act], d, empty)
+                val = _bb_bin_w(n, [a[j] for j in act], [w[j][i] for j in act], [c[j][i] for j in act], d, empty, offset)
             except OverflowError:   # a trial yield beyond about 1e150: no optimum is there, so the step is refused
                 return NEG
             if val <= NEG / 2:
@@ -867,7 +904,7 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
     else:
         full = full0
     ll = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind)
-    inv = _hessian_cov(ll, full)
+    inv = _hessian_cov(lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True), full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     unsupported = [i for i, n in enumerate(data) if n > 0 and all(row[i] <= 0 for row in w)
@@ -1208,7 +1245,7 @@ def _mean_weight(a, w, s2) -> float:
     return num / den if den > 0 and num > 0 else 1.0
 
 
-def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=()):
+def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=(), offset: bool = False):
     """Effective log-likelihood: x = yields then nuisance values. mu_i = sum_j a_j w_ij (+ shape shifts), var_i =
     sum_j a_j^2 sumw2_ij (held at nominal under shape nuisances), a_j = Y_j / T_j. Bins listed in `empty` (no MC in
     any template) use alpha = 1, beta = 1 / wbar (zero events of the effective mean weight wbar of the scaled MC).
@@ -1232,6 +1269,8 @@ def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=()):
     total = -0.5 * sum(v * v for v in th)
     wbar = _mean_weight(a, w, s2) if empty else None
     for i, n in enumerate(counts):
+        if offset and n > 0:
+            total -= n * math.log(n) - n
         if i in empty:
             total += eff_bin_log_likelihood_ab(n, 1.0, 1.0 / wbar)
             continue
@@ -1262,7 +1301,7 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
         full, _ = _joint_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         infos = [i3]
     ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
-    inv = _hessian_cov(ll, full)
+    inv = _hessian_cov(lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True), full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [])
