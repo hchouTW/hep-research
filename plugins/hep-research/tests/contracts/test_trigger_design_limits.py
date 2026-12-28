@@ -1387,7 +1387,7 @@ class SingleFileLimits(unittest.TestCase):
     def test_variation_rates_are_checked_against_a_table(self):
         def edit(ext):
             ext["robustness"][0]["columns"][0]["stages"][1]["pattern_table"] = {
-                "prescale_state": "after-prescale", "patterns": [{"paths": ["sw_muon"], "rate_hz": 1.0, "bandwidth_Bps": 1.0}]}
+                "prescale_state": "after-prescale", "patterns": [{"paths": ["sw_muon"], "rate_hz": 1.0, "bandwidth_Bps": 1000.0}]}
         self.assertEqual(found(trigger_design(extension(edit))), {
             RATE, "error td3_bandwidth_mismatch", "error td3_path_rate_mismatch", "error td3_table_paths_missing"})
 

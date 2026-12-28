@@ -244,7 +244,8 @@ CONTRACTS_VERSION = "3.40.0"
 # the warning dependency.provisional_source one hop downstream). New capability measurement:trigger-design-v1: a
 # measurement-spec may bind a design with trigger_design_ref and corrections[].trigger_plan_ref; without the capability
 # the keys are an error. Only the content rule of that binding is gated by the version (TRIGGER_BINDING_FROM). An older
-# reader refuses the type, the statuses and the capability; every 3.39 artifact keeps its outcome.
+# reader refuses the type, the statuses and the capability; every 3.39 artifact keeps its outcome, but a measurement-spec
+# that already used one of the two new keys (a warning before, unknown_key) and lacks the capability, which is now an error.
 # 3.39.0 (minor; the blinding mode of a measurement-spec, follow-up T7-2 of the hep-measurement strengthening): optional
 # blinding.mode (region, hidden-offset, salting; a missing marker is allowed). hidden-offset needs
 # blinding.hidden_parameter (the parameter or the offset by name) and no mask; salting needs blinding.procedure_ref and

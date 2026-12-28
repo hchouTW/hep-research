@@ -8,23 +8,35 @@ wrong designs of the groups 2 to 5 in the same way."""
 from __future__ import annotations
 
 import copy
+import itertools
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
-from contracts.trigger_design import PROJECT_CHECK, RegionPair, node_region, with_origin  # noqa: E402
+from contracts.schema import Report  # noqa: E402
+from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap, node_region,  # noqa: E402
+                                      with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
 
 GAPS = ROOT / "docs" / "dev" / "trigger-selection" / "schema-gaps.md"
+DECISIONS = GAPS.with_name("schema-decisions.md")
 
 
 def named(rows: list, name: str) -> dict:
     return next(r for r in rows if r["id"] == name)
+
+
+def table_rows(text: str, heading: str, level: str = "##") -> list:
+    """The cells of each row of the tables below a heading that starts so, without their first two lines."""
+    section = re.split(rf"\n#{{2,{len(level)}}} ", text[text.index(f"\n{level} {heading}") + 5:])[0]
+    lines = [line for line in section.splitlines() if line.startswith("|")]
+    return [line.strip("| ").split(" | ") for line in lines[2:]]
 
 
 def rate_columns(ext: dict) -> list:
@@ -741,8 +753,9 @@ def later_stage(seeds: tuple = (), size: float = 1.0, role: str = "physics", log
     def edit(ext: dict) -> None:
         ext["graph"]["stages"].append({"id": "event_copy", "kind": "software", "after": ["software"], "dead_time": {"model": "none"},
                                        "budget": {"headroom": 0.1, "rate_hz": 5000.0, "bandwidth_Bps": 1.0e6}, **stage})
+        ext["graph"]["streams"].append({"id": "copies", "event_content": "what each path before it gives"})
         ext["paths"].append({"id": "copy_all", "stage": "event_copy", "class": "event", "role": role, "prescale": 1, "seeds": list(seeds),
-                             "streams": ["main"], "logic": logic or {"op": "accept"}})
+                             "streams": ["copies"], "logic": logic or {"op": "accept"}})
         for column in rate_columns(ext):
             read = column["stages"][1]
             entry = {k: read[k] for k in ("or_rate_hz", "or_rate_uncertainty_hz", "bandwidth_Bps", "bandwidth_uncertainty_Bps")}
@@ -1214,6 +1227,295 @@ CORRECTIONS = {
 }
 
 
+# ---- corrections after the second review
+COSMIC = {"op": "external", "signal": "cosmic tagger", "cut_variables": ["cosmic_hit"]}
+VETO_LOSSES = {"random_veto_loss": 0.01, "veto_self_inefficiency": 0.001}
+
+
+def cut_below(variable: str, value: float, unit: str = "1") -> dict:
+    return {**threshold(variable, value, unit), "comparison": "<="}
+
+
+def muon_reference(of_path: dict, of_reference: dict, chain: bool = False):
+    """sw_muon_tight is measured with sw_muon_loose; both have the seed hw_muon, a threshold at 20 GeV. chain: as a bootstrap."""
+    def edit(ext: dict) -> None:
+        path = named(ext["paths"], "sw_muon_tight")
+        path["logic"], named(ext["paths"], "sw_muon_loose")["logic"] = of_path, of_reference
+        path["probed_variables"] = ["online_muon_pt", "muon_isolation", "muon_eta", "cosmic_hit"]
+        plan = named(ext["efficiency_plan"], "tight_bootstrap")
+        if not chain:
+            plan.update(method="orthogonal-reference", implied_reference=dict(INEFFICIENCY))
+            del plan["chain"]
+    return edit
+
+
+def with_veto(logic: dict, veto: dict = COSMIC) -> dict:
+    return {**logic, "veto": veto, **VETO_LOSSES}
+
+
+def isolated(pt: float) -> dict:
+    return both_hold(threshold("online_muon_pt", pt), cut_below("muon_isolation", 0.1))
+
+
+def one_of(window: float | None) -> dict:
+    return channels_of(window, 1)
+
+
+def channels_of(window: float | None, k: int) -> dict:
+    """k of eight channels, of which no terms are stated."""
+    logic = counted(k, window=window or 1e-7)
+    return logic if window else {k: v for k, v in logic.items() if k not in ("window_s", "accidentals", "channel_independence")}
+
+
+def one_layer(window: float | None) -> dict:
+    return with_veto(layers(1, window))
+
+
+def crossing(eta: float) -> dict:
+    """The reference of a bootstrap with a cut on eta, and a signal that the path does not ask for."""
+    return both_hold(threshold("online_muon_pt", 10.0), cut_below("muon_eta", eta), {"op": "external", "signal": "beam crossing", "cut_variables": ["bunch"]})
+
+
+CENTRAL = both_hold(threshold("online_muon_pt", 28.0), cut_below("muon_eta", 2.4))
+UNCUT = "warning td1_probed_not_cut"                         # muon_reference() probes the variables of all its cases
+
+
+def copied_rates(factor: float, rejected: float = 0.0):
+    """The stage of later_stage() writes this part of the events that reach it; rejected: Hz of events that no path took."""
+    def edit(ext: dict) -> None:
+        for column in rate_columns(ext):
+            entry = column["stages"][-1]
+            for block in (entry, *entry["pattern_table"]["patterns"]):
+                for key in {"or_rate_hz", "or_rate_uncertainty_hz", "rate_hz", "bandwidth_Bps", "bandwidth_uncertainty_Bps"} & set(block):
+                    block[key] *= factor
+            if rejected:
+                entry["pattern_table"]["patterns"].append({"paths": [], "rate_hz": rejected, "bandwidth_Bps": 1000.0 * rejected})
+    return edit
+
+
+def rounded_to(rounding):
+    return lambda ext: ext["rate_estimate"].update(declared_rounding=rounding)
+
+
+def dead_copy(ext: dict) -> None:
+    """The stage of later_stage() is live for 90 % of the time."""
+    named(ext["graph"]["stages"], "event_copy")["dead_time"] = {"model": "measured", "live_fraction_target": 0.85}
+    for block in (ext["rate_estimate"], *ext["robustness"]):
+        block["live_time"] += [{"stage": "event_copy", "condition_bin": b, "live_fraction": 0.9} for b in ("low", "high")]
+
+
+def rejecting_gate(rate: float):
+    """The first stage has a path that accepts every event, and a table with rejected ones."""
+    def edit(ext: dict) -> None:
+        beam_gate("monitoring")(ext)
+        for column in rate_columns(ext):
+            if "pattern_table" in column["stages"][0]:
+                column["stages"][0]["pattern_table"]["patterns"].append({"paths": [], "rate_hz": rate, "bandwidth_Bps": 1000.0 * rate})
+    return edit
+
+
+def dead_time_average(limit: float, fraction=0.5):
+    """The hardware stage writes 1000 and 2000 Hz of its live time, 10 % more in the variation, and is live for `fraction` of the time; the
+    limit holds for the mean."""
+    def edit(ext: dict) -> None:
+        stated_dead_time("measured", fraction)(ext)
+        stage = named(ext["graph"]["stages"], "hardware")
+        stage["dead_time"]["live_fraction_target"] = 0.4
+        stage["budget"].update(headroom=0.0, rate_hz=limit, averaged_over_columns=["rate_hz"])
+        ext["objective"]["live_fraction"]["within_bin_term"] = 0.0005
+    return edit
+
+
+def stream_size(size: float, *names: str):
+    return lambda ext: [named(ext["graph"]["streams"], n).update(event_size_bytes=size) for n in names]
+
+
+def reduced_stream(bytes_per_event: float):
+    """The stream 'monitor' holds reduced events of 50 bytes; its patterns have this many."""
+    def edit(ext: dict) -> None:
+        stream_size(50.0, "monitor")(ext)
+        for column in rate_columns(ext):
+            entry = column["stages"][1]
+            for pattern in entry.get("pattern_table", {}).get("patterns", []):
+                if set(pattern["paths"]) & {"sw_muon_loose", "sw_jet"}:
+                    saved = (1000.0 - bytes_per_event) * pattern["rate_hz"]
+                    pattern["bandwidth_Bps"] -= saved
+                    entry["bandwidth_Bps"] -= saved
+                    if "stream_bandwidth_Bps" in pattern:
+                        pattern["stream_bandwidth_Bps"]["monitor"] -= saved
+    return edit
+
+
+def raw_software(prescale: int):
+    """The software table of the high column in raw bits; hw_muon, the only seed of the muon paths, has this prescale there."""
+    def edit(ext: dict) -> None:
+        ext["prescale_columns"][1]["prescales"].update(hw_muon=prescale, sw_muon_loose=1)
+        hardware, software = ext["rate_estimate"]["columns"][1]["stages"]
+        software["pattern_table"].update(prescale_state="raw", prescale_model="independent-random")
+        if not prescale:                                      # the hardware stage writes the 200 Hz of the other two paths
+            hardware.update(or_rate_hz=200.0, bandwidth_Bps=2.0e5, pattern_table={"prescale_state": "after-prescale", "patterns": [
+                {"paths": ["hw_coincidence"], "rate_hz": 180.0, "bandwidth_Bps": 1.8e5}, {"paths": ["hw_random"], "rate_hz": 20.0, "bandwidth_Bps": 2.0e4}]})
+            software["usage"]["input_rate_hz"] = 200.0
+    return edit
+
+
+def simulated_sample(of_variation: str, of_estimate: str = "zero-bias"):
+    """sample_a is simulated, and the estimate says of_estimate."""
+    def edit(ext: dict) -> None:
+        ext["samples"][0]["origin"] = "simulation"
+        ext["rate_estimate"]["source_class"] = of_estimate
+        ext["robustness"][0]["columns"][0]["source_class"] = of_variation
+    return edit
+
+
+NOT_PASSED_ON, NOT_NESTED = "error td3_passed_rate_differs", "error td1_chain_not_nested"
+THIRD_CORRECTIONS = {
+    "rates F4 mean of a stage with dead time": {
+        "right: live for half of the time": (dead_time_average(830.0), set()),
+        "above the limit": (dead_time_average(820.0), {"error td4_budget_exceeded"}),
+        "right: always live": (dead_time_average(1700.0, 1.0), set()),
+        "above the limit, always live": (dead_time_average(1600.0, 1.0), {"error td4_budget_exceeded"}),
+        "live fraction not stated": (dead_time_average(830.0, None), {"error td4_live_time_missing", "unresolved td4_input_unknown"}),
+        "live fraction unknown": (dead_time_average(830.0, "unknown"), {
+            "error unresolved_not_listed", "unresolved td4_input_unknown", "unresolved td11_input_unknown"})},
+    "rates F5 event size of a stream": {
+        "right: four times the size": (stream_size(4000.0, "main"), set()),
+        "ten times the size": (stream_size(10000.0, "main"), {"warning td3_event_size_differs"}),
+        "a tenth of the size": (stream_size(100.0, "main"), {"warning td3_event_size_differs"}),
+        "right: a stream of reduced events": (reduced_stream(50.0), set()),
+        "full events in a stream of reduced ones": (reduced_stream(1000.0), {"warning td3_event_size_differs"})},
+    "rates F7a raw bits without a seed": {
+        "right: the seed is on": (raw_software(1), set()),
+        "the seed is off": (raw_software(0), {"error td3_switched_off_path_fires"})},
+    "rates F7b class of the estimate": {
+        "right: a simulated estimate": (simulated_sample("simulation", "simulation"), {"error td10_not_provisional"}),
+        "a simulated variation": (simulated_sample("simulation"), {"error td10_source_class_mismatch", "error td10_not_provisional"}),
+        "no simulated class": (simulated_sample("zero-bias"), {"error td10_source_class_mismatch"})},
+    "logic F1 same veto, same logic": {
+        "right: looser below the seed too": (muon_reference(with_veto(isolated(28.0)), with_veto(isolated(10.0))), {UNCUT, NOT_BOUND}),
+        "and": (muon_reference(with_veto(isolated(18.0)), with_veto(isolated(10.0))), {SAME_LOGIC, UNCUT, NOT_BOUND}),
+        "and, bootstrap": (muon_reference(with_veto(isolated(18.0)), with_veto(isolated(10.0)), chain=True), {SAME_LOGIC, UNCUT, NOT_BOUND}),
+        "a count of one in two windows": (layers_reference(one_layer(1e-7), one_layer(2.4e-7)), {
+            SAME_LOGIC, "warning td1_cut_not_probed", NOT_BOUND}),
+        "a count of one, one side without a window": (layers_reference(one_layer(1e-7), one_layer(None)), {
+            SAME_LOGIC, "warning td7_window_not_stated", "warning td1_cut_not_probed", NOT_BOUND})},
+    "logic F2 same veto, other operators": {
+        "right: a further cut in the path": (muon_reference(with_veto(isolated(28.0)), with_veto(threshold("online_muon_pt", 10.0))), {UNCUT, NOT_BOUND}),
+        "right: a further cut in the path, bootstrap": (
+            muon_reference(with_veto(isolated(28.0)), with_veto(threshold("online_muon_pt", 10.0)), chain=True), {UNCUT, NOT_BOUND}),
+        "right: a count of one in a window": (layers_reference(with_veto(layers(2)), one_layer(2e-7)), {"warning td1_cut_not_probed", NOT_BOUND}),
+        "another veto": (muon_reference(with_veto(isolated(28.0)), with_veto(threshold("online_muon_pt", 10.0), {**COSMIC, "signal": "halo tagger"})), {
+            UNDECIDED, UNCUT, NOT_BOUND}),
+        "a veto of the reference alone": (muon_reference(isolated(28.0), with_veto(threshold("online_muon_pt", 10.0))), {UNDECIDED, UNCUT, NOT_BOUND})},
+    "logic F3 further signal of the reference": {
+        "misses events by a probed variable": (muon_reference(CENTRAL, crossing(2.1), chain=True), {NOT_NESTED, UNCUT, NOT_BOUND}),
+        "right: misses them by the signal only": (muon_reference(CENTRAL, crossing(2.4), chain=True), {NOT_DECIDED_CHAIN, UNCUT, NOT_BOUND})},
+    "logic F5 count of one without a window": {
+        "right: two channels": (count_reference(counted(2), one_of(None), reference_class="event"), {"warning td7_window_not_stated"}),
+        "one side states a window": (count_reference(one_of(1e-7), one_of(None), reference_class="event"), {
+            SAME_LOGIC, "warning td7_window_not_stated"}),
+        "the other side states it": (count_reference(one_of(None), one_of(1e-7)), {SAME_LOGIC, "error td7_statement_missing"}),
+        "right: fewer channels without a window": (count_reference(counted(3), channels_of(None, 2), reference_class="event"), {
+            "warning td7_window_not_stated"}),
+        "fewer channels, only the reference has a window": (count_reference(channels_of(None, 3), counted(2)), {
+            UNDECIDED, "error td7_statement_missing"})},
+    "schema F1 stage that accepts everything": {
+        "right: writes what it reads": (later_stage(streaming=True), set()),
+        "right: smaller by the declared rounding": (steps(later_stage(streaming=True), copied_rates(0.995), rounded_to(0.01)), set()),
+        "right: a prescale of two": (steps(later_stage(role="monitoring"), copy_prescale(2), copied_rates(0.5)), set()),
+        "right: dead for a tenth of the time": (steps(later_stage(streaming=True), dead_copy), set()),
+        "right: rejects less than the declared rounding": (
+            steps(later_stage(streaming=True), copied_rates(1.0, rejected=0.5), rounded_to(0.01)), set()),
+        "half of the events": (steps(later_stage(streaming=True), copied_rates(0.5)), {NOT_PASSED_ON}),
+        "one in a hundred": (steps(later_stage(streaming=True), copied_rates(0.01)), {NOT_PASSED_ON}),
+        "more than it reads": (steps(later_stage(streaming=True), copied_rates(1.5)), {NOT_PASSED_ON, "warning td4_output_above_input"}),
+        "rejected events": (steps(later_stage(streaming=True), copied_rates(1.0, rejected=50.0)), {NOT_PASSED_ON}),
+        "rejected events of a first stage": (rejecting_gate(50.0), {NOT_PASSED_ON, STREAMS}),
+        "right: none rejected in a first stage": (rejecting_gate(0.0), {STREAMS}),
+        "unknown rounding": (steps(later_stage(streaming=True), copied_rates(0.995), rounded_to("unknown")), {
+            "unresolved td3_input_unknown", "error unresolved_not_listed"}),
+        "unknown prescale": (steps(later_stage(role="monitoring"), copy_prescale("unknown"), copied_rates(0.5)), {
+            "unresolved td3_input_unknown", "error unresolved_not_listed"})},
+    "schema N3 hits joined into events": {
+        "a stage without a path": (budgeted_buffer("no table", rate=0.1), {NOT_PASSED_ON, INPUT}),
+        "right: its path says how they are joined": (
+            steps(later_stage(role="monitoring", logic=counted(10, op="window-multiplicity")), copied_rates(0.1)), set())},
+}
+
+
+def project(**edits) -> set:
+    """What the project check finds in the passing project after these edits of build_project(), as 'severity code'."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder) / "project"
+        trigger_design_fixtures.build_project(root, **edits)
+        got = check_project(root, root / "artifacts")
+        return {f"{f['severity']} {f['code'].removeprefix('trigger_design.')}" for d in got["designs"] for f in d["findings"]}
+
+
+def without_jet(leave_off: bool = False):
+    """The rate-table file and the design without the pattern of sw_jet, 2 and 4 Hz. leave_off: the path has the prescale 0."""
+    def table(document: dict) -> None:
+        for entry, factor in zip(document["entries"], (1.0, 2.0)):
+            entry["table"]["patterns"] = [p for p in entry["table"]["patterns"] if p["paths"] != ["sw_jet"]]
+            entry.update(or_rate_hz=98.0 * factor, bandwidth_Bps=1.08e5 * factor)
+            if leave_off:
+                entry["prescales"]["sw_jet"] = 0
+
+    def design(_doc: dict, ext: dict) -> None:
+        for column, factor in zip(ext["rate_estimate"]["columns"], (1.0, 2.0)):
+            column["stages"][1].update(or_rate_hz=98.0 * factor, bandwidth_Bps=1.08e5 * factor)
+        if leave_off:
+            named(ext["paths"], "sw_jet").update(prescale=0, role="monitoring")
+            named(ext["efficiency_plan"], "muon_orthogonal").update(reference_path="hw_random", method="unbiased-stream")
+    return {"table": table, "design": design}
+
+
+def tight_path_off() -> dict:
+    """sw_muon_tight has the prescale 0 in design and file, and 20 Hz after prescales in the file."""
+    return {"table": lambda document: [e["prescales"].update(sw_muon_tight=0) for e in document["entries"]],
+            "design": lambda _doc, ext: named(ext["paths"], "sw_muon_tight").update(prescale=0)}
+
+
+def rounded_total(declared: float, limit: float) -> dict:
+    """The table of the high column gives 200 Hz; 20 % headroom, and 1 % rounding of the declared total."""
+    def design(_doc: dict, ext: dict) -> None:
+        ext["rate_estimate"].update(declared_rounding=0.01)
+        ext["rate_estimate"]["columns"][1]["stages"][1]["or_rate_hz"] = declared
+        named(ext["graph"]["stages"], "software")["budget"]["rate_hz"] = limit
+        ext["robustness"][0]["must_hold"] = False                 # 10 % more is above the limit
+    return {"design": design}
+
+
+def reads(low, high) -> dict:
+    """What sample_b read of cos_theta; the specification blinds 0.5 to 1.0."""
+    return {"design": lambda _doc, ext: ext["samples"][1]["observables_read"][0].update(low=low, high=high)}
+
+
+def masked(low: float, high: float) -> dict:
+    return {"spec": lambda spec: spec["extension"]["blinding"]["mask"].update(intervals=[{"variable": "cos_theta", "low": low, "high": high}])}
+
+
+PROJECT_CORRECTIONS = {
+    "rates F1 menu of a rate-table file": {
+        "right: the same menu": ({}, set()),
+        "right: the path left out is off": (without_jet(leave_off=True), {"td3_table_paths_missing", "td3_switched_off_path_fires"}),
+        "a path is missing": (without_jet(), {"error td3_table_paths_missing"}),
+        "a path that is off fires": (tight_path_off(), {"error td3_switched_off_path_fires"})},
+    "rates F2 budget of the opened table": {
+        "right: the table is within it": (rounded_total(201.0, 250.0), {"error td4_budget_exceeded"}),
+        "the declared total alone is within it": (rounded_total(198.4, 248.0), {"error td4_budget_exceeded"})},
+    "rates F3 interval in the wrong order": {
+        "right: below the mask": (reads(-1.0, 0.5), {"error td13_interval_reversed", "error td13_blinded_data_read", "unresolved td13_input_unknown"}),
+        "blinded read": (reads(0.6, 1.0), {"error td13_blinded_data_read"}),
+        "blinded read, reversed": (reads(1.0, 0.6), {"error td13_interval_reversed", "unresolved td13_input_unknown"}),
+        "mask, reversed": (masked(1.0, 0.5), {"unresolved td13_input_unknown"})},
+    "rates F6 unknown limit": {
+        "right: the known limit is below the mask": (reads("unknown", 0.4), {"error td13_blinded_data_read", "unresolved td13_input_unknown"}),
+        "the unknown limit decides": (reads(-1.0, "unknown"), {"unresolved td13_input_unknown"}),
+        "the known limit is in the mask": (reads(0.6, "unknown"), {"error td13_blinded_data_read"})},
+}
+
+
 # (point, case) -> the finding, what its message says, and what it does not say
 SECOND_MESSAGES = (
     ("C counts with terms", "k of one count, window of the other", "td1_implication_not_decided", (
@@ -1231,6 +1533,63 @@ class AcceptedDesigns(unittest.TestCase):
             for name, (design, expected) in cases.items():
                 with self.subTest(finding=finding, case=name):
                     self.assertEqual(findings(design), expected)
+
+    def test_the_third_corrections(self):
+        for finding, cases in THIRD_CORRECTIONS.items():
+            self.assertTrue(any(name.startswith("right") for name in cases) and any(not name.startswith("right") for name in cases), finding)
+            for name, (design, expected) in cases.items():
+                with self.subTest(finding=finding, case=name):
+                    self.assertEqual(findings(design), expected)
+
+    def test_the_corrections_of_the_project_check(self):
+        """A right case names the findings that must not come, a wrong one those that must."""
+        for finding, cases in PROJECT_CORRECTIONS.items():
+            for name, (edits, codes) in cases.items():
+                with self.subTest(finding=finding, case=name):
+                    got = project(**edits)
+                    if name.startswith("right"):
+                        self.assertEqual({f for f in got if any(c in f for c in codes)} if codes else got, set())
+                    else:
+                        self.assertLessEqual(codes, got)
+                        self.assertFalse({"error td13_blinded_data_read"} & (got - codes))
+
+    def test_the_live_share_of_a_column_is_weighted_with_the_time(self):
+        """Three quarters of the column at 0.5 and one quarter at 0.9: 0.6, not the mean 0.7 and not one of the two."""
+        ext = trigger_design()["extension"]
+        dead_time_average(830.0)(ext)
+        low = ext["conditions"]["bins"][0]
+        ext["conditions"]["bins"][:1] = [{**low, "id": name, "wall_clock_s": time, "intervals": {"instantaneous_intensity": {"low": start, "high": end}}}
+                                         for name, time, start, end in (("first", 3.0e6, 0.0, 5.0), ("second", 1.0e6, 5.0, 10.0))]
+        block = {"live_time": [{"stage": "hardware", "condition_bin": name, "live_fraction": f} for name, f in (("first", 0.5), ("second", 0.9))]}
+        rules = DesignRules({**trigger_design(), "extension": ext}, Report())
+        self.assertAlmostEqual(rules.live_share(rules.stages["hardware"], block, "low_intensity"), 0.6)
+        self.assertIsNone(rules.live_share(rules.stages["hardware"], {"live_time": block["live_time"][:1]}, "low_intensity"))
+
+    def test_raw_bits_of_a_path_that_is_off_itself(self):
+        """With a prescale of its own of 0 the path adds nothing to the total, so its raw bits do no harm."""
+        def edit(ext: dict) -> None:
+            raw_software(0)(ext)
+            ext["prescale_columns"][1]["prescales"].update(sw_muon=0, sw_muon_tight=0, sw_muon_loose=0)
+        self.assertNotIn("error td3_switched_off_path_fires", findings(edit))
+
+    def test_the_overlap_of_two_intervals(self):
+        """Against every value that an unknown limit can have: True or False when all agree."""
+        values = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0)
+
+        def possible(item: dict) -> list:
+            return [(low, high) for low in (values if item["low"] == "unknown" else (item["low"],))
+                    for high in (values if item["high"] == "unknown" else (item["high"],)) if low < high]
+        limits = [{"low": low, "high": high} for low in (1.0, 2.0, 3.0, "unknown") for high in (2.0, 3.0, 4.0, "unknown")
+                  if "unknown" in (low, high) or low < high]
+        for blinded in limits:
+            for read in limits:
+                answers = {min(b[1], r[1]) > max(b[0], r[0]) for b in possible(blinded) for r in possible(read)}
+                with self.subTest(blinded=blinded, read=read):
+                    got = intervals_overlap(blinded, read)
+                    if len(answers) == 2:
+                        self.assertIsNone(got)
+                    else:                                     # two limits that are both unknown may be left open
+                        self.assertIn(got, answers if "unknown" not in (*blinded.values(), *read.values()) else {None, *answers})
 
     def test_the_messages_of_the_second_corrections(self):
         rows = [(SECOND_CORRECTIONS[point][case][0], *row) for point, case, *row in SECOND_MESSAGES]
@@ -1269,6 +1628,64 @@ class AcceptedDesigns(unittest.TestCase):
             with self.subTest(reference=reference):
                 self.assertIs(pair.nested(), True)
                 self.assertIs(pair.looser(), expected)
+
+    def test_the_same_veto_changes_no_answer(self):
+        """On every operator, with and without a window, behind a seed or not: path and reference compare as without the veto."""
+        terms = {"thresholds": lambda value: [threshold(v, value) for v in "abc"], "counts": lambda value: [threshold(v, value) for v in LAYERS]}
+        nodes = {"threshold": lambda value: threshold("a", value), "and": lambda value: {"op": "and", "terms": terms["thresholds"](value)},
+                 "or": lambda value: {"op": "or", "terms": terms["thresholds"](value)},
+                 "coincidence-veto": lambda value: {"op": "coincidence-veto", "window_s": 1e-7, "terms": terms["thresholds"](value)}}
+        for k in (1, 3):
+            nodes |= {f"{k} of 4": lambda value, k=k: layers(k, None, value), f"{k} of 4 in a window": lambda value, k=k: layers(k, 1e-7, value),
+                      f"{k} of 8 channels": lambda value, k=k: counted(int(k + value) - 1),
+                      f"{k} hits": lambda value, k=k: counted(int(k + value) - 1, op="window-multiplicity")}
+        seed, compared = threshold("a", 2.5), 0
+        for (of_path, first), (of_reference, second) in itertools.product(nodes.items(), repeat=2):
+            for low, high, seeded in itertools.product((1.0, 2.0), (1.0, 2.0, 3.0), (False, True)):
+                answers = []
+                for veto in ({}, {"veto": COSMIC}):
+                    regions = [node_region(with_origin({**node, **veto}, {"class": "event"}), "path") for node in (first(high), second(low))]
+                    if seeded:
+                        regions = [all_hold([node_region(seed, "seed"), region]) for region in regions]
+                    pair = RegionPair(*regions)
+                    answers.append((pair.nested(), pair.looser() if pair.nested() else None))
+                with self.subTest(path=of_path, reference=of_reference, low=low, high=high, seeded=seeded):
+                    self.assertEqual(*answers)
+                compared += answers[0][0] is not None
+        self.assertGreater(compared, 500)
+
+    def test_which_variable_loses_events_beside_a_further_signal(self):
+        """The reference asks for z below 2, and for y above 1 where the signal is absent: it loses events by both. A signal of the path that opens
+        a branch without a cut on y leaves open whether events are lost there."""
+        signal, small_z = {"op": "external", "signal": "tagger", "cut_variables": ["tag"]}, cut_below("z", 2.0)
+        plain_cut, high = threshold("x", 1.0), both_hold(threshold("x", 2.0), threshold("y", 2.0))
+        for of_path, of_reference, variable, expected in (
+                (plain_cut, both_hold({"op": "or", "terms": [threshold("y", 1.0), signal]}, small_z), "y", True),
+                (plain_cut, both_hold({"op": "or", "terms": [threshold("y", 1.0), signal]}, small_z), "z", True),
+                (plain_cut, both_hold({"op": "or", "terms": [threshold("y", 1.0), signal]}, small_z), "x", False),
+                ({"op": "or", "terms": [high, signal]}, both_hold(threshold("y", 2.0), small_z), "y", None),
+                (high, both_hold(threshold("y", 2.0), small_z), "y", False)):
+            pair = RegionPair(node_region(of_path, "path"), node_region(of_reference, "reference"))
+            with self.subTest(reference=of_reference, variable=variable):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({variable}), expected)
+
+    def test_counts_of_other_channels_are_not_the_same_count(self):
+        """Four of eight barrel planes imply two of the same planes, but not two of the eight planes of the end cap."""
+        four, two = ({"op": "k-of-n", "k": k, "n": 8, "window_s": 1e-7, "cut_variables": ["barrel_planes"]} for k in (4, 2))
+        for reference, nested in ((two, True), ({**two, "cut_variables": ["endcap_planes"]}, None)):
+            with self.subTest(channels=reference["cut_variables"]):
+                self.assertIs(RegionPair(node_region(four, "path"), node_region(reference, "reference")).nested(), nested)
+
+    def test_a_veto_on_the_signal_of_a_seed(self):
+        """Behind a seed 'a above 4, or the tagger', a veto on the tagger leaves the first half only: thresholds of 4 and 2 are then the same logic."""
+        seed = {"op": "or", "terms": [threshold("a", 4.0), COSMIC]}
+        for of_path, looser in ((4.0, False), (5.0, True)):
+            tight, loose = (all_hold([node_region(seed, "seed"), node_region({**threshold("a", value), "veto": COSMIC}, "path")]) for value in (of_path, 2.0))
+            pair = RegionPair(tight, loose)
+            with self.subTest(path=of_path):
+                self.assertIs(pair.nested(), True)
+                self.assertIs(pair.looser(), looser)
 
     def test_the_corrections(self):
         for finding, cases in CORRECTIONS.items():
@@ -1350,6 +1767,23 @@ class AcceptedDesigns(unittest.TestCase):
         for column in rate_columns(document):
             usage = column["stages"][1]["usage"]
             self.assertLessEqual(usage["input_rate_hz"] * usage["cpu_s_per_event"] / 2.0, budget["farm_cores"] * (1.0 - budget["headroom"]))
+
+    def test_every_other_row_has_a_decision_with_a_reason(self):
+        """schema-decisions.md repeats each row of the groups 2 to 4 of schema-gaps.md, in the same words, and decides it."""
+        gaps, decisions = GAPS.read_text(encoding="utf-8"), DECISIONS.read_text(encoding="utf-8")
+        for group, number in (("2", 7), ("3", 18), ("4", 11)):
+            rows = [cells[0] for cells in table_rows(gaps, f"{group}. ")]
+            decided = {cells[0]: cells[1:] for cells in table_rows(decisions, f"Group {group}: ", "###")}
+            with self.subTest(group=group):
+                self.assertEqual(len(rows), number)
+                self.assertEqual(list(decided), rows)
+            for row, (decision, reason) in decided.items():
+                with self.subTest(row=row):
+                    self.assertIn(decision, ("Added", "Added in part", "Covered", "Covered in part", "Declined"))
+                    self.assertGreater(len(reason), 10)
+        cosmetic = decisions[decisions.index("### Group 5: "):]
+        self.assertIn("The whole list is declined", cosmetic)
+        self.assertIn("N2", cosmetic)
 
     def test_the_page_lists_these_rows_as_closed(self):
         """Every row of group 1 has its designs here, and the page names the change that closed it."""
