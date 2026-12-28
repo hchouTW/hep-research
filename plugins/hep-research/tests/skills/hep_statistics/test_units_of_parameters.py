@@ -1398,6 +1398,22 @@ class TimeFitDegenerate(unittest.TestCase):
                     else:
                         self.assertEqual((code, out["status"], set(errors.values())), (1, "failed", {None}))
 
+    def test_no_error_is_below_the_conditional_error(self):
+        # (H^-1)_ii >= 1 / H_ii for a positive definite H; H_ii is the closed-form second derivative of -ln L in S
+        for seed in (3, 22, 28, 48):
+            t, q, start = self.sample(seed)
+            for u in self.UNITS:
+                with self.subTest(seed=seed, unit=u):
+                    code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, u, start, 6.0))
+                    if code == 0:
+                        p = out["parameters"]
+                        wave = p["dm"] * u * t
+                        density = 1 + q * 0.6 * (p["C"] * np.cos(wave) - p["S"] * np.sin(wave))
+                        least = 1 / math.sqrt(np.sum((0.6 * np.sin(wave) / density) ** 2))
+                        self.assertGreater(out["uncertainty"]["statistical"]["S"] or 0.0, 0.99 * least)
+                    else:
+                        self.assertEqual((code, out["status"]), (1, "failed"))
+
     def test_a_measured_oscillation_keeps_its_errors(self):
         t, q = decays(1.5, 0.9, -0.7, 0.0, 900, 5)
         code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 0.9, -0.7, 0.0), 12.0))
