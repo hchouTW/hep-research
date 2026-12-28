@@ -352,6 +352,54 @@ class GridNodeErrors(unittest.TestCase):
             (self.assertGreater if off else self.assertLess)(abs((left + right) / 2 / slope(x) - 1), off or 1e-12)
 
 
+class GridVerdict(unittest.TestCase):
+    """GRID-FIT-EDM-GRADIENT: the convergence of a grid fit is judged where the search in the cells ended, not where the optimizer stopped."""
+    lowest, interpolate, tables, curved, sample, fit = (GridKinks.lowest, staticmethod(GridKinks.interpolate), staticmethod(GridKinks.tables),
+                                                        GridKinks.curved, staticmethod(GridKinks.sample), GridKinks.fit)
+
+    @staticmethod
+    def early(calls):
+        """scipy's minimize, stopped after one iteration in its first calls (the first search and its restart)."""
+        real, count = optimize.minimize, itertools.count()
+
+        def minimize(*args, **kwargs):
+            if next(count) < calls:
+                kwargs["options"] = dict(kwargs.get("options") or {}, maxiter=1)
+            return real(*args, **kwargs)
+        return mock.patch.object(cf.optimize, "minimize", minimize)
+
+    def test_the_minimum_found_in_the_cells_is_converged(self):
+        for seed in GridKinks.SEEDS:
+            with self.subTest(seed=seed):
+                case = self.curved(seed)
+                with self.early(2):
+                    out = self.fit(*case)
+                self.assertLess(abs(out["chi2"] - self.lowest(*case)), 1e-6)
+                self.assertEqual((out["converged"], out["convergence"]["converged_by"]), (True, "edm"))
+
+    def test_a_point_beside_the_minimum_is_not_converged(self):
+        for seed in GridKinks.SEEDS:
+            with self.subTest(seed=seed):
+                with self.early(10 ** 9):
+                    out = self.fit(*self.curved(seed))
+                if out["chi2"] - self.lowest(*self.curved(seed)) > 1e-3:
+                    self.assertFalse(out["converged"])
+
+    def test_the_distance_is_the_rise_of_a_parabola(self):
+        # a prediction linear in the parameters: -2 ln L above its minimum is d F d exactly, in every cell and on every node
+        design = np.array([[1.0, 0.3, -0.5], [0.2, 1.0, 0.4]])
+        truth, nodes = np.array([0.31, 0.62]), [np.array(a) for a in GridNodeErrors.AXES]
+        for p in ([0.31, 0.62], [0.32, 0.6], [0.5, 0.5], [0.2, 0.95], [1.0, 0.0]):
+            with self.subTest(point=p):
+                f = design @ design.T / 0.01 ** 2
+                d = np.array(p) - truth
+                got = cf._cell_edm(lambda v: float(np.sum(((v - truth) @ design / 0.01) ** 2)), np.array(p), [(0.0, 1.0)] * 2, nodes, f)
+                if 0 in p:       # on two edges of the grid; the slope in b points inwards
+                    self.assertGreater(got, 1.0)
+                else:
+                    self.assertAlmostEqual(got, float(d @ f @ d), delta=1e-6 * (1 + float(d @ f @ d)))
+
+
 class ProfileScanUnits(unittest.TestCase):
     """DEGENERACY-SCAN-AXIS-UNIT: the profiled parameters of a scan follow the data in every unit."""
     DELTAS = (0.55, 0.57, 0.6)

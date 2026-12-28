@@ -173,6 +173,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -1402,6 +1403,41 @@ def _monomial(text, names):
     return {k: v for k, v in out.items() if v != 0} or None
 
 
+def _cell_edm(m2ll, p, bounds, nodes, fisher):
+    """The estimated distance of p to the minimum of an interpolated -2 ln L with the Hessian 2 fisher: the largest over
+    the grid cells that p touches. In a cell -2 ln L is a parabola in each parameter, so differences are exact; a gradient
+    that points out of the cell is judged in the next one, or is no distance at an edge of the grid."""
+    m2 = m2ll(p)
+    if not (np.isfinite(m2) and np.all(np.isfinite(fisher))):
+        return float("inf")
+    with np.errstate(divide="ignore"):      # steps: the error of each parameter, at most the axis width
+        errors = np.minimum(1.0 / np.sqrt(np.diag(fisher)), [np.inf if a is None else a[-1] - a[0] for a in nodes])
+    inverse = np.linalg.pinv(fisher * np.outer(errors, errors), rcond=1e-12)
+    cells = [[bd] if a is None else [(a[i], a[i + 1]) for i in _deg.touched(a, v)] for a, v, bd in zip(nodes, p, bounds)]
+    worst = 0.0
+    for cell in itertools.product(*cells):
+        g = np.zeros(len(p))
+        for j, (lo, hi) in enumerate(cell):
+            def at(step, j=j):
+                q = p.copy()
+                q[j] += step
+                return m2ll(q)
+            if lo is None:
+                g[j] = (at(errors[j]) - at(-errors[j])) / 2.0
+                continue
+            h = min(errors[j], 0.25 * (hi - lo))
+            down, up = p[j] - lo, hi - p[j]
+            if min(down, up) >= h:
+                slope = (at(h) - at(-h)) / (2.0 * h)
+            else:
+                s = h if up > down else -h
+                slope = (4.0 * at(s) - at(2.0 * s) - 3.0 * m2) / (2.0 * s)
+            edge = _deg.NEAR * (nodes[j][-1] - nodes[j][0])
+            g[j] = 0.0 if (down <= edge and slope > 0) or (up <= edge and slope < 0) else slope * errors[j]
+        worst = max(worst, float(0.25 * g @ inverse @ g))
+    return worst if np.isfinite(worst) else float("inf")
+
+
 class _Grid:
     """Values on a rectilinear grid in fit coordinates (ln p for log axes): V[i1, ..., ik, bin]; multilinear
     interpolation; outside the grid it refuses."""
@@ -1568,16 +1604,8 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if res.success:
         convergence["converged_by"] = "optimizer"
     else:
-        # EDM in -2 ln L units from the optimizer's gradient, projected on the bounds (a component pushing outward at an
-        # active bound is not a distance to the minimum), with the Hessian 2 J^T C^-1 J (+ the nuisance constraint)
-        g = np.asarray(getattr(res, "jac", np.full(k + nz, np.inf)), dtype=float)
-        lo = np.append(grid.lo, [-np.inf] * nz)
-        hi = np.append(grid.hi, [np.inf] * nz)
-        span_all = np.where(np.isfinite(hi - lo), hi - lo, 1.0)
-        g = np.where(((p - lo) <= 1e-6 * span_all) & (g > 0) | ((hi - p) <= 1e-6 * span_all) & (g < 0), 0.0, g)
-        edm = float("inf")
-        if np.all(np.isfinite(g)):
-            edm = float(0.25 * g @ np.linalg.pinv(fisher * np.outer(units, units), rcond=1e-12) @ g)
+        # EDM in -2 ln L units at the final point, where the search in the cells ended (not where the optimizer stopped)
+        edm = _cell_edm(m2ll, p, bounds, nodes, fisher)
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)
