@@ -1,16 +1,17 @@
-status: gates-passed        # waits for the check of the answers to review 1
+status: gates-passed        # waits for the check of the answers to review 2
 branch: task/hep-ml-g
-base: f89c7abf2dce1fe89062660ff306d9059595d4f0        # integration branch taken in; first base bb1729a2fd83d2d08f063e37db627a8bad41a6d2
-head: 00a770d1b90ae5c5fade6c6c7b8d63336032b150        # product files; later commits change only this folder
-card_sha256: 1657465b8b09501508cc0fa73331ec0ffd32fd68af4f0e7c82d3207caacf97e3        # with the amendment after review 1
+base: f3b500e51057021574e6e78f6e5752387646b4b9        # integration branch taken in; first base bb1729a2fd83d2d08f063e37db627a8bad41a6d2
+head: c2c515b9be98482f39d54358952ecfd53b766c8f        # product files; later commits change only this folder
+card_sha256: 72947d308d73c899923878172eb090d075ebdeb0795007755b2c9f0e549b0604        # with the amendments after reviews 1 and 2
 gates:                      # entered for the head; evidence in the lane folder outside Git
-  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}       # G3: BDT part on the head, PyTorch part on 4ee9f73cf
 studies:
-  broken_variants: {commit: 00a770d1b90ae5c5fade6c6c7b8d63336032b150, variants: 62, killed: 62}
+  broken_variants: {commit: 4ee9f73cfadd45ef2ba2d4ccf5dde93a8940ffdb, variants: 81, killed: 79, killed_at_head: 2}
+  copied_rows: {commit: 4ee9f73cfadd45ef2ba2d4ccf5dde93a8940ffdb, seed: 20261230, fresh_toys: 37800, copy_toys: 8100}
   toy_searches: {base_seed: 20261228, "null": {toys: 60, commit: 00a770d1b90ae5c5fade6c6c7b8d63336032b150}, even: {toys: 40, commit: 579bc3563968324f506cfe1dd19e991f9597700d}, gain: {toys: 20, commit: 579bc3563968324f506cfe1dd19e991f9597700d}}
   true_gain: {commit: 579bc3563968324f506cfe1dd19e991f9597700d, seed: 20261229, toys_per_point: 1000}
-  largest_input: {commit: 00a770d1b90ae5c5fade6c6c7b8d63336032b150, seed: 1, rows: 300000}
-core_hours: 37.8            # limit 40, the reviewer's toys (1.1) included
-reviews: {rounds: 1, round_1: {critical: 1, major: 3, minor: 7, answered: 11}}     # review-dispositions.md
+  largest_input: {commit: 4ee9f73cfadd45ef2ba2d4ccf5dde93a8940ffdb, seed: 1, rows: 300000}
+core_hours: 47.7            # limit 48, the reviewer's toys (1.1) included
+reviews: {rounds: 2, round_1: {critical: 1, major: 3, minor: 7, answered: 11}, round_2: {critical: 0, major: 2, minor: 1, answered: 3}}     # review-dispositions.md
 joins: {JN-4: open}
-next_action: check of the answers to review 1
+next_action: check of the answers to review 2

@@ -48,10 +48,32 @@ E1, P1 and C1 ran on commit 579bc3563; only three local names and two tests chan
 **Notes on review 1**
 
 - `confirm` now trains the unneeded second BDT on copies of the searched events. This costs time, and `trial_timeout_s` is doubled for that call.
-- The check of copied rows compares features and label in single precision. The limit for features that repeat between groups (1.5 times the expected number
-  plus five times its root) is a [Proposal].
-- A user who deletes `confirmations/` or plans the same search in another folder hides the earlier confirmations. The page says the second.
+- The rule for copied rows of this round and the open point on deleted records were replaced after review 2.
 
+**Results after review 2** (all numbers SYNTHETIC)
+
+| Id | Result |
+|---|---|
+| K5, K6 | 126 rows (6 laws, 7 pairs of sizes; same law, other law, 3 rows for each event), 300 toys each: 3 of 37,800 independent tables refused, never more than 1 of 300 in a row (limit 3) |
+| K7 | 81 rows, 100 toys each: 8,100 of 8,100 tables with copies refused (all rows, or a tenth of either table) |
+| K8 to K10 | met, in the test module |
+| Broken variants | 81. In the first run 79 were killed; "rounding to single precision not recognized" and "every copied row counted, not every value" survived. The tests were sharpened and kill both |
+| Large table (no limit) | 300,000 rows searched and as many unused, 10 features, 2 replicas, one core: confirm 247 s, peak 1.1 GB. The node was slower: the trials, whose code did not change, took 26 s instead of 22 s. The content check itself takes 5 s here and 19 s for 1,000,000 rows |
+
+The studies, the first run of the variants and the large table ran on commit 4ee9f73cf. After it only two tests and two sentences (time and memory in the help and on the page) changed;
+the two surviving variants were run again on c2c515b9b.
+
+**Not run again:** N1 to N3, E1, P1, C1a to C1d. No line of the search, training, replicas, comparison and `judge` changed. The integration branch
+brought other `bdt_folds.py` and `bdt_weights.py`, so this was checked: four nested searches (AUC and Asimov, two weight treatments, 16 trials each) with the
+code before and after give the same objectives, model hashes, difference, interval and performance to the last digit.
+
+**Notes on review 2**
+
+- Limits of the content check: fewer than ten copied events are reported, not refused; copies that repeat in many groups of the new table look like discrete
+  features. Both numbers of the rule (0.001, and ten values of the same groups for one more count) are [Proposal].
+- The key of a confirmation holds the hash of the file. The same events stored again in another file or order are therefore a new confirmation with a stricter
+  level: counted too often, never too rarely.
+- Someone who deletes both the record and the folder of a confirmation, or plans the same search in another folder, hides it. The page says the second.
 
 **Found in `compare_model_runs.py`** (not a file of this lane; not changed)
 

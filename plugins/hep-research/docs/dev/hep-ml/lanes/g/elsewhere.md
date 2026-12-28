@@ -7,7 +7,7 @@
   stopped run is resumed, and the trials can run as a campaign of the batch adapter. The value of the winner carries the label
   `optimization-biased`. `confirm` compares it with a reference configuration on events that no trial used (outer folds, a test split or a
   second table) and says better, worse, no better (a gain of the declared smallest effect is excluded) or inconclusive. Every confirmation of a
-  search is registered, numbered and listed; later ones use a stricter level.
+  search, also of another winner on the same events, is registered, numbered and listed; later ones use a stricter level.
 
 **`skills/hep-ml/README.md`**: take `search_hyperparameters.py` out of the line "In preparation" and add to the list:
 
