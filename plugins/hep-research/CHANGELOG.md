@@ -13,6 +13,11 @@ Software checks establish contract consistency only, not physical validity.
   which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
   note. The same holds without a plan, if the prediction itself lists in `included_corrections` an effect of the data's
   `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+- sci-fix GEANT4-LOSS-SE-OWN-MEAN (S1, advisory SFA-2026-134; affected since 0.39.0): `geant4_benchmarks.py`, stopping-power benchmark, gives
+  the standard error in units of the reference, as the shift. **Changed results**: `relative_se`, `se_of_shift` and
+  `detection_limit_relative`; the limit was up to 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (control scatter
+  four times the nominal one). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
+  (limits change by at most 0.2 %).
 - hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
   under `gate`. Results and exit codes are unchanged.
 - Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a

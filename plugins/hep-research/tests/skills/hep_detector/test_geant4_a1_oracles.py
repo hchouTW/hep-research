@@ -36,6 +36,10 @@ try:
 except ImportError:
     stats = None
 try:
+    import sympy
+except ImportError:
+    sympy = None
+try:
     from core.simulation import summary as S  # the block summary; the isolation commits read only the CSV
 except ImportError:
     S = None
@@ -140,26 +144,35 @@ class NegativeControls(_Bench):
                 wrong.append((case, round(b["detection_limit_relative"], 4), round(dl, 4)))
         self.assertEqual(wrong, [], f"{len(wrong)} of {len(rows)} cases wrong")
 
-    def test_detection_limit_of_controls_up_to_twice_the_nominal_scatter(self):
-        """GEANT4-DETECTION-LIMIT (the quantile of the shift's SE): 36 benchmarks, control scatter 1/2, 1 and 2 times the
+    def test_detection_limit_of_controls_no_wider_than_the_nominal(self):
+        """GEANT4-DETECTION-LIMIT (the quantile of the shift's SE): 24 benchmarks, control scatter 1/2 and 1 times the
         nominal one, shift +-0.2. Wider controls: see the next test."""
-        rows = self.limits((0.5, 1, 2), (0.2, -0.2))
-        self.assertEqual(len(rows), 36)
+        rows = self.limits((0.5, 1), (0.2, -0.2))
+        self.assertEqual(len(rows), 24)
         self.assert_welch_limits(rows)
 
     def test_detection_limit_of_wide_controls_and_large_shifts(self):
-        """GEANT4-LOSS-SE-OWN-MEAN: control scatter 4 and 8 times the nominal one, shift +-0.2 and +-0.5."""
-        rows = self.limits((4, 8), (0.2, -0.2, 0.5, -0.5))
-        self.assertEqual(len(rows), 48)
+        """GEANT4-LOSS-SE-OWN-MEAN: control scatter 2, 4 and 8 times the nominal one, shift +-0.2 and +-0.5."""
+        rows = self.limits((2, 4, 8), (0.2, -0.2, 0.5, -0.5))
+        self.assertEqual(len(rows), 72)
         self.assert_welch_limits(rows)
 
+    @unittest.skipUnless(sympy, "the closed form comes from SymPy")
     def test_se_of_the_shift_in_closed_form(self):
-        """GEANT4-LOSS-SE-OWN-MEAN. K blocks m (1 +- s) have the SE m s / sqrt(K - 1), so the SE of shift = (control -
-        nominal) / reference is sqrt(s_n^2 + s_c^2) / sqrt(K - 1) for scatters in units of the reference: whatever the shift
-        is. Tolerance: 1 % for the reference."""
+        """GEANT4-LOSS-SE-OWN-MEAN. SymPy's variance of one block drawn from the K blocks r + s and r - s (units of the
+        reference) gives the SE of a mean of K blocks, sqrt(var / (K - 1)), so the SE of shift = (control - nominal) /
+        reference: r, and with it the shift, drops out. Tolerance: 1 % for the reference."""
+        from sympy.stats import FiniteRV, variance
+        r, s_n, s_c = sympy.symbols("r s_n s_c", positive=True)
+
+        def squared_se(s):
+            half = sympy.Rational(1, 2)
+            return variance(FiniteRV("block", {r + s: half, r - s: half})) / (K - 1)
+        se = sympy.simplify(sympy.sqrt(squared_se(s_n) + squared_se(s_c)))
+        self.assertEqual(se.free_symbols, {s_n, s_c})
         for (rel, s, ratio, shift), b, _, _ in self.limits((1, 4), (0.05, 0.2, -0.2, 0.5, -0.5), rels=(0.0, 0.02)):
             with self.subTest(rel=rel, scatter=s, ratio=ratio, shift=shift):
-                want = math.hypot(s, ratio * s) / math.sqrt(K - 1)
+                want = float(se.subs({s_n: s, s_c: ratio * s}))
                 self.assertLess(abs(b["negative_control"]["controls"][0]["se_of_shift"] / want - 1), 0.01)
 
     def test_detection_limit_does_not_depend_on_the_shift(self):
@@ -169,7 +182,17 @@ class NegativeControls(_Bench):
             by_scatter.setdefault((s, ratio), []).append(b["detection_limit_relative"])
         for case, limits in by_scatter.items():
             with self.subTest(case=case):
-                self.assertLess(max(limits) - min(limits), 1e-9)
+                self.assertLess(max(limits) - min(limits), 1e-4)  # each reference is taken at the mean energy of its run
+
+    def test_the_oracle_rejects_an_se_in_units_of_the_own_mean(self):
+        """Negative control: the rule before the correction (each SE divided by the mean of its own run), rebuilt here, is off
+        SciPy's limit by more than the tolerance for every control four times wider that is shifted by -0.5."""
+        for s in (0.01, 0.02):
+            nom, ctl = losses(0.0, s), losses(-0.5, 4 * s)
+            own = [float(stats.sem(x)) / statistics.fmean(x) for x in (nom, ctl)]
+            nu = (own[0] ** 2 + own[1] ** 2) ** 2 / ((own[0] ** 4 + own[1] ** 4) / (K - 1))
+            before = 0.03 + 3 * own[0] + stats.t.ppf(0.977, nu) * math.hypot(*own)
+            self.assertGreater(before - welch_detection_limit(nom, ctl), 2 * 0.004)
 
     def test_small_shifts_were_right_before(self):
         """Negative control: for a shift of 0.1 % the own mean and the reference are the same number to 0.1 %."""

@@ -8901,4 +8901,29 @@ Not raised: ML-SMALL-C25 and ML-SMALL-C26 (C1 D2). Their tests need PyTorch, whi
 Limits: ML-SPLITS covers the group keys, not the chronology checks. The expected values of ML-K05 come from a formula
 transcribed from the cited review.
 
+## EVIDENCE-RAISE-S2B (2026-12-28, E6): independent oracles for fifteen more S2 science corrections
+
+Same method as SCIFIX-EVIDENCE-RAISE-S2A: each new independent oracle fails by assertion on the parent commit of its entry and
+passes on the fix and on the current code. New modules: `tests/core/test_fault_injection_exhaustive.py`,
+`tests/skills/hep_detector/test_geant4_a1_oracles.py`, `tests/adapters/test_asymmetric_sides_exhaustive.py`,
+`tests/skills/hep_statistics/test_tail_extrapolation_exhaustive.py`. All fifteen entries reach C2 D2. GEANT4-DETECTION-LIMIT needed one more step:
+its oracle found the defect of the next section, so its own evidence is limited to controls no wider than the nominal run.
+
+Limits: the 225-record test of HEPDATA-EXPORT-LONE-SIDE covers the follow-ups and fails on the first fix. The evidence of
+CALORIMETER-SHAPE-FIT-WARNINGS stops at the minimizer. Thresholds marked as proposals stay proposals.
+
+## GEANT4-LOSS-SE-OWN-MEAN (2026-12-28, E6): sci-fix, standard error of the stopping-power benchmark
+
+S1, C3 D3, advisory SFA-2026-134; sign-off pending. Fix `d82f0113b` on parent `0d0285852`. The program rule A1.10 gives the standard error of
+the shift as sqrt(SE_control^2 + SE_nominal^2) / |reference|; the script divided each one by the mean of its own run.
+
+| Check | Result |
+|---|---|
+| detection limit against SciPy's Welch interval, 72 benchmarks (controls 2, 4, 8 times wider; shifts +-0.2, +-0.5) | fails on the parent, passes on the fix |
+| standard error of the shift against SymPy's variance, 40 benchmarks | all 40 fail on the parent, pass on the fix |
+| invariant: with fixed scatters the limit does not depend on the shift | fails on the parent, passes on the fix |
+| negative controls: shifts of 0.1 %; the old rule rebuilt in the test is rejected by the oracle | pass on both |
+| mutants: the revert, twice the value, 5 % off | all killed |
+| `examples/geant4-thin-silicon`, offline replay | limits change by at most 0.2 %, no verdict changes |
+
 Passing checks show software consistency, not physical validity.

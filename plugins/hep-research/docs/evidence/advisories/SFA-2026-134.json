@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-134",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GEANT4-LOSS-SE-OWN-MEAN"
+ ],
+ "summary": "The detection limit of the Geant4 stopping-power benchmark used standard errors in units of each run's own mean instead of the reference.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.39.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3710ac62e694706fb68e93c30e094b54a987864e",
+    "fixed_commit": "d82f0113bd89fa792f861643f5c9520b32aeeeeb",
+    "introduced_basis": "the commit that computes the limit from the combined standard error of the shift; first release that contains it"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "negative_control.detection_limit_relative, se_of_shift and relative_se of the stopping-power benchmark"
+  ],
+  "bias": "too low for controls with a larger loss than the nominal, too high for controls with a smaller loss: -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5; at_claimed_detection_limit can change near its edge",
+  "trigger": "a stopping-power benchmark with a negative control; the effect grows with the shift and with the scatter of the control"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "the results of a stopping-power benchmark where relative_se differs from geant4_se / reference_value"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries with the fixed version; no Geant4 run is needed.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d82f0113bd89fa792f861643f5c9520b32aeeeeb"
+ ]
+}

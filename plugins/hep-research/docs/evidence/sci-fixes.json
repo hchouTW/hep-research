@@ -5941,24 +5941,25 @@
     "tests/contracts/test_geant4_a1.py::Isolation::test_configuration_against_an_independent_implementation",
     "tests/contracts/test_geant4_a1.py::Isolation::test_dependencies_re_derive_the_configuration_from_the_run_record",
     "tests/contracts/test_geant4_a1.py::Isolation::test_missing_or_embedded_configuration_is_refused",
-    "tests/contracts/test_geant4_a1.py::Isolation::test_setup_matched_needs_the_measured_target_hash"
+    "tests/contracts/test_geant4_a1.py::Isolation::test_setup_matched_needs_the_measured_target_hash",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::IsolatedTarget::test_validation_evidence_only_from_an_isolated_target"
    ],
    "oracle_kinds": [
     "exhaustive"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "D1 only: not every evidence node fails on the parent by assertion (parent_records: an error where the test needs an interface new in the fix, a pass where the core function predates the wiring commit); risk 11 of the program spec"
+    "the older evidence nodes are no parent failures by assertion (parent error, or pass where the core function predates the wiring commit); D2 rests on the oracle node of independence"
    ],
    "note": "validate.py --strict refuses missing, embedded or mismatched configurations; dependencies.py refuses a record whose run record re-derives otherwise (VALIDATION GEANT4-CORRECTNESS)",
    "independence": [
     {
      "kind": "exhaustive",
-     "test": "tests/contracts/test_geant4_a1.py::Isolation::test_configuration_against_an_independent_implementation",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::IsolatedTarget::test_validation_evidence_only_from_an_isolated_target",
      "basis": "exhaustive",
-     "detail": "4 worlds x 4 placements (16 configurations): configuration and spec-v1 hash from geant4_benchmarks.py against an implementation written from the A1.3 text",
+     "detail": "17 benchmark entries through the CLI: 4 worlds x 4 placements and one entry without a run record; validation_evidence against the truth table of program spec A1.3 (vacuum world and nothing outside the target)",
      "requires": {
       "core": [],
       "backend": []
@@ -6019,6 +6020,19 @@
      "env": "E2v",
      "adapted_parent": false,
      "validation": "GEANT4-CORRECTNESS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::IsolatedTarget::test_validation_evidence_only_from_an_isolated_target",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
      "requires": {
       "core": [],
       "backend": []
@@ -6093,29 +6107,33 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/contracts/test_geant4_a1.py::GateIUT::test_pass_probability_against_the_normal_closed_form",
-    "tests/contracts/test_geant4_a1.py::GateIUT::test_the_rule_on_cases_where_the_old_gate_decided_otherwise"
+    "tests/contracts/test_geant4_a1.py::GateIUT::test_the_rule_on_cases_where_the_old_gate_decided_otherwise",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::EquivalenceGate::test_gate_against_two_one_sided_welch_tests"
    ],
    "oracle_kinds": [
-    "analytic"
+    "exhaustive"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "D1 only: not every evidence node fails on the parent by assertion (parent_records: an error where the test needs an interface new in the fix, a pass where the core function predates the wiring commit); risk 11 of the program spec"
+    "test_pass_probability_against_the_normal_closed_form passes on the parent (the core function predates the wiring commit); it is a consistency check, not independence"
    ],
    "note": "check_geant4_study.py run on legacy summaries where the old rule (|diff| <= tol, se <= tol/2) and A1.8 disagree; slow-tier gate toys reproduce the A1.8 operating characteristics (VALIDATION GEANT4-CORRECTNESS)",
    "independence": [
     {
-     "kind": "analytic",
-     "test": "tests/contracts/test_geant4_a1.py::GateIUT::test_pass_probability_against_the_normal_closed_form",
-     "basis": "third-party",
-     "detail": "the pass probability Phi((tol - z se - d)/se) - Phi((-tol + z se - d)/se) with Phi from math.erf against the decision on normal draws",
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::EquivalenceGate::test_gate_against_two_one_sided_welch_tests",
+     "basis": "exhaustive",
+     "detail": "78 gates through check_geant4_study.py run (difference -1.5 to 1.5 tolerances in steps of 0.25 x six standard errors, legacy summaries): pass, fail or incomplete from two one-sided scipy.stats.ttest_ind_from_stats tests at 0.05 and 0.05/3 and the se target; no p-value within 1e-4 of a level",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      },
-     "expected_from": "general-result"
+     "expected_from": "exhaustive"
     }
    ],
    "commits": {
@@ -6147,6 +6165,22 @@
      "validation": "GEANT4-CORRECTNESS",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::EquivalenceGate::test_gate_against_two_one_sided_welch_tests",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -6487,20 +6521,35 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/core/test_simulation_stats.py::Decisions::test_welch_and_detection_limit",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_control_judged_on_its_shift_whatever_was_declared",
     "tests/skills/hep_detector/test_geant4_benchmarks.py::StoppingPower::test_both_directions_validate_the_detection_limit"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
-   "discrimination": "D1",
+   "correctness": "C2",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "correctness C1 is below the S2 minimum C2: no independent oracle kind is recorded",
-    "D1 only: not every evidence node fails on the parent by assertion (parent_records: an error where the test needs an interface new in the fix, a pass where the core function predates the wiring commit); risk 11 of the program spec"
+    "the older evidence nodes are no parent failures by assertion (parent error, or pass where the core function predates the wiring commit); D2 rests on the oracle node of independence"
    ],
    "note": "tests/skills/hep_detector/test_geant4_benchmarks.py (both directions validate, one narrows the claim) (VALIDATION GEANT4-CORRECTNESS)",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_control_judged_on_its_shift_whatever_was_declared",
+     "basis": "exhaustive",
+     "detail": "50 benchmarks through the CLI: true shift {0.01, 0.055, 0.08, 0.2, 0.5} of either sign x declared injection {0.01, 0.055, 0.5, -0.055, -0.5}; caught, and at the claimed limit exactly when caught and |shift| <= 1.1 DL, with DL from scipy.stats.ttest_ind (Welch confidence interval) and the reference from the printed PDG muon table row; no case within 0.004 of a threshold",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "48244412df055ff233eea767a4e309ce60c1af14",
     "fix": "3710ac62e694706fb68e93c30e094b54a987864e",
@@ -6530,6 +6579,22 @@
      "validation": "GEANT4-CORRECTNESS",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_control_judged_on_its_shift_whatever_was_declared",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -6546,21 +6611,38 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_controls_no_wider_than_the_nominal",
     "tests/core/test_simulation_stats.py::Decisions::test_welch_and_detection_limit",
     "tests/skills/hep_detector/test_geant4_benchmarks.py::StoppingPower::test_both_directions_validate_the_detection_limit"
    ],
    "oracle_kinds": [
+    "independent-implementation",
     "behavioral"
    ],
-   "correctness": "C1",
-   "discrimination": "D1",
+   "correctness": "C2",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "correctness C1 is below the S2 minimum C2: no independent oracle kind is recorded",
-    "D1 only: not every evidence node fails on the parent by assertion (parent_records: an error where the test needs an interface new in the fix, a pass where the core function predates the wiring commit); risk 11 of the program spec"
+    "the two older evidence tests do not fail on the parent by assertion (one uses an interface new in the fix, the other a core function that predates the wiring commit)",
+    "the fix still divided the standard error of each run by the run's own mean in the stopping-power benchmark: corrected by GEANT4-LOSS-SE-OWN-MEAN, whose tests cover controls wider than the nominal"
    ],
    "note": "slow-tier detection-limit toys: power at the limit >= 0.977 - 3 sigma_MC (VALIDATION GEANT4-CORRECTNESS)",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_controls_no_wider_than_the_nominal",
+     "basis": "third-party",
+     "detail": "SciPy's Welch confidence interval of the difference of two samples (scipy.stats.ttest_ind) for 24 benchmarks: nominal offset, nominal scatter, control scatter 1/2 and 1 times the nominal one, shift +-0.2",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
    "commits": {
     "parent": "48244412df055ff233eea767a4e309ce60c1af14",
     "fix": "3710ac62e694706fb68e93c30e094b54a987864e",
@@ -6590,6 +6672,22 @@
      "validation": "GEANT4-CORRECTNESS",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_controls_no_wider_than_the_nominal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -13213,22 +13311,38 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_ledger_item_and_one_warning_from_the_cli",
-    "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning"
+    "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning",
+    "tests/core/test_fault_injection_exhaustive.py::NearSingularVerdict::test_every_correlation_against_sympy_eigenvalues"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): the expected eigenvalues 1 +- rho are a closed form in the test with no qualifying basis (locator, third-party, exhaustive or person)",
     "the follow-up d49bfefd4 reports a finite lower bound (lower_bound: true) when the smallest eigenvalue is below double-precision resolution; its test errors on the parent (conditioning is new in the fix) and is not a parent record",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix a821208bd; follow-up d49bfefd4 (step-8 review N8). Parent records as for ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::NearSingularVerdict::test_every_correlation_against_sympy_eigenvalues",
+     "basis": "exhaustive",
+     "detail": "78 matrices: rho = +-(1 - 10^-e), e = 1..13, two or three measurements, equal and unequal errors; warned exactly when the condition number from SymPy exact rational eigenvalues exceeds 1e10, and the reported number equals it within double-precision rounding",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13266,6 +13380,23 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::NearSingularVerdict::test_every_correlation_against_sympy_eigenvalues",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -13280,22 +13411,50 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned"
+    "tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned",
+    "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_every_template_support_and_background",
+    "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_the_background_at_the_maximum_is_the_one_judged"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): the exact Poisson tail the test compares with is computed in the test without a qualifying basis",
     "the threshold 10 is a [Proposal], not a calibrated limit",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_every_template_support_and_background",
+     "basis": "exhaustive",
+     "detail": "1701 inputs: 63 three-bin templates with entries {0, 1/200, 1/50, 1} x backgrounds {1, 4, 8}^3; warned exactly when the exact-fraction background sum over the bins with at least 1 % of the peak is below 10",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_the_background_at_the_maximum_is_the_one_judged",
+     "basis": "exhaustive",
+     "detail": "576 runs: backgrounds {1, 9, 10, 40}^3 x the bin that holds the excess x local, brute, gross-vitells; the background at the maximum decides",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13310,6 +13469,36 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_every_template_support_and_background",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::LowCountVerdict::test_the_background_at_the_maximum_is_the_one_judged",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
      "requires": {
       "core": [
        "numpy"
@@ -13332,23 +13521,62 @@
    "evidence_tests": [
     "tests/core/test_fault_injection.py::HighToyFailureRate::test_bb_toys_warn_when_many_toys_are_lost",
     "tests/core/test_fault_injection.py::HighToyFailureRate::test_coverage_warns_when_failures_exceed_the_binomial_error",
-    "tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned"
+    "tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned",
+    "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_count_of_covered_and_failed_toys",
+    "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_gate_pass_that_rests_on_failed_toys",
+    "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_seed_of_the_template_fit_toys"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): the uniform-v coverage 0.9 is computed in the test without a qualifying basis",
     "the threshold sqrt(0.6827 x 0.3173 / toys_used) is a [Proposal]",
     "one entry for one rule applied in two modules (toy_ensemble and template_fit's toy commands)",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_count_of_covered_and_failed_toys",
+     "basis": "exhaustive",
+     "detail": "325 splits of 24 toys x 3 nominal levels x 2 failure policies: warned exactly when F^2 > N p (1 - p), in exact fractions",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_gate_pass_that_rests_on_failed_toys",
+     "basis": "exhaustive",
+     "detail": "861 splits of 40 toys: the gate passes and is warned by the exact one-sided bounds of scipy.stats.binomtest for (C + F) / N and C / N",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_seed_of_the_template_fit_toys",
+     "basis": "exhaustive",
+     "detail": "18 runs of bb_toys and wbb_toys (3 template sizes, seeds 1 to 3): warned exactly when the lost fraction exceeds sqrt(0.6827 x 0.3173 / used), in integers on the counts the run reports (the counts themselves are taken from the output)",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13399,6 +13627,48 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_count_of_covered_and_failed_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_gate_pass_that_rests_on_failed_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::ToyFailureVerdict::test_every_seed_of_the_template_fit_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -13413,22 +13683,34 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned"
+    "tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned",
+    "tests/core/test_fault_injection_exhaustive.py::EffectiveEntriesVerdict::test_every_weighted_template_against_its_event_list"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): the Kish value 17^2/75 is computed in the test without a qualifying basis",
     "the threshold 10 is a [Proposal] (as SEL-1's effective-sample-size)",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::EffectiveEntriesVerdict::test_every_weighted_template_against_its_event_list",
+     "basis": "exhaustive",
+     "detail": "64 weighted templates (three bins, four fills): listed as a small effective sample, warned and not converged exactly when the Kish value of the explicit event list, in exact fractions, is below 10",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13449,6 +13731,19 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::EffectiveEntriesVerdict::test_every_weighted_template_against_its_event_list",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -13463,21 +13758,34 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings"
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings",
+    "tests/core/test_fault_injection_exhaustive.py::IllConditionedShapeFit::test_every_quadratic_with_a_known_condition_number"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertion only, no independent oracle",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "no maintainer sign-off (review)",
+    "the evidence stops at the minimizer; the copy of its warnings into the --shape-fit output is not tested"
    ],
    "note": "hep-statistics R7b (cross-owner change under pre-approval Q6). Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::IllConditionedShapeFit::test_every_quadratic_with_a_known_condition_number",
+     "basis": "exhaustive",
+     "detail": "126 quadratic objectives with curvatures {1, 100, 10^4} and correlation +-(1 - 10^-e), e = 1..7, through the minimizer of --shape-fit: hessian_ill_conditioned exactly when (1 + |r|) / (1 - |r|) > 1e6",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13498,6 +13806,19 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::IllConditionedShapeFit::test_every_quadratic_with_a_known_condition_number",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -13513,23 +13834,38 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned",
-    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p"
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p",
+    "tests/core/test_fault_injection_exhaustive.py::SingleStartTrap::test_every_start_against_a_brute_force_minimum"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): the global minimum comes from the same tool from another start (a consistency check), not an independent oracle",
     "partial: a trapped fit with an acceptable p (E3b: sigma 1.5, start 3.0, a = 3.06, p = 0.019) is still not detected; pinned as an expected failure; multistart by default is left to a follow-up package",
     "test_trap_warning_judges_the_reported_hotelling_p covers the follow-up 515e4df64 (step-8 re-review N2): it fails at the fix commit d49bfefd4 by assertion and passes at 515e4df64",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix d49bfefd4 (step-8 review N1, option b); follow-up 515e4df64 (the warning judged on the Hotelling p with a sample covariance). The CRFLUX-R3 reproduction is unchanged (630 fields). VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::SingleStartTrap::test_every_start_against_a_brute_force_minimum",
+     "basis": "exhaustive",
+     "detail": "48 starts of the sin(a x) fit: chi2 written in the test, its global minimum by scipy.optimize.brute and p by scipy.stats.chi2: every accepted fit with p < 1e-3 is warned and no other is, and no fit away from the global minimum is unwarned",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "d49bfefd46b76eefc312e15452e6fa32f3e12d2e",
@@ -13569,6 +13905,22 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::SingleStartTrap::test_every_start_against_a_brute_force_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -13583,21 +13935,33 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused"
+    "tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused",
+    "tests/core/test_fault_injection_exhaustive.py::PointEstimateKeyGrammar::test_every_decorated_key_up_to_two_on_each_side"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertions only",
     "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_fault_injection_exhaustive.py::PointEstimateKeyGrammar::test_every_decorated_key_up_to_two_on_each_side",
+     "basis": "exhaustive",
+     "detail": "18858 keys: up to two of 8 prefixes and two of 6 suffixes around mu and around an unlisted name, and 8 limit keys, in lower, upper and title case; the verdict is known from how the key was built",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
     "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
@@ -13612,6 +13976,19 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection_exhaustive.py::PointEstimateKeyGrammar::test_every_decorated_key_up_to_two_on_each_side",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
      "requires": {
       "core": [],
       "backend": []
@@ -13883,21 +14260,35 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/adapters/test_asymmetric_sides_exhaustive.py::CovarianceMatrix::test_every_flag_of_both_sides",
     "tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertions only (refusal, exit code, status and message; the excluded build checked by its component tags)",
     "the fix commits are on the hepstats/r9 branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "hep-statistics R9 F3 (found while unifying the readers; the user approved the fix on 2026-12-10 as Q-R9-2). Fix effa083d9; follow-up fae5f963f (review r1 N4/N5: excluding one side refused, per-subcommand remedy). Parent record: the evidence test file at fae5f963f copied into a full checkout of the parent f2639cd04 (temporary index, export-ignore not applied); it fails there by assertion (exit 0, status ok, both sides in C with in_matrix true) and passes on the fix. Records without '(+)'/'(-)' columns build the same matrix as before. VALIDATION HEPSTATS-R9-F3. Advisory SFA-2026-079 (affected from 0.77.0, where the dataset and series builds were introduced).",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::CovarianceMatrix::test_every_flag_of_both_sides",
+     "basis": "exhaustive",
+     "detail": "48 builds: each side absent, gaussian false, true or without a flag, for dataset, dataset with the sides excluded, and series; refused exactly when a pair or a lone gaussian-false side would enter C, otherwise the matrix equals its definition",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "f2639cd04b9851022ab18696f9c7b77673119989",
     "fix": "effa083d9bf447adbe6a1de470ea6275a6146cf4",
@@ -13914,6 +14305,21 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-R9-F3",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::CovarianceMatrix::test_every_flag_of_both_sides",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
      "requires": {
       "core": [
        "numpy"
@@ -14019,25 +14425,39 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/adapters/test_asymmetric_sides_exhaustive.py::HepdataTable::test_every_pair_of_sides_in_every_form",
+    "tests/adapters/test_asymmetric_sides_exhaustive.py::HepdataTable::test_every_set_of_non_gaussian_sides",
     "tests/adapters/test_hepdata_export.py::ExportTests::test_lone_non_gaussian_side_is_refused",
     "tests/adapters/test_hepdata_export.py::ExportTests::test_mixed_flag_pair_is_refused",
     "tests/adapters/test_hepdata_export.py::ExportTests::test_pair_with_covariance_only_side_is_refused",
     "tests/adapters/test_hepdata_export.py::ExportTests::test_side_given_twice_is_refused"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertions only (exit code, status, the refusal message naming the components and the remedy, no output written)",
     "the fix commits are on the hepstats/fix-hepdata-export-lone and hepstats/fix-hepdata-export-o3o4 branches; their hashes hold only if the branch is merged with a merge commit",
     "not covered (by design): '(+)'/'(-)' sides given twice where no side is gaussian false with per-bin values are still written one by one (symerror or covariance diagonal), as before; hep_statistics.formats.asymmetric_pairs refuses them",
-    "no maintainer sign-off (review)"
+    "no maintainer sign-off (review)",
+    "test_every_pair_of_sides_in_every_form (225 records) covers the follow-ups 6b2a8035d and 707d09625: it fails at the fix d4bf7cec9 by assertion and passes at 707d09625"
    ],
    "note": "FIX-HEPDATA-EXPORT-LONE (hep-statistics R9 Q-R9-2 F2; the user approved the lone-side fix on 2026-12-10 and the mixed-flag pair refusal on 2026-12-13, record O1). Fix d4bf7cec9 (lone side); follow-up 6b2a8035d (review r1: mixed-flag pair in both orders, docstring). Parent record: the evidence test file at 6b2a8035d copied into a full checkout (temporary index and checkout-index) of the parent e7fcb957a; the lone-side test fails there by assertion for both sides (exit 0, status written, the side left out); the mixed-flag test fails by assertion for both orders ('(+)' flagged: exit 0, status written, both sides left out; '(-)' flagged: exit 1 with reason KeyError: '+'); both pass on the follow-up. Every other input gives the same exit code, message and files byte for byte (109 committed dataset-record and prediction files, 9 other synthetic inputs). VALIDATION HEPSTATS-FIX-HEPDATA-EXPORT-LONE. Advisory SFA-2026-081 (affected from 0.5.0, where hepdata_export.py was introduced). Follow-up 707d09625 (FIX-HEPDATA-EXPORT-O3O4, user 2026-12-14, the record's open items O3 and O4): a gaussian false pair whose other side has no per-bin values, and a side of a gaussian false per-bin pair given twice, are refused. Parent record: the test file at 707d09625 copied into a full checkout of e7fcb957a; both new tests fail there by assertion in all 12 subTests after review r1 (values on '(+)', other side a covariance or nothing: (0, 'written') != (1, 'failed'); values on '(-)': reason KeyError: '+' is not a refusal; doubled '(+)' or '(-)', the copy in the same form, without a flag, gaussian true or covariance only: (0, 'written') != (1, 'failed')); both pass at the fix 707d09625 and on the branch head. Byte probe at 36878f9cf and 707d09625: the 109 committed files and 17 other synthetic inputs unchanged; only the 8 synthetic O3/O4 inputs changed. VALIDATION HEPSTATS-FIX-HEPDATA-EXPORT-O3O4.",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::HepdataTable::test_every_set_of_non_gaussian_sides",
+     "basis": "exhaustive",
+     "detail": "32 records: every set of sides of two gaussian-false uncertainties in both orders; refused exactly when one side stands alone, otherwise both sides of the input are in the table",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "e7fcb957aa16d9cc579001cae625e0b21cc6cd2a",
     "fix": "d4bf7cec90dc02c0f24815eeafdb74eda03da58b",
@@ -14098,6 +14518,32 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::HepdataTable::test_every_set_of_non_gaussian_sides",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::HepdataTable::test_every_pair_of_sides_in_every_form",
+     "parent": "fail",
+     "fix": "fail",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": []
@@ -14112,22 +14558,36 @@
    },
    "severity": "S2",
    "evidence_tests": [
+    "tests/adapters/test_asymmetric_sides_exhaustive.py::Geant4Table::test_every_count_against_the_scipy_interval",
     "tests/adapters/test_simreco.py::RecoTablePlumbing::test_table_keeps_the_interval_asymmetric"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertions only (the table's components equal the two sides of the f4-results interval the same call writes; the hep-statistics reader lists one pair and nothing one-sided)",
     "the fix commit is on the hepstats/fix-geant4-asym branch; its hash holds only if the branch is merged with a merge commit",
     "the 19 committed example table records were rewritten from their f4-results files, not by rerunning Geant4; their provenance (created, plugin 0.38.0) is kept as written",
     "no maintainer sign-off (review)"
    ],
    "note": "FIX-GEANT4-ASYM (hep-statistics R9 Q-R9-2 F1; the user approved the fix on 2026-12-10). Fix f96276983. Parent record: the evidence test file at f96276983 copied into a full checkout (temporary index, checkout-index) of the parent e7fcb957a; it fails there by assertion (one component holding the half-sum) and passes on the fix. The stdout of both calls is byte-identical; the f4-results file and every table field other than the uncertainties are the same at both commits up to the sha256 of the input reco record (the upstream run and reco records hash geant4_run.py, and the fake element_sim fixture binary of the test differs in sha256 and version between the two checkouts; neither comes from the table code). Follow-up 0f701a761 (review r1) gives the shipped name 'statistical and replica spread (coverage 0.90)': the base name holds no comma, so build_covariance.py dataset --exclude (comma-separated) can name both sides; tests/skills/hep_statistics/test_format_readers.py::DatasetRecordRoundTrip::test_geant4_pair_is_refused_in_c_and_excludable_from_the_cli. Of the 19 committed tables only N6-CC500 (charge-confusion-rate, minus 0.0336 clipped at zero, plus 0.0426) had unequal sides; it stored 0.0381 for both. VALIDATION HEPSTATS-FIX-GEANT4-ASYM. Advisory SFA-2026-082 (affected from 0.39.0, where the table subcommand was introduced).",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::Geant4Table::test_every_count_against_the_scipy_interval",
+     "basis": "exhaustive",
+     "detail": "33 tables, k = 0..32 flipped charges of 32: the two sides against the exact 90 % interval of scipy.stats.binomtest to 1e-9",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "e7fcb957aa16d9cc579001cae625e0b21cc6cd2a",
     "fix": "f96276983153f1b143405de3e8867c438a517529",
@@ -14146,6 +14606,21 @@
      "validation": "HEPSTATS-FIX-GEANT4-ASYM",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_asymmetric_sides_exhaustive.py::Geant4Table::test_every_count_against_the_scipy_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -14309,21 +14784,36 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models"
+    "tests/skills/hep_statistics/test_tail_extrapolation.py::Basics::test_failed_run_prints_no_envelope_over_the_other_models",
+    "tests/skills/hep_statistics/test_tail_extrapolation_exhaustive.py::FailedRunEnvelope::test_every_model_choice_and_prescription"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1 (S2 needs C2): behavioral assertions only (exit 1, status failed, the four envelope fields null, envelope.models and the per-model fits kept, the note, no zero-width warning; an ok-run control with the envelope present)",
     "the fix commits are on the hepstats/fix-tail-envelope-failed branch; their hashes hold only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"
    ],
    "note": "FIX-TAIL-ENVELOPE-FAILED (T2-F5 step-8 review r1 finding C2 and note N2; user 2026-12-14 \"do Follow-ups\"). Fix 24ab85478; follow-up 2eee0a483 (review r1 C1: no zero-width warning on a failed run). Parent record: the evidence test file at 2eee0a483 copied into a full checkout (temporary index and checkout-index) of the parent 36878f9cf, no adaptation; it fails there by assertion in both subTests (low, high, interval and gaussian_sigma are numbers, not null) and passes on the follow-up. Byte comparison at 36878f9cf and 2eee0a483 of 683 inputs (203 inputs captured from the tail test modules, 480 runs of the concluded T2-F5 tail_coverage2 study on its own seed stream, the first 80 toys per configuration at both cl): every ok (580) and rejected (7) output identical; the 96 failed outputs differ only in envelope low, high, interval, gaussian_sigma and note, and in 2 of them in warnings (the zero-width warning removed). Severity S2: a failed run's output carried an estimate-kind field (contract output envelope) with a number. VALIDATION HEPSTATS-FIX-TAIL-ENVELOPE-FAILED. Advisory SFA-2026-083 (affected from 0.14.0, where tail_extrapolation.py was introduced).",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_tail_extrapolation_exhaustive.py::FailedRunEnvelope::test_every_model_choice_and_prescription",
+     "basis": "exhaustive",
+     "detail": "144 runs: 4 histograms x every set of three families x the nominal model x 3 prescriptions; which models pass and their signal-region predictions from scipy.optimize.curve_fit; the envelope is null exactly on the failed runs",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "36878f9cf9b45e87862fb41683f045e1a9652bcc",
     "fix": "24ab854781aa55e56fc45ebef04757c8293b382d",
@@ -14340,6 +14830,22 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-FIX-TAIL-ENVELOPE-FAILED",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_tail_extrapolation_exhaustive.py::FailedRunEnvelope::test_every_model_choice_and_prescription",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EVIDENCE-RAISE-S2B",
      "requires": {
       "core": [
        "numpy",
@@ -19518,6 +20024,190 @@
     "synthetic inputs only"
    ],
    "note": "The levels exist since contracts 2.12.0 (7a5849546), first released in 0.14.0. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-133."
+  },
+  {
+   "id": "GEANT4-LOSS-SE-OWN-MEAN",
+   "title": "geant4_benchmarks.py divided the standard error of the stopping-power benchmark by the mean energy loss of the same run, not by the reference. The shift between a control and the nominal is (control - nominal) / reference, so the standard error of the shift and the detection limit were too small for positive controls and too large for negative ones. Both are in units of the reference now, as the program rule A1.10 says and as the range and most-probable-loss benchmarks did already",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "Geant4 stopping-power benchmark, detection limit (found while raising the evidence of GEANT4-DETECTION-LIMIT)"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_does_not_depend_on_the_shift",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_small_shifts_were_right_before",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_an_se_in_units_of_the_own_mean"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "synthetic events only; the effect on recorded Geant4 runs was seen in the thin-silicon example alone (detection limit changed by at most 0.2 %)",
+    "each run's reference is the stopping power at that run's mean energy, so the limit still depends on the shift at the level of 1e-4",
+    "the tolerance term k_sigma * SE keeps the run's own mean, as in the range benchmark"
+   ],
+   "note": "Present since the detection limit is computed from the shift's standard error (3710ac62e, 0.39.0). Size: -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5. at_claimed_detection_limit compares |shift| with 1.1 times the limit and can change near that edge; no such case was found. The verdict of the nominal run and whether a control is caught do not change. VALIDATION GEANT4-LOSS-SE-OWN-MEAN. Advisory SFA-2026-134.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+     "basis": "third-party",
+     "detail": "SciPy's Welch confidence interval (scipy.stats.ttest_ind) for 72 benchmarks with controls 2, 4 and 8 times wider than the nominal and shifts +-0.2 and +-0.5",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+     "basis": "third-party",
+     "detail": "SymPy's variance of the block distribution gives the standard error of the shift for 40 benchmarks; the block mean, and with it the shift, drops out",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0d02858523332f975c741fadc1d34f142d92a6c3",
+    "fix": "d82f0113bd89fa792f861643f5c9520b32aeeeeb",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_does_not_depend_on_the_shift",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_small_shifts_were_right_before",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_an_se_in_units_of_the_own_mean",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-SE-OWN-MEAN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "revert",
+     "detail": "relative_se divided by the run's own mean loss",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_does_not_depend_on_the_shift"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "other",
+     "detail": "relative_se doubled",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_small_shifts_were_right_before"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::bench_stopping_power",
+     "mutation": "other",
+     "detail": "relative_se off by 5 %",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form"
+     ]
+    }
+   ],
+   "regression_of": [
+    "GEANT4-DETECTION-LIMIT",
+    "GEANT4-BATCH-MEANS-SE"
+   ]
   }
  ],
  "documentation_fixes": [
