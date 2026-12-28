@@ -341,7 +341,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis-weights.md` | hep-ml | 6.6 | no | 10 | - | untracked |
 | `ml-analysis.md` | hep-ml | 7.7 | yes | 27 | hep-detector, hep-measurement | untracked |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | untracked |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 18.2 | yes | 15 | hep-detector | untracked |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 18.3 | yes | 15 | hep-detector | untracked |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | untracked |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | untracked |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | untracked |
