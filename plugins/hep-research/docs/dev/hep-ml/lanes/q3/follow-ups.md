@@ -26,6 +26,6 @@
   page says for which background it was measured.
 
 ## Size of the decorrelation page
-- 26,265 bytes with this section, above the soft limit of 24,576 of `reference_inventory.py` (a warning, no gate); the section of Q1 adds about 10 KB. A
+- About 26 KB with this section, above the soft limit of 24,576 of `reference_inventory.py` (a warning, no gate); the section of Q1 adds about 10 KB. A
   page of its own for "Correcting simulated inputs to data" and "Training labels from data" would solve it, but the headings are fixed by the
   interfaces. Decision of the orchestrator, for T9.

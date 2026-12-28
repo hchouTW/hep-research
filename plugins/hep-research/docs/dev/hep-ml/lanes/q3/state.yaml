@@ -1,6 +1,18 @@
 unit: Q3
-status: building
+status: gates-passed        # waits for its review
 branch: task/hep-ml-q3
-base: 579ebe092
-card_sha256: 52228663fa808415a6bdebae96122bf7b9e288c60b622bd3130a2028f635c2cd
-next_action: gates
+base: 8442e027f             # integration branch taken in by hand after train 15 (one line of the workflow file conflicted); the lane started at 579ebe092
+head: 90ba8d1d5c97f727f58e3f1c1d5bc7fd829d5ee8     # product files; later commits change only this folder
+card_sha256: 52228663fa808415a6bdebae96122bf7b9e288c60b622bd3130a2028f635c2cd     # unchanged since the first commit
+interfaces: {uses: "sections of shared pages"}
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: na, G9: pass, ACC: pass}
+earlier_failures:           # at 7d7838c5f, fixed in the head
+  - a script named without its path, list of skill scripts out of date (two tests of test_skill_scripts)
+studies:
+  label_study: {commit: da5851cf6, seeds: 20261228-20261237, rows: {R2: pass, R3: pass, R5: pass, W1: pass, W2: pass, W3: pass, P1: pass, P2: pass}}
+  check_records: {numbers: 23, phrases: 15, problems: 0}
+  broken_variants: {variants: 22, caught: 22}
+reviews: {rounds: 0}
+joins: {JN-6: "repeat the rates of the independence checks after N1, see follow-ups.md"}
+core_hours: 5.6             # card: 5; the backend tests ran 24 minutes
+next_action: review
