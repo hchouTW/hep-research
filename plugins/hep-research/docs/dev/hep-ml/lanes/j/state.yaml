@@ -1,7 +1,8 @@
 unit: J
-status: round 1, gates to run
+status: round 1 gates passed
 branch: task/hep-ml-j
-base: 01572d4867181a6cbfac4c1a36db5afaac9e7a53
+head: 926e32988526bd4341516ce728c5c8a9d35c0d2b   # later commits change only this folder
+base: 17069addb
 interfaces: {I1: 4}
 studies:
   acceptance: {commit: 369ce142f, base_seed: 20261228, cases: 45, failed: 0, result: studies/acceptance-result.json}
@@ -9,8 +10,10 @@ studies:
   input_checks: {commit: 8196497ce, base_seed: 20270101, cases: 93, failed: 0, honest_reports: 1800, columns_refused: 0, draws_refused: 0, false_alarms: 78, result: studies/input-checks-result.json}
   broken_variants: {commit: 8196497ce, caught: 41, of: 41, control_without_defect: passes, result: studies/variants-result.json}
   list_columns: {npz_parquet_root_equal: true}
-  largest_input: {commit: 0f515efd9, simulations: 100000, draws: 1000, seconds: 31.8, peak_memory_gb: 7.2}
+  largest_input: {commit: 926e32988, simulations: 100000, draws: 1000, seconds: 23.9, peak_memory_gb: 7.2}
   usual_input: {simulations: 10000, draws: 1000, seconds: 4.6, peak_memory_gb: 0.8}
+gates: {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+core_hours: 13.0
 joins: {}
 decisions:
   - >-
@@ -32,4 +35,4 @@ round_1:
   J1-7: "fixed: the page states the limit, the report gives it; above 0.1 the chains are not tested"
   J1-8: "fixed: help and page"
   J1-9: "fixed: the draws are held against the same relation, so data without noise pass; the message names both readings"
-next_action: gates, then review
+next_action: review, round 2
