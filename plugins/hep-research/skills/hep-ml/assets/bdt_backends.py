@@ -1,14 +1,26 @@
 """BDT trainer, part 4: the backends xgboost and scikit-learn, training over the hyperparameter grid, scores and importance.
 
-A backend has fit, predict, has_split, minimum_class_weight, save, importance and version. How the parts work together:
-bdt_inputs.py.
+A backend has prepare (the matrices of one fold), fit, predict, has_split, minimum_class_weight, save, importance and version.
+How the parts work together: bdt_inputs.py.
+
+What is done to save time and memory, and why no number changes (CPU):
+  matrix      tree_method "hist": one QuantileDMatrix per fold for the whole grid. It holds the bins that XGBoost would make from
+              a DMatrix with the same rows and weights. Other methods get a new DMatrix for every fit. XGBoost rounds features
+              to float32 in both, so the rows are copied in that type.
+  models      Only the models of the best grid point so far are kept.
+  prediction  In blocks of rows, from the array; each row is scored on its own.
+TreeSHAP is the exception: above importance_events events it is an estimate from a random subsample (Xgb.importance).
 """
 from __future__ import annotations
 
 import hashlib
 import itertools
+import json
 import math
+import re
 import sys
+import warnings
+from contextlib import contextmanager
 from pathlib import Path
 
 _ASSETS = Path(__file__).resolve().parent
@@ -20,15 +32,60 @@ from bdt_inputs import InputError, Stop, need  # noqa: E402
 from bdt_records import leftover_files  # noqa: E402
 from bdt_weights import light_class_warnings  # noqa: E402
 
-DEFAULTS = {"early_stopping_rounds": 0, "tree_method": "hist", "model_format": "json"}
+DEFAULTS = {"early_stopping_rounds": 0, "tree_method": "hist", "model_format": "json",
+            "importance_events": 20_000, "device": "cpu"}
+BLOCK_ROWS = 262_144
+FEWEST_EVENTS = 1_000  # a mean of |TreeSHAP| that only a few percent of the events change still rests on 25 of them
+FEWEST_CARRIERS = 25  # below it no error is given (mean_of_subsample)
+SHAP_STREAM = 0x53484150  # with the seed of the run: the draw of the TreeSHAP events shares no random numbers with another draw
 
 
 def check_config(cfg: dict) -> None:
-    """Checks of new keys go here; those of backend, hyperparameters and model_format are in bdt_inputs.check_config."""
+    """The keys of this lane; those of backend, hyperparameters and model_format are in bdt_inputs.check_config."""
+    events, device = cfg["importance_events"], cfg["device"]
+    if events != "all" and (isinstance(events, bool) or not isinstance(events, int) or events < FEWEST_EVENTS):
+        raise InputError(f'importance_events must be "all" or an integer >= {FEWEST_EVENTS}')
+    if not isinstance(device, str) or not re.fullmatch(r"cpu|cuda(:\d+)?", device, re.ASCII):
+        raise InputError('device must be "cpu", "cuda" or "cuda:<number>"')
+    if device != "cpu" and cfg["backend"] != "xgboost":
+        raise InputError("device applies to the xgboost backend only; scikit-learn runs on the CPU")
 
 
 def needed_columns(cfg: dict) -> list[str]:
     return []
+
+
+def explained_rows(np, n: int, cfg: dict):
+    """The mask of the events whose TreeSHAP values are computed: a simple random sample without replacement, or None for all."""
+    wanted = cfg["importance_events"]
+    if wanted == "all" or n <= wanted:
+        return None
+    chosen = np.zeros(n, dtype=bool)
+    chosen[np.random.default_rng([SHAP_STREAM, int(cfg["seed"]) % 2 ** 64]).choice(n, wanted, replace=False)] = True
+    return chosen
+
+
+def mean_of_subsample(np, sizes, n: int):
+    """(mean, standard error, carriers) of the columns of sizes, the values of m events drawn without replacement from n. The error is
+    that of the draw alone, for these n events; so it holds for correlated events too.
+
+    carriers is the number of drawn events that the error rests on: (sum d^2)^2 / sum d^4 with d the distance from the mean; about k for a
+    flag that is set in k of them. With few of them a draw that misses the large values looks precise. If their number has a Poisson
+    distribution, the probability that a mean is given with an error and lies more than 1.96 errors off is at most 0.063 for every
+    expected number when at least FEWEST_CARRIERS = 25 are asked for, 0.087 with 5."""
+    m = len(sizes)
+    mean = sizes.mean(axis=0)
+    square = np.where(abs(sizes - mean) > 1e-7 * mean, sizes - mean, 0.0) ** 2  # below it: rounding, XGBoost gives single precision
+    total = square.sum(axis=0)
+    fourth = (square ** 2).sum(axis=0)
+    carriers = np.divide(total ** 2, fourth, out=np.zeros(len(mean)), where=fourth > 0)
+    return mean, np.sqrt(total / (m - 1) / m * (1 - m / n)), carriers
+
+
+def events_off_the_common_value(np, values) -> list[int]:
+    """For each column the number of events whose value is not the most common one (NaN is one value). For a flag that is rarely set, these
+    events carry its effect; when the draw has none of them, the TreeSHAP values themselves do not show that anything is missing."""
+    return [len(column) - int(np.unique(column, return_counts=True)[1].max()) for column in values.T]
 
 
 class Xgb:
@@ -36,31 +93,68 @@ class Xgb:
 
     def __init__(self, cfg, features):
         self.xgb, self.cfg, self.features = need("xgboost"), cfg, features
+        self.keeps_matrix = cfg["tree_method"] == "hist"  # the other methods change or do not take a matrix of bins
+        self.device = {} if cfg["device"] == "cpu" else {"device": cfg["device"]}
 
-    def fit(self, np, xtr, ytr, wtr, xva, yva, wva, hp):
+    def check_device(self, np):
+        """XGBoost goes on with the CPU, with a warning only, when it finds no GPU: asks which device it took."""
+        if not self.device:
+            return
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                booster = self.xgb.train({**self.device, "tree_method": "hist"}, self.xgb.DMatrix(np.eye(2), label=[0, 1]), 1)
+                found = json.loads(booster.save_config())["learner"]["generic_param"]["device"]
+            except ValueError as exc:
+                found = reason_of(exc)
+        if not (found == self.cfg["device"] or found.startswith("cuda:") and self.cfg["device"] == "cuda"):
+            raise Stop("incomplete", reason=f"device {self.cfg['device']} is not available to XGBoost here (it would use: {found}); "
+                                            'set device to "cpu" or run on a node with a GPU')
+
+    def check_features(self, np, x):
+        """XGBoost refuses infinite values; events of the validation part would show it only after the first fit."""
+        for j, name in enumerate(self.features):
+            with np.errstate(over="ignore"):
+                count = int(np.isinf(x[:, j].astype(np.float32)).sum())
+            if count:
+                raise InputError(f"feature {name!r} has {count} value(s) that are infinite in single precision, which the xgboost "
+                                 "backend does not take; write NaN for a missing value")
+
+    def prepare(self, np, x, y, w, train, early_stopping):
+        """The matrices of one fold for fit; train and early_stopping are masks over all events."""
+        def matrix(kind, rows, **more):
+            return kind(single_precision(np, x, rows), label=y[rows], weight=w[rows], missing=np.nan, feature_names=self.features, **more)
+        stops = int(self.cfg["early_stopping_rounds"]) > 0 and early_stopping.any()
+        kind, more = (self.xgb.QuantileDMatrix, {"nthread": int(self.cfg["n_threads"])}) if self.keeps_matrix else (self.xgb.DMatrix, {})
+        return {"train": matrix(kind, train, **more), "early_stopping": matrix(self.xgb.DMatrix, early_stopping) if stops else None}
+
+    def fit(self, np, prepared, hp):
         reg = self.cfg["task"] == "regression"
         params = {"objective": "reg:squarederror" if reg else "binary:logistic", "eval_metric": "rmse" if reg else "logloss",
-                  "tree_method": self.cfg["tree_method"],
+                  "tree_method": self.cfg["tree_method"], **self.device,
                   "seed": int(self.cfg["seed"]), "nthread": int(self.cfg["n_threads"]),
                   "max_depth": int(hp.get("max_depth", 6)), "eta": float(hp.get("learning_rate", 0.3))}
         for k in ("min_child_weight", "subsample", "reg_lambda"):
             if k in hp:
                 params[{"reg_lambda": "lambda"}.get(k, k)] = float(hp[k])
-        dtr = self.xgb.DMatrix(xtr, label=ytr, weight=wtr, missing=np.nan, feature_names=self.features)
         es = int(self.cfg["early_stopping_rounds"])
         evals, kw = [], {}
-        if es > 0 and len(yva):
-            evals = [(self.xgb.DMatrix(xva, label=yva, weight=wva, missing=np.nan, feature_names=self.features), "val")]
-            kw["early_stopping_rounds"] = es
-        booster = self.xgb.train(params, dtr, num_boost_round=int(hp.get("n_estimators", 100)), evals=evals,
+        if prepared["early_stopping"] is not None:
+            evals, kw = [(prepared["early_stopping"], "val")], {"early_stopping_rounds": es}
+        booster = self.xgb.train(params, prepared["train"], num_boost_round=int(hp.get("n_estimators", 100)), evals=evals,
                                  verbose_eval=False, **kw)
         best = getattr(booster, "best_iteration", None) if es > 0 else None
         n = (best + 1) if best is not None else booster.num_boosted_rounds()
         return {"booster": booster, "rounds": int(n)}
 
-    def predict(self, np, model, x):
-        d = self.xgb.DMatrix(x, missing=np.nan, feature_names=self.features)
-        return np.asarray(model["booster"].predict(d, iteration_range=(0, model["rounds"])), dtype=float)
+    def predict(self, np, model, x, rows):
+        """The scores of the events in the mask rows."""
+        places = np.flatnonzero(rows)
+        score = np.empty(len(places))
+        for start in range(0, len(places), BLOCK_ROWS):
+            block = x[places[start:start + BLOCK_ROWS]]
+            score[start:start + len(block)] = model["booster"].inplace_predict(block, iteration_range=(0, model["rounds"]), missing=np.nan)
+        return score
 
     def has_split(self, model) -> bool:
         """Whether any tree that the prediction uses has a split."""
@@ -77,22 +171,48 @@ class Xgb:
         model["booster"].save_model(str(out))
         return out
 
-    def importance(self, np, models, x_by_fold):
-        gain, cover, shap, nshap = {}, {}, dict.fromkeys(self.features, 0.0), 0
-        for m, x in zip(models, x_by_fold):
+    def importance(self, np, models, x, fold):
+        """Gain and cover of the fold models, and TreeSHAP of the test-fold events, each explained by the model that never saw it."""
+        gain, cover, n = {}, {}, len(x)
+        chosen = explained_rows(np, n, self.cfg)
+        total, sizes = np.zeros(len(self.features)), []
+        for k, m in enumerate(models):
             for kind, acc in (("gain", gain), ("cover", cover)):
                 for f, v in m["booster"].get_score(importance_type=kind).items():
                     acc[f] = acc.get(f, 0.0) + v / len(models)
-            if len(x):
-                d = self.xgb.DMatrix(x, missing=np.nan, feature_names=self.features)
+            rows = fold == k if chosen is None else (fold == k) & chosen
+            if rows.any():
+                d = self.xgb.DMatrix(x[rows], missing=np.nan, feature_names=self.features)
                 c = m["booster"].predict(d, pred_contribs=True, iteration_range=(0, m["rounds"]))
-                for i, f in enumerate(self.features):
-                    shap[f] += float(np.abs(c[:, i]).sum())
-                nshap += len(x)
-        return {"gain": {f: gain.get(f, 0.0) for f in self.features},
-                "cover": {f: cover.get(f, 0.0) for f in self.features},
-                "tree_shap_mean_abs": {f: v / max(nshap, 1) for f, v in shap.items()},
-                "note": "gain and cover averaged over the fold models; TreeSHAP = mean |pred_contribs| on the test folds"}
+                for i in range(len(self.features)):
+                    total[i] += float(np.abs(c[:, i]).sum())
+                if chosen is not None:
+                    sizes.append(np.abs(c[:, :len(self.features)]).astype(float))
+        result = {"gain": {f: gain.get(f, 0.0) for f in self.features},
+                  "cover": {f: cover.get(f, 0.0) for f in self.features},
+                  "tree_shap_mean_abs": dict(zip(self.features, (total / n).tolist())),
+                  "note": "gain and cover averaged over the fold models; TreeSHAP = mean |pred_contribs| on the test folds",
+                  "tree_shap_events": n, "tree_shap_events_available": n, "tree_shap_standard_error": None, "tree_shap_carriers": None}
+        if chosen is not None:
+            result.update(self.estimate(np, np.concatenate(sizes), x[chosen], n, set(gain)))
+            result["note"] += f", from a random subsample of {result['tree_shap_events']} of {n} events. " + result.pop("more")
+        return result
+
+    def estimate(self, np, sizes, values, n: int, used: set) -> dict:
+        """The TreeSHAP fields from the |TreeSHAP| (sizes) and the features (values) of the drawn events; used: the features that a tree splits
+        on (the others are exactly 0). Not seen: a few far values of a feature that varies otherwise, when the draw has none of them."""
+        mean, error, carriers = mean_of_subsample(np, sizes, n)
+        carriers = np.minimum(carriers, events_off_the_common_value(np, values))
+        unsettled = [f for f, count in zip(self.features, carriers.tolist()) if f in used and count < FEWEST_CARRIERS]
+        more = ("tree_shap_standard_error is the error of this draw against the value for all events; it does not cover another training or "
+                "another simulated sample. The order of features that differ by less than about two errors is not settled: set "
+                'importance_events to "all"')
+        if unsettled:
+            more += (f". No error is given for {', '.join(unsettled)}: fewer than {FEWEST_CARRIERS} drawn events carry the variation of the value "
+                     '(tree_shap_carriers), so the value itself can be far off; use "all" for them')
+        return {"tree_shap_mean_abs": dict(zip(self.features, mean.tolist())), "tree_shap_events": len(sizes), "more": more,
+                "tree_shap_standard_error": {f: None if f in unsettled else e for f, e in zip(self.features, error.tolist())},
+                "tree_shap_carriers": {f: round(c, 1) for f, c in zip(self.features, carriers.tolist())}}
 
     def version(self):
         return self.xgb.__version__
@@ -100,6 +220,7 @@ class Xgb:
 
 class SklearnBackend:
     name = "sklearn"
+    keeps_matrix = False  # scikit-learn bins the features in every fit
 
     def __init__(self, cfg, features):
         need("sklearn")
@@ -126,7 +247,17 @@ class SklearnBackend:
                 return est.fit(x, y, sample_weight=w)
         return est.fit(x, y, sample_weight=w)
 
-    def fit(self, np, xtr, ytr, wtr, xva, yva, wva, hp):
+    def check_device(self, np):
+        """Always the CPU."""
+
+    def check_features(self, np, x):
+        """Infinite values are taken."""
+
+    def prepare(self, np, x, y, w, train, early_stopping):
+        return [values[rows] for rows in (train, early_stopping) for values in (x, y, w)]
+
+    def fit(self, np, prepared, hp):
+        xtr, ytr, wtr, xva, yva, wva = prepared
         n = int(hp.get("n_estimators", 100))
         est = self._fit(self._make(hp, n), xtr, ytr, wtr)
         es = int(self.cfg["early_stopping_rounds"])
@@ -151,10 +282,11 @@ class SklearnBackend:
                 est = self._fit(self._make(hp, best + 1), xtr, ytr, wtr)
         return {"est": est, "rounds": int(est.n_iter_)}
 
-    def predict(self, np, model, x):
+    def predict(self, np, model, x, rows):
+        """The scores of the events in the mask rows."""
         if self.reg:
-            return np.asarray(model["est"].predict(x), dtype=float)
-        return np.asarray(model["est"].predict_proba(x)[:, 1], dtype=float)
+            return np.asarray(model["est"].predict(x[rows]), dtype=float)
+        return np.asarray(model["est"].predict_proba(x[rows])[:, 1], dtype=float)
 
     def has_split(self, model) -> bool:
         """Whether any tree that the prediction uses has a split."""
@@ -175,7 +307,7 @@ class SklearnBackend:
         h.update(repr(model["est"]._baseline_prediction.tolist()).encode())
         return h.digest()
 
-    def importance(self, np, models, x_by_fold):
+    def importance(self, np, models, x, fold):
         return {"note": "gain, cover and TreeSHAP need the xgboost backend; use permutation importance on the test folds"}
 
     def version(self):
@@ -183,39 +315,77 @@ class SklearnBackend:
         return sklearn.__version__
 
 
+def single_precision(np, x, rows):
+    """The rows of a mask in float32, copied in blocks."""
+    places = np.flatnonzero(rows)
+    out = np.empty((len(places), x.shape[1]), dtype=np.float32)
+    for start in range(0, len(places), BLOCK_ROWS):
+        out[start:start + BLOCK_ROWS] = x[places[start:start + BLOCK_ROWS]]
+    return out
+
+
+def reason_of(exc: Exception) -> str:
+    """The first line of an error, without the time and the source file that XGBoost puts in front."""
+    lines = str(exc).strip().splitlines() or [type(exc).__name__]
+    return re.sub(r"^\[[\d:]+\] \S+: ", "", lines[0])
+
+
+@contextmanager
+def refusals_of(backend):
+    """What the backend does not take (a hyperparameter, the tree method, a feature name) is bad input, not a fault of the program."""
+    try:
+        yield
+    except (InputError, Stop):
+        raise
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise InputError(f"the {backend.name} backend refuses this training: {reason_of(exc)}") from exc
+
+
 # ---------------------------------------------------------------- stages
 
 def open_backend(args, state: dict) -> None:
     cfg = state["cfg"]
     backend = (Xgb if cfg["backend"] == "xgboost" else SklearnBackend)(cfg, cfg["features"])
+    backend.check_device(state["np"])
     state["backend"] = backend
+
+
+def check_features(args, state: dict) -> None:
+    """Before the output folder is made."""
+    state["backend"].check_features(state["np"], state["x"])
 
 
 def train_and_select(args, state: dict) -> None:
     """Trains every grid point for every fold and keeps the point with the best mean objective on the validation parts."""
-    np, cfg, backend, x, y = (state[name] for name in ("np", "cfg", "backend", "x", "y"))
+    np, cfg, backend, x = (state[name] for name in ("np", "cfg", "backend", "x"))
     K = state["n_folds"]
     grid_names = sorted(cfg["hyperparameters"])
     grid = [dict(zip(grid_names, combo)) for combo in itertools.product(*(cfg["hyperparameters"][g] for g in grid_names))]
-    trained: dict = {}
-    objective = []
+    prepared: dict = {}
+    objective, best, best_models = [], None, []
     for gi, hp in enumerate(grid):
-        vals = []
+        vals, models = [], []
         for k in range(K):
-            parts, wk = fold_parts(state, k), state["fold_weights"][k]
-            tr, es = parts["train"], parts["early_stopping"]
-            model = backend.fit(np, x[tr], y[tr], wk[tr], x[es], y[es], wk[es], hp)
-            trained[(gi, k)] = model
+            parts = fold_parts(state, k)
+            with refusals_of(backend):
+                matrices = prepared.get(k) or backend.prepare(np, x, state["y"], state["fold_weights"][k], parts["train"], parts["early_stopping"])
+                if backend.keeps_matrix and len(grid) > 1:
+                    prepared[k] = matrices
+                model = backend.fit(np, matrices, hp)
+            del matrices
+            models.append(model)
             if not state["validation_usable"][k]:  # nothing to score (scikit-learn refuses an empty array); nanmean skips it
                 vals.append(float("nan"))
                 continue
-            vals.append(validation_objective(state, k, backend.predict(np, model, x[parts["validation"]])))
+            vals.append(validation_objective(state, k, backend.predict(np, model, x, parts["validation"])))
         objective.append(float(np.nanmean(vals)) if len(vals) else float("nan"))
+        if best is None or (math.isfinite(objective[gi]) and not objective[gi] <= objective[best]):  # the first of equal points
+            best, best_models = gi, models
+    prepared.clear()
     if not any(math.isfinite(o) for o in objective):
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
                          "weight or separable events); raise validation_fraction, use fewer folds or more events")
-    best = max(range(len(grid)), key=lambda i: (objective[i] if math.isfinite(objective[i]) else -math.inf, -i))
-    accept_models(state, grid, objective, best, [trained[(best, k)] for k in range(K)])
+    accept_models(state, grid, objective, best, best_models)
 
 
 def accept_models(state: dict, grid: list[dict], objective: list[float], best: int, models: list[dict]) -> None:
@@ -245,8 +415,8 @@ def score_events(args, state: dict) -> None:
     for k in range(state["n_folds"]):
         parts = fold_parts(state, k)
         te, tr = parts["test"], parts["train"]
-        score[te] = backend.predict(np, models[k], x[te])
-        train_s.append(backend.predict(np, models[k], x[tr]))
+        score[te] = backend.predict(np, models[k], x, te)
+        train_s.append(backend.predict(np, models[k], x, tr))
         train_w.append(w[tr])
         train_y.append(y[tr])
     state.update(score=score, training_scores={"score": np.concatenate(train_s), "weight": np.concatenate(train_w),
@@ -254,13 +424,11 @@ def score_events(args, state: dict) -> None:
 
 
 def add_importance(args, state: dict) -> None:
-    folds = [state["x"][state["fold"] == k] for k in range(state["n_folds"])]
-    state["importance"] = state["backend"].importance(state["np"], state["models"], folds)
+    state["importance"] = state["backend"].importance(state["np"], state["models"], state["x"], state["fold"])
 
 
 def record_environment(args, state: dict) -> None:
-    """After training, so that a seed or a thread count that is no number fails where the backend reads it."""
     cfg, backend = state["cfg"], state["backend"]
     state["environment"] = {
-        "framework": f"{backend.name} {backend.version()} (numpy {state['np'].__version__})", "device": "cpu", "precision": "fp32",
+        "framework": f"{backend.name} {backend.version()} (numpy {state['np'].__version__})", "device": cfg["device"], "precision": "fp32",
         "seeds": {"seed": int(cfg["seed"]), "n_threads": int(cfg["n_threads"])}}

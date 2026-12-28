@@ -193,8 +193,9 @@ Further optional fields of the summary, written by C2:
 - `domain_not_modelled`: object `{"rows": integer, "patterns": [at most 20 of {"missing_features": list, or null for rows with an infinite value,
   "rows": integer, "reason": string}], "further_patterns": integer, "reason": string or null}`: rows without a model. `reason` is set when no pattern
   was looked at; `domain_models` is then absent. Absent: older run.
-- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel rounded to
-  float32 and were trained as numbers. Absent: none found, or older run.
+- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel in
+  another precision. With `"single_precision": true` in the step "missing-value sentinels to NaN" of `preprocessing` (written since JN-7) they were trained as
+  missing values, by the forms of `bdt_inputs.sentinel_forms`; without that key as numbers. Absent: none found, or older run.
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 

@@ -353,7 +353,7 @@ class RunRecords:
             self.assertEqual(out["domain_check"], {"models": [], "not_modelled": summary["domain_not_modelled"]})
 
     def test_sentinel_in_single_precision(self):
-        """It is counted and named, and the training itself does not change."""
+        """It is a missing value as the declared number is; it is counted and named. The scores are those of a table with the declared number."""
         table, _, _ = training_table(1000)
         table["gap_a"][:7] = float(np.float32(-999.9))
         table["gap_a"][7:10] = -999.9
@@ -361,9 +361,15 @@ class RunRecords:
             done, out, summary = train(folder, table, backend=self.backend, missing_values={"gap_a": -999.9})
             self.assertEqual(done.returncode, 0, done.stdout)
             self.assertEqual(summary["rounded_sentinels"], {"gap_a": {"declared": -999.9, "stored": float(np.float32(-999.9)), "rows": 7}})
-            self.assertEqual(summary["missing_rates"]["gap_a"], 3 / 1000)
+            self.assertEqual(summary["missing_rates"]["gap_a"], 10 / 1000)
+            self.assertEqual(summary["preprocessing"], [{"step": "missing-value sentinels to NaN", "features": {"gap_a": -999.9}, "single_precision": True}])
+            table["gap_a"][:7] = -999.9
+            _, exact, plain = train(folder, table, "exact", backend=self.backend, missing_values={"gap_a": -999.9})
+            self.assertNotIn("rounded_sentinels", plain)
+            self.assertEqual(Path(folder, "run/scores.csv").read_bytes(), Path(folder, "exact/scores.csv").read_bytes())
+            self.assertEqual(out["model_hash"], exact["model_hash"])
             for text in (done.stderr, " ".join(out["warnings"])):
-                for part in ("'gap_a'", "7 rows", "float64", "missing_values"):
+                for part in ("'gap_a'", "7 rows", "-999.9 in another precision", "missing values"):
                     self.assertIn(part, text)
 
     def test_failed_run_names_the_domain_models_of_an_earlier_one(self):
