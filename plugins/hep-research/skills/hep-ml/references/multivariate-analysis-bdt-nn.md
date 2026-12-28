@@ -174,7 +174,10 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   needs `assets/calibration.py` on out-of-fold scores.
 - **Selection.** The Asimov significance Z_A = sqrt(2((s+b) ln(1+s/b) - s)) at the best cut (`asimov`), or weighted
   AUC (`auc`) only as a proxy when the yields are not set, on the validation parts; test-fold metrics are reported
-  once.
+  once. Cuts are evaluated only between distinct scores: no cut separates events with equal scores, which a shallow
+  model has many of. The run gives the best cut with s, b and the background's effective entries n_eff above it, and
+  warns when n_eff < 10, where Z_A follows the fluctuation of the simulated background;
+  `asimov_min_background_neff` excludes such cuts.
 - **Overtraining.** Compare training and test score distributions with a distance and the effective entries
   n_eff = (sum w)^2 / sum w^2. A weighted Kolmogorov-Smirnov p-value is not a valid test with weighted or signed
   events and correlated folds; do not quote one.

@@ -20,6 +20,9 @@ Method:
            k's events, inform the choice for fold k; not nested cross-validation): weighted AUC ("auc") or the Asimov
            significance Z_A = sqrt(2((s+b) ln(1+s/b) - s)) maximized over the score cut ("asimov", s and b =
            physical-weight sums above the cut times asimov_scale). Test-fold metrics are reported once, for that point.
+           Only distinct scores are cuts, so the row order of the file does not matter. asimov_best_cut gives the cut
+           on the out-of-fold scores with s, b and the background's n_eff above it; the run warns when n_eff < 10.
+           asimov_min_background_neff leaves out cuts below that n_eff, in the selection and in the report.
   weights  --negative-weights has no default: reject (exit 3 when a negative weight is present; XGBoost refuses
            negative weights since 1.3.0), abs-train-signed-eval (train on |w|, evaluate with signed w) or drop (drop
            negative-weight events from training; evaluation keeps every event with its signed weight). Training and
@@ -64,11 +67,13 @@ Input:
                   "mass_column", "seed" (0), "n_threads" (1), "early_stopping_rounds" (0 = off),
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
                   "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
-                  "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none")}
+                  "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none"),
+                  "asimov_min_background_neff" (not set)}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
-policy's training density, when negative weights are present; a class with too little training weight).
+policy's training density, when negative weights are present; a class with too little training weight;
+an Asimov cut with few background events).
 Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
 Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
 column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output
@@ -122,6 +127,7 @@ DEFAULTS = {"signal_label": 1, "seed": 0, "n_threads": 1, "early_stopping_rounds
             "training_weight_scale": "mean-one"}
 BALANCING = ("none", "equal-sum")
 WEIGHT_SCALES = ("mean-one", "none")
+ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
 REQUIRED = ("features", "label", "weight", "event_number", "folds", "backend", "hyperparameters", "objective")
 
 
@@ -178,6 +184,11 @@ def load_config(path) -> tuple[dict, list[str]]:
             raise InputError("mass_column and working_point_efficiencies apply to a classifier only")
     elif cfg["objective"] not in ("auc", "asimov"):
         raise InputError("objective must be auc or asimov")
+    if (floor := cfg.get("asimov_min_background_neff")) is not None:
+        if isinstance(floor, bool) or not isinstance(floor, (int, float)) or not 0 < floor < math.inf:
+            raise InputError("asimov_min_background_neff must be a positive number")
+        if cfg["objective"] != "asimov":
+            raise InputError("asimov_min_background_neff applies to objective asimov only")
     if cfg["class_balancing"] not in BALANCING:
         raise InputError(f"class_balancing must be one of {BALANCING}")
     if cfg["training_weight_scale"] not in WEIGHT_SCALES:
@@ -289,12 +300,31 @@ def asimov_z(s, b):
     return math.sqrt(max(asimov_q0_counting(s, b), 0.0))
 
 
-def best_asimov(np, s, y, w, scale):
-    order = np.argsort(-s, kind="mergesort")
-    ys, ws = y[order], w[order]
-    cs = np.cumsum(np.where(ys == 1, ws, 0.0)) * scale
-    cb = np.cumsum(np.where(ys == 0, ws, 0.0)) * scale
-    return max((asimov_z(float(a), float(b)) for a, b in zip(cs, cb)), default=0.0)
+def best_asimov_cut(np, s, y, w, scale, min_background_neff=None) -> dict:
+    """The cut score >= c with the largest Asimov significance: z, score_cut, signal and background (sums above the cut
+    times scale) and background_n_eff there. Only distinct scores are cuts: events with equal scores stay together.
+    Cuts whose background n_eff is below min_background_neff are not considered. Without a cut of positive
+    significance z is 0 and the rest None."""
+    order = np.lexsort((w, y, -s))  # weight and label order the ties, so the sums do not depend on the row order
+    ss, ys, ws = s[order], y[order], w[order]
+    ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)
+    wb = np.where(ys == 0, ws, 0.0)
+    cs = (np.cumsum(np.where(ys == 1, ws, 0.0)) * scale)[ends]
+    cb, cb2 = np.cumsum(wb)[ends], np.cumsum(wb * wb)[ends]
+    neff = np.divide(cb ** 2, cb2, out=np.zeros(len(ends)), where=cb2 > 0)
+    best = {"z": 0.0, "score_cut": None, "signal": None, "background": None, "background_n_eff": None}
+    for i, end in enumerate(ends):
+        if min_background_neff is not None and neff[i] < min_background_neff:
+            continue
+        a, b = float(cs[i]), float(cb[i] * scale)
+        z = asimov_z(a, b)
+        if z > best["z"]:
+            best = {"z": z, "score_cut": float(ss[end]), "signal": a, "background": b, "background_n_eff": float(neff[i])}
+    return best
+
+
+def best_asimov(np, s, y, w, scale, min_background_neff=None) -> float:
+    return best_asimov_cut(np, s, y, w, scale, min_background_neff)["z"]
 
 
 def class_factors(y, w) -> dict[str, float]:
@@ -581,6 +611,21 @@ def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) ->
             f"may not be able to split that class off, and the separation is then lost; {remedy}"]
 
 
+def asimov_warnings(cut: dict, objective: list[float], min_neff) -> list[str]:
+    """Warnings on the chosen cut of the out-of-fold scores and on a selection that compared nothing."""
+    out = []
+    if not any(o > 0 for o in objective):
+        out.append("the Asimov significance is 0 at every hyperparameter point on the validation parts, so the first "
+                   "point was kept without a comparison" + (f" (asimov_min_background_neff {min_neff:g})" if min_neff else ""))
+    if cut["score_cut"] is None:
+        out.append("no cut on the out-of-fold scores has a positive Asimov significance with the background that is asked for")
+    elif cut["background_n_eff"] < ASIMOV_NEFF_WARNING:
+        out.append(f"the best Asimov cut keeps a background of only {cut['background_n_eff']:.3g} effective entries (below "
+                   f"{ASIMOV_NEFF_WARNING}): its significance is dominated by the fluctuation of the simulated background; "
+                   "set asimov_min_background_neff, or use more background events")
+    return out
+
+
 def run(args) -> tuple[str, dict]:
     cfg, defaults_used = load_config(args.config)
     np = need("numpy")
@@ -691,6 +736,7 @@ def run(args) -> tuple[str, dict]:
 
     grid_names = sorted(cfg["hyperparameters"])
     grid = [dict(zip(grid_names, combo)) for combo in itertools.product(*(cfg["hyperparameters"][g] for g in grid_names))]
+    min_neff = cfg.get("asimov_min_background_neff")
     trained: dict = {}
     objective = []
     for gi, hp in enumerate(grid):
@@ -710,7 +756,7 @@ def run(args) -> tuple[str, dict]:
             elif cfg["objective"] == "auc":
                 vals.append(weighted_auc(np, sv, y[va], w[va]))
             else:
-                vals.append(best_asimov(np, sv, y[va], w[va], float(cfg["asimov_scale"])))
+                vals.append(best_asimov(np, sv, y[va], w[va], float(cfg["asimov_scale"]), min_neff))
         objective.append(float(np.nanmean(vals)) if len(vals) else float("nan"))
     if not any(math.isfinite(o) for o in objective):
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
@@ -767,7 +813,10 @@ def run(args) -> tuple[str, dict]:
                         "n_eff": {"signal": n_eff(np, w[y == 1]), "background": n_eff(np, w[y == 0])},
                         "evaluated_on": "out-of-fold scores of every event, signed physical weights"}
         if cfg["objective"] == "asimov":
-            test_metrics["asimov_z_best_cut"] = best_asimov(np, score, y, w, float(cfg["asimov_scale"]))
+            cut = best_asimov_cut(np, score, y, w, float(cfg["asimov_scale"]), min_neff)
+            test_metrics["asimov_z_best_cut"] = cut.pop("z")
+            test_metrics["asimov_best_cut"] = {**cut, "min_background_n_eff": min_neff}
+            warnings += asimov_warnings(cut, objective, min_neff)
         weights_out["evaluated_weight_sum"] = {"signal": float(w[y == 1].sum()), "background": float(w[y == 0].sum())}
 
         overtraining = {"train_test_distance": {}, "note": ("weighted Kolmogorov distance between the training-fold and "

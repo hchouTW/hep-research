@@ -10,6 +10,7 @@ All data are SYNTHETIC."""
 import csv
 import hashlib
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -468,6 +469,164 @@ class ClassBalancing:
 def manifest_train_ids(manifest, fold):
     return {i for k in range(len([x for x in manifest if x.startswith("fold")])) if k != fold
             for i in manifest[f"fold{k}"]} - set(manifest[f"fold{fold}"])
+
+
+def load_tool():
+    spec = importlib.util.spec_from_file_location("train_bdt_under_test", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def brute_force_z(scores, labels):
+    """Largest Asimov significance over every distinct threshold, unit weights, counting each time from scratch."""
+    best = 0.0
+    for cut in set(scores):
+        s = sum(1 for v, y in zip(scores, labels) if v >= cut and y == 1)
+        b = sum(1 for v, y in zip(scores, labels) if v >= cut and y == 0)
+        if s and b:
+            best = max(best, math.sqrt(2 * ((s + b) * math.log((s + b) / b) - s)))
+    return best
+
+
+def weak_orderings(n):
+    """Every assignment of n rows to score levels 0..m-1 with no level empty."""
+    return (r for r in itertools.product(range(n), repeat=n) if set(r) == set(range(max(r) + 1)))
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
+class AsimovCut(unittest.TestCase):
+    """Defect A2: a cut cannot separate events with equal scores, so the row order must not matter."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_tool()
+
+    def z(self, scores, labels):
+        import numpy as np
+        return self.tool.best_asimov(np, np.array(scores, float), np.array(labels, float), np.ones(len(scores)), 1.0)
+
+    def test_every_small_sample_equals_the_brute_force_maximum(self):
+        """Finite domain, unit weights: every weak ordering and labelling of up to 5 rows in any row order, and for 6 and
+        7 rows every tie pattern and label sequence in descending score order."""
+        cases = 0
+        for n in range(1, 8):
+            if n <= 5:
+                patterns = weak_orderings(n)
+            else:  # a new score level starts, or not, at each row after the first
+                patterns = ([-sum(steps[:i]) for i in range(n)] for steps in itertools.product((0, 1), repeat=n - 1))
+            for scores in patterns:
+                for labels in itertools.product((0, 1), repeat=n):
+                    want = brute_force_z(scores, labels)
+                    got = self.z(scores, labels)
+                    if abs(got - want) > 1e-12 * max(want, 1.0):
+                        self.fail(f"scores {scores}, labels {labels}: {got} instead of {want}")
+                    cases += 1
+        # ordered Bell numbers 1, 3, 13, 75, 541 times 2^n, then 2^(n-1) 2^n
+        self.assertEqual(cases, 1 * 2 + 3 * 4 + 13 * 8 + 75 * 16 + 541 * 32 + 32 * 64 + 64 * 128)
+
+    def test_all_scores_tied_gives_the_closed_form(self):
+        """One cut only, s = b = 10,000: Z = sqrt(2 (20000 ln 2 - 10000)) = 87.90, whichever class comes first."""
+        n = 10000
+        for labels in ([1] * n + [0] * n, [0] * n + [1] * n, [0, 1] * n):
+            self.assertAlmostEqual(self.z([0.5] * (2 * n), labels), 87.90, delta=0.005)
+
+    def test_permuted_rows_give_the_same_significance(self):
+        """Fixed scores with ties and weights spread over two orders of magnitude: 50 row orders, one exact answer."""
+        import numpy as np
+        rng = np.random.default_rng(3)
+        n = 400
+        y = (rng.random(n) < 0.5).astype(float)
+        s, w = np.round(rng.normal(y, 1.0), 1), 10 ** rng.uniform(-2, 0, n)
+        orders = [np.arange(n), np.argsort(-y, kind="stable")] + [rng.permutation(n) for _ in range(48)]
+        self.assertEqual(len({self.tool.best_asimov(np, s[o], y[o], w[o], 1.0) for o in orders}), 1)
+
+    def test_the_cut_is_reported_and_does_not_depend_on_the_row_order(self):
+        """Scores 3, 2, 2, 1: the cut at 2 keeps s = 2 and b = 1 + 3, with background n_eff (1 + 3)^2 / (1 + 9) = 1.6."""
+        import numpy as np
+        s, y = np.array([3.0, 2, 2, 2, 1, 1]), np.array([1.0, 1, 0, 0, 0, 1])
+        w = np.array([4.0, 4, 1, 3, 90, 1])
+        for order in itertools.permutations(range(6)):
+            o = list(order)
+            cut = self.tool.best_asimov_cut(np, s[o], y[o], w[o], 0.5)
+            self.assertEqual({k: cut[k] for k in ("score_cut", "signal", "background")},
+                             {"score_cut": 2.0, "signal": 4.0, "background": 2.0})
+            self.assertAlmostEqual(cut["background_n_eff"], 1.6, delta=1e-12)
+            self.assertAlmostEqual(cut["z"], math.sqrt(2 * (6 * math.log(3) - 4)), delta=1e-12)
+
+    def test_a_minimum_background_n_eff_leaves_cuts_out(self):
+        """One signal event at the top: each lower cut adds background only, so the best allowed cut is the highest."""
+        import numpy as np
+        s, y = np.array([3.0, 3, 2, 2, 1, 1]), np.array([1.0, 0, 0, 0, 0, 0])
+        for floor, cut_value, n_background in ((None, 3.0, 1.0), (2, 2.0, 3.0), (5, 1.0, 5.0), (6, None, None)):
+            with self.subTest(floor=floor):
+                cut = self.tool.best_asimov_cut(np, s, y, np.ones(6), 1.0, floor)
+                self.assertEqual((cut["score_cut"], cut["background_n_eff"]), (cut_value, n_background))
+                self.assertEqual(cut["z"] > 0, cut_value is not None)
+
+
+@unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
+class AsimovSelection(unittest.TestCase):
+    HP = {"max_depth": [1, 3], "learning_rate": [0.1], "n_estimators": [3, 100]}
+
+    def sample(self, n=40000, signal_first=False):
+        """SYNTHETIC: a shift of (0.8, 0.48) and signal weights 0.01, in random order or with the signal rows first."""
+        import numpy as np
+        g = np.random.default_rng(5)
+        y = (g.random(n) < 0.5).astype(int)
+        x = g.normal(size=(n, 4))
+        x[:, 0] += 0.8 * y
+        x[:, 1] += 0.48 * y
+        order = np.argsort(-y, kind="stable") if signal_first else np.arange(n)
+        return {"label": y[order], "w": np.where(y == 1, 0.01, 1.0)[order], "evt": (np.arange(n) * 7919 % 1000003)[order],
+                **{f"f{i}": x[order, i] for i in range(4)}}
+
+    def test_the_row_order_does_not_change_the_selected_model(self):
+        got = []
+        for signal_first in (True, False):
+            with tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, self.sample(signal_first=signal_first), objective="asimov", hyperparameters=self.HP)
+                self.assertEqual(code, 0, out)
+                got.append((out["hyperparameters"]["selected"], out["metrics"]["test"]["asimov_z_best_cut"]))
+        self.assertEqual(got[0][0], got[1][0])
+        self.assertAlmostEqual(got[0][1] / got[1][1], 1.0, delta=0.05)
+
+    def test_the_cut_and_a_thin_background_are_reported(self):
+        """The recorded cut reproduces s, b and n_eff from scores.csv. With few background events above it the run warns;
+        asimov_min_background_neff keeps the cut above that number."""
+        for floor in (None, 50):
+            with self.subTest(floor=floor), tempfile.TemporaryDirectory() as d:
+                over = {} if floor is None else {"asimov_min_background_neff": floor}
+                code, out, folder = train(d, self.sample(n=4000), objective="asimov", asimov_scale=2.0, hyperparameters={
+                    "max_depth": [3], "learning_rate": [0.3], "n_estimators": [100]}, **over)
+                self.assertEqual(code, 0, out)
+                cut = out["metrics"]["test"]["asimov_best_cut"]
+                above = [r for r in read_scores(folder) if float(r["score"]) >= cut["score_cut"]]
+                w = {c: [float(r["weight"]) for r in above if r["label"] == c] for c in "01"}
+                self.assertAlmostEqual(cut["signal"], 2 * math.fsum(w["1"]), delta=1e-9)
+                self.assertAlmostEqual(cut["background"], 2 * math.fsum(w["0"]), delta=1e-9)
+                self.assertAlmostEqual(cut["background_n_eff"], len(w["0"]), delta=1e-6)
+                self.assertEqual(cut["min_background_n_eff"], floor)
+                thin = [t for t in out["warnings"] if "effective entries" in t]
+                self.assertEqual(len(thin), int(cut["background_n_eff"] < 10))
+                if floor:
+                    self.assertGreaterEqual(cut["background_n_eff"], floor)
+
+    def test_warnings_of_the_cut(self):
+        tool = load_tool()
+        cut = {"score_cut": 0.9, "background_n_eff": 9.9}
+        self.assertEqual(len(tool.asimov_warnings(cut, [1.0, 2.0], None)), 1)
+        self.assertEqual(tool.asimov_warnings({**cut, "background_n_eff": 10.0}, [1.0, 0.0], None), [])
+        self.assertEqual(len(tool.asimov_warnings({"score_cut": None, "background_n_eff": None}, [0.0, 0.0], 50)), 2)
+
+    def test_bad_minimum_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = self.sample(n=200)
+            for over in ({"asimov_min_background_neff": 0}, {"asimov_min_background_neff": "10"},
+                         {"asimov_min_background_neff": 10, "objective": "auc"}):
+                with self.subTest(**over):
+                    code, out, _ = train(d, data, **{"objective": "asimov", **over})
+                    self.assertEqual((code, out["status"]), (2, "rejected"))
 
 
 def light_class(out):
