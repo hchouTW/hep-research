@@ -257,9 +257,12 @@ def fold_rule_problems(side: dict) -> list[str]:
 
 
 def template_set_problems(paths) -> list[str]:
-    """Scored samples of one template set (lane E): one model, one calibration, one fold rule."""
+    """Scored samples of one template set (lane E): one model, one calibration, one fold rule. A fallback that is null and
+    one that is absent say the same."""
     problems = [p for path in paths for p in scored_sample_problems(path)]
     sides = [strict_json(f"{path}.json") for path in paths]
+    for side in sides:
+        side["fold_rule"].setdefault("fallback", None)
     return problems + [f"{key}: differs between the samples" for key in ("model_hash", "calibration", "fold_rule")
                        if any(side[key] != sides[0][key] for side in sides)]
 

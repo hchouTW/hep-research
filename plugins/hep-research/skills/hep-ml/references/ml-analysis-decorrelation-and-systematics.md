@@ -88,7 +88,97 @@ A model trained on simulation is applied to data whose input distributions diffe
 
 ## Systematic variations as templates
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/score_systematics.py` turns variations scored by one frozen model into templates. Until it is built, a valid call returns `incomplete`.
+When the score is the fitted observable, every systematic source needs varied score templates. The tool is
+`<plugin root>/skills/hep-ml/scripts/score_systematics.py` (configuration keys in `--help`); it writes the templates and
+the error of every difference. The fit, smoothing and pruning are hep-statistics'.
+
+1. **Score each variation again with the same frozen model** (`scripts/apply_bdt.py`, `assets/inference.py`), keeping
+   label, weight and weight variations with `--keep-columns`. A shifted energy scale moves events between score bins; a
+   weight cannot describe that. Only sources that change weights and nothing else (pileup, efficiency corrections)
+   are weight columns of the nominal sample. Samples that differ in model hash, calibration or fold rule are refused.
+2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
+   `independent`: another production, such as a second generator. There is no default, because two productions often
+   number their events alike, and equal ids would then pass for shared events. A shared event must keep its label and its
+   fold (the model that scores it). When separate files use the same ids, a prefix per file keeps them apart.
+3. **Read the errors.** The MC error of a shift is not that of two independent histograms. With the change
+   d = w(varied) − w(nominal) of one event in one bin, its variance is Σd²:
+
+   | Event | Adds to the variance of the shift |
+   | --- | --- |
+   | Shared, same bin | (w′ − w)², zero for an unchanged weight |
+   | Shared, changes bin | w² in the old bin, w′² in the new one |
+   | In one sample only, or independent | its own w² |
+
+   Several rows of one collision (jets, counter-events of an NLO generator) fluctuate together: name the collision in
+   `group_column`, and d is summed per collision before squaring. Equal group values in two samples are different
+   collisions, as in separate productions that number their events alike. If one collision has rows in several samples
+   (jets of different flavour), set `"groups_span_samples": true`. Weights keep their sign.
+4. **Look at the diagnostics** per variation and sample: yield change, largest bin shift over its MC error, events that
+   changed bin, change of the working-point efficiency, and bins that up and down move the same way (`same_direction`):
+   that is no ±1σ pair, and the origin of the source has to explain it. `largest_relative_bin_shift` puts the sources to which the
+   classifier reacts most first. A shift below its own error is compatible with MC noise, and may still be real; more
+   simulation or smoothing tells, not a fit.
+   `training_domain` counts the selected events flagged as outside the training domain, not flagged, and not checked; by
+   default the full domain model checks only part of a sample, so zero flagged events say nothing about those not checked.
+
+**Outputs**
+
+| File | Content |
+| --- | --- |
+| `workspace.json` | HistFactory JSON for pyhf. A source that moves signal and background is one parameter. The MC error of all samples is one `staterror`; it describes the nominal templates, not the noise of the shifts |
+| `shape_limit_input.json` | Input of `<plugin root>/skills/hep-statistics/scripts/syst_templates.py`. Written only when every source moves signal or background but not both and the size limits hold; otherwise the summary gives the reasons |
+| `template_summary.json` | Bins, templates, errors, diagnostics, hashes, defaults taken |
+
+Neither file holds observed counts. The observations are the expected sum, labelled Asimov, and `n` of the second file is
+that sum rounded: use `--compare-on asimov`, the default there. Data are filled in after unblinding.
+
+**Normalization and interpolation.** A `histosys` holds the whole shift, the change of the total yield included, and adds it.
+A yield change of ±30% therefore gives 10% of the yield at θ = −3 and a negative one at −4, where a multiplicative term
+(`normsys`) stays positive. Split a large normalization effect off as a source of its own `[Proposal]`. pyhf reads
+`histosys` with `code4p`; the key `interpolation` applies to the shape-limit input only.
+
+**One-sided variations** get `lo_data` equal to the nominal and the mark `two_point`; nothing is mirrored. If a symmetric
+effect is justified, then in this order:
+
+1. `syst_templates.py symmetrize --method mirror-up`, with the declaration `symmetric-effect`;
+2. set `down_err` of the result to the values under `set_after_mirror_up` in the summary, because the mirrored side has the
+   same MC error;
+3. `syst_templates.py smooth`.
+
+`smooth` needs an error above zero in every bin. A bin that no event enters or leaves has none; such a variation is marked
+`not-smoothable` and should be used as it is, or with wider bins. `smooth` also takes the bins as independent, while
+migration makes neighbouring shifts anticorrelated.
+
+**When the shape-limit input is not written**, usually because a source moves signal and background, `syst_templates.py`
+cannot read the set: its `positivity`, `symmetrize`, `smooth` and `prune` take that file only. Nor does anything that they
+make return to `workspace.json` by itself. The route for such a source:
+
+1. Run the tool once per sample, with only this source and `"acts_on"` set to that sample. Each run writes a shape-limit
+   input. Several background samples need one run each, with the others in `other_labels`: the file holds their sum.
+2. Treat each file with `symmetrize` and `smooth`, with the same method and settings for all samples. Without smoothing, a
+   mirrored side is 2 × nominal − `hi_data`.
+3. Enter `up` and `down` of the results as `hi_data` and `lo_data` of the modifier with this name in the same samples of the
+   first `workspace.json`. The common name keeps it one parameter. Record the change; the summary still describes the
+   untreated templates.
+4. Check the positivity of the edited model with `expected_actualdata` of pyhf. Pruning needs a fit of the full model with and
+   without the source.
+
+**Low counts and signed weights.** A negative content, or a bin with nothing expected, nominal or varied, is refused and never
+clipped. So is a bin without background in the nominal: zero simulated events do not mean zero background, and `staterror`
+has no uncertainty there. Merge bins or simulate more; `"empty_background": "allow"` is for a background that is known to
+vanish. Bins with a relative MC error above 20% `[Proposal]` give a warning, because a Gaussian term is then a poor description.
+
+**Contents that reach zero.** Between and beyond the templates a content can fall to zero, also inside |θ| < 1, where `code4p` is a
+polynomial: a one-sided source that raises a bin to 18 times its content gives zero at θ = −0.18.
+
+- *Checked*, for every sample and bin, with `code4p` up to |θ| = 5 in steps of 0.01: each source alone, and all sources at one
+  common |θ| with the worst sign of each. `zero_contents` in the summary lists every case; the worst ones are warnings, no
+  refusal.
+- *Not checked*: sources at different |θ| (one source far out and the others at zero is covered by the first check), the
+  strength and the `staterror` parameters.
+- *What to do*: merge bins; split off the normalization; or restrict the parameter, for example with
+  `{"name": "scale", "bounds": [[-2, 2]]}` in `parameters` of the measurement in `workspace.json`. A bound is a choice to be
+  reported, and a fit that ends on it is no result.
 
 ## Correcting simulated inputs to data
 
