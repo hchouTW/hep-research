@@ -18,7 +18,7 @@ CONFIRM, FOLDS, INFLUENCE, CHUNKS = (f".test_{n}" for n in (
     "events_of_an_outer_fold_do_not_influence_its_search", "chunks_and_local_run_give_the_same_table"))
 DEFECTS = [
     # changed lines
-    ("resample refused", SEARCH, 'not in bdt_weights.POLICIES:', 'not in ("reject", "abs-train-signed-eval", "drop"):', RULES),
+    ("resample refused", SEARCH, 'not in bdt_weights.POLICIES:', 'not in ("reject", "abs-train-signed-eval", "drop"):', BDT + FOLDS),
     ("policies not named in the message", SEARCH, 'negative_weights: {bdt_weights.policy_names()} (no default)', 'negative_weights (no default)', RULES),
     ("resample not offered for signed weights", SEARCH, 'Choose resample, abs-train', 'Choose abs-train', RULES),
     ("groups never the places", SEARCH, 'inside.sum() >= max(', 'False and inside.sum() >= max(', RULES),

@@ -7,7 +7,7 @@ from tests.skills.hep_ml.test_search_hyperparameters import Workspace
 
 HAS_TORCH = chain.np is not None and importlib.util.find_spec("torch") is not None
 NETWORK = {"trainer": "train_classifier", "halving": {"min_budget": 3, "max_budget": 9, "factor": 3, "candidates": "grid"},
-           "ranges": {"hidden_dim": [1, 24]}, "fixed": {"lr": 0.03}, "trainer_options": {"batch_size": 16, "num_workers": 0},
+           "ranges": {"hidden_dim": [8, 24]}, "fixed": {"lr": 0.03}, "trainer_options": {"batch_size": 16, "num_workers": 0},
            "reference": {"hidden_dim": 1, "epochs": 3}, "confirm": {"replicas": 4}}
 
 
