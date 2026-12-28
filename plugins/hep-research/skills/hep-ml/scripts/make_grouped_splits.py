@@ -627,7 +627,8 @@ def main(argv=None) -> int:
     ap.add_argument("--extend", metavar="OLD_MANIFEST", help="keep every group of this manifest in its split and assign "
                     "only the new groups of the table")
     ap.add_argument("--allow-removed-rows", action="store_true",
-                    help="with --extend: leave out rows of the old manifest that the table no longer has")
+                    help="with --extend: leave out rows of the old manifest that the table no longer has "
+                    "(a group that is left out and comes back later counts as new)")
     ap.add_argument("--null-group-policy", choices=("own-group", "drop"),
                     help="what to do with rows whose group is null or empty (default: refuse)")
     ap.add_argument("--case-sensitive", action="store_true", help="keep case when comparing IDs and groups")

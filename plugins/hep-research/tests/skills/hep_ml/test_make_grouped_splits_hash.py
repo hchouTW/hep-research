@@ -290,15 +290,15 @@ class ExtensionTests(SplitCase):
         old_rows = run_rows(200)
         for name, options in self.MODES.items():
             before = placed(self.split(old_rows, *options, name="old.json")[2])
-            for new in (1, 7, 500):
-                with self.subTest(name, new=new):
-                    table = run_rows(new, 200) + old_rows
+            for added_runs in (1, 7, 500):
+                with self.subTest(name, added_runs=added_runs):
+                    table = run_rows(added_runs, 200) + old_rows
                     report, manifest = self.extended(table, *options)
                     after = placed(manifest)
                     self.assertEqual({i: after[i] for i in before}, before)
                     self.assertEqual(len(after), len(table))
                     self.assertEqual((report["extension"]["groups_kept"], report["extension"]["groups_added"],
-                                      report["extension"]["rows_added"]), (200, new, len(table) - len(old_rows)))
+                                      report["extension"]["rows_added"]), (200, added_runs, len(table) - len(old_rows)))
 
     def test_new_runs_restore_the_requested_fractions(self):
         equal = [{"event": f"e{r}_{i}", "run": str(r)} for r in range(700) for i in range(4)]
@@ -335,14 +335,14 @@ class ExtensionTests(SplitCase):
         rows = [{"event": f"e{r}_{i}", "run": f"r{r}", "time": str(100 * r + i)} for r in range(10) for i in range(5)]
         options = self.MODES["temporal"]
         self.split(rows, *options, name="old.json")  # runs 0-5 train, 6-7 val, 8-9 test
-        new = [{"event": name, "run": name, "time": time} for name, time in
+        later_rows = [{"event": name, "run": name, "time": time} for name, time in
                (("before", "-3"), ("within", "250"), ("gap", "550"), ("begin", "600"), ("inside", "750"), ("after", "5000"))]
-        report, manifest = self.extended(rows + new, *options)
+        report, manifest = self.extended(rows + later_rows, *options)
         after = placed(manifest)
-        self.assertEqual({r["event"]: after[r["event"]] for r in new},
+        self.assertEqual({r["event"]: after[r["event"]] for r in later_rows},
                          {"before": "train", "within": "train", "gap": "train", "begin": "val", "inside": "val", "after": "test"})
         self.assertEqual((manifest["temporal_order"], report["time_ranges_overlap"]), (list(SPLITS), []))
-        dated = [{**r, "time": "2024-01-01"} for r in rows + new]
+        dated = [{**r, "time": "2024-01-01"} for r in rows + later_rows]
         self.refused("numbers and dates", dated, *options, "--extend", str(self.folder / "old.json"))
 
     def test_the_record_names_the_old_manifest_and_not_the_mode_hash(self):
@@ -453,7 +453,7 @@ class InputFormatTests(SplitCase):
             self.assertEqual(set(trees), {"events" if options else None})
 
     @unittest.skipIf(np is None, "NumPy is not installed")
-    def test_npz_keeps_integers_and_text_as_stored(self):
+    def test_arrays_keep_integers_and_text_as_stored(self):
         large = 2 ** 53
         runs = [large, large + 1] + [k // 2 for k in range(58)]
         np.savez(self.folder / "rows.npz", event=np.arange(60), run=np.array(runs), unused=np.zeros((60, 3)))
