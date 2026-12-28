@@ -205,6 +205,11 @@ class SeededStageTests(unittest.TestCase):
                     self.assertTrue(math.isclose(row["unique_rate_hz"] * 2.5, unique[row["path"]], rel_tol=1e-11, abs_tol=1e-12), row)
                 self.assertEqual(contract_findings(report["rate_table"]), [])
 
+    def test_one_stage_stops_at_the_bound(self):
+        self.assertEqual(len(rate.subset_shares(range(12), [0.5] * 12, "independent-random")), rate.MAX_OUTCOMES)
+        with self.assertRaises(rate.Refusal):  # here, not only in kept_patterns after all patterns of the stage are listed
+            rate.subset_shares(range(13), [0.5] * 13, "independent-random")
+
     def test_too_many_outcomes_are_refused(self):
         paths = [f"p{i}" for i in range(20)]
         doc = menu_document({n: [1] for n in ["seed", *paths]}, prescales={"seed": 2, **dict.fromkeys(paths, 3)})

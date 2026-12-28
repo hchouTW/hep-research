@@ -113,10 +113,13 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
 - More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the conditions
   that the reference has are counted apart, from 0 for each set of columns with the same paths off, up to 120000 comparisons. So neither the order of
-  the columns nor the other comparisons of the plan change their answer. Above that limit it is `chain_not_nested` U: give path and reference fewer
+  the columns nor the other comparisons of the plan change the answer of the settings. The finding of a whole column can still depend on the order:
+  the 200000 comparisons are shared, and a costly column that comes first can leave the later ones undecided (U, never a wrong answer). Above
+  the limit of the settings it is `chain_not_nested` U: give path and reference fewer
   alternatives or seeds. In a menu with 8 conditions and one alternative for each object this starts at about 40 alternatives, earlier when an object
   needs several. The limit is on comparisons, not on time: on a login node one column took 0.3 s for 20 objects that each count 2 of 8 channels, and
-  up to 4 s for the slowest menus tried (20 objects, each with three windows of the measured variable); six columns took 2 s and up to 9 s. More than
+  up to 4 s for the slowest menus tried (20 objects, each with three windows of the measured variable); six columns took 2 s and up to 9 s. With
+  unknown prescales the settings are counted anew for each on and off, up to 16 times for a column: 14 s for one column with 4 unknown prescales and 40 objects. More than
   4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.

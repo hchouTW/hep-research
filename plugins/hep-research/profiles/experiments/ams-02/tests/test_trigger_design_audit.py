@@ -168,7 +168,8 @@ class RuleTests(unittest.TestCase):
                              *((f"weight one, to{h}be{h}decided", "to be decided") for h in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uff0d"),
                              ("the weight is yet to be determined", "yet to be determined"),
                              ("兩個觸發都有的事例權重待定", "待定"), ("計一次，待確認", "待確認"), ("权重尚未决定", "尚未决定"), ("稍後再決定", "稍後再決定"),
-                             ("權重未定", "未定"), ("N/A", "n/a"), (" none. ", "none"), ("Unknown", "unknown"),
+                             ("權重未定", "未定"), ("N/A", "n/a"), ("N\u2013A", "n/a"), ("weight one, to be de\u00adcided", "to be decided"), ("weight one, to be de\u200bcided", "to be decided"),
+                             ("weight one, to\u2043be\u2e3adecided", "to be decided"), (" none. ", "none"), ("Unknown", "unknown"),
                              ("events whose charge is not yet defined are counted once", "not yet defined")):  # a real rule: reword it
             found_rows = self.of_ions(text)
             self.assertEqual([(f["code"], f["severity"]) for f in found_rows], [(NO_RULE, "error")], text)
@@ -195,7 +196,7 @@ class RuleTests(unittest.TestCase):
         page = (ROOT / "modules" / "methods" / "analysis-artifacts.md").read_text(encoding="utf-8")
         for text in (page, " ".join(aas.__doc__.split())):
             for part in ("o field closes ", "trigger_design.invalid",
-                         "breaks the schema or has an error in its structure, such as an unknown or repeated id or a gap",
+                         "breaks the schema (except by an empty text) or has an error in its structure, such as an unknown or repeated id or a gap",
                          "off in every prescale column, and the rules of plans of other methods"):
                 self.assertIn(part, text)
 
@@ -209,6 +210,8 @@ class RuleTests(unittest.TestCase):
             design_rows = rows(both(edit, change("single_charge", both_fired_rule="TBD")))
             listed = [f for f in design_rows if f["code"] in (NO_RULE, TO_CONFIRM, "trigger_design.invalid")]
             self.assertEqual([(f["code"], f["severity"]) for f in listed], [("trigger_design.invalid", "error")])
+        empty = rows(both(change("single_charge", both_fired_rule=""), change("ions", both_fired_rule="TBD")))  # the exception: still read
+        self.assertEqual([f["code"] for f in empty if f["code"] in (NO_RULE, TO_CONFIRM, "trigger_design.invalid")], ["trigger_design.invalid", NO_RULE, NO_RULE])
         off = rows(both(switched_off("ions"), change("ions", both_fired_rule="TBD")))
         self.assertFalse([f for f in off if f["path"].endswith(".ions_from_unbiased") and f["code"] in (NO_RULE, TO_CONFIRM)])
         self.assertIn("trigger_design.physics_path_off", [f["code"] for f in off])
