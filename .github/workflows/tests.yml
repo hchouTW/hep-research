@@ -344,7 +344,7 @@ jobs:
         run: |
           mkdir -p ../../check-runs
           python tools/run_required_backends.py --require xgboost==3.4.1,sklearn==1.9.1 \
-            --modules tests.examples.test_analysis_to_paper,tests.skills.hep_ml.test_train_bdt,tests.skills.hep_ml.test_train_bdt_extensions \
+            --modules tests.examples.test_analysis_to_paper,tests.skills.hep_ml.test_domain_shift_verdict,tests.skills.hep_ml.test_train_bdt,tests.skills.hep_ml.test_train_bdt_extensions \
             --out ../../check-runs/bdt-backend.json
       - name: Keep the report
         if: always()

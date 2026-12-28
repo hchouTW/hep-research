@@ -1,0 +1,257 @@
+"""Verdicts of domain_shift_report.py: a change of correlation between features is found, and the split test behind the
+classifier verdict has a valid null. Oracles: SciPy's log-likelihood ratio of correlated Gaussians and
+scipy.stats.brunnermunzel. The classes named ...Oracle run on the version before the fix too: they use only its command
+line and output keys. All inputs are SYNTHETIC."""
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+from scipy import stats
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPTS = ROOT / "skills" / "hep-ml" / "scripts"
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(SCRIPTS))
+import domain_shift_report as dsr  # noqa: E402
+
+HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
+RETURNED_KEYS = {"status", "reason", "rejects", "auc", "auc_se", "t", "dof", "p", "perfect_separation", "n_test_groups",
+                 "n_train_rows", "n_columns", "critical_auc", "classifier", "alpha", "seed"}
+
+
+def report(reference: dict, target: dict, *extra) -> tuple[int, dict]:
+    """Exit code and JSON output of the script for two samples given as column dictionaries."""
+    with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+        paths = [Path(folder) / "reference.npz", Path(folder) / "target.npz"]
+        for path, columns in zip(paths, (reference, target)):
+            np.savez(path, **columns)
+        names = [c for c in reference if c.startswith("x")]
+        code = dsr.main(["--reference", str(paths[0]), "--target", str(paths[1]), "--features", ",".join(names),
+                         "--control-sample", "SYNTHETIC control region", "--status", "synthetic", *map(str, extra)])
+    return code, json.loads(out.getvalue(), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+
+
+def columns(x, **more) -> dict:
+    return {**{f"x{i}": x[:, i] for i in range(x.shape[1])}, **more}
+
+
+def gaussian_pair(rng, n: int, correlation: float):
+    """A reference with independent unit Gaussians and a target with the given correlation."""
+    return rng.normal(size=(n, 2)), rng.multivariate_normal([0, 0], [[1, correlation], [correlation, 1]], n)
+
+
+class CorrelationChangeOracle(unittest.TestCase):
+    """A change of correlation at equal marginals."""
+
+    def test_auc_agrees_with_the_likelihood_ratio(self):
+        """Third-party oracle: by the Neyman-Pearson lemma no classifier beats the likelihood ratio, and a logistic fit
+        with products of features can represent it for Gaussians. SciPy's densities and rank test give its AUC on
+        400,000 other rows. Tolerance 0.01 for the mean of four draws, whose standard error is 0.002."""
+        for correlation in (0.5, 0.8):
+            with self.subTest(correlation=correlation):
+                rng = np.random.default_rng(71)
+                r, t = gaussian_pair(rng, 200000, correlation)
+                null = stats.multivariate_normal([0, 0], np.eye(2))
+                other = stats.multivariate_normal([0, 0], [[1, correlation], [correlation, 1]])
+                ratio = [other.logpdf(x) - null.logpdf(x) for x in (r, t)]
+                expected = stats.mannwhitneyu(ratio[1], ratio[0]).statistic / (len(r) * len(t))
+                got = []
+                for _ in range(4):
+                    r, t = gaussian_pair(rng, 20000, correlation)
+                    _, out = report(columns(r), columns(t))
+                    got.append(out["domain_shift"]["result"]["classifier_auc"])
+                self.assertAlmostEqual(np.mean(got), expected, delta=0.01)
+
+    def test_change_of_correlation_is_a_shift(self):
+        rng = np.random.default_rng(72)
+        for correlation in (0.3, 0.8):
+            with self.subTest(correlation=correlation):
+                r, t = gaussian_pair(rng, 20000, correlation)
+                code, out = report(columns(r), columns(t))
+                self.assertIs(out["shift_detected"], True)
+                self.assertEqual(code, 1)
+
+
+class SplitTest(unittest.TestCase):
+    """The function split_test: keys, null, invariances and the cases in which it does not run."""
+
+    def setUp(self):
+        self.rng = np.random.default_rng(73)
+
+    def split(self, xr, xt, wr=None, wt=None, gr=None, gt=None, **options):
+        wr = np.ones(len(xr)) if wr is None else wr
+        wt = np.ones(len(xt)) if wt is None else wt
+        out = dsr.split_test(xr, wr, gr, xt, wt, gt, **{"alpha": 0.05, "seed": 5, **options})
+        self.assertEqual(set(out), RETURNED_KEYS)
+        json.dumps(out, allow_nan=False)
+        self.assertEqual(out["status"] == "not-run", out["reason"] is not None)
+        self.assertEqual(out["status"] == "not-run", out["rejects"] is None)
+        return out
+
+    def test_statistic_equals_the_brunner_munzel_test(self):
+        """Third-party oracle for single rows with unit weights: SciPy's rank test of P(x < y) = 1/2 uses the same
+        statistic and degrees of freedom (seen through the p-value), through ranks instead of influence terms. Rounded
+        scores give ties."""
+        for digits in (1, 12):
+            a, b = self.rng.normal(size=150).round(digits), self.rng.normal(0.2, 1.7, 90).round(digits)
+            got = dsr.auc_test(a, np.ones(150), np.arange(150), b, np.ones(90), np.arange(90), 0.05)
+            expected = stats.brunnermunzel(a, b, alternative="less")
+            np.testing.assert_allclose(got["t"], expected.statistic, rtol=1e-9)
+            np.testing.assert_allclose(got["p"], expected.pvalue, rtol=1e-9)
+
+    def test_group_of_equal_rows_counts_like_one_weighted_row(self):
+        a, b = self.rng.normal(size=40), self.rng.normal(0.3, 1, 30)
+        na, nb = self.rng.integers(1, 6, 40), self.rng.integers(1, 6, 30)
+        single = dsr.auc_test(a, na.astype(float), np.arange(40), b, nb.astype(float), np.arange(30), 0.05)
+        rows = dsr.auc_test(np.repeat(a, na), np.ones(na.sum()), np.repeat(np.arange(40), na),
+                            np.repeat(b, nb), np.ones(nb.sum()), np.repeat(np.arange(30), nb), 0.05)
+        for key in ("auc", "auc_se", "t", "dof", "p", "critical_auc"):
+            self.assertAlmostEqual(single[key], rows[key], places=10)
+
+    def test_critical_auc_is_the_edge_of_the_rejection(self):
+        x, y = gaussian_pair(self.rng, 2000, 0.3)
+        out = self.split(x, y)
+        self.assertEqual(out["rejects"], out["auc"] > out["critical_auc"])
+        self.assertAlmostEqual(stats.t.sf((out["critical_auc"] - 0.5) / out["auc_se"], out["dof"]), 0.05, places=10)
+
+    def test_same_seed_same_result_and_group_order_does_not_matter(self):
+        x, y = gaussian_pair(self.rng, 1000, 0.4)
+        g, h = np.repeat(np.arange(20), 50), np.repeat([f"run{i}" for i in range(20)], 50)
+        first = self.split(x, y, gr=g, gt=h)
+        self.assertEqual(first, self.split(x, y, gr=g, gt=h))
+        order = self.rng.permutation(1000)
+        shuffled = self.split(x[order], y, gr=g[order], gt=h)
+        self.assertAlmostEqual(first["auc"], shuffled["auc"], places=9)
+        self.assertAlmostEqual(first["t"], shuffled["t"], places=7)
+        self.assertNotEqual(first["auc"], self.split(x, y, gr=g, gt=h, seed=6)["auc"])
+
+    def test_shared_group_stays_on_one_side(self):
+        """A feature that names the run separates nothing when shared runs stay together: the test half holds the same
+        runs in both samples. Integer and text spellings of a label are the same label."""
+        g = np.repeat(np.arange(30), 20)
+        held_r, held_t = dsr.held_out_rows(g, np.array([str(i) for i in g]), len(g), len(g), 3, True)
+        self.assertEqual(set(g[held_r]), set(g[held_t]))
+        self.assertEqual(len(set(g[held_r])), 15)
+        self.assertFalse(set(g[held_r]) & set(g[~held_r]))
+        held_r, held_t = dsr.held_out_rows(g, g, len(g), len(g), 3, False)
+        self.assertNotEqual(set(g[held_r]), set(g[held_t]))
+
+    def test_perfect_separation_and_constant_scores(self):
+        x = self.rng.normal(size=(200, 1))
+        out = self.split(x, x + 100)
+        self.assertTrue(out["perfect_separation"])
+        self.assertTrue(out["rejects"])
+        self.assertEqual((out["auc"], out["p"], out["t"], out["dof"]), (1.0, 0.0, None, None))
+        out = self.split(np.ones((200, 1)), np.ones((200, 1)))
+        self.assertFalse(out["perfect_separation"])
+        self.assertFalse(out["rejects"])
+        self.assertEqual((out["auc"], out["p"], out["t"], out["dof"]), (0.5, 1.0, None, None))
+
+    def test_reasons_for_not_running(self):
+        x, y = gaussian_pair(self.rng, 400, 0.0)
+        g = np.repeat(np.arange(8), 50)
+        self.assertEqual(self.split(x, y, gr=g, gt=g)["status"], "ok")
+        self.assertEqual(self.split(x, y, gt=np.minimum(g, 6))["reason"], "too-few-groups")
+        wide = self.rng.normal(size=(300, 10))
+        self.assertEqual(self.split(wide, wide)["reason"], "too-few-rows-per-column")
+        self.assertEqual(self.split(wide, wide, pairs=[(0, 1)])["status"], "ok")
+        many = self.rng.normal(size=(1500, 51))
+        self.assertEqual(self.split(many, many)["reason"], "too-many-pairs")
+        self.assertEqual(self.split(many, many, pairs=[(0, 50)])["n_columns"], 104)
+        with mock.patch.object(dsr, "MAX_NEWTON_STEPS", 1):
+            self.assertEqual(self.split(x, y + 1)["reason"], "not-converged")
+        with mock.patch.dict(sys.modules, {"xgboost": None}):
+            self.assertEqual(self.split(x, y, classifier="bdt")["reason"], "missing-dependency")
+
+    def test_bad_input_is_refused(self):
+        x, one = np.zeros((20, 2)), np.ones(20)
+        nan = x.copy()
+        nan[3, 1] = np.nan
+        good = {"Xr": x, "wr": one, "gr": None, "Xt": x, "wt": one, "gt": None, "alpha": 0.05, "seed": 0}
+        for change in ({"Xr": nan}, {"Xt": x[:, :1]}, {"wr": -one}, {"wr": one[:5]}, {"wt": 0 * one}, {"alpha": 0},
+                       {"classifier": "tree"}, {"pairs": "some"}, {"pairs": [(0, 0)]}, {"pairs": [(0, 2)]},
+                       {"gr": np.zeros(3)}, {"gt": np.array([""] * 20)}, {"gt": np.full(20, np.nan)}, {"seed": 1.5}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                dsr.split_test(**{**good, **change})
+
+    @unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+    def test_bdt_finds_a_change_that_pairs_cannot_show(self):
+        """The sign of x0 x1 x2 is fixed in the target: every single feature and every pair keeps its distribution."""
+        r, t = self.rng.normal(size=(2, 8000, 3))
+        t[:, 2] = np.abs(t[:, 2]) * np.sign(t[:, 0] * t[:, 1])
+        self.assertFalse(self.split(r, t)["rejects"])
+        found = self.split(r, t, classifier="bdt")
+        self.assertTrue(found["rejects"])
+        self.assertGreater(found["auc"], 0.7)
+        self.assertEqual(found, self.split(r, t, classifier="bdt"))
+
+
+class Verdict(unittest.TestCase):
+    """shift_detected joins the feature distances and the split test, each at half the error rate."""
+
+    def test_large_shifts_are_found(self):
+        rng = np.random.default_rng(74)
+        for features, rows, shift in ((10, 600, 1.0), (2, 2000, 6.0)):
+            with self.subTest(features=features, shift=shift):
+                code, out = report(columns(rng.normal(size=(rows, features))),
+                                   columns(rng.normal(shift, 1, (rows, features))))
+                self.assertEqual((code, out["shift_detected"], out["domain_shift"]["status"]), (1, True, "checked"))
+                self.assertEqual(out["verdict"], "shift")
+        self.assertEqual(out["not_run"], [])
+
+    def test_no_decision_when_a_test_cannot_run(self):
+        rng = np.random.default_rng(75)
+        with tempfile.TemporaryDirectory() as folder:
+            block = Path(folder) / "block.json"
+            code, out = report(columns(rng.normal(size=(300, 10))), columns(rng.normal(size=(300, 10))),
+                               "--domain-shift-out", block)
+            written = json.loads(block.read_text())["domain_shift"]
+        self.assertEqual((code, out["status"], out["verdict"]), (3, "incomplete", "inconclusive"))
+        self.assertIsNone(out["shift_detected"])
+        self.assertEqual(out["not_run"], [{"test": "classifier", "reason": "too-few-rows-per-column"}])
+        self.assertEqual(written["status"], "not-checked")
+        self.assertIn("ks_d", written["result"]["per_feature"]["x0"])
+
+    def test_pairs_with_the_largest_change_of_correlation(self):
+        rng = np.random.default_rng(76)
+        r, t = rng.normal(size=(2, 20000, 4))
+        t[:, 3] = 0.5 * t[:, 1] + np.sqrt(0.75) * t[:, 3]
+        _, out = report(columns(r), columns(t), "--pairs", "x3:x1,x0:x2")
+        first = out["pair_drivers"][0]
+        self.assertEqual(sorted(first["features"]), ["x1", "x3"])
+        expected = stats.pearsonr(t[:, 1], t[:, 3]).statistic - stats.pearsonr(r[:, 1], r[:, 3]).statistic
+        self.assertAlmostEqual(first["difference"], expected, places=10)
+        # variance of a Gaussian sample correlation: (1 - rho^2)^2 / n for each sample
+        self.assertAlmostEqual(first["difference_se"], np.sqrt((1 + 0.75 ** 2) / 20000), delta=0.0003)
+        self.assertEqual(len(out["pair_drivers"]), 2)
+        self.assertEqual(out["classifier_test"]["n_columns"], 11)
+        self.assertIn("three or more features", out["classifier_test"]["blind_to"])
+
+    def test_options_are_checked(self):
+        x = columns(np.random.default_rng(77).normal(size=(100, 2)))
+        for extra in (("--pairs", "x0"), ("--pairs", "x0:x9"), ("--pairs", "x0:x0")):
+            with self.subTest(extra=extra):
+                code, out = report(x, x, *extra)
+                self.assertEqual((code, out["status"]), (2, "rejected"))
+        with mock.patch.dict(sys.modules, {"xgboost": None}):
+            code, out = report(x, x, "--classifier", "bdt")
+        self.assertEqual((code, out["status"]), (3, "missing-dependency"))
+
+    def test_block_is_accepted_by_the_artifact_schema(self):
+        from contracts import schema
+        rng = np.random.default_rng(78)
+        whole = json.loads((ROOT / "contracts" / "schemas" / "ext_ml_artifact.json").read_text())
+        for rows in (100, 1000):
+            _, out = report(columns(rng.normal(size=(rows, 5))), columns(rng.normal(size=(rows, 5))))
+            self.assertTrue(schema.validate(out["domain_shift"], whole["properties"]["domain_shift"]).ok)
+
+
+if __name__ == "__main__":
+    unittest.main()

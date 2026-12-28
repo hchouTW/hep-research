@@ -28,14 +28,35 @@ the conditions under which the output should not be trusted.
 ## Domain-shift report
 
 `<plugin root>/skills/hep-ml/scripts/domain_shift_report.py` compares a reference sample (simulation) with a target
-sample (data or a control region): per feature the weighted Kolmogorov-Smirnov distance and p-value (effective sample
-sizes), the Wasserstein-1 distance and a binned chi2; a classifier two-sample test (grouped K-fold logistic regression
-on the standardized features and their squares, out-of-fold AUC against its null spread); a per-period breakdown; and
-the drivers (features passing a Bonferroni threshold, by distance). It writes the `domain_shift` block of the
-ml-artifact (`--domain-shift-out`, for `write_ml_artifact.py --domain-shift`) with status `checked`; what was done
-about a shift (`--outcome`, with `--nuisance` for bounded-by-nuisance or uncorrected) is the analyst's declaration.
+sample (data or a control region). Per feature: the weighted Kolmogorov-Smirnov distance and p-value, the
+Wasserstein-1 distance and a binned chi2; also a per-period breakdown, the drivers (features passing a Bonferroni
+threshold, by distance) and `pair_drivers` (the pairs with the largest change of correlation). It writes the
+`domain_shift` block of the ml-artifact (`--domain-shift-out`, for `write_ml_artifact.py --domain-shift`); what was
+done about a shift (`--outcome`, with `--nuisance` for bounded-by-nuisance or uncorrected) is the analyst's declaration.
+
+**Classifier test.** A classifier is trained on half of the groups (`--group-column`; without it each row is a group)
+and its AUC on the other half is compared with 0.5. The error of the AUC comes from sums over the test groups, and the
+quantile from Student's t with Welch-Satterthwaite degrees of freedom, so 10 data runs count as 10 even beside a million
+simulated events. The result depends on the split, so fix `--seed` before looking.
+- The default logistic fit uses the features, their squares and the products of pairs. It sees shifted means, widths and
+  correlations. It does not see higher moments, non-linear dependence, or dependence among three or more features; the
+  output repeats this in `blind_to`. `--classifier bdt` (extra `bdt`) sees part of the rest, with less power for a
+  small change of correlation.
+- It needs 8 groups per sample and 10 training rows per column. With F features there are 1 + 2F + F(F - 1)/2 columns.
+  Above 50 features, name the products with `--pairs a:b,a:c` or use the BDT; no pair is dropped silently.
+
+**Verdict.** The feature distances and the classifier test each get half of `--alpha`.
+
+| `shift_detected` | When | Exit code, `domain_shift.status` |
+|---|---|---|
+| `true` | a test that ran rejects | 1, `checked` |
+| `false` | both ran, neither rejects | 0, `checked` |
+| `null` | otherwise; `not_run` names the test and the reason | 3, `not-checked` |
+
 With large samples tiny shifts are significant: read the distances and the driver ranking, then decide whether the
-shift matters for the output (slices of the score, not only the inputs).
+shift matters for the output (slices of the score, not only the inputs). `false` is no proof of agreement:
+`critical_auc` is the smallest AUC the classifier test would have called a shift.
+
 The binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or uniformly
 weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
 For a test of the binned shapes calibrate it with toys, as hep-statistics `sensitivity_and_gof.py compare-weighted`
