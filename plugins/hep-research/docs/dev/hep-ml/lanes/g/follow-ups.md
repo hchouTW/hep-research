@@ -1,6 +1,6 @@
 # Results, notes and follow-ups of lane G
 
-**Results** (all limits of the card met at the first full run; all numbers SYNTHETIC)
+**Results before review 1** (commit c1e6fd13c; all limits of the card met; all numbers SYNTHETIC)
 
 | Id | Result |
 |---|---|
@@ -15,8 +15,8 @@
 
 **Notes**
 
-- The widening for outer folds is needed (8 of 60 without it) and conservative here (0 of 60 with it). A gain in a nested search is therefore
-  found later than possible. The source of the formula is marked `unverified` on the page: it could not be looked up.
+- The widening for outer folds is conservative. In the reviewer's toys (600 to 1,500 groups) 19 of 1,400 intervals exclude zero without it (0.4% to 1.7%
+  by case, 5% nominal), none with it. In the 60 null toys above (300 groups) 8 do without it, none with it. It costs sensitivity.
 - Two of the 12,000 null trials failed. The one examined (toy 3) had a large `min_child_weight`, and `train_bdt.py` refuses a model without any split. It
   was recorded with this reason, and the seed reproduces it.
 - The pilot ran on 2 toys of E1; the pilots of N and P1 were repeated outside Slurm, one toy each, because the disk of their node hung.
@@ -27,6 +27,41 @@
   files. The path was only printed; it is now the text `<plugin root>/...`.
 - The toy studies and the largest table ran on commit c1e6fd13c. The product files changed after it only in local names, the printed path and
   time limits in the tests.
+
+**Results after review 1** (limits of the card and of its amendment)
+
+| Id | Result |
+|---|---|
+| C1a | True gain equal to `smallest_effect`, 1,000 toys each, `no-better` at the level 0.9, 0.95, 0.99, 0.999: 46, 31, 6, 0 (limits 75, 44, 17, 7); with four times the events 0 at every level. The former rule with the right detectable effect: 110, 105, 104, 102 |
+| C1b | Same toys, `better`: 79.1%, 77.9%, 79.5%, 82.1% (80% promised) |
+| C1c | True gain zero, four times the events, `no-better`: 90.1%, 95.9%, 98.6%, 99.9% |
+| C1d | True gain half of `smallest_effect`: no `no-better` whose interval contains `smallest_effect` |
+| N1, N2 | Same numbers as before review 1 to the last digit: the wanted models did not change |
+| N3 | 0 of 60 `better` or `worse`; 1 `no-better`, 59 `inconclusive` |
+| E1, P1 | 1 of 40 `better`, 39 `no-better`; 20 of 20 `better` |
+| K1 to K4 | met, in the test module |
+| Broken variants | 62 of 62 killed. In the first run two survived ("scores of the other fold model", whose test had lost its target with the copies, and "chunk size forgotten"); both tests were sharpened |
+| Large table (no limit) | 300,000 rows searched and as many unused, 10 features, 2 replicas, one core: plan 1 s, two trials 22 s, confirm 184 s, peak 1.1 GB. The 1,000,000 rows above were measured before `confirm` trained on copies as well; expect more memory now, not measured |
+
+E1, P1 and C1 ran on commit 579bc3563; only three local names and two tests changed after it. The null toys, the variants and the large table ran on the head.
+
+**Notes on review 1**
+
+- `confirm` now trains the unneeded second BDT on copies of the searched events. This costs time, and `trial_timeout_s` is doubled for that call.
+- The check of copied rows compares features and label in single precision. The limit for features that repeat between groups (1.5 times the expected number
+  plus five times its root) is a [Proposal].
+- A user who deletes `confirmations/` or plans the same search in another folder hides the earlier confirmations. The page says the second.
+
+
+**Found in `compare_model_runs.py`** (not a file of this lane; not changed)
+
+`minimum_detectable_effect` is that of the level 0.95 (5% two-sided, 80% power) whatever `--level` says, in both modes: per-seed scores
+(`minimum_detectable_effect()`, in 0.11.0 and still in 0.92.1) and per-event scores (`compare_events`, line 527, on the integration branch only, not released).
+The line "Detectable effect" says "5% two-sided". The verdict sentence next to an interval of another level does not: "With this many seeds the smallest reliably
+detectable effect is ...". Reproduction: `compare_model_runs.py --baseline 0.80 0.81 0.805 0.79 0.8 --variant 0.802 0.813 0.80 0.795 0.803 --level L` prints 0.006469 for
+L = 0.95 and for L = 0.999. In toys whose true difference is the stated effect (10 paired seeds, 3,000 toys) the interval lies above
+zero in 95% at L = 0.8, 81% at 0.95, 49% at 0.99 and 15% at 0.999. The interval and "Supported" / "Not supported" are right at every level. The level 0.999 is
+printed as "100% interval".
 
 **Follow-ups**
 
