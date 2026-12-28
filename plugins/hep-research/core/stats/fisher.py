@@ -165,24 +165,50 @@ def scale_information(parts: dict, k: float) -> np.ndarray:
 
 def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndarray:
     """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector.
-    Refuses a parameter whose column is not stable under halving of the step."""
+    A column that is not stable under halving of the step because of the rounding of func is taken with a larger step;
+    any other such column is refused."""
     out = _differences(func, theta, lower, upper, step)
     half = _differences(func, theta, lower, upper, 0.5 * step)
     if not (np.all(np.isfinite(out)) and np.all(np.isfinite(half))):
         raise FisherError("the Jacobian has a non-finite entry at theta0")
     for i in range(out.shape[1]):
-        if np.max(np.abs(out[:, i] - half[:, i])) > JACOBIAN_TOL * np.max(np.abs(out[:, i])):
+        change, top = np.max(np.abs(out[:, i] - half[:, i])), np.max(np.abs(out[:, i]))
+        h = step * max(1.0, abs(float(theta[i])))
+        rounding = np.finfo(float).eps * np.max(np.abs(np.asarray(func(np.array(theta, dtype=float)), dtype=float)))
+        if change > JACOBIAN_TOL * top or 0.0 < top * h < 50.0 * rounding:
+            if min(change, top) * h <= 50.0 * rounding:
+                column = _enlarged_step(func, theta, lower, upper, step, i)
+                if column is not None:
+                    out[:, i] = column
+                    continue
             raise FisherError(f"parameter {i}: the finite-difference step {step * max(1.0, abs(float(theta[i]))):.3g} does not "
                               "resolve the derivative (it changes when the step is halved): give the parameter in a unit "
                               "in which its error is between about 1e-3 and 1e6")
     return out
 
 
-def _differences(func, theta, lower, upper, step: float) -> np.ndarray:
+def _enlarged_step(func, theta, lower, upper, step: float, i: int):
+    """Column i of the Jacobian with the first of 10, 100 and 1000 times the step at which it is stable under halving and
+    at least 1000 times the rounding of func; None when there is none."""
+    for grow in (10.0, 100.0, 1000.0):
+        try:
+            wide, narrow = (_differences(func, theta, lower, upper, f * grow * step, (i,))[:, i] for f in (1.0, 0.5))
+            size = np.max(np.abs(np.asarray(func(np.array(theta, dtype=float)), dtype=float)))
+        except (FisherError, ArithmeticError, ValueError):
+            return None
+        top = np.max(np.abs(wide))
+        if (np.all(np.isfinite(wide)) and np.all(np.isfinite(narrow))
+                and top * grow * step * max(1.0, abs(float(theta[i]))) >= 1000.0 * np.finfo(float).eps * size
+                and np.max(np.abs(wide - narrow)) <= JACOBIAN_TOL * top):
+            return wide
+    return None
+
+
+def _differences(func, theta, lower, upper, step: float, columns=None) -> np.ndarray:
     th = np.array(theta, dtype=float)
     base = np.asarray(func(th), dtype=float)
     out = np.empty((base.size, th.size))
-    for i in range(th.size):
+    for i in range(th.size) if columns is None else columns:
         h = step * max(1.0, abs(th[i]))
         up_ok = upper is None or upper[i] is None or th[i] + h <= upper[i]
         lo_ok = lower is None or lower[i] is None or th[i] - h >= lower[i]

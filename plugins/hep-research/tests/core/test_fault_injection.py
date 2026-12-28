@@ -91,10 +91,11 @@ class Boundary(unittest.TestCase):
 
 
     def test_weak_bound_in_shape_limit(self):
-        # n = b and a tiny signal (s = 1e-3): mu-hat = 0 with an outward derivative within the EDM tolerance of zero
+        # n = b but for 1e-7 and a tiny signal (s = 1e-3): mu-hat = 0 with an outward derivative within the EDM tolerance of zero
         # (weakly active); the full Hessian with the nuisance is positive definite, and the bound step follows the
-        # derivative's scale, so no spurious flat direction (step-8 findings 4 and 6)
-        doc = {"bins": [{"n": 5, "b": 5.0, "s": 1e-3}, {"n": 3, "b": 3.0, "s": 1e-3}],
+        # derivative's scale, so no spurious flat direction (step-8 findings 4 and 6). b is 1e-7 above n, so that the sign
+        # of the free optimum does not depend on rounding
+        doc = {"bins": [{"n": 5, "b": 5.0000001, "s": 1e-3}, {"n": 3, "b": 3.0000001, "s": 1e-3}],
                "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}
         model = ll._ShapeModel(*ll._load_shape(doc))
         mu, th, val = model.glob(model.n, model.aux_obs())

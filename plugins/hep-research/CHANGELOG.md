@@ -5,6 +5,19 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
+  data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
+  Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed
+  ties of small samples). 5,500 random inputs: none of the changed p-values missed. Other statistics are not affected.
+- sci-fix SHAPE-LIMIT-SIGNAL-UNIT (S1, advisory SFA-2026-196; affected since 0.3.0): shape-limit, shape-significance and contour of
+  `likelihood_limits.py` do not depend on the unit of the signal yields. **Changed results**: a significance of 0.0016 instead of 0.73 for 5e-6 signal
+  events per unit strength. Repeat a result whose signal yields sum to less than 1e-4 events (11,104 random two-bin inputs: 14 wrong, none missed).
+  Other inputs with an error of mu below 1e-3 or above 10 could be reported as failed and now give a result. Results with an ordinary unit change by
+  less than 1e-5 of the error of mu.
+- sci-fix BOUNDED-MINIMUM-FIXED-STEP (S1, advisory SFA-2026-197; affected since 0.87.0): conditional toys of a built-in `binned-poisson` model are
+  generated at the best fit also when a free factor multiplies a large simulated yield. **Changed results**: the generation point was up to several
+  standard deviations off. Repeat toys of a model with a free parameter whose error is below 1e-3 in its unit (3,801 random models on 0.93.0: none of
+  731 wrong points missed). The effect on a p-value was not measured.
 - sci-fix CALO-SHAPE-SMALL-FLAT-TERM (S1, advisory SFA-2026-190; affected since 0.71.0): calorimeter_resolution.py --shape-fit: the flat term is a
   small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. The fit was refused (20,000 entries
   on 60 to 2,000 background entries), or printed a shifted floor with exit 0 (42.9 +- 7.0 instead of 39.6 +- 6.8 entries), or a floor of 0 on its
@@ -178,15 +191,20 @@ Software checks establish contract consistency only, not physical validity.
   every verdict was the same.
 - sci-fix BACKGROUND-YIELD-ERROR-ROUNDING (S1, advisory SFA-2026-160; affected since 0.81.0): `background_functions.py` signal-fit and spurious-signal
   print the right error of a signal yield that is small against the background. **Changed results**: only errors; 3e6 events: 78 instead of 622.
-  Repeat a result with |yield| below 0.2 sqrt(N), N > 1e4 the events in the fit range (this rule misses 1 of the 46 parent errors that are off by more
-  than 1% in 1,282 random fits, off by 1.6%). Yields and -ln L are identical.
+  Repeat a result with |yield| below 0.2 sqrt(N), N > 5e3 the events in the fit range (in about 2,000 random fits of two authors this rule misses one
+  error that was off by more than 1%, by 1.6%). Yields and -ln L are identical. A Landau background in a small unit (GeV) and backgrounds with 1e7
+  events and more converge instead of being refused; other fits move by less than 1e-5 of an error.
 - sci-fix TEMPLATE-FIT-HESSIAN-ROUNDING (S1, advisory SFA-2026-161; affected since 0.3.0): `template_fit.py` prints the right errors with large
-  samples. **Changed results**: errors, covariances and the error inflation; the yields are identical. Repeat a fit with more than 1e5 data events,
-  with more than 1e5 simulated events in a template, or with an outcome other than `converged` (497 random yields: 71 parent errors off by more than
-  1%, none missed by this rule).
+  samples. **Changed results**: errors, covariances and the error inflation. Repeat a fit with more than 1e5 data events, with more than 1e5 simulated
+  events in a template, or with an outcome other than `converged` (497 random yields: 71 parent errors off by more than 1%, none missed by this rule).
+  When similar templates magnify the rounding so that the errors change with the step, the covariance is `unstable` and the outcome
+  `covariance-warning`: do not use these errors. The errors of two nearly identical templates are of little use in any case, since the likelihood is
+  not a parabola.
 - sci-fix RESAMPLE-PERMUTATION-TIE-TOLERANCE (S1, advisory SFA-2026-162; affected since 0.81.0): `resample.py permutation` does not depend on the unit
-  of the data. **Changed results**: p-values of data with a spread below about 1e-8 (lifetimes in seconds) were too large, up to 1 instead of 1e-4.
-  Repeat a test whose values spread over less than 1e-7 in their unit (700 random inputs: none of 280 changed p-values missed).
+  of the data. **Changed results**: p-values of data with a spread below about 1e-8 (lifetimes in seconds) were too large, up to 1 instead of 1e-4;
+  for values above about 1e4 with repeated values or a common step they were too small (0.125 instead of 0.219), because ties were missed. Repeat a
+  test whose values spread over less than 1e-7 in their unit, or whose largest |value| is above 5e3 with repeated values or a common step (6,000
+  random inputs: none of 1,824 changed p-values missed).
 - sci-fix TWO-SAMPLE-ENERGY-TIE-TOLERANCE (S1, advisory SFA-2026-163; affected since 0.81.0): the energy test of `two_sample.py` with `--scale none`
   does not depend on the unit. **Changed results**: p-values of data with a spread below about 1e-8 were too large, up to 1. Repeat such a test when
   the coordinates spread over less than 1e-7 in their unit (500 random inputs: none of 160 changed p-values missed). `--scale pooled-std` and the
@@ -202,12 +220,14 @@ Software checks establish contract consistency only, not physical validity.
   at its bound 0. Numbers are unchanged; only the false warning goes away. No result needs to be repeated.
 - sci-fix EMULATOR-CONSTANT-OBSERVABLE-SCALE (S1, advisory SFA-2026-167; affected since 0.70.0): `simcal_emulator.py` fits observables in a small
   unit. **Changed results**: an observable whose training values have a standard deviation below 1e-12 had a wrong correlation length and the variance
-  0; train it again (300 random inputs: none of 67 changed ones missed). Also a parameter whose range is below 1e-12 is held to its design box.
-- sci-fix TEMPLATE-FIT-NAIVE-STALLED (S1, advisory SFA-2026-168; affected since 0.3.0): the naive fit of `template_fit.py` reaches its maximum.
-  **Changed results**: naive yields, and sometimes the Barlow-Beeston yields that start from them. Repeat a fit whose naive diagnostics have an
-  outcome other than `converged` (bb-fit, 170 random inputs: 21 naive fits were more than 0.05 in ln L too low and 12 Barlow-Beeston results changed
-  by more than 0.02 errors; this rule misses none), and every `wbb-fit` or `eff-fit` with three or more templates (429 random fits: 77 naive fits too
-  low, two of them with the outcome `converged`). Toys take longer.
+  0; train it again (300 random inputs: none of 67 changed ones missed). Also a parameter whose range is below 1e-12 is held to its design box, and
+  its spot-check points are compared in its range, also by `simcal_reweight.py` and `simcal_kernel_check.py`: a missing spot check of such a parameter
+  is now reported.
+- sci-fix TEMPLATE-FIT-NAIVE-STALLED (S1, advisory SFA-2026-168; affected since 0.3.0): the fits of `template_fit.py` reach their maximum. **Changed
+  results**: naive and Barlow-Beeston yields, with their errors; 46 events beside 2.5e6 gave the naive yield 0, 2 beside 1e6 gave 2.16 +- 1.53 instead
+  of 2.00 +- 1.41. Repeat a fit with three or more templates, with more than 1e6 data events, with a yield below 100 events, or with an outcome other
+  than `converged` (1,090 random yields: 129 changed by more than 0.02 errors, this rule misses two, by 0.024). A gain below 1e-4 in ln L leaves the
+  old numbers. Fits and toys take about 25 to 60% more likelihood evaluations.
 - sci-fix SIMULATOR-FIT-ABSOLUTE-BOUND (S1, advisory SFA-2026-169; affected since 0.67.0): the engine minimizer (`core/simulator_inference/fit.py`)
   fits a parameter within 1e-12 of a bound instead of returning its start.
 - sci-fix COMMON-SCALE-SEARCH-RANGE (S1, advisory SFA-2026-169; affected since 0.3.0): `likelihood_limits.py` with a `common_scale` background
@@ -215,7 +235,8 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix UNFOLDING-QUANTILE-RANGE (S1, advisory SFA-2026-169; affected since 0.6.11): the chi2 quantile of the unfolding coverage is right for tails
   below 1e-10.
 - sci-fix FISHER-JACOBIAN-STEP (S1, advisory SFA-2026-169; affected since 0.81.0): `fisher.py jacobian` refuses a parameter whose step does not
-  resolve the derivative (`FisherError`, with the advice to change the unit).
+  resolve the derivative (`FisherError`, with the advice to change the unit). A weak slope on a large mean, lost only to rounding, is taken with a
+  step up to 1000 times larger.
 - sci-fix INTERVALS-WALD-SIGMA-STEP (S1, advisory SFA-2026-147; affected since 0.81.0): the Wald error of `intervals.py`, and the Hessian
   errors of `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py` and `matrix_element_likelihood.py`, are checked against their
   finite-difference step. **Changed results**: errors were wrong with exit 0 for a parameter known to less than about 1e-3 of its unit (185.7

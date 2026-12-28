@@ -88,6 +88,16 @@ class Step(unittest.TestCase):
                     continue
                 self.assertTrue(got == 0.0 or abs(got / s - 1.0) < 0.02, got)
 
+    def test_a_weak_slope_on_a_large_mean(self):
+        """Oracle (analytic): the slope of a mean 1e6 + s x. The rounding of the mean hides a step of 1e-5; a larger one
+        resolves s = 1e-4. A slope that no tried step resolves is refused."""
+        for mean, s in ((1e6, 1e-4), (-1e6, 1e-4), (1e5, 3e-6), (1e7, 1e-2)):
+            with self.subTest(mean=mean, s=s):
+                got = FI.jacobian(lambda t, mean=mean, s=s: np.array([mean + s * t[0], mean * t[1]]), [1.0, 1.0])
+                np.testing.assert_allclose(got, [[s, 0.0], [0.0, mean]], rtol=0.01, atol=0.0)
+        with self.assertRaises(FI.FisherError):
+            FI.jacobian(lambda t: np.array([1e9 + 1e-2 * t[0]]), [1.0])
+
     def test_ordinary_columns_are_unchanged(self):
         def f(t):
             return np.array([t[0] * math.exp(0.1 * t[1]), t[0] + t[1] ** 2])

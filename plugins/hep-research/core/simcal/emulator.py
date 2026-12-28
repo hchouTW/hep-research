@@ -600,16 +600,22 @@ def p6(delta_m, cov_delta, v_emu, v_data, alpha: float = ALPHA_P6, factor: float
             "flags": ["provisional-thresholds"]}
 
 
-def _same_point(a: dict, b: dict, pars) -> bool:
+def _same_point(a: dict, b: dict, pars, bounds: dict | None = None) -> bool:
+    """Whether the points agree to 1e-12 of the parameters' ranges in bounds {name: (low, high)}, or of the value of b."""
+    bounds = bounds or {}
+
+    def size(p):
+        low, high = bounds.get(p, (0.0, 0.0))
+        return max(abs(float(b[p])), float(high) - float(low))
     try:
-        return all(abs(float(a[p]) - float(b[p])) <= 1e-12 * max(1.0, abs(float(b[p]))) for p in pars)
+        return all(abs(float(a[p]) - float(b[p])) <= 1e-12 * size(p) for p in pars)
     except (KeyError, TypeError, ValueError):
         return False
 
 
-def check_spot_checks(held_back: list, required: list, parameters) -> None:
+def check_spot_checks(held_back: list, required: list, parameters, bounds: dict | None = None) -> None:
     """The section 5.4 spot-check points are mandatory among P6's held-out points (section 6.4, 8.1)."""
-    missing = [r for r in required if not any(_same_point(h, r, parameters) for h in held_back)]
+    missing = [r for r in required if not any(_same_point(h, r, parameters, bounds) for h in held_back)]
     if missing:
         raise EmulatorError("p6.spot_checks_missing", f"the spot-check points {missing} of section 5.4 are not among "
                             "the held-out points of P6 (evaluated with full simulation; they cannot be omitted)")
@@ -683,7 +689,7 @@ def p6_from_evaluator(evaluator, contract: dict, plan: dict, parameters=None, na
         return {"gate": "P6", **{k: v for k, v in tr.items() if k != "surrogate"}}
     sur, cfg = tr["surrogate"], tr["settings"]
     held = tr["design"]["held_back"]
-    check_spot_checks(held, list(required_spot_checks or []) + cfg["spot_checks"], sur.parameters)
+    check_spot_checks(held, list(required_spot_checks or []) + cfg["spot_checks"], sur.parameters, sur.bounds)
     st = new_state(held, "held-back", cfg["theta_ref"], common_seeds(evaluator), sur.names)
     run = drive(evaluator, st)
     if run["status"] != "ok":

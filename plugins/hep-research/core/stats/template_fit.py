@@ -65,7 +65,8 @@ Usage (from the skill directory):
   python3 core/stats/template_fit.py eff-fit --input weighted.json [--mc-bootstrap 500 --seed 1]
   python3 core/stats/template_fit.py eff-toys --input weighted.json --toys 100 --seed 1
 Fit outcome: every fit reports "diagnostics" (minimizer convergence and termination reason, whether the objective
-is finite at the optimum, covariance quality, yields at the boundary) and an "outcome": converged,
+is finite at the optimum, covariance quality ("unstable": errors that change with the step of the numerical
+derivatives and are not to be used), yields at the boundary) and an "outcome": converged,
 converged-at-boundary, covariance-warning, not-converged or infeasible (naive fit only: a bin with data and no MC in
 any template, which no yields can describe). A template with no MC count in a bin keeps its true content there as a
 Barlow-Beeston nuisance (Barlow and Beeston 1993, sec. 3.3), so the Barlow-Beeston fit describes such bins. The result
@@ -117,6 +118,7 @@ from typing import Any
 from core import trace
 from core.stats import _caps, applicability
 from core.stats._linalg import solve
+from core.stats.fit_diagnostics import FitError, bounded_minimum
 from core.protected.guard import guard, protected_main
 from core.stats.statistical_toys import ToyError, _num, _seed, _std, _toys, poisson_draw
 
@@ -226,11 +228,11 @@ def _ll_bb(data, m, mc, y, offset: bool = False) -> float:
 HESSIAN_MIN_CHANGE = 1e-5      # the change of ln L a Hessian step should make: far above its rounding, still a parabola
 
 
-def _hessian_cov(ll, y):
+def _hessian_cov(ll, y, scale: float = 1.0):
     """The inverse of minus the matrix of second differences of ll at y, or None when it is singular. The steps are 1e-3 of
     the parameter or of its Poisson error; a step that changes ll by less than HESSIAN_MIN_CHANGE (a small yield under a
     large background or a similar template, whose error is far above sqrt(yield)) is enlarged, to at most a quarter of the
-    parameter. ll should not carry large constants (`offset` of the likelihoods above)."""
+    parameter. ll should not carry large constants (`offset` of the likelihoods above). scale multiplies the final steps."""
     k = len(y)
     h = [max(1e-3 * abs(v), 1e-3 * math.sqrt(abs(v) + 1.0), 1e-6) for v in y]
     hess = [[0.0] * k for _ in range(k)]
@@ -248,6 +250,7 @@ def _hessian_cov(ll, y):
             if change >= 0.25 * HESSIAN_MIN_CHANGE or room <= 1.0:
                 break
             h[a] *= min(max(math.sqrt(HESSIAN_MIN_CHANGE / max(change, 1e-9)), 2.0), room)
+    h = [scale * v for v in h]
     for a in range(k):
         hess[a][a] = (shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0)) / h[a] ** 2
         for b in range(a + 1, k):
@@ -259,6 +262,29 @@ def _hessian_cov(ll, y):
     except ToyError:
         return None
     return inv
+
+
+COVARIANCE_TOL = 0.02     # change of an error between two Hessian steps above which the errors are not trusted
+
+
+def _covariance_unstable(ll, y, cov, k: int) -> bool:
+    """Whether an error of the first k values of y changes by more than COVARIANCE_TOL when the Hessian is taken again with
+    0.7 times the steps. Similar templates magnify the rounding of ll, which is large when the data are far from the model,
+    and the curvature within a step. Only tried when two estimates are correlated by more than 0.99. A yield above 0 whose
+    quarter changes ll by less than 1e-7 leaves no step that resolves its error."""
+    if _covariance_quality(cov) != "ok":
+        return False
+    top = ll(y)
+    for j in range(k):
+        around = [ll([v + d * y[j] if i == j else v for i, v in enumerate(y)]) for d in (0.25, -0.25)]
+        if y[j] > 1e-6 and abs(around[0] - 2.0 * top + around[1]) < 1e-7:
+            return True
+    if max((abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j])
+                                                for i in range(len(cov)) for j in range(i)), default=0.0) < 0.99:
+        return False
+    again = _hessian_cov(ll, y, 0.7)
+    return again is None or any(not again[j][j] > 0 or abs(math.sqrt(again[j][j] / cov[j][j]) - 1.0) > COVARIANCE_TOL
+                                for j in range(k))
 
 
 def _unsupported_bins(data, m) -> list[int]:
@@ -280,10 +306,10 @@ def _covariance_quality(cov) -> str:
     return "ok"
 
 
-def _diagnostics(infos, ll_max, cov, y, unsupported) -> dict:
+def _diagnostics(infos, ll_max, cov, y, unsupported, unstable: bool = False) -> dict:
     converged = all(i.get("converged", False) for i in infos)
     valid = math.isfinite(ll_max) and ll_max > NEG / 2 and not unsupported
-    covq = _covariance_quality(cov)
+    covq = "unstable" if unstable else _covariance_quality(cov)
     boundary = [j for j, v in enumerate(y) if v <= 1e-6]
     if not valid:
         outcome = "infeasible"
@@ -306,6 +332,34 @@ def _diagnostics(infos, ll_max, cov, y, unsupported) -> dict:
 FAILED_OUTCOMES = {"infeasible", "not-converged"}
 
 
+POLISH_MIN_GAIN = 1e-4      # a rise of ln L (0.014 standard deviations) below which the end point of the search is kept
+
+
+def _polish(ll, x, observed, probs):
+    """The maximum of ll near x (the yields, then any nuisance values) by fit_diagnostics.bounded_minimum when ll is
+    higher there than at x by more than POLISH_MIN_GAIN, else x itself. A search whose steps and tolerance suit the large
+    yields can stop far from the best value of a yield of a few events. The unit of a yield is 50 times its error with the
+    others held; probs: the bin contents of each template for a unit yield."""
+    k = len(probs)
+    nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(observed))]
+    info = [sum(n * (p[i] / v) ** 2 for i, (n, v) in enumerate(zip(observed, nu)) if n > 0 and v > 0) for p in probs]
+    unit = [50.0 / math.sqrt(v) if v > 0 else max(1.0, y) for v, y in zip(info, x)] + [1.0] * (len(x) - k)
+
+    def point(u):
+        z = [t * w for t, w in zip(u, unit)]
+        return [max(v, YIELD_FLOOR) for v in z[:k]] + z[k:]
+
+    def neg(u):
+        v = ll(point(u))
+        return -v if v > NEG / 2 else math.inf
+    try:
+        best = point(bounded_minimum(neg, [v / w for v, w in zip(x, unit)],
+                                     [(YIELD_FLOOR / w, None) for w in unit[:k]] + [(None, None)] * (len(x) - k)))
+    except FitError:
+        return x
+    return best if ll(best) > ll(x) + POLISH_MIN_GAIN else x
+
+
 def _fit_yields_full(data, m, mc, kind: str, start=None):
     """(yields, covariance or None, ll_max, diagnostics) for kind 'naive' or 'bb'."""
     k = len(m)
@@ -322,9 +376,16 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
     x, val = _nelder_mead(neg, x0, steps, info=i1)
     x, val = _nelder_mead(neg, x, [0.05 * max(v, 1.0) for v in x], info=i2)
     y = [max(v, 1e-9) for v in x]
-    cov = _hessian_cov(lambda z: ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True), y)
+    better = _polish(lambda z: ll_fn(data, m, mc, z, True), y, data, [[c / t for c in row] for row, t in zip(m, mc)])
+    if better is not y:
+        y, val = better, neg(better)
+
+    def top(z):
+        return ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True)
+    cov = _hessian_cov(top, y)
     # only the naive fit can be infeasible: Barlow-Beeston lets a template's true content be positive where its MC has none
-    return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [])
+    return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [],
+                                      _covariance_unstable(top, y, cov, k))
 
 
 # Public names for callers outside core/stats (hep-statistics R5b; hep-detector charge_confusion_rate.py used the
@@ -920,13 +981,16 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
         infos = [i3]
     else:
         full = full0
+    top = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True)  # noqa: E731
+    full = _polish(top, full, data, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind)
-    inv = _hessian_cov(lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True), full)
+    inv = _hessian_cov(top, full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     unsupported = [i for i, n in enumerate(data) if n > 0 and all(row[i] <= 0 for row in w)
                    and not any(d["kind"] == "shape" and d["up"][i] + d["down"][i] > 0 for d in nuis)] if kind == "naive" else []
-    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], unsupported)
+    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], unsupported,
+                                                      _covariance_unstable(top, full, inv, k))
 
 
 def _fit_w_naive(observed, w, t_tot, c, nuis):
@@ -1325,11 +1389,13 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
         fneg = lambda z: -_ll_eff(counts, w, s2, t_tot, nuis, z, empty) if min(z[:k]) > 0 else 1e300  # noqa: E731
         full, _ = _joint_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         infos = [i3]
+    top = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True)  # noqa: E731
+    full = _polish(top, full, counts, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
-    inv = _hessian_cov(lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True), full)
+    inv = _hessian_cov(top, full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
-    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [])
+    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [], _covariance_unstable(top, full, inv, k))
 
 
 def _naive_signed(counts, w, t_tot, nuis, start=None):

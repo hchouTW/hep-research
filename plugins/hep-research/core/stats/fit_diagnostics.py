@@ -405,21 +405,31 @@ def bounded_minimum(f, x0, bounds) -> list:
 
     x = clip([float(v) for v in x0], lo, hi)
     fx, edm = value(x), math.inf
+    last = [math.inf] * k       # the steps of the last iteration
     for _ in range(200):
-        h = [min(1e-4 * max(1.0, abs(v)), (b - a) / 8) for v, a, b in zip(x, lo, hi)]
-        c = clip(x, [a + 2 * d for a, d in zip(lo, h)], [b - 2 * d for b, d in zip(hi, h)])   # differences stay inside
+        h = [min(1e-4 * max(1.0, abs(v)), (b - a) / 8, 100 * z) for v, a, b, z in zip(x, lo, hi, last)]
+        # a step above 1e-2 of the parameter's own error 1 / sqrt(d2f/dx2) (the factor of a large yield) does not see the
+        # minimum, or leaves the domain of f: it is made smaller
+        for _shrink in range(9):          # to 1e-12 of its unit
+            c = clip(x, [a + 2 * d for a, d in zip(lo, h)], [b - 2 * d for b, d in zip(hi, h)])   # differences stay inside
 
-        def at(*shifts, _c=c, _h=h):
-            z = list(_c)
-            for i, sign in shifts:
-                z[i] += sign * _h[i]
-            return value(z)
-        fc, up, down = at(), [at((i, 1)) for i in range(k)], [at((i, -1)) for i in range(k)]
+            def at(*shifts, _c=c, _h=h):
+                z = list(_c)
+                for i, sign in shifts:
+                    z[i] += sign * _h[i]
+                return value(z)
+            fc, up, down = at(), [at((i, 1)) for i in range(k)], [at((i, -1)) for i in range(k)]
+            curv = [(u - 2 * fc + d) / v ** 2 for u, d, v in zip(up, down, h)]
+            wide = [not math.isfinite(v) or (v > 0 and d * math.sqrt(v) > 1e-2) for v, d in zip(curv, h)]
+            if not any(wide):
+                break
+            h = [d / 10 if w else d for d, w in zip(h, wide)]
+        last = h
         if not all(math.isfinite(v) for v in [fc, *up, *down]):
             break
         hess = [[0.0] * k for _ in range(k)]
         for i in range(k):
-            hess[i][i] = (up[i] - 2 * fc + down[i]) / h[i] ** 2
+            hess[i][i] = curv[i]
             for j in range(i):
                 hess[i][j] = hess[j][i] = (at((i, 1), (j, 1)) - at((i, 1), (j, -1)) - at((i, -1), (j, 1))
                                            + at((i, -1), (j, -1))) / (4 * h[i] * h[j])
@@ -432,12 +442,16 @@ def bounded_minimum(f, x0, bounds) -> list:
             if math.isfinite(fx):
                 return x
             break
+        unit = [1.0] * len(move)
         w, u = jacobi_eigh([[hess[i][j] for j in move] for i in move])
+        if min(abs(v) for v in w) < 1e-10 * max(1.0, max(abs(v) for v in w)):   # parameters of very different size: in
+            unit = [math.sqrt(curv[i]) if curv[i] > 0 else 1.0 for i in move]   # units of their errors
+            w, u = jacobi_eigh([[hess[i][j] / (unit[a] * unit[b]) for b, j in enumerate(move)] for a, i in enumerate(move)])
         floor = 1e-10 * max(1.0, max(abs(v) for v in w))
-        along = [math.fsum(u[a][m] * g[i] for a, i in enumerate(move)) / max(abs(w[m]), floor) for m in range(len(w))]
+        along = [math.fsum(u[a][m] * g[i] / unit[a] for a, i in enumerate(move)) / max(abs(w[m]), floor) for m in range(len(w))]
         step = [0.0] * k
         for a, i in enumerate(move):
-            step[i] = -math.fsum(u[a][m] * along[m] for m in range(len(w)))
+            step[i] = -math.fsum(u[a][m] * along[m] for m in range(len(w))) / unit[a]
         edm, t, trial, f_trial = -0.5 * math.fsum(gv * sv for gv, sv in zip(g, step)), 1.0, x, math.inf
         while t > 1e-12:
             trial = clip([v + t * sv for v, sv in zip(x, step)], lo, hi)

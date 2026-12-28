@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "1852d04c87c0b088c77c23b7bfa0301eaba35e7d",
     "introduced_basis": "poisson_hessian was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "655dc939c007e4c3f95a19fe7021e5960f03634b"
+    "fixed_commit": "f34db672b8686a7882a427f1519fb4c0ae8db309"
    }
   }
  ],
@@ -38,7 +38,7 @@
    "pulls and significances computed from these errors"
   ],
   "bias": "in both directions: 622 instead of 78 with 3e6 events; in the grid of 588 fits up to 0.2% at 1e4 events, 2.9% at 1e5, 21% at 1e6",
-  "trigger": "more than about 1e4 events in the fit range and a fitted yield close to zero"
+  "trigger": "more than about 5e3 events in the fit range and a fitted yield close to zero"
  },
  "applies_to": {
   "artifact_types": [],
@@ -47,11 +47,12 @@
     "core/stats/background_families.py",
     "skills/hep-statistics/scripts/background_functions.py"
    ],
-   "how_to_recognize": "a signal-fit or spurious-signal result with |yield| below 0.2 sqrt(N), N the events in the fit range, and N above 1e4"
+   "how_to_recognize": "a signal-fit or spurious-signal result with |yield| below 0.2 sqrt(N), N the events in the fit range, and N above 5e3; a fit reported as not converged with a Landau background in a small unit or with more than 1e7 events"
   }
  },
  "remedy": "Repeat the fit with the fixed version. The yield does not change; recompute what uses its error.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/655dc939c007e4c3f95a19fe7021e5960f03634b"
+  "https://github.com/hchouTW/hep-research/commit/655dc939c007e4c3f95a19fe7021e5960f03634b",
+  "https://github.com/hchouTW/hep-research/commit/f34db672b8686a7882a427f1519fb4c0ae8db309"
  ]
 }

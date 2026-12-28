@@ -66,7 +66,7 @@ def main(argv=None) -> int:
                 pts = io.load(args.points)
                 if not isinstance(pts, list) or not all(isinstance(x, dict) for x in pts):
                     raise io.InputError("--points: a JSON list of theta' objects")
-                missing = kernel_check.missing_spot_checks(pts, required, "P0")
+                missing = kernel_check.missing_spot_checks(pts, required, "P0", kernel_check.sampling_bounds(contract))
                 if missing:
                     return {"gate": "P0", "status": "rejected", "required": required, "findings": [
                         {"code": "p0.spot_checks_missing", "message": f"the section 5.4 spot checks {missing} are not "

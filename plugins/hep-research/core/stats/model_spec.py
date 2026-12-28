@@ -718,7 +718,11 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             try:
                 at = r.x if math.isfinite(r.fval) else start
                 unit = conditional_units(f, at, range(len(free)))
-                best_u = bounded_minimum(lambda u: f([v + w * t for v, w, t in zip(at, unit, u)]), [0.0] * len(at),
+
+                def inside(u):       # v + w t of a bound may round to a value outside it
+                    return [min(max(v + w * t, -math.inf if low is None else low), math.inf if up is None else up)
+                            for v, w, t, (low, up) in zip(at, unit, u, box)]
+                best_u = bounded_minimum(lambda u: f(inside(u)), [0.0] * len(at),
                                          [tuple(None if b is None else (b - v) / w for b in pair)
                                           for pair, v, w in zip(box, at, unit)])
                 best = [next((b for b in pair if b is not None and abs(v + w * t - b) <= 1e-12 * w), v + w * t)

@@ -90,7 +90,7 @@
    "database_specific": {
     "introduced_commit": "667a3c64b54bb616d8b4497e493a397537298f95",
     "introduced_basis": "the Jacobian was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "6c29666c0416d34702074e6eb74451d317777f33"
+    "fixed_commit": "a92b4388b57f0310da4eb39c4971e3a416c608db"
    }
   }
  ],
@@ -122,6 +122,7 @@
   "https://github.com/hchouTW/hep-research/commit/0694e90b98b08c18a00c0a8e0ea56a66c664a4bb",
   "https://github.com/hchouTW/hep-research/commit/41ea18b12d172f686f8e0f9ad4ab091d1749b14e",
   "https://github.com/hchouTW/hep-research/commit/9658757b1e12e75720b520c15cc8fcfec118b445",
-  "https://github.com/hchouTW/hep-research/commit/6c29666c0416d34702074e6eb74451d317777f33"
+  "https://github.com/hchouTW/hep-research/commit/6c29666c0416d34702074e6eb74451d317777f33",
+  "https://github.com/hchouTW/hep-research/commit/a92b4388b57f0310da4eb39c4971e3a416c608db"
  ]
 }

@@ -7,7 +7,7 @@
  "ledger": [
   "EMULATOR-CONSTANT-OBSERVABLE-SCALE"
  ],
- "summary": "simcal_emulator.py train and tell: an observable with a spread below 1e-12 in its unit was treated as constant, with a wrong correlation length and the interpolation variance 0, and exit 0.",
+ "summary": "simcal_emulator.py train and tell: an observable with a spread below 1e-12 in its unit was treated as constant, with a wrong correlation length and the interpolation variance 0, and exit 0. Spot-check points were compared within an absolute 1e-12, so for a parameter below 1e-12 in its unit a missing spot check was not reported.",
  "affected": [
   {
    "paths": [
@@ -27,7 +27,29 @@
    "database_specific": {
     "introduced_commit": "7cff047d69552190ea2d946be433dc6b4b9d1d84",
     "introduced_basis": "the surrogate was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "28acf720f7f4ee94a3e19839b14b8909a2d411b3"
+    "fixed_commit": "80fa6ed75f3061707c9f255ada6de5950ef437d9"
+   }
+  },
+  {
+   "paths": [
+    "core/simcal/kernel_check.py",
+    "skills/hep-statistics/scripts/simcal_kernel_check.py",
+    "skills/hep-statistics/scripts/simcal_reweight.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.70.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7cff047d69552190ea2d946be433dc6b4b9d1d84",
+    "introduced_basis": "kernel_check.py was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "80fa6ed75f3061707c9f255ada6de5950ef437d9"
    }
   }
  ],
@@ -44,13 +66,17 @@
   "outputs": {
    "producer": [
     "core/simcal/emulator.py",
-    "skills/hep-statistics/scripts/simcal_emulator.py"
+    "core/simcal/kernel_check.py",
+    "skills/hep-statistics/scripts/simcal_emulator.py",
+    "skills/hep-statistics/scripts/simcal_kernel_check.py",
+    "skills/hep-statistics/scripts/simcal_reweight.py"
    ],
-   "how_to_recognize": "an emulator with V_emu 0 for an observable that is not constant, or training values with a standard deviation below 1e-12"
+   "how_to_recognize": "an emulator with V_emu 0 for an observable that is not constant, or training values with a standard deviation below 1e-12; a spot check of a parameter whose values are below 1e-9 in its unit"
   }
  },
  "remedy": "Train the emulator again with the fixed version, or with the observable in a larger unit.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/28acf720f7f4ee94a3e19839b14b8909a2d411b3"
+  "https://github.com/hchouTW/hep-research/commit/28acf720f7f4ee94a3e19839b14b8909a2d411b3",
+  "https://github.com/hchouTW/hep-research/commit/80fa6ed75f3061707c9f255ada6de5950ef437d9"
  ]
 }

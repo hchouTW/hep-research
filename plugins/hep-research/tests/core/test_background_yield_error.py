@@ -149,7 +149,7 @@ class Controls(unittest.TestCase):
             with self.subTest(case):
                 r = bf.fit(model(), counts(*case), "free")
                 x = np.append(np.linalg.solve(model().T, r["theta"]), r["mu"])
-                wrong = math.sqrt(float(np.linalg.inv(quotients(model(), x, np.array(counts(*case))))[-1, -1]))
+                wrong = math.sqrt(max(float(np.linalg.inv(quotients(model(), x, np.array(counts(*case))))[-1, -1]), 0.0))
                 # the expected information, with the analytic derivatives: the error to about 1e-3
                 jac = np.vstack([model().background_jacobian(r["theta"]).T, model().signal])
                 error = math.sqrt(float(np.linalg.inv((jac / r["means"]) @ jac.T)[-1, -1]))

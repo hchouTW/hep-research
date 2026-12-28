@@ -10081,12 +10081,95 @@ Rule for old results: a parameter whose error is below 1e-3 or above 1e6 in its 
 Mutants: 3 of 3 killed (the parent's code; the check never refuses; the check refuses every column with a second-order term). Grade C3 D3; S1
 proposed.
 
+### Second part (branch fix/step-core-rest)
+
+Tests of a follow-up were run on the parent of the entry's first fix (ledger) and on the parent of the follow-up (here).
+
+**BACKGROUND-YIELD-ERROR-ROUNDING, follow-up `f34db672b`** (`test_background_fit_scale.py`): the Landau width is fitted in units of the range, the
+last fit is `resolved_fit`, and the covariance is inverted with a unit diagonal. It converges for a Landau peak in MeV, GeV and other units and for
+all families from 1e3 to 1e9 events; before, GeV and sums of exponentials from 1e7 events were refused. 150 seeded fits: one false refusal gone, the
+others move by at most 5e-6 errors. The rule for old results now starts at N = 5e3: an outside review found one error off by 1.9% at 7,861 events.
+
+**TEMPLATE-FIT-NAIVE-STALLED, follow-up `086660bcb`** (`test_template_fit_small_yield.py`): `_polish` ends every fit with `bounded_minimum` in units
+of the errors; a gain below 1e-4 in ln L keeps the old numbers. It was the fit, not the statistics of the example: SciPy finds 2.00 where the search
+gave 2.16 or 0. 193 random naive fits: 31 were more than 0.05 errors off (up to 958 in ln L), none now (largest 0.011). 75 seeded ordinary fits:
+identical. Rule: three or more templates, more than 1e6 data events, a yield below 100, or an outcome other than converged; of 1,090 random yields 61
+changed by more than 0.05 errors, 0 missed; 129 by more than 0.02, 2 missed (0.024); 818 flagged.
+
+**TEMPLATE-FIT-HESSIAN-ROUNDING, follow-up `c10b99a39`** (`test_template_fit_unstable_errors.py`): the Hessian is taken again with 0.7 times the steps
+when two estimates are correlated by more than 0.99; an error that changes by more than 2% gives the covariance `unstable` and the outcome
+covariance-warning. 7,658 random fits: 462 of 464 with an error off by more than 5% are flagged, and 58 of 6,753 good ones. Two nearly identical
+templates: the likelihood is not a parabola there, so no such error is of use.
+
+**EMULATOR-CONSTANT-OBSERVABLE-SCALE, follow-up `80fa6ed75`** (`test_simcal_spot_check_units.py`): `_same_point` compares in the range of the
+parameters, which all callers now give.
+
+**FISHER-JACOBIAN-STEP, follow-up `a92b4388b`** (`test_fisher_jacobian_step.py`): a column lost to rounding is tried with 10, 100 and 1000 times the
+step. 20,000 random models: 933 refusals became right results; 40 slopes of a few rounding units, wrong by 2 to 11%, are now right or refused; the 14
+other wrong ones (an oscillation much faster than the step) are unchanged.
+
+**RESAMPLE-PERMUTATION-TIE-TOLERANCE, rule**: values above 5e3 with repeated values or a common step are added. 0.93.0 against the fixed code on 6,000
+random inputs: 1,824 p-values changed, 0 missed; the 14 with a spread above 1e-7 had values of 1.05e4 and more, and all were too small, by up to 0.06.
+
+### TWO-SAMPLE-DISTANCE-OFFSET (S1, SFA-2026-195, `e57767044`)
+
+Cause: the product form of the distance loses everything below 1e-16 of the square of the values, and the tie tolerance was 1e-12 of the statistic.
+Change: `difference_distances` for all statistics that use distances (`pairwise_distances` is removed); the tolerance is at least the rounding of the
+coordinates.
+Before and after: 5,500 random inputs against 0.93.0, 199 permutations each: below 100 times the spread every p is identical; above 1e7 times most
+change, by up to 0.98. Against exact enumeration with integer distances (reviewer's script): 0 of 500 differ, offsets 0 to 1e8. 3,000 events, 256
+permutations: 0.7 s before and after.
+Rule for old results: largest |value| above 100 (scale none) or 1e4 (pooled-std) pooled standard deviations: no changed p missed in 5,500 inputs.
+
+| Test in `tests/core/test_energy_offset.py` | Parent | Fix |
+|---|---|---|
+| test_against_enumeration (oracle, exhaustive) | fail (assertion) | pass |
+| test_energy_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_gram_distances | pass | pass |
+| test_the_p_value_does_not_depend_on_the_offset | error | pass |
+| test_two_dimensions_against_scipy_distances | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the tie tolerance leaves out the rounding of the coordinates). Grade C3 D3; S1 proposed.
+
+### SHAPE-LIMIT-SIGNAL-UNIT (S1, SFA-2026-196, `4d36e2a53`, `69f826321`)
+
+Cause: the search started at mu = 0.1 and used steps of 1e-4 max(1, mu).
+Change: `_ShapeModel._mu_unit`, about the error of mu, is the unit of the global fit, of its start and of the contour.
+Before and after: 707 random inputs, error of mu 1e-9 to 1e6: 152 failed before and 2 now; the values of the others agree within 0.004 errors of mu,
+and within 1e-5 for errors between 0.01 and 100.
+Rule for old results: signal below 1e-4 events per unit strength: 0 of 14 silent wrong results missed in 11,104 inputs; a failed result says so.
+
+| Test in `tests/core/test_shape_limit_signal_unit.py` | Parent | Fix |
+|---|---|---|
+| test_against_a_scipy_profile (oracle, independent-implementation) | fail (assertion) | pass |
+| test_contour_follows_the_units_of_the_signals | fail (assertion) | pass |
+| test_negative_control_fit_in_the_given_unit | pass | pass |
+| test_results_follow_the_unit_of_the_signal | fail (assertion) | pass |
+| test_significance_against_sympy_roots (oracle, symbolic) | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the unit of the fit is always 1). Grade C3 D3; S1 proposed.
+
+### BOUNDED-MINIMUM-FIXED-STEP (S1, SFA-2026-197, `b944620da`)
+
+Cause: steps of 1e-4 max(1, |x|), and an eigenvalue floor in the given units.
+Change: the step of a coordinate is made smaller, up to 9 times by 10, while it is above 1e-2 of the error of the coordinate; the matrix is taken in
+units of the errors when its eigenvalues differ by more than 1e10; `model_spec` clamps a point rounded over a bound.
+Before and after: 5,387 random models with two free factors: 206 wrong points and 960 refusals before; 0 wrong and 14 refusals (of 5,338) now. The
+only command output that depends on it are the conditional toys of `model_spec`.
+Rule for old results: a free parameter with an error below 1e-3 in its unit: 0 of 731 missed (0.93.0), 2,185 of 3,801 flagged.
+
+| Test in `tests/core/test_bounded_minimum_step.py` | Parent | Fix |
+|---|---|---|
+| test_against_scipy_in_events (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_fixed_step | pass | pass |
+| test_the_minimum_follows_the_unit | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the step is never made smaller). Grade C3 D3; S1 proposed.
+
 Open, not fixed:
-- `emulator._same_point` compares spot-check points within an absolute 1e-12; a parameter with a range below 1e-12 can match a wrong point. It needs the parameter ranges at each caller.
-- To test again after the change of `fit_diagnostics.newton_fit`: the Landau background in GeV and MeV, exponential-sum backgrounds above 1e6 events, and
-  shape-limit, shape-significance and contour of `likelihood_limits.py` with a small signal unit.
-- The template-fit errors of data that the model does not describe at all (ln L more than 1e4 below the saturated model), with a yield near 0 and
-  similar templates, can still be lost to rounding: the enlarged step is limited to a quarter of the yield.
+- `bounded_minimum` still refuses 14 of 5,338 random models in which a factor is fixed only by one channel with counts.
+- The effect of a wrong toy generation point on a p-value was not measured.
 
 Not tested: real data; coverage. The random inputs are synthetic. Passing checks show software consistency, not physical validity.
 
@@ -10268,8 +10351,8 @@ Committed content: the example spectrum of `cr_spectrum_powerlaw_fit.py` (single
 less than 6e-5 relative; the example isotope configuration has no data file and no committed result. No file under `examples/` or `profiles/` holds a result of these paths.
 
 Open, not fixed here:
-- `core/stats/template_fit.py`: the simplex stops early for a component of a few events in 1e6 or more.
-- `core/stats/fit_diagnostics.py bounded_minimum`: the same fixed step as `model_card.py`.
+- `core/stats/template_fit.py`: the simplex stops early for a component of a few events in 1e6 or more (fixed later: HEPSTATS-CORE-ABSOLUTE-SCALES, second part).
+- `core/stats/fit_diagnostics.py bounded_minimum`: the same fixed step as `model_card.py` (fixed later: HEPSTATS-CORE-ABSOLUTE-SCALES, second part).
 - `skills/hep-statistics/scripts/sweighted_fit.py fit_yields`: the same undamped Newton fit.
 - `calorimeter_resolution.py`, flat term far below 1 in the unit of the fit: refused through `newton_fit`; to be tested again after the correction of the core step.
 
