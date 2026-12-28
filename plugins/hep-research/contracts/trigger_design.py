@@ -113,6 +113,7 @@ MAX_COVER_CELLS = 200000
 MAX_BOXES = 500                           # alternatives of the logic of a path with its seeds that TD1 compares
 MAX_SETTINGS = 256                        # settings of the conditions that are no threshold which TD1 tries for the events a reference misses
 MAX_BOX_STEPS = 200000                    # comparisons of two boxes for one bootstrap plan
+MAX_SETTING_STEPS = 120000                # the same in the settings of one state of the columns: about 2 s
 MAX_OPEN_PRESCALES = 4                    # unknown prescales in one column of which TD1 tries every on and off
 SAME_VALUE = 1e-12
 REFERENCE_CUT_METHODS = ("orthogonal-reference", "subsystem-orthogonal", "unbiased-stream", "emulation-on-unbiased")
@@ -954,7 +955,12 @@ class RegionPair:
         # counts of the same terms, of which neither implies the other: when all hits are simultaneous, each is what its terms say
         kinds = [{k[1].kind for k in keys} - {None} for keys in found]
         self.alike = {k for k in self.tight_only | self.loose_only if k[1].kind in kinds[0] & kinds[1]}
-        self.steps = steps                            # those of the same plan so far
+        self.steps, self.most = steps, MAX_BOX_STEPS  # those of the same plan so far, and how many are allowed
+
+    def count_step(self) -> None:
+        self.steps += 1
+        if self.steps > self.most:
+            raise TooManyBoxes
 
     def ordered(self, box: dict) -> dict | None:
         """The box with the lower limits that follow from the order of the channels; None when no event has its limits."""
@@ -962,6 +968,8 @@ class RegionPair:
             return box
         box = dict(box)
         for keys in self.channels.values():
+            if box.keys().isdisjoint(keys):  # no limit on these channels, so none follows
+                continue
             low = -math.inf
             for key in reversed(keys):
                 old = box.get(key, (-math.inf, math.inf))
@@ -978,9 +986,7 @@ class RegionPair:
         if box is None:
             return False
         for i in range(start, len(cover)):
-            self.steps += 1
-            if self.steps > MAX_BOX_STEPS:
-                raise TooManyBoxes
+            self.count_step()
             other = cover[i]
             if both(box, other) is None:
                 continue
@@ -1003,9 +1009,7 @@ class RegionPair:
         """The common boxes of two regions; first those of equal position, as the seeds that both have often are."""
         for shift in range(max(len(first), len(second))):
             for i, box in enumerate(first):
-                self.steps += 1
-                if self.steps > MAX_BOX_STEPS:
-                    raise TooManyBoxes
+                self.count_step()
                 if (i + shift) < len(second) and (part := both(box, second[i + shift])) is not None:
                     yield part
                 if shift and i - shift >= 0 and i - shift < len(second) and (part := both(box, second[i - shift])) is not None:
@@ -1068,19 +1072,27 @@ class RegionPair:
         mixed = sorted(self.shared | self.loose_only, key=str)
         if any(may_follow(k, variables) for k in (*mixed, *self.tight_only)) or 2 ** len(mixed) > MAX_SETTINGS:
             return None
-        steps, everywhere = self.steps, [{k: v for k, v in box.items() if not concerns(k, variables)} for box in self.loose]
+        everywhere = [{k: v for k, v in box.items() if not concerns(k, variables)} for box in self.loose]
+        # counted from 0 with their own limit: they depend on no other column, and leave the comparisons of what follows as they are
+        steps, most, self.steps, self.most = self.steps, self.most, 0, MAX_SETTING_STEPS
         try:
             for holds in itertools.product((True, False), repeat=len(mixed)):
                 true = set(itertools.compress(mixed, holds))
                 false = set(mixed) - true
                 loose = self.when(self.loose, true, false)
-                if any(self.uncovered(box, loose) for box in self.common(
-                        self.when(self.tight, true | self.tight_only, false), self.when(everywhere, true, false))):
-                    return None
+                reached = self.when(everywhere, true, false)  # the same boxes as in loose, in the same order
+                for box in self.when(self.tight, true | self.tight_only, false):
+                    for i, other in enumerate(reached):
+                        self.count_step()
+                        part = both(box, other)
+                        if part is None or inside(part, loose[i]):  # the usual case, and much faster to see than to cut the part
+                            continue
+                        if not any(inside(part, held) for held in loose) and self.uncovered(part, loose):
+                            return None
         except TooManyBoxes:  # the other answers of this pair stand
             return None
-        finally:  # the settings do not use up the comparisons of what follows, be it this pair or another column
-            self.steps = steps
+        finally:
+            self.steps, self.most = steps, most
         return False
 
     def reaches_further(self, variable: str) -> bool | None:
