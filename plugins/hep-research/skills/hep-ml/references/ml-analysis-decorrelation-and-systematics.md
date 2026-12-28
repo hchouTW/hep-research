@@ -259,9 +259,11 @@ feature. Example: 40,000 rows, tolerance 0.05, and 2% of the validation data in 
 with 3% of the rows closes as well (KS 0.020). So d must be well below the efficiency of your tightest cut. If it can not be, name the cut:
 `"cuts": [{"name": "tight", "above": {"y": 3.2}, "tolerance": 0.002}]` compares the share of rows that pass, in both samples, with an absolute
 tolerance of its own. Of 40,000 rows 20,000 are judged; at an efficiency of 0.0034 the error alone then
-adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective rows of each sample must pass the cut and 25
-must fail it: with fewer the error is not known, and the entry stays `inconclusive`. The same holds for a feature in which fewer than 25 rows
-differ from the most common value.
+adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective
+rows of each sample must pass the cut and 25 must fail it: with fewer the error is not known, and the entry stays `inconclusive`. A distance needs
+25 rows that differ from the most common value of the feature, a correlation 25 rows in which both columns do. With `group_column` these rows
+must come from at least 10 effective groups in the judged half (20 equal runs before the split). A condition that is a rare flag can therefore
+block every feature: drop it, or cut on it. `reason_entry` names the columns.
 
 **What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name
 `condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction

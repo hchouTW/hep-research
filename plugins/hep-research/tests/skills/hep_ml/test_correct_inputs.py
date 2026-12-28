@@ -688,6 +688,36 @@ class VerdictTests(unittest.TestCase):
         few = [rows_of([rng.uniform(0, 1, 24)], [rng.normal(size=24)]) for _ in range(2)]
         self.assertNotEqual(tool.compare_samples(*few, settings(["y"], tolerances={"ks": 0.99, "correlation": 0.99}), 0.0)["verdict"], "closes")
 
+    def test_twelve_groups_can_close(self):
+        """The 25 rows are rows. Groups need 10, also among the rows that carry the error, and have a reason of their own."""
+        loose = {"ks": 0.5, "correlation": 0.5}
+        rng = np.random.default_rng(54)
+        samples = self.gaussians(6000, 0.0, rng, groups=12)
+        cut = [{"name": "c", "above": {"y": 1}, "tolerance": 0.4}]
+        self.assertEqual(tool.compare_samples(*samples, settings(["y"], tolerances=loose, cuts=cut), 0.0)["verdict"], "closes")
+        for sample in samples:              # the rows above 5 are many, but of 9 groups
+            sample["Y"][:, 0] = np.where((sample["g"] < 9) & (rng.random(6000) < 0.2), rng.uniform(6, 7, 6000), np.minimum(sample["Y"][:, 0], 4))
+        cut[0]["above"] = {"y": 5}
+        result = tool.compare_samples(*samples, settings(["y"], tolerances=loose, cuts=cut), 0.0)
+        self.assertEqual((result["verdict"], result["reason"]), ("inconclusive", "too-few-groups-to-close"))
+        self.assertEqual(result["reason_entry"]["statistic"], "cut")
+
+    def test_correlation_rests_on_the_common_rows(self):
+        """40 rows off the common value in each column, 0 in both: no verdict on their correlation. With 200 common rows it closes."""
+        rng = np.random.default_rng(55)
+        for common, verdict, reason in ((0, "inconclusive", "too-few-rows-off-the-most-common-value"), (24, "inconclusive",
+                                        "too-few-rows-off-the-most-common-value"), (200, "closes", None)):
+            with self.subTest(common=common):
+                samples = []
+                for _ in range(2):
+                    Y = np.zeros((20_000, 2))
+                    Y[:40 + common, 0], Y[40:80 + common, 1] = rng.exponential(1, 40 + common), rng.exponential(1, 40 + common)
+                    samples.append(rows_of([rng.uniform(0, 1, 20_000)], [Y[:, 0], Y[:, 1]]))
+                config = settings([{"name": n, "kind": "spike", "spike_at": 0} for n in "ab"], tolerances={"ks": 0.1, "correlation": 0.2})
+                result = tool.compare_samples(*samples, config, 0.0)
+                self.assertEqual((result["verdict"], result["reason"]), (verdict, reason))
+                self.assertEqual(result["reason_entry"], reason and {"statistic": "correlation", "columns": ["a", "b"], "selection": None})
+
     def test_differing_conditions_are_no_failure_of_the_correction(self):
         rng = np.random.default_rng(28)
         x = rng.uniform(0, 1, 20_000), rng.uniform(0, 1, 20_000) ** 1.5

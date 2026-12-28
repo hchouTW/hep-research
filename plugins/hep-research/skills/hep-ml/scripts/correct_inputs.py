@@ -36,7 +36,7 @@ Optional, with the default:
   condition_bins {}, or {condition: rising edges}: distributions are also compared in these bins (rows outside are not)
   cuts           [], or [{"name": , "above": {feature: value}, "below": {feature: value}, "tolerance": }]: the share of
                  the rows that pass all conditions of a cut is compared as well; tolerance: absolute, in that share.
-                 To close, at least 25 effective rows of each sample must pass and 25 must fail
+                 To close, at least 25 effective rows of each sample must pass and 25 must fail, each from 10 groups
   replicas       10 refits on resampled groups (0: none), the statistical uncertainty of the correction
   confidence_level 0.95    quantile_levels 21 (between 0.01 and 0.99)    seed 0
   classifier     "logistic" or "bdt", of the split test only
@@ -46,6 +46,8 @@ Verdict, for the held-out half of the control sample and for the validation samp
   closes          every distance is shown to be below its tolerance
   does-not-close  at least one is shown to be above
   inconclusive    neither (too few entries for the tolerance), or the conditions themselves could not be matched
+To close, a comparison also needs in each sample 25 effective rows, from 10 effective groups, that differ from the most common
+value (for a correlation: in both columns). "reason_entry" names the columns that lack them: drop such a condition or cut on it.
 A ks tolerance d allows an absolute error d on the efficiency of ANY cut on one feature. A tail or a narrow bump that holds a
 share of the rows below d can therefore be wrong by a large factor and still close: d must be well below the efficiency of
 the tightest cut, or the cut is named in "cuts". Neither does the verdict see a dependence that needs three variables. The
@@ -111,7 +113,7 @@ REQUIRED = ("features", "conditioning", "tolerances", "validation")
 OUTER_LEVEL = 0.01
 MIN_FIT_ROWS = 500              # [Proposal] effective rows of a sample for a fit: five beyond the outermost quantile
 MIN_GROUPS = 10                 # [Proposal] effective groups of a sample for a verdict
-MIN_CARRIERS = 25               # [Proposal] effective rows (groups) of each sample on which an error must rest to close
+MIN_CARRIERS = 25               # [Proposal] effective rows of each sample on which an error must rest to close
 LARGEST_VALUE = 1e100           # larger numbers overflow when they are squared
 FAR = 10                        # [Proposal] widths of the central 90% beyond which a repeated value looks like a mark
 REPEATED_SHARE = 0.01           # [Proposal] share of one repeated value above which a feature is not continuous
@@ -876,12 +878,22 @@ def rank_scores(reference, x):
     return (np.searchsorted(ordered, x, "left") + np.searchsorted(ordered, x, "right")) / (2 * len(ordered))
 
 
-def off_the_common_value(values, w, g) -> float:
-    """Effective groups of the rows that do not have the most common value: the error of a distance rests on them."""
+def off_the_common_value(columns):
+    """The rows in which every column differs from its most common value: the error of a distance rests on them, and that
+    of a correlation on the rows in which both columns differ."""
     import numpy as np
-    found, code, counts = np.unique(values, return_inverse=True, return_counts=True)
-    other = code != counts.argmax()
-    return effective_groups(w[other], g[other])
+    chosen = np.ones(len(columns[0]), dtype=bool)
+    for values in columns:
+        _, code, counts = np.unique(values, return_inverse=True, return_counts=True)
+        chosen &= code != counts.argmax()
+    return chosen
+
+
+def too_few_carriers(parts: list, reason: str):
+    """Why the error of an entry is not known well enough to close, or None. parts: (weights, groups) of each sample."""
+    if min(effective_groups(w) for w, _ in parts) < MIN_CARRIERS:
+        return reason
+    return "too-few-groups-to-close" if min(round(effective_groups(w, g)) for w, g in parts) < MIN_GROUPS else None
 
 
 def compare_samples(events: dict, target: dict, config: dict, background: float, seed_numbers=()) -> dict:
@@ -936,10 +948,9 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
             exact = abs(float(found[0][0][0] - found[1][0][0]))
             entry["efficiency"] = {side: float(f[0][0]) for side, f in zip(("events", "target"), found)}
             for side, reason in ((0, "too-few-rows-pass-the-cut"), (1, "too-few-rows-fail-the-cut")):
-                carriers = min(effective_groups(u[v == side], s["g"][v == side]) for v, u, s in zip(values, w, samples))
-                degrees = max(min(degrees, carriers), 2)
-                if carriers < MIN_CARRIERS:
-                    entry["reason"] = entry["reason"] or reason
+                parts = [(u[v == side], s["g"][v == side]) for v, u, s in zip(values, w, samples)]
+                degrees = max(min(degrees, *(effective_groups(*part) for part in parts)), 2)
+                entry["reason"] = entry["reason"] or too_few_carriers(parts, reason)
         elif statistic == "ks":
             x = [v[m] for v, m in zip(values, masks)]
             pooled = np.sort(np.concatenate(x))
@@ -953,9 +964,9 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
                 continue
             exact = abs(float(found[0][0][0] - found[1][0][0]))
         if statistic != "cut":
-            carried = [(c[m], v, s["g"][m]) for x, v, m, s in zip(values, w, masks, samples) for c in (x if statistic == "correlation" else (x,))]
-            if min(off_the_common_value(*c) for c in carried) < MIN_CARRIERS:
-                entry["reason"] = "too-few-rows-off-the-most-common-value"
+            off = [off_the_common_value(x if statistic == "correlation" else (x[m],)) for x, m in zip(values, masks)]
+            parts = [(v[o], s["g"][m][o]) for v, o, s, m in zip(w, off, samples, masks)]
+            entry["reason"] = too_few_carriers(parts, "too-few-rows-off-the-most-common-value")
         difference = np.abs(found[0][0] - found[1][0])
         error = np.sqrt(sum(n / (n - 1) * (influence ** 2).sum(axis=0) for (_, n), (_, influence) in zip(block, found)))
         t = float(stats.t.ppf(1 - alpha, degrees - 1))
@@ -972,7 +983,7 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
             entry["lower"] = max(entry["lower"] - factor * middle, 0.0)
             entry["state"] = CLOSES if entry["upper"] < entry["tolerance"] and not entry["reason"] else OPEN if entry["lower"] > entry["tolerance"] else UNDECIDED
     states = {of: [e["state"] for e in entries if e["of"] == of] for of in ("condition", "feature")}
-    reason = None
+    reason = blocking = None
     if OPEN in states["condition"]:
         verdict, reason = UNDECIDED, "conditions-differ"
     elif OPEN in states["feature"]:
@@ -981,10 +992,12 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
         verdict = CLOSES
     else:
         verdict = UNDECIDED
-        reason = next((e["reason"] for e in entries if e["of"] == "feature" and e["reason"]), "errors-too-large-for-the-tolerances")
+        blocking = next((e for e in entries if e["of"] == "feature" and e["reason"]), None)
+        reason = blocking["reason"] if blocking else "errors-too-large-for-the-tolerances"
     largest = {key: max((e["value"] for e in entries if e["of"] == "feature" and e["statistic"] == key and e["value"] is not None),
                         default=None) for key in ("ks", "correlation", "cut")}
-    return {"verdict": verdict, "reason": reason, "largest_ks": largest["ks"], "largest_correlation_difference": largest["correlation"],
+    where = blocking and {key: blocking[key] for key in ("statistic", "columns", "selection")}
+    return {"verdict": verdict, "reason": reason, "reason_entry": where, "largest_ks": largest["ks"], "largest_correlation_difference": largest["correlation"],
             "largest_cut_difference": largest["cut"],
             "rows": {"events": len(events["w"]), "target": len(target["w"])}, "entries": entries}
 
@@ -1441,7 +1454,7 @@ def run(args) -> tuple[str, dict]:
     finally:
         shutil.rmtree(working, ignore_errors=True)
     if args.correction is None:
-        brief = ("verdict", "reason", "largest_ks", "largest_correlation_difference", "largest_cut_difference")
+        brief = ("verdict", "reason", "reason_entry", "largest_ks", "largest_correlation_difference", "largest_cut_difference")
         report = {"verdict": report["verdict"], **{s: {**{k: report[s][k] for k in brief}, "out_of_domain": report[s]["out_of_domain"]["share"]}
                                                     for s in ("control", "validation")},
                   "applied": report["applied"], "correction": report["correction"], "warnings": notes, "report": "closure_report.json"}
