@@ -1062,7 +1062,10 @@ def _stat_on(prob: Problem, dataset, mu: float, kind: str, sel=None):
         raise te.ToyFailure("fit_failed")
     if sel is not None:
         return sel.statistic(mu, prob.fit_record(None, glob)) if dataset is None else _selected(prob, sel, dataset, mu, glob)[0]
+    first = glob
     t, glob, cond = prob.t_stat(dataset, mu, glob)
+    if dataset is None and glob.nll < first.nll - DNLL_TOL:
+        raise LowerMinimum(glob.x)              # the run is repeated from there: the values before this one used the higher fit
     if not cond.ok or not math.isfinite(t):
         raise te.ToyFailure("fit_failed")
     return one_sided(t, glob.x[prob.p], mu, kind)
@@ -2544,11 +2547,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run_restarted(run: Run, command: str) -> dict:
-    """RUNNERS[command], repeated with a further start of the global fit when a conditional fit of the data lies below it."""
+def restarted(run: Run, runner) -> dict:
+    """runner(run), repeated with a further start of the global fit when a conditional fit of the data lies below it."""
     for left in range(MAX_RESTARTS, -1, -1):
         try:
-            return RUNNERS[command](run)
+            return runner(run)
         except LowerMinimum as exc:
             if not left:
                 raise
@@ -2596,7 +2599,7 @@ def main(argv: list[str] | None = None) -> int:
         options = applicability.read_options(args.applicability, IntervalsError)
         run = Run(args, options)
         try:
-            result = _run_restarted(run, args.command)
+            result = restarted(run, RUNNERS[args.command])
         except RouteNeeded as exc:
             raise IntervalsError(str(exc)) from exc
         except FitFailed as exc:

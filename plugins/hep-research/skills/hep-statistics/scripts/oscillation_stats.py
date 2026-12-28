@@ -488,6 +488,8 @@ class OscProblem(iv.Problem):
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
         free = [i for i in self.free if mu is None or i != self.p]
         base = self.model.init()
+        if mu is None and dataset is None:
+            starts = [*starts, *self.observed_starts]
         if mu is not None:
             base[self.p] = float(mu)
             starts = [list(s[:self.p]) + [float(mu)] + list(s[self.p + 1:]) for s in starts]
@@ -636,7 +638,7 @@ def interval(exp: Experiment, args, options) -> tuple[dict, list]:
                        "parameters violate Wilks' conditions; no asymptotic interval is offered)")
     sub = _neyman_args(args.cl, args.toys, args.seed, args.ensemble, args.theta_gen, lo, hi, n)
     run.args = sub
-    res = iv.run_neyman(run, sub)
+    res = iv.restarted(run, lambda r: iv.run_neyman(r, sub))
     run.contexts.append(own)
     out = {"label": LABEL, "operation": "interval", "poi": prob.poi, "cl": args.cl, "periodic": periodic,
            "method": "Feldman-Cousins (Neyman construction, two-sided profile likelihood ratio, nuisances profiled; "
@@ -947,7 +949,7 @@ def raster(exp: Experiment, args, options) -> tuple[dict, list]:
         sub = _neyman_args(args.cl, args.toys, args.seed, args.ensemble, args.theta_gen, mix[0], mix[-1], len(mix))
         run = DomainRun(sub, options, model, prob)
         try:
-            res = iv.run_neyman(run, sub)
+            res = iv.restarted(run, lambda r, _sub=sub: iv.run_neyman(r, _sub))
         except iv.FitFailed as exc:
             own.check("fit-converged", False, evidence={"dm2": m, "reasons": [str(exc)]})
             return {"label": LABEL, "operation": "raster", "status": "failed", "rows": rows,

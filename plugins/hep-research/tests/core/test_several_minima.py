@@ -226,6 +226,21 @@ class LowestMinimum(unittest.TestCase):
         self.assertAlmostEqual(width["down"], 0.00078, delta=2e-5)
         self.assertAlmostEqual(fit.nll, engine.prob.fit(None, None).nll, places=6)
 
+    def test_an_oscillation_interval_repeats_from_a_lower_conditional_fit(self):
+        """Truth: dm2 0.9. The fit from the given start stops at the bound 3.2, where -ln L is 1,915 higher."""
+        import oscillation_stats
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "input.json"
+            path.write_text(json.dumps(CARDS["oscillation"]), encoding="utf-8")
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = oscillation_stats.main(["interval", "--input", str(path), "--cl", "0.6827", "--poi-range", "0.002", "0.004",
+                                               "--points", "3", "--toys", "5", "--seed", "4", "--ensemble", "conditional-fixed-aux"])
+        self.assertEqual(code, 0, buffer.getvalue()[-300:])
+        theta = json.loads(buffer.getvalue())["global_fit"]["theta"]
+        self.assertAlmostEqual(theta["dm2"], 0.9056, delta=1e-3)
+        self.assertAlmostEqual(theta["sin2_2theta"], 0.00304, delta=1e-5)
+
 
 class Invariants(unittest.TestCase):
     def test_intervals_are_nested(self):
