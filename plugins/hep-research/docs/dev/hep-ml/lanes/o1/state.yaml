@@ -1,10 +1,10 @@
 unit: O1
-status: review round 1 fixed, gates submitted
+status: review round 2, fixes in work
 branch: task/hep-ml-o1
 product_commit: 5ddeef3ee   # later commits change tests, the page, inventories and this record folder only
 reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their own
 interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, csv_time: unchanged}
-card_sha256: 4ad60d1f278fd849321de8d76ae63d2d2a82d5c7400d9a80d710fc89566a50af
+card_sha256: 3c5e415e3e19e670cc9e1c2727ed7ed85aadeff7640e4cbefd5252bc983b357e
 interfaces: {provides: [I1], uses: [I4, I5]}
 studies:   # round 1 of the review; the runs before it are in the history of this file
   toys: {commit: 5ddeef3ee, base_seed: 20261229, tasks: 8, toys: 4220, split_test_from: b8823a69a}

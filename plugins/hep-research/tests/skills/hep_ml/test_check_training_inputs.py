@@ -125,6 +125,8 @@ class SentinelTests(ToolCase):
     def planted(self, column, *arguments):
         columns = {**clean(len(column)), "x0": column}
         report = self.run_tool("--events", self.table(**columns), *self.ONLY, *arguments)
+        self.listed = {(v["let_through_because"], v["value"]) for v in report["values_to_check"]}
+        self.assertEqual(report["verdict"], "problems-found" if report["findings"] else "values-to-check" if self.listed else "no-problem-found")
         return sorted((f["rule"], f["value"]) for f in report["findings"])
 
     def test_each_rule(self):
@@ -186,18 +188,62 @@ class SentinelTests(ToolCase):
         n = 20000
         codes = {"nuclei": ([-1, 1, 2, 6, 8, 26], [.01, .8, .15, .02, .015, .005]), "layers": ([-1, 1, 2, 3, 4], None),
                  "mass points": ([200, 300, 400, 500, 600, 2000], None), "particles": ([11, -11, 211, -211, 2212, 321, 1000010020], None)}
+        listed = {"nuclei": ("charge-or-flag", -1.0), "layers": ("charge-or-flag", -1.0), "mass points": ("code-or-parameter-point", 2000.0),
+                  "particles": ("code-or-parameter-point", 1000010020.0)}
         for name, (values, shares) in codes.items():
             with self.subTest(name=name):
                 self.assertEqual(self.planted(rng.choice(values, n, p=shares).astype(float)), [])
-        self.assertEqual(self.planted(rng.poisson(5, n) / np.maximum(rng.poisson(8, n), 1)), [])
+                self.assertIn(listed[name], self.listed)
+        for a, b in ((5, 8), (3, 20), (20, 30), (50, 60)):
+            with self.subTest(ratio=(a, b)):
+                ratio = rng.poisson(a, n) / np.maximum(rng.poisson(b, n), 1)
+                self.assertEqual(self.planted(ratio), [])
+                self.assertLessEqual({reason for reason, _ in self.listed}, {"many-values-repeat"})
+                ratio[:400] = 0
+                self.assertEqual(self.planted(ratio), [])
+                self.assertIn(("many-values-repeat", 0.0), self.listed)
+                ratio[:400] = -0.5
+                self.assertEqual([v for _, v in self.planted(ratio)], [-0.5])
         for name, values, expected in (("a layer with 0", [-1, 0, 1, 2, 3], ("usual-default", -1.0)),
                                        ("a far negative code", [-50, 1, 2, 3, 4, 5], ("far-spike", -50.0))):
             with self.subTest(name=name):
                 self.assertEqual(self.planted(rng.choice(values, n).astype(float)), [expected])
-        several = rng.normal(size=n)
-        for i, value in enumerate((-1.5, -0.5, 0.5, 1.5)):
-            several[i * 200:(i + 1) * 200] = value
-        self.assertEqual([v for _, v in self.planted(several)], [-1.5, -0.5, 0.5, 1.5])
+
+    def test_several_codes(self):
+        """The examples of the second review, up to eight values, inside and below the range."""
+        rng, n = np.random.default_rng(23), 20000
+        for name, column, codes in (("inside", rng.normal(0, 100, n), -10.0 * np.arange(1, 9)),
+                                    ("below", rng.exponential(50, n), -1.0 * np.arange(1, 9)),
+                                    ("not from -1 on", rng.exponential(50, n), -1.0 * np.arange(2, 8))):
+            for number in (1, 4, 5, 6, 8):
+                for rows in (400, 1000):
+                    changed, wanted = column.copy(), codes[:number].tolist()
+                    for i, value in enumerate(wanted):
+                        changed[i * rows:(i + 1) * rows] = value
+                    with self.subTest(name=name, number=number, rows=rows):
+                        self.assertEqual(sorted(v for _, v in self.planted(changed)), sorted(wanted))
+
+    def test_values_let_through_are_listed(self):
+        rng, n = np.random.default_rng(24), 20000
+        cases = {"a count from 1 on": (1.0 + rng.poisson(2, n), -1, "charge-or-flag"), "a flag": (rng.integers(0, 2, n), -1, "charge-or-flag"),
+                 "whole numbers": (rng.poisson(300, n), 225, "whole-numbers"), "counts": (rng.poisson(3, n), -2, "negative-among-counts"),
+                 "a wide range": (33 * rng.integers(0, 30, n), 999, "nines-near-the-range")}
+        for name, (column, value, reason) in cases.items():
+            column = column.astype(float)
+            column[:400] = value
+            columns = {**clean(n), "x0": column}
+            with self.subTest(name=name):
+                report = self.run_tool("--events", self.table(**columns), *self.ONLY, code=0)
+                self.assertEqual((report["status"], report["verdict"], report["findings"]), ("ok", "values-to-check", []))
+                found = [v for v in report["values_to_check"] if v["value"] == value]
+                self.assertEqual([(v["let_through_because"], v["rows"], v["fraction"]) for v in found], [(reason, 400, 0.02)])
+                self.assertEqual(found[0]["declare_with"], [f"--missing-values x0={float(value)}", f"--real-values x0={float(value)}"])
+                for declaration in found[0]["declare_with"]:
+                    self.run_tool("--events", self.table(**columns), *self.ONLY, *declaration.split(" "), code=0)
+                    self.assertEqual(self.planted(column, *declaration.split(" ")), [])
+                    self.assertNotIn(value, {v for _, v in self.listed})
+        saturated = np.minimum(np.floor(rng.exponential(300, n)), 999)  # nines at the end of the range that are a real spike
+        self.assertEqual(self.planted(saturated), [("repeated-extreme", 999.0)])
 
     def test_clean_features(self):
         """A real peak in a smooth spectrum, also rounded or in float32, counts, charges and flags are no sentinels."""
@@ -296,20 +342,36 @@ class FeatureTests(ToolCase):
         columns["planted"] = np.where(columns["label"] == 1, 0, np.random.default_rng(22).choice([-1, 1], 4000))
         options = (*self.BASE, "--skip", "sentinels,constant,permuted")
         report = self.run_tool("--events", self.table(**columns), *options, code=3)
-        self.assertEqual(report["not_run"], [{"check": "features", "reason": "separation-may-be-chance"}])
-        self.assertEqual(report["checks"]["features"]["separation_may_be_chance"][0]["feature"], "planted")
+        self.assertEqual(report["not_run"], [{"check": "features", "reason": "strong-feature-may-be-chance"}])
+        self.assertEqual(report["checks"]["features"]["may_be_chance"][0]["feature"], "planted")
         columns["label"] = (np.arange(4000) % 100 == 0).astype(int)
         columns["planted"] = np.where(columns["label"] == 1, 0, columns["planted"] + (columns["planted"] == 0))
         finding = self.run_tool("--events", self.table(**columns), *options, code=1)["findings"][0]
         self.assertAlmostEqual(finding["chance_bound"] / 0.5 ** 40, 2, places=6)  # 40 rows, two features, AUC 1
         columns["w"] = np.where(np.arange(4000) == 0, 1e4, 1.0)  # one row has nearly all the weight of its class
         report = self.run_tool("--events", self.table(**columns), *options, "--weight-column", "w", code=3)
-        self.assertEqual(report["not_run"], [{"check": "features", "reason": "separation-may-be-chance"}])
+        self.assertEqual(report["not_run"], [{"check": "features", "reason": "strong-feature-may-be-chance"}])
         run = np.repeat(np.arange(16), 250)  # 8 runs of each class count as 8, not as 2,000 rows
         columns = {"label": run % 2, "run": run, "y": clean()["x0"], "planted": np.where(run % 2, 0, columns["planted"] + (columns["planted"] == 0))}
         options = ("--label-column", "label", "--group-column", "run", "--folds", "3", "--skip", "sentinels,constant,permuted,duplicates")
-        record = self.run_tool("--events", self.table(**columns), *options, code=3)["checks"]["features"]["separation_may_be_chance"][0]
+        record = self.run_tool("--events", self.table(**columns), *options, code=3)["checks"]["features"]["may_be_chance"][0]
         self.assertAlmostEqual(record["chance_bound"], 2 * 0.5 ** 8, places=12)
+
+    def test_a_strong_run_offset_that_chance_can_give(self):
+        """The rank AUC of a run offset is 0 or 1 by chance if few runs have one class each, or nearly."""
+        for runs, other, code in ((8, 0, 3), (8, 1, 3), (40, 0, 1), (40, 1, 1)):
+            run = np.repeat(np.arange(runs), 200)
+            label = np.where(np.arange(len(run)) % 200 < other, 1 - run % 2, run % 2)
+            columns = {"label": label, "run": run, "y": clean(len(run))["x0"],
+                       "x": run % 2 + 0.05 * np.random.default_rng(25).normal(size=len(run))}
+            with self.subTest(runs=runs, other=other):
+                report = self.run_tool("--events", self.table(**columns), "--label-column", "label", "--group-column", "run", "--skip",
+                                       "sentinels,constant,permuted,duplicates", code=code)
+                records = report["checks"]["features"]["may_be_chance"] or report["findings"]
+                self.assertEqual([(r["rule"], r["feature"]) for r in records], [("implausibly-strong", "x")])
+                share = 1 if not other else 0.99  # correlation of the class within a run, about
+                per_run = tool.chance_bound(max(records[0]["auc"], 1 - records[0]["auc"]), 1)
+                self.assertAlmostEqual(np.log(records[0]["chance_bound"] / 4) / np.log(per_run), runs / 2 / share, delta=0.05 * runs)
         self.assertAlmostEqual(tool.chance_bound(0.9, 10), (0.9 ** 0.9 * 0.1 ** 0.1 * 2) ** -10, places=12)
 
     def test_accepted_feature(self):
@@ -321,6 +383,11 @@ class FeatureTests(ToolCase):
         self.assertIn(("features", "implausibly-strong", "planted"), self.rules(report))
         self.assertGreater(report["accepted_features"][0]["auc"], 0.99)
         self.assertEqual(report["inputs"]["accept_features"], "mass")
+        columns["gap"] = np.where(columns["label"] == 1, np.nan, columns["x1"])  # missing in one class
+        options = (*self.BASE, "--skip", "sentinels,constant", "--missing-values", "gap=nan", "--accept-features")
+        self.run_tool("--events", self.table(**columns), *options, "mass", code=1)
+        report = self.run_tool("--events", self.table(**columns), *options, "mass,gap", code=0)
+        self.assertEqual({r["feature"] for r in report["accepted_features"]}, {"mass", "gap", "gap is missing"})
         self.assertIn("no features", self.run_tool("--events", path, *self.BASE, "--accept-features", "mas", code=2)["error"])
 
     def test_a_class_without_weight_or_rows(self):
@@ -496,6 +563,10 @@ class PermutedLabelTests(ToolCase):
         columns["label"] = columns["label"][columns["id"]]
         record, _ = self.probe("--event-column", "id", "--max-probe-rows", "1001", **columns)
         self.assertEqual((record["rows_used"], record["units"]), (1000, 500))
+        report = self.run_tool("--events", self.table(**clean(5000)), "--label-column", "label", "--event-column", "id", "--max-probe-rows",
+                               "1000", code=0)
+        self.assertEqual(report["sampled"], [{"check": "permuted", "rows_used": 1000, "rows": 5000}])
+        self.assertEqual(self.run_tool("--events", self.table(**clean(5000)), "--label-column", "label", code=0)["sampled"], [])
 
 
 class RecognitionTests(ToolCase):
@@ -598,9 +669,9 @@ class RecognitionTests(ToolCase):
         some = self.sources()
         some["file"] = np.where(some["process"] == "qcd", "c", some["file"])  # one file for qcd, two for top
         report = self.run_tool("--events", self.table(**some), *self.ONLY, "--group-column", "run", "--source-column", "file",
-                               "--process-column", "process", code=3)
-        self.assertEqual((report["not_run"], report["checks"]["source"]["status"], len(report["checks"]["source"]["tests"])),
-                         ([{"check": "source", "reason": "one-source-per-process"}], "incomplete", 1))
+                               "--process-column", "process", code=0)
+        self.assertEqual((report["not_run"], report["checks"]["source"]["status"], len(report["checks"]["source"]["tests"])), ([], "ok", 1))
+        self.assertEqual(report["not_in_verdict"], [{"check": "source", "reason": "one-source-per-process", "class": "0", "process": "qcd"}])
         paths = [self.table(f"{p}.npz", **{k: v[columns["file"] == p] for k, v in columns.items()}) for p in ("top", "qcd")]
         report = self.run_tool("--events", *paths, *self.ONLY, "--process-column", "process", "--ignore-columns", "file,run", code=0)
         self.assertEqual((report["checks"]["source"]["status"], report["not_in_verdict"]),

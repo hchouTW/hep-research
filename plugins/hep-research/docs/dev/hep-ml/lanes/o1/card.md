@@ -95,10 +95,10 @@ Rules fixed with these rows:
   questions) x exp(-m KL) is at most 0.001; m is the effective number of rows of the smaller class, or of groups if each group has one class. A
   feature above the limit for which chance is not excluded makes the check incomplete.
 - Split check: incomplete if more than 1% of the rows have no split. Below that their number is reported.
-- Sources: a requested comparison (`--source-column`) is incomplete if any class and process has one source only. Several files without that option
+- Sources: a requested comparison (`--source-column`) is incomplete if any class and process has one source only (changed in round 2). Several files without that option
   are compared if there is something to compare; one file per process is then no failure of a check. The toys "one file per process" of
   row L2 therefore give three files and no source column. This replaces their first form, which asked for the comparison.
-- A spike must also stand out 6 times more than the fifth strongest value of the feature (see the note on S6). -1 is no default in whole numbers that have 1 but not 0.
+- (Replaced in round 2.) A spike must also stand out 6 times more than the fifth strongest value of the feature (see the note on S6). -1 is no default in whole numbers that have 1 but not 0.
   In a feature with fewer than 50 distinct values that repeat 10 times on average, only a negative value counts as a far spike,
   unless the others are the whole numbers from 0 on with at most 20% left out (counts; this exception was added before the first run,
   because a unit test, 1000 among counts, showed the loss).
@@ -106,6 +106,31 @@ Rules fixed with these rows:
   tables (three pairs of means, own seeds: at most 2% per setting) and all rows are run again. S6 then also has 300 tables that no earlier
   run used, with the same limit.
 - All rows S1 to L6 and C2 are run again, since the script changes.
+
+### Added for review round 2, before the first run of these rows
+
+| Id | Check | Expected value and tolerance |
+| --- | --- | --- |
+| S7 | 1 to 8 default values at 2% or 5% of the rows each, 20,000 rows, inside and outside the range of a normal and of a positive feature, 100 tables per setting | all values are findings in at least 95% of the tables, per setting |
+| S7 | Defaults a rule lets through: -1 in a count that starts at 1, one value inside a feature of many whole numbers, an extra 0 in a ratio of counts, at 2% and 10% | in `values_to_check` in all tables; -5 in a ratio is a finding in at least 95% |
+| S8 | Ratios of Poisson counts without a default, means 5/8, 3/5, 8/5, 10/12, 20/30, 30/50, 3/20, 50/60, and the fraction of hits used; 2,000 and 20,000 rows; 100 tables per setting | a finding in at most 5% of the tables, per setting; the share with a listed value is reported and stated on the page |
+| L11 | Ten run offsets without relation to the class; 8, 12, 20, 40 runs of one class, or with 1 of 200 rows of the other; 100 tables each | a finding in at most 1%; a noisy label copy is a finding in all tables with 40 runs, and a finding or in `may_be_chance` in all others |
+
+Rules fixed with these rows; they replace the rule on the fifth strongest value and the note on S6:
+
+- A rule may lower the rank of a value that stands out, it never hides it. Such a value goes to `values_to_check` with its share, the rule that
+  let it through and the options that declare it. If there is no finding but such a value, the exit code is 0 and the verdict is `values-to-check`,
+  not `no-problem-found`.
+- A feature repeats values by construction if at least 5 values are weak spikes (3 to 20 times as frequent as the 20 values next to them, and
+  repeated). Only there a spike is listed and not a finding, unless it is negative and the rest is not. Limits chosen on 240 tables with
+  own seeds, checked on 12 more.
+- A repeated negative value below a feature that is otherwise not negative is a finding (listed only, if the others are whole numbers).
+- `implausibly-strong` has the chance bound too, with a factor 2 for the two directions. The number of independent rows is the effective number for
+  the weights divided by 1 + (rows per group - 1) x (intraclass correlation of the class), so groups of one class count once.
+- Permuted labels on a part of the rows are named in `sampled`; exit 0 stays. A class and process with one source is named in
+  `not_in_verdict`; only if no class and process has two sources is a requested comparison `not-run`.
+- `--accept-features` covers the value of a feature, its separation and its missing flag.
+- All toy rows and C2 are run again.
 
 - Broken variants the tests must catch: ids through float; nulls of an `as_stored` column turned into NaN; offsets of a sliced list
   column ignored; sentinel rule without the neighbour comparison; labels permuted within groups; row-wise folds; sources

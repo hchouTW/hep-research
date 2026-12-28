@@ -1,4 +1,4 @@
-"""Toy studies of check_training_inputs.py (card rows S3, S5, S6 and L1 to L10).
+"""Toy studies of check_training_inputs.py (card rows S3, S5 to S8 and L1 to L11).
 
   toys.py run OUT_DIR TASK N_TASKS [FRACTION]   toys of this task; one JSON line per toy in OUT_DIR/toys.<TASK>.jsonl
   toys.py judge OUT_DIR                         counts, and the conditions of the card
@@ -58,7 +58,9 @@ def examine(folder, columns, *options, tables=()):
 
 def short(report):
     permuted = report["checks"]["permuted"]
-    return {"status": report["status"], "rules": sorted({f"{f['check']}:{f['rule']}" for f in report["findings"]}),
+    return {"status": report["status"],
+            "to_check": sorted({v["feature"] for v in report["values_to_check"]}),
+            "rules": sorted({f"{f['check']}:{f['rule']}" for f in report["findings"]}),
             "not_run": report["not_run"], "permuted_auc": permuted.get("auc")}
 
 
@@ -204,7 +206,8 @@ def unrelated_features(rng, folder):
     """No feature knows the label. Runs with offsets, weights of both signs with a heavy tail."""
     n, run = 6000, np.repeat(np.arange(60), 100)
     columns = {"cauchy": rng.standard_cauchy(n), "lognormal": rng.lognormal(0, 3, n),
-               "empty_or_not": np.where(rng.random(n) < 0.4, 0, rng.exponential(1, n)), "counts": rng.poisson(1.2, n), "codes": rng.choice(CODES["particle-codes"][0], n), "flag": rng.random(n) < 0.01,
+               "empty_or_not": np.where(rng.random(n) < 0.4, 0, rng.exponential(1, n)), "counts": rng.poisson(1.2, n),
+               "codes": rng.choice(CODES["particle-codes"][0], n), "flag": rng.random(n) < 0.01,
                "integers": rng.integers(0, 2000, n), "offset": rng.normal(size=n) + rng.normal(size=60)[run]}
     weight = rng.choice([-1, 1], n, p=[0.2, 0.8]) * rng.lognormal(0, 1, n)
     report = examine(folder, {"label": rng.integers(0, 2, n), "run": run, "w": weight, **{k: np.asarray(v, dtype=float) for k, v in columns.items()}},
@@ -252,6 +255,83 @@ def copies_under_other_ids(shift):
     return make
 
 
+# ---------------------------------------------------------------- added for review round 2
+
+SENTINELS_ONLY = ("--label-column", "label", "--skip", "constant,features,keys,duplicates,permuted,split,source")
+MEANS = ((5, 8), (3, 5), (8, 5), (10, 12), (20, 30), (30, 50), (3, 20), (50, 60))
+
+
+def values_by_feature(report):
+    """{feature: [values that are findings, values in values_to_check]}"""
+    out = {}
+    for place, records in enumerate((report["findings"], report["values_to_check"])):
+        for r in records:
+            out.setdefault(r["feature"], [[], []])[place].append(r["value"])
+    return out
+
+
+def planted_defaults(rng, folder):
+    """1 to 8 values at 2% or 5% of the rows each, inside or outside the range of a normal or a positive feature; and
+    defaults that a rule may let through. Per feature: is every planted value a finding, and is every one at least listed?"""
+    n = 20000
+    columns, planted = {}, {}
+
+    def put(name, column, codes, share):
+        column = np.array(column, dtype=float)
+        rows = rng.permutation(n)
+        for i, code in enumerate(codes):
+            column[rows[round(i * share * n):round((i + 1) * share * n)]] = code
+        columns[name], planted[name] = column, {float(c) for c in codes}
+    for number in range(1, 9):
+        for share in (0.02, 0.05):
+            tail = f"{number}-at-{share}"
+            put(f"normal-inside-{tail}", rng.normal(0, 100, n), rng.choice(np.arange(-150, 151), number, replace=False), share)
+            put(f"normal-outside-{tail}", rng.normal(0, 100, n), [-600 - 10 * i for i in range(number)], share)
+            put(f"positive-inside-{tail}", rng.exponential(50, n), rng.choice(np.arange(1, 101), number, replace=False), share)
+            put(f"positive-outside-{tail}", rng.exponential(50, n), [-1 - i for i in range(number)], share)
+    for share in (0.02, 0.1):
+        put(f"count-from-1-at-{share}", 1 + rng.poisson(2, n), [-1], share)
+        put(f"many-counts-at-{share}", rng.poisson(300, n), [250], share)
+        put(f"ratio-zero-at-{share}", rng.poisson(20, n) / np.maximum(rng.poisson(30, n), 1), [0], share)
+        put(f"ratio-negative-at-{share}", rng.poisson(20, n) / np.maximum(rng.poisson(30, n), 1), [-5], share)
+    found = values_by_feature(examine(folder, {"label": rng.integers(0, 2, n), **columns}, *SENTINELS_ONLY))
+    result = {}
+    for name, codes in planted.items():
+        findings, listed = (set(v) for v in found.get(name, [[], []]))
+        result[name] = [codes <= findings, codes <= findings | listed]
+    return {"status": "failed", "rules": [], "planted": result}
+
+
+def ratios(rng, folder):
+    """Ratios of Poisson counts and the fraction of hits used, no default: findings and listed values per setting."""
+    out = {}
+    for n in (2000, 20000):
+        columns = {f"{a}/{b}": rng.poisson(a, n) / np.maximum(rng.poisson(b, n), 1) for a, b in MEANS}
+        hits = rng.integers(5, 40, n)
+        columns["hits-used"] = rng.binomial(hits, 0.9) / hits
+        found = values_by_feature(examine(folder, {"label": rng.integers(0, 2, n), **columns}, *SENTINELS_ONLY))
+        out.update({f"{name}, {n} rows": [len(v) for v in found.get(name, [[], []])] for name in columns})
+    return {"status": "failed", "rules": [], "ratios": out}
+
+
+def few_groups(rng, folder):
+    """Ten run offsets that know nothing of the class, in runs of one class or with 1 of 200 rows of the other."""
+    out = {}
+    for runs in (8, 12, 20, 40):
+        for other in (0, 1):
+            run = np.repeat(np.arange(runs), 200)
+            label = np.where(np.arange(len(run)) % 200 < other, 1 - run % 2, run % 2)
+            X = rng.normal(size=(runs, 10))[run] + 0.02 * rng.normal(size=(len(run), 10))
+            report = examine(folder, {"label": label, "run": run, **{f"x{j}": X[:, j] for j in range(10)}},
+                             "--label-column", "label", "--group-column", "run", *FEATURES_ONLY)
+            copied = {"label": label, "run": run, "x": label + 0.1 * rng.normal(size=len(run)), "y": X[:, 0]}
+            power = examine(folder, copied, "--label-column", "label", "--group-column", "run", *FEATURES_ONLY)
+            out[f"{runs} runs, {other} of 200 rows of the other class"] = [
+                bool(report["findings"]), any(f["feature"] == "x" for f in power["findings"]),
+                any(f["feature"] == "x" for f in power["findings"] + power["checks"]["features"]["may_be_chance"])]
+    return {"status": "ok", "rules": [], "groups": out}
+
+
 # number, toys, function
 CONFIGURATIONS = {
     "clean-features": (0, 200, clean_features), "label-copy": (1, 100, planted("label-copy")),
@@ -266,6 +346,7 @@ CONFIGURATIONS = {
     "review-code": (19, 100, example_of_the_review("code")), "review-continuous": (20, 100, example_of_the_review("continuous")),
     "small-class": (21, 40, small_class), "copies-under-other-ids": (22, 40, copies_under_other_ids(0.0)),
     "shifted-copies": (23, 40, copies_under_other_ids(1e-9)),
+    "planted-defaults": (25, 100, planted_defaults), "ratios": (26, 100, ratios), "few-groups": (27, 100, few_groups),
     "source-shifted": (13, 100, source_toy("shifted")), "source-no-process": (14, 100, source_toy("no-process")),
 }
 
@@ -348,6 +429,20 @@ def judge(out_dir):
         bound = tool.chance_bound(float(a), 16)
         rows[f"L10 separation of at least {a} by chance"] = {"share": above / tested, "tested": tested, "bound": bound,
                                                               "met": above / tested <= bound}
+    for name in records["planted-defaults"][0]["planted"]:
+        found, listed = (float(np.mean([r["planted"][name][i] for r in records["planted-defaults"]])) for i in (0, 1))
+        let_through = name.startswith(("count-from-1", "many-counts", "ratio-zero"))
+        rows[f"S7 {name}"] = {"all_values_found": found, "all_found_or_listed": listed, "met": listed == 1 if let_through else found >= 0.95}
+    for name in records["ratios"][0]["ratios"]:
+        flagged, listed = (float(np.mean([r["ratios"][name][i] > 0 for r in records["ratios"]])) for i in (0, 1))
+        rows[f"S8 {name}"] = {"with_a_finding": flagged, "with_a_listed_value": listed, "met": flagged <= 0.05}
+    for name in records["few-groups"][0]["groups"]:
+        flagged, copy_found, copy_named = (float(np.mean([r["groups"][name][i] for r in records["few-groups"]])) for i in (0, 1, 2))
+        rows[f"L11 {name}"] = {"with_a_finding": flagged, "copy_found": copy_found, "copy_found_or_named": copy_named,
+                               "met": flagged <= 0.01 and copy_named == 1 and (copy_found == 1 or not name.startswith("40"))}
+    clean = [r for name in ("clean-features", "one-file-per-process", "pairs-of-rows", "mixture") for r in records[name]]
+    rows["S3, L2 clean tables with a listed value (reported)"] = {"count": sum(bool(r["to_check"]) for r in clean), "toys": len(clean),
+                                                                 "features": sorted({f for r in clean for f in r["to_check"]}), "met": True}
     mean_auc = {n: float(np.mean([r["permuted_auc"] for r in records[n]])) for n in ("one-file-per-process", "pairs-of-rows", "mixture")}
     print(json.dumps({"all_met": all(r["met"] for r in rows.values()), "rows": rows, "mean_permuted_auc_of_clean_tables": mean_auc}, indent=1))
 
