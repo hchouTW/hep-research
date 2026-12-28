@@ -1,0 +1,248 @@
+{
+ "commits": {
+  "V1 to V9": "the first commit after card item 20",
+  "V10": "the same script code"
+ },
+ "rows": [
+  {
+   "case": "V1, 2 conditions, 1000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 1,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V1, 2 conditions, 2000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 5,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V1, 2 conditions, 4000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 4,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V1, 2 conditions, 16000 rows",
+   "alarms": 3,
+   "toys": 100,
+   "not_compared": 4,
+   "limit": 11,
+   "met": true
+  },
+  {
+   "case": "V2, 3 conditions, 1000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 8,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V2, 3 conditions, 2000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 7,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V2, 3 conditions, 4000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 3,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V2, 3 conditions, 16000 rows",
+   "alarms": 2,
+   "toys": 100,
+   "not_compared": 14,
+   "limit": 11,
+   "met": true
+  },
+  {
+   "case": "V3, equal spectra, 2 conditions",
+   "alarms": 2,
+   "toys": 200,
+   "not_compared": 2,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V3, equal spectra, 3 conditions",
+   "alarms": 1,
+   "toys": 200,
+   "not_compared": 1,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V4, step in the spectrum",
+   "alarms": 5,
+   "toys": 200,
+   "not_compared": 5,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V5, one wide bin, 60 rows",
+   "alarms": 2,
+   "toys": 200,
+   "not_compared": 8,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V5, one wide bin, 1000 rows",
+   "alarms": 3,
+   "toys": 200,
+   "not_compared": 5,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V5, one wide bin, 16000 rows",
+   "alarms": 5,
+   "toys": 100,
+   "not_compared": 9,
+   "limit": 11,
+   "met": true
+  },
+  {
+   "case": "V6, energies vary in groups, E^-1.1",
+   "inconclusive_with_reason": 100,
+   "toys": 100,
+   "met": true
+  },
+  {
+   "case": "V6, energies vary in groups, E^-1.4",
+   "inconclusive_with_reason": 100,
+   "toys": 100,
+   "met": true
+  },
+  {
+   "case": "V7, the same lists of energies",
+   "alarms": 2,
+   "toys": 200,
+   "not_compared": 0,
+   "limit": 19,
+   "met": true
+  },
+  {
+   "case": "V8, groups in one sample",
+   "inconclusive_with_reason": 100,
+   "toys": 100,
+   "met": true
+  },
+  {
+   "case": "V9, shift of 0.5 sd",
+   "found": 100,
+   "toys": 100,
+   "met": true
+  },
+  {
+   "case": "V10, Gaussian, 800 and 800 rows",
+   "frechet": 0.0467,
+   "kernel": 0.0567,
+   "met": true
+  },
+  {
+   "case": "V10, Gaussian, 300 and 1500 rows",
+   "frechet": 0.0867,
+   "kernel": 0.0833,
+   "met": true
+  },
+  {
+   "case": "V10, Gaussian, 1500 and 300 rows",
+   "frechet": 0.05,
+   "kernel": 0.05,
+   "met": true
+  },
+  {
+   "case": "V10, log-normal, 800 and 800 rows",
+   "frechet": 0.03,
+   "kernel": 0.0333,
+   "met": true
+  },
+  {
+   "case": "V10, log-normal, 300 and 1500 rows",
+   "frechet": 0.0333,
+   "kernel": 0.0333,
+   "met": true
+  },
+  {
+   "case": "V10, log-normal, 1500 and 300 rows",
+   "frechet": 0.0667,
+   "kernel": 0.06,
+   "met": true
+  },
+  {
+   "case": "V10, gamma, 800 and 800 rows",
+   "frechet": 0.0567,
+   "kernel": 0.06,
+   "met": true
+  },
+  {
+   "case": "V10, gamma, 300 and 1500 rows",
+   "frechet": 0.0467,
+   "kernel": 0.05,
+   "met": true
+  },
+  {
+   "case": "V10, gamma, 1500 and 300 rows",
+   "frechet": 0.0433,
+   "kernel": 0.0567,
+   "met": true
+  }
+ ],
+ "not_met": [],
+ "probe_after_the_rows": {
+  "what": "toy E, 60 toys each: generated energies with an extra peak of 3% width at 10; made after the rows, no condition",
+  "columns": [
+   "share",
+   "rows",
+   "alarms",
+   "not compared"
+  ],
+  "values": [
+   [
+    0.01,
+    4000,
+    2,
+    1
+   ],
+   [
+    0.02,
+    4000,
+    1,
+    8
+   ],
+   [
+    0.04,
+    4000,
+    1,
+    38
+   ],
+   [
+    0.01,
+    16000,
+    1,
+    10
+   ],
+   [
+    0.02,
+    16000,
+    1,
+    43
+   ]
+  ]
+ }
+}

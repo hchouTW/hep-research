@@ -1,0 +1,16 @@
+{
+ "read": "PDF from arxiv.org, 2026-12-28, text by pdftotext; one source file from the public JetNet repository, same day",
+ "sources": [
+  {"arxiv": "2211.10295", "read_level": "Sections II.B, III.A, III.C, end of IV, Appendix B",
+   "claims": [
+    {"claim": "Finite-sample estimates of the Frechet distance are biased; extrapolation in the reciprocal of the batch size, smallest batch 20,000", "place": "Section II.B.2; Section III.A, item 2",
+     "phrases": ["finite-sample estimates of the FGD are biased", "increase the minimum batch size from 5,000 to 20,000"]},
+    {"claim": "Fourth-order polynomial kernel for the kernel physics distance", "place": "Appendix B", "phrases": ["we recommend a fourth-order kernel for the kernel physics distance"]}],
+   "difference": "The script uses the jackknife instead of the extrapolation, one estimate instead of the median of 10 batches, and another scaling of the features"},
+  {"code": "jet-net/JetNet, jetnet/evaluation/gen_metrics.py, branch main", "read_level": "functions fpd, kpd and what they call",
+   "claims": [{"claim": "Features are divided by the largest absolute value of the real sample; kernel (x.y / d + 1)^4", "used_in": "distance_scale reference-max, kernel"}]},
+  {"arxiv": "2410.21611", "read_level": "Section 8.1 and the paragraphs on the AUC in Section 8",
+   "claims": [{"claim": "Separation power S = 1/2 sum (h1 - h2)^2 / (h1 + h2) of normalized histograms", "place": "equation 39"}]},
+  {"arxiv": "1610.06545", "read_level": "abstract and Section 3.2", "claims": [{"claim": "Power of a classifier test depends on the test size and the effect", "place": "Theorem 1", "used_in": "card only"}]}],
+ "not_from_a_source": "The F approximation for groups, the matching, the floor factor and the bound for shared rows are derived in the card and checked in the studies. The card names Rosenbaum and Rubin for the balancing score; that paper was not read, the card gives the one-line proof, and nothing in the script or on the page cites it"
+}

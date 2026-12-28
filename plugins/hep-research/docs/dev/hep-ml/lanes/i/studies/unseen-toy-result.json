@@ -1,0 +1,80 @@
+{
+ "job_784": {
+  "rows": [
+   {
+    "case": "U1, null",
+    "result": "12 of 400",
+    "condition": "at most 33",
+    "met": true
+   },
+   {
+    "case": "U2, factor",
+    "result": "stated 0.996, found 0.998",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U2, shift",
+    "result": "stated 0.998, found 1.000",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U2, decorrelate",
+    "result": "stated 1.000, found 1.000",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U3, only-correlation",
+    "result": "stated 1.000",
+    "condition": "at least 0.95",
+    "met": true
+   },
+   {
+    "case": "U3, only-tail",
+    "result": "stated 0.944",
+    "condition": "at least 0.95",
+    "met": false
+   },
+   {
+    "case": "U3, only-width",
+    "result": "stated 0.976",
+    "condition": "at least 0.95",
+    "met": true
+   },
+   {
+    "case": "U3, only-zeros",
+    "result": "stated 1.000",
+    "condition": "at least 0.95",
+    "met": true
+   }
+  ],
+  "not_met": [
+   "U3, only-tail"
+  ]
+ },
+ "job_785_weak": {
+  "rows": [
+   {
+    "case": "U4, factor",
+    "result": "stated 0.460, found 0.515",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U4, shift",
+    "result": "stated 0.523, found 0.495",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U4, decorrelate",
+    "result": "stated 0.620, found 0.630",
+    "condition": "difference at most 0.10",
+    "met": true
+   }
+  ],
+  "not_met": []
+ }
+}
