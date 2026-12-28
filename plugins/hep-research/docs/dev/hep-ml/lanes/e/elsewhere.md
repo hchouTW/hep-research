@@ -5,7 +5,8 @@
 - hep-ml: `scripts/score_systematics.py` turns systematic variations into score templates: a pyhf workspace, the input of
   `syst_templates.py` where that format can hold the set, and a summary. All samples must come from one frozen model. The error of a shift
   counts shared events once, and rows of one collision together. Negative or empty expectations are refused, never clipped; the
-  observations are the Asimov sum, not data.
+  observations are the Asimov sum, not data. Contents that reach zero for |theta| up to 5 are reported, for each source and for all together,
+  and so is the number of events not checked against the training domain.
 
 **`skills/hep-ml/README.md`**: take `score_systematics.py` out of the line "In preparation" and add to the list:
 
