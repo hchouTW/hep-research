@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -49,6 +50,8 @@ class Folder(unittest.TestCase):
         whole = reader.read_table(path, ["id", "jets"], dtype="int64", as_stored="jets", **where)
         self.assertEqual((whole["id"].tolist(), whole["jets"][0].tolist()), (IDS, JETS[0]))
         self.assertEqual(reader.read_table(path, ["jets"], dtype="float32", **where)["jets"][0].dtype, np.dtype("float32"))
+        for dtype in ("uint64", "int8", "float32"):
+            self.assertEqual(reader.read_table(path, "flag", dtype=dtype, **where)["flag"].tolist(), FLAG)
         self.refused("column 'pt', row 1: 1.5 is not", path, columns="pt", dtype="int64", **where)
         self.refused("column 'jets', row 1: 30.5 is not", path, columns="jets", dtype="int64", **where)
         self.refused("'u', row 1", path, columns="u", dtype="int64", **where)
@@ -167,6 +170,12 @@ class ParquetTests(Folder):
             for read in (reader.read_table, reader.read_cells, reader.table_columns):
                 self.refused("cannot read", self.dir / f"{name}.parquet", read=read)
 
+    def test_text_with_a_nul_character(self):
+        path = self.parquet({"id": ["a\0", "a"], "x": [1.0, 2.0]})
+        self.refused("'id' has a text with a NUL", path, as_stored="id")
+        self.refused("'id' has a text with a NUL", path, read=reader.read_cells)
+        self.assertEqual(reader.read_table(path, "x")["x"].tolist(), [1.0, 2.0])
+
     def test_changed_byte_is_found_by_the_checksum(self):
         path = self.parquet({"x": np.arange(1000.0)}, compression="none", use_dictionary=False, write_page_checksum=True)
         content = bytearray(path.read_bytes())
@@ -229,6 +238,24 @@ class RootTests(Folder):
                 table = self.check_chunks(self.root(columns, f"{kind}.root", kind, basket_rows=11), 50, ("id", "run"))
                 self.assertEqual(table["id"].tolist(), columns["id"].tolist())
                 self.assertEqual(table["x"].tobytes(), columns["x"].tobytes())
+
+    def test_small_chunks_unpack_a_basket_once(self):
+        """Baskets of 40 rows in chunks of 3: each branch is read once per basket, no chunk is longer than asked, and the
+        rows join to the table."""
+        import uproot
+        columns = {k: v for k, v in columns_of(100).items() if k != "jets"}
+        for kind, owner in (("mktree", uproot.TBranch), ("mkrntuple", uproot.models.RNTuple.RField)):
+            path, method = self.root(columns, f"{kind}.root", kind, basket_rows=40), owner.array
+            with self.subTest(kind=kind), mock.patch.object(owner, "array", autospec=True, side_effect=method) as read:
+                chunks = list(reader.iter_table(path, ["id", "x"], as_stored="id", chunk_rows=3))
+                self.assertEqual(read.call_count, 2 * 3)
+                self.assertEqual(max(len(c["id"]) for c in chunks), 3)
+                self.assertEqual(np.concatenate([c["id"] for c in chunks]).tolist(), columns["id"].tolist())
+                self.assertEqual(np.concatenate([c["x"] for c in chunks]).tobytes(), columns["x"].tobytes())
+
+    def test_text_with_a_nul_character(self):
+        path = self.root({"id": ["a\0", "a"]}, kind="mkrntuple")
+        self.refused("'id' has a text with a NUL", path, as_stored="id")
 
     def test_arrays_of_fixed_length_are_lists(self):
         values = np.arange(6.0).reshape(2, 3)

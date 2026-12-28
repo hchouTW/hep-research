@@ -143,6 +143,19 @@ class TableReaderTests(unittest.TestCase):
             with self.subTest(dtype=dtype), self.assertRaisesRegex(reader.TableError, "dtype"):
                 reader.read_table(self.csv("n\n1\n"), dtype=dtype)
 
+    def test_flags_in_every_type(self):
+        path = self.archive(b=np.array([True, False]))
+        for dtype in ("float32", "int8", "uint8", "int64", "uint64"):
+            column = reader.read_table(path, dtype=dtype)["b"]
+            self.assertEqual((column.tolist(), column.dtype), ([1, 0], np.dtype(dtype)))
+
+    def test_text_with_a_nul_character(self):
+        """An array would drop a NUL at the end, and two ids would become one."""
+        path = self.csv("id,x\na\0,1\na,2\n")
+        with self.assertRaisesRegex(reader.TableError, "column 'id' has a text with a NUL"):
+            reader.read_table(path, as_stored="id")
+        self.assertEqual(reader.read_cells(path, "id"), {"id": ["a\0", "a"]})
+
     def test_damaged_archives(self):
         whole = self.archive(id=np.array(["007", "8"]), x=np.arange(200.0)).read_bytes()
         flipped = bytearray(whole)

@@ -28,7 +28,7 @@ tree of a ROOT file, needed when the file has several, and is refused for the ot
 
 List columns (Parquet, ROOT; also of fixed length) come back as an object array with one array per row, not padded.
 Nulls (Parquet, RNTuple): None in read_cells; NaN in a float type; refused with column and row in as_stored and in an
-integer type. A row without a list (null, not an empty list) is refused outside read_cells. Dates, decimals, records and
+integer type. Text with a NUL character is refused, because an array would lose it at the end. A row without a list (null, not an empty list) is refused outside read_cells. Dates, decimals, records and
 lists of lists are refused.
 Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a package is missing, exit 3).
 """
@@ -215,12 +215,19 @@ def _stored_array(path, name, array):
     return array
 
 
+def _text_array(np, path, name, cells):
+    """The texts as an array. NumPy drops a NUL at the end of a text, so that two ids could become one."""
+    if any("\0" in cell for cell in cells):
+        raise TableError(f"{path}: column {name!r} has a text with a NUL character")
+    return np.array(cells, dtype=np.str_)
+
+
 def _numeric_array(np, path, name, array, dtype, row_of=int):
     """The array in dtype. row_of gives the table row (from 0) of an index of the first axis, for the message."""
     if array.dtype.kind not in "iufb":
         raise TableError(f"{path}: column {name!r} has the type {array.dtype}, not numbers (name it in as_stored "
                          "to get it as stored)")
-    if dtype.kind in "iu" and array.dtype != dtype:
+    if dtype.kind in "iu" and array.dtype.kind != "b" and array.dtype != dtype:
         limits = np.iinfo(dtype)
         fits = (array >= limits.min) & (array <= limits.max)  # false for nan
         if array.dtype.kind == "f":
@@ -291,7 +298,7 @@ def _arrow_column(np, path, name, array, inner=False) -> _Column:
         valid = valid.cast(pa.large_string())
         kind = valid.type
     if types.is_string(kind) or types.is_large_string(kind) or types.is_string_view(kind):
-        return _Column(_with_nulls(np, np.array(valid.to_pylist(), dtype=np.str_), null), null)
+        return _Column(_with_nulls(np, _text_array(np, path, name, valid.to_pylist()), null), null)
     if not (types.is_integer(kind) or types.is_floating(kind) or types.is_boolean(kind)):
         _refuse_type(path, name, kind)
     return _Column(_with_nulls(np, valid.to_numpy(zero_copy_only=False), null), null)
@@ -340,7 +347,7 @@ def _awkward_column(np, path, name, array, inner=False) -> _Column:
         layout = layout.to_RegularArray()
     if layout.parameter("__array__") in ("string", "bytestring"):
         text = [t.decode("utf-8") if isinstance(t, bytes) else t for t in ak.to_list(layout)]
-        return _Column(_with_nulls(np, np.array(text, dtype=np.str_), null), null)
+        return _Column(_with_nulls(np, _text_array(np, path, name, text), null), null)
     if layout.is_unknown:  # an empty list column has no element type
         return _Column(np.zeros(len(null)), null)
     if layout.is_list and not inner:
@@ -382,17 +389,41 @@ def _root_tree(path, tree):
         yield found, names
 
 
+def _basket_ends(found, names) -> list[int]:
+    """The rows at which the clusters end, or the baskets of the branch that has the largest ones."""
+    if found.classname == "ROOT::RNTuple":
+        return [int(c.num_first_entry + c.num_entries) for c in found.cluster_summaries]
+    ends = [[int(e) for e in found[name].entry_offsets[1:]] for name in names]
+    return min(ends, key=len, default=[])
+
+
 def _root_chunks(np, path, columns, chunk_rows, tree):
+    """A basket is unpacked as a whole. So a chunk far smaller than the baskets is cut from a block that is read up to the
+    end of the basket and kept; a chunk also ends where such a block ends."""
     with _root_tree(path, tree) as (found, names):
         wanted, rows = _select(path, names, columns), int(found.num_entries)
         step = chunk_rows or max(rows, 1)
-        for first in range(0, max(rows, 1), step):
-            chunk = {}
+        with _reading(path, "uproot"):
+            ends = _basket_ends(found, wanted) if step < rows else []
+        first = start = stop = 0  # the block holds the rows from start to stop
+        while True:
+            if first >= stop:
+                start = first
+                stop = min(first + step, rows)
+                end = next((e for e in ends if e >= stop), stop)
+                stop = min(end, rows) if end - stop >= step else stop
+                block = {}
+                for name in wanted:
+                    with _reading(path, "uproot", f"column {name!r} of "):
+                        block[name] = found[name].array(library="ak", entry_start=start, entry_stop=stop)
+            last, chunk = min(first + step, stop), {}
             for name in wanted:
                 with _reading(path, "uproot", f"column {name!r} of "):
-                    array = found[name].array(library="ak", entry_start=first, entry_stop=min(first + step, rows))
-                    chunk[name] = _awkward_column(np, path, name, array)
+                    chunk[name] = _awkward_column(np, path, name, block[name][first - start:last - start])
             yield first, chunk
+            first = last
+            if first >= rows:
+                return
 
 
 def _column_chunks(np, kind, path, columns, chunk_rows, tree):
@@ -486,8 +517,8 @@ def read_cells(path, columns=None, *, tree: str | None = None) -> dict[str, list
 
 def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows: int | None = 100_000,
                tree: str | None = None):
-    """Yield {column: array} for consecutive chunks of at most chunk_rows rows (None: one chunk). The first chunk
-    comes also for a table without rows, so that its columns are known."""
+    """Yield {column: array} for consecutive chunks of at most chunk_rows rows (None: one chunk). A chunk can be shorter,
+    for example at the end of a basket. The first chunk comes also for a table without rows, so that its columns are known."""
     if chunk_rows is not None and (isinstance(chunk_rows, bool) or not isinstance(chunk_rows, int) or chunk_rows < 1):
         raise TableError("chunk_rows must be a positive integer or None")
     kind, np = _table_format(path, tree), _numpy()
@@ -498,7 +529,7 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
         raise TableError(f"{path}: column(s) {absent} not found")
     if kind == ".csv":
         for first, cells in _csv_chunks(path, columns, chunk_rows):
-            yield {name: np.array(c, dtype=np.str_) if name in stored else _numbers(np, path, name, c, first, dtype)
+            yield {name: _text_array(np, path, name, c) if name in stored else _numbers(np, path, name, c, first, dtype)
                    for name, c in cells.items()}
         return
     if kind in _COLUMNAR:
