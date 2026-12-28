@@ -17,7 +17,8 @@ Configuration (JSON). Required:
                an energy, is left in place by shift and width.
                scan: further strengths for the smallest one found (default: strength times 1/4, 1/2, 2, 4)
 Optional, with the default: group_column (null; a name, or {"reference": a, "generated": b}): rows that are not independent, for example the
-  showers of one particle; same_group_kind (true); error_rate (0.05); minimum_power (0.8); power_repeats (200); power_rows (20000);
+  showers of one particle; same_group_kind (true); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
+  the power is clearly above or below the required one); power_rows (20000);
   bins (20); tail_fraction (0.01); classifier ("logistic", or "bdt" with the extra bdt); pairs ("all", or a list of [a, b]);
   distance_scale ("reference-sd", "reference-max" or "none"); seed (1).
 
@@ -93,6 +94,8 @@ KERNEL_DEGREE = 4
 POINT_SHARE = 0.05         # share of the rows from which a value counts as a point of its own, such as the zeros of an energy
 STRATUM_UNITS = 40         # rows (groups) of the smaller sample in a stratum of the conditions
 LONELY_UNITS = 20          # expected units of a stratum that one sample lacks, from which this is no chance
+EARLY_REPEATS = 50         # after every 50 injections it is checked whether more are needed
+EARLY_LEVEL = 0.998        # confidence of the interval used for that
 MAX_CELLS = 2000
 DEFAULTS = {"group_column": None, "same_group_kind": True, "error_rate": 0.05, "minimum_power": 0.8, "power_repeats": 200,
             "power_rows": 20_000, "bins": 20, "tail_fraction": 0.01, "classifier": "logistic", "pairs": "all",
@@ -712,13 +715,18 @@ def cell_power(settings: Settings, X_r, X_g, groups_r, groups_g, distortion: dic
 
     def power(strength: float) -> dict:
         rng = np.random.default_rng([*stream, *np.frombuffer(np.float64(strength).tobytes(), dtype="uint32").tolist()])
-        count = 0
-        for _ in range(repeats):
+        count = done = 0
+        while done < repeats:
             first, groups_1, second, groups_2 = sample.draw(rng)
             second = distorted(second, distortion["kind"], j, strength, law, rng)
             count += finds(settings, first, second, groups_1, groups_2, int(rng.integers(2**31)))
-        low, high = clopper_pearson(count, repeats)
-        return {"strength": strength, "power": count / repeats, "interval_68": [low, high]}
+            done += 1
+            if done % EARLY_REPEATS == 0:  # enough when the power is clearly on one side of the required one
+                low, high = clopper_pearson(count, done, EARLY_LEVEL)
+                if low > config["minimum_power"] or high < config["minimum_power"]:
+                    break
+        low, high = clopper_pearson(count, done)
+        return {"strength": strength, "power": count / done, "interval_68": [low, high], "repeats": done}
 
     declared = power(distortion["strength"])
     tried, smallest = [declared], None
@@ -733,7 +741,7 @@ def cell_power(settings: Settings, X_r, X_g, groups_r, groups_g, distortion: dic
             smallest = strength
         if enough != strong:
             break
-    return {"power": declared["power"], "interval_68": declared["interval_68"], "smallest_found": smallest, "tried": sorted(tried, key=lambda t: abs(t["strength"])),
+    return {"power": declared["power"], "interval_68": declared["interval_68"], "repeats": declared["repeats"], "smallest_found": smallest, "tried": sorted(tried, key=lambda t: abs(t["strength"])),
             **({"lower_limit": True} if sample.lower_limit else {})}
 
 
@@ -844,7 +852,8 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     condition_level = CONDITION_RATE / max(1, checks)
     trouble: dict = {}  # text -> cells
     notes: list = []
-    untested: dict = {}
+    untested: dict = {}  # cell -> features
+    no_histogram: dict = {}
     entries, feature_list, split_list = [], [], []
     varied = np.zeros(d, dtype=bool)
 
@@ -903,10 +912,10 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
                     if entry["tested"]:
                         feature_list.append({"cell": cell, "feature": name, "test": kind, "result": result})
                 if "histogram" in missing and entry["tested"]:
-                    trouble.setdefault(f"histogram of {name} not tested, too few rows or groups for two bins with {MIN_EXPECTED} expected in each", []).append(cell)
+                    no_histogram.setdefault(cell, []).append(name)
                 if set(missing) - {"histogram"} and entry["tested"]:
                     row["not_tested"] = sorted(set(missing) - {"histogram"})
-                    untested.setdefault(name, []).append(cell)
+                    untested.setdefault(cell, []).append(name)
             entry["features"][name] = row
         if not enough:
             trouble.setdefault(f"features not tested, fewer than {shift_report.MIN_GROUPS} rows or groups of equal size in a sample", []).append(cell)
@@ -948,8 +957,11 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
                 findings.append({"cell": checked["cell"], "feature": checked["feature"], "test": checked["test"],
                                  **{k: v for k, v in checked["result"].items() if k in ("where", "reference", "generated", "auc", "auc_se", "p", "adjusted_p")}})
     findings.sort(key=lambda f: f["adjusted_p"])
-    for j in np.flatnonzero(~varied):
-        trouble.setdefault(f"{names[j]} never varies: nothing was tested with it, leave it out", []).append(ALL_BINS)
+    if not varied.all():
+        trouble[f"{listed(names[j] for j in np.flatnonzero(~varied))} without any variation: nothing was tested there, leave it out"] = [ALL_BINS]
+    if no_histogram:
+        trouble[f"histogram not tested for {listed(n for f in no_histogram.values() for n in f)}, too few rows or groups for two bins with {MIN_EXPECTED} expected in "
+                "each"] = list(no_histogram)
     if not feature_list:
         trouble.setdefault("no feature was tested", []).append(ALL_BINS)
 
@@ -963,14 +975,16 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
         notes.append(f"outside every condition bin and not compared: {outside['reference']} rows of full simulation, {outside['generated']} generated rows")
     if not config["conditions"]:
         notes.append("compared without condition bins: a fault at some conditions only can be hidden")
-    for j, threshold in enumerate(settings.thresholds):
-        if threshold is not None and (generated["X"][:, j] < 0).any() and not (reference["X"][:, j] < 0).any():
-            notes.append(f"{names[j]}: {int((generated['X'][:, j] < 0).sum())} generated values are negative, none in full simulation")
+    negative = [f"{names[j]} ({int((generated['X'][:, j] < 0).sum())} rows)" for j, t in enumerate(settings.thresholds)
+                if t is not None and (generated["X"][:, j] < 0).any() and not (reference["X"][:, j] < 0).any()]
+    if negative:
+        notes.append(f"negative in the generated sample and never in full simulation: {listed(negative)}")
 
-    for name, where in untested.items():
-        notes.append(f"{name}: tails or shares below a threshold not tested on their own, fewer than {MIN_EXPECTED} groups are expected in them ({listed(where)})")
+    if untested:
+        notes.append(f"tails or shares below a threshold not tested on their own for {listed(n for f in untested.values() for n in f)}: fewer than {MIN_EXPECTED} groups "
+                     f"are expected in them ({listed(untested)})")
 
-    power = {"minimum_required": config["minimum_power"], "repeats": config["power_repeats"], "level_per_feature_test": settings.feature_level,
+    power = {"minimum_required": config["minimum_power"], "most_repeats": config["power_repeats"], "level_per_feature_test": settings.feature_level,
              "level_per_split_test": settings.split_level, "distortions": [], "minimum": None,
              "meaning": "fraction of injections, in one bin at a time, that the tests of this bin find; injected into the rows of both files, dealt out anew each time"}
     if with_power:

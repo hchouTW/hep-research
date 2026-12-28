@@ -57,6 +57,8 @@ Features are divided by the standard deviation in full simulation (option: by th
 - *Power (item 8).* Rows of full simulation drawn with replacement overstate the power: 0.58 stated, 0.23 found for a shift of 0.18 sd. A shifted copy of the same rows differs from them also by the roughness of a finite sample, which adds about one unit per histogram bin to chi-square. Now the rows of both files are dealt out at random to two samples of the present sizes, and one of them is distorted: full size, no row twice, one common law. It holds for trees as well. If only one sample has groups, rows cannot be exchanged and the power is not computed: `inconclusive`.
 - *Distortions.* A shift of zeros or of counts makes values that full simulation never has and would be found at any strength. A feature with few distinct values keeps to them (moved to a neighbouring value at random, with the same mean); a value held by more than 5% of the rows stays under shift and width.
 
+**13. Change while the first counted run was in the queue or running, before any of its results was opened.** The injections stop after 50, 100 or 150 when the 99.8% interval of the power lies on one side of the required power (time); warnings of the same kind are joined to one. The first run (job 769, commit 8ecfbdd8c) does not test this code, so the whole study runs a second time on the later commit with the same seeds and the same rows. Both results are recorded. The second one counts for the script as delivered; a row that fails in either is reported as not met.
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 
