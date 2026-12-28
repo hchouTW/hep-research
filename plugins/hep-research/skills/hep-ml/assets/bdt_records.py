@@ -18,6 +18,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +32,8 @@ from bdt_weights import weights_record  # noqa: E402
 
 DEFAULTS = {"domain_events": 10_000, "domain_max_patterns": 20}
 RESULT_FILES = ("scores.csv", "model_fold*", "domain_model_*.json")  # patterns of the files that only a finished training writes
+# every file that a run writes into --out-dir
+RUN_FILE = re.compile(r"(fold_manifest|split_report|run_summary)\.json|scores\.csv|model_fold\d+\.(json|ubj)|domain_model_\d+\.json")
 SAMPLE_KINDS = ("simulation", "data", "mixed")
 HELD_OUT = 200  # the 99.5% rank of n held-out values, ceil(0.995 (n + 1)), exists for n >= 199 only
 MINIMUM_ROWS = 2 * HELD_OUT  # as many rows for the fit
@@ -288,8 +291,18 @@ def add_sample_records(state: dict) -> None:
 
 # ---------------------------------------------------------------- stages
 
+def keep_manifest(path: Path, out_dir: Path) -> None:
+    """Refuses a manifest of the user that this run would replace or remove, also through a link."""
+    for written in sorted(out_dir.iterdir()) if out_dir.is_dir() else ():
+        if RUN_FILE.fullmatch(written.name) and written.exists() and written.samefile(path):
+            raise InputError(f"fold_manifest {path} is {written}, a file that this run writes: it would be lost. Copy the manifest to another "
+                             "folder, or choose another --out-dir")
+
+
 def open_output(args, state: dict) -> None:
     out_dir = Path(args.out_dir)
+    if (manifest := state["cfg"].get("fold_manifest")) is not None:
+        keep_manifest(manifest.path, out_dir)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "run_summary.json").unlink(missing_ok=True)  # it would name files of an earlier run

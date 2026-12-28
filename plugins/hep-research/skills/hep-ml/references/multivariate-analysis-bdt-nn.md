@@ -311,11 +311,14 @@ positive plus negative and `drop` the positive one.
   the value used in the distance, and how far, in units of the scale, an event with the feature lies from one without. The BDT itself still
   sees the missing value.
 - The run ends as `incomplete` when a negative weight is left: the class has a negative sum in some part, or events with
-  a negative weight have exact copies in feature space. The output gives, per fold, part and class, the number and sizes of
+  a negative weight have exact copies in feature space. For the validation part this holds only with early stopping, since
+  nothing else reads these weights. The output gives, per fold, part and class, the number and sizes of
   the cells. A cell of hundreds of events averages over a wide region: compare its extent with the structures the classifier
   should learn.
 - Run the same configuration once with `abs-train-signed-eval` and once with `resample`: the other policies ignore the two
-  keys, and the difference is the effect of the distorted density that the warning of the run asks for.
+  keys, and the difference is the effect of the distorted density that the warning of the run asks for. It also holds the
+  statistical noise of the averaged weights, which dominates with few events or a small net weight: repeat both with other
+  seeds, or with more events, before you call the difference an effect of the density.
 - For a classifier only: in a regression the averaging would mix events with different targets.
 
 **Folds that follow a run, a period or a simulation seed: `fold_manifest`.** By default events are assigned one by one, so events of
@@ -330,7 +333,8 @@ and add `"fold_manifest": "folds.json", "id": "id", "folds": 5` to the configura
 
 - `id` is required, and the table and the manifest must hold the same ids. The group columns of the table must give the groups of the
   manifest; their names come from its `assignment` record (written with `--mode hash`), otherwise from
-  `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused.
+  `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused, and so is
+  one that lies in `--out-dir` under a name that the run writes, such as `fold_manifest.json`: it would be lost.
 - Prefer `--mode hash`: a run that is added later then has a defined fold. It balances nothing, so with few groups the folds
   are uneven; `--stratify-column` with random groups balances the classes instead.
 - The validation part of each fold holds whole groups too, about `validation_fraction` of the groups and at least two. When every group
@@ -376,7 +380,9 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   passed, and empty not checked. The full model flags about 1% of training-like events by construction, so do not cut on
   the flag, and expect `--on-out-of-domain reject` to refuse a large sample. Compare one fraction with this 1%:
   `domain.full_model.flagged / domain.full_model.checked`. `domain.out_of_domain / domain.checked` is larger, because its
-  denominator leaves out most events that passed the range check. `domain.range_failures` counts among all events; judge it
+  denominator leaves out most events that passed the range check. `domain_check.models` gives the same two numbers for each
+  pattern of missing features, beside the fraction that the training run expects (`expected_at_most`, `limit_95`), which is a
+  better scale than the 1% after a small training sample. `domain.range_failures` counts among all events; judge it
   against `rows`. A different rate of missing values gives a warning.
 - **Output.** A CSV file (id, fold, score, calibrated score, domain flag, kept columns) and a record beside it
   (`FILE.csv.json`) with the model hash, the calibration, the fold rule and the declared region. Name every column that a
@@ -388,7 +394,18 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   hashed. A number that is no training text but lies within 1e-6 (relative) of a training number, or of its half- or
   single-precision value, is rejected; so is a whole number written differently (`007` for 7). A value printed with six or
   fewer digits, or in another notation (`0,15`), can still pass as a new group and give a wrong fold. So prefer integers or
-  words as group names, and copy the column unchanged into every sample.
+  words as group names, and copy the column unchanged into every sample. Event keys and ids that are time stamps lie closer than
+  1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed. In a
+  large sample some new events come that near by chance. Many more than chance gives are refused; otherwise the number, examples
+  and the expectation are a warning and stand in `not_checked`. Then look at the examples: if they are training events, restore their names.
+- **Group names alone are not proof.** When `compared_by` is only `group`, and the sample can hold training events, a wrong or rounded group name that is itself a
+  training group (1.05 written as 1.1) cannot be noticed, and its training events can be scored by a model that saw them;
+  `unknown_groups` then says 0. Give the training an `id` that names the event, and keep that column in every sample: the
+  tool then refuses such events.
+- **Events without a group** (empty or null). If the manifest was made with `--null-group-policy own-group`, each is a group of
+  its own named by its id, so a training event keeps its fold and a new event gets one like any new group. The sample must
+  have the id column of the training. After a training without such events they are refused: leave them out, or train again
+  with `own-group`. `events_without_group` counts them.
 - **Unknown groups.** When folds follow groups, stderr and `unknown_groups` state how many events are in groups that the
   training did not have, and how many training groups occur. Score the training sample once as a test: the numbers must be
   0 and all.

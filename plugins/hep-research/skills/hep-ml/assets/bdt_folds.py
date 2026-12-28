@@ -7,7 +7,8 @@ Folds of the user. "fold_manifest" names a manifest with the splits fold0 to fol
 make_grouped_splits.py --folds K writes it (--mode hash: new groups then have a defined fold). It is refused unless it
 passes check_split_integrity.py --strict, with its hash record if it has one, its ids are those of the column "id" (required),
 all of them and no others, and the columns "fold_group_columns" give its groups. Those names can be left out when the manifest has the
-record "assignment", which holds them. The rows of one event key must lie in one group.
+record "assignment", which holds them. The rows of one event key must lie in one group. A manifest that is itself a file
+which the run writes into --out-dir is refused (bdt_records.open_output): the run would replace it.
 The validation part then holds whole groups: for test fold k the groups of the other folds are ordered by
 fold_rules.group_hash(group, validation_salt), equal hashes by the text, and the first max(2, round(validation_fraction x
 number)) are taken. When every group has one class, this is done within each class, with at least one group per class.
@@ -247,6 +248,8 @@ def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int
     for c in key_cols:
         if c not in cols:
             raise InputError(f"event-number column {c!r} is not in the data")
+        if not (isinstance(cols[c], list) or getattr(cols[c], "ndim", 0)):  # an array without rows in a .npz file
+            raise InputError(f"event-number column {c!r} is a single value; it needs one per row")
         if len(cols[c]) != n:
             raise InputError(f"event-number column {c!r} has {len(cols[c])} rows, the label column {n}")
     texts, forms = zip(*(key_column(cols[c]) for c in key_cols))

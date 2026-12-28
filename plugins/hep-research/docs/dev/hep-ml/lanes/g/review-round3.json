@@ -1,0 +1,58 @@
+{
+ "commit": "e5af3505b94089af8153fe988d7f161b915c9e30",
+ "reviewer": "reviewer-g-3",
+ "worker": "worker-g",
+ "critical": 0,
+ "major": 1,
+ "minor": 5,
+ "findings": [
+  {
+   "severity": "major",
+   "needs": "code (one expression) and one test",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1406",
+   "problem": "Independent tables with few groups and coarse features are still refused, with 'Chance does not explain so many'. The limit 1 - 2^(1-t) treats the t groups of a value as drawn with replacement. They are different groups: for t = 2 and 12 + 12 groups the probability of being in both tables is 0.5217 and not at most 0.5. With thousands of repeated values the small excess gives a probability far below 0.001. So the bound stated in the docstring, card and page does not hold. All K5 and K6 rows have at least 100 groups.",
+   "reproduction": "review-3/few_groups.py: group = run, 20 runs of 3,000 rows in each table, 3 features rounded to 0.1 or of 30 values: 10 of 10 refused; 12 runs of 3,000: 9 and 10 of 10; 50 runs of 4,000: 6 to 7 of 10; 12 or 20 runs of 10,000, 2 features rounded to 0.01: 20 of 20 (own_rows.py).",
+   "fix": "Use the exact limit for G1 and G2 groups: the maximum over the odds w of 1 - (C(G2,t) + C(G1,t) w^t) / sum_i C(G1,i) C(G2,t-i) w^i. With it (names_fix.py, function limit) 0 of 240 of the same tables are refused, and ten copies in 1,000 + 1,000 groups still are (0.00098). Add a test with few groups and many rows."
+  },
+  {
+   "severity": "minor",
+   "needs": "text",
+   "where": "plugins/hep-research/skills/hep-ml/references/ml-analysis-training-and-data.md:226",
+   "problem": "'ten copied events with continuous features reach' the limit holds only when they are in ten different groups. With group = run, 60 copied events of one run, or 60 from three groups, are only reported, with the sentence 'Chance can explain this number'; about 100 of one run are needed. The help says the same ('ten copies').",
+   "reproduction": "review-3/names_fix.py (last block), own_rows.py (COPIES 60 of 600/600, 20 rows per group: 0 of 40 refused)",
+   "fix": "Say 'ten copied events from different groups; from one group about a hundred', in help and page."
+  },
+  {
+   "severity": "minor",
+   "needs": "code",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1351",
+   "problem": "Only one near number is offered to is_rounded, often the wrong neighbour. Time stamps written with 3 decimals: 989 of 2,000 copies are recognized, all 2,000 before this round. A table with several copies is still refused; a single one can pass by name.",
+   "reproduction": "review-3/names_only.py",
+   "fix": "Test both neighbours, or look up the rounded form directly."
+  },
+  {
+   "severity": "minor",
+   "needs": "text",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1348",
+   "problem": "One pair of names that differs only in case, anywhere in either table, switches off the comparison without regard to case for all names. The help and page do not say so.",
+   "reproduction": "review-3/names_only.py: searched Run1, RUN1, Run2; new run2 is accepted",
+   "fix": "Say it, or switch it off only for the names concerned."
+  },
+  {
+   "severity": "minor",
+   "needs": "text",
+   "where": "plugins/hep-research/skills/hep-ml/references/ml-analysis-training-and-data.md:221",
+   "problem": "That deleting both the record and the folder of a confirmation hides it is stated only in follow-ups.md, which users do not get.",
+   "reproduction": "page and help read",
+   "fix": "Add half a sentence to the page."
+  },
+  {
+   "severity": "minor",
+   "needs": "text",
+   "where": "plugins/hep-research/docs/dev/hep-ml/lanes/g/card.md (K7)",
+   "problem": "K7 was narrowed in 4ee9f73cf, after the amendment 0e75cf4b5 and a pilot, but the heading still says 'written before any run of the changed code'. The reason is given in the row, the pilot and the first wording are not. The weakness behind it is real and not on the page: one value repeated by chance is enough that ten copies are no longer refused.",
+   "reproduction": "git show 4ee9f73cf -- card.md",
+   "fix": "Name the pilot and the first wording in the card; add to the page that repeated values raise the number of copies needed."
+  }
+ ]
+}
