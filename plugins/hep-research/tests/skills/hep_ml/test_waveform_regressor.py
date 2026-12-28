@@ -596,6 +596,10 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(np.intersect1d(gains[(1,)], gains[(3, 2)]).size, 16)
         found = {name: (s["channels"]["seen_in_training"], s["channels"]["number_seen_in_training"])
                  for name, s in report["samples"].items()}
+        unseen = {name: [w for w in s["warnings"] if "not in training" in w] for name, s in report["samples"].items()}
+        self.assertEqual(unseen["same"], [])
+        self.assertRegex(unseen["more of the same"][0], "^24 of 40 channels")
+        self.assertRegex(unseen["others"][0], "^16 of 16 channels")
         self.assertEqual(found, {"same": (True, 16), "more of the same": (True, 16), "wider": (True, 16), "others": (False, 0)})
 
     def test_checkpoint(self):

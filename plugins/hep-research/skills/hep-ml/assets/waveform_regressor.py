@@ -23,12 +23,15 @@ ranges the network was trained on where it has free parameters. The predicted si
 Free times: the reference must be converged, or the network seems to win. The fit is made with fit_grid points per time and
 with half that step; if an RMS error differs by more than a third of its statistical error, the comparison is refused.
 Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
-the extreme pulls, but they do not restore the coverage: on held-out channels of the example only about 6 of 10 pulses lie
-within one sigma, flagged or not. Read the coverage and the warnings, not only the pull width, which a few pulses can drive.
+the extreme pulls, but they do not restore the coverage: on held-out channels of the example 55% to 67% of the pulses lie
+within one sigma, depending on the seed, and leaving flagged pulses out changes that by about one percent. Read the coverage
+and the warnings, not only the pull width, which a few pulses can drive.
 Channels count as single trials. uncertainty_between_channels covers the choice of the test channels only. The choice of the
-training channels adds more, about 0.3 in RMS error with the 16 of the example, and shows only when the training is repeated
-with other channels (--seed). There the validation channels are held out too. The reference for channels has the nominal
-shape and is not optimal, so a ratio below 1 is possible; interior_known_channel compares with the filter of each channel.
+training channels adds to it and shows only when the training is repeated with other channels (--seed): with the 16 of the
+example the RMS error on held-out channels scatters by about 0.12 between seeds, twice what the test channels explain. The
+validation channels are held out too, so training stops before the network has learned the 16 channels by heart. The
+reference for channels has the nominal shape and is not optimal, so a ratio below 1 is possible; interior_known_channel
+compares with the filter of each channel.
 How close the network comes to the ideal shrinkage at the edges depends on the number of training pulses.
 A saturated pulse keeps its estimate and is flagged; without a saturation level nothing is checked, and the output says so.
 The level is an upper one: change the sign of negative pulses first.
@@ -948,6 +951,9 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict, cla
     if sample["channels"]:
         trained, ours = config["channels"], sample["channels"]
         common = min(trained["number"], ours["number"]) if trained and trained["set"] == ours["set"] else 0
+        if common < ours["number"]:
+            report["warnings"].append(f"{ours['number'] - common} of {ours['number']} channels were not in training: the predicted "
+                                      "sigma does not contain the differences between channels; read the coverage")
         report["channels"] = {"number": ours["number"], "seen_in_training": common > 0, "number_seen_in_training": common,
                               "network": {name: _channel_summary(found["value"][:, k] - shift[name], pulses["channel"])
                                           for k, name in enumerate(config["targets"])}}

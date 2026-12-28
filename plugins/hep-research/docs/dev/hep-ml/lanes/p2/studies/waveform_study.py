@@ -1,8 +1,8 @@
 """Study of lane P2: the examples of waveform_regressor.py for five training seeds and both networks.
 
   waveform_study.py run TASK OUT      seed 1 + TASK // 2, network conv (even) or dense (odd); writes OUT/result-TASK.json.
-                                      Tasks 0-19: ten seeds, both networks
-  waveform_study.py collect FOLDER    adds the files: the rows W5 to W13 and W17 to W22 of the card per training, and the table for P1
+                                      Tasks 0-19: seeds 1-10, both networks; 20-29: seeds 11-15
+  waveform_study.py collect FOLDER COMMIT NUMBER    adds the files: the rows W5 to W13 and W17 to W22 of the card per training, and the table for P1
 Run from plugins/hep-research."""
 import json
 import resource
@@ -150,6 +150,8 @@ def rows_of_the_card(result):
     fine = {("trained on white noise", "white"), ("trained on correlated noise", "correlated"), ("channels", "same channels"),
             *((case, "nominal") for case in ("single-pulse", "saturation", "two-pulses", "time, noise 0.1", "time, noise 0.03"))}
     warned = {(c, s) for c, case in result["cases"].items() for s, found in case["report"]["samples"].items() if found["warnings"]}
+    coverage = result["cases"]["channels"]["report"]["samples"]["held-out channels"]["warnings"]
+    out["held-out channels, warning from the coverage alone"] = (None, {"given": any("one predicted sigma" in w for w in coverage)})
     out["W21"] = (wrong <= warned and not fine & warned, {"warned without reason": len(fine & warned), "missed": len(wrong - warned)})
     limits = {case: v["limit of sigma"] for case, v in result["cases"].items()}
     out["W22"] = (all(abs(v["coverage"]) <= 0.002 and abs(v["width"]) <= 0.01 for v in limits.values()), limits)
@@ -166,8 +168,8 @@ def flat(value, name=""):
 
 def collect(folder):
     results = [json.loads(p.read_text()) for p in sorted(Path(folder).glob("result-*.json"))]
-    if len(results) != 20:
-        raise SystemExit(f"{len(results)} of 20 results")
+    if len(results) != int(sys.argv[4]):
+        raise SystemExit(f"{len(results)} of {sys.argv[4]} results")
     rows = [(r["seed"], r["network"], rows_of_the_card(r)) for r in results]
     summary = {"rows": {}, "numbers": {}, "seconds_per_case": {}, "peak_memory_mb": max(r["peak_memory_mb"] for r in results)}
     for name in rows[0][2]:
@@ -175,8 +177,9 @@ def collect(folder):
         for kind in ("conv", "dense"):
             values = [dict(flat(found[name][1])) for _, k, found in rows if k == kind]
             summary["numbers"].setdefault(name, {})[kind] = {
-                key: [round(float(np.mean([v[key] for v in values])), 4), round(float(np.std([v[key] for v in values], ddof=1)), 4)]
-                for key in values[0]}
+                key: [round(float(np.mean([v[key] for v in values if key in v])), 4),
+                      round(float(np.std([v[key] for v in values if key in v], ddof=1)), 4)]
+                for key in values[0] if sum(key in v for v in values) > 1}
     for case in CASES:
         summary["seconds_per_case"][case] = round(float(np.median([r["cases"][case]["seconds"] for r in results])), 1)
     summary["commit"], summary["seeds"] = sys.argv[3], sorted({r["seed"] for r in results})
