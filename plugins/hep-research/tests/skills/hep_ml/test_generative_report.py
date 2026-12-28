@@ -426,7 +426,8 @@ class WholeReportTests(unittest.TestCase):
             second["X"][:, 2] += 3
             out = quick(config, (first, second))
             self.assertEqual((out["verdict"], out["findings"], out["cells"][0]["comparable"]), ("inconclusive", [], False))
-            self.assertTrue(any("not compared" in r for r in out["reasons"]))
+            wanted = "not compared, the matching did not make" if rows == 4000 else "not compared, too few rows or groups to match the conditions, 210 are needed"
+            self.assertTrue(any(r.startswith(wanted) for r in out["reasons"]), out["reasons"])
 
     def test_strong_tilt_in_few_rows_is_not_matched(self):
         rng = np.random.default_rng(33)
