@@ -527,6 +527,7 @@ TURN_ON_OPTIONS = ("shape", "with_falling_edge", "range", "threshold_fraction", 
                    "weighted_events")
 TURN_ON_CLIP = 1e-12   # the efficiency lies in [1e-12, 1 - 1e-12] inside the likelihood
 MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors
+NEWTON_STEPS = 2000    # at most; with a plateau close to 1 a step can shorten the distance by less than 1 %
 LONG_SCAN = 300        # with more points the scan of the cells adds up the points far from the edge; the result is the same
 MAX_DISTINCT_X = {False: 10000, True: 1500}  # more are refused, without and with a falling edge: minutes per fit
 FAR_OFFSET = 1e6       # from this max |x| / (length of the scan) on, a failure names the rounding of x - mu as a cause
@@ -702,7 +703,7 @@ def _solve_turn_on(shape, x, k, n, theta0, free, fixed_threshold=None, clip=TURN
         if u is None:
             return None
         best = None
-        for _ in range(30):  # Newton steps on the score, which rounding of the deviance does not limit
+        for _ in range(NEWTON_STEPS):  # on the score, which rounding of the deviance does not limit
             theta, chain = expand(u)
             if theta is None:
                 break

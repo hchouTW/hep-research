@@ -11,6 +11,7 @@ from tests.skills.hep_statistics.test_efficiency_turn_on_outputs import edge
 
 try:
     import numpy as np
+    import scipy.optimize
     import scipy.stats
 except ImportError:  # pragma: no cover
     np = None
@@ -335,6 +336,32 @@ class LowestMinimum(Base):
             out = self.tool.turn_on_extended(x, [first[0], *k[1:]], [first[1], *n[1:]], free=True, falling=True)
             self.assertEqual((out["fit_converged"], out["scan_reaches_falling_midpoint"]), (True, False))
         self.assertEqual(self.run_tool(points(range(9), ks[:0:-1], ns[:0:-1]), "--shape", "erf", "--free-plateau")[0], 2)  # falls
+
+
+class PlateauCloseToOne(Base):
+    """Missing transverse momentum of a synthetic trigger: the best plateau is 1 - 1.2e-6, where a step of the last search shortens the distance to
+    the minimum by 0.4 % only. The fit was refused after 30 steps, 2.2e-5 standard errors from the minimum."""
+    X = [-77.51301018, -72.51713171, -67.47686912, -62.48942685, -57.50408022, -52.56425858, -47.57189381, -42.51537085, -37.50470155, -32.53801904, -27.5668761,
+         -22.44607677, -17.57850814, -12.55439027, -7.57676617, -2.53968149, 2.43318928, 7.42975874, 12.50399416, 17.46286385, 22.41805507, 27.51030349, 32.4593356,
+         37.43640764, 42.51239903, 47.48703229, 52.43862413, 57.41059339, 62.44191422, 67.46933225, 72.6217367, 77.55057207, 82.68883848, 87.49316394, 92.40157064,
+         97.59974528]
+    K = [0, 0, 0, 0, 1, 2, 5, 8, 20, 40, 66, 102, 153, 219, 266, 268, 345, 376, 398, 390, 394, 409, 399, 336, 305, 328, 236, 264, 234, 190, 200, 197, 165, 152,
+                  151, 147]
+    N = [2407, 2303, 2132, 1862, 1774, 1592, 1504, 1387, 1259, 1200, 1087, 994, 904, 810, 776, 640, 672, 585, 520, 480, 452, 446, 414, 351, 311, 329, 238, 265,
+                  234, 190, 200, 197, 165, 152, 151, 147]
+
+    def test_the_fit_converges_to_the_minimum(self):
+        fit = self.tool.turn_on_extended(self.X, self.K, self.N, free=True)
+        self.assertTrue(fit["fit_converged"], fit["failures"])
+        self.assertLess(fit["distance_to_minimum"], self.tool.MAX_DISTANCE)
+
+        def cost(v):                                          # written here from the binomial likelihood; the plateau is held at 1
+            p = scipy.stats.norm.cdf((np.array(self.X) - v[0]) / np.exp(v[1]))
+            return -2.0 * float(scipy.stats.binom.logpmf(self.K, self.N, np.clip(p, 1e-12, 1 - 1e-12)).sum())
+        best = scipy.optimize.minimize(cost, [0.0, 3.0], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-10, "maxiter": 4000}).x
+        self.assertAlmostEqual(fit["parameters"]["mu"]["value"], best[0], delta=1e-3)
+        self.assertAlmostEqual(fit["parameters"]["sigma"]["value"], float(np.exp(best[1])), delta=1e-3)
+        self.assertAlmostEqual(fit["parameters"]["amplitude"]["value"], 1.0, delta=1e-5)
 
 
 if __name__ == "__main__":

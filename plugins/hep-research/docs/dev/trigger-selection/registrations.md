@@ -1015,3 +1015,6 @@ and in the three variations that must hold; all four variations are in the outpu
 
 Study 7000246 stopped: the met turn-on fit of `efficiency.py` in the high column reports that it did not converge. It counts as a study without a result, 1 of 2000. If seed 62004 stops
 in this way, the gate has failed and is reported so; no other seed replaces it.
+
+Note after the registration, before any gate run: the cause was a limit of 30 steps in the last search of `efficiency.py turn-on`, reached for a plateau within
+1e-5 of 1. It is raised, with a test on this fit. The rule above and all numbers stay.
