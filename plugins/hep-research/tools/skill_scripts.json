@@ -8,7 +8,8 @@
    "depth": 2,
    "skills": [
     "hep-computing",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ]
   },
   {
@@ -2487,7 +2488,7 @@
   {
    "skill": "hep-ml",
    "name": "sensitivity_and_gof.py",
-   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:179",
+   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:182",
    "matches": []
   },
   {
