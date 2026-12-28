@@ -1,0 +1,15 @@
+{
+ "toys": 1500.0,
+ "exact": 9.67136721,
+ "mean_estimate": 9.715597564121692,
+ "error_of_the_mean": 0.07221476254423041,
+ "spread": 2.7968657268412755,
+ "root_mean_square_error": 2.7692273900951654,
+ "median_error": 2.6284461761777114,
+ "skewness": 0.5649554617664202,
+ "correlation_of_estimate_and_error": 0.8414159186245385,
+ "mean_pull": -0.2027262950472556,
+ "inside_one_error": 0.6613333333333333,
+ "exact_above_two_errors": 0.06533333333333333,
+ "exact_below_two_errors": 0.007333333333333333
+}

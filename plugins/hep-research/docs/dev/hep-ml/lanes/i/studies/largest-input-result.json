@@ -1,0 +1,9 @@
+{
+ "rows_per_sample": 200000,
+ "features": 10,
+ "bins": 10,
+ "status": "ok",
+ "verdict": "no-difference-found",
+ "seconds": 87.5,
+ "peak_memory_gb": 0.29
+}

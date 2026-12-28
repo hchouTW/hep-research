@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 324670,
+   "bytes": 333058,
    "uncited": 0
   },
   "hep-review": {
@@ -4527,8 +4527,8 @@
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
    "owner": "hep-ml",
-   "bytes": 3372,
-   "lines": 41,
+   "bytes": 3774,
+   "lines": 44,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/figures-and-tables.md",
@@ -4765,8 +4765,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 6650,
-   "lines": 100,
+   "bytes": 13377,
+   "lines": 177,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4877,13 +4877,13 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9b234f284 2026-12-28"
+   "last_commit": "59cff042a 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 24696,
-   "lines": 270,
+   "bytes": 25830,
+   "lines": 280,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis.md",
@@ -4997,8 +4997,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 36933,
-   "lines": 422,
+   "bytes": 37058,
+   "lines": 423,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5020,7 +5020,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "66bb65799 2026-12-28"
+   "last_commit": "985d8c493 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5119,6 +5119,7 @@
     "skills/hep-ml/references/deep-learning-guide.md",
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/evaluation-strategy.md",
+    "skills/hep-ml/references/fast-simulation-validation.md",
     "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
     "skills/hep-ml/references/monitoring-and-lifecycle.md",
     "skills/hep-ml/references/scientific-machine-learning.md",

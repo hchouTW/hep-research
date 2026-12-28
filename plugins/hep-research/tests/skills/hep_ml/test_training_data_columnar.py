@@ -185,7 +185,7 @@ class PreprocessingTests(unittest.TestCase):
         self.assertEqual(seen, [])
 
     def test_forms_of_a_sentinel(self):
-        """The cases that the rule of the BDT side (bdt_inputs.sentinel_forms) must give, too: declared value, table, rows that match."""
+        """The cases of the one rule (table_reader.sentinel_forms): declared value, table, rows that match."""
         single = float(np.float32(-999.9))
         tiny, smallest = 2.2250738585072014e-308, float(np.finfo(np.float32).smallest_subnormal)
         cases = (
