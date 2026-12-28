@@ -1,5 +1,13 @@
-status: building
+status: gates-passed        # waits for REVIEW
 branch: task/hep-ml-e
 base: e53f68aa4596dd6ade9660ced42fe7a6e5921b30
+head: 91c1bcf769d55ccbc8fc83a6a1212c6020d4bf65                    # product files; later commits change only this folder
 card_sha256: b1e92d80b0213de96b57a40d554a52ae1c5d592c0e2f21eaa30a63bee5c5bd12
-next_action: gates
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  broken_variants: {commit: 91c1bcf769d55ccbc8fc83a6a1212c6020d4bf65, variants: 21, killed: 21}
+  large_input: {commit: 91c1bcf769d55ccbc8fc83a6a1212c6020d4bf65, seed: 1, events: 1000000, seconds: 6.9, peak_memory_mb: 608}
+reviews: {rounds: 0}
+joins: {JN-2: open}         # WP-E "Refusal" and "Workspace" with real scores, and the example step
+next_action: review (W6)
