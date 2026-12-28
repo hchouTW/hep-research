@@ -84,7 +84,6 @@ DEGENERATE_EIG = 1e-10     # eigenvalue / largest eigenvalue below which a direc
 INVOLVED = 0.1             # |component| of a unit flat direction above which a parameter takes part in it
 MOVES = 0.1                # |slope| on the pivot above which a profiled parameter moves with it
 THRESHOLD = 1.0            # delta -2 ln L within which the profile counts as flat (one-parameter 68% level)
-UNIT_SPANS = (0.1, 100.0)  # box widths that the optimizer takes in the coordinate's own unit (axis_units)
 PENALTY = 1e4              # weight of the box penalty in a direction scan (squared distance outside, in box spans)
 
 
@@ -236,11 +235,11 @@ def _axis_values(i, scan_values, points, lo, hi, scales, names):
 
 
 def axis_units(lo, hi):
-    """Unit per fit coordinate for the optimizer. L-BFGS-B takes its differences with an absolute step (1e-8) and stops
-    on an absolute gradient, so a box of width 4e28 (D0 in cm^2/s on a linear axis) never moves. A box width between
-    0.1 and 100 keeps the unit 1 (the numbers of ordinary fits are unchanged); any other width is its own unit."""
+    """Unit per fit coordinate for the optimizer: the width of its box (1 for an open side). L-BFGS-B takes its
+    differences with an absolute step (1e-8) and stops on an absolute gradient, so a box of width 4e28 (D0 in cm^2/s on
+    a linear axis) never moves in the user's unit."""
     span = np.asarray(hi, dtype=float) - np.asarray(lo, dtype=float)
-    return np.where((span >= UNIT_SPANS[0]) & (span <= UNIT_SPANS[1]) | ~np.isfinite(span) | (span <= 0), 1.0, span)
+    return np.where(np.isfinite(span) & (span > 0), span, 1.0)
 
 
 def _units(bounds):
@@ -272,15 +271,16 @@ def _minimize(objective, starts, bounds):
 
 
 def _minimize_in_units(objective, starts, bounds, units):
-    """_minimize with the optimizer working in x / units (axis_units)."""
-    if np.all(units == 1.0):
-        return _minimize(objective, starts, bounds)
-    val, z, how = _minimize(lambda z: objective(z * units), [np.asarray(s, dtype=float) / units for s in starts],
-                            [tuple(None if b is None else b / u for b in bd) for bd, u in zip(bounds, units)])
-    # z * units can leave the box by one rounding
-    x = np.array([min(max(v, -np.inf if lo is None else lo), np.inf if hi is None else hi)
-                  for v, (lo, hi) in zip(z * units, bounds)])
-    return val, x, how
+    """_minimize with the optimizer working in distances from the lower bound (0 if open) per unit (axis_units)."""
+    lo = np.array([-np.inf if b[0] is None else b[0] for b in bounds], dtype=float)
+    hi = np.array([np.inf if b[1] is None else b[1] for b in bounds], dtype=float)
+    origin = np.where(np.isfinite(lo) & np.isfinite(hi), lo, 0.0)
+
+    def back(z):      # origin + z * units can leave the box by one rounding
+        return np.clip(origin + np.asarray(z, dtype=float) * units, lo, hi)
+    val, z, how = _minimize(lambda z: objective(back(z)), [(np.asarray(s, dtype=float) - origin) / units for s in starts],
+                            [tuple(None if b is None else (b - o) / u for b in bd) for bd, u, o in zip(bounds, units, origin)])
+    return val, back(z), how
 
 
 def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows):

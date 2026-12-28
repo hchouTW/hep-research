@@ -216,6 +216,56 @@ class ProfileScanUnits(unittest.TestCase):
         self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
 
 
+class AxisFarFromZero(unittest.TestCase):
+    """GRID-FIT-AXIS-UNIT and DEGENERACY-SCAN-AXIS-UNIT, second part: an axis that starts at many times its width (a Julian
+    date near 2460000 over 30 days). The optimizer's point is then beside the axis by a rounding of the large number."""
+    WIDTHS = (0.7, 3.0, 30.0, 90.0, 1e-3, 7e27)
+
+    @staticmethod
+    def solution(rows, r, held=None):
+        """Generalized least squares in exact fractions: minimum over (a, b) in units of the axes, b held if given."""
+        f = [[sum(p[i] * p[j] for p in rows) for j in range(2)] for i in range(2)]
+        g = [sum(p[i] * v for p, v in zip(rows, r)) for i in range(2)]
+        if held is None:
+            det = f[0][0] * f[1][1] - f[0][1] ** 2
+            a, b = (f[1][1] * g[0] - f[0][1] * g[1]) / det, (f[0][0] * g[1] - f[0][1] * g[0]) / det
+        else:
+            a, b = (g[0] - f[0][1] * held) / f[0][0], held
+        return a, b, sum((v - p[0] * a - p[1] * b) ** 2 for p, v in zip(rows, r))
+
+    def test_fit_and_scan_against_exact_fractions(self):
+        x = np.log(R / 10.0) / 3.0
+        for case, width in enumerate(self.WIDTHS):
+            for start in (0.0, 1.0, 137.0, 27333.33, 82000.0, 1234567.0):
+                truth = (0.41, 0.57)
+                v = 2.0 + 0.8 * truth[0] + truth[1] * x
+                error = 0.01 * v
+                y = v + error * NOISE
+                axes = np.linspace(0, 1, 5), np.linspace(0, 1, 4)
+                nodes = [prediction({"P": float((start + a) * width), "Q": float(b)}, 2.0 + 0.8 * a + b * x)
+                         for a in axes[0] for b in axes[1]]
+                values = [0.45, 0.6, 0.7]
+                doc = {"model": "tabulated-grid", "measurement": measurement(y, components(v, 0.01, 1e-9)), "predictions": nodes,
+                       "grid": {"parameters": [{"name": "P", "scale": "linear"}, {"name": "Q", "scale": "linear"}]},
+                       "degeneracy_scan": {"parameter": "Q", "values": values}}
+                q = lambda z: Fraction(float(z))  # noqa: E731
+                rows = [(q(0.8) / q(e), q(z) / q(e)) for z, e in zip(x, error)]
+                r = [(q(m) - 2) / q(e) for m, e in zip(y, error)]
+                a, b, low = self.solution(rows, r)
+                with self.subTest(width=width, start=start):
+                    try:
+                        fit = cf.grid_fit(doc)["fits"][0]
+                    except ValueError as exc:
+                        self.fail(f"refused: {exc}")
+                    p = {z["name"]: z["best_fit"] for z in fit["parameters"]}
+                    self.assertAlmostEqual(p["P"] / width - start, float(a), delta=1e-4 + 1e-9 * start)
+                    self.assertAlmostEqual(p["Q"], float(b), delta=1e-4)
+                    self.assertEqual(fit["dof"], 5)
+                    for held, point in zip(values, fit["profile_scans"][0]["points"]):
+                        rise = self.solution(rows, r, q(held))[2] - low
+                        self.assertAlmostEqual(point["delta_m2ll"], float(rise), delta=1e-3 * (1 + float(rise)))
+
+
 class CoarseScan(unittest.TestCase):
     """DEGENERACY-SCAN-EMPTY-INTERVAL: a scan whose points all lie outside the interval around the best fit."""
 

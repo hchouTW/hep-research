@@ -1440,24 +1440,27 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     p0 = np.append(start, [0.0] * nz)
     bounds = [(lo, hi) for lo, hi in zip(grid.lo, grid.hi)] + [(None, None)] * nz
     opts = {"ftol": 1e-14, "gtol": 1e-10, "maxiter": 2000}
-    # the optimizer works in p / units: its difference step and gradient tolerance are absolute (degeneracy.axis_units)
+    # the optimizer works in distances from the lower edge per axis width (degeneracy.axis_units): its difference step and
+    # gradient tolerance are absolute
     units = np.append(_deg.axis_units(grid.lo, grid.hi), [1.0] * nz)
-    scaled = [(None if lo is None else lo / s, None if hi is None else hi / s) for (lo, hi), s in zip(bounds, units)]
+    origin = np.append(grid.lo, [0.0] * nz)
+    scaled = [(None if lo is None else 0.0, None if hi is None else (hi - lo) / s) for (lo, hi), s in zip(bounds, units)]
 
-    def m2ll_scaled(z):
-        q = z * units
-        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # z * units can leave the box by one rounding
-        return m2ll(q)
-    objective = m2ll if np.all(units == 1.0) else m2ll_scaled
-    res = optimize.minimize(objective, p0 / units, method="L-BFGS-B", bounds=scaled, options=opts)
+    def back(z):
+        q = origin + z * units
+        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # can leave the box by one rounding
+        return q
+
+    def objective(z):
+        return m2ll(back(z))
+    res = optimize.minimize(objective, (p0 - origin) / units, method="L-BFGS-B", bounds=scaled, options=opts)
     convergence = {"optimizer": str(res.message), "restarted": False}
     if not res.success:
         # a line search can stop abnormally at a point that is already the minimum (an Asimov fit starts there): restart
         # once from where it stopped before judging; the EDM check below decides if the restart does not succeed (F-01)
         res = optimize.minimize(objective, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=scaled, options=opts)
         convergence.update(restarted=True, optimizer_after_restart=str(res.message))
-    p = np.asarray(res.x, dtype=float) * units
-    p[:k] = np.clip(p[:k], grid.lo, grid.hi)
+    p = back(np.asarray(res.x, dtype=float))
     chi2 = m2ll(p)
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
