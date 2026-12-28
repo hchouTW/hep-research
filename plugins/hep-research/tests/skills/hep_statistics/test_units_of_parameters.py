@@ -859,6 +859,24 @@ class CombinedLikelihoodUnits(unittest.TestCase):
                 for got, want in zip(out["interval"], ends):
                     self.assertAlmostEqual(got / u, want, delta=2e-5)
 
+    def test_symmetric_errors_against_the_weighted_mean(self):
+        # symmetric errors and one shared shift: generalized least squares, solved exactly with SymPy
+        import sympy
+        r = sympy.Rational
+        x, err, shift = sympy.Matrix([r(1), r(7, 5)]), (r(3, 10), r(1, 5)), sympy.Matrix([r(1, 10), r(3, 25)])
+        w = (sympy.diag(*[e ** 2 for e in err]) + shift * shift.T).inv()
+        one = sympy.ones(2, 1)
+        info = (one.T * w * one)[0]
+        value, sigma = float((one.T * w * x)[0] / info), float(1 / sympy.sqrt(info))
+        for u in (1.0, 1e-3, 1e-8, 1e-12, 1e-45, 1e3, 1e8):
+            with self.subTest(unit=u), mock.patch.object(self, "INPUTS", tuple(
+                    (float(v), float(e), float(e), float(s)) for v, e, s in zip(x, err, shift))):
+                code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["value"] / u, value, delta=2e-5)
+                for got, want in zip(out["interval"], (value - sigma, value + sigma)):
+                    self.assertAlmostEqual(got / u, want, delta=2e-5)
+
     def test_negative_control_without_a_unit_the_value_is_a_scan_point(self):
         value, _ = self.reference()
         with mock.patch.object(cl, "poi_unit", lambda low, high: 1.0, create=True):
