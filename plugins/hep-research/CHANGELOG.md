@@ -30,6 +30,9 @@ Software checks establish contract consistency only, not physical validity.
   A second probe (126 designs, simulated logic pairs) led to a last round: number, window and thresholds of a count with terms are compared as one
   condition (a reference with a tighter window passed before); one `accept` path that takes everything makes a stage unreduced; a seed with
   its own plan ends its branch; seeds that are off ask for no plan; counts known only by their number are not compared between different `subsystems`.
+  After the second formal review: a veto is compared as a condition of its own; a rate-table file is checked like an inline table, and the budgets are
+  judged with its totals; a stage that accepts everything has the event rate of its inflow; a mean over the columns contains the live fraction; an unknown
+  read limit is unresolved where it decides, a reversed one is an error; new warning for an event size far from the rates of its stream.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon

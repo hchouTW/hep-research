@@ -41,7 +41,7 @@
   "input_manifest": [
    {
     "path": "samples/trigger_selection_optimize.input.json",
-    "sha256": "ac51c1705d621a9f8719826c76d881f3dc41624979c4030b88136585bb1bf923"
+    "sha256": "1090c1dbc05cc3212c1fd590fde689701f48c5b69f90a77b67f23a08439da000"
    },
    {
     "path": "samples/rate_optimization.npz",
@@ -85,7 +85,7 @@
    "2026-12-27T12:00:00Z"
   ],
   "script_sha256": {
-   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "1f51a8ab39a6dc625087398690c3d1bf64500e1b8fa8e3902a58627504f2c9f4",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "bfed6a03dba94100f44b89dc5ca7e12b7168ef1b7bede0f12da30514e5d2daa8",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/__init__.py": "6b8353b9b23ee7a6f7e3748cb0a49ad0bdcbbc2914dd87d92a904b64ec5b0b4f",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/hypervolume.py": "f585d79b8b9a680f045f043c18436aa1829c4071aa1756eb8990c750ce7d8ce1",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/nsga2.py": "f1105fc5409ac4ab8d269d42248a49d40955fed9c5e2750a3365bed2363da1fe",

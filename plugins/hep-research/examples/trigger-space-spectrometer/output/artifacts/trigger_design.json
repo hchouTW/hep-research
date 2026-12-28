@@ -804,7 +804,7 @@
    },
    "search_run": {
     "ref": "artifacts/computational_run.json",
-    "sha256": "374e3202c2fe6adc9c9adf7f4cd976e64c208c944b22f8ba80873c32178b1904"
+    "sha256": "60d26abd8687784bb52ece3351f65ecb4bf836f5b5f72d63ba3055638beaa73e"
    },
    "search_space": [
     {
@@ -3809,7 +3809,7 @@
    "artifact_id": "trigger-space-spectrometer-binned-search-run",
    "artifact_type": "computational-run",
    "ref": "artifacts/computational_run.json",
-   "sha256": "374e3202c2fe6adc9c9adf7f4cd976e64c208c944b22f8ba80873c32178b1904",
+   "sha256": "60d26abd8687784bb52ece3351f65ecb4bf836f5b5f72d63ba3055638beaa73e",
    "status": [
     "synthetic"
    ]
