@@ -206,6 +206,8 @@ def minimize(problem, ref: L.Reference, beta0: np.ndarray, max_steps: int = 200,
     hfun = hfun or problem.h                             # a bound method is a new object on each access, so
     steps = fd_steps(problem)
     lo, hi = _beta_bounds(problem, lk)
+    width = np.subtract(hi, lo)
+    edge = np.where(np.isfinite(width), 1e-12 * width, 0.0)       # a point is clipped onto its bound, so 0 suffices
     b = np.clip(np.asarray(beta0, float).copy(), lo, hi)
     fixed = dict(fixed or {})
     for i, v in fixed.items():
@@ -231,8 +233,8 @@ def minimize(problem, ref: L.Reference, beta0: np.ndarray, max_steps: int = 200,
         free = np.ones(b.size, bool)
         for i in fixed:
             free[i] = False
-        at_lo = (b <= lo + 1e-12) & (g > 0)
-        at_hi = (b >= hi - 1e-12) & (g < 0)
+        at_lo = (b <= lo + edge) & (g > 0)
+        at_hi = (b >= hi - edge) & (g < 0)
         free &= ~(at_lo | at_hi)
         fi = np.flatnonzero(free)
         if fi.size == 0:                              # every component fixed or at an active bound
