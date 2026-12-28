@@ -32,7 +32,9 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
              Scores without a record give a warning and count. A search in another folder is not known here.
   new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
              when more rows have the features and label of searched ones than chance explains (probability below 0.001;
-             ten copies of continuous features reach it). Fewer are reported: identical_rows and not_checked.
+             with continuous features ten copies from ten groups reach it, or about 100 from one group; more are needed when
+             rows repeat inside a table). Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
+             two names of one table differ only in case; not_checked says so.
 
 Input of plan, --config JSON (paths are relative to its folder):
   {"trainer": "train_bdt"|"train_classifier"|"none", "events": TABLE, "features": [...], "label": COL, "group": COL or [COLS],
@@ -86,6 +88,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import bisect
 import contextlib
 import csv
 import hashlib
@@ -102,6 +105,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
@@ -126,7 +130,7 @@ PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search
 CONFIRMATION_FORMAT, REPEATED = "hep-ml-search-confirmation/1", "repeated-confirmation"
 OTHER_MODEL_ATTEMPTS = 5
 BIASED = "optimization-biased"
-COPIES_BY_CHANCE = 1e-3  # [Proposal] a table is refused when chance gives so many identical rows less often; 10 copies reach it
+COPIES_BY_CHANCE = 1e-3  # [Proposal] a table is refused when chance gives so many identical rows less often; 10 copies from 10 groups reach it
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
 PERFORMANCE_RESAMPLES = 500
 TABLE_KEYS = ("events", "features", "label", "group", "folds")
@@ -1339,41 +1343,72 @@ def is_rounded(a: str, b: str) -> bool:
     return False
 
 
-def same_names(known: set[str], others: set[str]) -> dict[str, str]:
+def same_names(known: set[str], others: set[str], case_counts: list | None = None) -> dict[str, str]:
     """{name: the known name it equals}: as text, as a number (007 and 7), as a rounded number near it by the rule of
-    apply_bdt.py (7.0000001 and 7), or as text without regard to case, unless the case tells names of one table apart."""
+    apply_bdt.py (7.0000001 and 7), or as text without regard to case. If two names of one table differ only in case, case
+    counts for all names, and one such name is added to the list case_counts."""
+    np = numpy()
     numbers = apply_bdt.KnownTexts(known)
     lower = {k.casefold(): k for k in known}
-    if len(lower) < len(known) or len({o.casefold() for o in others}) < len(others):
+    twice = {n for names in (known, others) for n, count in Counter(o.casefold() for o in names).items() if count > 1}
+    if twice:
         lower = {}
+        if case_counts is not None:
+            case_counts.append(min(n for n in known | others if n.casefold() in twice))
+    written = []  # the known numbers and their single-precision forms, for the neighbours of a name
+
+    def rounded(name):
+        near = numbers.other_text(name)
+        if near is None or is_rounded(near, name):
+            return near
+        if not written:
+            with np.errstate(over="ignore", under="ignore"):
+                written.extend(sorted((v, k) for k in known if (n := apply_bdt.number_of(k)) is not None and abs(n) < 1e300
+                                      for v in {float(n), float(np.float32(n))}))
+        value = float(name)
+        place = bisect.bisect_left(written, (value, ""))
+        return next((k for v, k in written[max(place - 1, 0):place + 2]
+                     if abs(v - value) <= apply_bdt.NAME_TOLERANCE * abs(value) and is_rounded(k, name)), None)
     found = {}
     for name in others:
-        near = name if name in known else numbers.other_text(name)
-        if near is not None and near != name and not is_rounded(near, name):
-            near = None  # two numbers close to each other, such as time stamps
-        if (same := near or lower.get(name.casefold())) is not None:
+        if (same := (name if name in known else rounded(name)) or lower.get(name.casefold())) is not None:
             found[name] = same
     return found
 
 
-def shared_groups(cfg: dict, searched, others) -> list[tuple[str, str]]:
+def shared_groups(cfg: dict, searched, others, case_counts: list | None = None) -> list[tuple[str, str]]:
     """(group, the group of the searched table that it equals), compared column by column."""
     def parts(groups):
         return {g: (g,) if len(cfg["group"]) == 1 else tuple(json.loads(g)) for g in set(groups.tolist())}
     known, new_names = parts(searched), parts(others)
-    columns = [same_names({k[i] for k in known.values()}, {p[i] for p in new_names.values()}) for i in range(len(cfg["group"]))]
+    columns = [same_names({k[i] for k in known.values()}, {p[i] for p in new_names.values()}, case_counts) for i in range(len(cfg["group"]))]
     written = {names: g for g, names in known.items()}
     pairs = ((g, written.get(tuple(c.get(p) for c, p in zip(columns, names)))) for g, names in new_names.items())
     return sorted((g, k) for g, k in pairs if k is not None)
+
+
+def chance_of_both(times: int, first: int, second: int) -> float:
+    """Largest probability that a value which is in `times` of the first + second rows of two independent tables is in both:
+    1 - (C(second,t) + C(first,t) w^t) / sum_i C(first,i) C(second,t-i) w^i, maximum over the odds w; about 1 - 2^(1-t)."""
+    np = numpy()
+    if times > min(first, second, 59):
+        return 1.0
+    steps = np.arange(times)
+    ways_first, ways_second = (np.append(0.0, np.cumsum(np.log((n - steps) / (steps + 1.0)))) for n in (first, second))
+    odds = math.log(second / first) + np.linspace(-8.0, 8.0, 641)[:, None]
+    terms = ways_first + ways_second[::-1] + odds * np.arange(times + 1)
+    terms = np.exp(terms - terms.max(axis=1, keepdims=True))
+    return float((terms[:, 1:-1].sum(axis=1) / terms.sum(axis=1)).max())
 
 
 def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     """Rows of the other table with the features and label of a searched row (single precision), the number of different
     values they have, and an upper limit of the probability of so many shared values if the tables are independent.
 
-    A value in t groups is then in both tables with probability 1 - x^t - (1-x)^t <= 1 - 2^(1-t), whatever its frequency in
-    each table: a value in two groups is at least as often repeated in one table as shared by both. A frequent value (no
-    hits, a sentinel) counts once. Values in the same groups are not independent; r of them count as 1 + (r-1)//10."""
+    A value in t rows is then in both tables with probability chance_of_both(t) at most, whatever its frequency in each table
+    and the sizes of the groups: values that repeat by chance do so inside the tables too. A frequent value (no hits, a
+    sentinel) counts once. Values that are in the same groups, r of them, are not independent: the logarithm is divided by
+    the mean of r over the values, r cut at 10."""
     np = numpy()
     with np.errstate(over="ignore"):
         rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
@@ -1383,48 +1418,45 @@ def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     value = np.unique(rows.view(np.dtype((np.void, rows.shape[1] * 4))).ravel(), return_inverse=True)[1].ravel()
     count = len(searched["y"])
     first, second = (np.unique(e["group"], return_inverse=True)[1] for e in (searched, other))
-    split = int(first.max()) + 1
-    group = np.concatenate([first, split + second])
-    groups = int(group.max()) + 1
-    pairs = np.unique(value.astype(np.int64) * groups + group)  # every value once for each group, sorted by value
-    start = np.flatnonzero(np.diff(pairs // groups, prepend=-1))
-    times = np.diff(start, append=len(pairs))
-    member = pairs % groups
-    shared = (np.minimum.reduceat(member, start) < split) & (np.maximum.reduceat(member, start) >= split)
-    found = int(shared[value[count:]].sum())
-    name = np.random.default_rng(0).integers(0, 2 ** 64, groups, dtype=np.uint64)
-    where = np.add.reduceat(name[member], start)  # equal for values that occur in the same groups
-    again = times > 1
-    _, one, alike = np.unique(where[again], return_index=True, return_counts=True)
-    if not len(one):
+    group = np.concatenate([first, first.max() + 1 + second])
+    times = np.bincount(value)
+    searched_times = np.bincount(value[:count], minlength=len(times))
+    shared = (searched_times > 0) & (searched_times < times)
+    found, again = int(shared[value[count:]].sum()), times > 1
+    if not again.any():
         return found, 0, 1.0
-    counted = 1 + (alike - 1) // 10
-    times, both = times[again][one], shared[again][one]
+    name = np.random.default_rng(0).integers(0, 2 ** 64, int(group.max()) + 1, dtype=np.uint64)
+    where = np.add.reduceat(name[group[np.argsort(value, kind="stable")]], np.cumsum(times) - times)  # equal for the same groups
+    _, index, alike = np.unique(where[again], return_inverse=True, return_counts=True)
+    size, of = np.unique(np.minimum(times[again], 60), return_inverse=True)
+    limit = np.array([chance_of_both(int(t), count, len(other["y"])) for t in size])
     theta = np.linspace(0.0, 50.0, 1001)[:, None]  # Chernoff bound of a sum of independent yes/no numbers
-    size, index = np.unique(np.minimum(times, 60), return_inverse=True)
-    total = np.bincount(index.ravel(), weights=counted)
-    exponent = (np.log1p((1.0 - 2.0 ** (1.0 - size)) * np.expm1(theta)) * total).sum(axis=1) - theta[:, 0] * counted[both].sum()
-    return found, int(shared.sum()), float(np.exp(min(exponent.min(), 0.0)))
+    exponent = (np.log1p(limit * np.expm1(theta)) * np.bincount(of.ravel())).sum(axis=1) - theta[:, 0] * shared.sum()
+    return found, int(shared.sum()), float(np.exp(min(exponent.min(), 0.0) / np.minimum(alike[index.ravel()], 10).mean()))
 
 
 def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
     """Refuse a table that holds events of the search, by group, id or content. Returns what was found and not checked."""
-    if shared := shared_groups(cfg, searched["group"], other["group"]):
+    case_counts = []
+    if shared := shared_groups(cfg, searched["group"], other["group"], case_counts):
         raise InputError(f"{len(shared)} groups of {path} are also in the searched table, first {shared[0][0]!r} (there {shared[0][1]!r}). Leave "
                          "them out; if they only have the same number, add a column that tells the samples apart to group")
     unknown = []
     if cfg["id"]:
-        if same := same_names(set(searched["id"].tolist()), set(other["id"].tolist())):
+        if same := same_names(set(searched["id"].tolist()), set(other["id"].tolist()), case_counts):
             first = min(same)
             raise InputError(f"{len(same)} ids of {path} are also in the searched table, first {first!r} (there {same[first]!r}). Leave these "
                              "events out; if only the numbering is the same, make the ids different in the two tables")
     else:
         unknown.append("ids: the configuration names no id column")
+    if case_counts:
+        unknown.append(f"names that differ from a searched one only in case: one table holds {case_counts[0]!r} in "
+                       "two spellings, so upper and lower case count as different in this column")
     found, values, probability = identical_rows(searched, other)
     if probability < COPIES_BY_CHANCE:
         raise InputError(f"{found} rows of {path} have the features and label of a searched row (single precision), {values} different values. "
-                         f"Chance does not explain so many: values that repeat by chance do so inside one table at least as often as between "
-                         f"two, and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search")
+                         f"Chance does not explain so many: values that repeat by chance do so inside the two tables as well, "
+                         f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search")
     if found:
         unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). Chance can explain this "
                        "number, so it proves no copy and excludes none: if the features are continuous, look where these rows come from")

@@ -69,11 +69,12 @@ code before and after give the same objectives, model hashes, difference, interv
 
 **Notes on review 2**
 
-- Limits of the content check: fewer than ten copied events are reported, not refused; copies that repeat in many groups of the new table look like discrete
-  features. Both numbers of the rule (0.001, and ten values of the same groups for one more count) are [Proposal].
+- The rule of this round for identical rows was changed after review 3.
 - The key of a confirmation holds the hash of the file. The same events stored again in another file or order are therefore a new confirmation with a stricter
   level: counted too often, never too rarely.
-- Someone who deletes both the record and the folder of a confirmation, or plans the same search in another folder, hides it. The page says the second.
+- Someone who deletes both the record and the folder of a confirmation, or plans the same search in another folder, hides it. The page says both.
+
+@R3@
 
 **Found in `compare_model_runs.py`** (not a file of this lane; not changed)
 

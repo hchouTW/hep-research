@@ -1,4 +1,4 @@
-"""How often the check of --confirm-data refuses independent tables, and tables with copied rows (K5 to K7 of the card).
+"""How often the check of --confirm-data refuses independent tables, and tables with copied rows (K5 to K7 and K12 of the card).
 Usage: copied_rows.py run PLUGIN_ROOT PART PARTS OUT.json      copied_rows.py add OUT_FOLDER
 SYNTHETIC. Limits: independent tables refused in at most 1 of 100 toys in each row, tables with copies in every toy."""
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-SEED, FRESH_TOYS, COPY_TOYS = 20261230, 300, 100
+SEED, FRESH_TOYS, COPY_TOYS, RUN_TOYS = 20261230, 300, 100, 100
 SIZES = ((300, 300), (1000, 1000), (1000, 100000), (3000, 30000), (20000, 20000), (100000, 1000), (30000, 3000))
 
 
@@ -61,6 +61,35 @@ def fresh_row(rng, law, sizes, variant):
     return refused, FRESH_TOYS
 
 
+def falling(factor):
+    return [max(int(10000 * factor ** k), 1) for k in range(20)]
+
+
+RUNS = {"12 and 12 equal": ([3000] * 12,) * 2, "20 and 20 equal": ([3000] * 20,) * 2, "50 and 50 equal": ([1000] * 50,) * 2, "2 and 2": ([8000] * 2,) * 2,
+        "5 and 50": ([3000] * 5, [1000] * 50), "1 and 100": ([30000], [100] * 100), "100 and 1": ([100] * 100, [30000]),
+        "one large and 50 small": ([20000] + [100] * 50,) * 2, "falling by 0.7": (falling(0.7),) * 2, "falling by 0.5": (falling(0.5),) * 2,
+        "log-normal": None}
+RUN_LAWS = {"3 features of 30 values": lambda rng, rows, at: rng.integers(0, 30, (rows, 3)).astype(float) + np.round(3 * at),
+            "3 features of 100 values": lambda rng, rows, at: rng.integers(0, 100, (rows, 3)).astype(float) + np.round(10 * at),
+            "3 features rounded to 0.1": lambda rng, rows, at: np.round(rng.normal(at, 1.0, (rows, 3)), 1),
+            "2 features rounded to 0.01": lambda rng, rows, at: np.round(rng.normal(at, 1.0, (rows, 2)), 2),
+            "2 features rounded to 0.001": lambda rng, rows, at: np.round(rng.normal(at, 1.0, (rows, 2)), 3)}
+
+
+def runs_row(rng, law, runs, variant):
+    """Few or unequal groups. In the variant "law of the run" the features of every run are shifted by its own random amount."""
+    refused = 0
+    for _ in range(RUN_TOYS):
+        pair = []
+        for k in (0, 1):
+            sizes = RUNS[runs][k] if RUNS[runs] else np.maximum(2000 * rng.lognormal(size=20), 1).astype(int)
+            shift = np.repeat(rng.normal(size=len(sizes)) if variant == "law of the run" else np.zeros(len(sizes)), sizes)[:, None]
+            x = RUN_LAWS[law](rng, len(shift), shift)
+            pair.append({**table(x, rng.integers(0, 2, len(x)).astype(float), 0, 1), "group": (10 ** 7 * k + np.repeat(np.arange(len(sizes)), sizes)).astype(str)})
+        refused += is_refused(*pair)
+    return refused, RUN_TOYS
+
+
 def copy_row(rng, share, sizes, variant):
     refused = 0
     for _ in range(COPY_TOYS):
@@ -82,6 +111,7 @@ def rows_of_the_card():
     out += [("copies", share, sizes, variant) for sizes in SIZES for share in ("all", "tenth of the unused", "tenth of the searched")
             for variant in ("continuous", "single precision", "3 rows per group", "1 in 1,000 at zero")
             if not ("zero" in variant and min(sizes) < 1000)]
+    out += [("runs", law, runs, variant) for runs in RUNS for law in RUN_LAWS for variant in ("same law", "law of the run")]
     return out
 
 
@@ -93,17 +123,19 @@ if sys.argv[1] == "run":
     results = []
     for number, (kind, what, sizes, variant) in list(enumerate(rows_of_the_card()))[part::parts]:
         begun = time.monotonic()
-        refused, toys = (fresh_row if kind == "fresh" else copy_row)(np.random.default_rng([SEED, number]), what, sizes, variant)
-        met = refused <= toys / 100 if kind == "fresh" else refused == toys
-        results.append({"row": number, "kind": kind, "what": what, "searched": sizes[0], "unused": sizes[1], "variant": variant, "refused": refused,
+        refused, toys = {"fresh": fresh_row, "copies": copy_row, "runs": runs_row}[kind](np.random.default_rng([SEED, number]), what, sizes, variant)
+        met = refused == toys if kind == "copies" else refused <= toys / 100
+        results.append({"row": number, "kind": kind, "what": what, "sizes": sizes, "variant": variant, "refused": refused,
                         "toys": toys, "met": met, "seconds": round(time.monotonic() - begun, 1)})
     Path(sys.argv[5]).write_text(json.dumps(results, indent=1))
 else:
     results = sorted((r for p in Path(sys.argv[2]).glob("copied-*.json") for r in json.loads(p.read_text())), key=lambda r: r["row"])
-    fresh_rows, copy_rows = ([r for r in results if r["kind"] == k] for k in ("fresh", "copies"))
+    fresh_rows, copy_rows, run_rows = ([r for r in results if r["kind"] == k] for k in ("fresh", "copies", "runs"))
     print(json.dumps({"rows": len(results), "expected_rows": len(rows_of_the_card()), "fresh_rows": len(fresh_rows),
                       "fresh_toys": sum(r["toys"] for r in fresh_rows), "fresh_refused": sum(r["refused"] for r in fresh_rows),
                       "worst_fresh_row": max(fresh_rows, key=lambda r: r["refused"]), "copy_rows": len(copy_rows),
+                      "run_rows": len(run_rows), "run_toys": sum(r["toys"] for r in run_rows), "run_refused": sum(r["refused"] for r in run_rows),
+                      "worst_run_row": max(run_rows, key=lambda r: r["refused"]),
                       "copy_toys": sum(r["toys"] for r in copy_rows), "copies_refused": sum(r["refused"] for r in copy_rows),
                       "rows_not_met": [r for r in results if not r["met"]], "core_seconds": sum(r["seconds"] for r in results)}, indent=1))
     sys.exit(any(not r["met"] for r in results) or len(results) != len(rows_of_the_card()))

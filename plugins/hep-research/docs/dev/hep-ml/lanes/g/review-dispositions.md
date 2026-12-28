@@ -30,3 +30,14 @@ Found in the own search for the same two kinds of fault:
 - Honest input refused: ids that differ only in case. Case now counts when one of the tables needs it to tell its names apart.
 - An attempt not counted: scores of a confirmation removed or changed, then the call repeated. The second result replaced the first
   one. It is refused now.
+
+# Answers to review 3 of lane G
+
+| Finding | Answer | Test |
+| --- | --- | --- |
+| Major: independent tables with few groups refused | Fixed with the reviewer's exact limit, derived in the card and checked against all subsets of up to 5 + 5 places. Its places are rows, not groups: with groups it still refused independent tables with groups of unequal size (one large run and 50 small ones: 8 of 8). The count for values of the same groups became one common factor for the same reason | `test_chance_of_both_is_the_largest_one_of_all_subsets`, `test_fresh_samples_with_few_or_unequal_groups_are_accepted`; `studies/copied_rows.py`, rows "runs" |
+| Minor: "ten copied events" | Help and page: ten from ten groups, about 100 from one run, more when rows repeat inside a table | - |
+| Minor: one near number compared | Fixed: both neighbours; 2,000 of 2,000 time stamps with 3 decimals are recognized in both directions | `test_names_that_are_only_near_each_other_are_different` |
+| Minor: names that differ only in case | Help and page say it, and `not_checked` names the case when it happens | same test |
+| Minor: deleted record and folder | On the page | - |
+| Minor: heading and K7 of the card | Heading corrected; pilot, first wording and reason named | - |

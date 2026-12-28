@@ -1,5 +1,5 @@
 """One defect at a time in a copy of search_hyperparameters.py; every one must be caught by a test.
-Usage: broken_variants.py PLUGIN_ROOT OUT.json [PART PARTS]"""
+Usage: broken_variants.py PLUGIN_ROOT OUT.json [PART PARTS [BEGINNING OF A NAME]...]"""
 import json
 import re
 import shutil
@@ -39,7 +39,7 @@ DEFECTS = [
     ("unused events in the search", '**{f"outer{k}": (outer != int(k), outer == int(k)) for k in names}', '**{f"outer{k}": (everything, outer == int(k)) for k in names}', [FOLDS]),
     ("confirmation model sees the unused events", 'fold = np.repeat([0, 1], [len(searched["y"]), len(unused["y"])])', 'fold = np.repeat([0, 1], [len(searched["y"]), len(unused["y"])]); fold[-len(unused["y"]) // 2:] = 0; fold[:len(unused["y"]) // 2] = 1', [BDT]),
     ("scores of the other fold model", 'hashes[-1]}', 'hashes[0]}', [BDT]),
-    ("shared groups accepted", 'if shared := shared_groups(cfg, searched["group"], other["group"]):', 'if shared := []:', [BDT, FOLDS]),
+    ("shared groups accepted", 'if shared := shared_groups(cfg, searched["group"], other["group"], case_counts):', 'if shared := []:', [BDT, FOLDS]),
     ("same model for every replica accepted", 'if len(set(hashes)) == len(hashes) and len(', 'if True or len(', [BDT]),
     ("groups never resampled", 'events["w"][:len(index)] *= copies', 'copies = copies * 0 + 1', [BDT]),
     ("inconclusive called no better", '    if high < smallest:', '    if True:', [FOLDS]),
@@ -56,21 +56,28 @@ DEFECTS = [
     ("confirmations without a record do not count", 'len(without_record(document, folder, key))', '0', [BDT]),
     ("confirmations without a record only in confirm", '**({"warnings": lost} if lost else {})}', '}', [BDT]),
     ("confirmation registered at its end only", '    record = register_confirmation(document, folder, key, source, args.confirm_data, tested)\n', '    record = {"number": 1, "key": key, "level": 0.9}\n', [BDT]),
-    ("groups compared as text", 'near = name if name in known else numbers.other_text(name)', 'near = name if name in known else None', [FOLDS]),
-    ("numbers near each other taken as the same", 'near != name and not is_rounded(near, name)', 'near != name and False', [FOLDS]),
+    ("names: groups compared as text", '(name if name in known else rounded(name))', '(name if name in known else None)', [FOLDS]),
+    ("names: one neighbour only", 'max(place - 1, 0):place + 2]', 'max(place - 1, 0):place]', [FOLDS]),
+    ("names: neighbours not compared at all", 'in written[max(place - 1, 0):place + 2]', 'in written[:0]', [FOLDS]),
+    ("names: a neighbour need not be a rounded form", 'abs(value) and is_rounded(k, name)), None)', 'abs(value)), None)', [FOLDS]),
+    ("names: no line when case counts", '    if case_counts:\n', '    if False:\n', [FOLDS]),
+    ("names: numbers near each other taken as the same", 'if near is None or is_rounded(near, name):', 'if True:', [FOLDS]),
     ("rounding to single precision not recognized", 'float(np.float32(float(x)))', 'float(x)', [FOLDS]),
     ("rounding to the decimals not recognized", 'if abs(x - y) <= Decimal(1)', 'if False and Decimal(1)', [FOLDS]),
-    ("case ignored though the known names differ in it", 'if len(lower) < len(known) or', 'if', [FOLDS]),
-    ("case ignored though the other names differ in it", ' or len({o.casefold() for o in others}) < len(others):', ':', [FOLDS]),
+    ("names: case ignored though the known names differ in it", 'for names in (known, others) for n, count', 'for names in (others,) for n, count', [FOLDS]),
+    ("names: case ignored though the other names differ in it", 'for names in (known, others) for n, count', 'for names in (known,) for n, count', [FOLDS]),
     ("ids not compared", '    if cfg["id"]:\n        if same', '    if False:\n        if same', [FOLDS]),
     ("copied rows accepted", 'if probability < COPIES_BY_CHANCE:', 'if False:', [FOLDS]),
     ("copied rows compared in double precision", '.astype(np.float32)\n    rows[rows == 0]', '.astype(np.float32 if False else float).view(np.float32)\n    rows[rows == 0]', [FOLDS]),
     ("repetition by chance refused", 'if probability < COPIES_BY_CHANCE:', 'if found:', [FOLDS]),
-    ("every copied row counted, not every value", 'pairs = np.unique(value.astype(np.int64) * groups + group)', 'pairs = np.sort(value.astype(np.int64) * groups + group)', [FOLDS]),
-    ("values of one group taken as independent", 'counted = 1 + (alike - 1) // 10', 'counted = alike', [FOLDS]),
-    ("a copied run counts once", 'counted = 1 + (alike - 1) // 10', 'counted = np.ones(len(alike), int)', [FOLDS]),
-    ("repetitions inside one table ignored", 'again = times > 1', 'again = shared', [FOLDS]),
-    ("frequency of the values ignored", '1.0 - 2.0 ** (1.0 - size)', '0.5 + 0.0 * size', [FOLDS]),
+    ("chance: limit of places drawn with replacement", 'terms = ways_first + ways_second[::-1] + odds * np.arange(times + 1)', 'return 1.0 - 2.0 ** (1.0 - times)', [FOLDS]),
+    ("chance: tables of equal odds only", 'odds = math.log(second / first) + np.linspace(-8.0, 8.0, 641)[:, None]', 'odds = np.zeros((1, 1))', [FOLDS]),
+    ("chance: more places than a table has", 'if times > min(first, second, 59):', 'if times > 59:', [FOLDS]),
+    ("chance: repetitions inside a group left out", 'found, again = int(shared[value[count:]].sum()), times > 1', 'found, again = int(shared[value[count:]].sum()), (times > 1) & (shared | (np.bincount(np.unique(value * (group.max() + 1) + group) // (group.max() + 1)) > 1))', [FOLDS]),
+    ("chance: values of one group taken as independent", ' / np.minimum(alike[index.ravel()], 10).mean()', '', [FOLDS]),
+    ("chance: a copied run counts once", 'np.minimum(alike[index.ravel()], 10).mean()', 'alike[index.ravel()].mean()', [FOLDS]),
+    ("chance: repetitions inside one table ignored", 'int(shared[value[count:]].sum()), times > 1', 'int(shared[value[count:]].sum()), shared', [FOLDS]),
+    ("chance: frequency of the values ignored", 'chance_of_both(int(t), count', 'chance_of_both(2, count', [FOLDS]),
     ("number of identical rows not reported", '    if found:\n        unknown.append(f"content', '    if False:\n        unknown.append(f"content', [FOLDS]),
     ("other model trained on the unused events alone", 'both = np.append(fold, np.ones(len(searched["y"]), int))', 'both = np.append(fold, np.zeros(len(searched["y"]), int))', [BDT]),
     ("training not ended by a signal", '    for program in list(STARTED):\n        end_program(program)\n', '', [STUB]),
@@ -96,6 +103,8 @@ DEFECTS = [
     ("best fold instead of the mean", 'math.fsum(per_fold) / folds if', 'max(per_fold) if', [FOLDS]),
 ]
 
+if sys.argv[5:]:
+    DEFECTS = [d for d in DEFECTS if d[0].startswith(tuple(sys.argv[5:]))]
 
 rows = []
 source = (root / script).read_text()

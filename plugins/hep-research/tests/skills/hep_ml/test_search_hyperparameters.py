@@ -4,6 +4,7 @@ studies (selection effect, verdict rates) are too long for a test; their script 
 import contextlib
 import importlib.util
 import io
+import itertools
 import json
 import math
 import os
@@ -616,7 +617,7 @@ class NumbersAndFolds(Workspace):
             other = self.rows_table(np.vstack([x[:copies].astype(np.float32), fresh[copies:]]), 10 ** 6)
             found, values, probability = tool.identical_rows(searched, other)
             self.assertEqual((found, values), (copies, copies))
-            self.assertAlmostEqual(math.log2(probability), -copies, delta=1e-6)  # as if every pair fell in the two tables by a coin
+            self.assertAlmostEqual(math.log2(probability), -copies, delta=0.003 * copies)  # as if every pair fell in the two tables by a coin
             if copies < 10:
                 report = tool.check_new_events(cfg, "table", searched, other)
                 self.assertEqual(report["identical_rows"], copies)
@@ -626,16 +627,14 @@ class NumbersAndFolds(Workspace):
                 with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Chance does not explain") as caught:
                     tool.check_new_events(cfg, "table", searched, other)
                 self.assertNotIn("other names", str(caught.exception))
-        # one frequent value is one value, however many rows have it; so are the rows of one group in the other table
+        # one frequent value is one value, however many rows have it
         zeros = [self.rows_table(np.where(np.arange(300)[:, None] % 10 == 0, 0.0, v), f) for v, f in ((x, 0), (fresh, 10 ** 6))]
         self.assertEqual(tool.identical_rows(*zeros)[:2], (30, 1))
         self.assertGreater(tool.identical_rows(*zeros)[2], 0.99)
-        twice = self.rows_table(np.repeat(x, 2, axis=0), 0, 2)  # the same row twice in one group is no repetition by chance
-        self.assertAlmostEqual(math.log2(tool.identical_rows(twice, self.rows_table(np.vstack([x[:10], fresh[10:]]), 10 ** 6))[2]), -10, delta=1e-6)
-        event = np.column_stack([np.arange(300) // 60, np.arange(300) % 60])  # 5 events, 60 rows each that follow from the event
-        self.assertAlmostEqual(math.log2(tool.identical_rows(self.rows_table(event, 0, 60), self.rows_table(event, 10 ** 6, 60))[2]), -5 * 6, delta=1e-6)
-        event = np.column_stack([np.arange(27) // 3, np.arange(27) % 3])  # 9 events, 3 rows each
-        self.assertAlmostEqual(math.log2(tool.identical_rows(self.rows_table(event, 0, 3), self.rows_table(event, 10 ** 6, 3))[2]), -9, delta=1e-6)
+        for rows, per_group, evidence in ((300, 60, 30), (27, 3, 9)):  # rows that follow from their event: 5 events of 60 rows, 9 of 3
+            event = np.column_stack([np.arange(rows) // per_group, np.arange(rows) % per_group])
+            probability = tool.identical_rows(self.rows_table(event, 0, per_group), self.rows_table(event, 10 ** 6, per_group))[2]
+            self.assertAlmostEqual(math.log2(probability), evidence * math.log2(tool.chance_of_both(2, rows, rows)), delta=1e-6)
         # repetitions inside the new table alone show that the values repeat by chance
         repeated = self.rows_table(np.vstack([x[:12], np.repeat(fresh[:60], 2, axis=0)]), 10 ** 6)
         self.assertEqual(tool.check_new_events(cfg, "table", searched, repeated)["identical_rows"], 12)
@@ -651,6 +650,39 @@ class NumbersAndFolds(Workspace):
                     for _ in range(5):
                         tool.check_new_events({"group": ["event"], "id": None}, "table", self.rows_table(law(searched)), self.rows_table(law(other), 10 ** 6))
 
+    def test_chance_of_both_is_the_largest_one_of_all_subsets(self):
+        chances = np.linspace(0.02, 0.98, 49)
+        for first, second in ((1, 1), (2, 3), (3, 3), (5, 2), (5, 5)):
+            inside = np.array(list(itertools.product((0, 1), repeat=first + second)))  # which places hold the value
+            ours, theirs = inside[:, :first].sum(axis=1), inside[:, first:].sum(axis=1)
+            p, q = (v.ravel()[:, None] for v in np.meshgrid(chances, chances))
+            weight = p ** ours * (1 - p) ** (first - ours) * q ** theirs * (1 - q) ** (second - theirs)
+            for times in range(2, first + second + 1):
+                rows = ours + theirs == times
+                true = (weight[:, rows & (ours > 0) & (theirs > 0)].sum(axis=1) / weight[:, rows].sum(axis=1)).max()
+                limit = tool.chance_of_both(times, first, second)
+                self.assertLessEqual(true, limit + 1e-4)
+                if times <= min(first, second):
+                    self.assertLess(limit - true, 1e-3)
+        self.assertAlmostEqual(tool.chance_of_both(2, 12, 12), 12 / 23, delta=1e-9)
+        self.assertAlmostEqual(tool.chance_of_both(4, 10 ** 6, 10 ** 3), 1 - 2.0 ** -3, delta=1e-3)
+        self.assertEqual(tool.chance_of_both(200, 10 ** 6, 10 ** 6), 1.0)
+
+    def test_fresh_samples_with_few_or_unequal_groups_are_accepted(self):
+        rng = np.random.default_rng(9)
+        laws = {"rounded": lambda n: np.round(rng.normal(size=(n, 3)), 1), "30 values": lambda n: rng.integers(0, 30, (n, 3))}
+        falling = np.maximum(10000 * 0.5 ** np.arange(20), 1).astype(int)
+        sizes = {"12 runs": ([3000] * 12,) * 2, "20 runs": ([3000] * 20,) * 2, "5 and 50": ([3000] * 5, [1000] * 50), "falling": (falling, falling),
+                 "1 and 100": ([30000], [100] * 100), "100 and 1": ([100] * 100, [30000]), "one large run": ([20000] + [100] * 50,) * 2}
+        for law, runs in itertools.product(laws, sizes):
+            with self.subTest(law=law, runs=runs):
+                tables = []
+                for first, rows in zip((0, 10 ** 6), sizes[runs]):
+                    tables.append(self.rows_table(laws[law](sum(rows)), first))
+                    tables[-1]["group"] = (first + np.repeat(np.arange(len(rows)), rows)).astype(str)
+                found = tool.check_new_events({"group": ["run"], "id": None}, "table", *tables)
+                self.assertGreater(found["identical_rows"], 300)
+
     def test_names_that_are_only_near_each_other_are_different(self):
         rng = np.random.default_rng(8)
         fractions = [{repr(v) for v in rng.random(1000)} for _ in range(2)]
@@ -658,6 +690,10 @@ class NumbersAndFolds(Workspace):
         times = [{repr(1.7e9 + 10.0 * i + shift) for i in range(1000)} for shift in (0.25, 3.5)]
         self.assertEqual(tool.same_names(*times), {})
         self.assertEqual(tool.same_names({"0.12345678"}, {"0.12345679"}), {})
+        stamps = (1.7e9 + np.cumsum(rng.exponential(5.0, 2000))).tolist()  # neighbours are closer than the tolerance
+        full, cut = [repr(v) for v in stamps], [f"{v:.3f}" for v in stamps]
+        self.assertEqual(tool.same_names(set(full), set(cut)), dict(zip(cut, full)))
+        self.assertEqual(tool.same_names(set(cut), set(full)), dict(zip(full, cut)))
         for known, name in (("0.1", repr(float(np.float32(0.1)))), ("0.12345678901", repr(float(np.float32(0.12345678901)))),
                             ("0.12345678", "0.1234568"), ("0.3", "0.30000000000000004"), ("7", "7.0000001"), ("7", "007"), ("0", "1e-17")):
             self.assertEqual(tool.same_names({known}, {name}), {name: known})
@@ -665,6 +701,14 @@ class NumbersAndFolds(Workspace):
         self.assertEqual(tool.same_names({"Run1"}, {"RUN1"}), {"RUN1": "Run1"})
         self.assertEqual(tool.same_names({"aB3", "Ab3"}, {"AB3"}), {})  # the case tells names apart
         self.assertEqual(tool.same_names({"AB3"}, {"aB3", "Ab3"}), {})
+        x = rng.normal(size=(3, 2))
+        searched, other = self.rows_table(x), self.rows_table(x + 1)
+        searched["group"], other["group"] = np.array(["Run1", "RUN1", "Run2"]), np.array(["run2", "x", "y"])
+        report = tool.check_new_events({"group": ["run"], "id": None}, "table", searched, other)
+        self.assertIn("one table holds 'RUN1' in two spellings", report["not_checked"][1])
+        searched["group"][1] = "Run3"
+        with self.assertRaisesRegex(tool.InputError, "^1 groups"):
+            tool.check_new_events({"group": ["run"], "id": None}, "table", searched, other)
 
     def test_ranks_and_cross_fitted_significance(self):
         np.testing.assert_allclose(tool.ranks(np.array([5.0, 1.0, 5.0, 2.0])), np.array([3.5, 1.0, 3.5, 2.0]) / 4)
