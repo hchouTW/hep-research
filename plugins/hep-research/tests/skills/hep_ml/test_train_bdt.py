@@ -565,6 +565,110 @@ class AsimovCut(unittest.TestCase):
                 self.assertEqual(cut["z"] > 0, cut_value is not None)
 
 
+class EventKeys(unittest.TestCase):
+    """Folds and keys without a backend: event_keys(columns, configuration, rows) gives keys, a record and the folds."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_tool() if HAS_NUMPY else None
+
+    def setUp(self):
+        if self.tool is None:
+            self.skipTest("numpy is not installed")
+
+    def folds(self, values, k, column="e"):
+        keys, _, folds = self.tool.event_keys({column: values}, {"event_number": column, "folds": k}, len(values))
+        return keys, folds
+
+    def test_folds_around_two_to_the_53_are_exact(self):
+        """Finite domain: 4,096 consecutive event numbers around 2^53 and 2^63 as integers and as text, K = 2 to 7. The
+        expected fold is counted up from the first one, so no large number is divided here."""
+        for start, first in ((2 ** 53 - 2048, {k: pow(2, 53, k) - 2048 for k in range(2, 8)}),
+                             (2 ** 63 - 2048, {k: pow(2, 63, k) - 2048 for k in range(2, 8)})):
+            numbers = [start + i for i in range(4096)]
+            for k in range(2, 8):
+                want = [(first[k] + i) % k for i in range(4096)]
+                for values in (numbers, [str(v) for v in numbers]):
+                    with self.subTest(start=start, k=k, stored=type(values[0]).__name__):
+                        wrong = sum(a != b for a, b in zip(self.folds(values, k)[1], want, strict=True))
+                        self.assertEqual(wrong, 0, "events in a wrong fold")
+
+    def test_small_integer_keys_keep_their_folds_and_keys(self):
+        """Below 2^53 nothing changes: event number mod K, and the key is the number as written."""
+        values = [0, 1, 7, 1000, 2 ** 53 - 1, -5]
+        for stored in (values, [str(v) for v in values]):
+            keys, folds = self.folds(stored, 3)
+            self.assertEqual((keys, folds), ([str(v) for v in values], [v % 3 for v in values]))
+
+    def test_composite_integer_keys_keep_their_hash(self):
+        """The documented rule, sha256 of the JSON list of the columns' text, recomputed here."""
+        run, event = [1, 1, 2, 300], [5, 6, 5, 2 ** 53 + 1]
+        cfg = {"event_number": ["run", "event"], "folds": 5}
+        keys, _, folds = self.tool.event_keys({"run": run, "event": event}, cfg, 4)
+        want = [json.dumps([str(a), str(b)]) for a, b in zip(run, event)]
+        self.assertEqual(keys, want)
+        self.assertEqual(folds, [int(hashlib.sha256(k.encode()).hexdigest()[:16], 16) % 5 for k in want])
+
+    def test_the_record_names_the_columns_in_hash_order_with_their_forms(self):
+        cfg = {"event_number": ["run", "event"], "folds": 5}
+        how = self.tool.event_keys({"event": [1, 2], "run": ["007", "8"]}, cfg, 2)[1]
+        self.assertEqual(how, {"method": "sha256(event key) mod 5", "key_columns": ["run", "event"],
+                               "key_forms": {"run": "text", "event": "integer"}})
+
+    def test_the_form_of_a_column(self):
+        for values, keys, form in (([1, 2], ["1", "2"], "integer"), ([1.0, 2.0], ["1", "2"], "integer"),
+                                   (["1.0", " 2 "], ["1", "2"], "integer"), ([-0.0, 3.0], ["0", "3"], "integer"),
+                                   (["-0.0", "-3"], ["0", "-3"], "integer"), (["007", "7"], ["007", "7"], "text"),
+                                   (["007.0", "8"], ["007", "8"], "text"), (["Run1", "run1"], ["Run1", "run1"], "text"),
+                                   ([1.5, 2.0], ["1.5", "2"], "text"), (["+5", "6"], ["+5", "6"], "text"),
+                                   ([2.0 ** 53, 1.0], [str(2 ** 53), "1"], "text"), (["1e3"], ["1e3"], "text"),
+                                   ([True, False], ["True", "False"], "text"), (["", "1"], ["", "1"], "text")):
+            with self.subTest(values=values):
+                self.assertEqual(self.tool.key_column(values), (keys, form))
+
+    def test_the_choice_between_number_and_hash_stays(self):
+        for values, method in (([3, 4], "event number mod 2"), (["007", "8"], "event number mod 2"),
+                               (["1e3", "5"], "event number mod 2"), ([1.5, 2.0], "sha256(event key) mod 2"),
+                               (["a", "1"], "sha256(event key) mod 2"), (["inf", "1"], "sha256(event key) mod 2")):
+            with self.subTest(values=values):
+                self.assertEqual(self.tool.event_keys({"e": values}, {"event_number": "e", "folds": 2}, 2)[1]["method"],
+                                 method)
+
+
+class KeyFiles:
+    """The same events with keys stored in different ways, end to end; mixed into one TestCase per backend."""
+
+    def test_the_stored_form_of_the_keys_does_not_matter(self):
+        import numpy as np
+        data = shifted_gaussians(n=1200)
+        for keys in ("evt", ["run", "evt"]):
+            reference = None
+            for stored in ("int64", "float64", "text"):
+                for fmt in ("npz", "csv"):
+                    with self.subTest(keys=keys, stored=stored, fmt=fmt), tempfile.TemporaryDirectory() as d:
+                        cast = (lambda v: v.astype(str)) if stored == "text" else (lambda v: v.astype(stored))
+                        cols = {**data, "evt": cast(data["evt"]), "run": cast(1 + np.arange(1200) // 100)}
+                        code, out, folder = train(d, cols, backend=self.backend, fmt=fmt, event_number=keys, folds=3,
+                                                  early_stopping_rounds=5)
+                        self.assertEqual(code, 0, out)
+                        manifest = json.loads((folder / "fold_manifest.json").read_text())
+                        got = (manifest, (folder / "scores.csv").read_text())
+                        reference = reference or got
+                        self.assertTrue(got == reference, "folds, keys or scores differ from those of integer keys")
+                        self.assertEqual(set(out["folds"]["key_forms"].values()), {"integer"})
+
+    def test_large_event_numbers_fill_every_fold(self):
+        """Event numbers from 2^53 on: with K = 2 and 4 half of the folds were empty and the input was refused."""
+        import numpy as np
+        for k in (2, 3, 4):
+            with self.subTest(folds=k), tempfile.TemporaryDirectory() as d:
+                data = shifted_gaussians(n=1200)
+                data["evt"] = 2 ** 53 + np.arange(1200)
+                code, out, folder = train(d, data, backend=self.backend, folds=k)
+                self.assertEqual(code, 0, out)
+                self.assertEqual([int(r["fold"]) for r in read_scores(folder)], [(pow(2, 53, k) + i) % k for i in range(1200)])
+
+
 @unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
 class AsimovSelection(unittest.TestCase):
     HP = {"max_depth": [1, 3], "learning_rate": [0.1], "n_estimators": [3, 100]}
@@ -634,7 +738,7 @@ def light_class(out):
 
 
 @unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
-class XgboostBackend(Backend, TrainingWeightScale, ClassBalancing, unittest.TestCase):
+class XgboostBackend(Backend, KeyFiles, TrainingWeightScale, ClassBalancing, unittest.TestCase):
     backend = "xgboost"
 
     def test_a_starved_class_warns_or_fails_and_equal_sum_cures_it(self):
@@ -717,7 +821,7 @@ class XgboostBackend(Backend, TrainingWeightScale, ClassBalancing, unittest.Test
 
 
 @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
-class SklearnBackend(Backend, TrainingWeightScale, ClassBalancing, unittest.TestCase):
+class SklearnBackend(Backend, KeyFiles, TrainingWeightScale, ClassBalancing, unittest.TestCase):
     backend = "sklearn"
 
     def test_a_light_class_needs_no_help(self):

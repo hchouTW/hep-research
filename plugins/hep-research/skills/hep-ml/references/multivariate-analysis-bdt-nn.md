@@ -147,6 +147,9 @@ unblinding.
 HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip command when missing). Read `--help`.
 - **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), so
   the fold manifest passes `check_split_integrity.py` and every event is scored by a model whose fit never used it.
+  Integer keys are exact at any size, and a key gives the same fold whether the file stores it as 1, 1.0 or "1"; store
+  numbers above 2^53 as integers, because a float column has already merged neighbours. The summary records the form
+  of each key column.
   Early stopping uses a validation part inside the training folds, never the test fold; the hyperparameter point is
   chosen on the validation objective averaged over all fold models, so the other folds' validation parts, which
   include test-fold events, inform it (not nested cross-validation).

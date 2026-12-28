@@ -10,7 +10,9 @@ declared policy, and the run summary is the input of write_ml_artifact.py. See
 
 Method:
   folds    each event goes to fold (event number mod K) when the event key is one integer column, else to
-           sha256(key) mod K for a composite key such as (run, event); rows that share a key share a fold. The fold
+           sha256(key) mod K for a composite key such as (run, event); rows that share a key share a fold. Integers are
+           used exactly, also above 2^53. Each key column has one form, integer or text, before it is hashed: 1, 1.0
+           and "1.0" are one key, "007" stays text (folds.key_forms). The fold
            manifest (fold0..foldK-1, groups) is checked with check_split_integrity.py before training.
   training for test fold k the model trains on the other folds; a validation part of those folds (sha256 of the key,
            fraction validation_fraction) drives early stopping, never the test fold.
@@ -102,16 +104,20 @@ import hashlib
 import itertools
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[2]))  # the plugin root
+from check_split_integrity import canonical_key  # noqa: E402  (one normalization of keys for the tools)
 from core.status import add_status_argument, exit_code  # noqa: E402
 from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
+PLAIN_INTEGER = re.compile(r"-?(?:0|[1-9][0-9]*)")
 POLICIES = ("reject", "abs-train-signed-eval", "drop")
 TRAINING_DENSITY = {"drop": "the positive-weight density (negative-weight events left out of training)",
                     "abs-train-signed-eval": "the |w| density (positive plus negative weights)"}
@@ -253,23 +259,45 @@ def read_table(path: Path, cfg: dict) -> dict[str, list]:
     raise InputError(f"unsupported input format {suffix!r} (csv, npz, parquet, root)")
 
 
-def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], str, list[int]]:
+def key_column(values: list) -> tuple[list[str], str]:
+    """One form per key column, so that a key hashes the same however the file stores it: "integer" when every value
+    is an integer, a whole-number float below 2^53, or plain decimal text without leading zeros, else "text". A zero
+    fraction is removed in both ("1.0" is "1", "007.0" is "007"); case is kept."""
+    texts = [str(v) if isinstance(v, (bool, list, dict)) else canonical_key(v, case_sensitive=True) for v in values]
+    if all(PLAIN_INTEGER.fullmatch(t) and not (isinstance(v, float) and abs(v) >= 2.0 ** 53)
+           for t, v in zip(texts, values)):
+        return [str(int(t)) for t in texts], "integer"
+    return texts, "text"
+
+
+def whole_number(text: str) -> int:
+    """The integer a key stands for, exact at any size; ValueError or OverflowError when it is not a whole number."""
+    try:
+        return int(text)
+    except ValueError:
+        value = float(text)
+        if value != int(value):
+            raise ValueError(f"{text!r} is not a whole number") from None
+        return int(value)
+
+
+def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int]]:
+    """Per row the event key and its fold; and how the folds were made, for the run summary."""
     key_cols = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     for c in key_cols:
         if c not in cols:
             raise InputError(f"event-number column {c!r} is not in the data")
-    parts = [[str(cols[c][i]).strip() for c in key_cols] for i in range(n)]
-    keys = [json.dumps(p) if len(p) > 1 else p[0] for p in parts]
+    columns, forms = zip(*(key_column(cols[c]) for c in key_cols))
+    keys = [json.dumps(list(p)) if len(p) > 1 else p[0] for p in zip(*columns)]
+    how = {"key_columns": key_cols, "key_forms": dict(zip(key_cols, forms))}
     folds_k = cfg["folds"]
     if len(key_cols) == 1:
         try:
-            nums = [int(float(k)) for k in keys]
-            if all(float(k) == int(float(k)) for k in keys):
-                return keys, f"event number mod {folds_k}", [x % folds_k for x in nums]
-        except ValueError:
+            return keys, {"method": f"event number mod {folds_k}", **how}, [whole_number(k) % folds_k for k in keys]
+        except (ValueError, OverflowError):
             pass
     folds = [int(hashlib.sha256(k.encode()).hexdigest()[:16], 16) % folds_k for k in keys]
-    return keys, f"sha256(event key) mod {folds_k}", folds
+    return keys, {"method": f"sha256(event key) mod {folds_k}", **how}, folds
 
 
 def is_validation(key: str, fraction: float) -> bool:
@@ -614,11 +642,12 @@ def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) ->
 def asimov_warnings(cut: dict, objective: list[float], min_neff) -> list[str]:
     """Warnings on the chosen cut of the out-of-fold scores and on a selection that compared nothing."""
     out = []
+    asked = f" (asimov_min_background_neff {min_neff:g})" if min_neff else ""
     if not any(o > 0 for o in objective):
         out.append("the Asimov significance is 0 at every hyperparameter point on the validation parts, so the first "
-                   "point was kept without a comparison" + (f" (asimov_min_background_neff {min_neff:g})" if min_neff else ""))
+                   f"point was kept without a comparison{asked}")
     if cut["score_cut"] is None:
-        out.append("no cut on the out-of-fold scores has a positive Asimov significance with the background that is asked for")
+        out.append(f"no cut on the out-of-fold scores has a positive Asimov significance{asked}")
     elif cut["background_n_eff"] < ASIMOV_NEFF_WARNING:
         out.append(f"the best Asimov cut keeps a background of only {cut['background_n_eff']:.3g} effective entries (below "
                    f"{ASIMOV_NEFF_WARNING}): its significance is dominated by the fluctuation of the simulated background; "
@@ -679,7 +708,7 @@ def run(args) -> tuple[str, dict]:
                                        "drop": "physical weights; negative-weight events left out of training",
                                        "reject": "physical weights (none negative)"}[args.negative_weights]
 
-    keys, fold_method, fold = event_keys(cols, cfg, n)
+    keys, fold_how, fold = event_keys(cols, cfg, n)
     fold = np.array(fold)
     is_val = np.array([is_validation(k, float(cfg["validation_fraction"])) for k in keys])
     out_dir = Path(args.out_dir)
@@ -899,7 +928,7 @@ def run(args) -> tuple[str, dict]:
                                                                     for g, o in zip(grid, objective)]},
                     "test": test_metrics},
         "scores": {"test": str((out_dir / "scores.csv").resolve())},
-        "folds": {"k": K, "method": fold_method, "rows_per_fold": [int((fold == k).sum()) for k in range(K)]},
+        "folds": {"k": K, **fold_how, "rows_per_fold": [int((fold == k).sum()) for k in range(K)]},
     }
     (out_dir / "run_summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False), encoding="utf-8")
     result = {"backend": f"{backend.name} {backend.version()}",
