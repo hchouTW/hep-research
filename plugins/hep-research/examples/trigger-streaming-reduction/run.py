@@ -15,7 +15,8 @@ fraction of the slices is stored without reduction. The steps, in the order of m
 
 Definition of the efficiency, the same for both methods. Population: signal clusters with an offline energy in one of the bins of ENERGY_EDGES,
 with the spectrum inside the bin, the mixture of intensities and the occupancy that signal clusters have. Efficiency: the share of them that the
-software reduction keeps. The offline energy is the pulse height of the waveform; its own resolution is neglected.
+software reduction keeps. A cluster counts as kept only if its own channel passes the threshold. A cluster whose slice is kept because of another
+channel counts as lost. The offline energy is the pulse height of the waveform; its own resolution is neglected.
 
 What couples the two decisions: the number of background interactions in a slice (occupancy). They leave tails under the baseline samples, so
 the online energy comes out too low. An unreduced sample that loses busy slices then gives a wrong efficiency.
@@ -41,7 +42,8 @@ from scipy.stats import norm, poisson
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
 SCRIPTS = PLUGIN / "skills" / "hep-detector" / "scripts"
-sys.path.insert(0, str(PLUGIN))
+sys.path[:0] = [str(PLUGIN), str(SCRIPTS)]
+from coincidence_logic import _count_distribution, burst_ends  # noqa: E402
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.lineage import entries_digest  # noqa: E402
 from core import repro  # noqa: E402
@@ -90,9 +92,11 @@ WINDOW_S = 2.0e-5
 BURST_MULTIPLICITY = 70                                  # hits in the window
 CONTROL_MULTIPLICITY = 45                                # low enough to count fake bursts in the recorded stream
 QUIET_STREAM_S = 1.0
+BLOCK_S = 1.0e-3                                         # 50 windows: much longer than a clump of fake bursts
 BURST_HITS, BURST_DECAY_S = 100, 5.0e-6                  # the planted burst of beam background
 FAKE_BURST_LIMIT_HZ = 0.2
-BURST_BYTES = 2.0 * UNREDUCED_BYTES
+BURST_SLICES = 3                                         # a window of two slice lengths at a random phase touches three slices
+BURST_BYTES = BURST_SLICES * UNREDUCED_BYTES
 
 # ---- the two efficiency measurements
 
@@ -363,12 +367,36 @@ def fake_burst_rate(rate_hz: float, shares: dict, multiplicity: int, *options, *
                 *(token for key, value in settings.items() for token in ("--set", f"{key}={json.dumps(value)}")))
 
 
+def fake_rate_uncertainty(rate_hz: float, shares: dict, multiplicity: int, interactions: int) -> float:
+    """Uncertainty of the fake rate from the measured shares of the hit numbers: the multinomial spread of the shares among this number of
+    interactions, propagated linearly. The rate of the interactions is taken as known."""
+    sizes, measured = np.array(list(shares)), np.array(list(shares.values()))
+
+    def fake_rate(probabilities) -> float:
+        window = _count_distribution(rate_hz * WINDOW_S, sizes, probabilities, multiplicity)
+        return rate_hz * sum(p * window[multiplicity - size:multiplicity].sum() for p, size in zip(probabilities, sizes))
+    step = 1.0e-4
+    slopes = np.array([(fake_rate(measured + step * unit) - fake_rate(measured - step * unit)) / (2.0 * step) for unit in np.eye(len(sizes))])
+    return float(np.sqrt(measured @ (slopes - measured @ slopes) ** 2 / interactions))
+
+
 def counted_bursts(work: Path, name: str, times, live_time_s: float, multiplicity: int) -> dict:
     np.savez(work / f"{name}.npz", background_times_s=np.sort(times))
     settings = {"window_s": WINDOW_S, "minimum_multiplicity": multiplicity, "window_type": "sliding", "burst_counting": "up-crossing",
                 "background_model": "recorded-times", "live_time_s": live_time_s}
     return tool("coincidence_logic.py", "burst", "--status", "synthetic", "--input", work / f"{name}.npz",       # 3: no burst, an upper limit
                 *(token for key, value in settings.items() for token in ("--set", f"{key}={json.dumps(value)}")), accepted=(0, 3))["fake_burst_rate"]
+
+
+def clumped_interval(times, live_time_s: float, multiplicity: int) -> dict:
+    """Uncertainty of the number of fake bursts counted in a stream. A sliding window that is almost full crosses the multiplicity several times in
+    a row, so the bursts come in clumps and a Poisson error is too small. The variance is taken from the counts in blocks of the stream."""
+    blocks = round(live_time_s / BLOCK_S)
+    counts = np.histogram(burst_ends(times, multiplicity, WINDOW_S, False), blocks, (0.0, live_time_s))[0]
+    rate, uncertainty = counts.sum() / live_time_s, np.sqrt(blocks * counts.var(ddof=1)) / live_time_s
+    reach = norm.isf(0.025) * uncertainty
+    return {"uncertainty_hz": float(uncertainty), "variance_over_mean": float(counts.var(ddof=1) / counts.mean()), "block_s": BLOCK_S,
+            "confidence_level": 0.95, "interval_hz": [float(rate - reach), float(rate + reach)], "interval_method": "normal, variance from blocks"}
 
 
 def burst_monitor(work: Path) -> dict:
@@ -395,14 +423,20 @@ def burst_monitor(work: Path) -> dict:
         without = pool.submit(counted_bursts, work, "stretch_without_burst", near, 2.0e-3, BURST_MULTIPLICITY)
         planted = pool.submit(counted_bursts, work, "stretch_with_burst", np.concatenate([near, burst]), 2.0e-3, BURST_MULTIPLICITY)
     rate = {column: job.result()["fake_burst_rate"]["rate_hz"] for column, job in fakes.items()}
+
+    def uncertainties(factor: float) -> dict:
+        return {column: fake_rate_uncertainty(float(mean * SLICE_RATE_HZ * factor), measured, BURST_MULTIPLICITY, len(interactions))
+                for column, mean in zip(COLUMNS, INTERACTIONS)}
     return {"window_s": WINDOW_S, "multiplicity": BURST_MULTIPLICITY, "limit_hz": FAKE_BURST_LIMIT_HZ, "headroom": HEADROOM,
             "measured_hits_per_interaction": {str(size): share for size, share in measured.items()},
             "variance_over_mean_of_window_count": float((hits.astype(float) ** 2).mean() / mean_hits),
             "fake_rate_hz": rate, "fake_rate_hz_shifted": {name: {c: job.result()["fake_burst_rate"]["rate_hz"] for c, job in jobs.items()}
                                                             for name, jobs in shifted.items()},
+            "fake_rate_uncertainty_hz": uncertainties(1.0),
+            "fake_rate_uncertainty_hz_shifted": {name: uncertainties(VARIATIONS[name][0]["interactions"]) for name in shifted},
             "fake_rate_hz_if_hits_were_independent": independent.result()["fake_burst_rate"]["rate_hz"],
             "control": {"multiplicity": CONTROL_MULTIPLICITY, "predicted_hz": control.result()["fake_burst_rate"]["rate_hz"],
-                        "counted": counted.result()},
+                        "counted": {**counted.result(), **clumped_interval(quiet, QUIET_STREAM_S, CONTROL_MULTIPLICITY)}},
             "burst_efficiency": efficiency.result()["efficiency"]["points"],
             "planted_burst": {"hits": BURST_HITS, "found_without_it": without.result()["bursts"], "found_with_it": planted.result()["bursts"]}}
 
@@ -426,8 +460,9 @@ def measure_efficiency(threshold: float, prescale: int) -> dict:
 
 
 def front_end_efficiency() -> dict:
-    """Pulses injected at the front end around the threshold of the channel. A cluster below it leaves no hit, so no stored slice shows the
-    loss. In the analysis population it is negligible, which this measurement shows and the unreduced slices cannot."""
+    """Pulses injected at the front end around the threshold of the channel. A cluster below it leaves no hit in the
+    reduced stream. In the unreduced slices all channels are read out, but the comparison there starts at the lowest analysis energy, so the loss
+    around the threshold is measured by injection. In the analysis population it is negligible."""
     rng = np.random.default_rng(SEEDS["front_end"])
     energies, injected, peak = [0.3, 0.45, 0.6, 0.75, 0.9, 1.2, float(ENERGY_EDGES[0])], 2000, int(PULSE.argmax())
     fired = [int((waveforms(rng, np.full(injected, energy), np.zeros(injected))[:, peak] >= FRONT_END_THRESHOLD_GEV).sum()) for energy in energies]
@@ -460,6 +495,7 @@ def study(work: Path) -> dict:
         columns = {column["column"]: rate_row(column) for column in judged["report"]["columns"]}
         for column, row in columns.items():
             row["fake_burst_rate_hz"] = burst["fake_rate_hz_shifted"].get(name, burst["fake_rate_hz"])[column]
+            row["fake_burst_rate_uncertainty_hz"] = burst["fake_rate_uncertainty_hz_shifted"].get(name, burst["fake_rate_uncertainty_hz"])[column]
             row["fake_burst_limit_holds"] = row["fake_burst_rate_hz"] <= allowed_fakes
         holds = all(row["budgets_hold"] and row["fake_burst_limit_holds"] for row in columns.values()) and judged["efficiency"] >= MINIMUM_EFFICIENCY
         conditions[name] = {"shift": shift, "must_hold": must_hold, "holds": holds, "columns": columns, "efficiency": judged["efficiency"],
@@ -510,12 +546,12 @@ ANALYSIS = "synthetic-streaming-reduction"
 
 
 def exposure_record() -> dict:
-    releases = ("optimization-sample", "evaluation-sample", "reference-samples")
+    releases = ("optimization-sample", "evaluation-sample", "reference-samples", "quiet-stream")
     return {"record_version": "1.0.0", "analysis": ANALYSIS, "previous_sha256": None,
             "source": {"snapshot_id": "SEEDS of run.py", "sha256": hashlib.sha256(json.dumps(SEEDS).encode()).hexdigest()},
             "entries": [{"seq": i, "release_id": release, "via": {"kind": "session", "id": "run.py"}, "seen": ["synthetic"],
                          "time": f"2026-12-27T{hour}:00:00Z",
-                         "actor": "example script"} for i, (release, hour) in enumerate(zip(releases, ("07", "10", "11")), start=1)]}
+                         "actor": "example script"} for i, (release, hour) in enumerate(zip(releases, ("07", "10", "11", "12")), start=1)]}
 
 
 def objective_decision() -> dict:
@@ -547,9 +583,9 @@ def stage_rates(summary: dict, condition: str) -> list:
     for column, row in summary["conditions"][condition]["columns"].items():
         reduction = {"stage": "reduction", "or_rate_hz": row["rate_hz"], "or_rate_uncertainty_hz": row["rate_uncertainty_hz"],
                      "bandwidth_Bps": row["bandwidth_Bps"], "bandwidth_uncertainty_Bps": row["bandwidth_uncertainty_Bps"]}
-        fakes = row["fake_burst_rate_hz"]
-        monitor = {"stage": "burst_monitor", "or_rate_hz": fakes, "or_rate_uncertainty_hz": 0.0,
-                   "bandwidth_Bps": fakes * BURST_BYTES, "bandwidth_uncertainty_Bps": 0.0}
+        fakes, uncertainty = row["fake_burst_rate_hz"], row["fake_burst_rate_uncertainty_hz"]
+        monitor = {"stage": "burst_monitor", "or_rate_hz": fakes, "or_rate_uncertainty_hz": uncertainty,
+                   "bandwidth_Bps": fakes * BURST_BYTES, "bandwidth_uncertainty_Bps": uncertainty * BURST_BYTES}
         if tables:
             reduction["pattern_table"] = tables[column]
             monitor["pattern_table"] = {"prescale_state": "after-prescale", "patterns": [
@@ -559,14 +595,16 @@ def stage_rates(summary: dict, condition: str) -> list:
 
 
 def build_design(summary: dict, files: dict) -> dict:
-    """The trigger-design of the study. files: {ref, sha256} of the summary, both samples, and the records."""
+    """The trigger-design of the study. files: {ref, sha256} of the summary, the samples, and the records."""
     source, efficiency, found, sizing = files["summary"], summary["efficiency"], summary["search"], summary["sizing"]
     check, burst, online, nominal = efficiency["bias_check"], summary["burst"], summary["online_inputs"], summary["conditions"]["nominal"]
     done = {"status": "done", "method": "unreduced slices against injected waveforms, whole population", "file": source,
+            "samples": ["reference-samples"],
             "result": {"difference": check["difference"], "uncertainty": check["uncertainty"]}}
     control, shares = burst["control"], bin_shares()
     counted_over_predicted = {"result": control["counted"]["rate_hz"] / control["predicted_hz"],
-                              "uncertainty": control["counted"]["bursts"] ** 0.5 / QUIET_STREAM_S / control["predicted_hz"]}
+                              "uncertainty": control["counted"]["uncertainty_hz"] / control["predicted_hz"]}
+    relative_uncertainties = ", ".join(f"{100.0 * burst['fake_rate_uncertainty_hz'][c] / burst['fake_rate_hz'][c]:.1f} % ({c})" for c in COLUMNS)
 
     def measured(method: dict) -> dict:
         """Efficiency of the whole population: the bins with the shares of the signal as weights."""
@@ -576,7 +614,8 @@ def build_design(summary: dict, files: dict) -> dict:
     unreduced = {"kind": "random-trigger", "fraction": sizing["unreduced_fraction"], "sizing_plan": "cluster_unreduced"}
     injected_bins = [{"bin": f"bin{i}", "target_sigma": TARGET_SIGMA, "efficiency": 0.5, "signal_probes": INJECTED_PER_BIN}
                      for i in range(len(ENERGY_EDGES) - 1)]
-    unreduced_sizing = {**sizing["trigger_design_sizing"], "samples": ["optimization-sample"]}
+    unreduced_sizing = {**sizing["trigger_design_sizing"], "samples": "not-applicable",
+                        "notes": "calculated from the expected rate of the signal clusters; no sample was used"}
     unreduced_sizing.pop("prescale", None)
     unreduced_sizing["unreduced_fraction"] = sizing["unreduced_fraction"]
     extension = {
@@ -599,7 +638,7 @@ def build_design(summary: dict, files: dict) -> dict:
             "streams": [{"id": "reduced", "event_content": f"slice with the content '{found['chosen']['content']}' around the cluster",
                          "event_size_bytes": float(CONTENT[found["chosen"]["content"]][0] + INTERACTION_BYTES * (SIGNAL_SHARE @ INTERACTIONS))},
                         {"id": "unreduced", "event_content": "every waveform of the slice", "event_size_bytes": UNREDUCED_BYTES},
-                        {"id": "bursts", "event_content": "every waveform of the slices around the window", "event_size_bytes": BURST_BYTES}]},
+                        {"id": "bursts", "event_content": f"every waveform of the {BURST_SLICES} slices that the window touches", "event_size_bytes": BURST_BYTES}]},
         "paths": [
             {"id": "cluster_energy", "stage": "reduction", "class": "event", "role": "physics", "seeds": [], "streams": ["reduced"], "prescale": 1,
              "logic": {"op": "threshold", "variable": "online_energy", "comparison": ">=", "value": found["chosen"]["threshold_gev"], "unit": "GeV"},
@@ -615,14 +654,27 @@ def build_design(summary: dict, files: dict) -> dict:
                        "channel_independence": {
                            "assumption": "background interactions are independent, their hits are not",
                            "test": {"method": "control-count", **counted_over_predicted, "file": source,
-                                    "notes": f"in the quiet stream, at {control['multiplicity']} hits"}}},
+                                    "notes": f"in the quiet stream, at {control['multiplicity']} hits; the uncertainty includes that fake bursts come "
+                                             "in clumps"}}},
              "notes": "flags beam background; the hits of one interaction are simultaneous, which the fake rate includes"}],
-        "samples": [{"id": "optimization-sample", "origin": "synthetic", "roles": ["optimization", "reference-sizing"],
+        "samples": [{"id": "optimization-sample", "origin": "synthetic", "roles": ["optimization"],
                      "file": files["optimization_sample"], "release_id": "optimization-sample"},
-                    {"id": "evaluation-sample", "origin": "synthetic", "roles": ["rate", "evaluation", "online-input"], "file": files["evaluation_sample"],
-                     "release_id": "evaluation-sample"}],
-        "rate_estimate": {"source_class": "zero-bias", "samples": ["evaluation-sample"],
-                          "extrapolation": {"form": "none: measured in every column", "relative_uncertainty": 0.0},
+                    {"id": "evaluation-sample", "origin": "synthetic", "roles": ["rate", "evaluation"], "file": files["evaluation_sample"],
+                     "release_id": "evaluation-sample"},
+                    {"id": "reference-samples", "origin": "synthetic", "roles": ["online-input"], "file": files["reference_samples"],
+                     "release_id": "reference-samples", "notes": "signal clusters in unreduced slices, and injected waveforms"},
+                    {"id": "quiet-stream", "origin": "synthetic", "roles": ["rate"], "file": files["quiet_stream"], "release_id": "quiet-stream",
+                     "notes": "hits per background interaction and control count, for the rates of the burst monitor"}],
+        "rate_estimate": {"source_class": "zero-bias", "samples": ["evaluation-sample", "quiet-stream"],
+                          "extrapolation": {
+                              "form": "reduction: none, measured in every column; burst_monitor: calculated for every column from the hits per interaction "
+                                      f"measured in the column {COLUMNS[-1]}",
+                              "relative_uncertainty": 0.0,
+                              "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured "
+                                       f"hits per interaction: {relative_uncertainties}. One measurement gives all of them, so they are correlated. The hits per "
+                                       "interaction are taken as independent of the intensity, as in the generator. The rate of the background "
+                                       "interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = 23.1 (low), "
+                                       "22.6 (mid), 21.1 (high)"},
                           "columns": stage_rates(summary, "nominal")},
         "efficiency_plan": [
             {"id": "cluster_unreduced", "path": "cluster_energy", "method": "unbiased-stream", "reference_path": "unreduced_slices",
@@ -641,8 +693,7 @@ def build_design(summary: dict, files: dict) -> dict:
              "turn_on_applied": True, "shape_uncertainty": check["uncertainty"] / efficiency["truth_population"], "object_multiplicity": 1,
              "notes": "the efficiency is applied in bins of the offline energy; the uncertainty is that of the comparison of both methods"}],
         "objective": {"family": "single-signal", "figure_of_merit": "efficiency-at-budget", "signals": [{"id": "signal_cluster", "weight": 1.0}],
-                      "live_fraction": {"included": True, "evaluation": "summed-over-condition-bins", "rate": "input-rate",
-                                        "time": "wall-clock", "within_bin_term": 0.0},
+                      "live_fraction": {"included": False, "notes": "no stage has dead time in this model"},
                       "registration": files["decision"]},
         "optimization": {
             "search_space": [{"name": "threshold_gev", "kind": "categorical", "values": [str(value) for value in THRESHOLDS_GEV]},
@@ -653,7 +704,7 @@ def build_design(summary: dict, files: dict) -> dict:
             "figure_of_merit_uncertainty": found["evaluation_uncertainty"],
             "flatness": {"description": "smallest figure of merit one threshold step away, relative to the chosen design, on the evaluation sample",
                          "value": min(row["relative_figure"] for row in found["flatness"]["neighbours"])}},
-        "online_inputs": {"data_model_agreement": [{"input": "online_energy", "sample": "evaluation-sample",
+        "online_inputs": {"data_model_agreement": [{"input": "online_energy", "sample": "reference-samples",
                                                     "statistic": "two-sample Kolmogorov-Smirnov distance",
                                                     "value": online["distance"],
                                                     "uncertainty": 0.26 * (1.0 / online["data_events"] + 1.0 / online["emulation_events"]) ** 0.5,
@@ -684,6 +735,14 @@ def write_project(out: Path, summary: dict) -> dict:
         files[f"{role}_sample"] = write(f"{role}_sample.json", {
             "sample": f"{role}-sample", "status": ["synthetic"], "made_by": "write_samples in run.py", "seed": SEEDS[role], "slices_per_intensity": SLICES,
             "live_time_s_per_intensity": SLICES * SLICE_S, "signal_clusters_per_intensity": CLUSTERS})
+    files["reference_samples"] = write("reference_samples.json", {
+        "sample": "reference-samples", "status": ["synthetic"], "parts": [
+            {"made_by": "compare_online_energy in run.py", "seed": SEEDS["recorded"], "unreduced_clusters": summary["online_inputs"]["data_events"]},
+            {"made_by": "measure_efficiency in run.py", "seed": SEEDS["references"], "unreduced_clusters": sum(summary["efficiency"]["unreduced"]["total"]),
+             "injected_waveforms": sum(summary["efficiency"]["injected"]["total"])}]})
+    files["quiet_stream"] = write("quiet_stream.json", {
+        "sample": "quiet-stream", "status": ["synthetic"], "made_by": "burst_monitor in run.py", "seed": SEEDS["burst"], "live_time_s": QUIET_STREAM_S,
+        "intensity": COLUMNS[-1]})
     files["search_run"] = write("artifacts/search_run.json", search_run(files["summary"]))
     return write("artifacts/trigger_design.json", build_design(summary, files))
 
@@ -732,11 +791,15 @@ def report_text(summary: dict) -> str:
               "## Burst monitor", "",
               f"At least {burst['multiplicity']} hits in a sliding window of {burst['window_s'] * 1e6:.0f} us. "
               "Fake bursts per second at the highest intensity: "
-              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.2g}; "
+              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.5f} +- {burst['fake_rate_uncertainty_hz'][COLUMNS[-1]]:.5f}, "
+              "from the measured hits, with the rate of the interactions taken as known; "
               f"with independent hits at the same hit rate it would be {burst['fake_rate_hz_if_hits_were_independent']:.2g}.",
               f"Control at {burst['control']['multiplicity']} hits: {burst['control']['predicted_hz']:.0f} per second predicted, "
-              f"{burst['control']['counted']['rate_hz']:.0f} counted "
-              f"(95 % interval {burst['control']['counted']['interval_hz'][0]:.0f} to {burst['control']['counted']['interval_hz'][1]:.0f}).",
+              f"{burst['control']['counted']['rate_hz']:.0f} +- "
+              f"{burst['control']['counted']['uncertainty_hz']:.0f} counted "
+              f"(95 % interval {burst['control']['counted']['interval_hz'][0]:.0f} to {burst['control']['counted']['interval_hz'][1]:.0f}, "
+              f"from blocks of {burst['control']['counted']['block_s'] * 1e3:.0f} ms; fake bursts come in clumps, and the variance is "
+              f"{burst['control']['counted']['variance_over_mean']:.1f} times that of independent ones).",
               "Bursts found: " + ", ".join(f"{p['efficiency']:.3f} at {p['expected_signal_hits']:.0f} hits" for p in burst["burst_efficiency"]) + ".", "",
               "## Checks", "", "| Check | Result |", "|---|---|"]
     lines += [f"| {name} | {'pass' if passed else 'FAIL'} |" for name, passed in summary["checks"].items()]

@@ -846,6 +846,14 @@ points on the evaluation sample, in one run of the optimizer with paired uncerta
 
 E2 does not apply (collider example only).
 
+Corrections of 2026-12-28, after the gate runs. No registered value, seed or limit changes, and no gate number.
+- The budgets above exclude no candidate: 23 kHz at the loosest one, 32 kHz allowed. A gate that "budgets hold" therefore tests little. A test with a budget of 7.5 kHz
+  moves the choice of the search, and the project check then refuses the registered design.
+- The rate of side-pair events in the samples (`ACCIDENTAL_HZ`) counts a coincidence of two side pairs more than once: 518 Hz instead of 493 Hz in the first bin, which
+  is 0.04 % of the input rate. The generating model stays as registered; `expected_accidentals()` holds the correct rates.
+- The efficiency plan of the negative path quoted the bias check of charge one. It now has its own, on negative particles, with the seed 20261232.
+- New seeds, all outside the gates: 20261232, 424243, 424244, 5155 (tests and output), 90210030 (`trigger-space-spectrometer_accidentals.py`), 90210031 (trial of a test).
+
 ## T4: examples/trigger-streaming-reduction
 
 Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed), in `evidence/examples/`:
@@ -1010,6 +1018,9 @@ and in the three variations that must hold; all four variations are in the outpu
 | met noise +10 % | 0.940 | 0.897 |
 
 - Every budget held in all 1999 studies. HLT rate: at most 0.64 of the allowed value. The figure of merit in a variation never fell below 0.999 of the nominal one (500 studies).
+  - Correction of 2026-12-28, after the gate runs: this number is wrong. The variation "all background rates 10 % higher" changed the trigger rates only, not the
+    offline background, so its figure of merit stayed at 1. With the background scaled there too, the same 500 studies give 0.9535 for it (0.95349 to 0.95350); the
+    other three variations stay at 0.9992 or above. The target of 0.90 is unchanged and met. No budget, seed, limit or gate number changes.
 - Optimism: mean 0.030 +- 0.004, spread 0.166, reported uncertainty 0.168.
 - Incremental path: added in 500 of 500 studies, budgets held in all.
 - The L1 limit was raised from 60 to 66 kHz while the model was built: with 60 kHz the variation of +10 % failed in 5 % of 112 studies. All numbers above are for 66 kHz.
@@ -1021,3 +1032,51 @@ in this way, the gate has failed and is reported so; no other seed replaces it.
 
 Note after the registration, before any gate run: the cause was a limit of 30 steps in the last search of `efficiency.py turn-on`, reached for a plateau within
 1e-5 of 1. It is raised, with a test on this fit. The rule above and all numbers stay.
+
+### Corrections of 2026-12-28, after the gate runs
+
+No registered value, seed or limit changes, and the gates were not run again.
+
+- The closure at 40 GeV tests the method. The committed design has a threshold of 45 GeV, and its plans of `single_lepton` quoted the bins, sizing and bias check of
+  the closure. They now come from a simulated measurement at the threshold of the design (seed 641001, 2.5e5 s, bins shifted by the same 5 GeV).
+- The efficiency gain of the added path left out the jet path. It now counts it with its prescale: 0.877 to 0.971 instead of 0.872 to 0.970 in the committed output.
+- A pull with a sigma from the data has a bias of about 0.006 here. With 200 replicas C5 does not see it; with 20,000 replicas it fails, and the pull with the sigma
+  of the model passes (8 of 8 seeds each). A test shows this with the seed 640032.
+- New seeds, all outside the gates: 641001 (output), 640011 to 640013 and 640032 (tests), 640021 to 640024 (trial of the gate code), 640033 to 640039 (the 8 seeds above).
+
+### Corrections of 2026-12-28, after the formal review of phase T4
+
+No registered seed, limit or sample model changes, and the gates were not run again for these corrections.
+
+- **E2, plateau rule.** The section says that both designs have the same plateau rule. That holds for the final offline cuts only. The first sequential step has no
+  plateau rule: it chooses the trigger for signal events with met above 100 GeV, while the rule allows no met cut below 153 GeV. The registered gain comes from this
+  choice. With met above 130 or 158 GeV as acceptance of the first step, the sequential method takes the met threshold and the cuts of the joint design, and the gain
+  in the committed output is 0. With 168 GeV it is 0.156 again, because the met thresholds 120 and 130 GeV tie. Means of 30 other studies (seeds 650300 to 650329): 0.246
+  (100 GeV), 0 in all 30 (130 GeV), 0.018 with 0 in 15 (158 GeV), 0.193 (168 GeV). The registered comparison and its numbers stay.
+- **Design ensemble.** The numbers above are from 1999 studies. The evidence file was made again after the turn-on fit of study 7000246 was repaired: 2000 studies, none
+  without a result; the 16 % quantile of the gain is 0.1356 (0.135 above). The README uses the file.
+- **Pull with a sigma from the data.** "With 20,000 replicas it fails" is not certain. It failed for all 38 seeds tried here (8 above and 650000 to 650029) and for 19 of 20
+  in the review. From the mean pull of 0.0073 the calculated power is 91 %. The test has a fixed seed.
+- **Design gate.** Two conditions could not fail: a menu without an added path passed, and so did a variation that must hold but misses its target of 0.90. The judge now asks for
+  the added path, for the target, and for every entry of `checks`. The record of the gate run and the repeat in the review have all of them fulfilled for seed 62004.
+- **Path efficiencies.** They are now measured on the whole simulated data taking (2.2e7 pairs), and a reference counts only events that it keeps with its prescales.
+  The uncertainty is 0.0041 instead of 0.0024 for `dilepton` and 0.0005 instead of 0.0002 for `jet`. No gate uses them.
+- New seeds, all outside the gates: 650000 to 650029, 650100, 650200 to 650205 and 650300 to 650329 (studies for these corrections).
+
+### Corrections of 2026-12-28, after the second formal review of phase T4
+
+No registered seed, limit or sample model changes, and the gates were not run again for these corrections. The registered comparison and its numbers stay.
+
+- **E2, origin of the gain.** The note above gives a wrong reason for the row of 168 GeV: "because the met thresholds 120 and 130 GeV tie". In the committed output they do not
+  tie. One light event needs a lepton threshold of 30 GeV or less, and this fits in the budget only with a met threshold of 130 GeV; so the first step takes 30 and
+  130 GeV, which needs more bandwidth (0.871 of the search budget) than 45 and 120 GeV (0.784). The gain is also not due to the goal of the first step alone. 168 GeV is the
+  met cut of the joint design. What is missing there is the plateau rule in the first step: a threshold of 130 GeV needs a cut of 178 GeV.
+- With the cuts of the joint design as acceptance (49 and 168 GeV) the two thresholds do tie, and the gain is 0.156. With the plateau rule added to the first step the
+  sequential method finds the joint design, and the gain is 0. Means of the same 30 studies (seeds 650300 to 650329), each with the cuts of its own joint design: 0.273
+  +- 0.041 without the rule, 0 in all 30 with it. For the acceptance of 30 and 168 GeV with the rule for met only: 0 in the committed study, mean -0.011 +- 0.012.
+- **Bias check of `l1_met`.** Its second reference was `jet`, with prescale 2 at high pileup. Those events have less pileup and so less met noise, and the expected difference
+  was not zero: 1.27e-4 of the events fail with the first reference, 0.87e-4 with the second (16 seeds); a pull beyond 2.576 is expected in 15 % of runs instead of 1 %.
+  The second reference is now `dilepton`, without a prescale: 1.0 % of runs, mean pull -0.3 from the observed rates. The same change is made for `met`.
+- **Bias check of `l1_jet`.** It is 2.75 sigma from zero in the committed output, and no text said so. The limit for the seven path checks together, two-sided 1 %, is 3.19 sigma.
+  In 16 other seeds the mean pull is -0.1 +- 0.2 and none is beyond 2.3. The output now holds the largest pull and the limit. No gate uses them.
+- New seeds, all outside the gates: 650400 to 650415 (path efficiencies) and 650500 (toys of the pulls).

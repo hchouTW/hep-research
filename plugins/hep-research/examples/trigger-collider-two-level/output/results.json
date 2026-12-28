@@ -168,6 +168,88 @@
   "relative_gain": 0.0342380629,
   "paired_uncertainty": 0.0726838734
  },
+ "sequential_with_other_acceptances": [
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 130.0
+   },
+   "plateau_rule_in_first_step": false,
+   "trigger_efficiency": 0.247554147,
+   "design": {
+    "hlt_lepton": 33.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 158.0
+   },
+   "plateau_rule_in_first_step": false,
+   "trigger_efficiency": 0.144975737,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 168.0
+   },
+   "plateau_rule_in_first_step": false,
+   "trigger_efficiency": 0.117760911,
+   "design": {
+    "hlt_lepton": 30.0,
+    "hlt_met": 130.0,
+    "lepton_cut": 49.0,
+    "met_cut": 178.0
+   },
+   "gain": 0.155627631,
+   "paired_uncertainty": 0.0726838734
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 49.0,
+    "met": 168.0
+   },
+   "plateau_rule_in_first_step": false,
+   "trigger_efficiency": 0.0820588734,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 130.0,
+    "lepton_cut": 49.0,
+    "met_cut": 178.0
+   },
+   "gain": 0.155627631,
+   "paired_uncertainty": 0.0726838734
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 49.0,
+    "met": 168.0
+   },
+   "plateau_rule_in_first_step": true,
+   "trigger_efficiency": 0.0820588734,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
+  }
+ ],
  "optimism": {
   "value": -0.151373684,
   "uncertainty": 0.179765489,
@@ -456,7 +538,7 @@
     }
    },
    "budgets_hold": true,
-   "relative_figure": 1.0,
+   "relative_figure": 0.953497905,
    "minimum_relative_figure": 0.9,
    "target_met": true
   },
@@ -771,10 +853,16 @@
   },
   "budgets_hold": true,
   "light_signal_efficiency": {
-   "menu": 0.871929026,
-   "menu_and_path": 0.969745223,
-   "gain": 0.0978161965,
-   "paired_uncertainty": 0.00448047499
+   "menu": 0.877161056,
+   "menu_and_path": 0.970655141,
+   "gain": 0.0934940855,
+   "paired_uncertainty": 0.00437659102,
+   "paths_of_the_menu": [
+    "single_lepton",
+    "dilepton",
+    "jet",
+    "met"
+   ]
   }
  },
  "online_inputs": {
@@ -892,11 +980,13 @@
    },
    "reference": "met",
    "second_reference": "jet",
-   "efficiency": 0.99982514,
-   "uncertainty": 6.18167871e-05,
+   "efficiency": 0.999773906,
+   "uncertainty": 9.47728337e-06,
+   "reference_events": 2516652,
    "bias_check": {
-    "difference": 0.000124643637,
-    "uncertainty": 7.96426684e-05
+    "difference": -1.23688402e-06,
+    "uncertainty": 1.87287576e-05,
+    "pull": -0.0660419687
    },
    "sizing_met": true
   },
@@ -907,11 +997,13 @@
    },
    "reference": "met",
    "second_reference": "jet",
-   "efficiency": 0.999849556,
-   "uncertainty": 0.000150443809,
+   "efficiency": 0.999970357,
+   "uncertainty": 8.93760562e-06,
+   "reference_events": 371081,
    "bias_check": {
-    "difference": 0.000150443809,
-    "uncertainty": 0.000359569749
+    "difference": 6.28536857e-06,
+    "uncertainty": 1.61783226e-05,
+    "pull": 0.388505578
    },
    "sizing_met": true
   },
@@ -921,11 +1013,13 @@
    },
    "reference": "met",
    "second_reference": "single_lepton",
-   "efficiency": 0.99993168,
-   "uncertainty": 6.83200109e-05,
+   "efficiency": 0.999936946,
+   "uncertainty": 8.82900976e-06,
+   "reference_events": 808834,
    "bias_check": {
-    "difference": -5.91551314e-05,
-    "uncertainty": 8.58812977e-05
+    "difference": -2.93827887e-05,
+    "uncertainty": 1.06700233e-05,
+    "pull": -2.75376988
    },
    "sizing_met": true
   },
@@ -934,12 +1028,14 @@
     "met": 140.0
    },
    "reference": "single_lepton",
-   "second_reference": "jet",
-   "efficiency": 0.99995038,
-   "uncertainty": 4.96204039e-05,
+   "second_reference": "dilepton",
+   "efficiency": 0.999872139,
+   "uncertainty": 1.07671896e-05,
+   "reference_events": 1102756,
    "bias_check": {
-    "difference": 4.96204039e-05,
-    "uncertainty": 0.000752951602
+    "difference": 1.20364621e-05,
+    "uncertainty": 2.74715938e-05,
+    "pull": 0.438142112
    },
    "sizing_met": true
   },
@@ -950,11 +1046,13 @@
    },
    "reference": "met_reference",
    "second_reference": "jet",
-   "efficiency": 0.900397401,
-   "uncertainty": 0.00237846476,
+   "efficiency": 0.891938547,
+   "uncertainty": 0.00407897557,
+   "reference_events": 5793,
    "bias_check": {
-    "difference": -0.00102240112,
-    "uncertainty": 0.00582565211
+    "difference": 0.0075049732,
+    "uncertainty": 0.00413943119,
+    "pull": 1.81304456
    },
    "sizing_met": true
   },
@@ -965,10 +1063,12 @@
    "reference": "met_reference",
    "second_reference": "single_lepton",
    "efficiency": 1.0,
-   "uncertainty": 0.000187476565,
+   "uncertainty": 0.000529380625,
+   "reference_events": 1889,
    "bias_check": {
-    "difference": 0.0,
-    "uncertainty": 0.000228364498
+    "difference": -3.54680991e-05,
+    "uncertainty": 0.000529440028,
+    "pull": -0.0669917219
    },
    "sizing_met": true
   },
@@ -977,15 +1077,184 @@
     "met": 188.0
    },
    "reference": "single_lepton",
-   "second_reference": "jet",
-   "efficiency": 1.0,
-   "uncertainty": 0.000110913931,
+   "second_reference": "dilepton",
+   "efficiency": 0.999995965,
+   "uncertainty": 2.85325616e-06,
+   "reference_events": 495648,
    "bias_check": {
-    "difference": 0.0,
-    "uncertainty": 0.00170429319
+    "difference": -8.2358709e-06,
+    "uncertainty": 1.25983463e-05,
+    "pull": -0.653726345
    },
    "sizing_met": true
   }
+ },
+ "largest_path_bias_check": {
+  "path": "l1_jet",
+  "pull": -2.75376988,
+  "checks": 7,
+  "limit": 3.18881526,
+  "within_limit": true
+ },
+ "single_lepton_efficiency": {
+  "threshold_gev": 45.0,
+  "offline_cut_gev": 49.0,
+  "probe_bin_edges_gev": [
+   41.0,
+   43.0,
+   45.0,
+   47.0,
+   49.0,
+   52.0,
+   56.0,
+   61.0,
+   67.0,
+   76.0,
+   95.0
+  ],
+  "seed": 641001,
+  "live_time_s": 250000.0,
+  "target_sigma": 0.015,
+  "methods": {
+   "tag_and_probe": {
+    "value": [
+     0.0293806247,
+     0.240052662,
+     0.656401161,
+     0.870379921,
+     0.901809781,
+     0.895819361,
+     0.90344086,
+     0.904913558,
+     0.897974179,
+     0.898726056
+    ],
+    "low": [
+     0.0264612357,
+     0.232048458,
+     0.646060938,
+     0.861010397,
+     0.894263851,
+     0.889010552,
+     0.897075683,
+     0.898512285,
+     0.89205271,
+     0.893597946
+    ],
+    "high": [
+     0.0325949897,
+     0.248239685,
+     0.666598304,
+     0.879225309,
+     0.908889115,
+     0.902267921,
+     0.909463083,
+     0.910962532,
+     0.903614018,
+     0.903639133
+    ],
+    "predicted_sigma": [
+     0.00284956864,
+     0.00788581174,
+     0.00992533,
+     0.00869580872,
+     0.00704560302,
+     0.00641191989,
+     0.00613096943,
+     0.00608861527,
+     0.00559978284,
+     0.00485766393
+    ],
+    "expected_probes": [
+     3749.06998,
+     3436.83601,
+     3150.60583,
+     2888.21377,
+     3887.6367,
+     4454.25909,
+     4581.65617,
+     4332.38088,
+     4706.91784,
+     5525.94568
+    ],
+    "above_offline_cut": {
+     "value": 0.90032345,
+     "uncertainty": 0.00241883721
+    }
+   },
+   "orthogonal_reference": {
+    "value": [
+     0.0250195465,
+     0.231155779,
+     0.641563394,
+     0.886475814,
+     0.893883567,
+     0.899804815,
+     0.909876543,
+     0.891534392,
+     0.90847248,
+     0.895208004
+    ],
+    "low": [
+     0.0206575164,
+     0.218773605,
+     0.626148625,
+     0.875615418,
+     0.8848515,
+     0.891549404,
+     0.902188766,
+     0.882937,
+     0.900728352,
+     0.887700287
+    ],
+    "high": [
+     0.0301905465,
+     0.244003501,
+     0.656699735,
+     0.896535841,
+     0.902309776,
+     0.90751808,
+     0.917036523,
+     0.899592663,
+     0.915689775,
+     0.902284026
+    ],
+    "predicted_sigma": [
+     0.00450395834,
+     0.0122947866,
+     0.0143187841,
+     0.0105345032,
+     0.00816407921,
+     0.00760836915,
+     0.00750184097,
+     0.00771464215,
+     0.00740134745,
+     0.00683086646
+    ],
+    "expected_probes": [
+     1308.60283,
+     1199.6184,
+     1099.71052,
+     1008.12328,
+     1356.96917,
+     1554.7472,
+     1599.21481,
+     1512.20593,
+     1642.93706,
+     1928.81653
+    ],
+    "above_offline_cut": {
+     "value": 0.899902716,
+     "uncertainty": 0.00307198121
+    }
+   }
+  },
+  "bias_check": {
+   "relative_shift": 9.46210389e-05,
+   "uncertainty": 0.0041167407,
+   "flagged": false
+  },
+  "sizing_met": true
  },
  "closure": {
   "threshold_gev": 40.0,

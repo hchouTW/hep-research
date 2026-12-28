@@ -161,7 +161,7 @@ class BuildResponse(unittest.TestCase):
         self.assertEqual(sum(ext["mc_stat"]["events_per_truth_bin"]), 6000)
 
     def test_statuses_of_an_input_record_are_carried(self):
-        """'illustrative' since contracts 3.39.0; 'provisional' is not sticky."""
+        """'illustrative' since contracts 3.40.0; 'provisional' is not sticky."""
         sys.path[:0] = [str(PLUGIN), str(SCRIPT.parent)]
         self.addCleanup(lambda: sys.path.__delitem__(slice(0, 2)))
         from build_response import labels

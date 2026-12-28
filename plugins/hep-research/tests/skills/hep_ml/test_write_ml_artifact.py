@@ -54,7 +54,7 @@ class WriteMlArtifactTests(unittest.TestCase):
         return str(path)
 
     def test_an_illustrative_run_keeps_its_label(self):
-        """Contracts 3.39.0: from the run summary and from --status."""
+        """Contracts 3.40.0: from the run summary and from --status."""
         self.assertEqual(wma.statuses({"status": "illustrative"}, None), ["illustrative"])
         self.assertEqual(wma.statuses({}, ["illustrative"]), ["illustrative"])
         code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, "status": ["synthetic"]}), "--artifact-id", "synthetic-label",

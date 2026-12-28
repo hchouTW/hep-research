@@ -382,6 +382,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_rate_uncertainty_hz": 1.60265239311e-15,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -395,6 +396,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_rate_uncertainty_hz": 9.99169170555e-09,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -408,6 +410,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_rate_uncertainty_hz": 5.83340192693e-05,
      "fake_burst_limit_holds": true
     }
    },
@@ -432,6 +435,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_rate_uncertainty_hz": 1.60265239311e-15,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -445,6 +449,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_rate_uncertainty_hz": 9.99169170555e-09,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -458,6 +463,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_rate_uncertainty_hz": 5.83340192693e-05,
      "fake_burst_limit_holds": true
     }
    },
@@ -482,6 +488,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_rate_uncertainty_hz": 1.60265239311e-15,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -495,6 +502,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_rate_uncertainty_hz": 9.99169170555e-09,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -508,6 +516,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_rate_uncertainty_hz": 5.83340192693e-05,
      "fake_burst_limit_holds": true
     }
    },
@@ -532,6 +541,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 9.09720402444e-13,
+     "fake_burst_rate_uncertainty_hz": 3.85698600541e-14,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -545,6 +555,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 6.75490785908e-06,
+     "fake_burst_rate_uncertainty_hz": 2.12973544894e-07,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -558,6 +569,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.0395276912421,
+     "fake_burst_rate_uncertainty_hz": 0.000959620364011,
      "fake_burst_limit_holds": true
     }
    },
@@ -582,6 +594,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 3.61190648987e-14,
+     "fake_burst_rate_uncertainty_hz": 1.60265239311e-15,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -595,6 +608,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 2.94991741257e-07,
+     "fake_burst_rate_uncertainty_hz": 9.99169170555e-09,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -608,6 +622,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.0021722161913,
+     "fake_burst_rate_uncertainty_hz": 5.83340192693e-05,
      "fake_burst_limit_holds": true
     }
    },
@@ -632,6 +647,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 1.83320719039e-09,
+     "fake_burst_rate_uncertainty_hz": 6.86534854286e-11,
      "fake_burst_limit_holds": true
     },
     "mid": {
@@ -645,6 +661,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 0.00841112783514,
+     "fake_burst_rate_uncertainty_hz": 0.000215953232971,
      "fake_burst_limit_holds": true
     },
     "high": {
@@ -658,6 +675,7 @@
      },
      "budgets_hold": true,
      "fake_burst_rate_hz": 21.1624517021,
+     "fake_burst_rate_uncertainty_hz": 0.377860371081,
      "fake_burst_limit_holds": false
     }
    },
@@ -1166,6 +1184,23 @@
     "high": 21.1624517021
    }
   },
+  "fake_rate_uncertainty_hz": {
+   "low": 1.60265239311e-15,
+   "mid": 9.99169170555e-09,
+   "high": 5.83340192693e-05
+  },
+  "fake_rate_uncertainty_hz_shifted": {
+   "background_up": {
+    "low": 3.85698600541e-14,
+    "mid": 2.12973544894e-07,
+    "high": 0.000959620364011
+   },
+   "background_surge": {
+    "low": 6.86534854286e-11,
+    "mid": 0.000215953232971,
+    "high": 0.377860371081
+   }
+  },
   "fake_rate_hz_if_hits_were_independent": 9.54794277006e-13,
   "control": {
    "multiplicity": 45,
@@ -1176,11 +1211,14 @@
     "live_time_s": 1.0,
     "confidence_level": 0.95,
     "interval_hz": [
-     200.298571649,
-     260.659852996
+     185.923485364,
+     272.076514636
     ],
-    "interval_method": "central Poisson, independent bursts",
-    "method": "counted in the recorded times"
+    "interval_method": "normal, variance from blocks",
+    "method": "counted in the recorded times",
+    "uncertainty_hz": 21.9782174446,
+    "variance_over_mean": 2.10935389538,
+    "block_s": 0.001
    }
   },
   "burst_efficiency": [

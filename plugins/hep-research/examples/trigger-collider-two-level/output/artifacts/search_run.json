@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-collider-two-level-search",
  "artifact_type": "computational-run",
  "objective": "SYNTHETIC: invented numbers, no experiment: search",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -29,7 +29,7 @@
   "tools": [
    {
     "name": "trigger_selection_optimize.py",
-    "version": "3.39.0"
+    "version": "3.40.0"
    }
   ],
   "commands": [
@@ -40,12 +40,13 @@
    "platform": "reproducible run (not recorded)"
   },
   "seeds": {
-   "study": 20261227
+   "study": 20261227,
+   "single_lepton_efficiency": 641001
   },
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "results.json": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+   "results.json": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
   }
  }
 }

@@ -2271,7 +2271,7 @@
   {
    "skill": "hep-detector",
    "name": "check_citations.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:484",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:486",
    "matches": []
   },
   {
@@ -2301,7 +2301,7 @@
   {
    "skill": "hep-detector",
    "name": "local_partition.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:418",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:420",
    "matches": []
   },
   {
@@ -2415,7 +2415,7 @@
   {
    "skill": "hep-measurement",
    "name": "rare_event_limits.py",
-   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:91",
+   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:95",
    "matches": []
   },
   {
@@ -2493,13 +2493,13 @@
   {
    "skill": "hep-statistics",
    "name": "anisotropy.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1240",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1250",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1503",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1513",
    "matches": []
   },
   {
@@ -2535,7 +2535,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1554",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1564",
    "matches": []
   },
   {
@@ -2547,7 +2547,7 @@
   {
    "skill": "hep-statistics",
    "name": "dm_direct_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2256",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2266",
    "matches": []
   },
   {
@@ -2576,7 +2576,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1555",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1565",
    "matches": []
   },
   {
@@ -2612,7 +2612,7 @@
   {
    "skill": "hep-statistics",
    "name": "neutrino_oscillation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2084",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2094",
    "matches": []
   },
   {

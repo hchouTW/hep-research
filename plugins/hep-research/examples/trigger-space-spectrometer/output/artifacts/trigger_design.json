@@ -1,7 +1,7 @@
 {
  "artifact_id": "trigger-space-spectrometer-binned-trigger-design",
  "artifact_type": "trigger-design",
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "extension": {
   "conditions": {
    "bins": [
@@ -120,12 +120,12 @@
     "bias_check": {
      "file": {
       "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+      "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
      },
-     "method": "weighted difference between the unbiased and the calorimeter path",
+     "method": "weighted mean difference of the efficiency of the path negative between the paths unbiased and calorimeter, for negative particles that the offline selection keeps",
      "result": {
-      "difference": -0.00116287596579,
-      "uncertainty": 0.00167225028203
+      "difference": 0.0169741938605,
+      "uncertainty": 0.0113562209976
      },
      "status": "done"
     },
@@ -222,9 +222,9 @@
     "bias_check": {
      "file": {
       "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+      "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
      },
-     "method": "weighted difference between the unbiased and the calorimeter path",
+     "method": "weighted mean difference of the efficiency of the path charge_one between the paths unbiased and calorimeter, for particles of charge one",
      "result": {
       "difference": -0.00116287596579,
       "uncertainty": 0.00167225028203
@@ -373,9 +373,9 @@
     "bias_check": {
      "file": {
       "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+      "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
      },
-     "method": "weighted difference between the unbiased and the calorimeter path",
+     "method": "weighted mean difference of the efficiency of the path charge_one between the paths unbiased and calorimeter, for particles of charge one",
      "result": {
       "difference": -0.00116287596579,
       "uncertainty": 0.00167225028203
@@ -519,9 +519,9 @@
     "bias_check": {
      "file": {
       "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+      "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
      },
-     "method": "weighted difference between the unbiased and the calorimeter path",
+     "method": "weighted mean difference of the efficiency of the path high_charge between the paths unbiased and calorimeter, for helium nuclei",
      "result": {
       "difference": -0.000939238724057,
       "uncertainty": 0.00151336600563
@@ -766,27 +766,16 @@
      ],
      "model": {
       "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
-     }
+      "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
+     },
+     "notes": "calculated, not fitted: the Gaussian resolution of the online score in the generating model; entry turn_on of the file"
     },
     "unit": "arbitrary",
     "variable": "offline_score"
    }
   ],
   "online_inputs": {
-   "data_model_agreement": [
-    {
-     "file": {
-      "ref": "results.json",
-      "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
-     },
-     "input": "online_score",
-     "sample": "signal_evaluation",
-     "statistic": "mean online minus offline score",
-     "uncertainty": 0.00344251383296,
-     "value": -0.00309771182188
-    }
-   ]
+   "notes": "no data are compared with a model: every sample is simulated, and there is no emulator. Inside the simulated signal the mean online minus offline score is -0.0031 +- 0.0034, which checks the simulation only"
   },
   "optimization": {
    "evaluation_samples": [
@@ -815,7 +804,7 @@
    },
    "search_run": {
     "ref": "artifacts/computational_run.json",
-    "sha256": "77c943d6b74e54eaba7889c04561c61602e049268168418d392964b2d7f53774"
+    "sha256": "bcdba4b3741b0bfaf745c6617fdbb6e28a682015f8df98109660da3e812273ce"
    },
    "search_space": [
     {
@@ -853,7 +842,7 @@
     "id": "negative",
     "logic": {
      "accidentals": {
-      "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+      "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
       "rate_hz": 86.7682835264,
       "relative_bound": 0.114584148281,
       "retriggering": true,
@@ -864,16 +853,16 @@
       "within_validity": false
      },
      "channel_independence": {
-      "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+      "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
       "test": {
        "file": {
         "ref": "results.json",
-        "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+        "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
        },
        "method": "delayed-windows",
-       "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-       "result": -11.25,
-       "uncertainty": 20.0981964365
+       "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+       "result": 14755.25,
+       "uncertainty": 92.3387107339
       }
      },
      "op": "coincidence-veto",
@@ -881,7 +870,7 @@
      "terms": [
       {
        "accidentals": {
-        "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+        "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
         "rate_hz": 86.7682835264,
         "relative_bound": 0.114584148281,
         "retriggering": true,
@@ -892,16 +881,16 @@
         "within_validity": false
        },
        "channel_independence": {
-        "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+        "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
         "test": {
          "file": {
           "ref": "results.json",
-          "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+          "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
          },
          "method": "delayed-windows",
-         "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-         "result": -11.25,
-         "uncertainty": 20.0981964365
+         "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+         "result": 14755.25,
+         "uncertainty": 92.3387107339
         }
        },
        "k": 3,
@@ -988,7 +977,7 @@
     "id": "charge_one",
     "logic": {
      "accidentals": {
-      "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+      "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
       "rate_hz": 86.7682835264,
       "relative_bound": 0.114584148281,
       "retriggering": true,
@@ -999,16 +988,16 @@
       "within_validity": false
      },
      "channel_independence": {
-      "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+      "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
       "test": {
        "file": {
         "ref": "results.json",
-        "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+        "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
        },
        "method": "delayed-windows",
-       "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-       "result": -11.25,
-       "uncertainty": 20.0981964365
+       "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+       "result": 14755.25,
+       "uncertainty": 92.3387107339
       }
      },
      "op": "coincidence-veto",
@@ -1016,7 +1005,7 @@
      "terms": [
       {
        "accidentals": {
-        "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+        "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
         "rate_hz": 86.7682835264,
         "relative_bound": 0.114584148281,
         "retriggering": true,
@@ -1027,16 +1016,16 @@
         "within_validity": false
        },
        "channel_independence": {
-        "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+        "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
         "test": {
          "file": {
           "ref": "results.json",
-          "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+          "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
          },
          "method": "delayed-windows",
-         "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-         "result": -11.25,
-         "uncertainty": 20.0981964365
+         "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+         "result": 14755.25,
+         "uncertainty": 92.3387107339
         }
        },
        "k": 3,
@@ -1117,7 +1106,7 @@
      "terms": [
       {
        "accidentals": {
-        "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+        "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
         "rate_hz": 86.7682835264,
         "relative_bound": 0.114584148281,
         "retriggering": true,
@@ -1128,16 +1117,16 @@
         "within_validity": false
        },
        "channel_independence": {
-        "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+        "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
         "test": {
          "file": {
           "ref": "results.json",
-          "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+          "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
          },
          "method": "delayed-windows",
-         "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-         "result": -11.25,
-         "uncertainty": 20.0981964365
+         "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+         "result": 14755.25,
+         "uncertainty": 92.3387107339
         }
        },
        "k": 3,
@@ -1201,12 +1190,12 @@
     ]
    },
    {
-    "budget_share": 0.066913203534,
+    "budget_share": 0.0143,
     "class": "event",
     "id": "unbiased",
     "logic": {
      "accidentals": {
-      "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
+      "notes": "rate_hz holds for independent planes; observed, side-going pairs included: 546 +- 12 Hz. bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
       "rate_hz": 86.7682835264,
       "relative_bound": 0.114584148281,
       "retriggering": true,
@@ -1217,16 +1206,16 @@
       "within_validity": false
      },
      "channel_independence": {
-      "assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals",
+      "assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit bin with the highest rate 546 +- 12 Hz are observed, and independent planes give 87 Hz",
       "test": {
        "file": {
         "ref": "results.json",
-        "sha256": "4e450e9c902b0c9d00fd076d10ed79be64928261bb91746106f94db23050adbd"
+        "sha256": "44d9f162982f0b85bd61127c7f694a347a4c2653f7b1c7a6a9440a7c12d0bc4a"
        },
        "method": "delayed-windows",
-       "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate",
-       "result": -11.25,
-       "uncertainty": 20.0981964365
+       "notes": "rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give zero, and this is 160 standard deviations. The accidentals of three planes estimated from delayed planes are 558 +- 16 Hz",
+       "result": 14755.25,
+       "uncertainty": 92.3387107339
       }
      },
      "k": 3,
@@ -1280,7 +1269,7 @@
     ]
    },
    {
-    "budget_share": 0.00216483893786,
+    "budget_share": 0.0005,
     "class": "event",
     "id": "calorimeter",
     "logic": {
@@ -3809,8 +3798,7 @@
     "origin": "synthetic",
     "release_id": "synthetic-signal_evaluation",
     "roles": [
-     "evaluation",
-     "online-input"
+     "evaluation"
     ]
    }
   ],
@@ -3821,7 +3809,7 @@
    "artifact_id": "trigger-space-spectrometer-binned-search-run",
    "artifact_type": "computational-run",
    "ref": "artifacts/computational_run.json",
-   "sha256": "77c943d6b74e54eaba7889c04561c61602e049268168418d392964b2d7f53774",
+   "sha256": "bcdba4b3741b0bfaf745c6617fdbb6e28a682015f8df98109660da3e812273ce",
    "status": [
     "synthetic"
    ]
@@ -3841,8 +3829,8 @@
  ],
  "unresolved_inputs": [],
  "versions": {
-  "contracts": "3.39.0",
-  "plugin": "0.92.0",
+  "contracts": "3.40.0",
+  "plugin": "0.93.0",
   "plugin_release": {
    "digest": "unknown",
    "release": "unreleased"

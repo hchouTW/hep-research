@@ -159,6 +159,7 @@ In `examples/`, run from any folder. They use the example and the functions of `
 | `trigger-space-spectrometer_ensembles.py`, `_ensembles_objectives.json` | 10,000 replicas: chosen points and paired margins (E3) |
 | the same, `_ensembles_closure_nominal.json`, `_weak`, `_strong` | 4000, 2000 and 2000 replicas: pulls, coverage, bias check, C5 on blocks of 200 |
 | the same, `_ensembles_power.json` | expected shift and power of C5 |
+| `trigger-space-spectrometer_accidentals.py`, `.json` | simulated hits: observed accidentals, the estimate from delayed planes and the expected rates, in three bins |
 | `trigger-space-spectrometer_optimizer_runs.py`, `.json` | 240 pairs of samples through the optimizer: paired differences and the uncertainties it reports |
 
 ## Example trigger-collider-two-level
@@ -168,10 +169,14 @@ In `examples/`, run from any folder. They import the model from the example. No 
 | Script and result | Content |
 |---|---|
 | `trigger-collider-two-level_design_ensemble.py`, `.json` | 2000 whole studies: gain of the joint over the sequential design (E2), use of the budgets in every variation (E3), optimism, added path. About 25 minutes with 8 processes, in steps |
+| `trigger-collider-two-level_first_steps.py`, `.json` | 30 whole studies: gain for other first steps of the sequential design, the last column of the table in the README of the example. About 2 minutes |
 | `trigger-collider-two-level_closure_ensembles.py`, `.json` | 50,000 replicas without a fault, 4000 with the weak and 2000 with the strong one: pulls, correlations, coverage, bias check, and C5 on blocks of 200. About 3 minutes |
 
 The registered design numbers are from 1999 studies: study 246 had no turn-on fit. The committed result was made after the fix of `efficiency.py`, with the
 same seeds, and holds 2000. The other studies are the same.
+
+Corrected on 2026-12-28: `smallest_relative_figure_in_a_variation` is 0.953 instead of 0.999. The variation with 10 % more background now changes the offline
+background too. The variations of the 500 studies were computed again with the same seeds; every other number is the same.
 
 ## Not reproducible or not attempted
 

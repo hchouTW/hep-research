@@ -1452,6 +1452,7 @@ def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_key
     return {"dataset": ds.name, "comparable": True, "status": res.get("status"),
             "carried_statuses": res.get("carried_statuses") or [],
             "run_record_not_compared": {k: pp[k] for k in run_record_keys if k in pp},
+            **({"notes": res["notes"]} if res.get("notes") else {}),
             **({"bin_semantics_aligned": aligned} if aligned else {})}
 
 

@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "reading-notes-TEMPLATE",
  "artifact_type": "communication",
  "objective": "Reading notes for one paper (template): which sources were read, at what level, and which claims the notes take from them",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {

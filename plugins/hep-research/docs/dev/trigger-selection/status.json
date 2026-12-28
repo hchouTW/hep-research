@@ -637,6 +637,12 @@
    "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
   },
   {
+   "date": "2026-12-28",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main uses contracts 3.39.0 for blinding.mode (PR #536, 0.93.0); this task's provisional number is 3.40.0 from the merge in T4; the gate record of T3 names 3.39.0"
+  },
+  {
    "date": "2026-12-27",
    "by": "executor",
    "topic": "contracts version",

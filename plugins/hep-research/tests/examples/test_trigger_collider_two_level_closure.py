@@ -16,10 +16,12 @@ PLUGIN = Path(__file__).resolve().parents[2]
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 GATE_SEEDS = {"nominal": 62001, "weak": 62002, "strong": 62003, "design": 62004}      # registered, for the slow tier only
 FAST_SEEDS = {"nominal": 640011, "weak": 640012, "strong": 640013}
+SIGMA_SEED = 640032                                 # of the test on pulls with a sigma from the data
 COUPLINGS = {"nominal": 0.0, "weak": 0.006153, "strong": 0.067816}                    # registered, rounded
 REPLICAS, MOST_FALSE_FLAGS, FEWEST_FLAGS = 200, 6, 198
 E2_SIGMA = 2.6
 BUDGETS = {"l1 rate_hz": (66.0e3, 0.25), "hlt rate_hz": (2.5e3, 0.10), "hlt bandwidth_Bps": (2.3e9, 0.10)}      # limit, headroom
+MINIMUM_RELATIVE_FIGURE = 0.90
 MUST_HOLD = {"background_rate_up": True, "met_scale_up": True, "lepton_scale_up": True, "met_noise_up": False}
 
 try:
@@ -65,10 +67,12 @@ def design_failures(results):
         "E2, joint not worse than sequential by more than 2.6 paired sigma": gain["gain"] >= -E2_SIGMA * gain["paired_uncertainty"] - 1e-9,
         "E2, gain on the evaluation sample": gain["sample_role"] == "evaluation",
         "E3, nominal budgets": held(results["budgets"]),
-        "E3, budgets of the menu with the added path": not added["added"] or held(added["budgets"]),
+        "E3, a path is added and the menu with it holds the budgets": added["added"] is True and held(added["budgets"]),
         "M2, optimism with an uncertainty": optimism["uncertainty"] > 0.0, "M2, flatness": results["flatness"] >= 0.0,
         "M3, every variation reported": {v["id"]: v["must_hold"] for v in variations} == MUST_HOLD,
-        "E3 and M3, variations that must hold": all(held(v["budgets"]) for v in variations if v["must_hold"])}
+        "E3 and M3, variations that must hold": all(held(v["budgets"]) for v in variations if v["must_hold"]),
+        "M3, target of the variations that must hold": all(v["relative_figure"] >= MINIMUM_RELATIVE_FIGURE for v in variations if v["must_hold"]),
+        "every check of the example": bool(results["checks"]) and all(value is True for value in results["checks"].values())}
     return [name for name, holds in asked.items() if not holds]
 
 
@@ -133,6 +137,10 @@ class FastForm(unittest.TestCase):
         self.assertEqual(len(edited(lambda r: r["variations"][0]["budgets"]["high"]["l1 rate_hz"].update(used=5.0e4))), 1)
         self.assertEqual(len(edited(lambda r: r["variations"].pop())), 1)
         self.assertEqual(len(edited(lambda r: r["budgets"].pop("low"))), 1)
+        self.assertEqual(len(edited(lambda r: r.update(incremental={"path": "lepton_met", "added": False, "reason": "no result"}))), 1)
+        self.assertEqual(len(edited(lambda r: r["incremental"]["budgets"]["high"]["hlt bandwidth_Bps"].update(used=2.08e9))), 1)
+        self.assertEqual(len(edited(lambda r: r["variations"][0].update(relative_figure=0.5, target_met=False))), 1)
+        self.assertEqual(len(edited(lambda r: r["checks"].update(reference_sizing_met=False))), 1)
 
 
 @unittest.skipUnless(HAVE_DEPS, "NumPy and SciPy are required")
@@ -168,6 +176,25 @@ class PlantedMistakes(unittest.TestCase):
         with mock.patch(f"{__name__}.closure_gate", side_effect=closure_gate) as judge:
             closure_run(self.example, "nominal", FAST_SEEDS["nominal"], 5)
         np.testing.assert_array_equal(judge.call_args.args[2], self.example.closure_model()["sigma"])
+
+    def test_sigma_from_the_data_fails_the_closure(self):
+        """Such pulls have a bias of about 0.006, because sigma falls when the efficiency fluctuates up. The registered 200 replicas are too few to show it, so
+        counts for 20,000 replicas are drawn from their law. The pulls with the sigma of the model pass on the same counts."""
+        run, model, generator = self.example, self.example.closure_model(), np.random.default_rng(SIGMA_SEED)
+        _, background_pass = run.bin_average(run.CLOSURE_THRESHOLD, run.BACKGROUND_SCALE, run.BACKGROUND_IDENTIFIED)
+        signal, reference = model["probes"].reshape(2, -1)
+
+        def counts(expected, efficiency):
+            passed, failed = (generator.poisson(expected * e, (20_000, len(expected))) for e in (efficiency, 1.0 - efficiency))
+            return np.array([passed, passed + failed], dtype=float)
+        truth, background = model["truth"][:10], model["background"]
+        found = run.estimate({"tag_and_probe": {"window": counts(signal, truth) + counts(background, background_pass),
+                                                "sideband": counts(run.SIDEBAND_RATIO * background, background_pass)},
+                              "orthogonal_reference": {"window": counts(reference, truth)}})
+        of_the_model, of_the_data = (closure_gate(found["value"], model["truth"], sigma, found["low"], found["high"])
+                                     for sigma in (model["sigma"], np.sqrt(found["variance"])))
+        self.assertTrue(of_the_model["passed"], of_the_model)
+        self.assertFalse(of_the_data["clauses"]["bias"], of_the_data)
 
     def test_sideband_that_is_not_subtracted_fails_the_closure(self):
         make_counts = self.example.closure_counts

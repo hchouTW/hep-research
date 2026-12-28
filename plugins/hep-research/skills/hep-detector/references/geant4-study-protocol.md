@@ -241,7 +241,9 @@ controls: Geant4 runs with an error of that size injected on the Geant4 side (fo
 lowered by the detection limit while the reference keeps the spec density). A control is judged on the observable:
 shift = (control - nominal) / reference; it is caught when its benchmark verdict fails and at the claimed limit when
 |shift| <= 1.1 DL. Controls in both directions are needed for a two-sided claim; one direction narrows it
-(`detection_limit_sign`). A single miss is recorded, never rerun with another seed; gross controls (multiple
+(`detection_limit_sign`). DL uses the tolerance of the nominal run, but a control is judged with its own: run the control
+with a standard error no larger than the nominal's, otherwise a shift equal to DL is caught less often than the 0.977
+suggests (toys: about 80 % at twice the nominal's error). A single miss is recorded, never rerun with another seed; gross controls (multiple
 scattering off) do not count. A benchmark whose control is not caught is not evidence for its scope.
 
 New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare

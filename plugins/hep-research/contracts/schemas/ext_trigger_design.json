@@ -1,5 +1,5 @@
 {
- "$comment": "trigger-design/1 (contracts 3.39.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it by its full path, as $.extension.paths[6].budget_share or /extension/paths/6/budget_share; the exceptions are ids and references between blocks (a reference_path may be 'unknown'), lists, the logic operator, the path role, the status of a bias check and the mode. A block that does not apply says 'not-applicable' where the schema allows it (stage budget and its limits, sizing samples, pareto_file, offline_binding, online_inputs, robustness); leaving it out is unresolved, or a warning for online_inputs. Not in the contract, since no rule or tool reads them: budgets of streams, limits by column, readout windows, bounds in place of values; they stand in notes. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
+ "$comment": "trigger-design/1 (contracts 3.40.0; owner hep-measurement): a joint trigger and offline selection design. Every numeric and descriptive leaf may be 'unknown' when unresolved_inputs lists it by its full path, as $.extension.paths[6].budget_share or /extension/paths/6/budget_share; the exceptions are ids and references between blocks (a reference_path may be 'unknown'), lists, the logic operator, the path role, the status of a bias check and the mode. A block that does not apply says 'not-applicable' where the schema allows it (stage budget and its limits, sizing samples, pareto_file, offline_binding, online_inputs, robustness); leaving it out is unresolved, or a warning for online_inputs. Not in the contract, since no rule or tool reads them: budgets of streams, limits by column, readout windows, bounds in place of values; they stand in notes. The rules TD0 to TD13 are applied by contracts/trigger_design.py. No field is required that only a collider or only a space instrument has; experiment vocabulary goes under experiment_fields.",
  "type": "object",
  "required": ["schema", "mode", "conditions", "prescale_columns", "graph", "paths"],
  "additionalProperties": false,
@@ -82,11 +82,11 @@
   "prescale": {"$comment": "one event in this many is kept: any number of at least 1, or 0, which switches the path off", "anyOf": [{"type": "number", "minimum": 0, "maximum": 0}, {"type": "number", "minimum": 1}, {"const": "unknown"}]},
   "sized_prescale": {"$comment": "a prescale of a path that is on", "anyOf": [{"type": "number", "minimum": 1}, {"const": "unknown"}]},
   "required_seeds": {
-   "$comment": "path id -> those of its possible seeds of which the analysis asks for at least one, beside the path itself. The rules then read these in place of all seeds of the path. kept_shares of the path are not read here: they hold for all its events",
+   "$comment": "path id -> those of its possible seeds of which the analysis asks for at least one, beside the path itself. Direct seeds only: a seed of a seed cannot be required. The rules then read these in place of all seeds of the path. kept_shares of the path are not read here: they hold for all its events",
    "type": "object",
    "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}}},
   "window": {
-   "$comment": "the full width of the time window; a window of +- w has the width 2 w. A list gives one width for each channel, in the order of the terms",
+   "$comment": "the full width of the time window; a window of +- w has the width 2 w. A list gives one width for each channel, in the order of the terms; around one single term that is a k-of-n it has the n of that one; a window-multiplicity has one width and no list",
    "anyOf": [{"$ref": "#/$defs/nonnegative"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/nonnegative"}}]},
   "evidence_ids": {
    "$comment": "the evidence of every numeric leaf inside the object that carries it (TD9): claim or source ids of a bound profile or a literature-record, or arxiv:NNNN.NNNNN. An id cannot contain a slash, so a DOI or an old-style arXiv id is cited by the id of its literature-record source",
@@ -168,7 +168,7 @@
     "buffer_bytes": {"$ref": "#/$defs/limit"},
     "storage_or_downlink_Bps": {"$ref": "#/$defs/limit"},
     "averaged_over_columns": {
-     "$comment": "the limits that hold for the mean over the prescale columns, weighted with conditions.bins[].wall_clock_s, and not in each column (TD4)",
+     "$comment": "the limits that hold for the mean over the prescale columns, weighted with conditions.bins[].wall_clock_s, and not in each column (TD4). rate_hz and bandwidth_Bps are multiplied with the live fraction of the stage in live_time, since rates are those of its live time; farm_cores are not, and storage_or_downlink_Bps is the stated use",
      "type": "array",
      "minItems": 1,
      "items": {"enum": ["rate_hz", "bandwidth_Bps", "farm_cores", "storage_or_downlink_Bps"]}},
@@ -244,7 +244,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/id"},
     "event_content": {"$ref": "#/$defs/text"},
-    "event_size_bytes": {"$ref": "#/$defs/nonnegative"},
+    "event_size_bytes": {"$comment": "mean size of an event in this stream; TD3 warns when a pattern table differs from it by more than a factor of 5", "$ref": "#/$defs/nonnegative"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "accidentals": {
@@ -294,7 +294,7 @@
     "value": {"$ref": "#/$defs/number"},
     "unit": {"$ref": "#/$defs/text"},
     "cut_variables": {
-     "$comment": "the quantities a node other than a threshold depends on; [] states that it depends on none. Without it the independence of a reference that uses the node is unresolved (TD1)",
+     "$comment": "the quantities a node other than a threshold depends on; [] states that it depends on none. Without it the independence of a reference that uses the node is unresolved (TD1). For a k-of-n or window-multiplicity without terms they name what is counted: two such nodes with the same cut_variables, n and window count the same channels (TD1), so give the channels of two detectors two names",
      "type": "array",
      "items": {"$ref": "#/$defs/variable"}},
     "terms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/logic"}},
@@ -323,7 +323,7 @@
     "purpose": {
      "$comment": "of an unbiased path: efficiency (default), then a plan uses it as its reference; rates, then it serves the rate estimate and no plan (TD2)",
      "enum": ["efficiency", "rates", "unknown"]},
-    "subsystems": {"$comment": "the detector parts whose signals the path itself uses; read by the method subsystem-orthogonal (TD1)", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/variable"}},
+    "subsystems": {"$comment": "the detector parts whose signals the path itself uses, without those of its seeds; read by the method subsystem-orthogonal, which adds the seeds that have no plan (TD1)", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/variable"}},
     "logic": {"$ref": "#/$defs/logic"},
     "seeds": {
      "$comment": "paths of earlier stages of which at least one must have accepted the event; their cuts count as cuts of this path. [] states no particular one: every path of the stages that feed its own is then a seed, and a stage without paths passes on what reaches it; [] in a first stage reads every event. A path without the field is unresolved when a stage before its own has paths",
@@ -388,7 +388,7 @@
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "stage_rates": {
-   "$comment": "a stage without paths needs no pattern table; its rates are those of the stages that feed it (TD3), and are taken from the one that feeds it when it has no entry",
+   "$comment": "rates are those of the live time of the stage; its own dead time is in live_time and not in them. A stage without paths needs no pattern table; its rates are those of the stages that feed it (TD3), and are taken from the one that feeds it when it has no entry",
    "type": "object",
    "required": ["stage", "or_rate_hz", "bandwidth_Bps"],
    "additionalProperties": false,
@@ -460,7 +460,7 @@
    "properties": {
     "status": {"enum": ["done", "planned"]},
     "method": {"$ref": "#/$defs/text"},
-    "samples": {"$comment": "the samples of the check; the method simulation needs one of origin data", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+    "samples": {"$comment": "the samples of the check; the method simulation needs one of origin data, or in a synthetic design a synthetic one that sizing.samples does not name", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
     "result": {
      "$comment": "measured bias of the reference, with its uncertainty; never a declaration",
      "type": "object",
@@ -549,7 +549,7 @@
     "reference_path": {"$comment": "the reference; for tag-and-probe the path that the tag fires", "anyOf": [{"$ref": "#/$defs/id"}, {"const": "unknown"}]},
     "required_seeds": {"$comment": "of the path and of its reference", "$ref": "#/$defs/required_seeds"},
     "implied_reference": {
-     "$comment": "states that every event of the path fires the reference, a looser path that may then cut on the probed variables; TD1 compares the logic of the two. inefficiency is that of the reference itself for the events of the path, which this plan does not measure",
+     "$comment": "states that every event of the path fires the reference, a looser path that may then cut on the probed variables; TD1 compares the logic of the two, and the reference must accept other events as well. inefficiency is that of the reference itself for the events of the path, which this plan does not measure",
      "type": "object",
      "required": [],
      "additionalProperties": false,

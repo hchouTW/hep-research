@@ -44,8 +44,8 @@ Threshold of the front end, by injection only: 0.064 at 0.3 GeV, 0.247 at 0.45 G
 
 ## Burst monitor
 
-At least 70 hits in a sliding window of 20 us. Fake bursts per second at the highest intensity: 0.0022; with independent hits at the same hit rate it would be 9.5e-13.
-Control at 45 hits: 238 per second predicted, 229 counted (95 % interval 200 to 261).
+At least 70 hits in a sliding window of 20 us. Fake bursts per second at the highest intensity: 0.00217 +- 0.00006, from the measured hits, with the rate of the interactions taken as known; with independent hits at the same hit rate it would be 9.5e-13.
+Control at 45 hits: 238 per second predicted, 229 +- 22 counted (95 % interval 186 to 272, from blocks of 1 ms; fake bursts come in clumps, and the variance is 2.1 times that of independent ones).
 Bursts found: 0.884 at 60 hits, 1.000 at 80 hits, 1.000 at 100 hits.
 
 ## Checks

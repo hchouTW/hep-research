@@ -7,11 +7,13 @@ import importlib.util
 import io
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from scipy import integrate, stats
@@ -137,6 +139,131 @@ class PlantedFault(unittest.TestCase):
         self.assertTrue(run.bias_check(empty, (np.full(10, 5), np.full(10, 10)))["flagged"])
 
 
+def written_out_fake_rate(interactions_per_s: float, shares: dict, multiplicity: int) -> float:
+    """The compound-Poisson formula: an interaction with s simultaneous hits makes a burst if the window held m - s to m - 1 hits before it."""
+    mean = interactions_per_s * run.WINDOW_S
+    sizes = np.zeros(max(shares) + 1)
+    sizes[list(shares)] = list(shares.values())
+    held, hits_of_n = np.zeros(multiplicity), np.array([1.0])          # P(hits in the window), P(hits of n interactions)
+    for probability in stats.poisson.pmf(np.arange(multiplicity), mean):          # every interaction has at least one hit
+        held[:len(hits_of_n)] += probability * hits_of_n
+        hits_of_n = np.convolve(hits_of_n, sizes)[:multiplicity]
+    return interactions_per_s * sum(share * held[multiplicity - s:].sum() for s, share in shares.items())
+
+
+class FakeBursts(unittest.TestCase):
+    def test_every_fake_rate_equals_the_formula_written_out(self):
+        burst = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))["burst"]
+        shares = {int(size): share for size, share in burst["measured_hits_per_interaction"].items()}
+        conditions = {"nominal": (1.0, burst["fake_rate_hz"]), "background_up": (1.15, burst["fake_rate_hz_shifted"]["background_up"]),
+                      "background_surge": (1.6, burst["fake_rate_hz_shifted"]["background_surge"])}
+        self.assertEqual(set(burst["fake_rate_hz_shifted"]), set(conditions) - {"nominal"})
+        for name, (factor, rates) in conditions.items():
+            for column, interactions_per_s in {"low": 2.0e5, "mid": 4.0e5, "high": 6.0e5}.items():
+                expected = written_out_fake_rate(interactions_per_s * factor, shares, 70)
+                self.assertTrue(math.isclose(rates[column], expected, rel_tol=1e-6), (name, column, rates[column], expected))
+        self.assertTrue(math.isclose(burst["control"]["predicted_hz"], written_out_fake_rate(6.0e5, shares, 45), rel_tol=1e-6))
+
+    def test_uncertainty_of_the_fake_rates_is_the_spread_of_random_draws(self):
+        """Measure the hits of 6e5 interactions again and again, and put each result through the formula written out."""
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        shares = {int(size): share for size, share in summary["burst"]["measured_hits_per_interaction"].items()}
+        draws = np.random.default_rng(110).multinomial(600_000, list(shares.values()), 1500) / 600_000
+        design = json.loads((COMMITTED_OUTPUT / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+        stated = {"nominal": design["rate_estimate"]["columns"], **{row["id"]: row["columns"] for row in design["robustness"]}}
+        self.assertEqual(set(stated), {"nominal", *run.VARIATIONS})
+        spread, percent = {}, {}
+        for name, columns in stated.items():
+            factor = {"background_up": 1.15, "background_surge": 1.6}.get(name, 1.0)
+            for column in columns:
+                interactions_per_s = {"low": 2.0e5, "mid": 4.0e5, "high": 6.0e5}[column["column"]] * factor
+                if interactions_per_s not in spread:
+                    spread[interactions_per_s] = np.std([written_out_fake_rate(interactions_per_s, dict(zip(shares, draw)), 70) for draw in draws], ddof=1)
+                (monitor,) = [stage for stage in column["stages"] if stage["stage"] == "burst_monitor"]
+                with self.subTest(condition=name, column=column["column"]):
+                    self.assertTrue(0.92 < monitor["or_rate_uncertainty_hz"] / spread[interactions_per_s] < 1.08,
+                                    (monitor["or_rate_uncertainty_hz"], spread[interactions_per_s]))
+                    self.assertAlmostEqual(monitor["bandwidth_uncertainty_Bps"] / monitor["bandwidth_Bps"],
+                                           monitor["or_rate_uncertainty_hz"] / monitor["or_rate_hz"], delta=1e-9)
+                if name == "nominal":
+                    percent[column["column"]] = f"{100 * monitor['or_rate_uncertainty_hz'] / monitor['or_rate_hz']:.1f} %"
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"{percent['high']} at the highest intensity, {percent['mid']} at the middle one and {percent['low']} at the lowest", text)
+        self.assertIn(f"{percent['low']} (low), {percent['mid']} (mid), {percent['high']} (high)", design["rate_estimate"]["extrapolation"]["notes"])
+
+    def test_stated_sensitivity_to_the_interaction_rate(self):
+        """The rate of the interactions is taken as known; the README and the design say so, with the slope of the formula written out."""
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        shares = {int(size): share for size, share in summary["burst"]["measured_hits_per_interaction"].items()}
+        slope, more = {}, {}
+        for column, rate in {"low": 2.0e5, "mid": 4.0e5, "high": 6.0e5}.items():
+            below, nominal, above = (written_out_fake_rate(factor * rate, shares, 70) for factor in (0.999, 1.0, 1.001))
+            slope[column], more[column] = math.log(above / below) / math.log(1.001 / 0.999), 100 * (above / nominal - 1)
+        design = json.loads((COMMITTED_OUTPUT / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+        self.assertIn("rate of the background interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = "
+                      f"{slope['low']:.1f} (low), {slope['mid']:.1f} (mid), {slope['high']:.1f} (high)", design["rate_estimate"]["extrapolation"]["notes"])
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        counted = 1.0 / math.sqrt(6.0e5 * run.QUIET_STREAM_S)
+        for stated in ("**The rate of the background interactions is taken as known.**",
+                       f"0.1 % more interactions give {more['high']:.1f} % more fake bursts at the highest intensity and {more['low']:.1f} % more at the lowest "
+                       f"(logarithmic slopes {slope['high']:.1f} and {slope['low']:.1f})",
+                       f"with a relative uncertainty of {100 * counted:.2f} %, it would add another {100 * counted * slope['high']:.1f} %"):
+            self.assertIn(stated, text)
+        self.assertIn("with the rate of the interactions taken as known", run.report_text(summary))
+
+    def coverage(self, streams: int, seed: int) -> dict:
+        """Streams of 1 s: how often the interval of the example, and the Poisson one, hold the exact rate; and the spread of the counts."""
+        rng, exact = np.random.default_rng(seed), written_out_fake_rate(6.0e5, run.HITS, 45)
+        held, held_poisson, rates, variances = 0, 0, [], []
+        for _ in range(streams):
+            moments = np.sort(rng.random(rng.poisson(6.0e5)))
+            result = run.clumped_interval(np.repeat(moments, rng.choice(list(run.HITS), len(moments), p=list(run.HITS.values()))), 1.0, 45)
+            low, high = result["interval_hz"]
+            rate = 0.5 * (low + high)
+            held += low <= exact <= high
+            held_poisson += stats.chi2.ppf(0.025, 2 * rate) / 2 <= exact <= stats.chi2.isf(0.025, 2 * rate + 2) / 2
+            rates.append(rate)
+            variances.append(result["uncertainty_hz"] ** 2)
+        return {"held": held / streams, "held_poisson": held_poisson / streams, "mean_over_exact": float(np.mean(rates) / exact),
+                "uncertainty_over_spread": float(np.sqrt(np.mean(variances)) / np.std(rates, ddof=1))}
+
+    def test_interval_of_the_control_count_covers(self):
+        """In 1000 streams 94.5 %. A Poisson error, which takes every burst as independent, is too small by a factor of 1.5."""
+        result = self.coverage(100, 107)
+        self.assertGreaterEqual(result["held"], 0.90, result)
+        self.assertLess(result["held_poisson"], 0.90, result)
+        self.assertTrue(0.8 < result["uncertainty_over_spread"] < 1.25, result)
+
+    @unittest.skipUnless(os.environ.get("HEP_SLOW_TESTS") == "1", "slow; run with HEP_SLOW_TESTS=1")
+    def test_coverage_in_a_thousand_streams(self):
+        result = self.coverage(1000, 990001)
+        print(f"\ncontrol count: {json.dumps(result)}", file=sys.stderr)
+        self.assertTrue(0.93 <= result["held"] <= 0.97, result)
+        self.assertLess(result["held_poisson"], 0.85, result)
+
+    def test_report_check_and_design_use_one_uncertainty(self):
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        control = summary["burst"]["control"]
+        counted, name = control["counted"], "the rate of fake bursts counted in the stream agrees with the scan statistics"
+        low, high = counted["interval_hz"]
+        self.assertAlmostEqual((high - low) / 2, 1.959964 * counted["uncertainty_hz"], delta=1e-4)
+        self.assertGreater(counted["variance_over_mean"], 1.5)
+        self.assertIn(f"{counted['rate_hz']:.0f} +- {counted['uncertainty_hz']:.0f} counted (95 % interval {low:.0f} to {high:.0f}",
+                      run.report_text(summary))
+        for predicted, agrees in ((low * 1.001, True), (high * 0.999, True), (low * 0.999, False), (high * 1.001, False)):
+            control["predicted_hz"] = predicted
+            self.assertEqual(run.checks(summary)[name], agrees, predicted)
+        design = json.loads((COMMITTED_OUTPUT / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+        (burst,) = [path for path in design["paths"] if path["id"] == "beam_burst"]
+        independence = burst["logic"]["channel_independence"]["test"]
+        self.assertAlmostEqual(independence["uncertainty"] / independence["result"], counted["uncertainty_hz"] / counted["rate_hz"], delta=1e-9)
+
+    def test_a_stored_burst_holds_every_slice_of_the_window(self):
+        start = np.random.default_rng(108).random(1000) * run.SLICE_S
+        touched = np.floor((start + run.WINDOW_S) / run.SLICE_S) - np.floor(start / run.SLICE_S) + 1
+        self.assertEqual(set(touched), {run.BURST_BYTES / run.UNREDUCED_BYTES})
+
+
 def project_report(root: Path) -> tuple:
     """(status, findings) of the project check of the only design in this folder."""
     report = check_project(root, root / "artifacts", None, root / "exposure.json")
@@ -157,10 +284,46 @@ class Artifacts(unittest.TestCase):
             report = validate_artifact(json.loads(path.read_text(encoding="utf-8")))
             self.assertEqual([finding.code for finding in report.findings if finding.severity != "warning"], [], path.name)
 
-    def test_objective_is_registered_before_anything_is_seen(self):
+    def test_objective_is_registered_before_the_evaluation_sample_is_seen(self):
+        """The optimization sample was open at that time, and the record says so; the evaluation sample and the references were not."""
+        decision, exposure = (json.loads((COMMITTED_OUTPUT / name).read_text(encoding="utf-8")) for name in ("objective_decision.json", "exposure.json"))
+        seen = exposure["entries"][:decision["seen"]["through_seq"]]
+        self.assertEqual([entry["release_id"] for entry in seen], ["optimization-sample"])
+        self.assertTrue(all(entry["time"] > decision["time"] for entry in exposure["entries"][len(seen):]))
+        self.assertGreater(json.loads((COMMITTED_OUTPUT / "artifacts" / "search_run.json").read_text(encoding="utf-8"))["provenance"]["created"], decision["time"])
         done = subprocess.run([sys.executable, "-B", str(PLUGIN / "contracts" / "lineage.py"), "decision", str(COMMITTED_OUTPUT / "objective_decision.json"),
                                "--exposure", str(COMMITTED_OUTPUT / "exposure.json")], capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (0, "valid"), done.stdout + done.stderr)
+
+    def test_the_design_names_the_samples_that_were_used(self):
+        design, exposure = (json.loads((COMMITTED_OUTPUT / name).read_text(encoding="utf-8")) for name in ("artifacts/trigger_design.json", "exposure.json"))
+        design = design["extension"]
+        files = {sample["id"]: json.loads((COMMITTED_OUTPUT / sample["file"]["ref"]).read_text(encoding="utf-8")) for sample in design["samples"]}
+        self.assertEqual([entry["release_id"] for entry in exposure["entries"]], [sample["release_id"] for sample in design["samples"]])
+        (agreement,) = design["online_inputs"]["data_model_agreement"]
+        parts = {part["seed"]: part for part in files[agreement["sample"]]["parts"]}
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(parts[run.SEEDS["recorded"]]["unreduced_clusters"], summary["online_inputs"]["data_events"])
+        for plan in design["efficiency_plan"]:
+            self.assertEqual(plan["sizing"]["samples"], "not-applicable")          # both are calculated from constants
+            self.assertEqual(plan["bias_check"]["samples"], [agreement["sample"]])
+        self.assertEqual(parts[run.SEEDS["references"]]["unreduced_clusters"], sum(summary["efficiency"]["unreduced"]["total"]))
+        self.assertEqual(files["quiet-stream"]["seed"], run.SEEDS["burst"])
+        self.assertIn("quiet-stream", design["rate_estimate"]["samples"])
+        reduction, monitor = design["rate_estimate"]["extrapolation"]["form"].split("; ")
+        self.assertEqual(reduction, "reduction: none, measured in every column")
+        self.assertRegex(monitor, f"^burst_monitor: calculated .* in the column {files['quiet-stream']['intensity']}$")
+
+    def test_a_cluster_is_kept_only_by_its_own_channel(self):
+        """The definition is written where a reader looks for it, and the counting follows it: background clusters do not change the result."""
+        text = " ".join(run.__doc__.split())
+        self.assertIn("A cluster counts as kept only if its own channel passes the threshold.", text)
+        self.assertIn("it counts as kept only if this channel passes the threshold", " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split()))
+        threshold, _ = chosen_design()
+        first = run.unreduced_counts(np.random.default_rng(109), threshold, 10)
+        with mock.patch.object(run, "CLUSTER_PROBABILITY", 0.9):
+            second = run.unreduced_counts(np.random.default_rng(109), threshold, 10)
+        self.assertTrue((np.array(first) == np.array(second)).all())
 
     def test_a_broken_budget_is_an_error(self):
         summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))

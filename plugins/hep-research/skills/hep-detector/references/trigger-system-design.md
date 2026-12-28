@@ -38,7 +38,8 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
 - **Compute** by T1, event by event. A total comes from the OR (T2), never from the sum of the path rates; pairwise overlaps do not
   fix it for three or more paths. The unique rate, of events that no other path keeps, is what a path costs. Bandwidth is
   `sum(w size)/T`, with an event counted once per output stream it is written to.
-- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w/T`.
+- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w p/T`,
+  with `p` the largest probability that the prescales of the menu keep an event (1 without prescales). With unequal weights it is `unknown`.
 - **A sample holds only what its trigger could record.** A path that was off or not covered has no rate from it, nor has a total with
   that path, unless a seed or a path that always fires with it kept a chance for each event. Undo the prescales of all stages up to the
   one that wrote the events; such a sample gives no rate of an earlier stage.
@@ -77,6 +78,7 @@ gives 120 kHz (evaluated here).
   `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`. A time per event for each thread needs `threads_per_core`. A limit
   on the mean over time goes into `averaged_over_columns`, with the time of every column.
 - **A stage without paths** (buffer, event builder) passes on every event: its rates are those of the stages before it.
+  All rates are per live time of the stage; its dead time stands apart.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the range without gaps
   or overlaps; every column is checked against every budget. The contract takes 0 or any number of at least 1, the tools
   take integers only.
@@ -210,7 +212,9 @@ streaming test with electrons one software selection tagged every tenth event ab
   rate with a Clopper-Pearson interval; none in `n` events means below `3/n` (95 %). Quote it also for events that
   fired: a rare path agrees trivially elsewhere.
 - **Inputs**: compare online quantities in data and simulation on unbiased events, in bins of occupancy and time.
-- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`.
+- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`. If it warns that the rounding step of a stored input is large, subtract a
+  constant in full precision before the values are stored, in both files. Never subtract it from the stored values: the lost digits do not
+  come back, and the rounding is flagged as a difference. Without the original values, state the step as the limit of the comparison.
 - **Mistake**: equal totals taken as agreement; events that the tested path selected; an emulator with other constants
   than online.
 
@@ -232,7 +236,7 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
   `N_phys/(N_phys + d N_only)`, without physics prescales, `N_phys` counts only events that also meet the reference condition,
   `N_only` the kept reference events that fired no physics path; relative uncertainty about `(1 - eps)/sqrt(N_only)`.
 - **A looser reference** (3 of 4 planes for a path that needs 4 of 4) may cut on the same variables if every event of the path fires it.
-  State `implied_reference` with the reference's own inefficiency and its uncertainty: the ratio does not contain them.
+  It must accept other events, too. State `implied_reference` with the reference's own inefficiency and its uncertainty: the ratio does not contain them.
 - **Shared seeds**: events that a common seed rejects are in neither sample. Measure the seed with a plan of its own.
 - **Tool**: `reference_sizing.py`. The reference gets its own share of the budget.
 - **Mistake**: `(S + B)/S` as the inflation; a prescale from the total number of events.

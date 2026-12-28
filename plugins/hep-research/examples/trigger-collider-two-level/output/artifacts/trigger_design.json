@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-collider-two-level-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC: invented numbers, no experiment: design",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -628,7 +628,7 @@
     ],
     "file": {
      "ref": "results.json",
-     "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
     },
     "release_id": "calibration"
    }
@@ -2196,26 +2196,26 @@
     "method": "tag-and-probe",
     "reference_path": "single_lepton",
     "tag_and_probe": {
-     "tag": "tight lepton above 45 GeV matched to single_lepton",
+     "tag": "tight lepton above 49 GeV matched to single_lepton",
      "probe": "second lepton of the pair",
      "event_fired_by": "tag"
     },
     "result": {
-     "value": 0.903640059128,
-     "uncertainty": 0.00511452916382,
-     "process": "leptons on the plateau, 71 to 90 GeV"
+     "value": 0.90032344966,
+     "uncertainty": 0.00241883720757,
+     "process": "leptons above the offline cut, 49 to 95 GeV"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
      "result": {
-      "difference": 0.000866742593029,
-      "uncertainty": 0.00422120484494
-     }
+      "difference": 9.46210389466e-05,
+      "uncertainty": 0.00411674069669
+     },
+     "method": "tag-and-probe against the orthogonal reference for this path at 45 GeV, in ten momentum bins; relative shift"
     },
     "sizing": {
      "samples": [
@@ -2225,99 +2225,100 @@
      "weight_inflation": 1.0,
      "bins": [
       {
-       "bin": "36-38",
+       "bin": "41-43",
        "target_sigma": 0.015,
-       "efficiency": 0.0272906196784,
-       "signal_probes": 3727.56631406,
-       "background_pass": 11.1284287639,
-       "background_fail": 814.635944753,
-       "required_reference_events": 137.898064039
+       "efficiency": 0.0272906251205,
+       "signal_probes": 3749.069984,
+       "background_pass": 9.73282195535,
+       "background_fail": 712.47299616,
+       "required_reference_events": 135.300460109
       },
       {
-       "bin": "38-40",
+       "bin": "43-45",
        "target_sigma": 0.015,
-       "efficiency": 0.237962688602,
-       "signal_probes": 3417.1232299,
-       "background_pass": 84.5500522309,
-       "background_fail": 631.286833572,
-       "required_reference_events": 971.470210467
+       "efficiency": 0.237962690476,
+       "signal_probes": 3436.83600866,
+       "background_pass": 73.9466875664,
+       "background_fail": 552.117575229,
+       "required_reference_events": 949.880783968
       },
       {
-       "bin": "40-42",
+       "bin": "45-47",
        "target_sigma": 0.015,
-       "efficiency": 0.656617412928,
-       "signal_probes": 3132.534792,
-       "background_pass": 203.187758211,
-       "background_fail": 417.355417917,
-       "required_reference_events": 1436.03256644
+       "efficiency": 0.656617413059,
+       "signal_probes": 3150.60583047,
+       "background_pass": 177.706117975,
+       "background_fail": 365.015155265,
+       "required_reference_events": 1379.43570907
       },
       {
-       "bin": "42-44",
+       "bin": "47-49",
        "target_sigma": 0.015,
-       "efficiency": 0.871648699879,
-       "signal_probes": 2871.64774664,
-       "background_pass": 234.352740699,
-       "background_fail": 303.582424527,
-       "required_reference_events": 1041.66758919
+       "efficiency": 0.871648699882,
+       "signal_probes": 2888.21377394,
+       "background_pass": 204.962720908,
+       "background_fail": 265.510356589,
+       "required_reference_events": 970.659195579
       },
       {
-       "bin": "44-47",
+       "bin": "49-52",
        "target_sigma": 0.015,
        "efficiency": 0.899443405239,
-       "signal_probes": 3865.3382443,
-       "background_pass": 303.854679603,
-       "background_fail": 371.808069611,
-       "required_reference_events": 926.062186318
+       "signal_probes": 3887.63669611,
+       "background_pass": 265.748468339,
+       "background_fail": 325.179869351,
+       "required_reference_events": 857.708065541
       },
       {
-       "bin": "47-51",
+       "bin": "52-56",
        "target_sigma": 0.015,
        "efficiency": 0.899999889918,
-       "signal_probes": 4428.71064127,
-       "background_pass": 316.1936442,
-       "background_fail": 386.458988444,
-       "required_reference_events": 875.975866102
+       "signal_probes": 4454.25908866,
+       "background_pass": 276.540011675,
+       "background_fail": 337.993426295,
+       "required_reference_events": 813.896408716
       },
       {
-       "bin": "51-56",
+       "bin": "56-61",
        "target_sigma": 0.015,
        "efficiency": 0.9,
-       "signal_probes": 4555.3770057,
-       "background_pass": 287.142862446,
-       "background_fail": 350.952387434,
-       "required_reference_events": 820.22553726
+       "signal_probes": 4581.65616892,
+       "background_pass": 251.132468946,
+       "background_fail": 306.939684268,
+       "required_reference_events": 765.417307173
       },
       {
-       "bin": "56-62",
+       "bin": "61-67",
        "target_sigma": 0.015,
        "efficiency": 0.9,
-       "signal_probes": 4307.53149021,
-       "background_pass": 233.172069701,
-       "background_fail": 284.98808519,
-       "required_reference_events": 760.875008855
+       "signal_probes": 4332.38087655,
+       "background_pass": 203.930117066,
+       "background_fail": 249.247920859,
+       "required_reference_events": 713.807615839
       },
       {
-       "bin": "62-71",
+       "bin": "67-76",
        "target_sigma": 0.015,
        "efficiency": 0.9,
-       "signal_probes": 4679.92020814,
-       "background_pass": 206.654143361,
-       "background_fail": 252.57728633,
-       "required_reference_events": 694.384140712
+       "signal_probes": 4706.91783904,
+       "background_pass": 180.737786056,
+       "background_fail": 220.901738512,
+       "required_reference_events": 655.988868918
       },
       {
-       "bin": "71-90",
+       "bin": "76-95",
        "target_sigma": 0.015,
        "efficiency": 0.9,
-       "signal_probes": 5494.25032777,
-       "background_pass": 170.153182352,
-       "background_fail": 207.965000652,
-       "required_reference_events": 606.462116092
+       "signal_probes": 5525.94568492,
+       "background_pass": 148.814386048,
+       "background_fail": 181.884249615,
+       "required_reference_events": 579.534140138
       }
      ],
      "prescale": 1,
      "sideband_width_ratio": 2.0
-    }
+    },
+    "notes": "Measured at the threshold of the path, 45 GeV. The method is closed against the known truth at another threshold, 40 GeV: closure in results.json."
    },
    {
     "id": "single_lepton_reference",
@@ -2326,21 +2327,21 @@
     "reference_path": "met_reference",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.902770517512,
-     "uncertainty": 0.00703540294051,
-     "process": "leptons on the plateau, 71 to 90 GeV"
+     "value": 0.899902715501,
+     "uncertainty": 0.00307198121039,
+     "process": "leptons above the offline cut, 49 to 95 GeV"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
      "result": {
-      "difference": 0.000866742593029,
-      "uncertainty": 0.00422120484494
-     }
+      "difference": 9.46210389466e-05,
+      "uncertainty": 0.00411674069669
+     },
+     "method": "tag-and-probe against the orthogonal reference for this path at 45 GeV, in ten momentum bins; relative shift"
     },
     "sizing": {
      "samples": [
@@ -2350,227 +2351,228 @@
      "weight_inflation": 1.0,
      "bins": [
       {
-       "bin": "36-38",
+       "bin": "41-43",
        "target_sigma": 0.015,
-       "efficiency": 0.0272906196784,
+       "efficiency": 0.0272906251205,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 25314.2894817
+         "signal_probes": 25460.3231348
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 95455.9691578
+         "signal_probes": 96006.6377392
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 76383.9795563
+         "signal_probes": 76824.6252073
         }
        ]
       },
       {
-       "bin": "38-40",
+       "bin": "43-45",
        "target_sigma": 0.015,
-       "efficiency": 0.237962688602,
+       "efficiency": 0.237962690476,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 23206.0382964
+         "signal_probes": 23339.9098217
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 87506.1050989
+         "signal_probes": 88010.9123225
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 70022.4889224
+         "signal_probes": 70426.4362605
         }
        ]
       },
       {
-       "bin": "40-42",
+       "bin": "45-47",
        "target_sigma": 0.015,
-       "efficiency": 0.656617412928,
+       "efficiency": 0.656617413059,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 21273.3686957
+         "signal_probes": 21396.0909923
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 80218.3299499
+         "signal_probes": 80681.0952893
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 64190.8026182
+         "signal_probes": 64561.1079908
         }
        ]
       },
       {
-       "bin": "42-44",
+       "bin": "47-49",
        "target_sigma": 0.015,
-       "efficiency": 0.871648699879,
+       "efficiency": 0.871648699882,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 19501.65771
+         "signal_probes": 19614.1593197
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 73537.5029283
+         "signal_probes": 73961.7277597
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 58844.7969242
+         "signal_probes": 59184.2621367
         }
        ]
       },
       {
-       "bin": "44-47",
+       "bin": "49-52",
        "target_sigma": 0.015,
        "efficiency": 0.899443405239,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 26249.9129505
+         "signal_probes": 26401.3440496
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 98984.0494162
+         "signal_probes": 99555.0708678
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 79207.1535569
+         "signal_probes": 79664.0855988
         }
        ]
       },
       {
-       "bin": "47-51",
+       "bin": "52-56",
        "target_sigma": 0.015,
        "efficiency": 0.899999889918,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 30075.8333343
+         "signal_probes": 30249.3354905
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 113410.957918
+         "signal_probes": 114065.20565
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 90751.5828244
+         "signal_probes": 91275.1126342
         }
        ]
       },
       {
-       "bin": "51-56",
+       "bin": "56-61",
        "target_sigma": 0.015,
        "efficiency": 0.9,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 30936.0377536
+         "signal_probes": 31114.5022769
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 116654.645504
+         "signal_probes": 117327.605495
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 93347.1854713
+         "signal_probes": 93885.6888531
         }
        ]
       },
       {
-       "bin": "56-62",
+       "bin": "61-67",
        "target_sigma": 0.015,
        "efficiency": 0.9,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 29252.8931501
+         "signal_probes": 29421.6479102
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 110307.787557
+         "signal_probes": 110944.133649
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 88268.4222265
+         "signal_probes": 88777.6271226
         }
        ]
       },
       {
-       "bin": "62-71",
+       "bin": "67-76",
        "target_sigma": 0.015,
        "efficiency": 0.9,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 31781.8235597
+         "signal_probes": 31965.1672714
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 119843.9629
+         "signal_probes": 120535.321498
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 95899.2810284
+         "signal_probes": 96452.5069975
         }
        ]
       },
       {
-       "bin": "71-90",
+       "bin": "76-95",
        "target_sigma": 0.015,
        "efficiency": 0.9,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 37312.0238687
+         "signal_probes": 37527.2703267
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 140697.427127
+         "signal_probes": 141509.085667
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 112586.247797
+         "signal_probes": 113235.737922
         }
        ]
       }
      ]
-    }
+    },
+    "notes": "Measured at the threshold of the path, 45 GeV. The method is closed against the known truth at another threshold, 40 GeV: closure in results.json."
    },
    {
     "id": "l1_lepton_reference",
@@ -2579,22 +2581,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999825140434,
-     "uncertainty": 6.18167870684e-05,
+     "value": 0.999773905967,
+     "uncertainty": 9.47728336669e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that met did not take",
+     "method": "the same with jet, on events that met did not keep",
      "result": {
-      "difference": 0.000124643637419,
-      "uncertainty": 7.96426684499e-05
+      "difference": -1.23688402398e-06,
+      "uncertainty": 1.87287576186e-05
      }
     },
+    "notes": "Bias check: -0.07 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 2516652 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2605,22 +2608,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999814215772,
+       "efficiency": 0.99977370738,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 308605.0
+         "signal_probes": 311850.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 1203070.0
+         "signal_probes": 1214766.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 1004630.0
+         "signal_probes": 990036.0
         }
        ]
       }
@@ -2634,22 +2637,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999849556191,
-     "uncertainty": 0.000150443809237,
+     "value": 0.999970356876,
+     "uncertainty": 8.93760562365e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that met did not take",
+     "method": "the same with jet, on events that met did not keep",
      "result": {
-      "difference": 0.000150443809237,
-      "uncertainty": 0.00035956974904
+      "difference": 6.28536857439e-06,
+      "uncertainty": 1.61783225904e-05
      }
     },
+    "notes": "Bias check: 0.39 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 371081 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2660,22 +2664,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999774368231,
+       "efficiency": 0.999969009545,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 45870.0
+         "signal_probes": 45818.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 175340.0
+         "signal_probes": 179505.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 144375.0
+         "signal_probes": 145758.0
         }
        ]
       }
@@ -2689,22 +2693,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999931679989,
-     "uncertainty": 6.83200109312e-05,
+     "value": 0.999936946271,
+     "uncertainty": 8.82900975744e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with single_lepton, on events that met did not take",
+     "method": "the same with single_lepton, on events that met did not keep",
      "result": {
-      "difference": -5.91551314161e-05,
-      "uncertainty": 8.58812977491e-05
+      "difference": -2.93827886666e-05,
+      "uncertainty": 1.06700232676e-05
      }
     },
+    "notes": "Bias check: -2.75 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 808834 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2715,22 +2720,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999897526985,
+       "efficiency": 0.999936328176,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 99440.0
+         "signal_probes": 100310.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 386210.0
+         "signal_probes": 389845.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 319385.0
+         "signal_probes": 318679.0
         }
        ]
       }
@@ -2744,22 +2749,23 @@
     "reference_path": "single_lepton",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999950379596,
-     "uncertainty": 4.96204039101e-05,
+     "value": 0.999872138533,
+     "uncertainty": 1.07671895935e-05,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that single_lepton did not take",
+     "method": "the same with dilepton, on events that single_lepton did not keep",
      "result": {
-      "difference": 4.96204039101e-05,
-      "uncertainty": 0.000752951601723
+      "difference": 1.2036462124e-05,
+      "uncertainty": 2.74715937609e-05
      }
     },
+    "notes": "Bias check: 0.44 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 1102756 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2770,22 +2776,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999925573087,
+       "efficiency": 0.99987168524,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 136125.0
+         "signal_probes": 137611.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 527285.0
+         "signal_probes": 532402.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 445005.0
+         "signal_probes": 432743.0
         }
        ]
       }
@@ -2799,22 +2805,23 @@
     "reference_path": "met_reference",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.900397401123,
-     "uncertainty": 0.00237846476331,
+     "value": 0.891938546522,
+     "uncertainty": 0.00407897557378,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that met_reference did not take",
+     "method": "the same with jet, on events that met_reference did not keep",
      "result": {
-      "difference": -0.00102240112282,
-      "uncertainty": 0.00582565211457
+      "difference": 0.00750497320235,
+      "uncertainty": 0.00413943119087
      }
     },
+    "notes": "Bias check: 1.81 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 5793 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2825,22 +2832,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.900372145831,
+       "efficiency": 0.891870900932,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 111925.0
+         "signal_probes": 111180.0
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 420750.0
+         "signal_probes": 422605.0
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 339240.0
+         "signal_probes": 336823.0
         }
        ]
       }
@@ -2855,21 +2862,22 @@
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
      "value": 1.0,
-     "uncertainty": 0.000187476565429,
+     "uncertainty": 0.000529380624669,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with single_lepton, on events that met_reference did not take",
+     "method": "the same with single_lepton, on events that met_reference did not keep",
      "result": {
-      "difference": 0.0,
-      "uncertainty": 0.000228364497995
+      "difference": -3.54680991049e-05,
+      "uncertainty": 0.000529440027621
      }
     },
+    "notes": "Bias check: -0.07 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 1889 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2880,22 +2888,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999906279288,
+       "efficiency": 0.999735449735,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 37235.0
+         "signal_probes": 38085.0
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 143330.0
+         "signal_probes": 142024.0
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 112805.0
+         "signal_probes": 113930.0
         }
        ]
       }
@@ -2909,22 +2917,23 @@
     "reference_path": "single_lepton",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 1.0,
-     "uncertainty": 0.00011091393079,
+     "value": 0.999995964878,
+     "uncertainty": 2.85325615981e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that single_lepton did not take",
+     "method": "the same with dilepton, on events that single_lepton did not keep",
      "result": {
-      "difference": 0.0,
-      "uncertainty": 0.00170429319308
+      "difference": -8.23587090137e-06,
+      "uncertainty": 1.25983463247e-05
      }
     },
+    "notes": "Bias check: -0.65 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 495648 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2935,22 +2944,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999944549185,
+       "efficiency": 0.999994956108,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 59510.0
+         "signal_probes": 61740.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 240020.0
+         "signal_probes": 239438.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 196350.0
+         "signal_probes": 194470.0
         }
        ]
       }
@@ -2988,7 +2997,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "bins": [
       {
@@ -3672,7 +3681,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "bins": [
       {
@@ -4265,11 +4274,11 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "8dfdaaee8892295bb09c09fbac0437ed97b7541786c509ef3f983d4f45d51dc7"
+    "sha256": "90637133784ee94b9e00e8f3ec6840cb8ecf6a9267b850296e237397a683dfa4"
    },
    "pareto_file": {
     "ref": "results.json",
-    "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+    "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
    },
    "selection_rule": "largest mean significance of the two signals within every limit",
    "optimism": {
@@ -4293,7 +4302,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.242; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4305,7 +4314,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.386; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4317,7 +4326,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.129; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4329,7 +4338,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.351; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4341,7 +4350,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.657; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4353,7 +4362,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.46; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4365,7 +4374,7 @@
      "uncertainty": 0.0465696291453,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.449; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4377,7 +4386,7 @@
      "uncertainty": 0.0233360926253,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.938; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4389,7 +4398,7 @@
      "uncertainty": 0.0258998578362,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.878; uncertainty: smallest distance flagged at 1 %"
     }
@@ -4401,7 +4410,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4410,7 +4419,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4419,7 +4428,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4428,7 +4437,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4437,7 +4446,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4446,7 +4455,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     }
    ]
@@ -4740,7 +4749,7 @@
     "targets": [
      {
       "name": "mean significance relative to the nominal one",
-      "value": 1.0,
+      "value": 0.953497904848,
       "minimum": 0.9
      }
     ]

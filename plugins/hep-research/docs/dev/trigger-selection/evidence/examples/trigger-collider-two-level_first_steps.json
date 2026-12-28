@@ -1,0 +1,405 @@
+{
+ "status": [
+  "synthetic"
+ ],
+ "names": "acceptance of the first step (lepton, met), plateau rule there",
+ "first_steps": {
+  "30, 100 GeV (this study), no": {
+   "mean": 0.245774005,
+   "uncertainty_of_the_mean": 0.0182438126,
+   "studies_with_gain_zero": 3
+  },
+  "30, 130 GeV, no": {
+   "mean": 0.0,
+   "uncertainty_of_the_mean": 0.0,
+   "studies_with_gain_zero": 30
+  },
+  "30, 158 GeV, no": {
+   "mean": 0.0180244155,
+   "uncertainty_of_the_mean": 0.0187474485,
+   "studies_with_gain_zero": 15
+  },
+  "30, 168 GeV, no": {
+   "mean": 0.193268586,
+   "uncertainty_of_the_mean": 0.030666718,
+   "studies_with_gain_zero": 6
+  },
+  "cuts of the joint design, no": {
+   "mean": 0.272805602,
+   "uncertainty_of_the_mean": 0.0408016468,
+   "studies_with_gain_zero": 5
+  },
+  "cuts of the joint design, yes": {
+   "mean": 0.0,
+   "uncertainty_of_the_mean": 0.0,
+   "studies_with_gain_zero": 30
+  },
+  "30, 168 GeV, for met only": {
+   "mean": -0.0113006064,
+   "uncertainty_of_the_mean": 0.0118043441,
+   "studies_with_gain_zero": 12
+  }
+ },
+ "studies": [
+  {
+   "seed": 650300,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.327605531,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.327605531,
+    "cuts of the joint design, no": 0.688564363,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650301,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.205462026,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.0,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650302,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.231124047,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0428270838,
+    "30, 168 GeV, no": 0.40851552,
+    "cuts of the joint design, no": 0.40851552,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0413183999
+   }
+  },
+  {
+   "seed": 650303,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.228631417,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.0,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650304,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.256329595,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.0,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650305,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.323994983,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.00128104406,
+    "30, 168 GeV, no": 0.286275974,
+    "cuts of the joint design, no": 0.286275974,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0398793842
+   }
+  },
+  {
+   "seed": 650306,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.250667962,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.250667962,
+    "cuts of the joint design, no": 0.250667962,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650307,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.223617379,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.0,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650308,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.304522028,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0302930725,
+    "30, 168 GeV, no": 0.304522028,
+    "cuts of the joint design, no": 0.304522028,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0302930725
+   }
+  },
+  {
+   "seed": 650309,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.268320113,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.268320113,
+    "cuts of the joint design, no": 0.268320113,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650310,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.348728412,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.0444957596,
+    "30, 168 GeV, no": -0.0444957596,
+    "cuts of the joint design, no": -0.0444957596,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0444957596
+   }
+  },
+  {
+   "seed": 650311,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.165809276,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.187407392,
+    "cuts of the joint design, no": 0.187407392,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0366179551
+   }
+  },
+  {
+   "seed": 650312,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.224835779,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.224835779,
+    "cuts of the joint design, no": 0.224835779,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650313,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.337634453,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.0421751818,
+    "30, 168 GeV, no": -0.0421751818,
+    "cuts of the joint design, no": 0.297029864,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0421751818
+   }
+  },
+  {
+   "seed": 650314,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.284123868,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.0,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650315,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.333577918,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.0196915167,
+    "30, 168 GeV, no": 0.333577918,
+    "cuts of the joint design, no": 0.333577918,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0196915167
+   }
+  },
+  {
+   "seed": 650316,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.251540227,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.251540227,
+    "30, 168 GeV, no": 0.514791784,
+    "cuts of the joint design, no": 0.537121942,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0329195445
+   }
+  },
+  {
+   "seed": 650317,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.0,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.00675953126,
+    "30, 168 GeV, no": 0.280717727,
+    "cuts of the joint design, no": 0.280717727,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0775058822
+   }
+  },
+  {
+   "seed": 650318,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.416714406,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.416714406,
+    "cuts of the joint design, no": 0.675549926,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650319,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.27125565,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.27125565,
+    "30, 168 GeV, no": 0.3520722,
+    "cuts of the joint design, no": 0.701042395,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.105730154
+   }
+  },
+  {
+   "seed": 650320,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.220357084,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": -0.00677502827,
+    "cuts of the joint design, no": 0.190586811,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.00677502827
+   }
+  },
+  {
+   "seed": 650321,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.353820744,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.205710182,
+    "cuts of the joint design, no": 0.442385999,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.115620071
+   }
+  },
+  {
+   "seed": 650322,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.223363032,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.0,
+    "cuts of the joint design, no": 0.223363032,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650323,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.184706212,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.0846033002,
+    "30, 168 GeV, no": 0.184706212,
+    "cuts of the joint design, no": 0.184706212,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0846033002
+   }
+  },
+  {
+   "seed": 650324,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.0,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.00331219765,
+    "30, 168 GeV, no": 0.232828259,
+    "cuts of the joint design, no": 0.232828259,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.00331219765
+   }
+  },
+  {
+   "seed": 650325,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.297074034,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.297074034,
+    "30, 168 GeV, no": 0.014181227,
+    "cuts of the joint design, no": 0.014181227,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.014181227
+   }
+  },
+  {
+   "seed": 650326,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.0,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.104727856,
+    "30, 168 GeV, no": 0.329556386,
+    "cuts of the joint design, no": 0.329556386,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.104727856
+   }
+  },
+  {
+   "seed": 650327,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.307235854,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": 0.0,
+    "30, 168 GeV, no": 0.443215855,
+    "cuts of the joint design, no": 0.443215855,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": 0.0
+   }
+  },
+  {
+   "seed": 650328,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.259803259,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.255130081,
+    "30, 168 GeV, no": 0.052916251,
+    "cuts of the joint design, no": 0.052916251,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.255130081
+   }
+  },
+  {
+   "seed": 650329,
+   "gains": {
+    "30, 100 GeV (this study), no": 0.272364845,
+    "30, 130 GeV, no": 0.0,
+    "30, 158 GeV, no": -0.0156179967,
+    "30, 168 GeV, no": 0.272364845,
+    "cuts of the joint design, no": 0.670774883,
+    "cuts of the joint design, yes": 0.0,
+    "30, 168 GeV, for met only": -0.0156179967
+   }
+  }
+ ]
+}

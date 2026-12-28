@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-streaming-reduction-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC: software reduction of a streaming readout",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -165,7 +165,7 @@
      "budget": {
       "headroom": 0.2,
       "rate_hz": 0.2,
-      "bandwidth_Bps": 16000.0
+      "bandwidth_Bps": 24000.0
      }
     }
    ],
@@ -182,8 +182,8 @@
     },
     {
      "id": "bursts",
-     "event_content": "every waveform of the slices around the window",
-     "event_size_bytes": 80000.0
+     "event_content": "every waveform of the 3 slices that the window touches",
+     "event_size_bytes": 120000.0
     }
    ]
   },
@@ -255,12 +255,12 @@
       "test": {
        "method": "control-count",
        "result": 0.961991025082,
-       "uncertainty": 0.0635701562845,
+       "uncertainty": 0.0923268468516,
        "file": {
         "ref": "summary.json",
-        "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+        "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
        },
-       "notes": "in the quiet stream, at 45 hits"
+       "notes": "in the quiet stream, at 45 hits; the uncertainty includes that fake bursts come in clumps"
       }
      }
     },
@@ -272,8 +272,7 @@
     "id": "optimization-sample",
     "origin": "synthetic",
     "roles": [
-     "optimization",
-     "reference-sizing"
+     "optimization"
     ],
     "file": {
      "ref": "optimization_sample.json",
@@ -286,24 +285,51 @@
     "origin": "synthetic",
     "roles": [
      "rate",
-     "evaluation",
-     "online-input"
+     "evaluation"
     ],
     "file": {
      "ref": "evaluation_sample.json",
      "sha256": "1e7fae171013f970a0769b0628854357c5690321480523b987255b51df024357"
     },
     "release_id": "evaluation-sample"
+   },
+   {
+    "id": "reference-samples",
+    "origin": "synthetic",
+    "roles": [
+     "online-input"
+    ],
+    "file": {
+     "ref": "reference_samples.json",
+     "sha256": "39101cef31d0ee3d3fd7b0482fe08ea4423bab384e89a047a8738449f1fd50ea"
+    },
+    "release_id": "reference-samples",
+    "notes": "signal clusters in unreduced slices, and injected waveforms"
+   },
+   {
+    "id": "quiet-stream",
+    "origin": "synthetic",
+    "roles": [
+     "rate"
+    ],
+    "file": {
+     "ref": "quiet_stream.json",
+     "sha256": "efa6a207e4fb714219371c8a656248c6dbe7e6bac5ddb7d90374281f715756aa"
+    },
+    "release_id": "quiet-stream",
+    "notes": "hits per background interaction and control count, for the rates of the burst monitor"
    }
   ],
   "rate_estimate": {
    "source_class": "zero-bias",
    "samples": [
-    "evaluation-sample"
+    "evaluation-sample",
+    "quiet-stream"
    ],
    "extrapolation": {
-    "form": "none: measured in every column",
-    "relative_uncertainty": 0.0
+    "form": "reduction: none, measured in every column; burst_monitor: calculated for every column from the hits per interaction measured in the column high",
+    "relative_uncertainty": 0.0,
+    "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured hits per interaction: 4.4 % (low), 3.4 % (mid), 2.7 % (high). One measurement gives all of them, so they are correlated. The hits per interaction are taken as independent of the intensity, as in the generator. The rate of the background interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = 23.1 (low), 22.6 (mid), 21.1 (high)"
    },
    "columns": [
     {
@@ -357,9 +383,9 @@
       {
        "stage": "burst_monitor",
        "or_rate_hz": 3.61190648987e-14,
-       "or_rate_uncertainty_hz": 0.0,
-       "bandwidth_Bps": 2.8895251919e-09,
-       "bandwidth_uncertainty_Bps": 0.0,
+       "or_rate_uncertainty_hz": 1.60265239311e-15,
+       "bandwidth_Bps": 4.33428778784e-09,
+       "bandwidth_uncertainty_Bps": 1.92318287173e-10,
        "pattern_table": {
         "prescale_state": "after-prescale",
         "patterns": [
@@ -368,7 +394,7 @@
            "beam_burst"
           ],
           "rate_hz": 3.61190648987e-14,
-          "bandwidth_Bps": 2.8895251919e-09
+          "bandwidth_Bps": 4.33428778784e-09
          }
         ]
        }
@@ -426,9 +452,9 @@
       {
        "stage": "burst_monitor",
        "or_rate_hz": 2.94991741257e-07,
-       "or_rate_uncertainty_hz": 0.0,
-       "bandwidth_Bps": 0.0235993393006,
-       "bandwidth_uncertainty_Bps": 0.0,
+       "or_rate_uncertainty_hz": 9.99169170555e-09,
+       "bandwidth_Bps": 0.0353990089508,
+       "bandwidth_uncertainty_Bps": 0.00119900300467,
        "pattern_table": {
         "prescale_state": "after-prescale",
         "patterns": [
@@ -437,7 +463,7 @@
            "beam_burst"
           ],
           "rate_hz": 2.94991741257e-07,
-          "bandwidth_Bps": 0.0235993393006
+          "bandwidth_Bps": 0.0353990089508
          }
         ]
        }
@@ -495,9 +521,9 @@
       {
        "stage": "burst_monitor",
        "or_rate_hz": 0.0021722161913,
-       "or_rate_uncertainty_hz": 0.0,
-       "bandwidth_Bps": 173.777295304,
-       "bandwidth_uncertainty_Bps": 0.0,
+       "or_rate_uncertainty_hz": 5.83340192693e-05,
+       "bandwidth_Bps": 260.665942956,
+       "bandwidth_uncertainty_Bps": 7.00008231232,
        "pattern_table": {
         "prescale_state": "after-prescale",
         "patterns": [
@@ -506,7 +532,7 @@
            "beam_burst"
           ],
           "rate_hz": 0.0021722161913,
-          "bandwidth_Bps": 173.777295304
+          "bandwidth_Bps": 260.665942956
          }
         ]
        }
@@ -527,8 +553,11 @@
      "method": "unreduced slices against injected waveforms, whole population",
      "file": {
       "ref": "summary.json",
-      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+      "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
      },
+     "samples": [
+      "reference-samples"
+     ],
      "result": {
       "difference": -0.00617248365265,
       "uncertainty": 0.00388723493057
@@ -609,9 +638,8 @@
        "required_reference_events": 1111.11111111
       }
      ],
-     "samples": [
-      "optimization-sample"
-     ],
+     "samples": "not-applicable",
+     "notes": "calculated from the expected rate of the signal clusters; no sample was used",
      "unreduced_fraction": 0.00252525252525
     },
     "result": {
@@ -629,8 +657,11 @@
      "method": "unreduced slices against injected waveforms, whole population",
      "file": {
       "ref": "summary.json",
-      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+      "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
      },
+     "samples": [
+      "reference-samples"
+     ],
      "result": {
       "difference": -0.00617248365265,
       "uncertainty": 0.00388723493057
@@ -751,11 +782,8 @@
     }
    ],
    "live_fraction": {
-    "included": true,
-    "evaluation": "summed-over-condition-bins",
-    "rate": "input-rate",
-    "time": "wall-clock",
-    "within_bin_term": 0.0
+    "included": false,
+    "notes": "no stage has dead time in this model"
    },
    "registration": {
     "ref": "objective_decision.json",
@@ -827,11 +855,11 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "05a49ff0afff0876f0daed5e38025522b761d3278a9b8a36b04895ef5fd3cb9b"
+    "sha256": "2134da58924e40b4584239e90061f325ba14c586a697522f4ffed8a6336cf6e4"
    },
    "pareto_file": {
     "ref": "summary.json",
-    "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+    "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
    },
    "selection_rule": "largest figure of merit within every budget",
    "optimism": {
@@ -849,13 +877,13 @@
    "data_model_agreement": [
     {
      "input": "online_energy",
-     "sample": "evaluation-sample",
+     "sample": "reference-samples",
      "statistic": "two-sample Kolmogorov-Smirnov distance",
      "value": 0.00900557099457,
      "uncertainty": 0.00255863314302,
      "file": {
       "ref": "summary.json",
-      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+      "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
      },
      "notes": "flagged from 0.016; uncertainty:spread of the distance for equal distributions"
     }
@@ -867,7 +895,7 @@
      "events": 200000,
      "file": {
       "ref": "summary.json",
-      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+      "sha256": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
      }
     }
    ]
@@ -891,9 +919,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 3.61190648987e-14,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 2.8895251919e-09,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 1.60265239311e-15,
+        "bandwidth_Bps": 4.33428778784e-09,
+        "bandwidth_uncertainty_Bps": 1.92318287173e-10
        }
       ]
      },
@@ -910,9 +938,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 2.94991741257e-07,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 0.0235993393006,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 9.99169170555e-09,
+        "bandwidth_Bps": 0.0353990089508,
+        "bandwidth_uncertainty_Bps": 0.00119900300467
        }
       ]
      },
@@ -929,9 +957,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 0.0021722161913,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 173.777295304,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 5.83340192693e-05,
+        "bandwidth_Bps": 260.665942956,
+        "bandwidth_uncertainty_Bps": 7.00008231232
        }
       ]
      }
@@ -962,9 +990,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 3.61190648987e-14,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 2.8895251919e-09,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 1.60265239311e-15,
+        "bandwidth_Bps": 4.33428778784e-09,
+        "bandwidth_uncertainty_Bps": 1.92318287173e-10
        }
       ]
      },
@@ -981,9 +1009,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 2.94991741257e-07,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 0.0235993393006,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 9.99169170555e-09,
+        "bandwidth_Bps": 0.0353990089508,
+        "bandwidth_uncertainty_Bps": 0.00119900300467
        }
       ]
      },
@@ -1000,9 +1028,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 0.0021722161913,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 173.777295304,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 5.83340192693e-05,
+        "bandwidth_Bps": 260.665942956,
+        "bandwidth_uncertainty_Bps": 7.00008231232
        }
       ]
      }
@@ -1033,9 +1061,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 9.09720402444e-13,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 7.27776321955e-08,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 3.85698600541e-14,
+        "bandwidth_Bps": 1.09166448293e-07,
+        "bandwidth_uncertainty_Bps": 4.62838320649e-09
        }
       ]
      },
@@ -1052,9 +1080,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 6.75490785908e-06,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 0.540392628726,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 2.12973544894e-07,
+        "bandwidth_Bps": 0.81058894309,
+        "bandwidth_uncertainty_Bps": 0.0255568253873
        }
       ]
      },
@@ -1071,9 +1099,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 0.0395276912421,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 3162.21529937,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 0.000959620364011,
+        "bandwidth_Bps": 4743.32294905,
+        "bandwidth_uncertainty_Bps": 115.154443681
        }
       ]
      }
@@ -1104,9 +1132,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 3.61190648987e-14,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 2.8895251919e-09,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 1.60265239311e-15,
+        "bandwidth_Bps": 4.33428778784e-09,
+        "bandwidth_uncertainty_Bps": 1.92318287173e-10
        }
       ]
      },
@@ -1123,9 +1151,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 2.94991741257e-07,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 0.0235993393006,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 9.99169170555e-09,
+        "bandwidth_Bps": 0.0353990089508,
+        "bandwidth_uncertainty_Bps": 0.00119900300467
        }
       ]
      },
@@ -1142,9 +1170,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 0.0021722161913,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 173.777295304,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 5.83340192693e-05,
+        "bandwidth_Bps": 260.665942956,
+        "bandwidth_uncertainty_Bps": 7.00008231232
        }
       ]
      }
@@ -1175,9 +1203,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 1.83320719039e-09,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 0.000146656575231,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 6.86534854286e-11,
+        "bandwidth_Bps": 0.000219984862847,
+        "bandwidth_uncertainty_Bps": 8.23841825143e-06
        }
       ]
      },
@@ -1194,9 +1222,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 0.00841112783514,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 672.890226811,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 0.000215953232971,
+        "bandwidth_Bps": 1009.33534022,
+        "bandwidth_uncertainty_Bps": 25.9143879565
        }
       ]
      },
@@ -1213,9 +1241,9 @@
        {
         "stage": "burst_monitor",
         "or_rate_hz": 21.1624517021,
-        "or_rate_uncertainty_hz": 0.0,
-        "bandwidth_Bps": 1692996.13617,
-        "bandwidth_uncertainty_Bps": 0.0
+        "or_rate_uncertainty_hz": 0.377860371081,
+        "bandwidth_Bps": 2539494.20425,
+        "bandwidth_uncertainty_Bps": 45343.2445297
        }
       ]
      }
@@ -1231,7 +1259,7 @@
   ],
   "exposure_record": {
    "ref": "exposure.json",
-   "sha256": "2819ba2010709ca94113dbda44c0263c3ead1a0ea0c4cd996978366fe617318a"
+   "sha256": "71db547c0a1d6ddd98c284b138d588949b649926910e94f00987d78f06a536e8"
   },
   "notes": "SYNTHETIC; every number is invented"
  }

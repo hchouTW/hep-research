@@ -258,7 +258,20 @@ class PlantedClosureFaultTest(GateRequirements):
             with self.assertRaises(self.failureException):
                 requirement(verdict)
 
-    def test_sigma_from_the_data_in_the_pull(self):
+    def test_sigma_of_each_replica_in_the_pull(self):
+        """An efficiency that comes out high brings a smaller sigma, so such pulls have a mean near 0.023. 200 replicas do not show it reliably, so counts for
+        10,000 replicas are drawn from their law."""
+        example, rng = load_example(), np.random.default_rng(SMOKE_SEED + 5)
+        truth = example.closure_truth(PRESCALES)
+        probes = rng.poisson(example.expected_probes(PRESCALES)["unbiased"], (10_000, len(truth)))
+        passed = rng.binomial(probes, truth)
+        estimate, interval = passed / probes, clopper_pearson(passed, probes)
+        with_model = closure_gate(estimate, truth, example.sigma_true(PRESCALES), *interval)
+        with_replica = closure_gate(estimate, truth, np.sqrt(estimate * (1 - estimate) / probes), *interval)
+        self.assertTrue(with_model["passed"], with_model)
+        self.assertFalse(with_replica["clauses"]["bias"], with_replica)
+
+    def test_sigma_from_the_scatter_of_the_replicas(self):
         """Estimates that scatter 1.4 times too much, with intervals wide enough to cover: only the sigma of the model shows it."""
         example, truth = load_example(), load_example().closure_truth(PRESCALES)
         r = closure_replicas(np.random.SeedSequence(SMOKE_SEED + 1).spawn(34))

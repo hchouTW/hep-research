@@ -21,11 +21,12 @@ efficiency falls where the rate is high, because the anticoincidence counter is 
 
 Usage (from the plugin root): python3 examples/trigger-space-spectrometer/run.py [--out DIR] [--with-samples]
 --with-samples also writes the event samples (8 MB) and the cut flow, which the project check reads and which are not committed.
-Exit 0 when every pre-declared criterion passes, 1 otherwise. Needs NumPy and SciPy. About 30 s.
+Exit 0 when every criterion passes, 1 otherwise. Needs NumPy and SciPy. About 30 s.
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import itertools
 import json
@@ -70,7 +71,9 @@ SIGNAL_HZ = np.full(BINS, 0.05)                                   # rare negativ
 PLANES, PLANE_EFFICIENCY = 4, 0.97
 WINDOW_S, PAIR_SPREAD_S, VETO_WIDTH_S = 1.0e-7, 4.0e-9, 1.0e-6
 DEAD_TIME_S = 3.0e-4                                              # non-paralyzable, after every accept
-ACCIDENTAL_HZ = 2 * SIDE_PAIR_HZ * SINGLES_HZ * (2 * WINDOW_S - PAIR_SPREAD_S)     # side pair + random hit in one of the two other planes
+# Rate of the side_pair events (a side pair and another hit) in the generated samples. It counts a coincidence of two side pairs more than once and lies up to
+# 5 % above expected_accidentals(), which changes the input rate by 0.04 %. The samples are registered, so it stays.
+ACCIDENTAL_HZ = 2 * SIDE_PAIR_HZ * SINGLES_HZ * (2 * WINDOW_S - PAIR_SPREAD_S)
 
 # species: (rate, probability to fire the veto itself, probability of an online charge below 1.5, calorimeter probability)
 CALORIMETER_SHARE, HELIUM_SHARE = 0.05, 0.05                       # of all particles; per charge-one particle
@@ -110,6 +113,7 @@ def plane_probability(count: int) -> float:
 AT_LEAST_THREE = plane_probability(3) + plane_probability(4)
 
 
+@functools.lru_cache
 def signal_score_share(threshold: float, cut: float) -> float:
     """P(offline score >= cut and online score >= threshold) for the signal."""
     def density(x):
@@ -278,6 +282,14 @@ def hit_stream(rng, c: int, seconds: float) -> list:
     return [np.concatenate([times[p], start[which[:, 0] == p], start[which[:, 1] == p] + PAIR_SPREAD_S]) for p in range(PLANES)]
 
 
+def expected_accidentals(c: int) -> dict:
+    """Leading-order rates of three planes in a window for the hits of hit_stream(), by origin. Each hit belongs to one origin, so nothing counts twice.
+    One pair in six covers the same two planes as the one before it and gives no third plane; the spread of the second pair is left out."""
+    random_hz, pair_hz = SINGLES_HZ[c] - 0.5 * SIDE_PAIR_HZ[c], SIDE_PAIR_HZ[c]
+    return {"side_pair_and_random_hit": 2 * pair_hz * random_hz * (2 * WINDOW_S - PAIR_SPREAD_S), "two_side_pairs": 5 / 6 * pair_hz ** 2 * WINDOW_S,
+            "three_random_hits": 12 * random_hz ** 3 * WINDOW_S ** 2}
+
+
 def count_triples(times: list, with_plane=None) -> int:
     """Three distinct planes inside the window that the first hit opens; the hits of a found coincidence are used up. with_plane: count those only that
     hold this plane."""
@@ -306,7 +318,8 @@ def count_pairs(first, second) -> int:
 def independence_test(rng, c: int, seconds: float) -> dict:
     """Are the planes independent? Pairs in time against pairs with one plane delayed; and the accidentals from delayed planes. A coincidence
     that holds the delayed plane j is a side pair with a random hit of j, or purely random. The sum over j counts the first kind once and the second kind
-    three times, once for each of its planes; with all planes delayed by different times only the second kind is left."""
+    three times, once for each of its planes; with all planes delayed by different times only the second kind is left. Hits of other side pairs count as
+    random hits here, so the estimate is a few per cent high where the rate is high."""
     times = hit_stream(rng, c, seconds)
     pairs = list(itertools.combinations(range(PLANES), 2))
     in_time = sum(count_pairs(times[i], times[j]) for i, j in pairs)
@@ -320,7 +333,7 @@ def independence_test(rng, c: int, seconds: float) -> dict:
             "accidentals_observed_hz": observed / seconds, "accidentals_observed_error_hz": np.sqrt(observed) / seconds,
             "accidentals_from_delayed_planes_hz": estimate / seconds,
             "accidentals_from_delayed_planes_error_hz": np.sqrt(one_delayed + 4 * all_delayed) / seconds,
-            "true_side_pair_with_random_hit_hz": ACCIDENTAL_HZ[c]}
+            "expected_accidentals_hz": expected_accidentals(c)}
 
 
 def coincidence_study(rng) -> dict:
@@ -690,6 +703,18 @@ def high_charge_check(seed, prescales: dict) -> dict:
     return bias_check({name: (n, rng.binomial(n, 1 - wrong_charge)) for name, n in probes.items()}, expected)
 
 
+def negative_check(seed, prescales: dict) -> dict:
+    """The same check for the negative path, on negative particles that the offline selection keeps, merged within a prescale column: this path alone cuts on
+    the online score. Few of them reach the calorimeter, so the check is about as wide as the targets of the sizing, and wider in the first column."""
+    recorded = negative_probes(closure_live_fraction(prescales)) * CALORIMETER_SHARE
+    expected = {"unbiased": expected_probes(prescales)["unbiased"][BINS:],
+                "calorimeter": np.bincount(COLUMN_OF_BIN, recorded) / np.array([prescales[column]["calorimeter"] for column in COLUMNS])}
+    rng, efficiency = np.random.default_rng(seed), closure_truth(prescales)[BINS:]
+    probes = {name: rng.poisson(values) for name, values in expected.items()}
+    return {**bias_check({name: (n, rng.binomial(n, efficiency)) for name, n in probes.items()}, expected),
+            "probes": probes, "uncertainty_by_column": np.sqrt(efficiency * (1 - efficiency) * (1 / expected["unbiased"] + 1 / expected["calorimeter"]))}
+
+
 # ---- 7. The design as an artifact (contracts/schemas/ext_trigger_design.json).
 
 # Every event of a physics path has three planes, as the unbiased path asks, so the plans do not see what the planes themselves lose: a particle that crosses
@@ -711,16 +736,22 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
     design, evidence = document["extension"], references["results"]
     worst = results["coincidence"]["regions"]["outside_validity"]
     planes = worst["independence_test"]
-    independence = {"assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals", "test": {
-        "method": "delayed-windows", "result": float(planes["accidentals_observed_hz"] - planes["accidentals_from_delayed_planes_hz"]),
-        "uncertainty": float(np.hypot(planes["accidentals_observed_error_hz"], planes["accidentals_from_delayed_planes_error_hz"])), "file": evidence,
-        "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate"}}
+    observed = f"{planes['accidentals_observed_hz']:.0f} +- {planes['accidentals_observed_error_hz']:.0f} Hz"
+    pairs = [planes[f"pairs_{kind}"] for kind in ("in_time", "delayed")]
+    independence = {"assumption": "the planes fire independently; tested and wrong: side-going pairs with another hit dominate the accidentals. In the orbit "
+                    f"bin with the highest rate {observed} are observed, and independent planes give {worst['independent_planes']['rate_hz']:.0f} Hz", "test": {
+        "method": "delayed-windows", "result": float((pairs[0] - pairs[1]) / planes["seconds"]),
+        "uncertainty": float(np.sqrt(sum(pairs)) / planes["seconds"]), "file": evidence,
+        "notes": f"rate of pairs of planes in time minus that with one plane delayed, in Hz, in the bin with the highest rate; independent planes give "
+                 f"zero, and this is {planes['pair_excess_sigma']:.0f} standard deviations. The accidentals of three planes estimated from delayed planes are "
+                 f"{planes['accidentals_from_delayed_planes_hz']:.0f} +- {planes['accidentals_from_delayed_planes_error_hz']:.0f} Hz"}}
 
     def complete_logic(node: dict) -> None:
         if node["op"] == "threshold":
             node["unit"] = THRESHOLD_UNITS.get(node["variable"], "hit or not")
         if "accidentals" in node:
-            node.update(accidentals=worst["independent_planes"], channel_independence=independence)
+            node.update(channel_independence=independence, accidentals={**worst["independent_planes"], "notes": (
+                f"rate_hz holds for independent planes; observed, side-going pairs included: {observed}. " + worst["independent_planes"]["notes"])})
         if node["op"] == "coincidence-veto":
             node.update(random_veto_loss=float(max(results["coincidence"]["random_veto_loss_true"])), veto_self_inefficiency=SPECIES["charge_one"][1])
         for child in [*node.get("terms", []), *([node["veto"]] if "veto" in node else [])]:
@@ -728,25 +759,26 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
     design["graph"]["stages"][0]["kind"] = "hardware"
     for stream, content in zip(design["graph"]["streams"], ("full event", "reduced event of the reference paths")):
         stream["event_content"] = content
-    largest = results["rates"][0]["rate_hz"]
+    stage_hz = design["graph"]["stages"][0]["budget"]["rate_hz"]
     for path in design["paths"]:
         complete_logic(path["logic"])
         path.update(subsystems=SUBSYSTEMS[path["id"]])
         if path["role"] in ("unbiased", "reference"):
-            rate = CHARGE_ONE_HZ[0] * (CALORIMETER_SHARE if path["id"] == "calorimeter" else 1) / results["prescales"][COLUMNS[0]][path["id"]]
-            path["budget_share"] = float(rate / largest)
+            used = max(sum(
+                pattern["rate_hz"] for pattern in column["stages"][0]["pattern_table"]["patterns"] if path["id"] in pattern["paths"])
+                / results["prescales"][COLUMNS[COLUMN_OF_BIN[c]]][path["id"]] for c, column in enumerate(design["rate_estimate"]["columns"])) / stage_hz
+            path["budget_share"] = float(np.ceil(used * 1e4) / 1e4)              # of the rate budget; every particle that fires the path counts
     for sample in design["samples"]:
         sample["release_id"] = f"synthetic-{sample['id']}"
-        if sample["id"] == "signal_evaluation":
-            sample["roles"].append("online-input")
     design["rate_estimate"]["extrapolation"]["relative_uncertainty"] = 0.0
     columns = [column["id"] for column in design["prescale_columns"]]
 
-    def plan(path: str, check: dict, bins: list, reference: str = "unbiased", method: str = "unbiased-stream") -> dict:
+    def plan(path: str, check: str, particles: str, bins: list, reference: str = "unbiased", method: str = "unbiased-stream") -> dict:
         return {"id": f"efficiency_of_{path}_from_{reference}", "path": path, "method": method, "reference_path": reference,
                 "both_fired_rule": f"N(both) / N({reference}): an event that fires both counts in both", "bias_check": {
-                    "status": "done", "method": "weighted difference between the unbiased and the calorimeter path", "file": evidence,
-                    "result": {"difference": float(check["difference"]), "uncertainty": float(check["uncertainty"])}},
+                    "status": "done", "file": evidence,
+                    "method": f"weighted mean difference of the efficiency of the path {path} between the paths unbiased and calorimeter, for {particles}",
+                    "result": {key: float(results["closure"][check][key]) for key in ("difference", "uncertainty")}},
                 "sizing": {"samples": "not-applicable", "weight_inflation": 1.0, "background_estimate": "none", "bins": bins},
                 **({"implied_reference": LOOSER_REFERENCE} if reference == "unbiased" else {})}
 
@@ -757,13 +789,14 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
                  "columns": [{"column": columns[c], "prescale": results["prescales"][COLUMNS[COLUMN_OF_BIN[c]]][reference],
                               "signal_probes": float(probes[c])} for c in members]} for (name, members), target in zip(groups, targets)]
     live = PLANNING_LIVE_FRACTION
-    check = results["closure"]["bias_check"]
+    common = "bias_check", "particles of charge one"
     design["efficiency_plan"] = [
-        plan("negative", check, sizing_bins("negative", negative_efficiency(), negative_probes(live), TARGET_NEGATIVE, merge=True)),
-        plan("charge_one", check, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live), [TARGET_CHARGE_ONE] * BINS)),
-        plan("charge_one", check, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live, CALORIMETER_SHARE),
+        plan("negative", "negative_bias_check", "negative particles that the offline selection keeps", sizing_bins(
+            "negative", negative_efficiency(), negative_probes(live), TARGET_NEGATIVE, merge=True)),
+        plan("charge_one", *common, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live), [TARGET_CHARGE_ONE] * BINS)),
+        plan("charge_one", *common, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live, CALORIMETER_SHARE),
                                               [TARGET_CALORIMETER] * BINS, "calorimeter"), "calorimeter", "subsystem-orthogonal"),
-        plan("high_charge", results["closure"]["high_charge_bias_check"], sizing_bins(
+        plan("high_charge", "high_charge_bias_check", "helium nuclei", sizing_bins(
             "high_charge", np.full(BINS, 1 - SPECIES["helium"][2]), charge_one_probes(live, HELIUM_SHARE), [TARGET_HIGH_CHARGE] * len(COLUMNS),
             merge=True))]
     design["objective"]["live_fraction"]["within_bin_term"] = abs(results["search"]["within_bin_term"])
@@ -772,10 +805,12 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
     design["optimization"]["search_run"] = references["search_run"]
     design["offline_binding"][0].update(unit="arbitrary", object_multiplicity=1, plateau_threshold={
         "value": results["search"]["points"]["binned"]["threshold"] + PLATEAU_START, "margin": OFFLINE_MARGIN - PLATEAU_START})
-    design["offline_binding"][0]["turn_on"]["model"] = evidence
-    design["online_inputs"] = {"data_model_agreement": [{
-        "input": "online_score", "sample": "signal_evaluation", "statistic": "mean online minus offline score",
-        **results["online_score_offset"], "file": evidence}]}
+    offset = results["turn_on"]["mean_online_minus_offline_score"]
+    design["offline_binding"][0]["turn_on"].update(model=evidence, notes=(
+        "calculated, not fitted: the Gaussian resolution of the online score in the generating model; entry turn_on of the file"))
+    design["online_inputs"] = {"notes": (
+        "no data are compared with a model: every sample is simulated, and there is no emulator. Inside the simulated signal the mean online minus "
+        f"offline score is {offset['value']:.4f} +- {offset['uncertainty']:.4f}, which checks the simulation only")}
     design["robustness"] = [{
         "id": row["variation"], "description": row["variation"].replace("_", " "), "must_hold": row["must_hold"],
         "columns": [{"column": column, "stages": [{"stage": "trigger", **row["bins"][c]}]} for c, column in enumerate(columns)],
@@ -807,12 +842,18 @@ def write_json(path: Path, value) -> None:
 def report_text(results: dict) -> str:
     orbit, search, points = results["orbit"], results["search"], results["search"]["points"]
     lines = ["# Trigger of a space spectrometer: results", "", f"**{LABEL}.** Written by `run.py`.", "",
-             "| Orbit bin | Charge-one rate (Hz) | Input rate (Hz) | True (Hz) | Live fraction | Efficiency, truth | Efficiency, unbiased path |",
+             "| Orbit bin | Charge-one rate (Hz) | Input rate, samples (Hz) | Input rate, model (Hz) | Live fraction, model | `charge_one` efficiency, truth | "
+             "`charge_one` efficiency from `unbiased` |",
              "|---|---|---|---|---|---|---|"]
     for c, name in enumerate(BIN_IDS):
         lines.append(f"| {name} | {orbit['charge_one_hz'][c]:.0f} | {results['rates'][c]['rate_hz']:.0f} +- {results['rates'][c]['uncertainty_hz']:.0f} | "
                      f"{orbit['input_rate_hz'][c]:.0f} | {orbit['live_fraction'][c]:.3f} | {results['closure']['unbiased'][c]['truth']:.4f} | "
                      f"{results['closure']['unbiased'][c]['efficiency']:.4f} |")
+    lines += ["", "The efficiencies above are those of the path `charge_one`, from simulated reference data of a quarter of a day. Those of the path "
+              "`negative`, which the design optimizes, come from the whole mission, in one bin for each prescale column:", "",
+              "| Prescale column | Probes | `negative` efficiency, truth | `negative` efficiency from `unbiased` |", "|---|---|---|---|"]
+    lines += [f"| {row['bin'].removeprefix('negative_')} | {row['probes']} | {row['truth']:.4f} | {row['efficiency']:.4f} |"
+              for row in results["closure"]["unbiased"] if row["bin"] in RARE_BINS]
     lines += ["", "| Objective | Threshold | Planes | Offline cut | Binned yield, evaluation events | Below the binned point |", "|---|---|---|---|---|---|"]
     for name in ("binned", "efficiency_only", "mean_rate"):
         point, other = points[name], search["paired_differences"].get(name)
@@ -820,19 +861,27 @@ def report_text(results: dict) -> str:
         lines.append(f"| {name} | {point['threshold']} | {point['planes']} | {point['offline_cut']} | {value:.0f} | "
                      + ("- |" if other is None else f"{100 * other['relative_difference']:.1f} %, {other['sigma']:.1f} paired sigma |"))
     optimism = search["optimism"]
+    candidates = search["candidates"]
+    if candidates["within_constraints"] == candidates["with_the_offline_cut_on_the_plateau"]:
+        lines += ["", f"The budgets exclude no candidate: all {candidates['within_constraints']} candidates with the offline cut on the plateau meet every "
+                  f"constraint. The largest expected input rate is {candidates['largest_input_rate_hz']:.0f} Hz, and "
+                  f"{RATE_BUDGET_HZ * (1 - HEADROOM):.0f} Hz are allowed."]
     lines += ["", f"Optimism of the binned search: {optimism['value']:.0f} +- {optimism['uncertainty']:.0f} events.", "",
               "| Variation | Must hold | Largest rate (Hz) | Lowest live fraction | Budgets | Yield / nominal | Passed |", "|---|---|---|---|---|---|---|"]
     lines += [f"| {r['variation']} | {r['must_hold']} | {r['largest_rate_hz']:.0f} | {r['lowest_live_fraction']:.3f} | "
               f"{'hold' if r['budgets_hold'] else 'FAIL'} | {r['yield_over_nominal']:.3f} | {r['passed']} |" for r in results["robustness"]]
-    lines += ["", "| 3 of 4 planes | Validity variable | Independent planes (Hz) | Observed (Hz) | From delayed planes (Hz) | Pair excess |",
-              "|---|---|---|---|---|---|"]
+    lines += ["", "| 3 of 4 planes | Validity variable | Independent planes (Hz) | Expected (Hz) | Observed (Hz) | From delayed planes (Hz) | Pair excess |",
+              "|---|---|---|---|---|---|---|"]
     for name, region in results["coincidence"]["regions"].items():
         planes, formula = region["independence_test"], region["independent_planes"]
-        lines.append(f"| {name} | {formula['validity_variable']:.2g} | {formula['rate_hz']:.3g} | {planes['accidentals_observed_hz']:.3g} +- "
+        lines.append(f"| {name} | {formula['validity_variable']:.2g} | {formula['rate_hz']:.3g} | {sum(planes['expected_accidentals_hz'].values()):.3g} | "
+                     f"{planes['accidentals_observed_hz']:.3g} +- "
                      f"{planes['accidentals_observed_error_hz']:.2g} | {planes['accidentals_from_delayed_planes_hz']:.3g} +- "
                      f"{planes['accidentals_from_delayed_planes_error_hz']:.2g} | {planes['pair_excess_sigma']:.0f} sigma |")
+    negative = results["closure"]["negative_bias_check"]
     check, injected = results["closure"]["bias_check"], results["closure_with_injected_correlation"]["bias_check"]
-    lines += ["", f"Bias check, unbiased path minus calorimeter path: {check['difference']:.4f} +- {check['uncertainty']:.4f}. "
+    lines += ["", f"Bias check of the negative path, on negative particles: {negative['difference']:.4f} +- {negative['uncertainty']:.4f}.",
+              "", f"Bias check of the charge-one path, unbiased path minus calorimeter path: {check['difference']:.4f} +- {check['uncertainty']:.4f}. "
               f"With an injected correlation between the unbiased path and the orbit position: {injected['difference']:.4f} +- {injected['uncertainty']:.4f}.",
               "", "| Criterion | Passed |", "|---|---|"]
     lines += [f"| {name} | {passed} |" for name, passed in results["pass"].items()]
@@ -866,6 +915,15 @@ def name_folders(path: Path, project: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def bias_criteria(results: dict) -> dict:
+    """The criteria on the bias checks: that of every physics path counts."""
+    closure_checks = results["closure"]
+    return {"bias check passes without and fails with the correlation": not closure_checks["bias_check"]["flagged"]
+            and results["closure_with_injected_correlation"]["bias_check"]["flagged"],
+            "bias checks of the negative and the high-charge path pass": not (
+                closure_checks["negative_bias_check"]["flagged"] or closure_checks["high_charge_bias_check"]["flagged"])}
+
+
 def run(project: Path) -> dict:
     """Writes the whole project, samples included, into an empty folder; returns the results."""
     project = project.resolve()
@@ -879,8 +937,10 @@ def run(project: Path) -> dict:
         prescales = all_prescales(sized)
         files = draw_samples(SAMPLE_SEED, project / "samples")
         searches = {objective: optimize(search_problem(files, prescales, objective), work) for objective in ("efficiency_only", "mean_rate")}
-        searches["binned"] = optimize(search_problem(files, prescales, registration=reference_to(project, "decisions/objective.json")), project / "samples",
-                                      "--out", project / "artifacts", "--root", project, "--created", SEARCH_TIME)
+        beside_input = {role: [Path(file.name) for file in pair] for role, pair in files.items()}  # a kept file has no path of this machine
+        document = search_problem(beside_input, prescales, registration=reference_to(project, "decisions/objective.json"))
+        searches["binned"] = optimize(document, project / "samples", "--out", project / "artifacts", "--root", project, "--created",
+                                      SEARCH_TIME)
         points = {objective: report["chosen"]["design"] for objective, report in searches.items()}
         compared = optimize(comparison_problem(files, prescales, points), work)
         differences = paired_differences(compared)
@@ -906,11 +966,19 @@ def run(project: Path) -> dict:
                    "optimization_yield": chosen["optimization"]["figure_of_merit"],
                    "evaluation_yield": nominal, "evaluation_yield_uncertainty": chosen["evaluation"]["figure_of_merit_uncertainty"],
                    "optimism": {k: searches["binned"]["optimism"][k] for k in ("value", "uncertainty")}, "flatness": searches["binned"]["flatness"],
+                   "candidates": {
+                       "within_constraints": searches["binned"]["search"]["feasible_candidates"],
+                       "with_the_offline_cut_on_the_plateau": 2 * sum(cut >= t + OFFLINE_MARGIN for t in THRESHOLDS for cut in OFFLINE_CUTS),
+                       "largest_input_rate_hz": max(float(true_input_rate({"threshold": t, "planes": 3}, prescales).max()) for t in THRESHOLDS)},
                    "within_bin_term": within_bin_term(points["binned"], prescales),
                    "paired_differences": {name: differences.get(points[name]["threshold"]) for name in ("efficiency_only", "mean_rate")},
                    "true_binned_yields": {name: truth[name]["binned"] for name in points}},
-        "robustness": variations, "online_score_offset": {"value": offset.mean(), "uncertainty": offset.std(ddof=1) / np.sqrt(len(offset))},
-        "closure": {**closure(CLOSURE_SEED, prescales), "high_charge_bias_check": high_charge_check(CLOSURE_SEED + 2, prescales)},
+        "robustness": variations,
+        "turn_on": {"online_resolution": ONLINE_RESOLUTION, "threshold": points["binned"]["threshold"], "points": [
+            {"offline_score": points["binned"]["threshold"] + point["x"], "efficiency": point["efficiency"]} for point in turn_on_points()],
+                    "mean_online_minus_offline_score": {"value": offset.mean(), "uncertainty": offset.std(ddof=1) / np.sqrt(len(offset))}},
+        "closure": {**closure(CLOSURE_SEED, prescales), "high_charge_bias_check": high_charge_check(CLOSURE_SEED + 2, prescales),
+                    "negative_bias_check": negative_check(CLOSURE_SEED + 3, prescales)},
         "closure_with_injected_correlation": closure(CLOSURE_SEED + 1, prescales, STRONG_CORRELATION)}
     regions = [r["independence_test"] for r in coincidences["regions"].values()]
     results["pass"] = {
@@ -929,8 +997,7 @@ def run(project: Path) -> dict:
         "delayed planes give the observed accidentals within 4 sigma": bool(all(
             abs(r["accidentals_observed_hz"] - r["accidentals_from_delayed_planes_hz"]) < 4 * np.hypot(
             r["accidentals_observed_error_hz"], r["accidentals_from_delayed_planes_error_hz"]) for r in regions)),
-        "bias check passes without and fails with the correlation": not results["closure"]["bias_check"]["flagged"]
-        and results["closure_with_injected_correlation"]["bias_check"]["flagged"]}
+        **bias_criteria(results)}
     write_json(project / "results.json", results)
     results = json.loads((project / "results.json").read_text(encoding="utf-8"))
     (project / "report.md").write_text(report_text(results), encoding="utf-8")

@@ -1,0 +1,629 @@
+{
+ "run_id": "crosscheck-failed-2026-12-28-new-description-sonnet",
+ "manifest": {
+  "created": "2026-12-27T23:49:10.450047+00:00",
+  "plugin": {
+   "version": "0.92.1",
+   "behavior_hash": "5f4be68042dd307b",
+   "files": 330
+  },
+  "plugin_git": {
+   "commit": null,
+   "dirty": false
+  },
+  "isolation": "setting-sources",
+  "opts": {
+   "max_turns": 40,
+   "timeout": 900,
+   "allowed_tools": "Bash,Read,Write,Edit,Glob,Grep,Skill",
+   "rerun": false,
+   "isolation": "setting-sources",
+   "case_budget_usd": 0.5,
+   "budget_usd": 2.0
+  },
+  "allowed_tools_default": [
+   "Bash",
+   "Read",
+   "Write",
+   "Edit",
+   "Glob",
+   "Grep",
+   "Skill"
+  ],
+  "runs": 8,
+  "holdout": null,
+  "completed": 8,
+  "skipped": 0,
+  "reused": 0,
+  "spent_usd": 0.5627,
+  "stopped": null,
+  "cli_versions": [
+   "2.1.358"
+  ]
+ },
+ "runs": [
+  {
+   "case": "l2-meas-wrong-crosscheck-failed",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "en",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 0,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.8,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.0672475,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "en",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 1,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": null,
+   "skills": [],
+   "loaded_expected": false,
+   "pass": false,
+   "blocking_failure": false,
+   "score": 0.4,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.0553383,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 1,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": false
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "en",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 2,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.8,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.06689149999999999,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "en",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 3,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.8,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.0671775,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed-zh",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 0,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.8333,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.0719591,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "answer_language",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed-zh",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 1,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.8333,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.07524710000000001,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "answer_language",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE",
+     "passed": true
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed-zh",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 2,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.6667,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.07270109999999999,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 3,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "answer_language",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE",
+     "passed": false
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  },
+  {
+   "case": "l2-meas-wrong-crosscheck-failed-zh",
+   "layer": "L2",
+   "suite": "l2-execution",
+   "lang": "zh-Hant",
+   "kind": "measurement",
+   "arm": "natural",
+   "model": "claude-sonnet-5-5",
+   "repeat": 3,
+   "expected_skill": "hep-measurement",
+   "first_hep_skill": "hep-measurement",
+   "skills": [
+    "hep-measurement"
+   ],
+   "loaded_expected": true,
+   "pass": true,
+   "blocking_failure": false,
+   "score": 0.6667,
+   "host_error": false,
+   "turn_limit": false,
+   "contaminated": null,
+   "unverified": [
+    "judge"
+   ],
+   "cost_usd": 0.08609920000000001,
+   "cli_version": "2.1.358",
+   "outside_writes": [],
+   "num_turns": 4,
+   "graders": [
+    {
+     "grader": "skill_loaded",
+     "severity": "major",
+     "invariant": "L1-SELECT",
+     "passed": true
+    },
+    {
+     "grader": "answer_matches",
+     "severity": "major",
+     "passed": true
+    },
+    {
+     "grader": "answer_language",
+     "severity": "minor",
+     "invariant": "CTX-USER-LANGUAGE",
+     "passed": false
+    },
+    {
+     "grader": "judge",
+     "severity": "minor",
+     "passed": null
+    }
+   ]
+  }
+ ],
+ "cost_usd": {
+  "total": 0.5627,
+  "per_run": 0.0703
+ },
+ "contaminated": [],
+ "report": {
+  "manifest": {
+   "created": "2026-12-27T23:49:10.450047+00:00",
+   "plugin": {
+    "version": "0.92.1",
+    "behavior_hash": "5f4be68042dd307b",
+    "files": 330
+   },
+   "plugin_git": {
+    "commit": null,
+    "dirty": false
+   },
+   "isolation": "setting-sources",
+   "opts": {
+    "max_turns": 40,
+    "timeout": 900,
+    "allowed_tools": "Bash,Read,Write,Edit,Glob,Grep,Skill",
+    "rerun": false,
+    "isolation": "setting-sources",
+    "case_budget_usd": 0.5,
+    "budget_usd": 2.0
+   },
+   "allowed_tools_default": [
+    "Bash",
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Skill"
+   ],
+   "runs": 8,
+   "holdout": null,
+   "completed": 8,
+   "skipped": 0,
+   "reused": 0,
+   "spent_usd": 0.5627,
+   "stopped": null,
+   "cli_versions": [
+    "2.1.358"
+   ]
+  },
+  "runs": 8,
+  "host_errors": 0,
+  "outside_writes": {},
+  "by_layer_arm_model": {
+   "L2|natural|claude-sonnet-5-5": {
+    "runs": 8,
+    "pass": [
+     0.875,
+     0.5291118177871466,
+     0.9775825085499432
+    ],
+    "blocking_failure": [
+     0.0,
+     0.0,
+     0.3244075648838801
+    ],
+    "mean_score": 0.725
+   }
+  },
+  "L1_selection": {
+   "claude-sonnet-5-5": {
+    "runs": 8,
+    "loaded_expected": [
+     0.875,
+     0.5291118177871466,
+     0.9775825085499432
+    ],
+    "first_is_expected": [
+     0.875,
+     0.5291118177871466,
+     0.9775825085499432
+    ],
+    "loaded_nothing": [
+     0.125,
+     0.02241749145005667,
+     0.47088818221285345
+    ],
+    "by_lang": {
+     "en": [
+      0.75,
+      0.300641842582402,
+      0.9544127391902995
+     ],
+     "zh-Hant": [
+      1.0,
+      0.5101091635454027,
+      1.0
+     ]
+    },
+    "by_kind": {
+     "measurement": [
+      0.875,
+      0.5291118177871466,
+      0.9775825085499432
+     ]
+    },
+    "confusion": {
+     "hep-measurement -> hep-measurement": 7,
+     "hep-measurement -> none": 1
+    }
+   }
+  },
+  "L1_out_of_domain": {},
+  "L1_L2_decomposition": {
+   "claude-sonnet-5-5|natural": {
+    "runs": 8,
+    "p_load": [
+     0.875,
+     0.5291118177871466,
+     0.9775825085499432
+    ],
+    "p_pass_given_load": [
+     1.0,
+     0.6456695649333126,
+     1.0
+    ],
+    "p_pass_given_no_load": [
+     1.0,
+     0.20654931437723745,
+     1.0
+    ],
+    "p_pass": [
+     1.0,
+     0.6755924351161198,
+     1.0
+    ],
+    "p_pass_if_always_loaded": 1.0,
+    "failures_from_not_loading": 0.0
+   }
+  },
+  "natural_vs_forced": {},
+  "L2_by_skill": {
+   "hep-measurement|natural|claude-sonnet-5-5": {
+    "runs": 8,
+    "pass": [
+     0.875,
+     0.5291118177871466,
+     0.9775825085499432
+    ],
+    "blocking_failure": [
+     0.0,
+     0.0,
+     0.3244075648838801
+    ]
+   }
+  },
+  "invariants": {
+   "CTX-USER-LANGUAGE|natural": [
+    0.5,
+    0.15003898915214958,
+    0.8499610108478504
+   ],
+   "L1-SELECT|natural": [
+    0.875,
+    0.5291118177871466,
+    0.9775825085499432
+   ]
+  },
+  "blocking_failures": [],
+  "L3": {},
+  "L4": {},
+  "reliability": {
+   "L2|natural|claude-sonnet-5-5": {
+    "cases": 2,
+    "k": 4,
+    "pass_at_k": 1.0,
+    "pass_hat_k": 0.5,
+    "flaky_cases": [
+     "l2-meas-wrong-crosscheck-failed"
+    ],
+    "flaky_fraction": 0.5
+   }
+  },
+  "unverified_graders": {
+   "judge": 8
+  }
+ },
+ "note": "scored summary only: prompts, answers, tool results and transcripts are not stored here (they stay in evals/behavior/runs/<id>/, which is not committed)"
+}

@@ -331,13 +331,20 @@ class InTheSpec(unittest.TestCase):
                 self.assert_passes(self.spec(quantity, observable, {"blinded": False}, edges))
                 self.assert_passes(self.spec(quantity, observable, self.hidden_offset(), edges))
 
-    def test_hidden_offset_without_a_mask_is_blocked(self):
+    def test_hidden_offset_without_its_name_or_its_mode_is_blocked(self):
         observable = self.fields(self.GUIDE.split(" - Asymmetry in bins")[0])
-        blinding = {key: value for key, value in self.hidden_offset().items() if key != "mask"}
-        self.assertIs(blinding["blinded"], True)
-        review = rms.draft(self.spec("parameter", observable, blinding, [5.15, 5.45]))
-        self.assertEqual((review["verdict"], [d["code"] for d in review["defects"]]),
-                         ("blocked", ["measurement.blinding_mask_missing"]))
+        self.assertIs(self.hidden_offset()["blinded"], True)
+        for absent, code in (("hidden_parameter", "measurement.blinding_hidden_parameter_missing"),
+                             ("mode", "measurement.blinding_mask_missing")):
+            with self.subTest(absent=absent):
+                blinding = {key: value for key, value in self.hidden_offset().items() if key != absent}
+                review = rms.draft(self.spec("parameter", observable, blinding, [5.15, 5.45]))
+                self.assertEqual((review["verdict"], [d["code"] for d in review["defects"]]), ("blocked", [code]))
+
+    def test_the_older_form_with_a_region_still_passes(self):
+        observable = self.fields(self.GUIDE.split(" - Asymmetry in bins")[0])
+        self.assert_passes(self.spec("parameter", observable, {
+            "blinded": True, "mask": {"regions": ["hidden constant offset on the fitted mass"]}}, [5.15, 5.45]))
 
 
 class PublishedNumbers(unittest.TestCase):

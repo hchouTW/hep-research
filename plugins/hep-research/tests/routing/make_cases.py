@@ -770,6 +770,9 @@ C = [
  ("ts-crash-nb-1", "en", "neighboring", "trigger_rate.py stops with a traceback as soon as it reads my event file. Can you find out why?", "hep-computing", ["crashes", "debugging"], "hep-detector", None, {"set": "TRIGSEL"}),
  ("ts-nu-nat-1", "zh-Hant", "direct", "海底的微中子望遠鏡要 1 微秒內有 8 根光電管亮才觸發，海水裡鉀-40 的光每秒會造成多少次假觸發？", "hep-detector", [], None, None, {"set": "TRIGSEL", "natural": True}),
  ("pr-op-nb-1", "en", "neighboring", "We cut the passages through the radiation belts from our balloon data. How do these cuts enter the exposure and live time of the flux, and which systematic uncertainty follows?", "hep-measurement", ["live time"], "hep-detector", None, {"set": "PRACTICE"}),
+ # event generation belongs to hep-theory, although its description no longer names it (0.93.0)
+ ("th-evgen-nat-1", "en", "direct", "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?", "hep-theory", ["theory uncertainties"], None, None, {"set": "HANDOVER"}),
+ ("th-evgen-nat-2", "zh-Hant", "direct", "我用 Pythia 8 產生 13 TeV 的 Drell-Yan 事件，低橫動量區的分布和 NLO 計算差很多。部分子簇射和矩陣元要怎麼匹配才不會重複計算？", "hep-theory", [], None, None, {"set": "HANDOVER", "natural": True}),
 ]
 
 cases = []

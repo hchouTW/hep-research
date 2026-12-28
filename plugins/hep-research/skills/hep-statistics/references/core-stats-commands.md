@@ -926,7 +926,20 @@ The default level is 0.6827.
   has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
   fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
   between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
-  events or points on the rise. A = 1 at its bound has no error where only the bound determines the other parameters. More than
+  events or points on the rise. With a free A on its bound 1 (`amplitude_at_bound`), or with 1 - A below 3 times its
+  error, `amplitude_lower_limit` gives the A where the profile deviance is 1 higher, and a warning states the distance to it
+  in units of the quoted error. Above 1 that error is too small on the lower side, below 1 it is too large. For
+  erf it is usually too small where the scan reaches well onto the plateau, on the bound often by a large factor or it is 0,
+  and often about right or too large where the scan ends less than about 3 widths above the midpoint. For logistic and
+  Gompertz, on the bound, it is mostly too large even 6 to 9 widths above the midpoint. The same ratio holds for the error of
+  `plateau_value` only if `--range` reaches the plateau. The limit has no fixed coverage.
+  For a steep edge it is that of a counting experiment: with no failure in N plateau events it is 1 - 1/(2N). So it always
+  holds up to 0.5 expected failures, in only 39% of scans just above 0.5, in 63% at 1, and between 68% and 91% from 2 to 8,
+  with jumps in between. Simulated scans with a wide edge and a short plateau (erf, sigma 1.5 to 3.6 times the spacing of the points,
+  2 to 9 points more than 4.5 sigma above the midpoint, 150 scans per value) held in 58% to 89% at 0.7 and in 62% to 79% at 1.
+  With a long plateau (40 to 100 points) the coverage goes down to the counting value also for a wide edge, 50% at 0.7. If points lie on the plateau, the warning gives their
+  range and counts: for a stated coverage use `interval --method clopper-pearson` on them. Only the extension has this
+  check: `--free-plateau` alone gives no such warning, so add `--shape erf`. More than
   10000 distinct x (1500 with a falling edge) are refused: add up k and n in bins of x much narrower than the edges. A
   deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
   which the model does not contain, and the threshold belongs to a wrong curve.

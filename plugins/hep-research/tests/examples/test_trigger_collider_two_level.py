@@ -17,6 +17,7 @@ from tests._outputs import without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "trigger-collider-two-level" / "run.py"
+FIRST_STEPS = PLUGIN / "docs/dev/trigger-selection/evidence/examples/trigger-collider-two-level_first_steps.py"
 TEST_SEED = 640001                                  # of the tests here; neither a gate seed nor one of the registered ensembles
 
 try:
@@ -32,6 +33,15 @@ def load():
     module = importlib.util.module_from_spec(spec)
     sys.modules["trigger_collider_two_level_run"] = module
     spec.loader.exec_module(module)
+    return module
+
+
+def first_steps_of(example):
+    """The evidence script on the first steps, working on this copy of the example."""
+    spec = importlib.util.spec_from_file_location("trigger_collider_first_steps", FIRST_STEPS)
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, run=example), mock.patch.object(sys, "path", list(sys.path)):
+        spec.loader.exec_module(module)
     return module
 
 
@@ -61,6 +71,7 @@ class Example(unittest.TestCase):
         with cls.example.repro.on():
             cls.results, cls.parts = cls.example.results(cls.example.SEED)
         cls.study = cls.parts["study"]
+        cls.artifact = json.loads((SCRIPT.parent / "output/artifacts/trigger_design.json").read_text(encoding="utf-8"))["extension"]
 
     def test_output_is_reproduced_and_every_check_passed(self):
         committed = json.loads((SCRIPT.parent / "output" / "results.json").read_text(encoding="utf-8"))
@@ -77,6 +88,129 @@ class Example(unittest.TestCase):
         for design in ("joint", "sequential"):
             self.assertLessEqual(same_events[design]["use_of_search_budget"], 1.0)
 
+    def test_the_gain_depends_on_the_first_sequential_step(self):
+        """Without the plateau rule in the first step the gain is there even if its acceptance is that of the joint design; with the rule it is 0. Two looser
+        acceptances give 0 without the rule."""
+        run, study, joint = self.example, self.study, self.study["joint"]
+        rows = {(*row["acceptance_gev"].values(), row["plateau_rule_in_first_step"]): row for row in self.results["sequential_with_other_acceptances"]}
+        cuts = (joint["lepton_cut"], joint["met_cut"])
+        self.assertEqual({key: tuple(row["design"].values()) for key, row in rows.items()}, {
+            (30.0, 130.0, False): (33.0, 120.0, 49.0, 168.0), (30.0, 158.0, False): (45.0, 120.0, 49.0, 168.0),
+            (30.0, 168.0, False): (30.0, 130.0, 49.0, 178.0), (*cuts, False): (45.0, 130.0, 49.0, 178.0), (*cuts, True): tuple(joint.values())})
+        for key, row in rows.items():
+            gain = self.results["comparison"]["gain"] if row["design"]["hlt_met"] == 130.0 else 0.0
+            self.assertAlmostEqual(row["gain"], gain, delta=1e-8, msg=key)
+        repeated = run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], run.MET_CUTS[0]))
+        self.assertEqual(repeated, study["sequential"])
+
+    def test_the_rule_needs_an_acceptance_that_a_trigger_permits(self):
+        """No lepton threshold of the list permits a cut of 30 GeV, whatever the met cut and the budget. With the rule for met only, the first step for 168 GeV
+        finds the joint design. The neighbor: the cuts of the joint design with the rule for both, in the test above."""
+        run, study = self.example, self.study
+        offset = max(c["plateau_offset_gev"] for c in study["turn_on"]["lepton"])
+        self.assertGreater(min(run.LEPTON_THRESHOLDS) + offset, run.LEPTON_CUTS[0])
+        for factor in (1.0, 5.0):
+            with mock.patch.dict(run.SOFTWARE_BUDGET, {q: factor * v for q, v in run.SOFTWARE_BUDGET.items() if q in ("rate_hz", "bandwidth_Bps")}):
+                for met in (run.MET_CUTS[0], *run.OTHER_MET_ACCEPTANCES):
+                    with self.subTest(met=met, factor=factor), self.assertRaisesRegex(RuntimeError, "trigger-first"):
+                        run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], met), plateau=True)
+        self.assertAlmostEqual(first_steps_of(run).gain_with_the_rule_for_met_only(study), 0.0, delta=1e-12)
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"the lepton plateau starts {offset:.1f} GeV above the threshold", readme)
+        self.assertIn("With the rule for both cuts the first step finds no trigger in these rows", readme)
+
+    def test_the_mean_gains_in_the_readme_are_those_of_the_record(self):
+        """The last column of the table, against the 30 recorded studies; one of them is made again, so that a change of the model is noticed."""
+        record = json.loads(FIRST_STEPS.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual([s["seed"] for s in record["studies"]], list(range(650300, 650330)))
+        script = first_steps_of(self.example)
+        self.assertEqual(differences(record["first_steps"], self.example.plain(script.summary(record["studies"]))), [])
+        self.assertEqual(differences(record["studies"][0], self.example.plain(script.study(650300))), [])
+        readme = (SCRIPT.parent / "README.md").read_text(encoding="utf-8")
+        table = [[cell.strip() for cell in line.strip("| ").split("|")] for line in readme[readme.index("| First-step acceptance"):].splitlines()[2:8]]
+        shown = {f"{cells[0]}, {cells[1]}": cells[-1] for cells in table}
+        self.assertEqual(shown, {name: "0 in all 30" if row["studies_with_gain_zero"] == 30 else f"{row['mean']:.2f}"
+                                 for name, row in record["first_steps"].items() if not name.endswith("for met only")})
+
+    def test_why_the_first_step_takes_the_higher_met_threshold(self):
+        """The two reasons in the README. Acceptance of 30 and 168 GeV: more signal, by a lepton threshold that the budget allows only with 130 GeV. Acceptance
+        of the joint cuts: equal signal, less bandwidth."""
+        run, study = self.example, self.study
+        events = [s for s in study["samples"] if s["role"] == "optimization"]
+
+        def judged(acceptance, *designs):
+            cuts = run.offline_cuts(study["turn_on"], dict(zip(("lepton", "met"), acceptance)), plateau=False)
+            space = {n: run.FULL_SPACE[n] for n in ("hlt_lepton", "hlt_met")}
+            _, work = run.search(run.problem("trigger-first", events, study["l1"], space, cuts, "efficiency-at-budget"))
+            found = [run.optimizer.evaluate(work["problem"], work["events"]["optimization"], {"hlt_lepton": a, "hlt_met": b}) for a, b in designs]
+            return [(r["figure"], r["use"]) for r in found]
+        taken, same_lepton, joint = judged((30.0, 168.0), (30.0, 130.0), (30.0, 120.0), (45.0, 120.0))
+        self.assertGreater(taken[0], joint[0])
+        self.assertGreater(taken[1], joint[1])
+        self.assertAlmostEqual(taken[0], same_lepton[0], delta=1e-12)
+        self.assertGreater(same_lepton[1], 1.0)
+        taken, joint = judged((49.0, 168.0), (45.0, 130.0), (45.0, 120.0))
+        self.assertAlmostEqual(taken[0], joint[0], delta=1e-12)
+        self.assertLess(taken[1], joint[1])
+
+    def test_the_readme_gives_the_rows_of_the_first_step(self):
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn("the first sequential step does not use the plateau rule", readme)
+        gain = self.results["comparison"]
+        for row in self.results["sequential_with_other_acceptances"]:
+            design, acceptance, rule = row["design"], row["acceptance_gev"], row["plateau_rule_in_first_step"]
+            start = "cuts of the joint design" if acceptance["lepton"] == design["lepton_cut"] else f"30, {acceptance['met']:g} GeV"
+            shown = f"{gain['gain']:.3f} +- {gain['paired_uncertainty']:.3f}" if row["gain"] else "0"
+            self.assertIn(f"| {start} | {'yes' if rule else 'no'} | {design['hlt_lepton']:g}, {design['hlt_met']:g} GeV | {design['lepton_cut']:g}, "
+                          f"{design['met_cut']:g} GeV | {shown} |", readme)
+        self.assertIn("Knowing the final cuts is not enough", readme)
+        for wrong in ("sees no difference between met thresholds", "badly chosen first goal", "whole gain comes from the goal"):
+            self.assertNotIn(wrong, readme)
+
+    def test_the_references_of_a_met_path_have_the_same_pileup(self):
+        """The noise of met grows with the pileup. With prescales that change it differently, the bias check would not be centered on zero."""
+        run = self.example
+        for path in ("l1_met", "met"):
+            _, *both = run.REFERENCES[path]
+            profiles = [[run.PRESCALES[c].get(reference, 1) for c in run.COLUMNS] for reference in both]
+            self.assertEqual(profiles, [[1, 1, 1]] * 2, path)
+
+    def test_the_largest_path_bias_check_is_judged_and_named(self):
+        checks, judged = {p: m["bias_check"] for p, m in self.results["path_efficiencies"].items()}, self.results["largest_path_bias_check"]
+        pulls = {p: c["difference"] / c["uncertainty"] for p, c in checks.items()}
+        path = max(pulls, key=lambda p: abs(pulls[p]))
+        self.assertEqual((judged["path"], judged["checks"]), (path, 7))
+        self.assertAlmostEqual(judged["pull"], pulls[path], delta=1e-6)
+        self.assertAlmostEqual(math.erfc(judged["limit"] / math.sqrt(2.0)) * 7, 0.01, delta=1e-8)
+        self.assertTrue(judged["within_limit"])
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"The largest one, for `{path}`, is {abs(pulls[path]):.2f} sigma from zero", readme)
+        self.assertIn(f"is {judged['limit']:.2f} sigma", readme)
+        note = next(p["notes"] for p in self.artifact["efficiency_plan"] if p["id"] == f"{path}_reference")
+        self.assertIn(f"{pulls[path]:.2f} sigma from zero", note)
+        with mock.patch.dict(checks[path], pull=-3.3):
+            self.assertFalse(self.example.judge_path_checks(self.results["path_efficiencies"])["within_limit"])
+
+    def test_the_lepton_threshold_of_the_joint_design_is_a_tie_break(self):
+        """As the README says: behind the offline cuts every lepton threshold gives the same significance, and the chosen one needs the least bandwidth."""
+        run, joint = self.example, self.study["joint"]
+        judged = [run.compare(self.study["work"], {**joint, "hlt_lepton": value}, joint, role="optimization")["joint"] for value in run.LEPTON_THRESHOLDS]
+        self.assertEqual(len({f"{j['mean_significance']:.9g}" for j in judged}), 1)
+        use = [j["use_of_search_budget"] for j in judged]
+        self.assertEqual(run.LEPTON_THRESHOLDS[use.index(min(use))], joint["hlt_lepton"])
+        self.assertIn("tie-break, not an optimum", (SCRIPT.parent / "README.md").read_text(encoding="utf-8"))
+
+    def test_the_path_plans_have_the_uncertainty_of_the_prescaled_reference(self):
+        """The result of a plan is counted on the events that its own sizing gives: signal probes divided by the prescale."""
+        plans = {p["id"]: p for p in self.artifact["efficiency_plan"] if p["id"].endswith("_reference") and p["id"] != "single_lepton_reference"}
+        self.assertEqual(set(plans), {f"{p}_reference" for p in self.example.REFERENCES})
+        for name, plan in plans.items():
+            kept = sum(c["signal_probes"] / c["prescale"] for c in plan["sizing"]["bins"][0]["columns"])
+            value, found = plan["result"]["value"], self.results["path_efficiencies"][name.removesuffix("_reference")]
+            self.assertLess(abs(found["reference_events"] - kept), 5.0 * math.sqrt(kept), name)
+            expected = math.sqrt(max(value * (1 - value), 1.0 / kept) / kept)
+            self.assertLess(abs(plan["result"]["uncertainty"] / expected - 1.0), 0.15, name)
+
     def test_the_paired_uncertainty_uses_the_common_events(self):
         comparison, run = self.study["comparison"], self.example
         separate = math.hypot(comparison["joint"]["uncertainty"], comparison["sequential"]["uncertainty"])
@@ -92,6 +226,61 @@ class Example(unittest.TestCase):
             failed = run.vary(self.study)
         self.assertEqual([v["id"] for v in failed], list(run.VARIATIONS))
         self.assertFalse(any(v["budgets_hold"] for v in failed))
+
+    def test_more_background_lowers_the_figure_of_merit(self):
+        """All background rates 10 % higher: the offline background too. Compared with the Asimov significance of the nominal yields."""
+        yields = self.study["report"]["chosen"]["evaluation"]["yields"]
+
+        def mean_significance(background):
+            total = [yields[s] + background for s in self.example.SIGNALS]
+            return np.mean([math.sqrt(2 * (n * math.log(n / background) - (n - background))) for n in total])
+        expected = mean_significance(1.1 * yields["electroweak"]) / mean_significance(yields["electroweak"])
+        self.assertLess(expected, 0.96)
+        found = {v["id"]: v["relative_figure"] for v in self.results["variations"]}
+        self.assertAlmostEqual(found["background_rate_up"], expected, delta=1e-6)
+
+    def test_the_lepton_path_is_measured_at_the_threshold_of_the_design(self):
+        """Bins, sizing, bias check and result of both plans belong to the chosen path, not to the path of the closure."""
+        run, measured = self.example, self.results["single_lepton_efficiency"]
+        design = self.results["joint_design"]
+        threshold, cut = design["hlt_lepton"], design["lepton_cut"]
+        self.assertNotEqual(threshold, run.CLOSURE_THRESHOLD)
+        self.assertEqual((measured["threshold_gev"], self.results["closure"]["threshold_gev"]), (threshold, run.CLOSURE_THRESHOLD))
+        edges = measured["probe_bin_edges_gev"]
+        _, truth = run.bin_average(threshold, run.PROBE_SCALE, run.IDENTIFIED, edges)
+        plans = {p["id"]: p for p in self.artifact["efficiency_plan"]}
+        for name, method in (("single_lepton_pairs", "tag_and_probe"), ("single_lepton_reference", "orthogonal_reference")):
+            plan, found = plans[name], measured["methods"][method]
+            np.testing.assert_allclose([b["efficiency"] for b in plan["sizing"]["bins"]], truth, rtol=1e-6)
+            self.assertEqual([b["bin"] for b in plan["sizing"]["bins"]], [f"{a:g}-{b:g}" for a, b in zip(edges, edges[1:])])
+            self.assertLessEqual(max(found["predicted_sigma"]), measured["target_sigma"])
+            self.assertLess(np.abs((np.array(found["value"]) - truth) / found["predicted_sigma"]).max(), 4.0)
+            self.assertAlmostEqual(plan["result"]["value"], found["above_offline_cut"]["value"], delta=1e-8)
+            self.assertLess(abs(plan["result"]["value"] - truth[np.array(edges[:-1]) >= cut].mean()), 4.0 * plan["result"]["uncertainty"])
+            self.assertAlmostEqual(plan["bias_check"]["result"]["difference"], measured["bias_check"]["relative_shift"], delta=1e-8)
+            self.assertIn(f"{threshold:g} GeV", plan["bias_check"]["method"])
+            self.assertIn(f"{run.CLOSURE_THRESHOLD:g} GeV", plan["notes"])
+        self.assertFalse(measured["bias_check"]["flagged"])
+
+    def test_the_gain_of_the_added_path_counts_every_physics_path(self):
+        """The jet path too, with its prescale: an event that only this path keeps counts with the probability that it is kept."""
+        run, l1, design, added = self.example, self.study["l1"], self.study["joint"], self.results["incremental"]
+        events = next(s["events"] for s in self.study["samples"] if s["id"] == "evaluation_light")
+        inside = (events["lepton"] >= run.ADDED_REGION["lepton"]) & (events["met"] >= run.ADDED_REGION["met"])
+        paths = run.software_logic(design["hlt_lepton"], design["hlt_met"])
+        fired = {p: run.fires(run.all_of(l1[run.SEEDS[p]], paths[p]), events) for p in ("single_lepton", "dilepton", "met", "jet")}
+        never_prescaled = fired["single_lepton"] | fired["dilepton"] | fired["met"]
+        self.assertEqual([run.PRESCALES[c].get("jet", 1) for c in run.COLUMNS], [1, 1, 2])
+        kept = np.where(never_prescaled, 1.0, fired["jet"] * np.where(events["pileup"] >= 50.0, 0.5, 1.0))[inside]
+        chosen = added["thresholds_gev"]
+        joined = (run.fires(l1["l1_lepton"], events) | run.fires(l1["l1_met"], events)) & (events["identified"] > 0)
+        joined &= (events["hlt_lepton"] >= chosen["added_lepton"]) & (events["hlt_met"] >= chosen["added_met"])
+        gained = (1.0 - kept) * joined[inside]
+        found = added["light_signal_efficiency"]
+        self.assertGreater(kept.mean(), never_prescaled[inside].mean())
+        for name, expected in (("menu", kept.mean()), ("menu_and_path", (kept + gained).mean()), ("gain", gained.mean()),
+                               ("paired_uncertainty", gained.std(ddof=1) / math.sqrt(len(gained)))):
+            self.assertAlmostEqual(found[name], expected, delta=1e-8, msg=name)
 
     def test_the_added_path_costs_what_no_other_path_kept(self):
         added = self.results["incremental"]

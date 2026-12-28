@@ -38,7 +38,7 @@ def study(number):
     joint, comparison, optimism = found["joint"], found["comparison"], found["report"]["optimism"]
     events, hlt = run.rate_events_of(found["samples"], "evaluation"), run.software_logic(joint["hlt_lepton"], joint["hlt_met"])
     reports = {"nominal": run.menu_rates(events, found["l1"], hlt)}
-    reports |= {name: run.menu_rates({c: change(e) for c, e in events.items()}, found["l1"], hlt) for name, (_, change, _, _) in run.VARIATIONS.items()}
+    reports |= {name: run.menu_rates({c: change(e) for c, e in events.items()}, found["l1"], hlt) for name, (_, change, *_) in run.VARIATIONS.items()}
     out = {"study": number, "joint": list(joint.values()), "sequential": list(found["sequential"]["design"].values()), "gain": comparison["gain"],
            "paired_uncertainty": comparison["paired_uncertainty"], "sequential_significance": comparison["sequential"]["mean_significance"],
            "optimism": optimism["value"], "optimism_uncertainty": optimism["uncertainty"],

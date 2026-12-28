@@ -45,6 +45,19 @@
    ],
    "time": "2026-12-27T11:00:00Z",
    "actor": "example script"
+  },
+  {
+   "seq": 4,
+   "release_id": "quiet-stream",
+   "via": {
+    "kind": "session",
+    "id": "run.py"
+   },
+   "seen": [
+    "synthetic"
+   ],
+   "time": "2026-12-27T12:00:00Z",
+   "actor": "example script"
   }
  ]
 }

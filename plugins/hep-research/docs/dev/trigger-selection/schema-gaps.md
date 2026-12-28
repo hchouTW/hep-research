@@ -1,7 +1,7 @@
 # Gaps of trigger-design/1-rc found by the expressiveness suite
 
 Input for the single schema revision in T4, kept as a historical list. **The revision is made:** `trigger-design/1` closes all rows of group 1, and
-`schema-decisions.md` says for every other row whether it was added or declined. The errors and detours below are those of the release candidate.
+`schema-decisions.md` has a decision with its reason for every other row. The errors and detours below are those of the release candidate.
 
 The eight encodings of `tests/contracts/trigger_design_expressiveness/` gave 133 single gaps; each is kept with its source and place in
 `evidence/expressiveness/<encoding>.md`. This page merges them. The last column names them by the file and their number there:
@@ -12,7 +12,8 @@ All eight files validated without an error in the release candidate, so gate X1 
 direct form once it was not `illustrative`. For the other groups T4 decided each row.
 
 Each row of group 1 has its tests in `tests/contracts/test_trigger_design_accepted_designs.py`: the direct forms, which pass now; the detours, which
-passed before and still do; and wrong designs with the same property, which are refused. A detour was no reason to leave a row open. The list holds
+passed before and still do; and wrong designs with the same property, which are refused (for `rates-from-monitoring`: which get a warning).
+A detour was no reason to leave a row open. The list holds
 what these eight systems and three reviews showed; it is not proved complete.
 
 The errors that the eight files themselves gave with another status (`synthetic`, `unvalidated`) were those of group 1 and:
