@@ -3,7 +3,16 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.93.0 (2026-12-28)
+
+Minor release (PR #536): contracts 3.39.0, three science corrections (one S1, two S2) and an optional blinding mode.
+**Changed results** in two places (details below): comparisons in which a correction is applied twice, and the detection limit of
+negative controls in the Geant4 stopping-power benchmark. The descriptions of hep-theory and hep-measurement change.
+`CORE_VERSION` 2.6.0, adapter and profile versions unchanged. The upload package ships the newest 30 release manifests. The
+release regenerates no committed output.
+
+Known limits: the Geant4 detection limit is too optimistic for a control with a larger standard error than the nominal run (study
+protocol), and the question `st-simcal-2` still opens hep-statistics in most runs.
 
 - sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
   of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
