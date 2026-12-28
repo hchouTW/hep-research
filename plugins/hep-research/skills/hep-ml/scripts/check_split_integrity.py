@@ -28,7 +28,8 @@ JSON object mapping split names to ID lists, optionally with "groups" (ID -> gro
 "temporal_order" (at least two split names, each a split of the file), "strata" (ID -> stratum, written by
 make_grouped_splits.py --stratify-column; reported as the coverage of each stratum: rows per split and the splits a
 stratum never reaches, a report that does not change the outcome), and "roles" ({"test": NAME}, read by
-write_ml_artifact.py to find the test split). IDs and group values are compared after
+write_ml_artifact.py to find the test split), and "assignment" (an object: the rule by which the splits were made, mode,
+salt, folds, group columns and case rule; not checked against the splits). IDs and group values are compared after
 normalization, so that a cosmetic difference cannot hide leakage: surrounding
 whitespace is stripped, a number with a zero fraction is written as an integer (1, 1.0, "1" and "1.0" are the
 same group) and, by default, case is folded ("Run7 " and "run7" are the
@@ -67,7 +68,7 @@ import sys
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
             "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
-RESERVED_KEYS = {"groups", "timestamps", "temporal_order", "roles", "strata", "_comment"}
+RESERVED_KEYS = {"groups", "timestamps", "temporal_order", "roles", "strata", "assignment", "_comment"}
 NULL_MARKERS = {"", "nan", "null", "none", "na"}
 
 
@@ -270,6 +271,8 @@ def check(payload, strict=False, case_sensitive=False):
     strata = payload.get("strata") or {}
     if not isinstance(groups, dict) or not isinstance(timestamps, dict) or not isinstance(strata, dict):
         raise ValueError("'groups', 'timestamps' and 'strata' must be objects mapping ID -> value")
+    if not isinstance(payload.get("assignment") or {}, dict):
+        raise ValueError("'assignment' must be an object (the rule by which the splits were made)")
     if not isinstance(order, list):
         raise ValueError("'temporal_order' must be a list of split names")
     if order:
