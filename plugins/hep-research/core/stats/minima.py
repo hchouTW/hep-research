@@ -4,7 +4,8 @@ A systematic whose up and down templates lie on the same side of the nominal one
 that can take up the same excess do the same. A local fit sees one of them. `search` looks for the others with many cheap descents:
 
 - Starts (`displaced`). Each constrained nuisance displaced by 1.5 and by 3 widths of its constraint to both sides, with the others at the
-  known minimum or at their centres; and pairs of nuisances displaced by 1.5 widths.
+  known minimum or at their centres; and pairs of nuisances displaced by 1.5 widths. `beside`: 0.75 widths from the lowest point
+  itself, for minima close to each other.
 - Descent. Damped Gauss-Newton steps (Levenberg-Marquardt) within the bounds, from the gradient and a positive curvature matrix.
   The built-in binned model computes both (`ModelSpec.expansion`); for any other -ln L the gradient comes from differences and the matrix from
   the known minimum's Hessian with BFGS updates.

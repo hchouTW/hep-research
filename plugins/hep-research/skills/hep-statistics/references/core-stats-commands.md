@@ -673,6 +673,10 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
   without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
   step away from the bound, on any scale, lowers -ln L.
+- **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
+  of the data; the starts and the limits are given with the `profile` subcommand. They only choose starts: each printed
+  number comes from a certified fit from the lowest end, and a refused start that ended lower refuses the fit
+  (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
