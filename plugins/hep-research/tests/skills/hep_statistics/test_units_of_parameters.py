@@ -1324,13 +1324,13 @@ class TimeFitMinima(unittest.TestCase):
         edge = np.linspace(0, 12.0, 1501)
         x = np.tile(0.5 * (edge[1:] + edge[:-1]), 2)
         q = np.repeat([-1, 1], 1500)
-        truth = (1.5, 1.6, -0.7, 0.1)
+        truth = (1.5, 1.2, 0.2, 0.6)
         w = np.exp(-x / truth[0]) * (1 + q * 0.6 * (truth[3] * np.cos(truth[1] * x) - truth[2] * np.sin(truth[1] * x)))
         w *= 3000 / w.sum()
-        for start in (1.6, 0.3, 3.0):
+        for start in (1.2, 0.3, 3.0):
             for u in (1.0, 1e-12):
                 with self.subTest(start=start, unit=u):
-                    doc = self.doc(x, q, u, (1.5, start, -0.5, 0.0), 12.0, weights={"kind": "known", "values": w.tolist()})
+                    doc = self.doc(x, q, u, (1.5, start, 0.0, 0.0), 12.0, weights={"kind": "known", "values": w.tolist()})
                     code, out = run(aa, ["time-fit", "--input", "@i"], i=doc)
                     self.assertEqual((code, out["status"]), (0, "ok"), str(out)[:300])
                     for name, want, size in zip(self.FREE, truth, (u, 1 / u, 1.0, 1.0)):
