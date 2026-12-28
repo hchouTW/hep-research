@@ -7,6 +7,8 @@ For each case in tests/routing/cases.json:
   the expected skill, so the description itself routes the request away;
 - an underspecified case expects "ask"; a limited-support (out-of-v1) case expects a core owner whose SKILL.md
   carries the "no validated domain profile" notice, and so does every skill in its optional "also_accept" list;
+- "handover_from" (a skill that may open first when the expected owner is opened after it) names another core skill, never
+  the excluded one, and one line of that skill's SKILL.md holds "handover_text" and the name of the expected owner;
 - handoff chains use real skills, end, and contain at most one round trip between two skills.
 Coverage: at least one direct, one neighboring and one negative case per skill (direct and negative counted for
 the skill the case is about), one case per journey listed in docs/researcher-journeys.md, English, Traditional and Simplified Chinese, Japanese and
@@ -148,6 +150,17 @@ def chain_ok(chain) -> list[str]:
     return errs
 
 
+def handover_errors(c: dict, d: dict) -> list[str]:
+    """The skill that may open first must hand the topic to the expected owner in its own text."""
+    first, text, exp = c["handover_from"], c.get("handover_text"), c["expected_primary"]
+    if first not in d or first in (exp, c.get("not")):
+        return [f"handover_from names {first!r}, not another core skill that the case allows"]
+    body = d[first]["body"].split("\n---", 1)[-1]  # the description is no hand-over
+    if not text or not any(text in line and exp in line for line in body.splitlines()):
+        return [f"no line of the {first} SKILL.md holds {text!r} and {exp}"]
+    return []
+
+
 def main() -> int:
     d = descriptions()
     cases = json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]
@@ -183,6 +196,8 @@ def main() -> int:
                     errs.append(f"also_accept names {o!r}, not another core skill")
                 elif not LIMITED.search(d[o]["body"]):
                     errs.append(f"{o} SKILL.md lacks the limited-support notice")
+            if "handover_from" in c:
+                errs += handover_errors(c, d)
         if c["kind"] in ("neighboring", "negative", "ams-computing"):
             ns = c.get("not")
             if ns not in SKILLS:
