@@ -10,6 +10,9 @@ Chain:
    labelled fallback that needs no ML backend, so the committed output reproduces everywhere); with --with-bdt the
    cross-trained BDT of skills/hep-ml/scripts/train_bdt.py (xgboost or scikit-learn, optional extra `bdt`). The AUC
    on held-out events is compared with the Bayes limit Phi(|d| / sqrt 2) within its statistical spread.
+   With --with-bdt the BDT is then applied (apply_bdt.py) to simulated events that it was not trained on, as they are and
+   with the scale of the first background feature moved up and down, and score_systematics.py makes templates of the score
+   (bdt_templates/: a pyhf workspace, the input of syst_templates.py and a summary). The fit of step 3 does not use them.
 2. Cut at score > 0 and histogram the mass of the selected events (simulation templates and pseudo-data).
 3. Fit (hep-statistics): core/stats/template_fit.py bb-fit gives the signal yield; mu = yield / expected yield. With
    --root-python PY (a Python with PyROOT) a RooFit extended template fit runs too and roofit_fit_check.py maps its
@@ -47,7 +50,9 @@ sys.path.insert(0, str(PLUGIN))
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 
-SC = {"bdt": PLUGIN / "skills/hep-ml/scripts/train_bdt.py", "fit": PLUGIN / "core/stats/template_fit.py",
+SC = {"bdt": PLUGIN / "skills/hep-ml/scripts/train_bdt.py", "apply": PLUGIN / "skills/hep-ml/scripts/apply_bdt.py",
+      "templates": PLUGIN / "skills/hep-ml/scripts/score_systematics.py",
+      "shapes": PLUGIN / "skills/hep-statistics/scripts/syst_templates.py", "fit": PLUGIN / "core/stats/template_fit.py",
       "result": PLUGIN / "skills/hep-statistics/scripts/result_artifact.py",
       "roofit": PLUGIN / "skills/hep-statistics/scripts/roofit_fit_check.py",
       "render": PLUGIN / "skills/hep-authoring/scripts/render_results.py",
@@ -56,6 +61,9 @@ SC = {"bdt": PLUGIN / "skills/hep-ml/scripts/train_bdt.py", "fit": PLUGIN / "cor
 D = (1.2, 0.8)  # class separation of the two features (in units of their width)
 MASS_EDGES = np.linspace(100.0, 150.0, 26)
 N_SIG_MC, N_BKG_MC, N_SIG_DATA, N_BKG_DATA = 20000, 200000, 600, 6000  # expected data yields before the cut
+N_TRAIN_BDT, N_TEMPLATE_BDT = 6000, 12000  # events per class: for the training, and other ones for the templates
+SCALE_SHIFT = 0.1  # +-1 sigma of the invented scale uncertainty of x0 for background, in units of its width
+SCORE_EDGES = [0.0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]
 CRITERIA = {"auc_pull_abs": 3.0, "mu_pull_abs": 3.0}
 LABEL = "SYNTHETIC and ILLUSTRATIVE: invented signal and background; describes no experiment"
 ROOFIT = r'''
@@ -152,6 +160,55 @@ def dataset_record(path, counts, label, created):
     Path(path).write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
 
 
+def write_events(path, ids, label, weight, x):
+    """Events of both classes for the BDT tools; the event number is the id plus 100000."""
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("id,event,label,weight,x0,x1\n" + "".join(
+            f"{i},{100000 + i},{c},{float(w)!r},{float(f[0])!r},{float(f[1])!r}\n" for i, c, w, f in zip(ids, label, weight, x)))
+
+
+def bdt_templates(work, out, xs, xb):
+    """Templates of the BDT score, nominal and with the background scale moved, from events after the training part.
+
+    No event may be scored by a model that was trained on it. Here the templates use other events with numbers of their
+    own. The training events could be used as well: with own-fold, the default of apply_bdt.py, each one is scored by the
+    model that did not see it."""
+    parts = [x[N_TRAIN_BDT:N_TRAIN_BDT + N_TEMPLATE_BDT] for x in (xs, xb)]
+    label = np.repeat([1, 0], [len(p) for p in parts])
+    ids = 2 * N_TRAIN_BDT + np.arange(len(label))
+    # each class has the expected yield of the data set inside the mass window
+    yields = {1: N_SIG_DATA * len(xs) / N_SIG_MC, 0: N_BKG_DATA * len(xb) / N_BKG_MC}
+    weight = np.array([yields[c] / len(parts[1 - c]) for c in label.tolist()])
+    overlap = None
+    for name, shift in (("nominal", 0.0), ("scale_up", SCALE_SHIFT), ("scale_down", -SCALE_SHIFT)):
+        x = np.concatenate(parts)
+        x[label == 0, 0] += shift  # the same events: same ids, so the MC error of a shift counts only what moved
+        write_events(work / f"{name}.csv", ids, label, weight, x)
+        code, applied, err = tool("apply", "--run-summary", "bdt/run_summary.json", "--events", f"{name}.csv", "--sample-kind",
+                                  "simulation", "--keep-columns", "label,weight", "--out", f"{name}_scores.csv", "--status",
+                                  "synthetic", cwd=work)
+        if code != 0:
+            raise SystemExit(f"apply_bdt.py failed ({code}): {applied.get('error') or err[-400:]}")
+        overlap = max(overlap or 0, applied["training_manifest_matches"])
+    (work / "templates.json").write_text(json.dumps({
+        "score_column": "score", "score_edges": SCORE_EDGES, "label_column": "label", "weight_column": "weight",
+        "samples": [{"name": "signal", "kind": "signal", "labels": ["1"]}, {"name": "background", "kind": "background", "labels": ["0"]}],
+        "variations": [{"name": "background_scale", "kind": "rescored", "up": "scale_up_scores.csv", "down": "scale_down_scores.csv",
+                        "events": "same-events", "acts_on": ["background"]}]}), encoding="utf-8")
+    code, made, err = tool("templates", "--nominal", "nominal_scores.csv", "--config", "templates.json", "--out-dir", "templates",
+                           "--status", "synthetic", cwd=work)
+    if code != 0:
+        raise SystemExit(f"score_systematics.py failed ({code}): {made.get('error') or err[-400:]}")
+    shutil.copytree(work / "templates", out / "bdt_templates", dirs_exist_ok=True)
+    code, _, _ = tool("shapes", "positivity", "--input", "shape_limit_input.json", cwd=work / "templates")
+    summary = json.loads((work / "templates" / "template_summary.json").read_text(encoding="utf-8"))
+    shift = summary["variations"][0]["templates"]["background"]["up"]
+    return {"events": len(ids), "training_events_among_them": overlap, "score_edges": SCORE_EDGES,
+            "signal": rnd(summary["nominal"]["signal"]["content"]), "background": rnd(summary["nominal"]["background"]["content"]),
+            "background_scale_up_shift": rnd(shift["shift"]), "background_scale_up_shift_mc_error": rnd(shift["error"]),
+            "expected": {"signal": rnd(yields[1]), "background": rnd(yields[0])}, "positivity_exit": code}
+
+
 DRAFT = r"""\documentclass{article}
 \begin{document}
 \input{numbers.tex}
@@ -187,17 +244,12 @@ def main(argv=None) -> int:
     xb, mb = generate(rng, N_BKG_MC, 0)
     bayes = 0.5 * (1 + math.erf(math.hypot(*D) / math.sqrt(2) / math.sqrt(2)))
     if a.with_bdt:
-        n = min(len(xs), 6000)
-        rows = [{"id": i, "event": 100000 + i, "label": 1, "weight": 1.0, "x0": f[0], "x1": f[1]}
-                for i, f in enumerate(xs[:n])]
-        rows += [{"id": n + i, "event": 100000 + n + i, "label": 0, "weight": 1.0, "x0": f[0], "x1": f[1]}
-                 for i, f in enumerate(xb[:n])]
-        with open(work / "bdt.csv", "w", encoding="utf-8") as fh:
-            fh.write("id,event,label,weight,x0,x1\n" + "".join(
-                f"{r['id']},{r['event']},{r['label']},{r['weight']},{float(r['x0'])!r},{float(r['x1'])!r}\n" for r in rows))
+        n = min(len(xs), N_TRAIN_BDT)
+        write_events(work / "bdt.csv", np.arange(2 * n), np.repeat([1, 0], n), np.ones(2 * n), np.concatenate([xs[:n], xb[:n]]))
         (work / "bdt.json").write_text(json.dumps({"features": ["x0", "x1"], "label": "label", "weight": "weight",
                                                     "id": "id", "event_number": "event", "folds": 3,
                                                     "backend": "xgboost", "seed": a.seed % 1000,
+                                                    "training_sample_kind": "simulation",
                                                     "hyperparameters": {"max_depth": [2], "learning_rate": [0.2],
                                                                         "n_estimators": [80]},
                                                     "objective": "auc"}), encoding="utf-8")
@@ -207,6 +259,7 @@ def main(argv=None) -> int:
             raise SystemExit(f"train_bdt.py failed ({code}): {bdt.get('error') or err[-400:]}")
         measured, n_s, n_b = bdt["metrics"]["test"]["auc_weighted"], n, n
         score_kind = f"train_bdt.py ({bdt['backend']}), out-of-fold"
+        templates = bdt_templates(work, out, xs, xb)
     else:
         hs, hb_ = xs[len(xs) // 2:], xb[len(xb) // 2:]  # held-out half
         measured, n_s, n_b = auc(bayes_score(hs), bayes_score(hb_)), len(hs), len(hb_)
@@ -343,6 +396,12 @@ def main(argv=None) -> int:
         "roofit_step_ran_or_exited_3": roofit.get("ran") is True or roofit.get("exit_code") == 3,
         "synthetic_watermark_in_macros": "\\hepSynthetic{" in tex,
     }
+    if a.with_bdt:
+        passed.update({
+            "bdt_templates_hold_no_training_event": templates["training_events_among_them"] == 0,
+            "bdt_templates_sum_to_the_expected_yields": all(
+                math.isclose(sum(templates[k]), v, rel_tol=1e-4) for k, v in templates["expected"].items()),
+            "bdt_templates_pass_the_positivity_check": templates["positivity_exit"] == 0})
     passed = {k: bool(v) for k, v in passed.items()}
     results = {"label": LABEL, "seed": a.seed, "score": score_kind, "bayes_auc": rnd(bayes), "auc": rnd(measured),
                "auc_sigma": rnd(sigma_auc), "auc_pull": rnd(auc_pull, 4), "selected_data_events": int(data.sum()),
@@ -354,7 +413,7 @@ def main(argv=None) -> int:
     if not a.with_bdt:  # the default run is the committed, byte-reproducible one
         (out / "results.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     else:
-        (out / "results_bdt.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
+        (out / "results_bdt.json").write_text(json.dumps({**results, "bdt_templates": templates}, indent=1) + "\n", encoding="utf-8")
     (out / "report.md").write_text(
         f"# Analysis to paper (E-4)\n\n{LABEL}.\n\nScore: {score_kind}. AUC {measured:.4f} vs Bayes {bayes:.4f} "
         f"(pull {auc_pull:.2f}). mu = {q['value']} +- {q['uncertainty']} (PDG rounding of {mu:.6g} +- {sigma_mu:.6g}).\n\n"

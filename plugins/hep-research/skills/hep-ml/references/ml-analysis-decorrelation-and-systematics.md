@@ -96,10 +96,18 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    label, weight and weight variations with `--keep-columns`. A shifted energy scale moves events between score bins; a
    weight cannot describe that. Only sources that change weights and nothing else (pileup, efficiency corrections)
    are weight columns of the nominal sample. Samples that differ in model hash, calibration or fold rule are refused.
+   No event may be scored by a model that was trained on it, in the nominal or in a varied sample. `apply_bdt.py` with
+   `own-fold` ensures this, so the training events of a cross-trained BDT can be used. A network of `inference.py` has one
+   model and the tool does not look for its training events: score the test part of the split, or an independent sample, and
+   normalize the weights to it. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
+   weights and may fill only a small part of 0 to 1.
 2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
    `independent`: another production, such as a second generator. There is no default, because two productions often
    number their events alike, and equal ids would then pass for shared events. A shared event must keep its label and its
-   fold (the model that scores it). When separate files use the same ids, a prefix per file keeps them apart.
+   fold (the model that scores it): a changed label is refused when its old or its new sample is in `acts_on`. When the nominal
+   files use the same ids in several samples, and one shared id is enough, a changed label cannot be told from one event that
+   leaves the selection and another one that enters it. The tool then takes them as different events and only warns with their
+   number, although the templates are wrong if labels did change. Give the ids a prefix per file: that makes the check exact.
 3. **Read the errors.** The MC error of a shift is not that of two independent histograms. With the change
    d = w(varied) − w(nominal) of one event in one bin, its variance is Σd²:
 
@@ -114,12 +122,16 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    collisions, as in separate productions that number their events alike. If one collision has rows in several samples
    (jets of different flavour), set `"groups_span_samples": true`. Weights keep their sign.
 4. **Look at the diagnostics** per variation and sample: yield change, largest bin shift over its MC error, events that
-   changed bin, change of the working-point efficiency, and bins that up and down move the same way (`same_direction`):
+   changed bin, change of the working-point efficiency (`working_point`: the `score_cut` that `train_bdt.py` prints on
+   stdout and stores in no file, so keep that output), and bins that up and down move the same way (`same_direction`):
    that is no ±1σ pair, and the origin of the source has to explain it. `largest_relative_bin_shift` puts the sources to which the
    classifier reacts most first. A shift below its own error is compatible with MC noise, and may still be real; more
    simulation or smoothing tells, not a fit.
    `training_domain` counts the selected events flagged as outside the training domain, not flagged, and not checked; by
    default the full domain model checks only part of a sample, so zero flagged events say nothing about those not checked.
+   Form no rate from these counts: every event outside a feature range is flagged, whether the full model checked it or not.
+   The rate of the full model is `domain.full_model.flagged / domain.full_model.checked` in the sidecar of a scored sample of
+   `apply_bdt.py`. If `domain.full_model.checked` is 0 there, only the feature ranges were compared, and the tool warns.
 
 **Outputs**
 
