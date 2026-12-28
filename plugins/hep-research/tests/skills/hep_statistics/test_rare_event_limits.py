@@ -816,6 +816,23 @@ class Rolke(unittest.TestCase):
         self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in out["engine"]["construction"]["rows"]))
         self.assertGreater(fits["events"]["rolke_exact_minimum"], 0)
 
+    def test_failed_data_fits_take_the_closed_form_global_fit(self):
+        """Oracle (analytic): with s free the terms separate, so b and e sit at their measurements and s = (n - b) / e. The
+        fits of these data failed before (CL 0.9): 1000 events at b 2e-4 and efficiency 1e-4, and 25 events at b 0 +- 1 and
+        0.02 +- 0.001."""
+        for n, extra, expected in ((1000, {"b": 2e-4, "eff": 1e-4}, 9999998.0),
+                                   (25, {"b": 0.0, "sigma_b": 1.0, "eff": 0.02, "sigma_eff": 0.001}, 1250.0)):
+            out, _ = R.rolke(R.RolkeSetup(n, **extra), 0.9, None)
+            self.assertIsNone(out.get("error"), (n, extra))
+            self.assertAlmostEqual(out["rolke"]["s_hat_bounded"] / expected, 1.0, delta=1e-6)
+            self.assertTrue(out["interval"]["lower"] < expected < out["interval"]["upper"])
+
+    def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
+        """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
+        engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
+        found = R.RolkeSetup(1000, b=2e-4, eff=1e-4, sigma_eff=2e-5).limit_at_infinite_s()
+        self.assertAlmostEqual(found, 1000 - 1000 * math.log(1000) + math.lgamma(1001) + 12.5, delta=1e-6)
+
     def test_fit_without_a_finite_minimum_stays_failed_and_counted(self):
         """Negative: where the NLL is infinite everywhere (mocked) the fit fails, and the log counts it once as failed and
         as no replaced fit."""
@@ -890,7 +907,8 @@ class Rolke(unittest.TestCase):
     def test_flat_profile_end_against_scipy_densities(self):
         """Oracle (third party): the upper end from scipy.stats' Poisson, binomial and normal densities, minimized over
         ln b and ln e by scipy.optimize (Nelder-Mead from three starts, no plugin code), and brentq in ln s. OFF 200 at
-        tau 0.5 with 1 of 1 trials printed 7.5e7 instead of 4.3e10 (n 30000, CL 0.9999999)."""
+        tau 0.5 with 1 of 1 trials printed 7.5e7 instead of 4.3e10 (n 30000, CL 0.9999999).
+        The Gaussian case, far from saturation, is a control: it was right before."""
         try:
             from scipy import optimize, stats
         except ImportError:
@@ -923,6 +941,85 @@ class Rolke(unittest.TestCase):
                                            math.log(1.05 * n / (eff or (1.0,))[0]), math.log(1e13), xtol=1e-7))
             asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
             self.assertAlmostEqual(asym["upper"] / end, 1.0, delta=1e-4, msg=str((n, cl, eff, end)))
+
+    def test_saturating_gaussian_efficiency_end_against_scipy_densities(self):
+        """Oracle (third party): a Gaussian efficiency whose (e / sigma)^2 is just above z^2, so the profile levels off just
+        above z^2. scipy.stats' Poisson and normal densities, minimized over ln e by scipy.optimize (bounded Brent, no plugin
+        code), give the end by brentq in ln s. These ends were printed, status ok: n 100, CL 0.9 gave 143254.6 instead of
+        333940.2. The last case, sigma / e = 0.58, was right before: every wrong end lay above 2000 sqrt(n)."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+
+        def least(n, b, s, eff):
+            r = optimize.minimize_scalar(lambda u: -stats.poisson.logpmf(n, math.exp(u) * s + b)
+                                         - stats.norm.logpdf(eff[0], math.exp(u), eff[1]),
+                                         bounds=(math.log((n - b) / s) - 0.5, min(0.0, math.log((n - b) / s) + 0.5)),
+                                         method="bounded", options={"xatol": 1e-11})
+            return float(r.fun)
+        for n, b, eff, cl, wrong in ((100, 2.0, (0.5, 0.3038), 0.9, True), (50000, 100.0, (0.5, 0.2995), 0.9, True),
+                                     (100, 2.0, (0.5, 0.502), 0.68, True), (1000, 100.0, (0.5, 0.255), 0.95, True),
+                                     (1000, 100.0, (0.5, 0.1665), 0.9973, True), (100, 2.0, (0.5, 0.29), 0.9, False)):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            low = -stats.poisson.logpmf(n, n) - stats.norm.logpdf(eff[0], eff[0], eff[1])
+            out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff[0], sigma_eff=eff[1]), cl, None)
+            end = math.exp(optimize.brentq(lambda v: 2 * (least(n, b, math.exp(v), eff) - low) - z2,
+                                           math.log(3 * n / eff[0]), math.log(1e10), xtol=1e-9))
+            self.assertAlmostEqual(out["interval"]["upper"] / end, 1.0, delta=2e-4, msg=str((n, cl, eff, end)))
+            self.assertEqual(end > 2000 * math.sqrt(n), wrong, (n, cl, eff, end))
+
+    def test_exact_minimum_against_scipy(self):
+        """Oracle (third party): exact_minimum itself, for every background and efficiency kind, global and at fixed signals,
+        against scipy.optimize (L-BFGS-B from several starts) on a sum of scipy.stats log densities written here. Its
+        point must have the NLL of its own coordinates and lie on the minimum: no lower NLL anywhere scipy looks."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        backgrounds = ({"b": 3.0}, {"b": 3.0, "sigma_b": 1.0}, {"b": 0.0, "sigma_b": 1.0}, {"b": 0.5, "sigma_b": 4.0},
+                       {"off": 0, "tau": 2.0}, {"off": 9, "tau": 0.5})
+        efficiencies = ({"eff": 0.4}, {"eff": 0.4, "sigma_eff": 0.05}, {"eff": 0.9, "sigma_eff": 0.3},
+                        {"eff_trials": 50, "eff_passed": 40}, {"eff_trials": 5, "eff_passed": 5})
+
+        def density(n, bkg, eff):
+            def nll(s, b, e):
+                total = -stats.poisson.logpmf(n, e * s + b)
+                if "tau" in bkg:
+                    total -= stats.poisson.logpmf(bkg["off"], bkg["tau"] * b)
+                elif "sigma_b" in bkg:
+                    total -= stats.norm.logpdf(bkg["b"], b, bkg["sigma_b"])
+                if "sigma_eff" in eff:
+                    total -= stats.norm.logpdf(eff["eff"], e, eff["sigma_eff"])
+                elif "eff_trials" in eff:
+                    total -= stats.binom.logpmf(eff["eff_passed"], eff["eff_trials"], e)
+                return float(total)
+            return nll
+        for n in (0, 2, 60):
+            for bkg in backgrounds:
+                for eff in efficiencies:
+                    setup = R.RolkeSetup(n, **bkg, **eff)
+                    prob = R._RolkeProblem(setup.model(), setup)
+                    nll = density(n, bkg, eff)
+                    e0, b0 = eff.get("eff", 0.8), bkg.get("b", 4.0)
+                    vary_b, vary_e = "sigma_b" in bkg or "tau" in bkg, "eff" not in eff or "sigma_eff" in eff
+                    for mu in (None, 0.0, 400.0):
+                        x = prob.exact_minimum(None, mu).x
+
+                        def point(q, mu=mu):   # (s, b, e) from the scaled free coordinates
+                            q = list(q)
+                            return (q.pop(0) * 100.0 if mu is None else mu, q.pop(0) * 10.0 if vary_b else b0,
+                                    q.pop(0) if vary_e else e0)
+                        size = (mu is None) + vary_b + vary_e
+                        best = nll(*point([])) if not size else math.inf
+                        for start in ((0.1, 0.3, 0.7), (0.02, 1.2, 0.05)) if size else ():
+                            q0 = [v for v, used in zip(start, (mu is None, vary_b, vary_e)) if used]
+                            box = [v for v, used in zip(((0, 50), (1e-9, 20), (1e-9, 1)), (mu is None, vary_b, vary_e)) if used]
+                            r = optimize.minimize(lambda q: min(nll(*point(q)), 1e6), q0, method="L-BFGS-B", bounds=box,
+                                                  options={"ftol": 1e-14, "gtol": 1e-9})
+                            best = min(best, float(r.fun))
+                        self.assertLess(nll(*x), best + 1e-7, (n, bkg, eff, mu, x))
+                        self.assertGreater(nll(*x), best - 1e-3, (n, bkg, eff, mu, x))
 
     def test_flat_profile_rises_with_ln_s_against_sympy_stats(self):
         """Oracle (symbolic, sympy.stats densities): with e s and b held at their best values the NLL of 1 of 1 trials is
