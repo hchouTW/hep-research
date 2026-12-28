@@ -443,18 +443,27 @@ def _verdict(fun, x):
     zero, one = np.zeros(len(x)), np.eye(len(x))
     axes = np.diag(_parameter_units(fun, x))
     first = _hessian(lambda u: fun(x + axes @ u), zero, np.full(len(x), 1e-2))
-    if np.all(np.isfinite(first)):
-        size, vectors = np.linalg.eigh(first)
-        axes = axes @ vectors / np.sqrt(np.maximum(size, 1e-9 * max(float(size[-1]), 1e-300)) / 2.0)
+    hess = first
+    for _ in range(4):           # until a step along each axis is a step in errors: the second time in all but extreme cases
+        if np.all(np.isfinite(hess)):
+            size, vectors = np.linalg.eigh(hess)
+            axes = axes @ vectors / np.sqrt(np.maximum(size, 1e-9 * max(float(size[-1]), 1e-300)) / 2.0)
 
-    def along(u):
-        return fun(x + axes @ u)
-    g = np.array([(along(e) - along(-e)) / 6e-2 for e in 3e-2 * one])
-    # extrapolated to step 0 from two steps: the product of a normalization and a flux is not parabolic over 0.03 errors
-    hess = (4.0 * _hessian(along, zero, np.full(len(x), 1.5e-2)) - _hessian(along, zero, np.full(len(x), 3e-2))) / 3.0
-    if not (np.all(np.isfinite(hess)) and float(np.linalg.eigvalsh(hess)[0]) > FLAT):
-        raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
+        def along(u, axes=axes):
+            return fun(x + axes @ u)
+        # extrapolated to step 0 from two steps: a normalization times a flux is not parabolic over 0.03 errors
+        hess = (4.0 * _hessian(along, zero, np.full(len(x), 1.5e-2)) - _hessian(along, zero, np.full(len(x), 3e-2))) / 3.0
+        if not (np.all(np.isfinite(hess)) and float(np.linalg.eigvalsh(hess)[0]) > FLAT):
+            raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
+                              condition="fit-converged")
+        size = np.linalg.eigvalsh(hess) / 2.0
+        if 0.25 < size[0] and size[-1] < 4.0:
+            break
+    else:
+        raise CovFitError("the errors cannot be resolved in double precision: the data are too precise for parameters with "
+                          "such a correlation; write the model in other parameters (a line in x - mean(x))",
                           condition="fit-converged")
+    g = np.array([(along(e) - along(-e)) / 6e-2 for e in 3e-2 * one])
     edm = 0.5 * float(g @ np.linalg.solve(hess, g))
     if not edm <= EDM_MAX:
         raise CovFitError(f"the fit did not converge (EDM {edm:.2e} > {EDM_MAX:g})", condition="fit-converged")
@@ -484,14 +493,19 @@ RANK_STEP = 1e-3   # difference step of _parameters_seen, in conditional errors
 RANK_TOL = 1e-9    # smallest singular value that counts, for a Jacobian whose columns are about one
 
 
-def _parameters_seen(pred, theta, cov, curvature) -> int:
+def _parameters_seen(pred, theta, cov, curvature, errors=None) -> int:
     """How many combinations of the parameters the prediction depends on, for the number of degrees of freedom: the rank
     of its Jacobian per error of the data (cov) and per conditional error of each parameter, sqrt(2 / curvature) with the
     diagonal of the Hessian of -2 ln L. Step, matrix and threshold have no unit, so the count is the same for a mass in
-    GeV and in eV; the threshold is not below the rounding of the difference quotient."""
+    GeV and in eV; the threshold is not below the rounding of the difference quotient. errors: the covariance of the
+    parameters, whose axes are taken instead (the columns of a line far from the origin are parallel to 1e-7)."""
     low = np.linalg.cholesky(cov)
-    step = RANK_STEP * np.sqrt(2.0 / np.asarray(curvature, dtype=float))
-    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in np.diag(step)]).T / (2 * RANK_STEP)
+    steps = np.diag(np.sqrt(2.0 / np.asarray(curvature, dtype=float)))
+    if errors is not None:
+        size = np.sqrt(np.diag(errors))
+        value, vectors = np.linalg.eigh(errors / size[:, None] / size)
+        steps = (size[:, None] * vectors * np.sqrt(np.maximum(value, 0.0))).T
+    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in RANK_STEP * steps]).T / (2 * RANK_STEP)
     rounding = 10 * np.finfo(float).eps * float(np.abs(np.linalg.solve(low, pred(theta))).max()) / RANK_STEP
     return int(np.linalg.matrix_rank(jac, tol=max(RANK_TOL, rounding)))
 
@@ -658,7 +672,7 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
         cr = q.T @ c @ q
         chi2 = float(r @ np.linalg.solve(cr, r))
         extra = {}
-        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess))
+        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess), cov_theta)
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
