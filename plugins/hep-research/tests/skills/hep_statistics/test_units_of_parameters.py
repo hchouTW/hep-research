@@ -531,5 +531,99 @@ class DegreesOfFreedom(unittest.TestCase):
         self.assertEqual((code, out["dof"]), (0, 4))
 
 
+class CovarianceFitUnits(unittest.TestCase):
+    """COVARIANCE-FIT-PARAMETER-UNIT: fluxes of any size in the plain and the datasets form, with and without a bound."""
+    UNITS = (1.0, 1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-45, 1e4, 1e8)
+
+    @staticmethod
+    def line():
+        """A line through six points with 1% errors: least squares in exact fractions."""
+        x = [Fraction(v) for v in (1, 2, 4, 5, 7, 11)]
+        y = [Fraction(v, 1000) for v in (1203, 1389, 1822, 1996, 2415, 3180)]
+        w = [1 / (v / 100) ** 2 for v in y]
+        s0, s1, s2 = (sum(a * b ** k for a, b in zip(w, x)) for k in range(3))
+        t0, t1 = sum(a * c for a, c in zip(w, y)), sum(a * b * c for a, b, c in zip(w, x, y))
+        det = s0 * s2 - s1 ** 2
+        theta = ((s2 * t0 - s1 * t1) / det, (s0 * t1 - s1 * t0) / det)
+        chi2 = sum(a * (c - theta[0] - theta[1] * b) ** 2 for a, b, c in zip(w, x, y))
+        errors = (math.sqrt(s2 / det), math.sqrt(s0 / det))
+        return x, y, [float(v) for v in theta], errors, float(chi2)
+
+    def test_a_line_against_exact_least_squares(self):
+        x, y, theta, errors, chi2 = self.line()
+        for u in self.UNITS:
+            data = {"y": [float(v) * u for v in y], "cov": np.diag([(float(v) * u / 100) ** 2 for v in y]).tolist(),
+                    "x": [float(v) for v in x]}
+            for form in ("plain", "datasets"):
+                with self.subTest(unit=u, form=form):
+                    doc = dict(data, model="line") if form == "plain" else {"model": "line", "datasets": [dict(data, name="a")]}
+                    code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                    self.assertEqual((code, out["dof"]), (0, 4))
+                    self.assertAlmostEqual(out["chi2"], chi2, delta=1e-5)
+                    for got, err, want, sigma in zip(out["theta"], out["theta_errors"], theta, errors):
+                        self.assertAlmostEqual(got / u, want, delta=2e-3 * sigma)
+                        self.assertAlmostEqual(err / u / sigma, 1.0, delta=2e-3)
+
+    def test_a_power_law_against_scipy(self):
+        x = np.array([1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0, 40.0])
+        y = (x / 10) ** -2.7 * (1 + 0.01 * np.random.default_rng(3).standard_normal(8))
+        want, cov = optimize.curve_fit(lambda v, a, g: a * (v / 10) ** -g, x, y, [1, 2.7], sigma=0.01 * y, absolute_sigma=True,
+                                       xtol=1e-14, ftol=1e-14)
+        sigma = np.sqrt(np.diag(cov))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "law.py")
+            path.write_text("def f(t, x):\n    return t[0] * (x / 10.0) ** (-t[1])\n")
+            for u in self.UNITS:
+                with self.subTest(unit=u):
+                    doc = {"model": "plugin", "model_options": {"plugin": {"path": str(path), "function": "f", "n_params": 2}},
+                           "start": [1.1 * u, 2.5], "bounds": [[0, None], None],
+                           "datasets": [{"name": "a", "y": (y * u).tolist(), "x": x.tolist(),
+                                         "cov": np.diag((0.01 * y * u) ** 2).tolist()}]}
+                    code, out = run(cf, ["fit", "--allow-plugin", "--input", "@i"], i=doc)
+                    self.assertEqual((code, out.get("at_bound")), (0, []))
+                    for k in range(2):
+                        scale = (u, 1.0)[k]
+                        self.assertAlmostEqual(out["theta"][k] / scale, want[k], delta=2e-3 * sigma[k])
+                        self.assertAlmostEqual(out["theta_errors"][k] / scale / sigma[k], 1.0, delta=0.01)
+
+    @staticmethod
+    def bounded(y, u):
+        return {"model": "constant", "start": [1.5 * u], "bounds": [[0, None]],
+                "datasets": [{"name": "a", "y": [v * u for v in y], "cov": np.diag([u * u] * 4).tolist(), "x": [1, 2, 3, 4]}]}
+
+    def test_a_flux_with_a_bound_at_zero(self):
+        # mean of four values with error 1: 77/40 +- 1/2, 3.9 sigma above the bound
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([2.0, 2.5, 1.0, 2.2], u))
+                self.assertEqual((code, out["at_bound"]), (0, []))
+                self.assertAlmostEqual(out["theta"][0] / u, 77 / 40, delta=1e-3)
+                self.assertAlmostEqual(out["theta_errors"][0] / u, 0.5, delta=1e-3)
+
+    def test_a_flux_on_its_bound(self):
+        # a negative mean: the best allowed value is 0, chi2 = 2^2 + 1 + 0.5^2 + 0.3^2
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([-2.0, 1.0, -0.5, -0.3], u))
+                self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
+                self.assertAlmostEqual(out["chi2"], 5.34, delta=1e-9)
+
+    def test_a_flat_direction_is_still_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "flat.py")
+            path.write_text("import numpy as np\n\ndef f(t, x):\n    return np.full(len(x), t[0] + t[1])\n")
+            for u in (1.0, 1e-8, 1e6):
+                with self.subTest(unit=u):
+                    doc = {"model": "plugin", "model_options": {"plugin": {"path": str(path), "function": "f", "n_params": 2}},
+                           "start": [u, u], "y": [2 * u, 3 * u, 2.5 * u], "cov": np.diag([0.01 * u * u] * 3).tolist()}
+                    code, out = run(cf, ["fit", "--allow-plugin", "--input", "@i"], i=doc)
+                    self.assertNotEqual(code, 0, out)
+
+    def test_negative_control_without_units_the_flux_is_put_on_its_bound(self):
+        with mock.patch.object(cf, "_parameter_units", lambda fun, x, bounds=None: np.ones(len(x)), create=True):
+            code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([2.0, 2.5, 1.0, 2.2], 1e-8))
+        self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
+
+
 if __name__ == "__main__":
     unittest.main()
