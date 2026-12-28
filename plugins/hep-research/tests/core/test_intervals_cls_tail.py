@@ -1,0 +1,134 @@
+"""Asymptotic CLs for data far below the background (likelihood_limits._cls_asymptotic): CLS-ASYMPTOTIC-TAIL.
+
+CLs is a ratio of two upper tails of the normal distribution. Up to 0.93.0 both were computed as 1 - Phi, which is rounding
+noise beyond about 7 and 0 beyond 8.3; CLs was then set to 1 and the limit became much too large, with status ok.
+
+Oracles, none of which uses the code under test: the closed form of the count with a known background, solved with SciPy's
+norm.logsf and brentq (independent implementation); the bounds x / (x^2 + 1) < Q(x) / phi(x) < 1 / x of the Mills ratio
+(analytic). Invariant: CLs falls with the signal, stays at or below 1 and at or above CLs+b. Negative control: the ratio of
+1 - Phi, rebuilt here, gives 1 or a limit far from the oracle. All inputs are SYNTHETIC.
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from statistics import NormalDist
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from core.stats import intervals as iv  # noqa: E402
+from core.stats import likelihood_limits as ll  # noqa: E402
+
+HAVE_SCIPY = importlib.util.find_spec("scipy") is not None
+NORMAL = NormalDist()
+DEFICITS = ((0, 60.0), (0, 80.0), (0, 120.0), (0, 880.0), (40, 200.0), (100, 400.0), (0, 1e4))
+
+
+def run(tool, command, doc, *args, flag="--model"):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "m.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            code = tool.main([command, flag, str(path), *args])
+    return code, json.loads(text.getvalue())
+
+
+def count_model(n, b):
+    poi = {"name": "m", "role": "poi", "init": 1.0, "lower": 0.0}
+    return {"schema_version": "1.0", "name": "x", "poi": "m",
+            "channels": [{"name": "c", "role": "signal-region", "observed": [n]}],
+            "samples": [{"name": "b", "channel": "c", "yields": [b], "modifiers": []},
+                        {"name": "s", "channel": "c", "yields": [1.0], "modifiers": [{"type": "poi", "parameter": "m"}]}],
+            "constraints": [], "parameters": [poi]}
+
+
+def q_tilde(n, b, s):
+    """2 ln L(best s >= 0) / L(s) of a count n with a known background b."""
+    best = max(n - b, 0.0)
+    return 2.0 * (s - best - (n * math.log((s + b) / (best + b)) if n else 0.0))
+
+
+def scipy_limit(n, b, cl):
+    from scipy.optimize import brentq
+    from scipy.stats import norm
+
+    def log_cls(s):
+        q, qa = q_tilde(n, b, s), q_tilde(b, b, s)
+        ra = math.sqrt(qa)
+        if q <= qa:
+            return norm.logsf(math.sqrt(q)) - norm.logcdf(ra - math.sqrt(q))
+        return norm.logsf((q + qa) / (2 * ra)) - norm.logsf((q - qa) / (2 * ra))
+    return brentq(lambda s: log_cls(s) - math.log(1 - cl), 1e-3, 20.0 * math.sqrt(b) + 20.0, xtol=1e-12)
+
+
+def rounded_cls(q, qa):
+    """The ratio of 1 - Phi, as it was."""
+    ra = math.sqrt(qa)
+    top, bottom = 1.0 - NORMAL.cdf((q + qa) / (2 * ra)), 1.0 - NORMAL.cdf((q - qa) / (2 * ra))
+    return top / bottom if bottom > 0 else 1.0
+
+
+class TestTail(unittest.TestCase):
+    @unittest.skipUnless(HAVE_SCIPY, "needs SciPy")
+    def test_limit_far_below_the_background_against_scipy(self):
+        for n, b in DEFICITS:
+            for cl in (0.9, 0.95):
+                with self.subTest(n=n, b=b, cl=cl):
+                    code, out = run(iv, "cls", count_model(n, b), "--cl", str(cl))
+                    self.assertEqual((code, out["status"]), (0, "ok"))
+                    ref = scipy_limit(n, b, cl)
+                    self.assertLess(abs(out["upper_limit"] - ref), 1e-6 * ref)
+
+    @unittest.skipUnless(HAVE_SCIPY, "needs SciPy")
+    def test_multibin_limit_far_below_the_background(self):
+        # equal signal-to-background in both bins: one count of the summed numbers
+        doc = {"bins": [{"n": 0, "s": 1.0, "b": 100.0}, {"n": 0, "s": 1.0, "b": 100.0}]}
+        code, out = run(ll, "multibin-limit", doc, "--seed", "1", flag="--input")
+        self.assertEqual(code, 0)
+        ref = scipy_limit(0, 200.0, 0.95) / 2.0
+        self.assertLess(abs(out["asymptotic_observed_cls_upper_limit"] - ref), 1e-5 * ref)
+
+    def test_cls_within_the_mills_bounds(self):
+        for low in (4.5, 7.0, 9.0, 20.0, 37.0, 60.0, 1000.0):
+            for ra in (1e-3, 0.05, 0.3, 1.0):
+                with self.subTest(low=low, ra=ra):
+                    high, q = low + ra, ra * ra + 2.0 * ra * low
+                    scale = math.exp(-0.5 * q)
+                    least = scale * high / (high * high + 1.0) * low
+                    most = scale / high * (low * low + 1.0) / low
+                    value = ll._cls_asymptotic(q, ra * ra)
+                    self.assertGreaterEqual(value, least * (1 - 1e-12))
+                    self.assertLessEqual(value, most * (1 + 1e-12))
+
+    def test_cls_falls_with_the_signal(self):
+        for n, b in DEFICITS:
+            previous = 1.0
+            for k in range(1, 60):
+                s = 0.25 * k
+                q, qa = q_tilde(n, b, s), q_tilde(b, b, s)
+                value = ll._cls_asymptotic(q, qa)
+                with self.subTest(n=n, b=b, s=s):
+                    self.assertLess(value, previous)
+                    self.assertGreaterEqual(value, iv._clsb_asymptotic(q, qa))
+                previous = value
+
+    def test_the_two_forms_agree_where_they_meet(self):
+        for ra in (0.01, 0.5, 3.0):
+            below, above = (ll._cls_asymptotic(ra * ra + 2 * ra * x, ra * ra) for x in (4.0 - 1e-13, 4.0 + 1e-13))
+            self.assertLess(abs(below - above), 1e-10)
+
+    def test_negative_control_the_old_ratio(self):
+        self.assertEqual(rounded_cls(q_tilde(0, 880.0, 3.0), q_tilde(880.0, 880.0, 3.0)), 1.0)
+        self.assertGreater(abs(rounded_cls(q_tilde(0, 80.0, 3.0), q_tilde(80.0, 80.0, 3.0)) - 0.05), 0.02)
+        q, qa = q_tilde(8, 12.0, 6.0), q_tilde(12.0, 12.0, 6.0)      # an ordinary deficit: the same number
+        self.assertEqual(ll._cls_asymptotic(q, qa), rounded_cls(q, qa))
+
+if __name__ == "__main__":
+    unittest.main()
