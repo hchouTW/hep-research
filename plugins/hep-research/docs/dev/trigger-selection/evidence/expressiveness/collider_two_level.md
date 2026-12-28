@@ -1,5 +1,7 @@
 # collider_two_level
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Main source: arXiv:2403.16134 (CMS), the 2018 data taking. arXiv:2006.10165 (CMS, Run 2) gives the unprescaled hardware seeds, the latency and the tag-and-probe method;
 arXiv:2309.05466 (CMS) gives two numbers, the 2018 threshold of the isolated-muon path and the Run 2 capacity of the storage system. All three are the same experiment. arXiv:2007.12539 and 1611.09661 (ATLAS) were downloaded and searched by keyword only; nothing
 in the file comes from them. Read in full text: the passages cited below, not the whole papers. The page is the printed page number.

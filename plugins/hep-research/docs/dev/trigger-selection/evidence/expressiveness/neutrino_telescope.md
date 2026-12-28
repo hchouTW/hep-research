@@ -1,5 +1,7 @@
 # neutrino_telescope.json: notes
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Sources read (copies under `T3/sources/`):
 - arXiv:1109.6096, IceCube Collaboration, design and performance of DeepCore: sections 2.2, 3.2, 3.3, table 1 read. It is the paper the task expects.
 - arXiv:0810.4930, IceCube data acquisition, reference [13] of that paper: sections 2.2, 2.4.6, 3.3.2 and 4.1 to 4.6 read. Used for the structure below the

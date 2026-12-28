@@ -1,5 +1,7 @@
 # anomaly_score_path
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Main source: arXiv:2312.10009, read in full. arXiv:2006.10165 is cited for what the main source does not say: the threshold (Table 1 p. 5) and the Tight quality (Table 2 p. 8) of
 L1_SingleMu22, the meaning of the zero-bias trigger (sec. 4 p. 4), and the calorimeter and muon triggers that build the objects (sec. 5 p. 7). Of that paper these passages were read, not the whole.
 The page is the printed page number. Unit change: ns to s.

@@ -8,6 +8,7 @@ wrong designs of the groups 2 to 5 in the same way."""
 from __future__ import annotations
 
 import copy
+import functools
 import itertools
 import re
 import sys
@@ -19,7 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts.schema import Report  # noqa: E402
-from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, TooManyBoxes, all_hold, check_project, intervals_overlap,  # noqa: E402
+from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap,  # noqa: E402
                                       node_region, with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
@@ -2052,17 +2053,69 @@ class AcceptedDesigns(unittest.TestCase):
         reference, answers = node_region(both_hold({"op": "or", "terms": ways}, threshold("y", 1.0)), "reference"), []
         counts = set()
         for limit in range(1, 200):
-            with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_BOX_STEPS", limit):
+            with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_SETTING_STEPS", limit):
                 pair = RegionPair(node_region(threshold("x", 3.0), "path"), reference)
-                try:
-                    answers.append(pair.missed_in({"x"}))
-                except TooManyBoxes:  # already before the mixed settings
-                    self.assertEqual(answers, [])
-                    continue
-                self.assertLessEqual(pair.steps, limit)
-                counts.add(pair.steps)
+                answers.append(pair.missed_in({"x"}))
+                counts.add((pair.steps, pair.most))
         self.assertEqual([answer for answer, _ in itertools.groupby(answers)], [None, False])
         self.assertEqual(len(counts), 1)
+
+    @staticmethod
+    def objects(number: int, energy: float, *more: dict, channels: bool = False, muon: tuple = ()) -> dict:
+        """An OR of objects, each with one of 8 signals, and further terms. channels: an object is 2 of 8 channels. muon: (low, high) windows
+        of online_muon_pt, high None: no upper end; one alternative of each object for each window."""
+        def one(i: int) -> dict:
+            cut = threshold(f"object_{i}", energy)
+            return both_hold({"op": "k-of-n", "k": 2, "n": 8, "terms": [cut]} if channels else cut,
+                             {"op": "external", "signal": f"s{i % 8}", "cut_variables": [f"signal_{i % 8}"]})
+        windows = [[threshold("online_muon_pt", low), *([dict(threshold("online_muon_pt", high), comparison="<=")] if high else [])]
+                   for low, high in muon] or [[]]
+        return both_hold({"op": "or", "terms": [both_hold(one(i), *window) if window else one(i) for i in range(number) for window in windows]}, *more)
+
+    def test_the_settings_do_not_depend_on_what_was_compared_before(self):
+        path = node_region(self.objects(20, 28.0, threshold("online_muon_pt", 28.0)), "path")
+        reference = node_region(self.objects(20, 10.0, threshold("online_muon_pt", 10.0), threshold("muon_hits", 5.0)), "reference")
+        for before in (0, 100000, 190000):
+            pair = RegionPair(path, reference, before)
+            with self.subTest(before=before):
+                self.assertIs(pair.missed_in({"online_muon_pt"}), False)
+                self.assertLess(pair.steps - before, 10000)
+
+    def test_eight_equal_columns_in_any_order(self):
+        """Each column has another one of eight seeds off, which changes nothing: all eight get the warning."""
+        def found(order: list) -> list:
+            def edit(_doc: dict, ext: dict) -> None:
+                muon = [threshold("online_muon_pt", low) for low in (28.0, 10.0)]
+                muon_reference(self.objects(20, 28.0, muon[0]), self.objects(20, 10.0, muon[1], threshold("muon_hits", 5.0)), chain=True)(ext)
+                spare = [dict(copy.deepcopy(named(ext["paths"], "hw_muon")), id=f"spare_{i}", logic=threshold("online_muon_pt", 5.0)) for i in range(8)]
+                ext["paths"] += spare
+                for name in ("sw_muon_tight", "sw_muon_loose"):
+                    named(ext["paths"], name)["seeds"] = ["hw_muon", *(s["id"] for s in spare)]
+                column = ext["prescale_columns"][0]
+                ext["prescale_columns"] = [dict(column, id=f"column_{i}", prescales={**column["prescales"], **{
+                    s["id"]: int(s["id"] != f"spare_{i}") for s in spare}}) for i in order]
+            design, rep = trigger_design(edit), Report()
+            rules = DesignRules(design, rep)
+            plan = next(p for p in design["extension"]["efficiency_plan"] if "chain" in p)
+            rules.by_column("plan", plan, functools.partial(rules.compare_regions, chain=plan["chain"]), "")
+            return [(f.severity, f.code.removeprefix("trigger_design."), set(re.findall(r"column_\d", f.message))) for f in rep.findings]
+        for order in (list(range(8)), [5, 2, 7, 0, 3, 6, 1, 4]):
+            with self.subTest(order=order):
+                self.assertEqual(found(order), [("warning", "td1_chain_not_nested", {f"column_{i}" for i in range(8)})])
+
+    def test_the_work_for_objects_that_count_channels(self):
+        """2 of 8 channels: a box has the channels of its own object only, and the settings of 20 objects need a part of the allowed comparisons."""
+        calls, count = [], RegionPair.count_step
+        path = node_region(self.objects(20, 28.0, threshold("online_muon_pt", 28.0), channels=True), "path")
+        plain = self.objects(20, 10.0, threshold("online_muon_pt", 10.0), threshold("muon_hits", 5.0), channels=True)
+        windows = self.objects(20, 10.0, threshold("muon_hits", 5.0), channels=True, muon=((10.0, 30.0), (20.0, 40.0), (30.0, None)))
+        for reference, expected, most in ((plain, False, 40000), (windows, None, 250000)):
+            pair = RegionPair(path, node_region(reference, "reference"))
+            self.assertLess(max(map(len, pair.tight + pair.loose)), 12)
+            calls.clear()
+            with self.subTest(expected=expected), mock.patch.object(RegionPair, "count_step", lambda self: (calls.append(1), count(self))):
+                self.assertIs(pair.missed_in({"online_muon_pt"}), expected)
+                self.assertLess(len(calls), most)
 
     def test_a_large_menu_gets_the_same_answer_in_every_column(self):
         """16 objects with 8 signals, and a second seed that is on in one column only. The settings of one column take about half of the allowed

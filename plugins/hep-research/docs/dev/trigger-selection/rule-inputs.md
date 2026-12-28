@@ -109,11 +109,15 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
   missing or unknown is never equal to another. A score cut as a threshold at the working point is a threshold; when the score blocks
   of path and reference name different models for one variable, U. When the models differ or are unknown and a working point is
   missing or unknown, any variable that both cut with a threshold can be that score: U, which asks for the working point.
+  In a path that has a score node, too, that node is the score unless a threshold is at the stated working point; then only that variable can be it.
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
-- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the
-  conditions that the reference has are counted for each column on their own and take nothing from what follows. If they need more comparisons than are
-  left, the answer is `chain_not_nested` U. This starts at about 20 alternatives with 8 conditions: give path and reference fewer alternatives or
-  seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
+- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the conditions
+  that the reference has are counted apart, from 0 for each set of columns with the same paths off, up to 120000 comparisons. So neither the order of
+  the columns nor the other comparisons of the plan change their answer. Above that limit it is `chain_not_nested` U: give path and reference fewer
+  alternatives or seeds. In a menu with 8 conditions and one alternative for each object this starts at about 40 alternatives, earlier when an object
+  needs several. The limit is on comparisons, not on time: on a login node one column took 0.3 s for 20 objects that each count 2 of 8 channels, and
+  up to 4 s for the slowest menus tried (20 objects, each with three windows of the measured variable); six columns took 2 s and up to 9 s. More than
+  4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 

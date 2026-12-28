@@ -1,5 +1,7 @@
 # lartpc_burst.json
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Source: arXiv:2002.03010, "DUNE Far Detector Technical Design Report, Volume IV: Far Detector Single-phase Technology". It is the volume that holds the
 data acquisition chapter (Chapter 7, from printed page 7-403), so no other volume was needed. Read on 2026-12-27: section 1.9 and sections 7.1 to
 7.3.4 (without 7.2.2), 7.4.2.1 to 7.4.2.3 from the text layer of the PDF (Figure 7.5 through its text labels; Figures 7.18 to 7.20 captions only). Pages are the printed ones.
