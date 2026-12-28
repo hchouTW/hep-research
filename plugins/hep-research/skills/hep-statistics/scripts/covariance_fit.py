@@ -1354,14 +1354,23 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     p0 = np.append(start, [0.0] * nz)
     bounds = [(lo, hi) for lo, hi in zip(grid.lo, grid.hi)] + [(None, None)] * nz
     opts = {"ftol": 1e-14, "gtol": 1e-10, "maxiter": 2000}
-    res = optimize.minimize(m2ll, p0, method="L-BFGS-B", bounds=bounds, options=opts)
+    # the optimizer works in p / units: its difference step and gradient tolerance are absolute (degeneracy.axis_units)
+    units = np.append(_deg.axis_units(grid.lo, grid.hi), [1.0] * nz)
+    scaled = [(None if lo is None else lo / s, None if hi is None else hi / s) for (lo, hi), s in zip(bounds, units)]
+
+    def m2ll_scaled(z):
+        q = z * units
+        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # z * units can leave the box by one rounding
+        return m2ll(q)
+    objective = m2ll if np.all(units == 1.0) else m2ll_scaled
+    res = optimize.minimize(objective, p0 / units, method="L-BFGS-B", bounds=scaled, options=opts)
     convergence = {"optimizer": str(res.message), "restarted": False}
     if not res.success:
         # a line search can stop abnormally at a point that is already the minimum (an Asimov fit starts there): restart
         # once from where it stopped before judging; the EDM check below decides if the restart does not succeed (F-01)
-        res = optimize.minimize(m2ll, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=bounds, options=opts)
+        res = optimize.minimize(objective, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=scaled, options=opts)
         convergence.update(restarted=True, optimizer_after_restart=str(res.message))
-    p = np.asarray(res.x, dtype=float)
+    p = np.asarray(res.x, dtype=float) * units
     p[:k] = np.clip(p[:k], grid.lo, grid.hi)
     chi2 = m2ll(p)
     if not np.isfinite(chi2):
@@ -1428,7 +1437,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         hi = np.append(grid.hi, [np.inf] * nz)
         span_all = np.where(np.isfinite(hi - lo), hi - lo, 1.0)
         g = np.where(((p - lo) <= 1e-6 * span_all) & (g > 0) | ((hi - p) <= 1e-6 * span_all) & (g < 0), 0.0, g)
-        edm = float(0.25 * g @ np.linalg.pinv(fisher, rcond=1e-12) @ g) if np.all(np.isfinite(g)) else float("inf")
+        edm = float(0.25 * g @ np.linalg.pinv(fisher * np.outer(units, units), rcond=1e-12) @ g) if np.all(np.isfinite(g)) else float("inf")
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)

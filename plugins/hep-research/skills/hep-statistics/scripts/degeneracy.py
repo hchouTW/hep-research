@@ -82,6 +82,7 @@ DEGENERATE_EIG = 1e-10     # eigenvalue / largest eigenvalue below which a direc
 INVOLVED = 0.1             # |component| of a unit flat direction above which a parameter takes part in it
 MOVES = 0.1                # |slope| on the pivot above which a profiled parameter moves with it
 THRESHOLD = 1.0            # delta -2 ln L within which the profile counts as flat (one-parameter 68% level)
+UNIT_SPANS = (0.1, 100.0)  # box widths that the optimizer takes in the coordinate's own unit (axis_units)
 PENALTY = 1e4              # weight of the box penalty in a direction scan (squared distance outside, in box spans)
 
 
@@ -230,6 +231,14 @@ def _axis_values(i, scan_values, points, lo, hi, scales, names):
         raise ScanInputError(f"degeneracy_scan.values of {names[i]} must increase and lie inside the box "
                              f"[{_natural(lo[i], scales[i]):.6g}, {_natural(hi[i], scales[i]):.6g}]")
     return np.clip(vals, lo[i], hi[i])
+
+
+def axis_units(lo, hi):
+    """Unit per fit coordinate for the optimizer. L-BFGS-B takes its differences with an absolute step (1e-8) and stops
+    on an absolute gradient, so a box of width 4e28 (D0 in cm^2/s on a linear axis) never moves. A box width between
+    0.1 and 100 keeps the unit 1 (the numbers of ordinary fits are unchanged); any other width is its own unit."""
+    span = np.asarray(hi, dtype=float) - np.asarray(lo, dtype=float)
+    return np.where((span >= UNIT_SPANS[0]) & (span <= UNIT_SPANS[1]) | ~np.isfinite(span) | (span <= 0), 1.0, span)
 
 
 def _minimize(objective, starts, bounds):
