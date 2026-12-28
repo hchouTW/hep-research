@@ -73,8 +73,8 @@ VARIANTS = {
     "closure sample left out of the check": (
         TRAINER, '**({"--closure-data": closure["x"]} if closure else {})', "",
         TASKS + "RefusalTests.test_closure_sample_is_checked_before_the_training"),
-    "abbreviations without their short forms": (
-        TRAINER, '"--r", "--re", "--res", ', "", TASKS + "RefusalTests.test_earlier_abbreviations_still_work"),
+    "an earlier abbreviation forgotten": (
+        TRAINER, '"r re res"', '"r re"', TASKS + "RefusalTests.test_earlier_abbreviations_still_work"),
     "summary of an earlier run kept": (
         TRAINER, "(output_dir / name).unlink(missing_ok=True)", "pass",
         TASKS + "RefusalTests.test_a_broken_off_training_leaves_no_old_summary"),

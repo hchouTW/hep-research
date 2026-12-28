@@ -95,8 +95,19 @@ RESUME_FREE = {"output_dir", "resume", "stop_after_epoch", "device", "loader", "
                "split_manifest", "closure_data"}
 
 
+# argparse accepts any unambiguous abbreviation; these were unambiguous before newer options came, and they keep their meaning
+EARLIER_ABBREVIATIONS = {"allow-unchecked-split": "a", "status": "st", "train-size": "tr", "precision": "p pr",
+                         "resample-max-cell": "r re res", "class-balancing": "cl"}
+
+
+def full_option_names(argv) -> list[str]:
+    """The command line with the abbreviations above written out, also in the form --st=VALUE."""
+    full = {f"--{short}": f"--{name}" for name, forms in EARLIER_ABBREVIATIONS.items() for short in forms.split()}
+    words = [str(word).partition("=") for word in (sys.argv[1:] if argv is None else argv)]
+    return [full.get(name, name) + equals + value for name, equals, value in words]
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """Short forms such as --st keep abbreviations alive that newer options (--stop-after-epoch) would make ambiguous."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", help="YAML file with defaults (sections data/model/training are flattened)")
     parser.add_argument("--seed", type=int, default=42)
@@ -105,7 +116,7 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--data", help="table of events: CSV, .npz, Parquet or ROOT (requires --split-manifest)")
     data.add_argument("--tree", help="name of the tree in a ROOT file")
     data.add_argument("--split-manifest", help="JSON split manifest (check_split_integrity.py format)")
-    data.add_argument("--allow-unchecked-split", "--a", action="store_true",
+    data.add_argument("--allow-unchecked-split", action="store_true",
                       help="train even if the split check fails or cannot run (recorded in run_summary.json)")
     data.add_argument("--id-col", default="id")
     data.add_argument("--label-col", default="label", help="class label, or the target of a regression")
@@ -128,12 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--label-names", help="comma-separated class names, in class-index order")
     data.add_argument("--units", help="JSON file mapping feature name -> unit")
     data.add_argument("--grouping-key", help="what the manifest groups are (run/lumi block, generator job, ...)")
-    data.add_argument("--status", "--st", action="append",
+    data.add_argument("--status", action="append",
                       choices=("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied"),
                       help="status label of the input data, written to run_summary.json (repeatable); the synthetic "
                       "path always records 'synthetic'")
     synth = parser.add_argument_group("synthetic data (used without --data)")
-    synth.add_argument("--train-size", "--tr", type=int, default=8000)
+    synth.add_argument("--train-size", type=int, default=8000)
     synth.add_argument("--val-size", type=int, default=2000)
     synth.add_argument("--test-size", type=int, default=2000)
     synth.add_argument("--input-dim", type=int, default=32)
@@ -176,16 +187,16 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--lr", type=float, default=1e-3)
     train.add_argument("--weight-decay", type=float, default=1e-4)
     train.add_argument("--grad-clip", type=float, default=1.0)
-    train.add_argument("--precision", "--p", "--pr", choices=("fp32", "bf16", "fp16"), default="fp32",
+    train.add_argument("--precision", choices=("fp32", "bf16", "fp16"), default="fp32",
                        help="bf16 autocast on CPU or CUDA; fp16 (with a gradient scaler) on CUDA only")
     train.add_argument("--negative-weights", choices=("signed", "abs", "resample"), default="signed",
                        help="training treatment of negative weights; evaluation always keeps them signed. signed: "
                        "keep them (large batches); abs: train on |w| (biased where negative weights cluster; the bias "
                        "warning is recorded); resample: cell resampling per class in the standardized inputs "
                        "(Andersen & Maier, arXiv:2109.07851). Dropping them is not offered: it biases the result.")
-    train.add_argument("--resample-max-cell", "--r", "--re", "--res", type=int, default=200,
+    train.add_argument("--resample-max-cell", type=int, default=200,
                        help="largest cell for --negative-weights resample (default 200 events)")
-    train.add_argument("--class-balancing", "--cl", choices=("none", "equal-sum"), default="none",
+    train.add_argument("--class-balancing", choices=("none", "equal-sum"), default="none",
                        help="equal-sum: rescale training weights so every class has the same sum of weights")
     train.add_argument("--working-points", type=float, nargs="+", default=[0.3, 0.5, 0.7],
                        help="signal efficiencies for the working points (two-class only)")
@@ -229,7 +240,7 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
 
 
 def parse_args(argv=None) -> argparse.Namespace:
-    parser = build_parser()
+    parser, argv = build_parser(), full_option_names(argv)
     pre, _ = parser.parse_known_args(argv)
     if pre.config:
         try:

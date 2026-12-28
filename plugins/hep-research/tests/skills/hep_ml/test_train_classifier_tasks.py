@@ -452,11 +452,11 @@ class SignedReportTests(TrainerCase):
         summary = self.train(*sample, "--task", "regression", "--label-col", "energy", "--weight-col", "w", "--epochs", "6",
                              "--batch-size", "1000", "--lr", "0.005", "--hidden-dim", "16", "--dropout", "0",
                              "--response-kind", "difference", "--closure-data", self.dir / "far.npz")
-        test = summary["regression_validation"]
-        for report in (test, test["closure_alt_spectrum"]):
+        validation = summary["regression_validation"]
+        for report in (validation, validation["closure_alt_spectrum"]):
             self.assertAlmostEqual(report["response_median"], 0.0, delta=0.15)
             self.assertIn("signed weights", report["definition"])
-        far = test["closure_alt_spectrum"]
+        far = validation["closure_alt_spectrum"]
         self.assertAlmostEqual(far["truth_mean"], np.sum(w * (10 + x + noise)) / w.sum())
         self.assertAlmostEqual(far["truth_mean"], 10.5, delta=0.06)
 
@@ -668,7 +668,7 @@ class RefusalTests(TrainerCase):
         def parsed(words):
             with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
                 try:
-                    return vars(train_classifier.build_parser().parse_args(words))
+                    return vars(train_classifier.build_parser().parse_args(train_classifier.full_option_names(words)))
                 except SystemExit as exc:  # 0 is --help
                     return exc.code or "help", err.getvalue()
         checked = 0
@@ -680,8 +680,11 @@ class RefusalTests(TrainerCase):
                 if prefix not in earlier and sum(other.startswith(prefix) for other in earlier) == 1:
                     self.assertEqual(parsed([prefix, *words]), expected, prefix)
                     self.assertNotEqual(expected[0] if isinstance(expected, tuple) else 0, 2, expected)
+                    if words:
+                        self.assertEqual(parsed([f"{prefix}={words[0]}"]), expected, prefix)
                     checked += 1
         self.assertGreater(checked, 200)
+        self.assertEqual(train_classifier.parse_args(["--st", "observed", "--res=7"]).resample_max_cell, 7)
 
     def test_missing_package_or_table_leaves_no_output(self):
         sample = write_sample(self.dir, a=np.arange(8.0), label=np.arange(8) % 2)
