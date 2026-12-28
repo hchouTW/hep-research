@@ -7236,6 +7236,40 @@
    "natural": true
   },
   {
+   "id": "ts-recorded-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our low-threshold trigger was prescaled and the high-threshold one was not. How do I put both samples into one spectrum without counting events twice?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "correction chains"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-recorded-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "資料裡低門檻的觸發有預縮、高門檻的沒有，合成同一個能譜時每個事件的權重該怎麼給，才不會重複計算？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-network-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My trained network has to run in the trigger FPGA within one microsecond. How do I convert it, and how do I check that the firmware gives the same score?",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "export"
+   ],
+   "not": "hep-computing",
+   "set": "TRIGSEL"
+  },
+  {
    "id": "pr-op-nb-1",
    "lang": "en",
    "kind": "neighboring",

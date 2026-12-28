@@ -8,11 +8,15 @@ Software checks establish contract consistency only, not physical validity.
 - trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
   design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
   hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
-  chain, journey J17 and 23 routing cases in English and Traditional Chinese. The capability map has `trigger-selection-optimization` and
+  chain, journey J17 and 26 routing cases in English and Traditional Chinese. A cut on a trained score under a rate budget belongs to
+  hep-measurement, a working point from the ROC curve alone to hep-ml; the use of recorded prescaled triggers belongs to hep-measurement.
+  `check_routing_static.py` compares the hand-over chains of contract, journey table and cases, and `check_wiring.py` asks that the matrix row of a
+  new capability names its id. The capability map has `trigger-selection-optimization` and
   `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
 - **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
   specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
-  `unbiased`, and one without a rule for events that fire both triggers. The specification names the design in the new optional field
+  `unbiased`, and one without a rule for events that fire both triggers. It refuses undecided wording (`scripts/both_fired_rule.py`), warns when a
+  rule does not say how to count, and prints every rule for the reader to confirm: it cannot judge whether a rule makes sense. The specification names the design in the new optional field
   `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
   Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
   but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.

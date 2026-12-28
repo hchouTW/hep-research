@@ -489,7 +489,7 @@ A topic is a reference page, a script, or both, in a skill. `tools/check_wiring.
 without `--since`) checks the hand-kept lists it must enter: every page one step from the `SKILL.md` Resources table
 or the entry reference's routing part, or two steps through a hub registered in `tools/wiring_known_gaps.json` (R1);
 the CLI dictionaries of `tests/skills/test_cli_robustness.py` (R2); the counts in each skill README (R3); and, with
-`--since`, the CHANGELOG (R4). It exits 1 only on a gap that file does not list; the file only shrinks.
+`--since`, the CHANGELOG and the capability-matrix row of each new capability id (R4). It exits 1 only on a gap that file does not list; the file only shrinks.
 
 1. Add the page or script.
 2. Run `python3 tools/check_wiring.py --since <base>` (the commit you started from).
@@ -497,7 +497,7 @@ the CLI dictionaries of `tests/skills/test_cli_robustness.py` (R2); the counts i
    reference counts towards the 25,600-byte quick-load budget, and its routing part towards the 4 KB soft limit;
    never change the first row of a Resources table), the README count, the script's entry in `MISSING_FILE_ARGS` or
    `NO_INPUT_FILE`, and a CHANGELOG line under `## Unreleased` (a capability-matrix row only for a new id in
-   `docs/capability-map.json`). A page that routes one topic may be registered as a hub when it is itself one step
+   `docs/capability-map.json`; the row names the id in back-ticks). A page that routes one topic may be registered as a hub when it is itself one step
    away. A moved page leaves a pointer titled "... (moved)" for one minor release; record the release that removes it
    under `pointers`.
 4. Regenerate: `python3 tools/reference_inventory.py`, `python3 tests/routing/make_cases.py`, and

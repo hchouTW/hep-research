@@ -158,7 +158,10 @@ class SyntheticPlugin(unittest.TestCase):
                                                    "R4:changelog:skills/demo/scripts/new_tool.py", "R4:matrix:b"])
         (self.root / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n\n- `new-topic.md`, `new_tool.py`\n\n"
                                                 "## 1.2.0\n\n- old\n", encoding="utf-8")
-        (self.root / "docs" / "capability-matrix.md").write_text("| A | x |\n| B | y |\n", encoding="utf-8")
+        # a row for something else does not stand in for the row of the new id
+        (self.root / "docs" / "capability-matrix.md").write_text("| A | x |\n| Other | y |\n", encoding="utf-8")
+        self.assertEqual(self.check("--since", base)[1]["new_gaps"], ["R4:matrix:b"])
+        (self.root / "docs" / "capability-matrix.md").write_text("| A | x |\n| B (`b`) | y |\n", encoding="utf-8")
         code, doc = self.check("--since", base)
         self.assertEqual((code, doc["findings"]), (0, []))
         self.assertEqual(self.check("--since", "no-such-rev")[0], 2)

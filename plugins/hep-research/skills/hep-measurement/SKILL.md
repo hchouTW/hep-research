@@ -46,7 +46,7 @@ description: "Use when the deliverable is the design or review of a measurement 
 | Request | Read or run |
 |---|---|
 | Any measurement question: check-first proposals, invariants, routing | [analysis guide](references/hep-measurement-guide.md) |
-| Design, triggers, optimization, blinding | [analysis design](references/analysis-design.md), [trigger with selection](references/trigger-and-selection-design.md); `mask_blinded_bins.py` (synthetic only) |
+| Design, triggers, score cut under a rate budget, optimization, blinding | [analysis design](references/analysis-design.md), [trigger with selection](references/trigger-and-selection-design.md); `mask_blinded_bins.py` (synthetic only) |
 | Estimand, fiducial definitions, result levels | [measurements and unfolding](references/measurements-and-unfolding.md) |
 | Efficiencies, acceptance from generation, exposure, live/collection time, luminosity, POT | [correction chain](references/correction-chain.md); `acceptance_from_generation.py`, `collection_time.py` |
 | Backgrounds: control regions, ABCD, sidebands | [backgrounds](references/backgrounds.md) |
@@ -70,7 +70,7 @@ Scripts in `<plugin root>/skills/hep-measurement/scripts/` (read `--help` first;
 | Trigger rates, reference sizing, optimizer run | hep-detector | `trigger-rate-table`, `computational-run` |
 | Likelihood, intervals, turn-on fit, unfolding, covariance assembly | hep-statistics | `measurement-spec` + inputs |
 | Prediction to compare against | hep-theory | `prediction` |
-| Classifier or BDT training, working point | hep-ml | `ml-artifact` |
+| Classifier or BDT training; working point from the ROC curve alone | hep-ml | `ml-artifact` |
 | Pipeline code, partition/merge, run manifests | hep-computing | `computational-run` |
 | Write-up | hep-authoring | `communication` |
 
