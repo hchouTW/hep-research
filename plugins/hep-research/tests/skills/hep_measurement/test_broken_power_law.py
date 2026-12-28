@@ -118,6 +118,21 @@ class LaffertyWyattTests(unittest.TestCase):
                 for got, (a, b) in zip(out['point_energies'], bins):
                     self.assertAlmostEqual(got / exact_centre(round(g, 5) if abs(g - 1) < 1e-4 else g, a, b), 1.0, delta=1e-4)
 
+    def test_centres_against_sympy(self):
+        # SymPy integrates J = E^-g over the bin and solves J(x) = mean
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest('SymPy is needed')
+        e, x = sp.symbols('e x', positive=True)
+        for g in (sp.Integer(-2), sp.Integer(-1), sp.Integer(1), sp.Integer(2)):
+            out, bins = self.fit(float(g))
+            for got, (a, b) in zip(out['point_energies'], bins):
+                with self.subTest(index=int(g), bin=(a, b)):
+                    lo, hi = sp.nsimplify(a), sp.nsimplify(b)
+                    want = sp.solve(sp.Eq(x ** -g, sp.integrate(e ** -g, (e, lo, hi)) / (hi - lo)), x)
+                    self.assertAlmostEqual(got / float(want[0]), 1.0, delta=1e-4)
+
     def test_energy_unit_does_not_matter(self):
         for g in (-1.0, 0.0, 2.7):
             ref = self.fit(g)[0]['index']
@@ -198,6 +213,24 @@ class BreakAtTheSearchLimitTests(unittest.TestCase):
         self.assertEqual(out.get('break_at_search_limit'), 'lower')
         self.assertAlmostEqual(out['index_above'], -slope[0], places=8)
         self.assertAlmostEqual(out['index_above_uncertainty'], math.sqrt(cov[0, 0]), places=8)
+
+    def test_degenerate_break_against_sympy(self):
+        # SymPy solves for the index below that puts the first point on the curve for any break before the second point:
+        # a solution exists for each, so the data hold no value of the break or of that index
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest('SymPy is needed')
+        g1, eb = sp.symbols('g1 eb', positive=True)
+        # J(10) = (10/eb)^-g1 (eb/11)^(-14/5) = (10/11)^-2 for the true break 11 and indices 2 and 14/5
+        sol = sp.solve(sp.Eq(-g1 * sp.log(10 / eb) - sp.Rational(14, 5) * sp.log(eb / 11), -2 * sp.log(sp.Rational(10, 11))), g1)
+        self.assertEqual(len(sol), 1)
+        values = [float(sol[0].subs(eb, v)) for v in (11, 12, 14)]
+        self.assertAlmostEqual(values[0], 2.0, places=9)
+        self.assertGreater(values[2] - values[0], 0.5)
+        out = fit_spectrum(self.points(11.0), 'broken')
+        self.assertIsNone(out['index_below'], f"printed {out['index_below']}, solutions {values}")
+        self.assertIsNone(out['break_energy'])
 
     def test_profile_against_scipy_least_squares(self):
         # numerical: chi2 profiled by scipy.optimize over log A, g1, g2 with the break held; flat below the second point

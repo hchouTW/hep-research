@@ -352,6 +352,25 @@ class BoundedMinimum(unittest.TestCase):
                     self.assertAlmostEqual((x[0] * y - (n - b)) / math.sqrt(n), 0.0, delta=1e-3)
                     self.assertAlmostEqual(x[1], 0.0, delta=1e-3)
 
+    def test_free_normalization_against_sympy(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        x, y, n, b = sp.symbols("x y n b", positive=True)
+        best = sp.solve(sp.diff(x * y + b - n * sp.log(x * y + b), x), x)[0]
+        for nominal in (1e3, 1e5, 1e6):
+            with self.subTest(nominal=nominal):
+                want = float(best.subs({y: nominal, n: 8, b: 3}))
+                try:
+                    got = model_card.bounded_minimum(lambda z: z[0] * nominal + 3 - 8 * math.log(z[0] * nominal + 3) if z[0] * nominal > -3
+                                                     else math.inf, [1.0], [(0.0, None)])[0]
+                except EnsembleError as exc:
+                    self.fail(str(exc))
+                self.assertAlmostEqual((got - want) * nominal / math.sqrt(8), 0.0, delta=1e-3)
+
     def test_two_normalizations_of_different_size_against_scipy(self):
         import model_card
         from core.stats.toy_ensemble import EnsembleError

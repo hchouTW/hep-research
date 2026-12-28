@@ -196,6 +196,17 @@ class ZeroFluxBins(unittest.TestCase):
                 self.assertAlmostEqual(got[0], math.hypot(0.1, 0.5) / 2, delta=1e-9)
                 self.assertAlmostEqual(got[1], 0.2, delta=1e-9)
 
+    def test_merged_bins_against_sympy(self):
+        # error propagation through the merged mean, the derivatives by SymPy
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        a, b, x = sp.symbols("a b x")
+        merged = (sp.integrate(a, (x, 2, 4)) + sp.integrate(b, (x, 4, 6))) / (6 - 2)
+        want = float(sp.sqrt(sp.diff(merged, a) ** 2 * sp.Rational(1, 10) ** 2 + sp.diff(merged, b) ** 2 * sp.Rational(1, 2) ** 2))
+        self.assertAlmostEqual(self.errors([1.0, 0.0, 2.0])[0], want, delta=1e-9)
+
     def test_against_gaussian_toys(self):
         # numerical ensemble: Gaussian bin contents pushed through the merge
         rng = random.Random(11)

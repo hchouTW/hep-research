@@ -137,6 +137,22 @@ class SmallFractionInterval(unittest.TestCase):
                 self.assertAlmostEqual(b[1] * n, 0.5, delta=0.02)
                 self.assertAlmostEqual((1 - a[0]) * n, 0.5, delta=0.02)
 
+    def test_no_event_in_the_signal_bins_against_sympy(self):
+        # SymPy: -ln L of n events in the bins of A and none in those of B, the total at its maximum for each fraction
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        total, f, n = sp.symbols("total f n", positive=True)
+        nll = total - n * sp.log(total * (1 - f))
+        rise = sp.simplify(nll.subs(total, n) - nll.subs({total: n, f: 0}))
+        self.assertEqual(sp.solve(sp.diff(nll, total), total), [n])
+        want = sp.solve(sp.Eq(rise, sp.Rational(1, 2)), f)[0]
+        for events in (10000, 1000000):
+            with self.subTest(events=events):
+                b, _ = self.interval(float(events))
+                self.assertAlmostEqual(b[1] / float(want.subs(n, events)), 1.0, delta=0.04)
+
     def test_overlapping_templates_against_scipy(self):
         try:
             from scipy import optimize

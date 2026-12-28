@@ -194,6 +194,20 @@ class ScaleOfTheSignalYield(unittest.TestCase):
                 _, err = self.events(signal, 100.0, 120.0, 0.05)
                 self.assertAlmostEqual(err / math.sqrt(120 + 5.0042 ** 2), 1.0, delta=1e-3)
 
+    def test_counting_error_against_sympy(self):
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        mu, s, b, n = sp.symbols("mu s b n", positive=True)
+        f = s * mu + b - n * sp.log(s * mu + b)
+        best = sp.solve(sp.diff(f, mu), mu)[0]
+        err = 1 / sp.sqrt(sp.diff(f, mu, 2).subs(mu, best))
+        for signal in (20.0, 2e4):
+            with self.subTest(signal=signal):
+                _, got = self.events(signal, 3.0, 8.0, 0.0)
+                self.assertAlmostEqual(got / float((err * s).subs({s: signal, b: 3, n: 8})), 1.0, delta=2e-3)
+
     def test_shape_workspace_against_the_reference_likelihood(self):
         spec = json.loads(WS.read_text(encoding="utf-8"))
         ref = ShapeModel(spec)

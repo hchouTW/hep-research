@@ -71,6 +71,26 @@ class SweightsYields(unittest.TestCase):
                 self.assertAlmostEqual(N[0], want, delta=1e-6 * 1000)
                 self.assertAlmostEqual(w[:, 0].sum(), want, delta=1e-6 * 1000)
 
+    def test_two_bins_against_sympy(self):
+        # the stationary point SymPy solves from the extended -log L of two bins of events
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        s, b = sp.symbols("s b", real=True)
+        for n1, n2, a in ((900, 100, sp.Rational(99, 100)), (960, 40, sp.Rational(99, 100)), (560, 440, sp.Rational(95, 100))):
+            with self.subTest(n1=n1, n2=n2):
+                f = s + b - n1 * sp.log(2 * a * s + b) - n2 * sp.log(2 * (1 - a) * s + b)
+                want = sp.solve([sp.diff(f, s), sp.diff(f, b)], [s, b], dict=True)
+                self.assertEqual(len(want), 1)
+                F, _ = self.two_bins(n1, n2, float(a))
+                try:
+                    N, _, _ = self.tool.sweights(F)
+                except (self.tool.FitError, np.linalg.LinAlgError) as exc:
+                    self.fail(f"the yield fit failed: {exc}")
+                self.assertAlmostEqual(N[0], float(want[0][s]), delta=1e-3)
+                self.assertAlmostEqual(N[1], float(want[0][b]), delta=1e-3)
+
     def test_gaussian_signal_against_scipy(self):
         # at the minimum N_s + N_b = n, so the signal fraction is the root of a monotonic function of one variable
         for fraction, width, seed in ((0.02, 0.02, 1), (0.1, 0.05, 2), (0.1, 0.02, 3), (0.8, 0.05, 4), (0.8, 0.1, 5), (0.3, 0.05, 6)):
@@ -146,6 +166,24 @@ class SweightsCovariance(unittest.TestCase):
             with self.subTest(n=n, fraction=fraction):
                 cov, _, W, _, _ = self.covariance(n, fraction, seed)
                 self.assertAlmostEqual(math.sqrt(cov[0, 0] / np.linalg.inv(W)[0, 0]), 1.0, delta=1e-6)
+
+    def test_two_bins_against_sympy(self):
+        # two bins of events: SymPy solves the yield s(n1, n2) and propagates the Poisson variances n1 and n2 of the counts
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        s, b, m1, m2 = sp.symbols("s b m1 m2", positive=True)
+        a = sp.Rational(7, 10)
+        f = s + b - m1 * sp.log(2 * a * s + b) - m2 * sp.log(2 * (1 - a) * s + b)
+        root = sp.solve([sp.diff(f, s), sp.diff(f, b)], [s, b], dict=True)[0][s]
+        for n1, n2 in ((1300, 1000), (260000, 200000)):
+            with self.subTest(n1=n1, n2=n2):
+                var = (sp.diff(root, m1) ** 2 * m1 + sp.diff(root, m2) ** 2 * m2).subs({m1: n1, m2: n2})
+                F = np.repeat([[1.4, 1.0], [0.6, 1.0]], [n1, n2], axis=0)
+                _, _, _, theta, scores, hess = mean_estimator(F, np.zeros(len(F)) + np.arange(len(F)) % 2)
+                cov = self.tool.sweights_covariance(F, 0, theta, scores, hess, np.zeros(2))
+                self.assertAlmostEqual(math.sqrt(cov[0, 0] / float(var)), 1.0, delta=1e-6)
 
     def test_m_estimator_with_scipy_jacobian(self):
         # an independent sandwich: all equations (yields, W, theta) in units of their own size, Jacobian by SciPy
@@ -267,6 +305,24 @@ class ProfileEnds(unittest.TestCase):
                     lo, hi = self.tool._profile(lambda t: float(0.5 * ((t - m) / s) @ inv @ ((t - m) / s)), m, bounds, s, k, 0.7 * s[k])
                     self.assertAlmostEqual((lo - m[k]) / s[k], -1.0, delta=1e-4)
                     self.assertAlmostEqual((hi - m[k]) / s[k], 1.0, delta=1e-4)
+
+    def test_quadratic_profile_against_sympy(self):
+        # SymPy minimizes a quadratic -log L over the other parameter and solves for the rise by 1/2
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        u, v = sp.symbols("u v", real=True)
+        q = sp.Rational(1, 2) * (3 * u ** 2 + 2 * u * v + 2 * v ** 2)
+        ends = sorted(float(z) for z in sp.solve(q.subs(v, sp.solve(sp.diff(q, v), v)[0]) - sp.Rational(1, 2), u))
+        for unit in (1.0, 1e-3, 1e-6):
+            with self.subTest(unit=unit):
+                scale = np.array([1.0, 1.0, unit, 1.0, 1.0])
+                got = self.tool._profile(lambda t: float(0.5 * (3 * (t[2] / unit) ** 2 + 2 * t[2] / unit * t[3] + 2 * t[3] ** 2)
+                                                         + t[0] ** 2 + t[1] ** 2 + t[4] ** 2),
+                                         np.zeros(5), [(-50 * v_, 50 * v_) for v_ in scale], scale, 2, 0.7 * ends[1] * unit)
+                for g, w in zip(got, ends):
+                    self.assertAlmostEqual(g / unit, w, delta=1e-4)
 
     def test_sigma_interval_in_small_units_against_scipy(self):
         x, start = peak_sample(3)
