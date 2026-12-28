@@ -255,9 +255,9 @@ class OtherManifestTests(Chain):
         report = self.apply(run, self.table("fresh.csv", fresh), "fresh_scores.csv", kind="data", more=OF_DATA)
         self.assert_own_fold(run, fresh, expected, "fresh_scores.csv")
         self.assertEqual(report["fallback_rows"], 3500)
-        new, trained = ([float(r["score"]) for r in read_csv(p)] for p in (self.folder / "fresh_scores.csv", run.parent / "scores.csv"))
-        self.assertGreater(ks_2samp(new, trained).pvalue, 0.001)
-        self.assertLess(ks_2samp(np.array(new) + 0.1, trained).pvalue, 0.001)  # the test has the power to see a shift
+        fresh_scores, trained = ([float(r["score"]) for r in read_csv(p)] for p in (self.folder / "fresh_scores.csv", run.parent / "scores.csv"))
+        self.assertGreater(ks_2samp(fresh_scores, trained).pvalue, 0.001)
+        self.assertLess(ks_2samp(np.array(fresh_scores) + 0.1, trained).pvalue, 0.001)  # the test has the power to see a shift
 
     def test_group_names_alone(self):
         """Without an id or an event key that can be compared the output says what cannot be noticed; with one it does not."""
@@ -302,6 +302,7 @@ class OtherManifestTests(Chain):
         columns["event"] = grid
         run = self.train(self.table("train.npz", columns))
         noisy = {"one bit up": np.nextafter(grid, np.inf), "7 digits": np.array([f"{v * 1.00000004:.7g}0" for v in grid]),
+                 "single in one of 600 rows": np.where(np.arange(600) == 77, grid.astype(np.float32), np.round(grid + 6, 2)),
                  "single": grid.astype(np.float32).astype(float), "single as text": np.array([f"{v:.9g}" for v in grid.astype(np.float32)])}
         for name, values in noisy.items():
             with self.subTest(name):
@@ -428,6 +429,8 @@ class NullGroupTests(Chain):
                     report = self.apply(run, fresh_table, f"{kind}_{name}.csv", kind=kind, more=more)
                     self.assert_own_fold(run, fresh, self.expected(more_events, gone, groups), f"{kind}_{name}.csv")
                     self.assertEqual(report["events_without_group"], {"events": sum(gone), "in_training": 0, "named_by": "id"})
+                    names = [str(p[0]) if len(p) == 1 else json.dumps([str(v) for v in p]) for p in zip(*(more_events[g] for g in groups))]
+                    self.assertEqual(report["unknown_groups"]["events"], sum(n not in known and not g for n, g in zip(names, gone)))
 
     def test_own_group_with_balanced_folds(self):
         """The manifest knows the training events; a new event without a group gets the hash of its event key, whatever the file writes."""
