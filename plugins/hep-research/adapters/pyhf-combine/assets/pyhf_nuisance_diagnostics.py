@@ -45,9 +45,9 @@ import sys
 try:
     import numpy as np
     import pyhf
-    from scipy.optimize import lsq_linear
+    from scipy import optimize
 except ImportError:  # pragma: no cover - exercised by the test that hides pyhf
-    np = pyhf = lsq_linear = None
+    np = pyhf = optimize = None
 
 TOLERANCE = 1e-10
 EDM_MAX = 1e-3      # largest accepted expected decrease of -ln L below the fitted point (0.045 standard errors)
@@ -162,7 +162,7 @@ def _step_to_minimum(observed, model, p, free, cov):
     lower = np.array([min(bounds[i][0] - p[i], 0.0) for i in free]) / sigma
     upper = np.array([max(bounds[i][1] - p[i], 0.0) for i in free]) / sigma
     root = np.linalg.cholesky(np.linalg.inv(np.asarray(cov) / np.outer(sigma, sigma)))   # H = root root^T
-    d = lsq_linear(root.T, -np.linalg.solve(root, g), bounds=(lower, upper), method="bvls", tol=1e-14).x
+    d = optimize.lsq_linear(root.T, -np.linalg.solve(root, g), bounds=(lower, upper), method="bvls", tol=1e-14).x
     return float(-(g @ d + 0.5 * np.sum((root.T @ d) ** 2))), d * sigma
 
 
@@ -170,18 +170,18 @@ def _distance_to_minimum(observed, model, p, free, cov):
     return _step_to_minimum(observed, model, p, free, cov)[0]
 
 
-def _continue_fit(data, model, p, fixed_idx=()):
+def _continue_fit(observed, model, p, fixed_idx=()):
     """Newton steps within the bounds from a point where the minimizer stopped short of the minimum. Returns the point
     with -ln L; the caller tests its distance to the minimum (a kink of -ln L can stop these steps too)."""
     def nll(q):
-        return -float(model.logpdf(q, data)[0])
+        return -float(model.logpdf(q, observed)[0])
     lo, hi = np.array(model.config.suggested_bounds(), float).T
     p, value = np.array(p, float), nll(p)
     for _ in range(20):
-        cov, free, _, _ = _covariance(data, model, p, fixed_idx)
+        cov, free, _, _ = _covariance(observed, model, p, fixed_idx)
         if cov is None:
             break
-        decrease, shift = _step_to_minimum(data, model, p, free, cov)
+        decrease, shift = _step_to_minimum(observed, model, p, free, cov)
         if not decrease > 1e-3 * EDM_MAX:
             break
         for halving in range(12):
@@ -195,14 +195,14 @@ def _continue_fit(data, model, p, fixed_idx=()):
     return p, value
 
 
-def _refit(data, model, p_hat, fixed, continued):
+def _refit(observed, model, p_hat, fixed, continued):
     """Fit with parameters fixed, from the best fit. Where the nominal fit had to be continued, the refits are too, and
     one that does not reach its minimum raises an error."""
-    p, value = _fit(data, model, fixed=fixed, init=p_hat)
+    p, value = _fit(observed, model, fixed=fixed, init=p_hat)
     if continued:
-        p, value = _continue_fit(data, model, p, tuple(fixed))
-        cov, free, _, _ = _covariance(data, model, p, tuple(fixed))
-        if cov is None or not _distance_to_minimum(data, model, p, free, cov) <= EDM_MAX:
+        p, value = _continue_fit(observed, model, p, tuple(fixed))
+        cov, free, _, _ = _covariance(observed, model, p, tuple(fixed))
+        if cov is None or not _distance_to_minimum(observed, model, p, free, cov) <= EDM_MAX:
             raise RuntimeError("the refit stopped before its minimum")
     return p, value
 

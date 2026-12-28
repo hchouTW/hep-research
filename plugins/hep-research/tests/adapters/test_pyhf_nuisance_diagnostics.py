@@ -290,10 +290,10 @@ class SignalStrengthAtItsBound(unittest.TestCase):
         return model, ws.data(model)
 
     @staticmethod
-    def decrease_by_scipy(model, data, p):
+    def decrease_by_scipy(model, observed_data, p):
         """Independent of the quadratic form: -ln L at p minus its minimum within the bounds."""
         def nll(q):
-            return -float(model.logpdf(np.asarray(q), data)[0])
+            return -float(model.logpdf(np.asarray(q), observed_data)[0])
         r = minimize(nll, p, method="L-BFGS-B", bounds=model.config.suggested_bounds(), options={"ftol": 1e-15, "gtol": 1e-9})
         return nll(p) - min(r.fun, nll(p))
 
@@ -312,24 +312,24 @@ class SignalStrengthAtItsBound(unittest.TestCase):
                 spec = self.workspace(observed)
                 out, code = diag.diagnostics(spec)
                 self.assertEqual(code, 0, out["failures"])
-                model, data = self.model(spec)
-                p, _ = diag._fit(data, model)
-                self.assertLess(self.decrease_by_scipy(model, data, p), 1e-3)
+                model, observed_data = self.model(spec)
+                p, _ = diag._fit(observed_data, model)
+                self.assertLess(self.decrease_by_scipy(model, observed_data, p), 1e-3)
                 at_zero += out["best_fit"]["poi_hat"] < 1e-6
         self.assertGreater(at_zero, 10)
 
     def test_a_point_short_of_the_minimum_is_not(self):
         # the expected decrease against SciPy: from points off the minimum, both at the bound and beside it
-        model, data = self.model(self.workspace((45, 44, 43)))
-        best, _ = diag._fit(data, model)
+        model, observed_data = self.model(self.workspace((45, 44, 43)))
+        best, _ = diag._fit(observed_data, model)
         poi = model.config.poi_index
-        self.assertLess(diag._distance_to_minimum(data, model, best, [0, 1], diag._covariance(data, model, best)[0]), 1e-6)
+        self.assertLess(diag._distance_to_minimum(observed_data, model, best, [0, 1], diag._covariance(observed_data, model, best)[0]), 1e-6)
         for mu, k in ((0.0, 0.3), (0.05, 0.0), (0.005, 0.0), (0.2, -0.2)):
             with self.subTest(mu=mu, k=k):
                 p = np.array(best)
                 p[poi], p[1 - poi] = mu, best[1 - poi] + k
-                got = diag._distance_to_minimum(data, model, p, [0, 1], diag._covariance(data, model, p)[0])
-                want = self.decrease_by_scipy(model, data, p)
+                got = diag._distance_to_minimum(observed_data, model, p, [0, 1], diag._covariance(observed_data, model, p)[0])
+                want = self.decrease_by_scipy(model, observed_data, p)
                 self.assertGreater(got, diag.EDM_MAX)
                 self.assertAlmostEqual(got / want, 1.0, delta=0.05)
 
@@ -338,15 +338,15 @@ class SignalStrengthAtItsBound(unittest.TestCase):
         for signal in (4e5, 1e-6):
             with self.subTest(signal=signal):
                 spec = ScaleOfTheSignalYield.one_bin(signal, 100.0, 120.0, 0.05)
-                model, data = self.model(spec)
+                model, observed_data = self.model(spec)
                 stopped = np.array(model.config.suggested_init(), float)
-                p, _ = diag._continue_fit(data, model, stopped)
-                cov, free, _, _ = diag._covariance(data, model, p)
-                self.assertLessEqual(diag._distance_to_minimum(data, model, p, free, cov), diag.EDM_MAX)
+                p, _ = diag._continue_fit(observed_data, model, stopped)
+                cov, free, _, _ = diag._covariance(observed_data, model, p)
+                self.assertLessEqual(diag._distance_to_minimum(observed_data, model, p, free, cov), diag.EDM_MAX)
                 poi = model.config.poi_index
                 self.assertAlmostEqual(p[poi] * signal, 20.0, delta=0.5)
                 # a refit with the nuisance at +1: the background is 105 and mu s = 15
-                q, _ = diag._refit(data, model, p, {1 - poi: 1.0}, True)
+                q, _ = diag._refit(observed_data, model, p, {1 - poi: 1.0}, True)
                 self.assertAlmostEqual(q[poi] * signal, 15.0, delta=0.5)
 
 
