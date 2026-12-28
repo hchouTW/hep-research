@@ -290,11 +290,16 @@ def _steps(f, x):
     return np.where((sig > 0) & np.isfinite(sig), 0.05 * sig, h0)
 
 
-def _fit(f, x0, ctx, starts=None):
+def _fit(f, x0, ctx, starts=None, units=None):
     """newton_fit (the single convergence judge) from x0, or multistart over starts; refined in units of the
-    estimated errors. Returns (FitResult, multistart dict or None)."""
+    estimated errors. units: the size of each parameter where it is not of order one (the fit runs in x / units, since
+    newton_fit's steps are absolute). Returns (FitResult, multistart dict or None)."""
     from core.stats import fit_diagnostics as fd
     np = _np()
+    if units is not None and np.any(units != 1.0):
+        r, ms = _fit(lambda z: f(np.asarray(z) * units), np.asarray(x0) / units, ctx, starts)
+        return fd.FitResult([float(v) for v in np.asarray(r.x) * units], r.fval, r.status, r.reasons, r.iterations, r.edm,
+                            r.stop, r.warnings, r.hessian), ms
     ms = None
     if starts:
         res = fd.multistart(lambda z: f(np.asarray(z)), [list(s) for s in starts])
@@ -1001,6 +1006,9 @@ def _kernel_integral(np, z, x, sigma):
     return res
 
 
+UNIT_SPANS = (0.1, 100.0)   # lifetimes that a time-fit takes in the user's unit; outside, tau is the unit of time
+
+
 class DecayModel:
     """Tagged decay-time model (module docstring, time-fit). theta: the free physics parameters in PHYSICS order."""
 
@@ -1011,6 +1019,9 @@ class DecayModel:
         self.sigma, self.bias, self.acc = sigma, bias, acc_shape
         self.u = t - bias
         self.tagged = q != 0
+        tau = self.phys["tau"]                 # sizes of the free parameters when the unit of time is not a lifetime's
+        scale = 1.0 if UNIT_SPANS[0] <= tau <= UNIT_SPANS[1] else tau
+        self.units = _np().array([{"tau": scale, "dm": 1 / scale, "dgamma": 1 / scale}.get(n, 1.0) for n in self.free])
         self._norm_cache: dict = {}
         self._acc_kind = (acc_shape.fam.opts.get("acceptance") or {"kind": "none"})["kind"] if acc_shape else "none"
 
@@ -1211,7 +1222,7 @@ def op_time_fit(doc: dict, options=None) -> dict:
               message=f"the decay-time normalization differs from its quadrature check by {rel:.3g} (relative)")
     spec = _bind(model_spec_document("time-fit", decay_parts(doc, model)))
     x0 = [phys[f] for f in free]
-    r, _ = _fit(lambda th: spec.nll(list(th)), x0, ctx)
+    r, _ = _fit(lambda th: spec.nll(list(th)), x0, ctx, units=model.units)
     out = {"label": LABEL, "status": "ok", "operation": "time-fit", "events": int(t.size),
            "tagged": int(np.sum(q != 0)), "free": free, "fit": r.as_dict(),
            "weights": {"kind": wts.kind, "sum": wts.total, "kish_effective": wts.kish()},
@@ -1240,11 +1251,16 @@ def op_time_fit(doc: dict, options=None) -> dict:
 
 
 def decay_uncertainties(model: DecayModel, wts: Weights, th) -> dict:
+    """Covariances at th, computed in th / model.units and returned in the user's units."""
     np = _np()
-    f = model.nll
+    units = model.units
+    th = np.asarray(th, float) / units
+
+    def f(x, *args):
+        return model.nll(x * units, *args)
     h = _steps(f, th)
     H = _hessian(f, th, h)
-    S = _scores(model.logp, th, h)
+    S = _scores(lambda x: model.logp(x * units), th, h)
     stat, method = wts.covariance(th, S, H)
     p = model.p_cal
     hp = np.array([1e-4 * max(1e-2, abs(x)) for x in p])
@@ -1259,7 +1275,9 @@ def decay_uncertainties(model: DecayModel, wts: Weights, th) -> dict:
         cross[:, j] = (grad(p + e) - grad(p - e)) / (2 * hp[j])
     J = -np.linalg.solve(H, cross)
     cal = J @ model.cov_cal @ J.T
-    return {"stat": stat, "cal": cal, "total": stat + cal, "method": method, "jacobian": J}
+    square = np.outer(units, units)
+    return {"stat": stat * square, "cal": cal * square, "total": (stat + cal) * square, "method": method,
+            "jacobian": J * units[:, None]}
 
 
 def decay_parts(doc, model: DecayModel) -> dict:

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
+import amplitude_and_angular as aa  # noqa: E402
 import build_covariance as bc  # noqa: E402
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
@@ -731,6 +732,66 @@ class CovarianceCheckUnits(unittest.TestCase):
         self.assertLess(low, -5e-11)
         self.assertGreaterEqual(low, -1e-10 * max(1.0, float(np.abs(m).max())))
         self.assertFalse(bc._check(np, m)["psd"])
+
+
+class TimeFitUnits(unittest.TestCase):
+    """TIME-FIT-UNIT-OF-TIME: a tagged decay-time fit in seconds gives the result in ps."""
+    UNITS = (1.0, 1e-2, 1e-3, 1e-6, 1e-12, 1e3, 1e12)
+    FREE = ["tau", "dm", "S", "C"]
+
+    @classmethod
+    def setUpClass(cls):
+        rng = np.random.default_rng(5)
+        n = 12000
+        t, q = rng.exponential(1.5, n), rng.choice([-1, 1], n)
+        keep = (t < 12) & (rng.uniform(0, 1.6, n) < 1 + q * 0.6 * 0.7 * np.sin(0.5 * t))
+        cls.t, cls.q = t[keep][:1500], q[keep][:1500]
+
+        # closed form without resolution: exp(-t/tau) (1 + q 0.6 (C cos dm t - S sin dm t)) / (2 tau (1 - exp(-12/tau)))
+        def nll(p):
+            tau, dm, s, c = p
+            rate = 1 + cls.q * 0.6 * (c * np.cos(dm * cls.t) - s * np.sin(dm * cls.t))
+            if tau <= 0 or np.any(rate <= 0):
+                return math.inf
+            return float(np.sum(cls.t / tau - np.log(rate)) + len(cls.t) * math.log(tau * -math.expm1(-12 / tau)))
+        opts = {"xatol": 1e-9, "fatol": 1e-10, "maxiter": 20000, "maxfev": 20000}
+        x = optimize.minimize(nll, [1.4, 0.45, -0.6, 0.1], method="Nelder-Mead", options=opts).x
+        cls.want = optimize.minimize(nll, x, method="Nelder-Mead", options=opts).x
+        grad = optimize.approx_fprime
+        h = 1e-3 * np.array([1.0, 0.3, 1.0, 1.0])
+        hess = np.array([(grad(cls.want + e, nll, 1e-6) - grad(cls.want - e, nll, 1e-6)) / (2 * e[i])
+                         for i, e in enumerate(np.diag(h))])
+        cls.sigma = np.sqrt(np.diag(np.linalg.inv(0.5 * (hess + hess.T))))
+
+    def doc(self, u):
+        return {"t": (self.t * u).tolist(), "tag": self.q.tolist(), "calibration": {"p0": 0.2, "covariance": [[1e-6]]},
+                "range": [0, 12 * u], "physics": {"tau": 1.5 * u, "dm": 0.5 / u, "S": -0.7, "C": 0.0}, "free": self.FREE,
+                "resolution": {"sigma_t": 0.0}}
+
+    def test_every_unit_of_time_against_scipy(self):
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                for k, name in enumerate(self.FREE):
+                    size = {"tau": u, "dm": 1 / u}.get(name, 1.0)
+                    self.assertAlmostEqual(out["parameters"][name] / size, self.want[k], delta=0.01 * self.sigma[k])
+                    self.assertAlmostEqual(out["uncertainty"]["statistical"][name] / size / self.sigma[k], 1.0, delta=0.01)
+
+    def test_calibration_part_is_the_same_in_every_unit(self):
+        ref = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1.0))[1]["uncertainty"]["calibration"]
+        for u in (1e-12, 1e-3, 1e3):
+            with self.subTest(unit=u):
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                got = out["uncertainty"]["calibration"]
+                for name in ("S", "C"):
+                    self.assertAlmostEqual(got[name] / ref[name], 1.0, delta=0.01)
+
+    def test_negative_control_in_seconds_without_units(self):
+        with mock.patch.object(aa, "UNIT_SPANS", (0.0, math.inf), create=True):
+            code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1e-12))
+        self.assertNotEqual((code, out["status"]), (0, "ok"))
 
 
 if __name__ == "__main__":
