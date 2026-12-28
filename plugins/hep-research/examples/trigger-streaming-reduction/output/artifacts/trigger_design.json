@@ -1,0 +1,1238 @@
+{
+ "contract_version": "3.39.0",
+ "artifact_id": "synthetic-streaming-reduction-design",
+ "artifact_type": "trigger-design",
+ "objective": "SYNTHETIC: software reduction of a streaming readout",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.39.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27T09:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "beam_intensity",
+     "unit": "arbitrary",
+     "low": 0.5,
+     "high": 3.5
+    }
+   ],
+   "bins": [
+    {
+     "id": "low",
+     "intervals": {
+      "beam_intensity": {
+       "low": 0.5,
+       "high": 1.5
+      }
+     },
+     "wall_clock_s": 40000.0
+    },
+    {
+     "id": "mid",
+     "intervals": {
+      "beam_intensity": {
+       "low": 1.5,
+       "high": 2.5
+      }
+     },
+     "wall_clock_s": 40000.0
+    },
+    {
+     "id": "high",
+     "intervals": {
+      "beam_intensity": {
+       "low": 2.5,
+       "high": 3.5
+      }
+     },
+     "wall_clock_s": 40000.0
+    }
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "low",
+    "intervals": {
+     "beam_intensity": {
+      "low": 0.5,
+      "high": 1.5
+     }
+    },
+    "prescales": {
+     "unreduced_slices": 396
+    }
+   },
+   {
+    "id": "mid",
+    "intervals": {
+     "beam_intensity": {
+      "low": 1.5,
+      "high": 2.5
+     }
+    },
+    "prescales": {
+     "unreduced_slices": 396
+    }
+   },
+   {
+    "id": "high",
+    "intervals": {
+     "beam_intensity": {
+      "low": 2.5,
+      "high": 3.5
+     }
+    },
+    "prescales": {
+     "unreduced_slices": 396
+    }
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "front_end",
+     "kind": "front-end-self-trigger",
+     "streaming": true,
+     "after": [],
+     "budget": "not-applicable",
+     "dead_time": {
+      "model": "none"
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": 0.00252525252525,
+      "sizing_plan": "cluster_unreduced"
+     },
+     "notes": "every channel above its threshold is sent; in the unreduced slices all channels are read out"
+    },
+    {
+     "id": "reduction",
+     "kind": "software",
+     "streaming": true,
+     "after": [
+      "front_end"
+     ],
+     "dead_time": {
+      "model": "none"
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": 0.00252525252525,
+      "sizing_plan": "cluster_unreduced"
+     },
+     "budget": {
+      "headroom": 0.2,
+      "rate_hz": 5000.0,
+      "bandwidth_Bps": 34000000.0
+     },
+     "inputs": [
+      {
+       "name": "online energy of a channel",
+       "kind": "object",
+       "online_resolution": "0.19 GeV, and -0.09 GeV per background interaction"
+      }
+     ]
+    },
+    {
+     "id": "burst_monitor",
+     "kind": "filter",
+     "after": [
+      "front_end"
+     ],
+     "dead_time": {
+      "model": "none"
+     },
+     "budget": {
+      "headroom": 0.2,
+      "rate_hz": 0.2,
+      "bandwidth_Bps": 16000.0
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "reduced",
+     "event_content": "slice with the content 'regional' around the cluster",
+     "event_size_bytes": 6186.66666667
+    },
+    {
+     "id": "unreduced",
+     "event_content": "every waveform of the slice",
+     "event_size_bytes": 40000.0
+    },
+    {
+     "id": "bursts",
+     "event_content": "every waveform of the slices around the window",
+     "event_size_bytes": 80000.0
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "cluster_energy",
+    "stage": "reduction",
+    "class": "event",
+    "role": "physics",
+    "seeds": [],
+    "streams": [
+     "reduced"
+    ],
+    "prescale": 1,
+    "logic": {
+     "op": "threshold",
+     "variable": "online_energy",
+     "comparison": ">=",
+     "value": 1.65,
+     "unit": "GeV"
+    },
+    "probed_variables": [
+     "online_energy"
+    ]
+   },
+   {
+    "id": "unreduced_slices",
+    "stage": "reduction",
+    "class": "periodic-random",
+    "role": "unbiased",
+    "seeds": [],
+    "streams": [
+     "unreduced"
+    ],
+    "prescale": 396,
+    "logic": {
+     "op": "random",
+     "rate_hz": 100000.0,
+     "cut_variables": []
+    },
+    "budget_share": 0.06
+   },
+   {
+    "id": "beam_burst",
+    "stage": "burst_monitor",
+    "class": "time-window-multiplicity",
+    "role": "monitoring",
+    "seeds": [],
+    "streams": [
+     "bursts"
+    ],
+    "prescale": 1,
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": 70,
+     "window_s": 2e-05,
+     "cut_variables": [
+      "hit_count"
+     ],
+     "accidentals": {
+      "rate_hz": 0.0021722161913,
+      "treatment": "exact",
+      "window_convention": "sliding-window",
+      "window_s": 2e-05,
+      "notes": "at the highest intensity"
+     },
+     "channel_independence": {
+      "assumption": "background interactions are independent, their hits are not",
+      "test": {
+       "method": "control-count",
+       "result": 0.961991025082,
+       "uncertainty": 0.0635701562845,
+       "file": {
+        "ref": "summary.json",
+        "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+       },
+       "notes": "in the quiet stream, at 45 hits"
+      }
+     }
+    },
+    "notes": "flags beam background; the hits of one interaction are simultaneous, which the fake rate includes"
+   }
+  ],
+  "samples": [
+   {
+    "id": "optimization-sample",
+    "origin": "synthetic",
+    "roles": [
+     "optimization",
+     "reference-sizing"
+    ],
+    "file": {
+     "ref": "optimization_sample.json",
+     "sha256": "da5efa22a4a42210b99ad773d77fa97164e66497cf523c7b0e820003dbd1f5c5"
+    },
+    "release_id": "optimization-sample"
+   },
+   {
+    "id": "evaluation-sample",
+    "origin": "synthetic",
+    "roles": [
+     "rate",
+     "evaluation",
+     "online-input"
+    ],
+    "file": {
+     "ref": "evaluation_sample.json",
+     "sha256": "1e7fae171013f970a0769b0628854357c5690321480523b987255b51df024357"
+    },
+    "release_id": "evaluation-sample"
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "zero-bias",
+   "samples": [
+    "evaluation-sample"
+   ],
+   "extrapolation": {
+    "form": "none: measured in every column",
+    "relative_uncertainty": 0.0
+   },
+   "columns": [
+    {
+     "column": "low",
+     "stages": [
+      {
+       "stage": "reduction",
+       "or_rate_hz": 1586.64772727,
+       "or_rate_uncertainty_hz": 25.8662826951,
+       "bandwidth_Bps": 18268450.101,
+       "bandwidth_uncertainty_Bps": 162093.117574,
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "unreduced_slices"
+          ],
+          "rate_hz": 98662.5,
+          "bandwidth_Bps": 3946500000.0,
+          "stream_bandwidth_Bps": {
+           "unreduced": 3946500000.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 0.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy",
+           "unreduced_slices"
+          ],
+          "rate_hz": 1337.5,
+          "bandwidth_Bps": 61667440.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 8167440.0,
+           "unreduced": 53500000.0
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "burst_monitor",
+       "or_rate_hz": 3.61190648987e-14,
+       "or_rate_uncertainty_hz": 0.0,
+       "bandwidth_Bps": 2.8895251919e-09,
+       "bandwidth_uncertainty_Bps": 0.0,
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "beam_burst"
+          ],
+          "rate_hz": 3.61190648987e-14,
+          "bandwidth_Bps": 2.8895251919e-09
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "column": "mid",
+     "stages": [
+      {
+       "stage": "reduction",
+       "or_rate_hz": 2085.88383838,
+       "or_rate_uncertainty_hz": 30.3201745484,
+       "bandwidth_Bps": 21446870.101,
+       "bandwidth_uncertainty_Bps": 191519.990836,
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "unreduced_slices"
+          ],
+          "rate_hz": 98162.0,
+          "bandwidth_Bps": 3926480000.0,
+          "stream_bandwidth_Bps": {
+           "unreduced": 3926480000.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 0.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy",
+           "unreduced_slices"
+          ],
+          "rate_hz": 1838.0,
+          "bandwidth_Bps": 84865860.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 11345860.0,
+           "unreduced": 73520000.0
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "burst_monitor",
+       "or_rate_hz": 2.94991741257e-07,
+       "or_rate_uncertainty_hz": 0.0,
+       "bandwidth_Bps": 0.0235993393006,
+       "bandwidth_uncertainty_Bps": 0.0,
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "beam_burst"
+          ],
+          "rate_hz": 2.94991741257e-07,
+          "bandwidth_Bps": 0.0235993393006
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "column": "high",
+     "stages": [
+      {
+       "stage": "reduction",
+       "or_rate_hz": 2324.28030303,
+       "or_rate_uncertainty_hz": 32.2306100253,
+       "bandwidth_Bps": 23065710.101,
+       "bandwidth_uncertainty_Bps": 205648.909751,
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "unreduced_slices"
+          ],
+          "rate_hz": 97923.0,
+          "bandwidth_Bps": 3916920000.0,
+          "stream_bandwidth_Bps": {
+           "unreduced": 3916920000.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 0.0
+          }
+         },
+         {
+          "paths": [
+           "cluster_energy",
+           "unreduced_slices"
+          ],
+          "rate_hz": 2077.0,
+          "bandwidth_Bps": 96044700.0,
+          "stream_bandwidth_Bps": {
+           "reduced": 12964700.0,
+           "unreduced": 83080000.0
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "burst_monitor",
+       "or_rate_hz": 0.0021722161913,
+       "or_rate_uncertainty_hz": 0.0,
+       "bandwidth_Bps": 173.777295304,
+       "bandwidth_uncertainty_Bps": 0.0,
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "beam_burst"
+          ],
+          "rate_hz": 0.0021722161913,
+          "bandwidth_Bps": 173.777295304
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "efficiency_plan": [
+   {
+    "id": "cluster_unreduced",
+    "path": "cluster_energy",
+    "method": "unbiased-stream",
+    "reference_path": "unreduced_slices",
+    "both_fired_rule": "counted once, in the unreduced sample",
+    "bias_check": {
+     "status": "done",
+     "method": "unreduced slices against injected waveforms, whole population",
+     "file": {
+      "ref": "summary.json",
+      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+     },
+     "result": {
+      "difference": -0.00617248365265,
+      "uncertainty": 0.00388723493057
+     }
+    },
+    "sizing": {
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "bin0",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 462958.492607,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin1",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 440681.821508,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin2",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 458387.190534,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin3",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 456862.11924,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin4",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 454150.126393,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin5",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 467036.929537,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin6",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 457539.474717,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin7",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 454369.319189,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin8",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 465076.670373,
+       "required_reference_events": 1111.11111111
+      },
+      {
+       "bin": "bin9",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 442937.855902,
+       "required_reference_events": 1111.11111111
+      }
+     ],
+     "samples": [
+      "optimization-sample"
+     ],
+     "unreduced_fraction": 0.00252525252525
+    },
+    "result": {
+     "value": 0.684619540276,
+     "uncertainty": 0.00276179669972,
+     "process": "signal_cluster"
+    }
+   },
+   {
+    "id": "cluster_injection",
+    "path": "cluster_energy",
+    "method": "waveform-injection",
+    "bias_check": {
+     "status": "done",
+     "method": "unreduced slices against injected waveforms, whole population",
+     "file": {
+      "ref": "summary.json",
+      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+     },
+     "result": {
+      "difference": -0.00617248365265,
+      "uncertainty": 0.00388723493057
+     }
+    },
+    "result": {
+     "value": 0.690792023929,
+     "uncertainty": 0.00273467095273,
+     "process": "signal_cluster"
+    },
+    "injection": {
+     "what": "pulse with the signal spectrum inside each energy bin",
+     "where": "waveforms of random slices, in the proportion of the signal",
+     "rate_hz": 0.1
+    },
+    "sizing": {
+     "samples": "not-applicable",
+     "prescale": 1,
+     "weight_inflation": 1.0,
+     "background_estimate": "none",
+     "bins": [
+      {
+       "bin": "bin0",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin1",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin2",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin3",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin4",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin5",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin6",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin7",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin8",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      },
+      {
+       "bin": "bin9",
+       "target_sigma": 0.015,
+       "efficiency": 0.5,
+       "signal_probes": 1200
+      }
+     ]
+    }
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "cluster_energy",
+    "variable": "offline_energy",
+    "unit": "GeV",
+    "trigger_variables": [
+     "online_energy"
+    ],
+    "paths": [
+     "cluster_energy"
+    ],
+    "analysis_range": {
+     "low": 1.5,
+     "high": 10.0
+    },
+    "cut": {
+     "low": 1.5,
+     "high": 10.0
+    },
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.00564849900713,
+    "object_multiplicity": 1,
+    "notes": "the efficiency is applied in bins of the offline energy; the uncertainty is that of the comparison of both methods"
+   }
+  ],
+  "objective": {
+   "family": "single-signal",
+   "figure_of_merit": "efficiency-at-budget",
+   "signals": [
+    {
+     "id": "signal_cluster",
+     "weight": 1.0
+    }
+   ],
+   "live_fraction": {
+    "included": true,
+    "evaluation": "summed-over-condition-bins",
+    "rate": "input-rate",
+    "time": "wall-clock",
+    "within_bin_term": 0.0
+   },
+   "registration": {
+    "ref": "objective_decision.json",
+    "sha256": "fab16744252326e9c5ac5a6d415b35e26ec12629743f36d8bc36acec7be26590"
+   }
+  },
+  "optimization": {
+   "search_space": [
+    {
+     "name": "threshold_gev",
+     "kind": "categorical",
+     "values": [
+      "1.2",
+      "1.25",
+      "1.3",
+      "1.35",
+      "1.4",
+      "1.45",
+      "1.5",
+      "1.55",
+      "1.6",
+      "1.65",
+      "1.7",
+      "1.75",
+      "1.8",
+      "1.85",
+      "1.9",
+      "1.95",
+      "2.0",
+      "2.05",
+      "2.1",
+      "2.15",
+      "2.2",
+      "2.25",
+      "2.3",
+      "2.35",
+      "2.4",
+      "2.45",
+      "2.5",
+      "2.55",
+      "2.6",
+      "2.65",
+      "2.7",
+      "2.75",
+      "2.8",
+      "2.85",
+      "2.9",
+      "2.95",
+      "3.0"
+     ]
+    },
+    {
+     "name": "content",
+     "kind": "categorical",
+     "values": [
+      "features",
+      "regional",
+      "full"
+     ]
+    }
+   ],
+   "method": "grid",
+   "evaluations": 111,
+   "optimization_samples": [
+    "optimization-sample"
+   ],
+   "evaluation_samples": [
+    "evaluation-sample"
+   ],
+   "search_run": {
+    "ref": "artifacts/search_run.json",
+    "sha256": "05a49ff0afff0876f0daed5e38025522b761d3278a9b8a36b04895ef5fd3cb9b"
+   },
+   "pareto_file": {
+    "ref": "summary.json",
+    "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+   },
+   "selection_rule": "largest figure of merit within every budget",
+   "optimism": {
+    "value": 0.00382222222222,
+    "uncertainty": 0.002507441009
+   },
+   "figure_of_merit_value": 0.590244444444,
+   "figure_of_merit_uncertainty": 0.00177402218823,
+   "flatness": {
+    "description": "smallest figure of merit one threshold step away, relative to the chosen design, on the evaluation sample",
+    "value": 0.969061782312
+   }
+  },
+  "online_inputs": {
+   "data_model_agreement": [
+    {
+     "input": "online_energy",
+     "sample": "evaluation-sample",
+     "statistic": "two-sample Kolmogorov-Smirnov distance",
+     "value": 0.00900557099457,
+     "uncertainty": 0.00255863314302,
+     "file": {
+      "ref": "summary.json",
+      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+     },
+     "notes": "flagged from 0.016; uncertainty:spread of the distance for equal distributions"
+    }
+   ],
+   "emulator_agreement": [
+    {
+     "path": "cluster_energy",
+     "agreeing_events": 199988,
+     "events": 200000,
+     "file": {
+      "ref": "summary.json",
+      "sha256": "0b37c28bd5a2066652ba4cddac0d7a211b3cf3b31e65a2abf3697bc3d79a0360"
+     }
+    }
+   ]
+  },
+  "robustness": [
+   {
+    "id": "online_scale_up",
+    "description": "online_scale times 1.02",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1668.44065657,
+        "or_rate_uncertainty_hz": 26.6470320863,
+        "bandwidth_Bps": 18769850.101,
+        "bandwidth_uncertainty_Bps": 166906.863937
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 3.61190648987e-14,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 2.8895251919e-09,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "mid",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2209.57070707,
+        "or_rate_uncertainty_hz": 31.325909233,
+        "bandwidth_Bps": 22213570.101,
+        "bandwidth_uncertainty_Bps": 197807.9931
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 2.94991741257e-07,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 0.0235993393006,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2466.42045455,
+        "or_rate_uncertainty_hz": 33.3175894724,
+        "bandwidth_Bps": 23954050.101,
+        "bandwidth_uncertainty_Bps": 212487.163365
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 0.0021722161913,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 173.777295304,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "efficiency of the reduction",
+      "value": 0.701566666667,
+      "minimum": 0.55
+     }
+    ]
+   },
+   {
+    "id": "online_scale_down",
+    "description": "online_scale times 0.98",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1506.84974747,
+        "or_rate_uncertainty_hz": 25.0811649558,
+        "bandwidth_Bps": 17779370.101,
+        "bandwidth_uncertainty_Bps": 157256.651193
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 3.61190648987e-14,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 2.8895251919e-09,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "mid",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1978.65530303,
+        "or_rate_uncertainty_hz": 29.4204576342,
+        "bandwidth_Bps": 20784470.101,
+        "bandwidth_uncertainty_Bps": 185935.281749
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 2.94991741257e-07,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 0.0235993393006,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2184.13510101,
+        "or_rate_uncertainty_hz": 31.1217395173,
+        "bandwidth_Bps": 22188330.101,
+        "bandwidth_uncertainty_Bps": 198652.39349
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 0.0021722161913,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 173.777295304,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "efficiency of the reduction",
+      "value": 0.671561111111,
+      "minimum": 0.55
+     }
+    ]
+   },
+   {
+    "id": "background_up",
+    "description": "interactions times 1.15",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1625.54924242,
+        "or_rate_uncertainty_hz": 26.240511735,
+        "bandwidth_Bps": 18522950.101,
+        "bandwidth_uncertainty_Bps": 164703.466373
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 9.09720402444e-13,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 7.27776321955e-08,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "mid",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2210.06944444,
+        "or_rate_uncertainty_hz": 31.3298992606,
+        "bandwidth_Bps": 22257050.101,
+        "bandwidth_uncertainty_Bps": 198475.496859
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 6.75490785908e-06,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 0.540392628726,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2305.8270202,
+        "or_rate_uncertainty_hz": 32.0867929465,
+        "bandwidth_Bps": 23008550.101,
+        "bandwidth_uncertainty_Bps": 205646.682309
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 0.0395276912421,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 3162.21529937,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "efficiency of the reduction",
+      "value": 0.664155555556,
+      "minimum": 0.55
+     }
+    ]
+   },
+   {
+    "id": "noise_up",
+    "description": "noise times 1.2",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1626.0479798,
+        "or_rate_uncertainty_hz": 26.2452748989,
+        "bandwidth_Bps": 18509710.101,
+        "bandwidth_uncertainty_Bps": 164424.343884
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 3.61190648987e-14,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 2.8895251919e-09,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "mid",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2143.23863636,
+        "or_rate_uncertainty_hz": 30.7906284656,
+        "bandwidth_Bps": 21802490.101,
+        "bandwidth_uncertainty_Bps": 194462.686658
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 2.94991741257e-07,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 0.0235993393006,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2388.61742424,
+        "or_rate_uncertainty_hz": 32.7270838443,
+        "bandwidth_Bps": 23467890.101,
+        "bandwidth_uncertainty_Bps": 208773.366894
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 0.0021722161913,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 173.777295304,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "efficiency of the reduction",
+      "value": 0.688172222222,
+      "minimum": 0.55
+     }
+    ]
+   },
+   {
+    "id": "background_surge",
+    "description": "interactions times 1.6",
+    "must_hold": false,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 1910.8270202,
+        "or_rate_uncertainty_hz": 28.8368435204,
+        "bandwidth_Bps": 20322090.101,
+        "bandwidth_uncertainty_Bps": 181565.27297
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 1.83320719039e-09,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 0.000146656575231,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "mid",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2305.8270202,
+        "or_rate_uncertainty_hz": 32.0867929465,
+        "bandwidth_Bps": 22975170.101,
+        "bandwidth_uncertainty_Bps": 205129.193016
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 0.00841112783514,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 672.890226811,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "reduction",
+        "or_rate_hz": 2108.3270202,
+        "or_rate_uncertainty_hz": 30.5051292884,
+        "bandwidth_Bps": 21936010.101,
+        "bandwidth_uncertainty_Bps": 198395.365296
+       },
+       {
+        "stage": "burst_monitor",
+        "or_rate_hz": 21.1624517021,
+        "or_rate_uncertainty_hz": 0.0,
+        "bandwidth_Bps": 1692996.13617,
+        "bandwidth_uncertainty_Bps": 0.0
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "efficiency of the reduction",
+      "value": 0.591572222222,
+      "minimum": 0.55
+     }
+    ]
+   }
+  ],
+  "exposure_record": {
+   "ref": "exposure.json",
+   "sha256": "2819ba2010709ca94113dbda44c0263c3ead1a0ea0c4cd996978366fe617318a"
+  },
+  "notes": "SYNTHETIC; every number is invented"
+ }
+}

@@ -19,6 +19,7 @@ from scipy import integrate, stats
 PLUGIN = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(PLUGIN), str(Path(__file__).resolve().parent)]
 from contracts.trigger_design import check_project  # noqa: E402
+from contracts.validate import validate_artifact  # noqa: E402
 from trigger_closure import Z_BIAS  # noqa: E402
 
 EXAMPLE = PLUGIN / "examples" / "trigger-streaming-reduction"
@@ -135,29 +136,39 @@ class PlantedFault(unittest.TestCase):
         self.assertTrue(run.bias_check(empty, (np.full(10, 5), np.full(10, 10)))["flagged"])
 
 
+def project_report(root: Path) -> tuple:
+    """(status, findings) of the project check of the only design in this folder."""
+    report = check_project(root, root / "artifacts", None, root / "exposure.json")
+    (design,) = report["designs"]
+    return report["status"], report["findings"] + design["findings"]
+
+
 class Artifacts(unittest.TestCase):
-    def test_design_passes_the_project_check(self):
-        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            run.write_project(root, summary)
-            report = check_project(root, root / "artifacts", root / "decisions", root / "records" / "exposure.json")
-            (design,) = report["designs"]
-            self.assertEqual((report["status"], [f for f in design["findings"] if f["severity"] != "warning"]), ("ok", []))
-            failing = [f["path"] for f in design["findings"] if f["code"] == "trigger_design.td4_budget_exceeded"]
-            self.assertTrue(failing and all(".background_surge." in path for path in failing), failing)
-            done = subprocess.run([sys.executable, "-B", str(PLUGIN / "contracts" / "lineage.py"), "decision", str(root / "decisions" / "objective.json"),
-                                   "--exposure", str(root / "records" / "exposure.json")], capture_output=True, text=True)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+    def test_committed_design_passes_the_project_check(self):
+        status, findings = project_report(COMMITTED_OUTPUT)
+        self.assertEqual(status, "ok", findings)
+        self.assertEqual({(finding["severity"], finding["code"], finding["path"]) for finding in findings}, {
+            ("warning", "trigger_design.td4_budget_exceeded", "$.extension.robustness.background_surge.columns.high.burst_monitor"),
+            ("warning", "trigger_design.td13_no_specification", "$.extension.samples")})
+
+    def test_committed_artifacts_validate(self):
+        for path in sorted((COMMITTED_OUTPUT / "artifacts").iterdir()):
+            report = validate_artifact(json.loads(path.read_text(encoding="utf-8")))
+            self.assertEqual([finding.code for finding in report.findings if finding.severity != "warning"], [], path.name)
+
+    def test_objective_is_registered_before_anything_is_seen(self):
+        done = subprocess.run([sys.executable, "-B", str(PLUGIN / "contracts" / "lineage.py"), "decision", str(COMMITTED_OUTPUT / "objective_decision.json"),
+                               "--exposure", str(COMMITTED_OUTPUT / "exposure.json")], capture_output=True, text=True, timeout=120)
+        self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (0, "valid"), done.stdout + done.stderr)
 
     def test_a_broken_budget_is_an_error(self):
         summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
         summary["conditions"]["online_scale_up"]["columns"]["high"]["bandwidth_Bps"] = run.STORAGE_LIMIT_BYTES_PER_S
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            run.write_project(root, summary)
-            report = check_project(root, root / "artifacts", root / "decisions", root / "records" / "exposure.json")
-            self.assertIn("trigger_design.td4_budget_exceeded", [f["code"] for f in report["designs"][0]["findings"] if f["severity"] == "error"])
+            run.write_project(Path(folder), summary)
+            status, findings = project_report(Path(folder))
+            self.assertEqual(status, "error")
+            self.assertIn("trigger_design.td4_budget_exceeded", [finding["code"] for finding in findings if finding["severity"] == "error"])
 
 
 class Outputs(unittest.TestCase):
@@ -165,7 +176,9 @@ class Outputs(unittest.TestCase):
         if isinstance(committed, dict):
             self.assertEqual(list(regenerated), list(committed), path)
             for key in committed:
-                self.same(regenerated[key], committed[key], f"{path}.{key}")
+                # Another machine gives other last digits, so numbers are compared with a tolerance and hashes of regenerated files not at all.
+                if key not in ("sha256", "output_hashes"):
+                    self.same(regenerated[key], committed[key], f"{path}.{key}")
         elif isinstance(committed, list):
             self.assertEqual(len(regenerated), len(committed), path)
             for i, (a, b) in enumerate(zip(regenerated, committed)):
@@ -181,10 +194,13 @@ class Outputs(unittest.TestCase):
             names = sorted(path.relative_to(folder).as_posix() for path in Path(folder).rglob("*") if path.is_file())
             self.assertEqual(names, sorted(path.relative_to(COMMITTED_OUTPUT).as_posix() for path in COMMITTED_OUTPUT.rglob("*") if path.is_file()))
             self.assertLessEqual(len(names), 10)
-            regenerated, committed = ((base / "summary.json").read_text(encoding="utf-8") for base in (Path(folder), COMMITTED_OUTPUT))
-            self.same(json.loads(regenerated), json.loads(committed))
-            # Another machine can change the last digits, so the text is compared with that of the committed numbers, not with the regenerated file.
-            self.assertEqual(run.report_text(json.loads(committed)), (COMMITTED_OUTPUT / "report.md").read_text(encoding="utf-8"))
+            for name in names:
+                if name.endswith(".json"):
+                    regenerated, committed = (json.loads((base / name).read_text(encoding="utf-8")) for base in (Path(folder), COMMITTED_OUTPUT))
+                    self.same(regenerated, committed, name)
+            self.assertEqual(project_report(Path(folder))[0], "ok")
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(run.report_text(summary), (COMMITTED_OUTPUT / "report.md").read_text(encoding="utf-8"))
 
     def test_optimism_and_variations_are_reported(self):
         summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))

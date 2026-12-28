@@ -1,0 +1,50 @@
+{
+ "record_version": "1.0.0",
+ "analysis": "synthetic-streaming-reduction",
+ "previous_sha256": null,
+ "source": {
+  "snapshot_id": "SEEDS of run.py",
+  "sha256": "1ac8219a4c538c045696117fb24b8afb0bd08dcfb7e9dd8d3b9392b9ae316c3e"
+ },
+ "entries": [
+  {
+   "seq": 1,
+   "release_id": "optimization-sample",
+   "via": {
+    "kind": "session",
+    "id": "run.py"
+   },
+   "seen": [
+    "synthetic"
+   ],
+   "time": "2026-12-27T07:00:00Z",
+   "actor": "example script"
+  },
+  {
+   "seq": 2,
+   "release_id": "evaluation-sample",
+   "via": {
+    "kind": "session",
+    "id": "run.py"
+   },
+   "seen": [
+    "synthetic"
+   ],
+   "time": "2026-12-27T10:00:00Z",
+   "actor": "example script"
+  },
+  {
+   "seq": 3,
+   "release_id": "reference-samples",
+   "via": {
+    "kind": "session",
+    "id": "run.py"
+   },
+   "seen": [
+    "synthetic"
+   ],
+   "time": "2026-12-27T11:00:00Z",
+   "actor": "example script"
+  }
+ ]
+}

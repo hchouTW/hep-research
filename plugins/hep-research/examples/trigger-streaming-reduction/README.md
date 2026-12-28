@@ -8,7 +8,22 @@ invented. The structure resembles a detector at an electron-ion collider; no exp
 python3 examples/trigger-streaming-reduction/run.py          # from the plugin root, about half a minute; writes output/
 ```
 
-`output/report.md` is the result to read, `output/summary.json` holds every number.
+`output/report.md` is the result to read, `output/summary.json` holds every number. The design is `output/artifacts/trigger_design.json`; it names
+the objective, which was registered before the search, the exposure record, the search run and the two samples. The sample files are large and are not
+stored: `optimization_sample.json` and `evaluation_sample.json` give seed and size, and `run.py` makes the events again. Check the design with
+
+```bash
+python3 contracts/trigger_design.py check --root examples/trigger-streaming-reduction/output \
+    --artifacts examples/trigger-streaming-reduction/output/artifacts
+```
+
+The check ends without an error or an open finding. Three warnings stay, for two reasons:
+
+- `td4_budget_exceeded` (rate and bandwidth of the burst monitor): the variation `background_surge` breaks this budget. It does not have to hold, and the
+  failure is part of the result.
+- `td13_no_specification`: no measurement uses this design, so nothing says which observables would be blinded. All data are synthetic.
+
+Validating the file alone with `contracts/validate.py` also warns that this project check is needed.
 
 ## What the generator contains
 

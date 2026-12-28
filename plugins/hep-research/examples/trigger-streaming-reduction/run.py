@@ -564,6 +564,14 @@ def build_design(summary: dict, files: dict) -> dict:
     check, burst, online, nominal = efficiency["bias_check"], summary["burst"], summary["online_inputs"], summary["conditions"]["nominal"]
     done = {"status": "done", "method": "unreduced slices against injected waveforms, whole population", "file": source,
             "result": {"difference": check["difference"], "uncertainty": check["uncertainty"]}}
+    control, shares = burst["control"], bin_shares()
+    counted_over_predicted = {"result": control["counted"]["rate_hz"] / control["predicted_hz"],
+                              "uncertainty": control["counted"]["bursts"] ** 0.5 / QUIET_STREAM_S / control["predicted_hz"]}
+
+    def measured(method: dict) -> dict:
+        """Efficiency of the whole population: the bins with the shares of the signal as weights."""
+        value, total = np.array(method["efficiency"]), np.array(method["total"])
+        return {"value": float(shares @ value), "uncertainty": float(np.sqrt(shares ** 2 @ (value * (1.0 - value) / total))), "process": "signal_cluster"}
     intervals_of = {name: {"beam_intensity": {"low": low, "high": high}} for name, (low, high) in INTENSITY.items()}
     unreduced = {"kind": "random-trigger", "fraction": sizing["unreduced_fraction"], "sizing_plan": "cluster_unreduced"}
     injected_bins = [{"bin": f"bin{i}", "target_sigma": TARGET_SIGMA, "efficiency": 0.5, "signal_probes": INJECTED_PER_BIN}
@@ -572,7 +580,7 @@ def build_design(summary: dict, files: dict) -> dict:
     unreduced_sizing.pop("prescale", None)
     unreduced_sizing["unreduced_fraction"] = sizing["unreduced_fraction"]
     extension = {
-        "schema": "trigger-design/1-rc", "mode": "new",
+        "schema": "trigger-design/1", "mode": "new",
         "conditions": {"variables": [{"name": "beam_intensity", "unit": "arbitrary", "low": INTENSITY["low"][0], "high": INTENSITY["high"][1]}],
                        "bins": [{"id": name, "intervals": box, "wall_clock_s": LIVE_TIME_S} for name, box in intervals_of.items()]},
         "prescale_columns": [{"id": name, "intervals": box, "prescales": {"unreduced_slices": sizing["prescale"]}} for name, box in intervals_of.items()],
@@ -593,14 +601,21 @@ def build_design(summary: dict, files: dict) -> dict:
                         {"id": "unreduced", "event_content": "every waveform of the slice", "event_size_bytes": UNREDUCED_BYTES},
                         {"id": "bursts", "event_content": "every waveform of the slices around the window", "event_size_bytes": BURST_BYTES}]},
         "paths": [
-            {"id": "cluster_energy", "stage": "reduction", "class": "event", "role": "physics", "seeds": [], "streams": ["reduced"],
+            {"id": "cluster_energy", "stage": "reduction", "class": "event", "role": "physics", "seeds": [], "streams": ["reduced"], "prescale": 1,
              "logic": {"op": "threshold", "variable": "online_energy", "comparison": ">=", "value": found["chosen"]["threshold_gev"], "unit": "GeV"},
              "probed_variables": ["online_energy"]},
             {"id": "unreduced_slices", "stage": "reduction", "class": "periodic-random", "role": "unbiased", "seeds": [], "streams": ["unreduced"],
-             "logic": {"op": "random", "rate_hz": SLICE_RATE_HZ, "cut_variables": []}, "budget_share": 0.06},
+             "prescale": sizing["prescale"], "logic": {"op": "random", "rate_hz": SLICE_RATE_HZ, "cut_variables": []}, "budget_share": 0.06},
             {"id": "beam_burst", "stage": "burst_monitor", "class": "time-window-multiplicity", "role": "monitoring", "seeds": [], "streams": ["bursts"],
+             "prescale": 1,
              "logic": {"op": "window-multiplicity", "minimum_multiplicity": burst["multiplicity"], "window_s": burst["window_s"],
-                      "cut_variables": ["hit_count"]},
+                       "cut_variables": ["hit_count"],
+                       "accidentals": {"rate_hz": burst["fake_rate_hz"][COLUMNS[-1]], "treatment": "exact", "window_convention": "sliding-window",
+                                       "window_s": burst["window_s"], "notes": "at the highest intensity"},
+                       "channel_independence": {
+                           "assumption": "background interactions are independent, their hits are not",
+                           "test": {"method": "control-count", **counted_over_predicted, "file": source,
+                                    "notes": f"in the quiet stream, at {control['multiplicity']} hits"}}},
              "notes": "flags beam background; the hits of one interaction are simultaneous, which the fake rate includes"}],
         "samples": [{"id": "optimization-sample", "origin": "synthetic", "roles": ["optimization", "reference-sizing"],
                      "file": files["optimization_sample"], "release_id": "optimization-sample"},
@@ -611,8 +626,10 @@ def build_design(summary: dict, files: dict) -> dict:
                           "columns": stage_rates(summary, "nominal")},
         "efficiency_plan": [
             {"id": "cluster_unreduced", "path": "cluster_energy", "method": "unbiased-stream", "reference_path": "unreduced_slices",
-             "both_fired_rule": "counted once, in the unreduced sample", "bias_check": done, "sizing": unreduced_sizing},
+             "both_fired_rule": "counted once, in the unreduced sample", "bias_check": done, "sizing": unreduced_sizing,
+             "result": measured(efficiency["unreduced"])},
             {"id": "cluster_injection", "path": "cluster_energy", "method": "waveform-injection", "bias_check": done,
+             "result": measured(efficiency["injected"]),
              "injection": {"what": "pulse with the signal spectrum inside each energy bin",
                            "where": "waveforms of random slices, in the proportion of the signal",
                            "rate_hz": INJECTED_PER_BIN * (len(ENERGY_EDGES) - 1) / (LIVE_TIME_S * len(COLUMNS))},
@@ -632,7 +649,8 @@ def build_design(summary: dict, files: dict) -> dict:
                              {"name": "content", "kind": "categorical", "values": list(CONTENT)}],
             "method": "grid", "evaluations": found["evaluations"], "optimization_samples": ["optimization-sample"], "evaluation_samples": ["evaluation-sample"],
             "search_run": files["search_run"], "pareto_file": source, "selection_rule": "largest figure of merit within every budget",
-            "optimism": found["optimism"], "figure_of_merit_uncertainty": found["evaluation_uncertainty"],
+            "optimism": found["optimism"], "figure_of_merit_value": found["evaluation_value"],
+            "figure_of_merit_uncertainty": found["evaluation_uncertainty"],
             "flatness": {"description": "smallest figure of merit one threshold step away, relative to the chosen design, on the evaluation sample",
                          "value": min(row["relative_figure"] for row in found["flatness"]["neighbours"])}},
         "online_inputs": {"data_model_agreement": [{"input": "online_energy", "sample": "evaluation-sample",
@@ -653,17 +671,17 @@ def build_design(summary: dict, files: dict) -> dict:
 
 
 def write_project(out: Path, summary: dict) -> dict:
-    """The design and the records that it names, as a project folder that contracts/trigger_design.py check accepts."""
+    """The summary, the design and the records that it names: a project folder for contracts/trigger_design.py check."""
     def write(name: str, document: dict) -> dict:
         path = out / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        content = (json.dumps(document, indent=1) + "\n").encode("utf-8")
+        content = (json.dumps(repro.maybe_round(document), indent=1) + "\n").encode("utf-8")
         path.write_bytes(content)
         return {"ref": name, "sha256": hashlib.sha256(content).hexdigest()}
-    files = {"summary": write("summary.json", summary), "exposure": write("records/exposure.json", exposure_record()),
-             "decision": write("decisions/objective.json", objective_decision())}
+    files = {"summary": write("summary.json", summary), "exposure": write("exposure.json", exposure_record()),
+             "decision": write("objective_decision.json", objective_decision())}
     for role in ("optimization", "evaluation"):          # the samples are made again from their seed, not stored
-        files[f"{role}_sample"] = write(f"samples/{role}.json", {
+        files[f"{role}_sample"] = write(f"{role}_sample.json", {
             "sample": f"{role}-sample", "status": ["synthetic"], "made_by": "write_samples in run.py", "seed": SEEDS[role], "slices_per_intensity": SLICES,
             "live_time_s_per_intensity": SLICES * SLICE_S, "signal_clusters_per_intensity": CLUSTERS})
     files["search_run"] = write("artifacts/search_run.json", search_run(files["summary"]))
@@ -731,8 +749,7 @@ def main(argv=None) -> int:
     out = parser.parse_args(argv).out
     with repro.on(), tempfile.TemporaryDirectory() as work:
         summary = repro.round_floats(study(Path(work)))
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+        write_project(out, summary)
     (out / "report.md").write_text(report_text(summary), encoding="utf-8")
     passed = sum(summary["checks"].values())
     print(f"{passed} of {len(summary['checks'])} checks pass; {out}")
