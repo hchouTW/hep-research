@@ -1,14 +1,653 @@
-"""Lane B1: bdt_evaluation.py. Skeleton from step S1, to be filled by the lane."""
-import importlib
+"""Lane B1: working points of train_bdt.py per bin, with uncertainties (assets/bdt_evaluation.py), and the selection objective.
+
+Oracles: closed forms for shifted unit Gaussians; hep_metrics.efficiency_with_uncertainty and the binomial error for a given
+cut; the spread over toys that repeat the choice; a row written twice under one event key is one event; efficiencies
+recounted from scores.csv; the objective recomputed from the saved models. All data are SYNTHETIC."""
+import contextlib
+import csv
 import importlib.util
+import io
+import json
+import math
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from statistics import NormalDist
+
+PLUGIN = Path(__file__).resolve().parents[3]
+ML = PLUGIN / "skills" / "hep-ml"
+sys.path[:0] = [str(PLUGIN), str(ML / "assets"), str(ML / "scripts")]
+import bdt_evaluation  # noqa: E402
+import train_bdt  # noqa: E402
+from fold_rules import is_validation  # noqa: E402
+
+HAS_NUMPY = importlib.util.find_spec("numpy") is not None
+HAS_XGB = HAS_NUMPY and importlib.util.find_spec("xgboost") is not None
+HAS_SKLEARN = HAS_NUMPY and importlib.util.find_spec("sklearn") is not None
+if HAS_NUMPY:
+    import hep_metrics
+    import numpy as np
+
+WRITER, VALIDATOR = ML / "scripts" / "write_ml_artifact.py", PLUGIN / "contracts" / "validate.py"
+UNIT = NormalDist()
+CONFIG = {"features": ["f0", "f1"], "label": "label", "weight": "w", "event_number": "event", "folds": 3, "objective": "auc",
+          "backend": "xgboost", "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [25]},
+          "working_point_efficiencies": [0.5, 0.8]}
+OLD_FIELDS = ["target_signal_efficiency", "score_cut", "signal_efficiency", "background_efficiency", "computed_on"]
+UNCERTAINTIES = ("signal_efficiency_uncertainty_fixed_cut", "background_efficiency_uncertainty_fixed_cut",
+                 "background_efficiency_uncertainty_chosen_cut")
+FIXED, CHOSEN = UNCERTAINTIES[1:]
 
 
-class BdtEvaluationTests(unittest.TestCase):
-    @unittest.skipUnless(importlib.util.find_spec("xgboost"), "xgboost not installed")
-    def test_xgboost_is_there(self):
-        """Marks the module for the jobs that install xgboost. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("xgboost").__version__)
+def gaussians(rng, n, separation=1.0, negative=0.0, spread=0.0):
+    """n signal and n background events whose score is a shifted unit Gaussian; weights of either sign."""
+    label = np.repeat([1, 0], n)
+    weight = np.where(rng.random(2 * n) < negative, -1.0, 1.0) * np.exp(spread * rng.normal(size=2 * n))
+    return rng.normal(size=2 * n) + separation * label, label, weight
+
+
+def point(score, label, weight, target=0.5, unit=None):
+    return bdt_evaluation.working_points(np, score, label, weight, [target], unit)[0]
+
+
+def background_there(separation, target):
+    """Background efficiency of the cut with this signal efficiency, for unit Gaussians."""
+    return 1 - UNIT.cdf(separation - UNIT.inv_cdf(target))
+
+
+def table(rows=1800, seed=5, negative=0.1):
+    """A feature that separates better at high energy; the energy is no feature."""
+    rng = np.random.default_rng(seed)
+    label, energy = np.arange(rows) % 2, rng.uniform(0, 100, rows)
+    return {"event": np.arange(rows) + 50, "label": label, "energy": energy, "f0": rng.normal(label * (0.5 + energy / 50), 1.0),
+            "f1": rng.normal(size=rows), "w": rng.uniform(0.5, 1.5, rows) * np.where(rng.random(rows) < negative, -1.0, 1.0)}
+
+
+def train(folder, events, name="run", policy="abs-train-signed-eval", **config):
+    folder = Path(folder)
+    np.savez(folder / f"{name}.npz", **events)
+    (folder / f"{name}.json").write_text(json.dumps({**CONFIG, **config}), encoding="utf-8")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        code = train_bdt.main(["--data", str(folder / f"{name}.npz"), "--config", str(folder / f"{name}.json"), "--negative-weights",
+                               policy, "--status", "synthetic", "--out-dir", str(folder / name)])
+    return code, json.loads(out.getvalue()), folder / name
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class GivenCut(unittest.TestCase):
+    def test_the_old_fields_keep_their_place_and_value(self):
+        score, label, weight = gaussians(np.random.default_rng(1), 500, negative=0.2)
+        found = point(score, label, weight, 0.7)
+        self.assertEqual(list(found)[:5], OLD_FIELDS)
+        falling = np.argsort(-score[label == 1])
+        reached = np.cumsum(weight[label == 1][falling]) / weight[label == 1].sum()
+        self.assertEqual(found["score_cut"], score[label == 1][falling][np.searchsorted(reached, 0.7 - 1e-12)])
+        for number, name in ((1, "signal_efficiency"), (0, "background_efficiency")):
+            own = label == number
+            self.assertAlmostEqual(found[name], weight[own & (score >= found["score_cut"])].sum() / weight[own].sum(), delta=1e-14)
+
+    def test_the_uncertainty_for_a_given_cut_is_the_formula_of_hep_metrics(self):
+        score, label, weight = gaussians(np.random.default_rng(2), 3000, negative=0.15, spread=0.7)
+        found = point(score, label, weight, 0.7)
+        for number, name in ((1, UNCERTAINTIES[0]), (0, FIXED)):
+            own = label == number
+            _, expected = hep_metrics.efficiency_with_uncertainty(score[own] >= found["score_cut"], weight[own])
+            self.assertAlmostEqual(found[name] / expected, 1, delta=1e-10)
+
+    def test_equal_weights_give_the_binomial_error_and_plain_counts(self):
+        score, label, _ = gaussians(np.random.default_rng(3), 800)
+        found = point(score, label, np.full(1600, 3e-7), 0.6)
+        for name in ("signal", "background"):
+            e = found[f"{name}_efficiency"]
+            self.assertAlmostEqual(found[f"{name}_efficiency_uncertainty_fixed_cut"], math.sqrt(e * (1 - e) / 800), delta=1e-12)
+            parts = found["entries"][name]
+            self.assertEqual(parts["passing"]["rows"] + parts["failing"]["rows"], parts["all"]["rows"])
+            for part in parts.values():
+                self.assertAlmostEqual(part["n_eff"], part["rows"], delta=1e-6)
+        self.assertAlmostEqual(found["background_rejection"], 1 / found["background_efficiency"], delta=1e-12)
+        self.assertEqual((found["signal_efficiency_status"], found["statistics"], found["limitations"]), ("fixed-by-construction", "ok", []))
+
+    def test_a_factor_on_all_weights_changes_no_number(self):
+        score, label, weight = gaussians(np.random.default_rng(4), 900, negative=0.2)
+        plain = point(score, label, weight)
+        for factor in (1e-170, 1e170):
+            other = point(score, label, weight * factor)
+            for name in UNCERTAINTIES + ("signal_fraction_at_cut",):
+                self.assertAlmostEqual(other[name] / plain[name], 1, delta=1e-9, msg=f"{name} {factor}")
+            self.assertAlmostEqual(other["entries"]["background"]["passing"]["n_eff"] / plain["entries"]["background"]["passing"]["n_eff"], 1, delta=1e-9)
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class RepeatedChoice(unittest.TestCase):
+    """Mean quoted uncertainty over the spread of its own kind, within 10%."""
+
+    def ratios(self, make, separation, target, toys=500):
+        """For a given cut, for a chosen cut with both formulas, and for the signal efficiency of the chosen cut."""
+        rng, rows = np.random.default_rng(77), []
+        true_cut = separation - UNIT.inv_cdf(target)
+        for _ in range(toys):
+            score, label, weight, unit = make(rng)
+            found = point(score, label, weight, target, unit)
+            own = label == 0
+            there = weight[own & (score >= true_cut)].sum() / weight[own].sum()
+            rows.append((found["background_efficiency"], found[FIXED], found[CHOSEN], there,
+                         found["signal_efficiency"] - 1 + UNIT.cdf(found["score_cut"] - separation), found[UNCERTAINTIES[0]]))
+        chosen, fixed_size, chosen_size, given, signal, signal_size = np.array(rows, dtype=float).T
+        self.assertLess(abs(chosen.mean() - background_there(separation, target)), 0.25 * chosen.std())
+        return {"given cut": fixed_size.mean() / given.std(), "chosen cut": chosen_size.mean() / chosen.std(),
+                "chosen cut, formula for a given one": fixed_size.mean() / chosen.std(), "signal": signal_size.mean() / signal.std()}
+
+    def check(self, ratios):
+        for name in ("given cut", "chosen cut", "signal"):
+            self.assertAlmostEqual(ratios[name], 1, delta=0.10, msg=f"{name}: {ratios}")
+
+    def test_weights_of_either_sign(self):
+        def make(rng):
+            return *gaussians(rng, 900, 1.0, negative=0.2, spread=0.4), None
+        ratios = self.ratios(make, 1.0, 0.8)
+        self.check(ratios)
+        self.assertLess(ratios["chosen cut, formula for a given one"], 0.80)
+
+    def test_high_separation(self):
+        def make(rng):
+            return *gaussians(rng, 1500, 2.5, negative=0.05), None
+        self.check(self.ratios(make, 2.5, 0.9))
+
+    def test_three_rows_per_event(self):
+        def make(rng):
+            label, unit = np.repeat([1, 0], 900), np.repeat(np.arange(600), 3)
+            weight = np.where(rng.random(600) < 0.1, -1.0, 1.0)[unit]
+            score = (2 * rng.normal(size=600)[unit] + rng.normal(size=1800)) / math.sqrt(5)
+            return score + label, label, weight, unit
+        self.check(self.ratios(make, 1.0, 0.7))
+
+    def test_signal_and_background_rows_in_one_event(self):
+        """Each event has a true and a false candidate whose scores move together: a loose cut on one goes with the other."""
+        def make(rng):
+            unit = np.concatenate([np.arange(700)] * 2)
+            label = np.repeat([1, 0], 700)
+            score = (3 * rng.normal(size=700)[unit] + rng.normal(size=1400)) / math.sqrt(10)
+            return score + label, label, np.ones(1400), unit
+        self.check(self.ratios(make, 1.0, 0.7))
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class Events(unittest.TestCase):
+    def test_a_row_written_twice_under_one_key_is_one_event(self):
+        score, label, weight = gaussians(np.random.default_rng(5), 700, spread=0.4)
+        once, twice = point(score, label, weight), point(*(np.tile(v, 2) for v in (score, label, weight)), unit=np.tile(np.arange(1400), 2))
+        for name in UNCERTAINTIES:
+            self.assertAlmostEqual(twice[name] / once[name], 1, delta=1e-9)
+        for name in ("signal", "background"):
+            for part, count in once["entries"][name].items():
+                self.assertEqual(twice["entries"][name][part]["rows"], 2 * count["rows"])
+                self.assertAlmostEqual(twice["entries"][name][part]["n_eff"] / count["n_eff"], 1, delta=1e-9)
+
+    def test_events_that_all_pass_with_the_same_share(self):
+        """A passing and a failing signal row in every event: the signal efficiency is 0.5 in every sample."""
+        rng = np.random.default_rng(6)
+        signal = np.concatenate([rng.uniform(1, 2, 200), rng.uniform(-1, 0, 200)])
+        score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], 400)
+        found = point(score, label, np.ones(800), 0.5, np.concatenate([np.tile(np.arange(200), 2), np.arange(200, 600)]))
+        self.assertAlmostEqual(found[UNCERTAINTIES[0]], 0, delta=1e-12)
+        self.assertAlmostEqual(found[CHOSEN], found[FIXED], delta=1e-6)
+
+    def test_equal_keys_get_one_number(self):
+        self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
+        self.assertEqual(bdt_evaluation.event_units(np, ["7", "9", "7", "8"]).tolist(), [0, 1, 0, 2])
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class SmallSamples(unittest.TestCase):
+    def rare(self, passing):
+        """200 signal rows with scores in (0, 1), 300 background rows, of which some are above the cut at 0.5."""
+        signal = (np.arange(200) + 0.5) / 200
+        background = np.concatenate([np.full(300 - passing, -1.0) - np.arange(300 - passing) / 1000, 2.0 + np.arange(passing)])
+        return point(np.concatenate([signal, background]), np.repeat([1, 0], [200, 300]), np.ones(500), 0.5)
+
+    def test_no_background_row_passes(self):
+        found = self.rare(0)
+        self.assertEqual((found["background_efficiency"], found["background_rejection"], found["statistics"]), (0.0, None, "statistics-limited"))
+        self.assertEqual(found["entries"]["background"]["passing"], {"rows": 0, "n_eff": 0.0})
+        self.assertIsNone(found[FIXED])
+        self.assertIsNone(found[CHOSEN])
+        self.assertIsNotNone(found[UNCERTAINTIES[0]])  # the signal has enough entries
+        self.assertTrue(any("0 of 300" in text and "efficiency.py" in text for text in found["limitations"]), found["limitations"])
+
+    def test_the_limit_is_ten_effective_entries(self):
+        below, at = self.rare(9), self.rare(10)
+        self.assertEqual((below["statistics"], below["background_rejection"], below[FIXED], below[CHOSEN]),
+                         ("statistics-limited", 1 / (9 / 300), None, None))
+        self.assertIn("background, passing: 9 effective entries (limit 10)", below["limitations"])
+        self.assertEqual((at["statistics"], at["limitations"]), ("ok", []))
+        self.assertGreater(at[FIXED], 0)
+
+    def test_the_limit_holds_for_the_whole_class_too(self):
+        """60 tied signal rows with +1 pass and 45 with -1 fail: enough in both parts, 15^2 / 105 = 2.1 effective entries in all."""
+        score = np.concatenate([np.ones(60), -np.arange(1.0, 46.0), np.linspace(-1, 2, 100)])
+        found = point(score, np.repeat([1, 0], [105, 100]), np.repeat([1.0, -1.0, 1.0], [60, 45, 100]), 0.5)
+        entries = found["entries"]["signal"]
+        self.assertEqual([round(entries[k]["n_eff"], 6) for k in ("passing", "failing", "all")], [60, 45, round(225 / 105, 6)])
+        self.assertEqual((found["statistics"], found[UNCERTAINTIES[0]], found[CHOSEN]), ("statistics-limited", None, None))
+        self.assertEqual(found["limitations"], ["signal, all: 2.14 effective entries (limit 10)"])
+
+    def test_effective_and_not_raw_entries_decide(self):
+        rng = np.random.default_rng(8)
+        score, label, weight = gaussians(rng, 400)
+        passing = np.flatnonzero((label == 0) & (score > 1))
+        weight[passing[::2]] = -0.9
+        found = point(score, label, weight, 0.5)
+        self.assertGreater(found["entries"]["background"]["passing"]["rows"], 40)
+        self.assertEqual(found["statistics"], "statistics-limited")
+        self.assertIsNone(found[CHOSEN])
+
+    def test_few_failing_signal_events(self):
+        score, label, weight = gaussians(np.random.default_rng(9), 300)
+        for target in (0.98, 1.0):
+            found = point(score, label, weight, target)
+            self.assertIsNone(found[UNCERTAINTIES[0]])
+            self.assertIsNone(found[CHOSEN])
+            self.assertGreater(found[FIXED], 0)  # a given cut needs the background alone
+            self.assertTrue(any(text.startswith("signal, failing") for text in found["limitations"]))
+
+    def test_a_negative_background_sum_above_the_cut_gives_no_rejection(self):
+        score, label = np.concatenate([np.linspace(0, 1, 100)] * 2), np.repeat([1, 0], 100)
+        weight = np.where((label == 0) & (score > 0.5), -0.5, 1.0)
+        found = point(score, label, weight)
+        self.assertLess(found["background_efficiency"], 0)
+        self.assertIsNone(found["background_rejection"])
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class TiedScores(unittest.TestCase):
+    def test_the_efficiency_reached_stands_beside_the_target(self):
+        """Ten scores with a tenth of the signal each: a target of 0.45 gives 0.5."""
+        score, label = np.concatenate([np.repeat(np.arange(10), 100)] * 2) / 10, np.repeat([1, 0], 1000)
+        found = point(score, label, np.ones(2000), 0.45)
+        self.assertAlmostEqual(found["signal_efficiency"], 0.5, delta=1e-12)
+        self.assertAlmostEqual(found["signal_fraction_at_cut"], 0.1, delta=1e-12)
+        self.assertAlmostEqual(found[UNCERTAINTIES[0]], math.sqrt(0.25 / 1000), delta=1e-12)
+        self.assertGreater(found[FIXED], 0)
+        self.assertIsNone(found[CHOSEN])  # every repeated choice gives this cut or its neighbor
+        self.assertTrue(any(text.startswith("chosen cut: two repeated choices") for text in found["limitations"]))
+        self.assertEqual(found["statistics"], "ok")
+
+    def test_slope_and_jumps_of_the_repeated_choice(self):
+        """A straight line has a slope and no jumps; a single step between 0.2 and 0.4 at the target has the variance 0.1^2."""
+        line = bdt_evaluation._repeated_choice(np, lambda e: (e, 0.1 + 3 * (e - 0.5)), 0.5, 0.02)
+        self.assertAlmostEqual(line["slope"], 3, delta=1e-9)
+        self.assertAlmostEqual(line["jumps"], 0, delta=1e-12)
+        self.assertAlmostEqual(line["same_cut"], 1 / bdt_evaluation.CHOICES, delta=1e-12)
+        step = bdt_evaluation._repeated_choice(np, lambda e: (e > 0.5, np.where(e > 0.5, 0.4, 0.2)), 0.5, 0.02)
+        self.assertAlmostEqual((step["slope"] * 0.02) ** 2 + step["jumps"], 0.2 ** 2 / 2, delta=3e-4)  # half of the choices are 0.2 away
+        self.assertAlmostEqual(step["slope"] * 0.02, 0.1 * math.sqrt(2 / math.pi), delta=1e-3)  # half the step times E|z|
+        self.assertAlmostEqual(step["same_cut"], 0.5, delta=1e-3)
+
+    def test_the_written_formula(self):
+        """The uncertainty of a chosen cut, computed here with plain sums over 101 repeated choices and over events."""
+        rng = np.random.default_rng(42)
+        away = np.array([UNIT.inv_cdf((i + 0.5) / 101) for i in range(101)])
+        away /= math.sqrt((away ** 2).mean())
+        for step in (0.0, 0.1):
+            score, label, weight = gaussians(rng, 240, spread=0.5)
+            score = np.floor(score / step + 0.5) * step if step else score
+            unit = rng.integers(0, 300, 480)
+            found = point(score, label, weight, 0.6, np.unique(unit, return_inverse=True)[1])
+            share = {k: np.where(label == k, weight, 0.0) / weight[label == k].sum() for k in (0, 1)}
+
+            def efficiency(k, cut):
+                return share[k][score >= cut].sum()
+
+            def variance(change):  # change: one column per case, one row per table row
+                sums = np.zeros((300, change.shape[1]))
+                np.add.at(sums, unit, change)
+                return float((sums ** 2).sum(axis=0).mean())
+            passed = score >= found["score_cut"]
+            influence = {k: share[k] * (passed - efficiency(k, found["score_cut"])) for k in (0, 1)}
+            sigma = math.sqrt(variance(influence[1][:, None]))
+            self.assertAlmostEqual(sigma, found[UNCERTAINTIES[0]], delta=1e-12)
+            choices = np.sort(score[label == 1])[::-1]
+            cuts = np.array([next(c for c in choices if efficiency(1, c) >= 0.6 + sigma * a - 1e-12) for a in away])
+            distance = np.array([efficiency(0, c) for c in cuts]) - efficiency(0, found["score_cut"])
+            slope = (distance * away).mean() / sigma
+            moved = (score[:, None] >= cuts).astype(float) - passed[:, None]
+            rough = variance(share[0][:, None] * moved) + slope ** 2 * variance(share[1][:, None] * moved)
+            kept = 1 - rough / (distance ** 2).mean()
+            self.assertTrue(0.3 < kept < 0.97, kept)
+            jumps = (distance ** 2).mean() - (slope * sigma) ** 2
+            expected = variance((influence[0] - slope * math.sqrt(kept) * influence[1])[:, None]) + kept * jumps
+            self.assertAlmostEqual(found[CHOSEN] / math.sqrt(expected), 1, delta=1e-9)
+
+    def test_roughness_equals_the_sum_over_all_cuts(self):
+        """The closed form against the plain sum over cuts and events, for one and for several rows per event."""
+        rng = np.random.default_rng(41)
+        score, weight, cuts = rng.normal(size=300).round(1), rng.normal(0.5, 1.0, 300), np.sort(rng.normal(0.3, 0.4, 11).round(1))
+        cut = float(cuts[5])
+        share = (score[:, None] >= cuts).mean(axis=1)
+        for unit in (None, rng.integers(0, 90, 300)):
+            events = np.arange(300) if unit is None else unit
+            moved = weight[:, None] * ((score[:, None] >= cuts).astype(float) - (score >= cut)[:, None])
+            sums = np.zeros((300, 11))
+            np.add.at(sums, events, moved)
+            expected = float((sums ** 2).mean(axis=1).sum()) / weight.sum() ** 2
+            self.assertAlmostEqual(bdt_evaluation._roughness(np, unit, weight, score >= cut, share) / expected, 1, delta=1e-9)
+
+    def test_small_steps_keep_the_spread(self):
+        rng, rows = np.random.default_rng(12), []
+        for _ in range(500):
+            score, label, weight = gaussians(rng, 150)
+            found = point(np.floor(score / 0.1 + 0.5) * 0.1, label, weight, 0.6)
+            rows.append((found["background_efficiency"], found[CHOSEN]))
+        value, size = np.array([row for row in rows if row[1] is not None]).T
+        self.assertGreater(len(value), 300)
+        self.assertAlmostEqual(size.mean() / value.std(), 1, delta=0.10)
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class Bins(unittest.TestCase):
+    def sample(self, n=20000):
+        rng = np.random.default_rng(21)
+        parts = [gaussians(rng, n, d) for d in (1.0, 2.5)]
+        return *(np.concatenate(v) for v in zip(*parts)), np.repeat([5.0, 15.0], 2 * n)
+
+    def test_two_bins_with_known_separation(self):
+        score, label, weight, energy = self.sample()
+        block = bdt_evaluation.working_points_per_bin(np, score, label, weight, [0.5, 0.9], energy, [0, 10, 20])
+        for one, separation in zip(block["bins"], (1.0, 2.5)):
+            for found, target in zip(one["working_points"], (0.5, 0.9)):
+                self.assertLess(abs(found["background_efficiency"] - background_there(separation, target)), 3 * found[CHOSEN])
+                self.assertLess(abs(1 - UNIT.cdf(found["score_cut"] - separation) - target), 3 * found[UNCERTAINTIES[0]])
+        together = point(score, label, weight, 0.5)
+        for low in (5.0, 15.0):
+            own = (energy == low) & (label == 1)
+            reached, sigma = hep_metrics.efficiency_with_uncertainty(score[own] >= together["score_cut"])
+            self.assertGreater(abs(reached - 0.5), 10 * sigma)
+
+    def test_each_bin_equals_a_call_on_its_rows(self):
+        rng = np.random.default_rng(22)
+        score, label, weight = gaussians(rng, 1500, negative=0.1)
+        value, unit = rng.uniform(0, 3, 3000), rng.integers(0, 1200, 3000)
+        block = bdt_evaluation.working_points_per_bin(np, score, label, weight, [0.6], value, [0, 1, 3], unit)
+        for one, own in zip(block["bins"], (value < 1, value >= 1)):
+            here = np.unique(unit[own], return_inverse=True)[1]
+            self.assertEqual(one["working_points"][0], point(score[own], label[own], weight[own], 0.6, here))
+            self.assertEqual(one["signal"]["rows"], int((own & (label == 1)).sum()))
+            self.assertAlmostEqual(one["background"]["weight_sum"], weight[own & (label == 0)].sum(), delta=1e-9)
+
+    def test_edges_and_rows_outside(self):
+        value = np.array([-1.0, 0.0, 9.9, 10.0, 20.0, 20.1, math.nan, math.inf])
+        label = np.array([1, 1, 0, 1, 0, 0, 1, 0])
+        block = bdt_evaluation.working_points_per_bin(np, np.arange(8.0), label, np.ones(8), [0.5], value, [0, 10, 20])
+        self.assertEqual([(b["signal"]["rows"], b["background"]["rows"]) for b in block["bins"]], [(1, 1), (1, 1)])
+        self.assertEqual(block["rows_outside"], {"signal": 2, "background": 2, "without_finite_value": 2})
+
+    def test_single_precision_values_at_an_edge(self):
+        """0.7 in single precision is below 0.7, and 0.1 is above 0.1; both belong to the bin of the decimal number."""
+        single = np.array([0.1, 0.3, 0.7, 0.9], dtype=np.float32).astype(float)
+        self.assertTrue(single[2] < 0.7 and single[0] > 0.1)
+
+        def rows(value, edges):
+            value = np.tile(value, 2)
+            block = bdt_evaluation.working_points_per_bin(np, np.arange(float(len(value))), np.repeat([1, 0], len(value) // 2), np.ones(len(value)),
+                                                          [0.5], value, edges)
+            self.assertEqual([(b["low"], b["high"]) for b in block["bins"]], list(zip(edges[:-1], edges[1:])))
+            return [b["signal"]["rows"] for b in block["bins"]]
+        self.assertEqual(rows(single, [0.1, 0.3, 0.7, 0.9]), [1, 1, 2])
+        self.assertEqual(rows(single, [0.0, 0.1]), [1])
+        double = np.append(single, 0.2)  # one value that single precision cannot hold: nothing is rounded
+        self.assertEqual(rows(double, [0.1, 0.3, 0.7, 0.9]), [2, 2, 1])
+        self.assertEqual(rows(np.array([16777216.0, 16777218.0]), [16777215, 16777217, 16777219]), [1, 1])
+        with self.assertRaisesRegex(train_bdt.InputError, "equal in single precision"):
+            rows(single, [0.1, 0.1 + 1e-12, 0.9])
+
+    def test_a_bin_whose_weights_cancel_up_to_rounding(self):
+        weight = np.concatenate([np.ones(30), np.tile([0.1, 0.2, -0.3], 10)])
+        self.assertNotEqual(weight[30:].sum(), 0)
+        one, = bdt_evaluation.working_points_per_bin(np, np.arange(60.0), np.repeat([1, 0], 30), weight, [0.5], np.ones(60), [0, 2])["bins"]
+        self.assertIsNone(one["working_points"][0]["background_efficiency"])
+        self.assertIn("background", one["working_points"][0]["limitations"][0])
+
+    def test_a_bin_without_a_usable_class_has_no_number(self):
+        score, label, weight = gaussians(np.random.default_rng(23), 100)
+        value = np.where(label == 1, 0.5, 1.5)
+        value[-50:] = 0.5
+        value[:50], weight[:50] = 2.5, -1.0
+        value[100:120] = 2.5
+        block = bdt_evaluation.working_points_per_bin(np, score, label, weight, [0.5, 0.9], value, [0, 1, 2, 3, 4])
+        usable, no_signal, negative, empty = block["bins"]
+        self.assertIsNotNone(usable["working_points"][0]["score_cut"])
+        for one, text in ((no_signal, "(0 rows)"), (negative, "(50 rows)"), (empty, "(0 rows)")):
+            self.assertEqual([found["target_signal_efficiency"] for found in one["working_points"]], [0.5, 0.9])
+            for found in one["working_points"]:
+                self.assertEqual(set(found), set(usable["working_points"][0]))
+                self.assertTrue(all(found[k] is None for k in ("score_cut", "signal_efficiency", "background_efficiency", "background_rejection", *UNCERTAINTIES)))
+                self.assertEqual(found["statistics"], "statistics-limited")
+                self.assertIn(text, found["limitations"][0])
+        json.dumps(block, allow_nan=False)
+
+
+class Configuration(unittest.TestCase):
+    def test_faults_are_named(self):
+        good = {"column": "energy", "edges": [0, 1, 2]}
+        base = {"task": "classification", "working_point_efficiencies": [0.5]}
+        bdt_evaluation.check_config({**base, "working_point_bins": good})
+        bdt_evaluation.check_config({**base, "working_point_bins": None})
+        for bins, text in ((["energy"], "object"), ({"column": "energy"}, "object"), ({**good, "unit": "GeV"}, "object"),
+                           ({**good, "column": 3}, "name"), ({**good, "column": ""}, "name"), ({**good, "edges": [1]}, "at least two"),
+                           ({**good, "edges": "01"}, "at least two"), ({**good, "edges": [0, "1"]}, "finite"), ({**good, "edges": [False, True]}, "finite"),
+                           ({**good, "edges": [0, math.inf]}, "finite"), ({**good, "edges": [0, math.nan, 1]}, "finite"),
+                           ({**good, "edges": [0, 10 ** 400]}, "finite"), ({**good, "edges": [0, 2, 1]}, "increase"),
+                           ({**good, "edges": [0, 1, 1]}, "increase"), ({**good, "edges": [2 ** 53, 2 ** 53 + 1]}, "increase")):
+            with self.subTest(bins=str(bins)[:60]), self.assertRaisesRegex(train_bdt.InputError, text):
+                bdt_evaluation.check_config({**base, "working_point_bins": bins})
+        for sentinel in ("none", math.nan, None, [1]):
+            with self.assertRaisesRegex(train_bdt.InputError, "missing_values of the bin column"):
+                bdt_evaluation.check_config({**base, "working_point_bins": good, "missing_values": {"energy": sentinel}})
+        with self.assertRaisesRegex(train_bdt.InputError, "classifier"):
+            bdt_evaluation.check_config({"task": "regression", "working_point_efficiencies": [], "working_point_bins": good})
+        with self.assertRaisesRegex(train_bdt.InputError, "working_point_efficiencies"):
+            bdt_evaluation.check_config({**base, "working_point_efficiencies": [], "working_point_bins": good})
+
+    def test_the_bin_column_is_read(self):
+        cfg = {"mass_column": "mass", "working_point_bins": {"column": "energy", "edges": [0, 1]}}
+        self.assertEqual(bdt_evaluation.needed_columns(cfg), ["mass", "energy"])
+        self.assertEqual(bdt_evaluation.needed_columns({"mass_column": "mass"}), ["mass"])
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class CancelledWeights(unittest.TestCase):
+    def check(self, weight):
+        """12 rows, signal and background by turns, in two folds of six; returns the metrics and the warnings."""
+        state = {"np": np, "y": np.tile([1, 0], 6), "w": np.array(weight), "fold": np.repeat([0, 1], 6), "warnings": []}
+        metrics = {"auc_weighted": 0.5, "auc_weighted_per_fold": [0.6, 0.7]}
+        bdt_evaluation._check_weight_sums(state, metrics)
+        return metrics, state["warnings"]
+
+    def test_exactly_0_in_one_fold_ends_the_run(self):
+        with self.assertRaisesRegex(train_bdt.InputError, "of a class of fold 1 sum to 0"):
+            self.check([1.0] * 6 + [1, 1, 1, 1, 1, -2])
+
+    def test_rounding_in_one_fold(self):
+        metrics, warnings = self.check([1.0] * 6 + [1, 0.1, 1, 0.2, 1, -0.3])
+        self.assertEqual(metrics, {"auc_weighted": 0.5, "auc_weighted_per_fold": [0.6, None]})
+        self.assertEqual(warnings, ["the physical weights of the background of fold 1 cancel up to rounding: the AUC of fold 1 is null"])
+
+    def test_rounding_in_the_whole_sample(self):
+        metrics, warnings = self.check([1, 0.1, 1, 0.2, 1, 0.1, 1, -0.3, 1, -0.2, 1, 0.1])
+        self.assertEqual(metrics, {"auc_weighted": None, "auc_weighted_per_fold": [0.6, 0.7]})
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("working points have no meaning", warnings[0])
+
+    def test_a_small_net_weight_is_no_rounding(self):
+        metrics, warnings = self.check([1, 1, 1, 1e-9, 1, -1] * 2)
+        self.assertEqual((metrics["auc_weighted"], warnings), (0.5, []))
+
+
+class Program:
+    """The whole program in this process; mixed into one TestCase per backend."""
+
+    def setUp(self):
+        top = tempfile.TemporaryDirectory()
+        self.addCleanup(top.cleanup)
+        self.folder = Path(top.name)
+
+    def run_program(self, events, name="run", **config):
+        return train(self.folder, events, name, backend=self.backend, **config)
+
+    def test_bins_end_to_end(self):
+        events = table()
+        events["energy"][:3] = [-5.0, math.nan, 100.5]
+        code, out, folder = self.run_program(events, working_point_bins={"column": "energy", "edges": [0, 40, 100]})
+        self.assertEqual(code, 0, out)
+        block = out["working_points_per_bin"]
+        self.assertEqual(json.loads((folder / "run_summary.json").read_text())["working_points_per_bin"], block)
+        self.assertEqual((block["column"], block["edges"]), ("energy", [0.0, 40.0, 100.0]))
+        self.assertEqual(block["rows_outside"], {"signal": 1, "background": 2, "without_finite_value": 1})
+        self.assertTrue(any("3 rows are in no bin" in text for text in out["warnings"]), out["warnings"])
+        with open(folder / "scores.csv", newline="", encoding="utf-8") as handle:
+            rows = [(float(r["score"]), int(r["label"]), float(r["weight"])) for r in csv.DictReader(handle)]
+        score, label, weight = (np.array(v) for v in zip(*rows))
+        energy = events["energy"]
+        for one, own in zip(block["bins"], ((energy >= 0) & (energy < 40), (energy >= 40) & (energy <= 100))):
+            for found in one["working_points"]:
+                for number, name in ((1, "signal"), (0, "background")):
+                    rows = own & (label == number)
+                    passed = rows & (score >= found["score_cut"])
+                    self.assertAlmostEqual(found[f"{name}_efficiency"], weight[passed].sum() / weight[rows].sum(), delta=1e-12)
+                    self.assertEqual(found["entries"][name]["passing"]["rows"], int(passed.sum()))
+                self.assertGreater(found["signal_efficiency"], found["target_signal_efficiency"] - 1e-9)
+        low, high = (one["working_points"][1]["background_efficiency"] for one in block["bins"])
+        self.assertGreater(low, high + 0.1)
+
+    def test_without_bins_only_the_declared_fields_are_new(self):
+        _, out, folder = self.run_program(table())
+        self.assertNotIn("working_points_per_bin", out)
+        self.assertNotIn("working_points_per_bin", json.loads((folder / "run_summary.json").read_text()))
+        self.assertNotIn("working_point_bins", out["defaults_used"])
+        self.assertEqual(set(out["working_point_definition"]) & set(UNCERTAINTIES), set(UNCERTAINTIES))
+        self.assertFalse([text for text in out["warnings"] if "working point" in text])
+        _, plain, _ = self.run_program(table(), "plain", working_point_efficiencies=[])
+        self.assertEqual(plain["working_points"], [])
+        self.assertNotIn("working_point_definition", plain)
+
+    def test_a_sentinel_of_the_bin_column_is_a_missing_value(self):
+        events = table(900)
+        events["energy"] = events["energy"].astype(np.float32)
+        events["energy"][:7] = -999.9
+        code, out, _ = self.run_program(events, missing_values={"energy": -999.9},
+                                        working_point_bins={"column": "energy", "edges": [-1000, 50, 101]})
+        self.assertEqual((code, out["working_points_per_bin"]["rows_outside"]["without_finite_value"]), (0, 7))
+        code, out, _ = self.run_program(events, "undeclared", working_point_bins={"column": "energy", "edges": [-1000, 50, 101]})
+        self.assertEqual((code, out["working_points_per_bin"]["rows_outside"]["without_finite_value"]), (0, 0))
+
+    def test_rows_of_one_event_count_once(self):
+        events = {k: np.tile(v, 2) for k, v in table(900).items()}
+        _, out, _ = self.run_program(events)
+        for found in out["working_points"]:
+            for name in ("signal", "background"):
+                self.assertLess(found["entries"][name]["all"]["n_eff"], found["entries"][name]["all"]["rows"] / 2)
+
+    def test_the_unit_is_the_event_also_when_folds_follow_periods(self):
+        events = {**table(900), "id": np.arange(900), "period": np.array([f"P{i % 12:02d}" for i in range(900)]), "w": np.ones(900)}
+        fold = {f"P{i:02d}": i % 3 for i in range(12)}
+        manifest = {f"fold{k}": [str(i) for i, p in enumerate(events["period"]) if fold[p] == k] for k in range(3)}
+        manifest["groups"] = {str(i): p for i, p in enumerate(events["period"].tolist())}
+        path = self.folder / "folds.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        events["label"] = np.arange(900) // 12 % 2
+        code, out, _ = self.run_program(events, id="id", fold_manifest=str(path), fold_group_columns=["period"])
+        self.assertEqual((code, out["folds"]["method"]), (0, "manifest"), out.get("error"))
+        for found in out["working_points"]:
+            for count in found["entries"]["background"].values():
+                self.assertAlmostEqual(count["n_eff"], count["rows"], delta=1e-6)  # 12 periods would be at most 12 entries
+
+    def test_few_events_in_a_bin_and_tied_scores_give_a_warning(self):
+        hyperparameters = {"max_depth": [1], "learning_rate": [0.3], "n_estimators": [2]}
+        code, out, _ = self.run_program(table(negative=0.0), hyperparameters=hyperparameters,
+                                        working_point_bins={"column": "energy", "edges": [0, 1, 100]})
+        self.assertEqual(code, 0)
+        text = " ".join(out["warnings"])
+        self.assertIn("too few effective entries (limitations) in [0, 1] at 0.5", text)
+        self.assertIn("above its target", text)
+
+    def test_weights_that_cancel_up_to_rounding(self):
+        events = table(900, negative=0.0)
+        background = np.flatnonzero(events["label"] == 0)
+        events["w"][background] = np.resize([0.1, 0.2, -0.3], len(background))
+        self.assertEqual(len(background) % 3, 0)
+        code, out, _ = self.run_program(events)
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(out["metrics"]["test"]["auc_weighted"])
+        self.assertTrue(any("the background cancel up to rounding" in text for text in out["warnings"]), out["warnings"])
+
+    def test_bad_input_ends_with_a_message(self):
+        bins = {"column": "energy", "edges": [0, 1]}
+        named = {**table(300), "energy": np.array(["high"] * 300)}
+        cancel = table(300, negative=0.0)
+        cancel["w"] = np.where(cancel["label"] == 1, 1.0, np.where(np.arange(300) % 4 == 0, 1.0, -1.0))
+        for events, config, text in ((table(300), {"working_point_bins": {"column": "momentum", "edges": [0, 1]}}, "momentum"),
+                                     (table(300), {"working_point_bins": {"column": "energy", "edges": [1, 0]}}, "increase"),
+                                     (named, {"working_point_bins": bins}, "not numeric"),
+                                     (cancel, {}, "sum to 0")):
+            with self.subTest(text=text):
+                code, out, folder = self.run_program(events, **config)
+                self.assertEqual((code, out["status"]), (2, "rejected"))
+                self.assertIn(text, out["error"])
+                self.assertFalse((folder / "run_summary.json").exists())
+
+
+@unittest.skipUnless(HAS_XGB, "xgboost not installed")
+class XgboostProgram(Program, unittest.TestCase):
+    backend = "xgboost"
+
+    def test_the_selection_objective_keeps_the_signed_weights(self):
+        """The objective of the run, recomputed from its models with the physics weights; with |w| it is another number."""
+        import xgboost
+        events = table(3000, negative=0.3)
+        code, out, folder = self.run_program(events, validation_fraction=0.3, working_point_efficiencies=[])
+        self.assertEqual(code, 0)
+        validation = np.array([is_validation(str(e), 0.3) for e in events["event"].tolist()])
+        fold = events["event"] % 3
+        matrix = xgboost.DMatrix(np.column_stack([events["f0"], events["f1"]]), feature_names=["f0", "f1"])
+        values = {}
+        for name, weight in (("signed", events["w"]), ("absolute", np.abs(events["w"]))):
+            aucs = []
+            for k in range(3):
+                score = xgboost.Booster(model_file=str(folder / f"model_fold{k}.json")).predict(matrix)
+                rows = validation & (fold != k)
+                aucs.append(hep_metrics.weighted_auc(score[rows], events["label"][rows], weight[rows]))
+            values[name] = float(np.mean(aucs))
+        self.assertAlmostEqual(out["hyperparameters"]["mean_objective"], values["signed"], delta=1e-6)
+        self.assertGreater(abs(values["signed"] - values["absolute"]), 1e-3)
+
+    def test_the_objective_ignores_the_training_weights(self):
+        rng = np.random.default_rng(31)
+        score, label, weight = gaussians(rng, 300, negative=0.3)
+        every = np.ones(600, dtype=bool)
+        state = {"np": np, "cfg": {"objective": "auc", "asimov_scale": 1.0}, "y": label, "w": weight, "regression": False,
+                 "fold": np.zeros(600), "validation_rows": [every], "used_in_training": every, "fold_weights": [np.abs(weight)]}
+        for objective in ("auc", "asimov"):
+            state["cfg"]["objective"] = objective
+            expected = (bdt_evaluation.weighted_auc(np, score, label, weight) if objective == "auc"
+                        else bdt_evaluation.best_asimov(np, score, label, weight, 1.0))
+            self.assertEqual(bdt_evaluation.validation_objective(state, 0, score), expected)
+
+    def test_the_run_becomes_a_valid_artifact(self):
+        code, _, folder = self.run_program(table(), working_point_bins={"column": "energy", "edges": [0, 50, 100]})
+        self.assertEqual(code, 0)
+        artifact = self.folder / "artifact" / "bdt.json"
+        artifact.parent.mkdir()
+        for command in ([WRITER, "--run-summary", folder / "run_summary.json", "--out", artifact, "--status", "synthetic"], [VALIDATOR, artifact.parent]):
+            done = subprocess.run([sys.executable, "-B", *map(str, command)], capture_output=True, text=True, timeout=600, cwd=self.folder)
+            self.assertEqual(done.returncode, 0, done.stdout[-1500:] + done.stderr[-1500:])
+
+
+@unittest.skipUnless(HAS_SKLEARN, "sklearn (scikit-learn) not installed")
+class SklearnProgram(Program, unittest.TestCase):
+    backend = "sklearn"
 
 
 if __name__ == "__main__":
