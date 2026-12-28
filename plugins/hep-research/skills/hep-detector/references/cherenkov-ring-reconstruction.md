@@ -12,7 +12,8 @@ large-volume water, ice and air-Cherenkov likelihoods (a sibling, not re-derived
 [performance metrics](performance-metrics-and-residual-diagnostics.md); core-plus-tail shapes:
 [resolution shape models](resolution-shape-models.md); combining the RICH likelihood with other detectors:
 [particle identification](particle-identification.md#combining-measurements). Simcal of RICH optics is
-hep-statistics' ([RICH simcal](simulation-calibration/rich.md)); learned PID combination is hep-ml's.
+hep-statistics' ([RICH simcal](simulation-calibration/rich.md)); learned PID combination is hep-ml's
+([learned particle identification](../../hep-ml/references/detector-signal-ml.md#learned-particle-identification)).
 
 Environments: COL collider; FXT fixed target, test beam; SPC space, balloon; UGD underground; GND ground arrays;
 NUC nuclear. Refractive index `n(lambda)` per radiator tile, radiator thickness, expansion gap, mirror geometry,

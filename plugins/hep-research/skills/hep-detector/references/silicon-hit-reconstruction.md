@@ -10,7 +10,7 @@ alignment and pulls:
 [performance metrics](performance-metrics-and-residual-diagnostics.md#residuals-pulls-and-their-covariance).
 Simcal of the Lorentz angle or charge sharing is hep-statistics'
 ([tracker simcal](simulation-calibration/tracker.md)); splitting or charge networks are hep-ml's
-([multivariate analysis](../../hep-ml/references/multivariate-analysis-bdt-nn.md)).
+([cluster and hit splitting](../../hep-ml/references/detector-signal-ml.md#cluster-and-hit-splitting)).
 
 Environments: COL collider; FXT fixed target, test beam; SPC space, balloon; UGD underground; GND ground arrays;
 NUC nuclear. Pitch, thickness, floating strips, field, noise, occupancy, fluence and angle are parameters.

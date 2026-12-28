@@ -1,0 +1,33 @@
+Tests of round 5 on earlier scripts
+
+== script of 33407bfa9
+FAIL: test_change_of_a_flag_in_single_rows_is_found (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_change_of_a_flag_in_single_rows_is_found)
+AssertionError: 0 not greater than or equal to 11
+Ran 1 test in 1.543s
+FAILED (failures=1)
+
+== script of b4d2a2920
+FAIL: test_change_of_a_flag_in_single_rows_is_found (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_change_of_a_flag_in_single_rows_is_found)
+AssertionError: 0 not greater than or equal to 11
+Ran 1 test in 0.200s
+FAILED (failures=1)
+
+== script of 8687bb2a4
+FAIL: test_change_of_a_flag_in_single_rows_is_found (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_change_of_a_flag_in_single_rows_is_found)
+AssertionError: 0 not greater than or equal to 11
+Ran 1 test in 0.225s
+FAILED (failures=1)
+
+== script of 58b4c036f
+ERROR: test_absent_tail_of_a_continuous_feature_is_marked (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_absent_tail_of_a_continuous_feature_is_marked)
+AttributeError: module 'domain_shift_report' has no attribute 'absent_values'
+ERROR: test_asymptotic_p_value_stays_beside_the_one_for_ties (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_asymptotic_p_value_stays_beside_the_one_for_ties)
+KeyError: 'decided_by'
+ERROR: test_loss_of_a_value_in_the_middle (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_loss_of_a_value_in_the_middle)
+AttributeError: module 'domain_shift_report' has no attribute 'distance_of_a_loss'
+FAIL: test_few_values_without_a_test_say_nothing (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_few_values_without_a_test_say_nothing)
+AssertionError: Tuples differ: ([0.0, 1.0], 0.6181928218963681, [0.0, 1.0]) != ([0.0, 1.0], None, None)
+FAIL: test_missing_heavy_value_is_marked (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_missing_heavy_value_is_marked)
+AssertionError: Tuples differ: (1, ['x0'], False) != (1, ['x0'], True)
+Ran 16 tests in 1.255s
+FAILED (failures=2, errors=3)
