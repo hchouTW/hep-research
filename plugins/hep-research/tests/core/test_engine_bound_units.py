@@ -78,6 +78,19 @@ class Bound(unittest.TestCase):
             with self.subTest(unit):
                 self.assertLess(Problem(unit, (-1.2, -1.0, -1.4)).fit(0.3).beta[0] / unit, 0.05)
 
+    def test_a_value_small_against_its_range(self):
+        """The bounds [0, 10] of a value near 1e-13 (the unit is far smaller than the range)."""
+        p = Problem(1e-13)
+        p.bounds = lambda: [(0.0, 10.0)]
+        self.assertAlmostEqual(p.fit(0.3).beta[0], Problem(1e-13).fit(0.3).beta[0], delta=1e-16)
+
+    def test_negative_control_a_held_component(self):
+        """What the parent did: the component counts as at its bound, so the start comes back as converged."""
+        p = Problem(1.0)
+        v, empty = np.diag(VAR), np.zeros((len(VAR), 0))
+        m = F.minimize(p, L.Reference(v, v, empty, empty).finalize(), np.array([0.3]), fixed={0: 0.3})
+        self.assertTrue(m.converged)
+        self.assertGreater(abs(m.beta[0] / p.fit(0.3).beta[0] - 1.0), 0.5)
 
 if __name__ == "__main__":
     unittest.main()
