@@ -31,7 +31,7 @@ from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 HAS_NUMPY = importlib.util.find_spec("numpy") is not None
 HAS_SCIPY = HAS_NUMPY and importlib.util.find_spec("scipy") is not None
 HAS_XGB = HAS_SCIPY and importlib.util.find_spec("xgboost") is not None
-HAS_SKL = HAS_SCIPY and importlib.util.find_spec("sklearn") is not None
+HAS_SKLEARN = HAS_SCIPY and importlib.util.find_spec("sklearn") is not None
 HAS_PARQUET = HAS_NUMPY and importlib.util.find_spec("pyarrow") is not None
 if HAS_NUMPY:
     import numpy as np
@@ -72,15 +72,15 @@ def manifest_of(table, columns=("period",), folds=3, salt="study", case_sensitiv
 def train(folder, table, name="run", policy="abs-train-signed-eval", manifest=None, fmt="npz", **config):
     """One run of the program in this process: exit code, output, output folder."""
     folder = Path(folder)
-    data = folder / f"{name}.{fmt}"
+    table_path = folder / f"{name}.{fmt}"
     if fmt == "npz":
-        np.savez(data, **table)
+        np.savez(table_path, **table)
     elif fmt == "parquet":
         import pyarrow as pa
         import pyarrow.parquet as pq
-        pq.write_table(pa.table(dict(table)), data)
+        pq.write_table(pa.table(dict(table)), table_path)
     else:
-        with open(data, "w", newline="", encoding="utf-8") as handle:
+        with open(table_path, "w", newline="", encoding="utf-8") as handle:
             writer = csv.writer(handle)
             writer.writerow(table)
             writer.writerows(zip(*(np.asarray(v).tolist() for v in table.values())))
@@ -91,7 +91,7 @@ def train(folder, table, name="run", policy="abs-train-signed-eval", manifest=No
     (folder / f"{name}.json").write_text(json.dumps({**CONFIG, **config}), encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-        code = train_bdt.main(["--data", str(data), "--config", str(folder / f"{name}.json"), "--negative-weights", policy,
+        code = train_bdt.main(["--data", str(table_path), "--config", str(folder / f"{name}.json"), "--negative-weights", policy,
                                "--status", "synthetic", "--out-dir", str(folder / name)])
     return code, json.loads(out.getvalue()), folder / name
 
@@ -267,9 +267,9 @@ def cluster_toy(seed, rows=20000):
     return {"id": np.arange(rows), "event": np.arange(rows), "label": label, "f0": f0, "f1": f1, "w": w}
 
 
-@unittest.skipUnless(HAS_SKL or HAS_XGB, "no BDT backend is installed")
+@unittest.skipUnless(HAS_SKLEARN or HAS_XGB, "no BDT backend is installed")
 class ResampledTraining(InFolder):
-    backends = [name for name, there in (("xgboost", HAS_XGB), ("sklearn", HAS_SKL)) if there]
+    backends = [name for name, there in (("xgboost", HAS_XGB), ("sklearn", HAS_SKLEARN)) if there]
 
     def test_the_signed_density_is_learned(self):
         table = cluster_toy(1)
