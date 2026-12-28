@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-135",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED"
+ ],
+ "summary": "efficiency.py weighted did not warn when a rare class of events with large weights is missing from the sample and the effective counts look sufficient. The interval then excludes the true efficiency.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
+    "fixed_commit": "6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
+    "introduced_basis": "weighted was added in this commit (as in SFA-2026-107)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "warnings and assumption_ledger of weighted"
+  ],
+  "bias": "no number changes; the interval can miss the true efficiency: coverage 0.55 at 0.6827 and 0.63 at 0.95 for 100 events with a class of probability 0.01 and 30 times the weight, and lower for some rarer classes",
+  "trigger": "events of the population can carry much larger weights than those in the sample"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "how_to_recognize": "an output of weighted without the item largest-weight-declared in assumption_ledger"
+  }
+ },
+ "remedy": "Find the largest weight that an event of the population can have. If it is larger than the weights in the sample, run weighted again with --max-weight.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6"
+ ]
+}

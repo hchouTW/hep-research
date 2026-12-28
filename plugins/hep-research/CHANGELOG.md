@@ -9,7 +9,7 @@ Software checks establish contract consistency only, not physical validity.
   gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
   failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Summed over all outcomes of 10 to
   40 events of two weights it was never below its level. Coverage is not proven in general, and the interval is wider.
-- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2 proposed, advisory number to be given; affected since 0.81.0): `weighted` warns in
+- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-135; affected since 0.81.0): `weighted` warns in
   every run without `--max-weight` that a class of events missing from the sample is not covered. Before, 100 events that lack a
   class of probability 0.01 with 30 times the weight could give an interval without the true efficiency and no warning.
   **No number changes**: the default interval is the same.
