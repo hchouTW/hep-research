@@ -11171,6 +11171,12 @@ Errors of 1e-3 and 1e-8 give the same numbers in both versions. 0.3.0 was run to
 Mutants, one at a time: 3 of 3 killed (the revert, the common scale left out, the limit 1e-3 instead of 1e-9). Not covered: a background of zero, which
 has no scale of its own. Synthetic inputs only.
 
+Follow-up `b4fc301f8` (ninth independent review): a filler background far below the signal of its bin, with an error of its own size, passed the limit above,
+which compares the error with the background and not with s + b. The shift of the profiled background is now solved for directly when the error is below 1e-6 (s + b).
+Reviewer's generator, new seeds, against mpmath: filler bins 0 wrong of 75 (before: 19 of 60), any error, error near the limit and zero background 0 wrong of 225.
+20,000 random single-bin inputs (three statistics) and 40 multi-bin limits: 3 numbers differ from before, in the 16th digit.
+The new test fails on the parent and with the change taken out.
+
 ## HEPSTATS-SEVERAL-MINIMA (2026-12-28, login node E6 and Slurm): the interval fits of data whose -ln L has several minima
 
 Base `437d74032`. Commits `2491c8d3d`, `83feba48b`, `43602bda4`, `7cebf9b1b`, `7c8592ea7`

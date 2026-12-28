@@ -34951,7 +34951,7 @@
   },
   {
    "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
-   "title": "core/stats/likelihood_limits.py: an error of the background far below its rounding, for example 1e-18 written for \"no error\", divided the rounding of the profiled background, so limits were wrong with exit 0 (multibin-limit 0.26 instead of 2.02; profile-cls 10.30 instead of 6.44). An error below 1e-9 of the background now counts as an exact background",
+   "title": "core/stats/likelihood_limits.py: an error of the background far below its rounding, for example 1e-18 written for \"no error\", divided the rounding of the profiled background, so limits were wrong with exit 0 (multibin-limit 0.26 instead of 2.02; profile-cls 10.30 instead of 6.44). An error below 1e-9 of the background now counts as an exact background. A filler background far below the signal in its bin, with an error of its own size, had the same fault (31.79 instead of 7.218); its shift is now solved for directly",
    "changelog": {
     "kind": "unreleased"
    },
@@ -34961,7 +34961,8 @@
     "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
     "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
     "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged",
-    "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error"
+    "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error",
+    "tests/core/test_exact_background.py::ExactBackground::test_an_empty_bin_with_a_tiny_background_and_its_error"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -34997,13 +34998,27 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_an_empty_bin_with_a_tiny_background_and_its_error",
+     "basis": "third-party",
+     "detail": "the profiled likelihood of bins with a filler background and an error of its own size, best fit and end searched with mpmath and 60 digits",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "49352a9f6181e59bac681064271dd6ff071a2a35",
     "fix": "c098c653bc4887def9915f5b6b9a66ce145c3988",
     "follow_up": [
-     "5467fe9206a2ac4d8bd6d706a019f1592de364dc"
+     "5467fe9206a2ac4d8bd6d706a019f1592de364dc",
+     "b4fc301f8bc5b8766de180132f11bb0a9f48cb05"
     ]
    },
    "parent_records": [
@@ -35075,6 +35090,21 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_an_empty_bin_with_a_tiny_background_and_its_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -35104,6 +35134,14 @@
      "killed_by": [
       "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
       "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_b_hat",
+     "mutation": "revert",
+     "detail": "the shift of the background is not solved for directly",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_an_empty_bin_with_a_tiny_background_and_its_error"
      ]
     }
    ],
