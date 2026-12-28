@@ -2,6 +2,7 @@
 ml-artifact; a failed split check, a probability output without a calibration and malformed input are refused.
 All inputs SYNTHETIC."""
 import contextlib
+import hashlib
 import io
 import json
 import subprocess
@@ -95,6 +96,26 @@ class WriteMlArtifactTests(unittest.TestCase):
         self.assertEqual([(o["ref"], o["kind"]) for o in doc["outputs"]],
                          [("m0.json", "checkpoint:fold0"), ("m1.json", "checkpoint:fold1"),
                           ("scores_test.npz", "scores:test")])
+
+    def test_domain_models_beside_the_summary_are_outputs(self):
+        """The entries of the run summary name files in its folder: they become outputs, so the folder still validates. A
+        missing file, a changed file and a path are refused. Without the key the artifact keeps its bytes."""
+        self.write("domain0.json", {"kind": "synthetic"})
+        entry = {"file": "domain0.json", "sha256": "sha256:" + hashlib.sha256((self.tmp / "domain0.json").read_bytes()).hexdigest()}
+        arguments = ("--output-semantics", "score", "--status", "synthetic", "--artifact-id", "ml-one")
+        artifacts = []
+        for extra in ({}, {"domain_models": []}, {"domain_models": [entry]}):
+            code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, **extra}), *arguments)
+            self.assertEqual(code, 0, out)
+            artifacts.append(json.loads((self.tmp / "ml.json").read_text()))
+        plain = [{"ref": "model.pt", "kind": "checkpoint"}, {"ref": "scores_test.npz", "kind": "scores:test"}]
+        added = [{"ref": str((self.tmp / "domain0.json").resolve()), "kind": "domain-model:0"}]
+        self.assertEqual([a["outputs"] for a in artifacts], [plain, plain, plain + added])
+        for bad in ({**entry, "file": "absent.json"}, {**entry, "sha256": "sha256:" + "0" * 64},
+                    {**entry, "file": str(self.tmp / "domain0.json")}, "domain0.json"):
+            with self.subTest(entry=bad):
+                code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, "domain_models": [bad]}), *arguments)
+                self.assertEqual((code, out["status"]), (2, "rejected"))
 
     def test_validate_cli_accepts_the_output(self):
         code, _ = self.run_main(*self.full_args())

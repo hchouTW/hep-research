@@ -25,3 +25,5 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-28 T0: records, driver and environment made.
 - 2026-12-28 06:17 UTC T1 done (baseline without failing ids, all five defects reproduced). S1 merged (train 2), A and N3 merged (train 3). Train 1 failed on names in committed study scripts of N3, corrected. N1 in its second review after a critical finding (groups of unequal size). S2, D1, D2, O1, O2, C1, E building.
 - 2026-12-28 08:38 UTC trains 4, 5 and 6 landed (O2, E, D2); N1 in fix round 3
+- 2026-12-28 09:53 UTC trains 7, 8 and 9 landed (O1, D1, F1, S2)
+- 2026-12-28 12:42 UTC trains 10 to 12 landed: C1, B2, P2

@@ -17,7 +17,8 @@ the group metadata was complete, with the test split named by the manifest's "ro
 case-insensitive). A summary split_check with no
 report behind it is recorded as not-run, never as pass; adds the calibration, domain-shift check and downstream
 validations when given; lists every file it read with its sha256 in extension.source_files (tool outputs, not
-artifacts, so not inputs[]) and the checkpoint (or train_bdt.py's per-fold "models") and score files as outputs;
+artifacts, so not inputs[]) and the checkpoint (or train_bdt.py's per-fold "models" and its "domain_models",
+files beside the summary; one that is missing or has another sha256 is refused) and score files as outputs;
 fills the envelope (contract and plugin versions, plugin_release identity, status labels). It then validates the
 artifact with contracts/validate.py (validate_artifact) and writes it only when there is no error. Warnings and
 unresolved findings are reported and kept: an unresolved artifact is valid but not yet usable as a final result.
@@ -28,7 +29,8 @@ Input:
                  {f: [lo, hi]}, "preprocessing": [...], "weights": {"source", "negative_weight_treatment",
                  "class_balancing", "used_in"}, "model_hash", "checkpoint", "environment": {"torch_version", "device",
                  "precision", "seeds"}, "metrics": {"val", "test"}, "scores": {"test": path}}; or train_bdt.py's,
-                 with "models": [path per fold] in place of "checkpoint"
+                 with "models": [path per fold] in place of "checkpoint" and optional "domain_models":
+                 [{"file": name, "sha256"}]
   --calibration  JSON with a top-level "calibration": {"method", "params", "fit_sample", "validation": {"metric",
                  "sample", "before", "after", "bins", "binning"}}
   --domain-shift JSON {"control_sample", "method", "result", "status"} (or wrapped in "domain_shift")
@@ -157,6 +159,24 @@ def statuses(summary: dict, given) -> list:
     return labels
 
 
+def domain_model_outputs(summary: dict, folder: Path) -> list[dict]:
+    """The domain models that train_bdt.py lists by file name; they lie beside the run summary and are read with it."""
+    entries = summary.get("domain_models")
+    if entries is None:
+        return []
+    if not isinstance(entries, list) or not all(isinstance(e, dict) and isinstance(e.get("file"), str) for e in entries):
+        raise ValueError("domain_models must be a list of objects with 'file'")
+    outputs = []
+    for number, entry in enumerate(entries):
+        path = folder / entry["file"]
+        if Path(entry["file"]).name != entry["file"] or not path.is_file():
+            raise ValueError(f"domain model {entry['file']!r} is not a file beside the run summary")
+        if "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() != entry.get("sha256"):
+            raise ValueError(f"domain model {entry['file']!r} does not have the sha256 of the run summary")
+        outputs.append({"ref": str(path.resolve()), "kind": f"domain-model:{number}"})
+    return outputs
+
+
 def build(a: argparse.Namespace) -> dict:
     summary, digest = _load(a.run_summary)
     if not isinstance(summary, dict):
@@ -231,6 +251,7 @@ def build(a: argparse.Namespace) -> dict:
     for split, path in sorted((summary.get("scores") or {}).items()):
         if path:
             outputs.append({"ref": path, "kind": f"scores:{split}"})
+    outputs += domain_model_outputs(summary, Path(a.run_summary).parent)
     plugin_version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     model = str(summary["model_hash"]).split(":", 1)[-1][:12] or "unnamed"
     return {"contract_version": CONTRACTS_VERSION, "artifact_id": a.artifact_id or f"ml-{summary['task']}-{model}",

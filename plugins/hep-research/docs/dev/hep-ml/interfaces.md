@@ -157,6 +157,9 @@ consumer does then.
 | `folds.method` | string | Besides the two values of lane A: `"group hash mod K"` (rule in `assignment`, I9 `group_fold`) and `"manifest"` (only the manifest knows the folds) | – |
 | `folds.salt` | string or null | Salt of the group hash; null for every other method | null |
 | `folds.validation_salt` | string or null | Written by lane B2, not by A. Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
+| `folds.key_types` | object, optional (B2) | Name of each key or group column to the type in which the table stored it | Unknown |
+| `folds.groups_per_fold`, `folds.validation_groups_per_fold` | list of K integers, optional (B2) | Groups in the test part and in the validation part of each fold; only with `fold_manifest` | Unknown |
+| `folds.validation_draw` | string, optional (B2) | `within each class` or `all groups`: from which groups the validation part was drawn; only with `fold_manifest` | Unknown |
 | `fold_group_columns` | object or null | `{"columns": [names in hash order], "case_sensitive": bool}` of a run with `fold_manifest`; null otherwise | null |
 | `assignment` | object or null | The record of the manifest (I4), copied unchanged; null when the manifest has none | null |
 | `id_column` | object, optional (C2) | `{"name": column of the training table that gave the ids of `scores.csv` and of the manifest, or null, "kind": "column", "event-key" or "row-number"}` | A consumer states that it could not tell what the ids are. `name` may be set for every `kind`; it is null when no single column gave the ids |
@@ -176,6 +179,22 @@ Entry of `domain_models`:
 | `rows` | integer | Training-table rows with this pattern |
 | `events` | integer ≤ `rows` | Rows of the subsample on which the model was fitted |
 | `seed` | integer | Seed of the subsample |
+
+| `held_out_events` | integer, optional (C2) | Rows of the subsample that set the thresholds and were not used in the fit; absent: unknown |
+| `flagged_fraction` | object, optional (C2) | `{"expected_at_most": number or null, "limit_95": number or null, "reason": string or null}`: fraction of new events of the same population that the model flags, bound on the expectation and 95% upper limit of this training; both null, with a reason, when several rows share a group; absent: unknown |
+| `dropped_directions` | integer ≥ 0, optional (C2) | Directions that are not whitened, because their spread is at most 100 times the float32 rounding along them; checked only through the residual; absent: unknown |
+| `constant_features` | integer ≥ 0, optional (C2) | Features with a single value in the fitted rows; an event is flagged when its value lies outside the range of all training rows of the pattern. Each adds 3/(rows + 1) to both numbers of `flagged_fraction` (capped at 1); absent: unknown |
+| `rounding_allowance` | number from 0 to 0.1, optional (C2) | Largest fraction by which rounding raises the Mahalanobis or k-NN threshold; thresholds of zero and the residual threshold are not included; absent: unknown |
+
+There is one model per pattern for the whole run, not one per fold: a flag describes the training sample as a whole.
+
+Further optional fields of the summary, written by C2:
+
+- `domain_not_modelled`: object `{"rows": integer, "patterns": [at most 20 of {"missing_features": list, or null for rows with an infinite value,
+  "rows": integer, "reason": string}], "further_patterns": integer, "reason": string or null}`: rows without a model. `reason` is set when no pattern
+  was looked at; `domain_models` is then absent. Absent: older run.
+- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel rounded to
+  float32 and were trained as numbers. Absent: none found, or older run.
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 

@@ -58,6 +58,9 @@ The options, in rough order of preference:
    resampling (Andersen et al., EPJC 80 (2020) 1007, arXiv:2005.09375), cell resampling (Andersen & Maier, EPJC 82
    (2022) 433, arXiv:2109.07851), or a neural resampler (Nachman & Thaler, PRD 102 (2020) 076004,
    arXiv:2007.11586). Train on the resampled sample; evaluate with the original signed weights.
+   Resample each class on its own and only inside the training part of each fold: a cell that reaches into the test or validation
+   events carries their weights into the training. `scripts/train_bdt.py --negative-weights resample` does this per fold
+   ([multivariate-analysis-bdt-nn.md](multivariate-analysis-bdt-nn.md), "Resampled training weights and user-supplied folds").
 3. **Train with |w|.** This is simple and stable, but it learns the wrong density ratio wherever negative weights
    cluster (often exactly in the hard-radiation tails). It is acceptable only when you show the effect: compare
    weighted output distributions or the downstream sensitivity against option 1 or 2. Never use |w| for evaluation.
@@ -73,7 +76,7 @@ arXiv:1912.02590.
 
 Library behavior differs (documentation read 2026-10-14):
 
-- **XGBoost:** since 1.3.0 a fatal error on negative instance weights; it needs option 2 or 3.
+- **XGBoost:** since 1.3.0 a fatal error on negative instance weights; it needs option 2 or 3 (`scripts/train_bdt.py` has both).
 - **LightGBM:** its parameter documentation says weights "should be non-negative" and does not say what happens
   otherwise; treat negative weights as unsupported (option 2 or 3).
 - **TMVA BDT:** the `MethodBDT` class reference lists treatments that ignore negative-weight events in training (both

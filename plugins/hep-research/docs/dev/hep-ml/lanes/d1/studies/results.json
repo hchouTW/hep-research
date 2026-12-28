@@ -1,0 +1,393 @@
+{
+ "commit": "c20adc2dcee568d5ded2400812801c8bd0bd0eef",
+ "A2_compatibility": {
+  "cases": {
+   "default, seed 1": {
+    "auc": [
+     0.9907787100149565,
+     0.9906967194980612
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "default, seed 2": {
+    "auc": [
+     0.9979388200813811,
+     0.9979347733175148
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "default, seed 3": {
+    "auc": [
+     0.9997652890135336,
+     0.9997614246845177
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "default, seed 4": {
+    "auc": [
+     0.9911916197010714,
+     0.9910128317559544
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "default, seed 5": {
+    "auc": [
+     0.9987973657882344,
+     0.9987648377822026
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "signed weights, two classes": {
+    "auc": [
+     0.8287948161833615,
+     0.8275095723886792
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "signed weights, three classes": {
+    "auc": [
+     {
+      "class_0": 0.9095185728250246,
+      "class_1": 0.7503697769012696,
+      "class_2": 0.9012080613763884
+     },
+     {
+      "class_0": 0.9110459433040077,
+      "class_1": 0.7485208923949218,
+      "class_2": 0.8996622008473606
+     }
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "resampled weights": {
+    "auc": [
+     0.827723779687793,
+     0.8275095723886792
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "balanced classes, bf16": {
+    "auc": [
+     0.8289688596138913,
+     0.8275229603448737
+    ],
+    "score_files_identical": false,
+    "model_hash_equal": false,
+    "summary_differs_in": [
+     "metrics",
+     "model_hash"
+    ]
+   },
+   "default, seed 5, no workers": {
+    "auc": [
+     0.9987648377822026,
+     0.9987648377822026
+    ],
+    "score_files_identical": true,
+    "model_hash_equal": true,
+    "summary_differs_in": []
+   },
+   "signed weights, two classes, no workers": {
+    "auc": [
+     0.8275095723886792,
+     0.8275095723886792
+    ],
+    "score_files_identical": true,
+    "model_hash_equal": true,
+    "summary_differs_in": []
+   },
+   "signed weights, three classes, no workers": {
+    "auc": [
+     {
+      "class_0": 0.9110459433040077,
+      "class_1": 0.7485208923949218,
+      "class_2": 0.8996622008473606
+     },
+     {
+      "class_0": 0.9110459433040077,
+      "class_1": 0.7485208923949218,
+      "class_2": 0.8996622008473606
+     }
+    ],
+    "score_files_identical": true,
+    "model_hash_equal": true,
+    "summary_differs_in": []
+   },
+   "resampled weights, no workers": {
+    "auc": [
+     0.8275095723886792,
+     0.8275095723886792
+    ],
+    "score_files_identical": true,
+    "model_hash_equal": true,
+    "summary_differs_in": []
+   },
+   "balanced classes, bf16, no workers": {
+    "auc": [
+     0.8275229603448737,
+     0.8275229603448737
+    ],
+    "score_files_identical": true,
+    "model_hash_equal": true,
+    "summary_differs_in": []
+   }
+  },
+  "seed_spread": 0.0043496262479380985,
+  "difference_of_means": 6.0243512185365056e-05,
+  "identical_without_workers": true,
+  "passed": true
+ },
+ "A10_loader": {
+  "seconds_per_epoch": {
+   "memory": 0.055086480046156794,
+   "dataloader, 0 workers": 0.7310034420224838,
+   "dataloader, 2 workers": 1.257259592995979
+  },
+  "ratio": 13.270106229513635,
+  "same_order_in_epoch_4": true,
+  "threads": 4,
+  "passed": true
+ },
+ "R1_largest_input_commit_5e0b250ba": {
+  "mlp": {
+   "rows": 1000000,
+   "seconds": 20.499709088006057,
+   "auc": 0.6237966319607586,
+   "peak_rss_gb": 1.0913887023925781
+  },
+  "pfn": {
+   "rows": 200000,
+   "seconds": 14.599381681997329,
+   "auc": 0.7476929180866894,
+   "peak_rss_gb": 1.7957878112792969
+  },
+  "part-lite": {
+   "rows": 200000,
+   "seconds": 350.36212096200325,
+   "auc": 0.7387642152274436,
+   "peak_rss_gb": 2.86126708984375
+  }
+ },
+ "broken_variants": [
+  {
+   "variant": "resume without the loader generator",
+   "test": "test_train_classifier_tasks.ResumeTests.test_table_model_with_dropout",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "resume without the scheduler",
+   "test": "test_train_classifier_tasks.ResumeTests.test_table_model_with_dropout",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "DisCo left out of the selection",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_decorrelation",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "domain from the stored sentinel",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_missing_values_recover_the_filled_sample",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "parameter drawn uniformly over the grid",
+   "test": "test_training_data_columnar.PreprocessingTests.test_background_parameters_follow_the_net_signal_weight",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "attention sees the padding",
+   "test": "test_train_classifier_tasks.SetModelTests.test_scores_do_not_depend_on_order_or_padding",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=2)"
+  },
+  {
+   "variant": "regression report with |w|",
+   "test": "test_train_classifier_tasks.SignedReportTests.test_signed_weights_of_a_known_distribution",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "an earlier abbreviation forgotten",
+   "test": "test_train_classifier_tasks.RefusalTests.test_earlier_abbreviations_still_work",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "net weight per class for one target",
+   "test": "test_train_classifier_tasks.BatchTests.test_extra_columns_with_every_kind_of_target",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "resume without the random states",
+   "test": "test_train_classifier_tasks.ResumeTests.test_table_model_with_dropout",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "resume without the patience counter",
+   "test": "test_train_classifier_tasks.ResumeTests.test_early_stopping_and_its_counter",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "quantile loss with the sign exchanged",
+   "test": "test_train_classifier_tasks.RegressionTests.test_losses_against_their_formulas",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "domain of a set model from the stored sentinel",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_missing_event_feature_of_a_set_model",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "mask cast with bool",
+   "test": "test_training_data_columnar.ParticleColumnTests.test_masks_of_zeros_and_ones",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=5)"
+  },
+  {
+   "variant": "in-memory batches without shuffling",
+   "test": "test_train_classifier_tasks.BatchTests.test_memory_batches_equal_those_of_the_dataloader",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "first crossing only",
+   "test": "test_train_classifier_tasks.SignedReportTests.test_quantiles_by_hand",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "summary of an earlier run kept",
+   "test": "test_train_classifier_tasks.RefusalTests.test_a_broken_off_training_leaves_no_old_summary",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "resume without the optimizer",
+   "test": "test_train_classifier_tasks.ResumeTests.test_table_model_with_dropout",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "DisCo on all events",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_penalty_against_the_numpy_reference",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "fill value from all rows",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_missing_values_recover_the_filled_sample",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "indicators standardized",
+   "test": "test_training_data_columnar.PreprocessingTests.test_missing_values_on_a_hand_made_table",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "event features ignored",
+   "test": "test_train_classifier_tasks.SetModelTests.test_scores_do_not_depend_on_order_or_padding",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=3)"
+  },
+  {
+   "variant": "order that depends on the workers",
+   "test": "test_train_classifier_tasks.BatchTests.test_memory_batches_equal_those_of_the_dataloader",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "closure sample left out of the check",
+   "test": "test_train_classifier_tasks.RefusalTests.test_closure_sample_is_checked_before_the_training",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "penalty in a batch with few background events",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_penalty_against_the_numpy_reference",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  }
+ ],
+ "rows_in_tests": "A1 existing tests of G2 and G3, unmodified; A3 to A9, A11, A15 to A18, A20 test_train_classifier_tasks.py; A12 to A14 test_training_data_columnar.py",
+ "not_run": {
+  "A19": "GPU",
+  "Parquet and ROOT particle columns": "need the reader of lane O1; checked in JN-3"
+ }
+}
