@@ -56,6 +56,29 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(checks.scored_sample_problems(checks.FIXTURES / "scored_sample.csv"), [])
 
 
+    def test_optional_domain_counts(self):
+        """The shared check accepts full_model and range_failures, and refuses wrong types and impossible numbers."""
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder) / "s.csv"
+            sample.write_bytes((checks.FIXTURES / "scored_sample.csv").read_bytes())
+            side = checks.strict_json(checks.FIXTURES / "scored_sample.csv.json")
+            rows, outside = side["rows"], side["domain"]["out_of_domain"]
+            self.assertGreater(outside, 0)
+
+            def problems(**counts):
+                Path(f"{sample}.json").write_text(json.dumps({**side, "domain": {**side["domain"], **counts}}))
+                return checks.scored_sample_problems(sample)
+            for good in ({}, {"range_failures": outside}, {"full_model": {"checked": rows, "flagged": outside}, "range_failures": 0},
+                         {"full_model": {"checked": 0, "flagged": 0}}):
+                self.assertEqual(problems(**good), [], good)
+            for bad in ({"range_failures": -1}, {"range_failures": outside + 1}, {"range_failures": 1.0}, {"range_failures": True},
+                        {"range_failures": None}, {"full_model": None}, {"full_model": [1, 1]}, {"full_model": {"checked": 1}},
+                        {"full_model": {"checked": 0, "flagged": 1}}, {"full_model": {"checked": rows + 1, "flagged": 0}},
+                        {"full_model": {"checked": rows, "flagged": -1}}, {"full_model": {"checked": "1", "flagged": 0}},
+                        {"full_model": {"checked": rows, "flagged": outside + 1}}, {"other": 1}, {"checked": rows + 1}):
+                self.assertEqual(len(problems(**bad)), 1, bad)
+
+
 class InferenceCase(unittest.TestCase):
     def setUp(self):
         import torch
@@ -455,6 +478,7 @@ class TableModelTests(InferenceCase):
         x[3, 0], x[4, 1] = 5000.0, np.nan
         self.infer(self.table(x), "--scored-sample", self.dir / "s.csv")
         rows = self.read(self.dir / "s.csv")
+        self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
         self.assertEqual([r["out_of_domain"] for r in rows], ["0", "0", "1", "1", "1"])
         self.assertEqual(rows[2]["ood_reasons"], "outside:parameter:mass")
         self.assertEqual(checks.strict_json(self.dir / "s.csv.json")["domain"], {
