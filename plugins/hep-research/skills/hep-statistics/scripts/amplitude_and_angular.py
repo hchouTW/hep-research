@@ -1221,9 +1221,13 @@ def _dm_search(nll, model: DecayModel, x0, first):
     grid = start + np.linspace(-DM_WINDOW, DM_WINDOW, DM_POINTS) / tau
     if mirror:
         # near dm = 0 only the product dm S is measured: the first point shows whether -ln L is lowest there
-        grid = np.unique(np.append(np.abs(grid), DM_RIDGE / tau)) * side
+        grid = np.abs(grid)
+    record: dict = {"window": sorted(side * float(v) if mirror else float(v) for v in (min(grid), max(grid)))}
+    if mirror:
+        grid = np.unique(np.append(grid, DM_RIDGE / tau)) * side
         grid.sort()
-    points, seed = [], [base[j] for j in inner]
+        record["point_near_zero"] = side * DM_RIDGE / tau
+    points = []
     for g in grid:
         x = list(base)
         x[i] = float(g)
@@ -1234,6 +1238,9 @@ def _dm_search(nll, model: DecayModel, x0, first):
                 y[j] = float(v)
             return nll(y)
         if inner:
+            # S = C = 0 is allowed at every dm. The S of a first fit at dm near 0 can be far beyond 1: elsewhere the density is
+            # negative there, and the scan would see no other minimum
+            seed = min([0.0] * len(inner), [base[j] for j in inner], key=at)
             r = fd.newton_fit(at, seed, max_iter=8)
             for j, v in zip(inner, r.x):
                 x[j] = float(v)
@@ -1253,7 +1260,7 @@ def _dm_search(nll, model: DecayModel, x0, first):
         r.x = turned(r.x)
         if all(abs(r.x[i] - m.x[i]) > 1e-3 / tau for m in minima):
             minima.append(r)
-    record = {"window": [float(grid[0]), float(grid[-1])], "points": len(points)}
+    record["points"] = len(points)
     if not minima:
         return first, {**record, "minima": []}
     best = min(minima, key=lambda r: r.fval)

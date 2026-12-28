@@ -173,6 +173,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -1402,6 +1403,37 @@ def _monomial(text, names):
     return {k: v for k, v in out.items() if v != 0} or None
 
 
+def _cell_edm(residuals, p, nodes):
+    """The estimated distance of p to the minimum of -2 ln L = sum of residuals(p) ** 2, interpolated on a grid: the largest
+    over the cells that p touches. In a cell the prediction is linear in each parameter, so differences give its exact
+    derivatives; a mean over the cell on both sides would not do for strongly correlated parameters. Where p is on a side of
+    the cell and -2 ln L falls outwards, the next cell judges, or it is no distance at an edge of the grid."""
+    res = residuals(p)
+    if not np.all(np.isfinite(res)):
+        return float("inf")
+    cells = [[None] if a is None else [(a[i], a[i + 1]) for i in _deg.touched(a, v)] for a, v in zip(nodes, p)]
+    worst = 0.0
+    for cell in itertools.product(*cells):
+        jac, side = np.zeros((len(res), len(p))), np.zeros(len(p))
+        for j, borders in enumerate(cell):
+            step = 1.0
+            if borders:
+                down, up = p[j] - borders[0], borders[1] - p[j]
+                step = up if up > down else -down           # to the farther side of the cell
+                near = _deg.NEAR * (nodes[j][-1] - nodes[j][0])
+                side[j] = -1.0 if down <= near else (1.0 if up <= near else 0.0)
+            q = p.copy()
+            q[j] += step
+            jac[:, j] = (residuals(q) - res) / step
+        g = 2.0 * jac.T @ res
+        free = ~((side < 0) & (g > 0) | (side > 0) & (g < 0))
+        size = np.sqrt(np.sum(jac ** 2, axis=0))
+        free &= size > 0
+        jac, g = jac[:, free] / size[free], g[free] / size[free]
+        worst = max(worst, float(0.25 * g @ np.linalg.pinv(jac.T @ jac, rcond=1e-12) @ g))
+    return worst if np.isfinite(worst) else float("inf")
+
+
 class _Grid:
     """Values on a rectilinear grid in fit coordinates (ln p for log axes): V[i1, ..., ik, bin]; multilinear
     interpolation; outside the grid it refuses."""
@@ -1443,6 +1475,82 @@ class _Grid:
         return float(a[i + 1] - a[i])
 
 
+CELL_ITERATIONS = 8        # linearizations of the prediction in a cell when its lowest chi2 is estimated
+CELL_STEPS = (1.0, 0.5, 0.2, 0.05, 0.01)     # parts of a step that are tried
+CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above it only the cells with the lowest nodes are looked at
+CELL_STARTS = 8            # points below the fit from which the search goes on
+
+
+def _points_below(grid: _Grid, y, tables, chi2, theta):
+    """Points with -2 ln L below chi2, the lowest first. A narrow valley can pass between the nodes, so that its lowest nodes
+    say little: in every cell the prediction is linearized, the least-squares problem in the box is solved exactly (every
+    parameter free or on one side of the cell), and again from there. Only a point whose own -2 ln L is lower counts.
+    y, tables: the whitened data and predictions at the nodes, with a normalization nuisance (theta at the fit) also the
+    predictions times its relative uncertainty."""
+    k, nz = len(grid.axes), len(tables) - 1
+    shape = [len(a) - 1 for a in grid.axes]
+    cells = np.stack(np.unravel_index(np.arange(math.prod(shape)), shape), axis=1)
+    corners = list(itertools.product((0, 1), repeat=k))
+
+    def corner_values(table, c):
+        return np.stack([table[tuple((c + b).T)] for b in corners], axis=1).reshape([len(c)] + [2] * k + [-1])
+    most = CELL_SYSTEMS // 3 ** k
+    if len(cells) > most:
+        rise = np.sum((y - tables[0]) ** 2, axis=-1)[..., None]
+        cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:most]]
+    values = [corner_values(t, cells) for t in tables]
+    count, w, t = len(cells), np.full((len(cells), k), 0.5), np.full(len(cells), theta)
+
+    def interpolated(v, w, skip=None):
+        for j in range(k):
+            x = w[:, j].reshape([-1] + [1] * (v.ndim - 2))
+            v = v[:, 1] - v[:, 0] if j == skip else v[:, 0] * (1 - x) + v[:, 1] * x
+        return v
+
+    def chi2_at(w, t):
+        f = [interpolated(v, w) for v in values]
+        res = y - f[0] - (t[:, None] * f[1] if nz else 0.0)
+        now = np.sum(res * res, axis=1) + t * t * nz
+        return np.where(np.isfinite(now), now, np.inf), res, f[1:]
+    with np.errstate(all="ignore"):
+        best = chi2_at(w, t)[0]
+        for _ in range(CELL_ITERATIONS):
+            _, res, scale = chi2_at(w, t)
+            jac = [interpolated(values[0], w, j) + (t[:, None] * interpolated(values[1], w, j) if nz else 0.0) for j in range(k)] + scale
+            jac = np.stack(jac, axis=1)
+            a, b = jac @ jac.transpose(0, 2, 1), np.einsum("cjn,cn->cj", jac, res)
+            if nz:
+                a[:, k, k] += 1.0
+                b[:, k] -= t
+            move, least = np.zeros((count, k + nz)), np.full(count, np.inf)
+            for sides in itertools.product((None, 0.0, 1.0), repeat=k):
+                d = np.column_stack([np.zeros(count) if e is None else e - w[:, j] for j, e in enumerate(sides)] + [np.zeros(count)] * nz)
+                free = [j for j, e in enumerate(sides) if e is None] + [k] * nz
+                if free:
+                    sub = a[:, free][:, :, free]
+                    size = np.sqrt(np.einsum("cjj->cj", sub)) + 1e-300
+                    unit = sub / size[:, :, None] / size[:, None, :]
+                    ok = np.all(np.isfinite(unit), axis=(1, 2))
+                    unit[~ok] = 0.0
+                    rhs = np.where(ok[:, None], (b - np.einsum("cij,cj->ci", a, d))[:, free] / size, np.nan)
+                    ridge = np.where(ok, 1e-13, 1.0)[:, None, None] * np.eye(len(free))
+                    d[:, free] = np.linalg.solve(unit + ridge, rhs[..., None])[..., 0] / size
+                at = w + d[:, :k]
+                q = np.einsum("ci,cij,cj->c", d, a, d) - 2.0 * np.einsum("ci,ci->c", d, b)
+                good = np.all((at >= -1e-12) & (at <= 1 + 1e-12), axis=1) & (q < least)
+                move[good], least[good] = d[good], q[good]
+            w0, t0 = w.copy(), t.copy()
+            for part in CELL_STEPS:         # the full step can miss a curved valley
+                w1, t1 = np.clip(w0 + part * move[:, :k], 0.0, 1.0), t0 + (part * move[:, k] if nz else 0.0)
+                now = chi2_at(w1, t1)[0]
+                lower = now < best
+                best[lower], w[lower], t[lower] = now[lower], w1[lower], t1[lower]
+    found = [i for i in np.argsort(best)[:CELL_STARTS] if best[i] < chi2 - 1e-9 * (1.0 + abs(chi2))]
+    low = np.stack([x[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
+    width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
+    return [np.append(np.clip(low[i] + width[i] * w[i], grid.lo, grid.hi), t[i:i + nz]) for i in found]
+
+
 def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared, scan=None):
     """Fit one grid (one cross-section set): best fit, Fisher matrix, degenerate directions, combinations."""
     k, n = len(names), len(y)
@@ -1457,6 +1565,10 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
             pred = pred * (1.0 + p[k] * u)
         r = solve_triangular(chol, y - pred, lower=True)
         return float(r @ r) + (float(p[k]) ** 2 if nz else 0.0)
+
+    def residuals(p):
+        r = solve_triangular(chol, y - grid(p[:k]) * ((1.0 + p[k] * u) if nz else 1.0), lower=True)
+        return np.append(r, p[k:])
 
     # chi2 at the nodes, the nuisance at its best value there
     white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
@@ -1508,6 +1620,11 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
             low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
             if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
                 chi2, p = low, q
+        tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
+        for q in _points_below(grid, solve_triangular(chol, y, lower=True), tables, chi2, float(p[k]) if nz else 0.0):
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - 1e-9 * (1.0 + abs(chi2)):
+                chi2, p = low, q
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
     at_edge = []
@@ -1541,6 +1658,9 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         h = min(grid.cell(j, p[j]), 0.5 * (grid.hi[j] - grid.lo[j]))
         # every step is cut at the grid edges: a point inside an edge cell has less than one cell on one side
         hu, hd = min(h, grid.hi[j] - p[j]), min(h, p[j] - grid.lo[j])
+        a, i = grid.axes[j], int(np.argmin(np.abs(grid.axes[j] - p[j])))
+        if 0 < i < len(a) - 1 and abs(a[i] - p[j]) <= _deg.NEAR * (a[-1] - a[0]):
+            hu, hd = a[i + 1] - p[j], p[j] - a[i - 1]   # on a node: to the next node on each side, also for unequal cells
         if min(hu, hd) > 1e-6 * h:
             # three-point central difference with unequal steps (second order; hu = hd gives the symmetric one)
             jac[:, j] = (hd ** 2 * at(j, hu) - hu ** 2 * at(j, -hd) - (hd ** 2 - hu ** 2) * pred0) / (hu * hd * (hu + hd))
@@ -1565,16 +1685,8 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if res.success:
         convergence["converged_by"] = "optimizer"
     else:
-        # EDM in -2 ln L units from the optimizer's gradient, projected on the bounds (a component pushing outward at an
-        # active bound is not a distance to the minimum), with the Hessian 2 J^T C^-1 J (+ the nuisance constraint)
-        g = np.asarray(getattr(res, "jac", np.full(k + nz, np.inf)), dtype=float)
-        lo = np.append(grid.lo, [-np.inf] * nz)
-        hi = np.append(grid.hi, [np.inf] * nz)
-        span_all = np.where(np.isfinite(hi - lo), hi - lo, 1.0)
-        g = np.where(((p - lo) <= 1e-6 * span_all) & (g > 0) | ((hi - p) <= 1e-6 * span_all) & (g < 0), 0.0, g)
-        edm = float("inf")
-        if np.all(np.isfinite(g)):
-            edm = float(0.25 * g @ np.linalg.pinv(fisher * np.outer(units, units), rcond=1e-12) @ g)
+        # EDM in -2 ln L units at the final point, where the search in the cells ended (not where the optimizer stopped)
+        edm = _cell_edm(residuals, p, nodes)
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)
@@ -1624,7 +1736,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
              <= _deg.NEAR * (grid.hi[j] - grid.lo[j])]
     if kinks:
         warnings.append(f"the best fit lies on a grid node of {', '.join(kinks)}, where the interpolated model has a kink: "
-                        "the errors use the mean slope over the cells on both sides; a finer grid there shows how far they "
+                        "the errors use the slope there of the parabola through this node and the next on each side; a finer grid there shows how far they "
                         "and the value depend on the interpolation")
     for nm in at_edge:
         warnings.append(f"the best fit lies on the grid edge of {nm} along a flat direction; its position there is not "

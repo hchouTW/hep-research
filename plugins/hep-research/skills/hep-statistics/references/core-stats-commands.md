@@ -506,7 +506,7 @@ The nodes must form the full rectilinear grid, at least two per axis. Paths are 
   `envelope()` (min-max, a hep-theory prescription, never Gaussian) over the fitted parameters and combinations.
   `cross_section_uncertainty.mode` records `none`, `nuisance`, `model-set` or `nuisance+model-set`.
 - **Kinks:** the interpolated chi2 has kinks at the nodes; the fit searches on from cell to cell and warns when the best
-  fit is on a node, where the errors use the mean slope over both cells.
+  fit is on a node, where the errors use the slope of the parabola through that node and the next on each side.
 - **No extrapolation:** interpolation is multilinear in the fit coordinates; a start or an evaluation outside the
   grid, or a best fit on an edge with chi2 still falling outward, is refused (exit 1).
 - **Degenerate directions:** the Fisher matrix J^T C^-1 J (J over one grid cell; the nuisance profiled) is
@@ -2345,7 +2345,8 @@ imported when used) runs four inferences of flavour physics on supplied events; 
   Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
   the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
   (`uncertainty.calibration`). With `dm` and `S` or `C` free, `dm` is scanned over the start +- 3 / `tau` and the lowest
-  minimum is given; `dm_search` lists the others with their -ln L above it. If -ln L is lowest where no minimum exists
+  minimum found there is given; `dm_search` gives the scanned `window`, one more point `point_near_zero` (0.01 / `tau`, with `S` free) and
+  the other minima with their -ln L above it. If -ln L is lowest where no minimum exists
   (`dm` to 0 with `S` beyond all bounds) or parameters are degenerate, the fit fails (exit 1) without uncertainties:
   take `dm` out of `free` and give its known value.
 
