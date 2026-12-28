@@ -815,8 +815,8 @@ def run(args) -> tuple[str, dict]:
             handle.write(json.dumps(record, indent=1, allow_nan=False) + "\n")
         events_hash = file_digest(events)
         missing_rates = missing_rate_report(training, scorer, sample.rows, warnings)
-        for path, final in ((part_sidecar, sidecar), (part, out)):  # the scores last: they never stand without their record
-            path.replace(final)
+        for path, final_path in ((part_sidecar, sidecar), (part, out)):  # the scores last: they never stand without their record
+            path.replace(final_path)
     finally:
         for path in (part, part_sidecar):
             path.unlink(missing_ok=True)

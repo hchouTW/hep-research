@@ -12,7 +12,10 @@ from tests.skills.hep_ml.test_apply_bdt import Workspace, read_csv, write_csv  #
 sys.path.insert(0, str(checks.ML / "assets"))
 import table_reader  # noqa: E402
 
-HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
+try:
+    import xgboost
+except ImportError:  # the jobs for the table formats run without it; the comparison then runs in the jobs that have both
+    xgboost = None
 
 
 class ApplyBdtFormatsTests(Workspace):
@@ -24,7 +27,7 @@ class ApplyBdtFormatsTests(Workspace):
         columns = {"event": np.arange(rows) + 2 ** 40, "pt": x[:, 0], "eta": x[:, 1]}
         path = self.folder / f"events{suffix}"
         write(path, columns)
-        if not HAS_XGBOOST or suffix not in table_reader.FORMATS:  # what can be said without the reader or the backend
+        if xgboost is None or suffix not in table_reader.FORMATS:  # what can be said without the reader or the backend
             (self.folder / "run_summary.json").write_text("{}")
             self.apply(self.folder / "run_summary.json", path, code=2, more=more)
             if suffix not in table_reader.FORMATS:

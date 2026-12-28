@@ -129,17 +129,17 @@ class RealRunTests(Workspace):
     """The output of the installed train_bdt.py, whichever fields it writes."""
 
     def train(self, columns, **settings):
-        data = write_csv(self.folder / "train.csv", columns)
+        table = write_csv(self.folder / "train.csv", columns)
         config = {"features": ["x0", "x1"], "label": "label", "signal_label": 1, "weight": "weight", "id": "id",
                   "event_number": ["run", "event"], "folds": 3, "seed": 1, "n_threads": 1, "backend": "xgboost",
                   "objective": "auc", "early_stopping_rounds": 5,
                   "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [60]}, **settings}
         (self.folder / "config.json").write_text(json.dumps(config))
-        res = call("train_bdt.py", "--data", data, "--config", self.folder / "config.json", "--negative-weights",
+        res = call("train_bdt.py", "--data", table, "--config", self.folder / "config.json", "--negative-weights",
                    "abs-train-signed-eval", "--out-dir", self.folder / "run", "--status", "synthetic")
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         self.trained = json.loads(res.stdout)
-        return data, self.folder / "run" / "run_summary.json"
+        return table, self.folder / "run" / "run_summary.json"
 
     def toy(self, rows=1500, seed=2, first=1000):
         import numpy as np
@@ -156,14 +156,14 @@ class RealRunTests(Workspace):
         for name, settings in (("json", {}), ("ubj", {"model_format": "ubj", "event_number": "event"})):
             with self.subTest(name):
                 shutil.rmtree(self.folder / "run", ignore_errors=True)
-                data, run = self.train(self.toy(), missing_values={"x1": -999}, **settings)
+                table, run = self.train(self.toy(), missing_values={"x1": -999}, **settings)
                 grown = []
                 for path in sorted((self.folder / "run").glob("model_fold*")):
                     booster = xgboost.Booster()
                     booster.load_model(path)
                     grown.append(booster.num_boosted_rounds())
                 self.assertNotEqual(self.trained["rounds_per_fold"], grown)  # else early stopping is not tested
-                report = self.apply(run, data, f"{name}.csv")
+                report = self.apply(run, table, f"{name}.csv")
                 expected = [(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / "run" / "scores.csv")]
                 self.assertEqual([(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / f"{name}.csv")], expected)
                 self.assertEqual(report["rounds_per_fold"], self.trained["rounds_per_fold"])
@@ -173,8 +173,8 @@ class RealRunTests(Workspace):
     def test_regression_run(self):
         columns = self.toy()
         columns["energy"] = [2 * a for a in columns["x0"]]
-        data, run = self.train(columns, task="regression", label="energy", objective="rmse", missing_values={"x1": -999})
-        self.apply(run, data)
+        table, run = self.train(columns, task="regression", label="energy", objective="rmse", missing_values={"x1": -999})
+        self.apply(run, table)
         self.assertEqual([r["score"] for r in read_csv(self.folder / "scores.csv")],
                          [r["prediction"] for r in read_csv(self.folder / "run" / "scores.csv")])
         self.assertEqual(checks.strict_json(self.folder / "scores.csv.json")["score_kind"], "value")
@@ -182,8 +182,8 @@ class RealRunTests(Workspace):
     def test_scikit_learn_backend(self):
         if importlib.util.find_spec("sklearn") is None:
             return
-        data, run = self.train(self.toy(), backend="sklearn", missing_values={"x1": -999})
-        self.assertIn("scikit-learn", self.apply(run, data, code=2)["error"])
+        table, run = self.train(self.toy(), backend="sklearn", missing_values={"x1": -999})
+        self.assertIn("scikit-learn", self.apply(run, table, code=2)["error"])
 
 
 def make_run(folder, x, label, keys, folds, *, method, key_columns, key_forms, ids=None, groups=None, salt=None,
@@ -495,10 +495,10 @@ class RuleTests(Workspace):
             self.apply(run, events, code=exit_code)
 
     def test_older_run_without_the_new_fields(self):
-        new = ("key_columns", "key_forms", "rounds_per_fold", "training_sample_kind", "missing_rates", "domain_models",
+        later_fields = ("key_columns", "key_forms", "rounds_per_fold", "training_sample_kind", "missing_rates", "domain_models",
                "fold_group_columns")
         run, x, numbers = self.number_run()
-        old, *_ = self.number_run(name="old", drop=new)
+        old, *_ = self.number_run(name="old", drop=later_fields)
         events = self.events("events.csv", x, event=numbers)
         self.apply(run, events, "present.csv")
         report = self.apply(old, events, "older.csv")
