@@ -133,6 +133,13 @@ Software checks establish contract consistency only, not physical validity.
   positive definite, else all errors are null and the fit fails (exit 1).
   **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when an entry of
   uncertainty is 0.0 or null.
+- sci-fix GRID-FIT-KINK (S1, advisory SFA-2026-200): covariance_fit.py, tabulated grid: the interpolated chi2 has
+  kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
+  stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
+  goes on inside the cells it touches, also from the 16 lowest nodes, and keeps the lowest end.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
+  when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
+  normalization nuisance; the output does not show whether a lower minimum exists.
 - sci-fix SWEIGHTED-YIELD-STOP (S4): sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding
   does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample.
 - sci-fix MODEL-COMPARISON-NARROW-MINIMUM (S4): model_comparison.py: the fit's verdict called newton_fit, whose fixed
@@ -142,10 +149,13 @@ Software checks establish contract consistency only, not physical validity.
   order one stopped (toy-failure-threshold); the fits on the response model now run in units of the axis widths.
 - sci-fix PROPAGATION-VERDICT-STEP (S4): propagation_fit.py: the verdict's fixed difference step is longer than the
   error of precise parameters or on a narrow axis, so right fits ended as failed; the step is 0.02 of the error.
+- `examples/bc-propagation-fit`: new committed output (cross-section set B: chi2 16.518 to 16.354, D0/L 8.775e27 to
+  8.797e27, 0.15 of its error; toys: mean pull 0.016 to 0.031).
 - `amplitude_and_angular.py time-fit` has the new output `dm_search` (window, points, minima), `model_comparison.py`
-  `p_value_rule` (at q = 0). In covariance_fit, model_comparison, degeneracy, combine_likelihoods, propagation_fit and
-  time-fit no parameter keeps the user's unit any more: ordinary results move by at most 2e-4 of their error, and in
-  fits with bounds they are closer to the exact minimum (6e-6 instead of 2e-4 of an error).
+  `p_value_rule` (at q = 0). A tabulated-grid fit warns when the best fit is on a node. In covariance_fit,
+  model_comparison, degeneracy, combine_likelihoods, propagation_fit and time-fit no parameter keeps the user's unit
+  any more: ordinary results move by at most 2e-4 of their error, and in fits with bounds they are closer to the exact
+  minimum (6e-6 instead of 2e-4 of an error).
 - `examples/pbar-p-curvature-offset`: the committed output has a new last digit (delta_hat 2.06344e-4 to 2.06351e-4,
   0.0007 of its error; pull 0.6190 to 0.6198).
 - sci-fix UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-180; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:

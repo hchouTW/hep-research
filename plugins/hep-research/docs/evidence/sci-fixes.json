@@ -29876,7 +29876,7 @@
     {
      "function": "skills/hep-statistics/scripts/covariance_fit.py::_grid_one",
      "mutation": "revert",
-     "detail": "the optimizer works in the raw coordinates",
+     "detail": "the optimizer works in the raw coordinates, without the later search in cells",
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
@@ -29886,11 +29886,10 @@
     {
      "function": "skills/hep-statistics/scripts/covariance_fit.py::_grid_one",
      "mutation": "other",
-     "detail": "the result is not converted back",
+     "detail": "the result is not converted back, without the later search in cells",
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
-      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
-      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_every_unit_gives_the_same_minimum"
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions"
      ]
     },
     {
@@ -30038,7 +30037,7 @@
     {
      "function": "skills/hep-statistics/scripts/degeneracy.py::axis_units",
      "mutation": "revert",
-     "detail": "every box keeps the unit 1",
+     "detail": "every box keeps the unit 1, without the later search in cells",
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_a_flat_direction_is_found_in_every_unit",
       "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profile_of_a_linear_model_is_the_exact_parabola",
@@ -34328,6 +34327,170 @@
     "synthetic inputs only"
    ],
    "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-199. Not signed off."
+  },
+  {
+   "id": "GRID-FIT-KINK",
+   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes, and keeps the lowest end",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_without_the_cells_it_stops_early",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
+     "basis": "third-party",
+     "detail": "an own interpolation minimized by scipy.optimize.least_squares in every cell",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
+     "basis": "third-party",
+     "detail": "tables in integers: the minima inside, on the edges and in the corners of every cell in exact fractions",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "3d7c370ef466c8f07966597baaaed92d52f04df7",
+    "fix": "a1203aadce2697808d094d95a2819362a1c19944",
+    "follow_up": [
+     "e6cd1e389dfefe1e0d57ebaab66865770b60acd7"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_without_the_cells_it_stops_early",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::settle_in_cells",
+     "mutation": "revert",
+     "detail": "the end of the first search is kept",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter"
+     ]
+    }
+   ],
+   "gaps": [
+    "the errors at a node use the mean slope over the cells on both sides; the fit then warns",
+    "the starts of a scan point from the lowest nodes are covered by the random study only, not by a test",
+    "a scan with more than 5,000 nodes in its free parameters starts from the end of the search only",
+    "a fit takes longer: about 0.6 s instead of 0.02 s for 6 x 6 nodes",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-200. Not signed off."
   }
  ],
  "documentation_fixes": [

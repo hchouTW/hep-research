@@ -10396,7 +10396,7 @@ propagation fits and 9 of the matrices.
 
 | Advisory | Inputs | Number | 0.93.0 wrong | Fixed wrong | Rule misses |
 |---|---|---|---|---|---|
-| 170 | covariance_fit grid with a scan, axes up to 1e6 widths from zero | 996 | 458 (5 refused) | 0 of 1,093 (6 refused) | 0 |
+| 170 | covariance_fit grid with a scan, axes up to 1e6 widths from zero | 996 | 458 (5 refused) | 0 of 222 (2 refused) | 0 |
 | 172 | model_comparison, a line with boxes of 0.1 to 100 errors | 1,500 | 3 (994 refused) | 0 of 1,500 (0 refused) | 0 |
 | 173 | covariance_fit: lines far from the origin, boxes of 0.05 to 10 errors, peaks at up to 1e6 widths | 1,500 | 165 (707 refused) | 0 of 1,201 (0 refused) | 0 |
 | 175 | build_covariance verdict | 980 | 165 (12 refused) | 0 of 980 (12 refused) | 0 |
@@ -10410,16 +10410,28 @@ image; the fixed tool gives the lowest minimum, or fails where -ln L is lowest w
 one and from zero: values, errors, dof and directions right in 250 of 250 (0.93.0: 95).
 
 Ordinary results (values near one, 194 fits) against the first part: covariance_fit 6e-7 of an error without bounds and 1e-4 with bounds (the new ones
-are 6e-6 of an error from the exact minimum, the old ones 6e-5, those of 0.93.0 2e-4), grid fit 2e-6, time fit 2e-8, combination 7e-9 relative, q
-5e-13; the p-value at q = 0 is 0.5 instead of 1 for a bounded strength.
+are 6e-6 of an error from the exact minimum, the old ones 6e-5, those of 0.93.0 2e-4), smooth grid fit 2e-6 (with kinks: GRID-FIT-KINK), time fit
+2e-8, combination 7e-9 relative, q 5e-13; the p-value at q = 0 is 0.5 instead of 1 for a bounded strength.
+
+GRID-FIT-KINK: random tabulated grids with 2 to 4 parameters, uneven linear and log axes, three quarters of them with a correlation of 0.9 to 0.999,
+against bounded least squares in every cell of an own interpolation (one start per cell; the lowest of the three results counts). 397 inputs run on
+both trees: 0.93.0 accepted 284 fits, 42 of them more than 0.001 above the lowest chi2 (41 of the 188 correlated ones); the fixed tool accepts 278,
+the highest 3e-07 above it. 16 fits that 0.93.0 accepted are refused now, all of them wrong before: their lowest chi2 is on the grid edge. Shift of
+the best fit in the wrong fits, in errors: median 38, largest 2.3e+03. Profile scans of such grids with 2 and 3 parameters: 0 of 413 points of
+parameter scans and 0 of 199 of direction scans are too high (0.93.0: 36 of 679 and 28 of 423). In examples/bc-propagation-fit (100 toys) no new chi2
+is above the old one and up to 0.075 below, with shifts up to 0.09 of an error; its committed fits were affected: with cross-section set B chi2 goes
+from 16.518 to 16.354 and ln(D0/L) up by 0.15 of its error (upper end of the envelope 8.775e27 to 8.797e27), with set A chi2 from 9.373 to 9.347 and
+ln(D0/L) by 3e-4 of its error; the Asimov fit moves by 1.3e-5 of an error. One parameter with a normalization nuisance: 1 of 272 fits was wrong.
+propagation_fit.py is not affected: its response model is a Chebyshev interpolation without kinks. The best fit on a node: the errors use the slope
+over both cells, and the tool now warns.
 
 A first rule for the sWeights yields, from the peak density of the signal, missed 8 of 718 wrong results; the present one missed none. Ordinary
 results (unit 1): in the first part the grid, propagation, combination and time fits were identical; the largest changes elsewhere are 1.2e-8 in tau, 2e-4 of an error in
 covariance_fit and 0.27% in the sWeights uncertainty of samples above 2e4 events (the old one was off). In 129 of 166 broken-power-law fits with a
 start far from the truth the old code refused and the fixed one converges.
 
-Committed results: only `examples/bc-propagation-fit` uses the tabulated-grid fit, with D0 and L on log axes; its run with 4 toys is byte-identical on
-both trees, and no committed profile or published result uses a D0 grid scan on a linear axis. One committed output changed:
+Committed results: only `examples/bc-propagation-fit` uses the tabulated-grid fit, with D0 and L on log axes; its run with 4 toys was byte-identical after
+the first part (the second part changes it, GRID-FIT-KINK), and no committed profile or published result uses a D0 grid scan on a linear axis. Another committed output changed:
 `examples/pbar-p-curvature-offset` (delta_hat 2.06344e-4 to 2.06351e-4, 0.0007 of its error; scipy gives 2.0635142e-4). Older sections that quote
 2.063e-4 are kept as history (now 2.064e-4).
 
@@ -10439,8 +10451,9 @@ Evidence (parent record / fix):
 | test_negative_control_the_raw_coordinate_does_not_move (negative control) | pass | pass |
 | test_fit_and_scan_against_exact_fractions | fail (assertion) | pass |
 
-Mutants killed: the optimizer works in the raw coordinates (revert); the result is not converted back (other); the coordinates count from zero, not
-from the end of the axis (other). Limits: the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: the optimizer works in the raw coordinates, without the later search in cells (revert); the result is not converted back, without the
+later search in cells (other); the coordinates count from zero, not from the end of the axis (other). Limits: the oracles were written by the
+assistant on third-party algorithms; synthetic inputs only.
 
 **DEGENERACY-SCAN-AXIS-UNIT** (S1, C3 D3). Parent `762e2b452`, fix `70140af63`, follow-up `8d6725c25`. Class `ProfileScanUnits`.
 
@@ -10451,8 +10464,8 @@ from the end of the axis (other). Limits: the oracles were written by the assist
 | test_profile_of_a_linear_model_is_the_exact_parabola (oracle, symbolic) | fail (assertion) | pass |
 | test_profiled_parameter_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
 
-Mutants killed: every box keeps the unit 1 (revert); a slope is judged in raw coordinates (other). Limits: the oracles were written by the assistant
-on third-party algorithms; synthetic inputs only.
+Mutants killed: every box keeps the unit 1, without the later search in cells (revert); a slope is judged in raw coordinates (other). Limits: the
+oracles were written by the assistant on third-party algorithms; synthetic inputs only.
 
 **DEGENERACY-SCAN-EMPTY-INTERVAL** (S1, C3 D3). Parent `70140af63`, fix `587bcbf40`. Class `CoarseScan`.
 
@@ -10733,6 +10746,21 @@ others; the oracles were written by the assistant on third-party algorithms; syn
 Mutants killed: a covariance that is not positive definite is not reported (revert). Limits: the smallest eigenvalue that counts, 1e-12 on the
 correlation scale, is a choice; just above it the printed errors are large, not zero; the oracles were written by the assistant on third-party
 algorithms; synthetic inputs only.
+
+**GRID-FIT-KINK** (S1, C3 D3). Parent `3d7c370ef`, fix `a1203aadc`, follow-up `e6cd1e389`. Class `GridKinks`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_fit_against_exact_fractions_in_every_cell (oracle, symbolic) | fail (assertion) | pass |
+| test_fit_against_scipy_in_every_cell (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_without_the_cells_it_stops_early (negative control) | pass | pass |
+| test_scan_against_scipy_in_every_cell | fail (assertion) | pass |
+| test_the_start_does_not_matter | fail (assertion) | pass |
+
+Mutants killed: the end of the first search is kept (revert). Limits: the errors at a node use the mean slope over the cells on both sides; the fit
+then warns; the starts of a scan point from the lowest nodes are covered by the random study only, not by a test; a scan with more than 5,000 nodes in
+its free parameters starts from the end of the search only; a fit takes longer: about 0.6 s instead of 0.02 s for 6 x 6 nodes; the oracles were
+written by the assistant on third-party algorithms; synthetic inputs only.
 
 One mutant survives and is equivalent: with the second term of the lifetime derivative in `_bread` left out, the row changes its sign only.
 
