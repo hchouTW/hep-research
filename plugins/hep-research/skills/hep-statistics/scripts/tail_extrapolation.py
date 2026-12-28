@@ -709,7 +709,6 @@ def _sf_predict(m, fit, x):
 def _sf_validate(m, name) -> dict:
     """The fit without the validation region against the factors measured there: one test of their common deviation."""
     import numpy as np
-    from statistics import NormalDist
     vr = m["bins_vr"]
     fit = _sf_fit(m, name, [i for i in m["bins_cr"] if i not in vr])
     if not fit["ok"]:
@@ -734,7 +733,7 @@ def _sf_validate(m, name) -> dict:
     weight = np.linalg.solve(total, np.ones(len(vr)))
     sigma = 1 / math.sqrt(weight.sum())
     deviation = float(weight @ (m["values"][vr] - predicted)) * sigma ** 2
-    p_value = 2 * NormalDist().cdf(-abs(deviation) / sigma)
+    p_value = math.erfc(abs(deviation) / sigma / math.sqrt(2))
     return {"deviation": deviation, "sigma": sigma, "p_value": p_value, "passed": p_value >= m["alpha"]}
 
 

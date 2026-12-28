@@ -378,6 +378,12 @@ def _marg_cdf(n: int, mu_shift: float, nodes: list[float]) -> float:
     return sum(poisson_cdf(n, mu_shift + bk) for bk in nodes) / len(nodes)
 
 
+def _log_marg_cdf(n: int, mu_shift: float, nodes: list[float]) -> float:
+    logs = [_poisson.log_cdf(n, mu_shift + bk) for bk in nodes]
+    top = max(logs)
+    return top + math.log(math.fsum(math.exp(v - top) for v in logs) / len(nodes))
+
+
 def _marg_pmf(n: int, mu_shift: float, nodes: list[float]) -> float:
     return sum(_pmf(n, mu_shift + bk) for bk in nodes) / len(nodes)
 
@@ -423,6 +429,10 @@ def cls_limit(n: int, b: float, cl: float = 0.95, sigma_b: float = 0.0, nodes: i
 
     def limit(m: int) -> float:
         clb = _marg_cdf(m, 0.0, bk)
+        if clb < 1e-250:        # both probabilities leave the range of a double: the ratio from their logarithms
+            log_clb = _log_marg_cdf(m, 0.0, bk)
+            return _solve(lambda s: math.exp(_log_marg_cdf(m, s, bk) - log_clb) - alpha, 0.0, min(hi, _search_top(m)),
+                          "the CLs limit")
         return _solve(lambda s: _marg_cdf(m, s, bk) / clb - alpha, 0.0, min(hi, _search_top(m)), "the CLs limit")
 
     n_cap = int(b + 5.0 * sigma_b + 10.0 * math.sqrt(b + 1.0) + 20)
