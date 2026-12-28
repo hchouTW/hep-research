@@ -294,6 +294,71 @@ class GridKinks(unittest.TestCase):
         self.assertTrue(out["converged"])
         self.assertLess(out["chi2"] - self.lowest(*case), 1e-5)
 
+    def on_the_line(self, axes, values, y, e, d, c):
+        """Lowest chi2 of two parameters with d . x = c: SciPy on the piece of the line in every cell."""
+        best = math.inf
+        for low, width, corners in self.tables(axes, values):
+            a, b = d * width, c - d @ low
+            ends = [np.array([w, (b - a[0] * w) / a[1]]) for w in (0.0, 1.0)] + [np.array([(b - a[1] * w) / a[0], w]) for w in (0.0, 1.0)]
+            ends = [np.clip(q, 0.0, 1.0) for q in ends if np.all((q >= -1e-12) & (q <= 1 + 1e-12))]
+            if not ends:
+                continue
+            p, q = min(ends, key=tuple), max(ends, key=tuple)
+
+            def chi2(s, p=p, q=q, corners=corners):
+                return float(np.sum(((self.interpolate(corners, p + s * (q - p)) - y) / e) ** 2))
+            for lo, hi in ((0.0, 0.5), (0.5, 1.0)):         # a quartic: at most two minima
+                best = min(best, optimize.minimize_scalar(chi2, bounds=(lo, hi), method="bounded", options={"xatol": 1e-12}).fun, chi2(lo), chi2(hi))
+        return best
+
+    def narrow_line(self):
+        """(case, d, distance): a stored table (synthetic, 4 x 17 nodes, as in test_a_valley_between_the_nodes) and a point of a direction scan."""
+        doc = json.loads((Path(__file__).parent / "fixtures" / "grid_scan_narrow_valley.json").read_text())
+        values = np.array(doc["residuals"])
+        return ([np.array(a) for a in doc["axes"]], values, np.zeros(values.shape[-1]), 1.0), np.array(doc["direction"]), doc["value"]
+
+    def scanned(self, case, d, t):
+        """(chi2 of the direction scan at the distance t, d . x there)."""
+        out = self.fit(*case, scan={"direction": {"p0": d[0], "p1": d[1]}, "values": [t / 2, t]})
+        point, best = out["profile_scans"][0]["points"][1], [p["best_fit"] for p in out["parameters"]]
+        self.assertIsNotNone(point["converged_by"])
+        self.assertAlmostEqual(d @ [point["parameters"][n] for n in ("p0", "p1")], d @ best + t, delta=1e-9)
+        return point["delta_m2ll"] + out["chi2"], d @ best + t
+
+    def test_a_direction_scan_in_a_narrow_valley(self):
+        case, d, t = self.narrow_line()
+        got, c = self.scanned(case, d, t)
+        self.assertLess(abs(got - self.on_the_line(*case, d, c)), 1e-4)
+
+    def test_negative_control_a_scan_from_the_lowest_nodes_only(self):
+        case, d, t = self.narrow_line()
+        real = dg.lowest_in_cells
+        with mock.patch.object(dg, "lowest_in_cells", lambda *a, **k: real(*a[:6], **{key: v for key, v in k.items() if key != "below"})):
+            got, c = self.scanned(case, d, t)
+        self.assertGreater(got - self.on_the_line(*case, d, c), 1.0)
+
+    def test_the_cells_alone_give_the_scan_points(self):
+        # without the starts at the lowest nodes: held coordinate, and a direction in the plane of both parameters
+        d = np.array([0.6, -0.8])
+        for seed in self.SEEDS:
+            axes, values, y, e = case = self.curved(seed)
+            tables = [values / e]
+            with self.subTest(seed=seed):
+                for x in (0.2, 0.55, 0.9):
+                    i = int(np.searchsorted(axes[0], x)) - 1
+                    w = (x - axes[0][i]) / (axes[0][i + 1] - axes[0][i])
+                    cut = tables[0][i] * (1 - w) + tables[0][i + 1] * w
+                    q = cf._points_below(axes[1:], y / e, [cut], 1e300, 0.0)[0]
+                    got = float(np.sum((np.array([np.interp(q[0], axes[1], v) for v in cut.T]) - y / e) ** 2))
+                    self.assertLess(abs(got - self.lowest(*case, held=(0, x))), 1e-6 * (1 + got))
+                for c in (-0.5, 0.0, 0.3):
+                    q = cf._points_below(axes, y / e, tables, 1e300, 0.0, plane=(d, c))[0]
+                    self.assertAlmostEqual(d @ q, c, delta=1e-9)
+                    i, j = [min(int(np.searchsorted(a, v, side="right")) - 1, len(a) - 2) for a, v in zip(axes, q)]
+                    w = [(v - a[m]) / (a[m + 1] - a[m]) for a, v, m in zip(axes, q, (i, j))]
+                    got = float(np.sum((self.interpolate(values[i:i + 2, j:j + 2], w) - y) ** 2)) / e ** 2
+                    self.assertLess(abs(got - self.on_the_line(*case, d, c)), 1e-3 * (1 + got))
+
     def test_negative_control_without_the_cells_it_stops_early(self):
         case = self.curved(self.SEEDS[0])
         with without_cells():

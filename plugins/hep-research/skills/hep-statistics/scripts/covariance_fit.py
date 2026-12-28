@@ -1481,15 +1481,26 @@ CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above i
 CELL_STARTS = 8            # points below the fit from which the search goes on
 
 
-def _points_below(grid: _Grid, y, tables, chi2, theta):
+def _points_below(axes, y, tables, chi2, theta, plane=None):
     """Points with -2 ln L below chi2, the lowest first. A narrow valley can pass between the nodes, so that its lowest nodes
     say little: in every cell the prediction is linearized, the least-squares problem in the box is solved exactly (every
     parameter free or on one side of the cell), and again from there. Only a point whose own -2 ln L is lower counts.
     y, tables: the whitened data and predictions at the nodes, with a normalization nuisance (theta at the fit) also the
-    predictions times its relative uncertainty."""
-    k, nz = len(grid.axes), len(tables) - 1
-    shape = [len(a) - 1 for a in grid.axes]
+    predictions times its relative uncertainty. plane: (d, c) keeps d . x = c for the grid parameters x."""
+    k, nz = len(axes), len(tables) - 1
+    shape = [len(a) - 1 for a in axes]
     cells = np.stack(np.unravel_index(np.arange(math.prod(shape)), shape), axis=1)
+
+    def crossing(c):            # the plane is across . w = offset in a cell
+        across = np.stack([d * np.diff(x)[c[:, j]] for j, (d, x) in enumerate(zip(plane[0], axes))], axis=1)
+        return across, plane[1] - sum(d * x[c[:, j]] for j, (d, x) in enumerate(zip(plane[0], axes))), np.sum(np.abs(across), axis=1)
+    if plane is not None:       # only the cells that the plane crosses
+        across, offset, scale = crossing(cells)
+        ends = np.minimum(across, 0.0).sum(axis=1), np.maximum(across, 0.0).sum(axis=1)
+        crossed = (offset >= ends[0] - 1e-12 * scale) & (offset <= ends[1] + 1e-12 * scale) & (scale > 0)
+        cells = cells[crossed]
+        if not len(cells):
+            return []
     corners = list(itertools.product((0, 1), repeat=k))
 
     def corner_values(table, c):
@@ -1500,6 +1511,11 @@ def _points_below(grid: _Grid, y, tables, chi2, theta):
         cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:most]]
     values = [corner_values(t, cells) for t in tables]
     count, w, t = len(cells), np.full((len(cells), k), 0.5), np.full(len(cells), theta)
+    if plane is not None:       # the start is on the line from the lowest to the highest corner of the cell
+        across, offset, scale = crossing(cells)
+        across, offset = across / scale[:, None], offset / scale
+        part = np.clip(offset - np.minimum(across, 0.0).sum(axis=1), 0.0, 1.0)[:, None]
+        w = np.where(across > 0, part, np.where(across < 0, 1.0 - part, 0.5))
 
     def interpolated(v, w, skip=None):
         for j in range(k):
@@ -1533,11 +1549,20 @@ def _points_below(grid: _Grid, y, tables, chi2, theta):
                     ok = np.all(np.isfinite(unit), axis=(1, 2))
                     unit[~ok] = 0.0
                     rhs = np.where(ok[:, None], (b - np.einsum("cij,cj->ci", a, d))[:, free] / size, np.nan)
-                    ridge = np.where(ok, 1e-13, 1.0)[:, None, None] * np.eye(len(free))
-                    d[:, free] = np.linalg.solve(unit + ridge, rhs[..., None])[..., 0] / size
+                    unit += np.where(ok, 1e-13, 1.0)[:, None, None] * np.eye(len(free))
+                    if plane is not None:       # Lagrange multiplier of the plane
+                        row = np.column_stack([across, np.zeros((count, nz))])[:, free] / size
+                        norm = np.sqrt(np.sum(row * row, axis=1)) + 1e-300
+                        row = np.where(ok[:, None], row / norm[:, None], 0.0)
+                        left = (offset - np.sum(across * (w + d[:, :k]), axis=1)) / norm
+                        unit = np.block([[unit, row[:, :, None]], [row[:, None, :], np.full((count, 1, 1), -1e-13)]])
+                        rhs = np.column_stack([rhs, left])
+                    d[:, free] = np.linalg.solve(unit, rhs[..., None])[:, :len(free), 0] / size
                 at = w + d[:, :k]
                 q = np.einsum("ci,cij,cj->c", d, a, d) - 2.0 * np.einsum("ci,ci->c", d, b)
                 good = np.all((at >= -1e-12) & (at <= 1 + 1e-12), axis=1) & (q < least)
+                if plane is not None:
+                    good &= np.abs(np.sum(across * at, axis=1) - offset) <= 1e-9
                 move[good], least[good] = d[good], q[good]
             w0, t0 = w.copy(), t.copy()
             for part in CELL_STEPS:         # the full step can miss a curved valley
@@ -1546,9 +1571,10 @@ def _points_below(grid: _Grid, y, tables, chi2, theta):
                 lower = now < best
                 best[lower], w[lower], t[lower] = now[lower], w1[lower], t1[lower]
     found = [i for i in np.argsort(best)[:CELL_STARTS] if best[i] < chi2 - 1e-9 * (1.0 + abs(chi2))]
-    low = np.stack([x[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
-    width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
-    return [np.append(np.clip(low[i] + width[i] * w[i], grid.lo, grid.hi), t[i:i + nz]) for i in found]
+    low = np.stack([x[cells[:, j]] for j, x in enumerate(axes)], axis=1)
+    width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(axes)], axis=1)
+    lo, hi = [a[0] for a in axes], [a[-1] for a in axes]
+    return [np.append(np.clip(low[i] + width[i] * w[i], lo, hi), t[i:i + nz]) for i in found]
 
 
 def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared, scan=None):
@@ -1569,6 +1595,27 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     def residuals(p):
         r = solve_triangular(chol, y - grid(p[:k]) * ((1.0 + p[k] * u) if nz else 1.0), lower=True)
         return np.append(r, p[k:])
+
+    white_y = solve_triangular(chol, y, lower=True)
+    tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
+
+    def below(value, p, fixed=(), plane=None):
+        """_points_below as whole fit vectors, with the coordinates fixed held at p, or on the plane d . p = c."""
+        cut = tables
+        for j in sorted(fixed, reverse=True):       # the tables at the fixed value, from the last axis on
+            a = grid.axes[j]
+            i = min(max(int(np.searchsorted(a, p[j], side="right")) - 1, 0), len(a) - 2)
+            x = (p[j] - a[i]) / (a[i + 1] - a[i])
+            cut = [np.take(v, i, axis=j) * (1.0 - x) + np.take(v, i + 1, axis=j) * x for v in cut]
+        left = [j for j in range(k) if j not in fixed]
+        if not left:
+            return []
+        found = _points_below([grid.axes[j] for j in left], white_y, cut, value, float(p[k]) if nz else 0.0,
+                              None if plane is None else (plane[0][:k], plane[1]))
+        out = [np.array(p, dtype=float) for _ in found]
+        for q, z in zip(out, found):
+            q[left + [k] * nz] = z
+        return out
 
     # chi2 at the nodes, the nuisance at its best value there
     white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
@@ -1620,8 +1667,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
             low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
             if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
                 chi2, p = low, q
-        tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
-        for q in _points_below(grid, solve_triangular(chol, y, lower=True), tables, chi2, float(p[k]) if nz else 0.0):
+        for q in below(chi2, p):
             low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
             if low < chi2 - 1e-9 * (1.0 + abs(chi2)):
                 chi2, p = low, q
@@ -1757,7 +1803,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if nz:
         out["normalization_nuisance"] = float(p[k])
     if scan is not None:    # level 2 (degeneracy.py): only on request, so the outputs without a scan are unchanged
-        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes)
+        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes, below)
         out["degeneracies"] = _deg.screen_objects(degenerate, names, scales) + level2
         warnings += scan_warn
     return out
