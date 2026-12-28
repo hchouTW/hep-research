@@ -91,17 +91,17 @@ def shifted_gaussians(n=20000, seed=1, signal=1.0, background=1.0, spread=False)
     return {"label": y, "w": w, "evt": np.arange(n) * 7919 % 1000003, **{f"f{i}": x[:, i] for i in range(4)}}
 
 
-def train(folder, data, name="run", policy="reject", fmt="npz", **over):
+def train(folder, events, name="run", policy="reject", fmt="npz", **over):
     """One run of the tool on a dictionary of columns: exit code, JSON output, output folder."""
     import numpy as np
     folder = Path(folder)
     if fmt == "npz":
-        np.savez(folder / f"{name}.npz", **data)
+        np.savez(folder / f"{name}.npz", **events)
     else:
         with open(folder / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
             wr = csv.writer(fh)
-            wr.writerow(data)
-            wr.writerows(zip(*(np.asarray(v).tolist() for v in data.values())))
+            wr.writerow(events)
+            wr.writerows(zip(*(np.asarray(v).tolist() for v in events.values())))
     cfg = {"features": [f"f{i}" for i in range(4)], "label": "label", "weight": "w", "event_number": "evt",
            "folds": 2, "backend": "xgboost", "objective": "auc",
            "hyperparameters": {"max_depth": [3], "learning_rate": [0.1], "n_estimators": [60]}}
@@ -328,9 +328,9 @@ class TrainingWeightScale:
             reference = None
             for factor in (1.0, 1e-8, 1e-4, 1e3):
                 with self.subTest(spread=spread, factor=factor), tempfile.TemporaryDirectory() as d:
-                    data = shifted_gaussians(n=3000, seed=4, spread=spread)
-                    data["w"] = data["w"] * factor
-                    code, out, folder = train(d, data, backend=self.backend, early_stopping_rounds=5, hyperparameters={
+                    events = shifted_gaussians(n=3000, seed=4, spread=spread)
+                    events["w"] = events["w"] * factor
+                    code, out, folder = train(d, events, backend=self.backend, early_stopping_rounds=5, hyperparameters={
                         "max_depth": [2, 3], "learning_rate": [0.1], "n_estimators": [40]})
                     self.assertEqual(code, 0, out)
                     got = (out["hyperparameters"]["selected"], [float(r["score"]) for r in read_scores(folder)])
@@ -353,9 +353,9 @@ class TrainingWeightScale:
         import numpy as np
         from sklearn.ensemble import HistGradientBoostingClassifier
         from sklearn.metrics import roc_auc_score
-        data = shifted_gaussians()
-        x = np.column_stack([data[f"f{i}"] for i in range(4)])
-        y, fold = data["label"], data["evt"] % 2
+        events = shifted_gaussians()
+        x = np.column_stack([events[f"f{i}"] for i in range(4)])
+        y, fold = events["label"], events["evt"] % 2
         direct = np.empty(len(y))
         for k in (0, 1):
             est = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.1, max_iter=60, early_stopping=False,
@@ -363,7 +363,7 @@ class TrainingWeightScale:
             direct[fold == k] = est.predict_proba(x[fold == k])[:, 1]
         for factor in (1e-4, 1e-8):
             with self.subTest(factor=factor), tempfile.TemporaryDirectory() as d:
-                code, out, _ = train(d, {**data, "w": data["w"] * factor}, backend=self.backend)
+                code, out, _ = train(d, {**events, "w": events["w"] * factor}, backend=self.backend)
                 self.assertEqual(code, 0, out)
                 self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], roc_auc_score(y, direct), delta=0.01)
 
@@ -371,12 +371,12 @@ class TrainingWeightScale:
         """No split is possible: status failed, exit 1, and the summary of an earlier run in the folder is gone."""
         import numpy as np
         with tempfile.TemporaryDirectory() as d:
-            data = shifted_gaussians(n=1000)
-            code, out, folder = train(d, data, backend=self.backend)
+            events = shifted_gaussians(n=1000)
+            code, out, folder = train(d, events, backend=self.backend)
             self.assertEqual(code, 0, out)
             self.assertTrue((folder / "run_summary.json").exists())
-            data.update({f"f{i}": np.ones(1000) for i in range(4)})
-            code, out, folder = train(d, data, backend=self.backend)
+            events.update({f"f{i}": np.ones(1000) for i in range(4)})
+            code, out, folder = train(d, events, backend=self.backend)
             self.assertEqual((code, out["status"]), (1, "failed"))
             self.assertEqual(out["folds_without_a_split"], [0, 1])
             self.assertIn("fold 0, 1", out["reason"])
@@ -385,10 +385,10 @@ class TrainingWeightScale:
     def test_one_fold_without_a_split_is_named(self):
         """Every training event of fold 0 has the same features; the other fold model learns."""
         with tempfile.TemporaryDirectory() as d:
-            data = shifted_gaussians(n=2000)
+            events = shifted_gaussians(n=2000)
             for i in range(4):
-                data[f"f{i}"][data["evt"] % 2 == 1] = 1.0
-            code, out, _ = train(d, data, backend=self.backend)
+                events[f"f{i}"][events["evt"] % 2 == 1] = 1.0
+            code, out, _ = train(d, events, backend=self.backend)
             self.assertEqual((code, out["status"]), (1, "failed"))
             self.assertEqual(out["folds_without_a_split"], [0])
 
@@ -396,30 +396,30 @@ class TrainingWeightScale:
         """The recorded factor is the mean |w| of the training rows, here recomputed from the input; with equal-sum it
         is taken after the class factors, which keep the total, so it is the same number."""
         import numpy as np
-        data = shifted_gaussians(n=2000, signal=0.02, background=3.0, spread=True)
+        events = shifted_gaussians(n=2000, signal=0.02, background=3.0, spread=True)
         for over in ({}, {"class_balancing": "equal-sum"}, {"training_weight_scale": "none"}):
             with self.subTest(**over), tempfile.TemporaryDirectory() as d:
-                code, out, folder = train(d, data, backend=self.backend, **over)
+                code, out, folder = train(d, events, backend=self.backend, **over)
                 self.assertEqual(code, 0, out)
                 weights = json.loads((folder / "run_summary.json").read_text())["weights"]
                 scale = weights["training"]["scale"]
                 self.assertEqual(scale, out["weights"]["training_weight_scale"])
                 self.assertEqual(scale["option"], over.get("training_weight_scale", "mean-one"))
                 held = np.array([int(hashlib.sha256(f"validation:{e}".encode()).hexdigest()[:16], 16) / 2.0 ** 64 < 0.2
-                                 for e in data["evt"].tolist()])
+                                 for e in events["evt"].tolist()])
                 for k, factor in enumerate(scale["factor_per_fold"]):
-                    mean = data["w"][(data["evt"] % 2 != k) & ~held].mean()
+                    mean = events["w"][(events["evt"] % 2 != k) & ~held].mean()
                     self.assertAlmostEqual(factor / (1.0 if scale["option"] == "none" else mean), 1.0, delta=1e-12)
 
     def test_the_fold_weights_must_have_a_positive_mean(self):
         import numpy as np
         with tempfile.TemporaryDirectory() as d:
-            data = shifted_gaussians(n=600)
-            data["w"] = np.where(data["evt"] % 2 == 1, 0.0, 1.0)
-            code, out, _ = train(d, data, backend=self.backend)
+            events = shifted_gaussians(n=600)
+            events["w"] = np.where(events["evt"] % 2 == 1, 0.0, 1.0)
+            code, out, _ = train(d, events, backend=self.backend)
             self.assertEqual((code, out["status"]), (2, "rejected"))
             self.assertIn("positive and finite", out["error"])
-            code, out, _ = train(d, data, backend=self.backend, training_weight_scale="sum-one")
+            code, out, _ = train(d, events, backend=self.backend, training_weight_scale="sum-one")
             self.assertEqual(code, 2)
 
 
@@ -430,12 +430,12 @@ class ClassBalancing:
         """Signal weights 1e-4 of the background's: with equal sums the AUC is the analytic one, and the reported yields
         are still the physical ones."""
         with tempfile.TemporaryDirectory() as d:
-            data = shifted_gaussians(signal=1e-4)
-            code, out, folder = train(d, data, backend=self.backend, class_balancing="equal-sum")
+            events = shifted_gaussians(signal=1e-4)
+            code, out, folder = train(d, events, backend=self.backend, class_balancing="equal-sum")
             self.assertEqual(code, 0, out)
             self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], TOY_AUC, delta=0.015)
             self.assertAlmostEqual(out["weights"]["evaluated_weight_sum"]["signal"],
-                                   1e-4 * int(data["label"].sum()), delta=1e-9)
+                                   1e-4 * int(events["label"].sum()), delta=1e-9)
             weights = json.loads((folder / "run_summary.json").read_text())["weights"]
             self.assertEqual(weights["class_balancing"], "equal-sum")
             factors = weights["training"]["class_factors_per_fold"]
@@ -469,13 +469,13 @@ class ClassBalancing:
 
     def test_equal_sum_refuses_a_class_without_weight_and_other_bad_input(self):
         with tempfile.TemporaryDirectory() as d:
-            data = shifted_gaussians(n=600, signal=0.0)
-            code, out, _ = train(d, data, backend=self.backend, class_balancing="equal-sum")
+            events = shifted_gaussians(n=600, signal=0.0)
+            code, out, _ = train(d, events, backend=self.backend, class_balancing="equal-sum")
             self.assertEqual((code, out["status"]), (2, "rejected"))
             self.assertIn("positive sum", out["error"])
-            code, out, _ = train(d, data, backend=self.backend, class_balancing="balanced")
+            code, out, _ = train(d, events, backend=self.backend, class_balancing="balanced")
             self.assertEqual(code, 2)
-            code, out, _ = train(d, data, backend=self.backend, class_balancing="equal-sum", task="regression",
+            code, out, _ = train(d, events, backend=self.backend, class_balancing="equal-sum", task="regression",
                                  objective="rmse")
             self.assertEqual(code, 2)
             self.assertIn("classifier only", out["error"])
@@ -677,14 +677,14 @@ class KeyFiles:
 
     def test_the_stored_form_of_the_keys_does_not_matter(self):
         import numpy as np
-        data = shifted_gaussians(n=1200)
+        events = shifted_gaussians(n=1200)
         for keys in ("evt", ["run", "evt"]):
             reference = None
             for stored in ("int64", "float64", "text"):
                 for fmt in ("npz", "csv"):
                     with self.subTest(keys=keys, stored=stored, fmt=fmt), tempfile.TemporaryDirectory() as d:
                         cast = (lambda v: v.astype(str)) if stored == "text" else (lambda v: v.astype(stored))
-                        cols = {**data, "evt": cast(data["evt"]), "run": cast(1 + np.arange(1200) // 100)}
+                        cols = {**events, "evt": cast(events["evt"]), "run": cast(1 + np.arange(1200) // 100)}
                         code, out, folder = train(d, cols, backend=self.backend, fmt=fmt, event_number=keys, folds=3,
                                                   early_stopping_rounds=5)
                         self.assertEqual(code, 0, out)
@@ -699,16 +699,16 @@ class KeyFiles:
         import numpy as np
         for k in (2, 3, 4):
             with self.subTest(folds=k), tempfile.TemporaryDirectory() as d:
-                data = shifted_gaussians(n=1200)
-                data["evt"] = 2 ** 53 + np.arange(1200)
-                code, out, folder = train(d, data, backend=self.backend, folds=k)
+                events = shifted_gaussians(n=1200)
+                events["evt"] = 2 ** 53 + np.arange(1200)
+                code, out, folder = train(d, events, backend=self.backend, folds=k)
                 self.assertEqual(code, 0, out)
                 self.assertEqual([int(r["fold"]) for r in read_scores(folder)], [(pow(2, 53, k) + i) % k for i in range(1200)])
 
 
 @unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
 class AsimovSelection(unittest.TestCase):
-    HP = {"max_depth": [1, 3], "learning_rate": [0.1], "n_estimators": [3, 100]}
+    GRID = {"max_depth": [1, 3], "learning_rate": [0.1], "n_estimators": [3, 100]}
 
     def sample(self, n=40000, signal_first=False):
         """SYNTHETIC: a shift of (0.8, 0.48) and signal weights 0.01, in random order or with the signal rows first."""
@@ -726,7 +726,7 @@ class AsimovSelection(unittest.TestCase):
         got = []
         for signal_first in (True, False):
             with tempfile.TemporaryDirectory() as d:
-                code, out, _ = train(d, self.sample(signal_first=signal_first), objective="asimov", hyperparameters=self.HP)
+                code, out, _ = train(d, self.sample(signal_first=signal_first), objective="asimov", hyperparameters=self.GRID)
                 self.assertEqual(code, 0, out)
                 got.append((out["hyperparameters"]["selected"], out["metrics"]["test"]["asimov_z_best_cut"]))
         self.assertEqual(got[0][0], got[1][0])
@@ -762,11 +762,11 @@ class AsimovSelection(unittest.TestCase):
 
     def test_bad_minimum_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
-            data = self.sample(n=200)
+            events = self.sample(n=200)
             for over in ({"asimov_min_background_neff": 0}, {"asimov_min_background_neff": "10"},
                          {"asimov_min_background_neff": 10, "objective": "auc"}):
                 with self.subTest(**over):
-                    code, out, _ = train(d, data, **{"objective": "asimov", **over})
+                    code, out, _ = train(d, events, **{"objective": "asimov", **over})
                     self.assertEqual((code, out["status"]), (2, "rejected"))
 
 
@@ -818,32 +818,29 @@ class XgboostBackend(Backend, KeyFiles, TrainingWeightScale, ClassBalancing, uni
         """weight 2 on every other event equals that event written twice (same event number, same fold): for weights as
         they are, and for normalized ones when no parameter refers to their absolute size."""
         for scale, hp in (("none", {}), ("mean-one", {"reg_lambda": [0], "min_child_weight": [0]})):
-            with self.subTest(training_weight_scale=scale):
-                self.check_duplicates(training_weight_scale=scale, hyperparameters={
-                    "max_depth": [2], "learning_rate": [0.3], "n_estimators": [20], **hp})
-
-    def check_duplicates(self, **over):
-        with tempfile.TemporaryDirectory() as d:
-            rows = gaussians(Path(d, "w.csv"), n=600, weight=lambda i, rng: 2.0 if i % 2 == 0 else 1.0)
-            dup = []
-            for r in rows:
-                dup.append(dict(r, weight=1.0))
-                if r["weight"] == 2.0:
-                    dup.append(dict(r, weight=1.0, id=100000 + r["id"]))
-            with open(Path(d, "d.csv"), "w", newline="", encoding="utf-8") as fh:
-                wr = csv.DictWriter(fh, fieldnames=["id", "event", "run", "label", "weight", "x0", "x1"])
-                wr.writeheader()
-                wr.writerows(dup)
-            config(Path(d, "c.json"), backend="xgboost", tree_method="exact", early_stopping_rounds=0, **over)
-            scores = []
-            for data in ("w.csv", "d.csv"):
-                code, out, err = run("--data", Path(d, data), "--config", Path(d, "c.json"), "--out-dir",
-                                     Path(d, data + ".out"), "--negative-weights", "reject")
-                self.assertEqual(code, 0, (out, err))
-                scores.append({r["id"]: float(r["score"]) for r in
-                               csv.DictReader(open(Path(d, data + ".out", "scores.csv"), encoding="utf-8"))})
-            for key, value in scores[0].items():
-                self.assertAlmostEqual(scores[1][key], value, delta=1e-6)
+            with self.subTest(training_weight_scale=scale), tempfile.TemporaryDirectory() as d:
+                rows = gaussians(Path(d, "w.csv"), n=600, weight=lambda i, rng: 2.0 if i % 2 == 0 else 1.0)
+                dup = []
+                for r in rows:
+                    dup.append(dict(r, weight=1.0))
+                    if r["weight"] == 2.0:
+                        dup.append(dict(r, weight=1.0, id=100000 + r["id"]))
+                with open(Path(d, "d.csv"), "w", newline="", encoding="utf-8") as fh:
+                    wr = csv.DictWriter(fh, fieldnames=["id", "event", "run", "label", "weight", "x0", "x1"])
+                    wr.writeheader()
+                    wr.writerows(dup)
+                config(Path(d, "c.json"), backend="xgboost", tree_method="exact", early_stopping_rounds=0,
+                       training_weight_scale=scale, hyperparameters={
+                           "max_depth": [2], "learning_rate": [0.3], "n_estimators": [20], **hp})
+                scores = []
+                for data in ("w.csv", "d.csv"):
+                    code, out, err = run("--data", Path(d, data), "--config", Path(d, "c.json"), "--out-dir",
+                                         Path(d, data + ".out"), "--negative-weights", "reject")
+                    self.assertEqual(code, 0, (out, err))
+                    scores.append({r["id"]: float(r["score"]) for r in
+                                   csv.DictReader(open(Path(d, data + ".out", "scores.csv"), encoding="utf-8"))})
+                for key, value in scores[0].items():
+                    self.assertAlmostEqual(scores[1][key], value, delta=1e-6)
 
     def test_importance_and_json_models(self):
         with tempfile.TemporaryDirectory() as d:
