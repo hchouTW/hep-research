@@ -336,7 +336,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
-| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 16.4 | no | 9 | - | d2a851a23 2026-12-28 |
+| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 16.8 | no | 9 | - | d2a851a23 2026-12-28 |
 | `ml-analysis-training-and-data.md` | hep-ml | 16.6 | no | 9 | - | 5e8939f9c 2026-12-28 |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.3 | no | 6 | - | d8136197d 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 12 | - | 083c616bf 2026-12-28 |
@@ -359,7 +359,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `training-loop.md` | hep-ml | 1.1 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `uncertainty-and-calibration.md` | hep-ml | 11.3 | yes | 14 | hep-detector, hep-statistics | 56d457ab9 2026-12-28 |
+| `uncertainty-and-calibration.md` | hep-ml | 11.5 | yes | 14 | hep-detector, hep-statistics | 56d457ab9 2026-12-28 |
 | `domains/citations.md` | hep-review | 4.9 | no | 10 | hep-authoring, hep-citations | 0d25b5538 2026-12-08 |
 | `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |

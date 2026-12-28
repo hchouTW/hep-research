@@ -9,6 +9,7 @@ import json
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -176,6 +177,12 @@ class PreprocessingTests(unittest.TestCase):
     def test_sentinel_in_single_precision(self):
         values = np.array([-999.9, float(np.float32(-999.9)), -999.8, np.nan])
         self.assertEqual(training_data.is_sentinel(values, [-999.9]).tolist(), [True, True, False, False])
+        far = np.array([1e39, np.inf, -np.inf, 1.7976931348623157e308, 3.4028234663852886e38])   # beyond float32 there is one spelling
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            for sentinel, found in ((1e39, 0), (1.7976931348623157e308, 3), (3.4028234663852886e38, 4)):
+                self.assertEqual(np.flatnonzero(training_data.is_sentinel(far, [sentinel])).tolist(), [found])
+        self.assertEqual(seen, [])
 
     def test_missing_values_on_a_hand_made_table(self):
         """A12: fill value, rate, indicators, order and the standardization of the filled values, computed by hand."""

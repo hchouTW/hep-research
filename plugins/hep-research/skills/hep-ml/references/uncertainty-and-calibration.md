@@ -46,7 +46,8 @@ when a prior change was given, the scores with the known prior change applied, w
 `hep_metrics.undo_prior_shift` for two classes; for more, multiply every `score_<class>` by the ratio of its class (1 if none
 was given) and divide by the sum over the classes. The message adds when the evaluation sample does not decide on those
 scores either. If they are biased themselves, enrich the background in the signal-like range (more events of smaller weight),
-or give known class fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top.
+or give known class fractions with `--prior-ratio-change` (two classes) or `--class-prior-change` (more) and `--method temperature`,
+which always fits a temperature on top. `inference.py` applies any map, also a biased one, and repeats every warning of its file.
 
 An offset alone is less wrong there than a Platt map, but not determined either: at 0.1 % the odds of a mean signal event
 were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5. A temperature is better determined, but

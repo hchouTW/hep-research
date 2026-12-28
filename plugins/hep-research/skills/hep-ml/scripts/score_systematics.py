@@ -7,7 +7,9 @@ between the score bins; weight-only variations are columns of the nominal sample
 Method: <plugin root>/skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md (Systematic variations as templates)
 
 Input: scored samples (CSV with its sidecar FILE.json) of scripts/apply_bdt.py or assets/inference.py. All of them must
-name the same model hash, calibration and fold rule. Weights are signed and already normalized to the expected yield.
+name the same model hash, calibration and fold rule. No event may be scored by a model that was trained on it. For
+one model (inference.py) the sidecar counts the training and validation events of the file: a warning for files with such
+events in a template, and for files that were not checked. Weights are signed and already normalized to the expected yield.
 A sample that is not declared simulation is refused when its kind is data, mixed or unknown, when it names a region, or
 when its label is observed: no output of this tool holds observed counts. A kind of null (inference.py) gives a warning.
 
@@ -22,8 +24,10 @@ when its label is observed: no output of this tool holds observed counts. A kind
         same-events: the varied sample holds the nominal events (matched by sample and id); events that only one of the
         two holds are allowed. An id must keep its label and its fold. When the nominal files use the same ids in
         several samples (one shared id is enough), a changed label looks like two events of which one goes and one
-        comes. Such ids then give a warning with their number and no refusal, when one of the two samples is in acts_on
-        and the other one is any sample or a label of other_labels; a prefix per file removes the doubt.
+        comes. Such ids then give a warning with the two samples and the numbers, and no refusal, when one of the two samples
+        is in acts_on and the other one is any sample or a label of other_labels; a prefix per file removes the doubt.
+        Not even a warning is given for labels changed from a sample without any row in the varied files, because files that
+        hold only some of the samples are allowed: compare only_varied in the diagnostics with what you expect.
         independent: another production; equal ids are then no match.
     {"kind": "weights", "up": COLUMN, "down": COLUMN (optional), "meaning": "weight" (default) or "factor"}
     both: "acts_on": [sample names], default all samples. Without "down" the variation is one-sided.
@@ -288,6 +292,21 @@ def without_nulls(value):
     return {k: v for k, v in value.items() if v is not None} if isinstance(value, dict) else value
 
 
+def training_record(side: dict) -> dict:
+    """The record of inference.py about training events, {"train": n, "val": n, "reason": None}, or the reason why there is none."""
+    record = side.get("training_events")
+    if isinstance(record, dict) and record.get("status") == "checked" and all(type(record.get(k)) is int for k in ("train", "val")):
+        return {"train": record["train"], "val": record["val"], "reason": None}
+    reason = record.get("reason") if isinstance(record, dict) else None
+    return {"train": 0, "val": 0, "reason": str(reason) if reason else "the sidecar has no record of it"}
+
+
+def named_files(paths) -> str:
+    """The first files by name, and how many more there are."""
+    names = [Path(p).name for p in paths]
+    return ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+
+
 class SampleReader:
     """Reads scored samples of one template set and refuses the first one that does not belong to it."""
 
@@ -297,6 +316,7 @@ class SampleReader:
         self.inputs: list[dict] = []
         self.status_labels: set[str] = set()
         self.ranges_only: list[str] = []  # files with events in templates, none of them checked by the full domain model
+        self.trained: dict[str, dict] = {}  # files of a single model with events in templates: their record of training events
 
     def check_member(self, path: Path) -> dict:
         side = sidecar_of(path)
@@ -325,13 +345,15 @@ class SampleReader:
         text = [c for c in ("id", "fold", "out_of_domain", config["score_column"], config["label_column"],
                             config["group_column"]) if c]
         numeric = [c for c in (config["weight_column"], second and second["column"]) if c]
-        parts, unchecked = [], []
+        parts, unchecked, trained = [], [], []
         for path in paths:
             path = existing_file(path)
             side = self.check_member(path)
             domain = side.get("domain")  # optional in the format, as full_model in it
             full_model = domain.get("full_model") if isinstance(domain, dict) else None
             unchecked.append(isinstance(full_model, dict) and full_model.get("checked") == 0)
+            rule = side["fold_rule"]  # with several models the rule itself keeps an event away from the model it trained
+            trained.append(training_record(side) if isinstance(rule, dict) and rule.get("rule") == "single-model" else None)
             columns = table_reader.table_columns(path)
             present = [c for c in weight_columns if c in columns]
             wanted = list(dict.fromkeys([*text, *numeric, *present]))
@@ -359,18 +381,39 @@ class SampleReader:
             if rows != side["rows"]:
                 raise InputError(f"{path}: {rows} rows, the sidecar says {side['rows']}")
             self.inputs.append({"role": role, "file": str(path), "scores_sha256": side["scores_sha256"], "rows": rows,
-                                "sample_kind": side["sample_kind"], "status_label": side["status_label"]})
+                                "sample_kind": side["sample_kind"], "status_label": side["status_label"],
+                                "training_events": side.get("training_events")})
         events = {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
         events["row"] = np.arange(len(events["id"]))
-        return {**self.select(events, role), "paths": [Path(p) for p in paths], "unchecked": unchecked}
+        return {**self.select(events, role), "paths": [Path(p) for p in paths], "unchecked": unchecked, "trained": trained}
 
-    def note_ranges_only(self, events: dict) -> None:
-        """Remember the files whose events enter templates while the full domain model checked none of them."""
+    def note_files(self, events: dict) -> None:
+        """Remember the files whose events enter templates: those of which the full domain model checked no event, and what a
+        single model knows about its training events in them."""
         import numpy as np
         for number in np.unique(events["file"][events["bin"] >= 0]):
             path = str(events["paths"][number])
             if events["unchecked"][number] and path not in self.ranges_only:
                 self.ranges_only.append(path)
+            if events["trained"][number] is not None:
+                self.trained[path] = events["trained"][number]
+
+    def training_event_warnings(self) -> list[str]:
+        """One warning for files with training or validation events of the model, one for files that were not checked."""
+        found, seen = [], {p: r for p, r in self.trained.items() if r["train"] or r["val"]}
+        if seen:
+            train, val = (sum(r[part] for r in seen.values()) for part in ("train", "val"))
+            found.append(f"{len(seen)} file(s) with events in the templates hold events that the model has seen, together {train} training and "
+                         f"{val} validation events: {named_files(seen)}. A model scores its training events better than new ones, so the "
+                         "templates and efficiencies do not describe new events" + ("" if train else "; validation events only chose the "
+                         "epoch, which is a smaller effect") + ". Score the test part of the split, or an independent sample, and normalize "
+                         "the weights to it")
+        reasons = {p: r["reason"] for p, r in self.trained.items() if r["reason"]}
+        if reasons:
+            found.append(f"{len(reasons)} file(s) with events in the templates were not checked for training events of the model: "
+                         f"{named_files(reasons)} ({'; '.join(sorted(set(reasons.values())))}). Make sure that they hold the test part of the "
+                         "split or an independent sample, or score them again with inference.py --split-manifest")
+        return found
 
     @staticmethod
     def score_values(path, cells, first_row: int):
@@ -497,7 +540,24 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
     return pairs
 
 
-def check_labels_agree(nominal, varied, acting, what: str, warnings: list[str]) -> None:
+def changed_pairs(lost, gained, changed, span: int, acting, name) -> str:
+    """"3 from 'top' to 'signal' (5 left 'top', 4 entered 'signal')" for every pair of samples with a changed id, the largest
+    first. A label change moves the ids of one pair together; events of different samples that share a number by chance are few
+    beside those that left and entered."""
+    import numpy as np
+    pairs = []
+    for a in np.unique(lost % span):
+        for b in np.unique(gained % span):
+            if a in acting or b in acting:
+                ids = np.intersect1d(np.intersect1d(lost[lost % span == a] // span, gained[gained % span == b] // span), changed)
+                pairs.append((len(ids), int(a), int(b)))
+    pairs = sorted((p for p in pairs if p[0]), key=lambda p: (-p[0], p[1:]))
+    text = "; ".join(f"{n} from {name(a)} to {name(b)} ({int((lost % span == a).sum())} left {name(a)}, "
+                     f"{int((gained % span == b).sum())} entered {name(b)})" for n, a, b in pairs[:5])
+    return text + (f"; and {len(pairs) - 5} more pairs" if len(pairs) > 5 else "")
+
+
+def check_labels_agree(nominal, varied, acting, samples: list[str], what: str, warnings: list[str]) -> None:
     """An id that one sample loses and another one gains has a changed label, and is refused when one of the two samples
     is in `acting`.
 
@@ -520,8 +580,9 @@ def check_labels_agree(nominal, varied, acting, what: str, warnings: list[str]) 
     if not len(changed):
         return
     if shared:
+        pairs = changed_pairs(lost, gained, changed, span, acting, lambda k: repr(samples[k - 1]) if k else "other_labels")
         warnings.append(f"{what}: {len(changed)} id(s) are gone from one sample and new in another one, for example "
-                        f"{str(ids[changed[0]])!r}. The nominal files use the same ids in several samples, so they are taken "
+                        f"{str(ids[changed[0]])!r}: {pairs}. The nominal files use the same ids in several samples, so they are taken "
                         "as different events that leave and enter the selection. If labels changed instead, the templates are "
                         "wrong: correct the labels. A prefix per file for the ids makes this check exact")
         return
@@ -637,7 +698,8 @@ def compare_side(nominal: dict, varied: dict, variation: dict, side: str, config
             raise InputError(f"{what}: no event of the sample {name!r}; leave it out of acts_on if the source does not "
                              "act on it")
     if variation["events"] == "same-events":
-        check_labels_agree(nominal["all_ids"], varied["all_ids"], variation["sample_numbers"], what, warnings)
+        check_labels_agree(nominal["all_ids"], varied["all_ids"], variation["sample_numbers"], [s["name"] for s in config["samples"]],
+                           what, warnings)
     pairs = pair_events(nominal, varied, variation["events"] == "same-events", what)
     result = {"samples": {}, "kinds": {}}
     for number, name in zip(variation["sample_numbers"], variation["acts_on"]):
@@ -989,7 +1051,7 @@ def build_templates(nominal_paths, config: dict, folder: Path) -> dict:
     names = [s["name"] for s in config["samples"]]
     columns = [v[side] for v in config["variations"] if v["kind"] == "weights" for side in ("up", "down") if side in v]
     nominal = reader.read(nominal_paths, "nominal", list(dict.fromkeys(columns)))
-    reader.note_ranges_only(nominal)
+    reader.note_files(nominal)
     base = nominal_templates(config, nominal)
     counts, results = [{"role": "nominal", **nominal["left_out"]}], {}
     for variation in config["variations"]:
@@ -1006,19 +1068,20 @@ def build_templates(nominal_paths, config: dict, folder: Path) -> dict:
                 varied = reader.read([folder / p for p in variation[side]], role)
                 counts.append({"role": role, **varied["left_out"]})
                 varied = select_samples(varied, variation["sample_numbers"])
-                reader.note_ranges_only(varied)
+                reader.note_files(varied)
             sides[side] = compare_side(acting, varied, variation, side, config, base, warnings)
     if reader.ranges_only:
         warnings.append(f"{len(reader.ranges_only)} file(s), for example {Path(reader.ranges_only[0]).name}: the full domain model "
                         "checked no event (domain.full_model.checked is 0 in the sidecar). Events counted as not flagged there "
                         "were compared with the feature ranges only")
+    warnings += reader.training_event_warnings()
     return {"base": base, "results": results, "reader": reader, "warnings": warnings, "left_out": counts, "nominal": nominal}
 
 
 def select_samples(events: dict, numbers) -> dict:
     import numpy as np
     chosen = np.isin(events["sample"], numbers)
-    return {k: v if k in ("all_ids", "left_out", "paths", "unchecked") else v[chosen] for k, v in events.items()}
+    return {k: v if k in ("all_ids", "left_out", "paths", "unchecked", "trained") else v[chosen] for k, v in events.items()}
 
 
 def run(args) -> tuple[str, dict]:
