@@ -35,7 +35,7 @@
    "best_fit.poi_hat and best_fit.poi_sigma_hessian",
    "sigma_postfit, constraint, impacts, breakdown and correlations"
   ],
-  "bias": "examples: POI error 24 % too large and a factor 5 too small at a POI correlation of 0.995; POI 400,000 events instead of 20 when the fit did not move",
+  "bias": "examples: POI error 24 % too large and a factor 5 too small at a POI correlation of 0.995; POI 400,000 events instead of 20 when the fit did not move; with 1.5e6 events in a bin and a 20 % background uncertainty, error 2.4 instead of 7.2",
   "trigger": "a nominal signal yield far from the size of the fitted signal, a signal small against the statistical error of the background, a background uncertainty much larger than the statistical one, or large event counts"
  },
  "applies_to": {
@@ -47,8 +47,9 @@
    "how_to_recognize": "poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1 poi_sigma_hessian of the start value of the POI (1 unless the workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal signal yield above 1e5; or more than 1e6 observed events in a channel"
   }
  },
- "remedy": "Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1.",
+ "remedy": "Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1. The fit has one start: a second, deeper minimum is not found, as in 0.93.0.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/a324ca0c6276815d6eaece89d6758ff3a415be1a"
+  "https://github.com/hchouTW/hep-research/commit/a324ca0c6276815d6eaece89d6758ff3a415be1a",
+  "https://github.com/hchouTW/hep-research/commit/f20fac72794a20fe6fcdea51e5077b2c0b9f3883"
  ]
 }
