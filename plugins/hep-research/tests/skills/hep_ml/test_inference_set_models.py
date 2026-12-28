@@ -661,6 +661,11 @@ class TableModelTests(InferenceCase):
         self.assertEqual(self.infer(some["test"], "--status", "synthetic")["warnings"], [])
         plain = self.infer(whole, "--status", "synthetic", "--output", self.dir / "o.csv")      # also without a scored sample
         self.assertEqual((plain["training_events"]["train"], len(plain["warnings"])), (5, 1))
+        # declared data often have the numbers of simulated events: only the count. Rows of an undeclared kind give the warning
+        for options, warned in ((("--sample-kind", "data", "--region", "control"), 0), (("--status", "observed", "--region", "control"), 0),
+                                (("--region", "control"), 1), (("--sample-kind", "simulation"), 1)):
+            report = self.infer(whole, *options)
+            self.assertEqual((report["training_events"]["train"], len(report["warnings"])), (5, warned), options)
         # another manifest is given: the recorded one still tells what trained
         other = self.dir / "other.json"
         other.write_text(json.dumps({"train": names[9:], "val": [], "test": names[:9]}))

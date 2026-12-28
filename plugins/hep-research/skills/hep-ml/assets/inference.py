@@ -38,9 +38,11 @@ difference (split_manifest_check, warnings). The summary carries the checkpoint'
 Training events. A model scores the events it was trained on better than new ones. "training_events" counts the rows whose
 id is in the training or validation part of the split: of the --split-manifest that has the recorded hash (or of any that is
 given, when no hash is recorded), else of the file that the checkpoint names, if it is still there unchanged. Rows of the
-training part give a warning, rows of the validation part only the number. The status is "not-checked", with the reason and
-no warning, without such a file or an id column. Equal ids mean the same event here: another production that numbers its
-events alike needs a prefix. The numbers also stand in the sidecar of a scored sample; score_systematics.py reads them there.
+training part give a warning, rows of the validation part only the number, and so do rows that you declare to be data
+(--sample-kind data or --status observed): data often have the event numbers of a simulation. Look at the number yourself
+for a model trained on data. Without such a file or an id column the status is "not-checked", with the reason and no
+warning. Equal ids mean the same event here: another production that numbers its events alike needs a prefix. The numbers
+also stand in the sidecar of a scored sample; score_systematics.py reads them there.
 
 External scores (ML3 extensions): --external-scores SCORES.csv (columns id, score) from another tool (TMVA, LightGBM)
 go through the same checks without a checkpoint and without PyTorch: --model-file (the external model; its sha256 is
@@ -842,7 +844,8 @@ def run(args) -> int:
         summary["missing_values"] = missing_value_report(meta, scored["sentinels"], len(ids), summary["warnings"])
     trained = training_events(scored["cells"].get(args.id_col), scored["exact_ids"], args.split_manifest, meta)
     summary["training_events"] = trained
-    summary["warnings"] += training_event_warnings(trained, len(ids))
+    if not (args.sample_kind == "data" or args.status == "observed"):  # data often have the numbers of simulated events
+        summary["warnings"] += training_event_warnings(trained, len(ids))
     if n_ood and args.on_out_of_domain == "reject":
         summary["out_of_domain_ids"] = [ids[i] for i, r in enumerate(reasons) if r][:50]
         summary["status"] = "refused"

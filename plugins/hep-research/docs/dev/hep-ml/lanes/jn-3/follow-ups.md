@@ -32,6 +32,8 @@ I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch 
 
 - Training events give a warning and no refusal: ids can be equal by chance in another production, and scoring the training part is a
   legitimate check of overtraining.
+- Rows that the user declares to be data are counted without a warning: event numbers of data and simulation often overlap, and a warning
+  for every such file would be wrong most of the time. A model trained on data (weak supervision) is the exception; the help says so.
 - Validation events are counted by `inference.py` without a warning, because the calibration is fitted on them. In templates they give the
   warning, whose text says that the effect is smaller.
 - Without a manifest that has the recorded hash nothing is counted and `inference.py` does not warn, only records the reason.

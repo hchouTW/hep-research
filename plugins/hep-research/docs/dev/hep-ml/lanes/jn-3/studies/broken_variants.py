@@ -42,6 +42,9 @@ VARIANTS = [
     # training events in inference.py
     ("no warning for training events", SETS, NETWORK, 'if not record["train"]:', "if True:"),
     ("validation events warn too", SETS, NETWORK, 'if not record["train"]:', 'if not (record["train"] or record["val"]):'),
+    ("declared data warn too", SETS, NETWORK, 'if not (args.sample_kind == "data" or args.status == "observed"):', "if True:"),
+    ("rows of an undeclared kind do not warn", SETS, NETWORK, 'if not (args.sample_kind == "data" or args.status == "observed"):',
+     'if declared["sample_kind"] != "data":'),
     ("the recorded manifest is not used", SETS, NETWORK, "named if recorded and isinstance(named, str) else None", "None"),
     ("the recorded manifest is used without a hash", SETS, NETWORK, "named if recorded and isinstance(named, str) else None", "named"),
     ("the given manifest is not used", SETS, NETWORK, "for path in (given, named", "for path in (None, named"),
@@ -60,7 +63,7 @@ VARIANTS = [
     ("ids that cannot be compared end the run", SETS, NETWORK, 'except ValueError as exc:\n        return unknown(', 'except KeyError as exc:\n        return unknown('),
     ("table without ids: row numbers are compared", SETS, NETWORK, 'training_events(scored["cells"].get(args.id_col),', 'training_events(ids,'),
     ("no record in the sidecar", SETS, NETWORK, '            "training_events": trained,\n', ""),
-    ("no warning in the output", SETS, NETWORK, '    summary["warnings"] += training_event_warnings(trained, len(ids))\n', ""),
+    ("no warning in the output", SETS, NETWORK, '        summary["warnings"] += training_event_warnings(trained, len(ids))\n', "        pass\n"),
     ("chain: no record in the sidecar", CHAIN, NETWORK, '            "training_events": trained,\n', ""),
     # warnings of a calibration
     ("calibration: nothing passed on", SETS, NETWORK, "    warnings += calibration_warnings(path, doc)\n", ""),
