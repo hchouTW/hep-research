@@ -29,7 +29,11 @@ JSON object mapping split names to ID lists, optionally with "groups" (ID -> gro
 make_grouped_splits.py --stratify-column; reported as the coverage of each stratum: rows per split and the splits a
 stratum never reaches, a report that does not change the outcome), and "roles" ({"test": NAME}, read by
 write_ml_artifact.py to find the test split), and "assignment" (an object: the rule by which the splits were made, mode,
-salt, folds, group columns and case rule; not checked against the splits). IDs and group values are compared after
+salt, folds, group columns and case rule, written by make_grouped_splits.py --mode hash or --extend). A record with an unknown
+mode fails the check. A record of the mode "hash" is verified, because new samples are later assigned by its rule: every group must
+be in the split that the rule of <plugin root>/skills/hep-ml/assets/fold_rules.py gives for its salt, folds or fractions
+and case rule; otherwise the outcome is "failed" (failure_kind "assignment-rule") and "assignment_check" names the first
+groups. The modes "random-groups" and "temporal" have no rule to verify). IDs and group values are compared after
 normalization, so that a cosmetic difference cannot hide leakage: surrounding
 whitespace is stripped, a number with a zero fraction is written as an integer (1, 1.0, "1" and "1.0" are the
 same group) and, by default, case is folded ("Run7 " and "run7" are the
@@ -59,17 +63,21 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import datetime
 import difflib
+import importlib
 import itertools
 import json
 import math
 import re
 import sys
+from pathlib import Path
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
             "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
 RESERVED_KEYS = {"groups", "timestamps", "temporal_order", "roles", "strata", "assignment", "_comment"}
 NULL_MARKERS = {"", "nan", "null", "none", "na"}
+ASSIGNMENT_MODES = ("hash", "random-groups", "temporal")
+SHOWN = 10  # groups in a wrong split that the report names
 
 
 ZERO_FRACTION = re.compile(r"^([+-]?\d+)\.0*$")
@@ -262,6 +270,82 @@ def _normalize_mapping(mapping, case_sensitive, value_key):
     return out, sorted(conflicts)
 
 
+def load_asset(name):
+    """A shared module of assets/, loaded only when it is needed: the script also runs as a copy outside the plugin."""
+    folder = str(Path(__file__).resolve().parents[1] / "assets")
+    if folder not in sys.path:
+        sys.path.append(folder)
+    try:
+        return importlib.import_module(name)
+    except ImportError as exc:
+        raise ValueError(f"this input or option needs {name}.py of the hep-ml assets folder: {exc}") from exc
+
+
+def split_by_hash(rules, group, salt, folds, fractions):
+    """The split of a group by its text alone. rules: the module fold_rules; folds, or fractions (train, val, test)."""
+    if folds is not None:
+        return f"fold{rules.group_fold(group, salt, folds)}"
+    place = rules.group_fraction(group, salt)
+    return "train" if place < fractions[0] else "val" if place < fractions[0] + fractions[1] else "test"
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _hash_record_problems(record):
+    problems = []
+    folds, fractions = record.get("folds"), record.get("fractions")
+    if not isinstance(record.get("salt"), str):
+        problems.append("salt must be text")
+    if not isinstance(record.get("case_sensitive"), bool):
+        problems.append("case_sensitive must be true or false")
+    if (folds is None) == (fractions is None):
+        problems.append("give either folds or fractions")
+    if folds is not None and (isinstance(folds, bool) or not isinstance(folds, int) or folds < 2):
+        problems.append("folds must be an integer >= 2")
+    if fractions is not None and not (isinstance(fractions, list) and len(fractions) == 3 and all(
+            _is_number(f) and f >= 0 for f in fractions) and abs(sum(fractions) - 1) < 1e-6):
+        problems.append("fractions must be three non-negative numbers that sum to 1")
+    return problems
+
+
+def check_assignment(payload):
+    """Whether the record "assignment" is sound and, for the mode hash, whether every group is where its rule puts it.
+
+    IDs and groups are compared with the case rule of the record, not with that of the check: the rule hashes the text.
+    """
+    record = payload["assignment"]
+    mode = record.get("mode")
+    report = {"mode": mode, "verified": False, "problems": [], "groups_in_wrong_split": 0, "first_groups": []}
+    if mode not in ASSIGNMENT_MODES:
+        report["problems"].append(f"unknown mode {mode!r} (one of {', '.join(ASSIGNMENT_MODES)})")
+        return report
+    if mode != "hash":
+        return report
+    report["problems"] = _hash_record_problems(record)
+    if report["problems"]:
+        return report
+    rules, case_sensitive = load_asset("fold_rules"), record["case_sensitive"]
+    group_of = {canonical_key(i, case_sensitive): group for i, group in (payload.get("groups") or {}).items()}
+    placed = {}
+    for name, ids in payload.items():
+        if name not in RESERVED_KEYS:
+            for value in ids:
+                group = group_of.get(canonical_key(value, case_sensitive))
+                if not is_null_group(group):  # an ID without a group is reported as missing metadata
+                    placed[canonical_key(group, case_sensitive), name] = None
+    wrong = []
+    for group, name in placed:
+        by_rule = split_by_hash(rules, group, record["salt"], record.get("folds"), record.get("fractions"))
+        if by_rule != name:
+            wrong.append({"group": group, "split": name, "split_by_rule": by_rule})
+    if wrong:
+        report["problems"].append(f"{len(wrong)} group(s) are not in the split that the rule gives")
+    report.update(verified=not wrong, groups_in_wrong_split=len(wrong), first_groups=wrong[:SHOWN])
+    return report
+
+
 def check(payload, strict=False, case_sensitive=False):
     """Run every check and return a report with status passed / failed / incomplete."""
     splits = _split_ids(payload, case_sensitive)
@@ -271,8 +355,9 @@ def check(payload, strict=False, case_sensitive=False):
     strata = payload.get("strata") or {}
     if not isinstance(groups, dict) or not isinstance(timestamps, dict) or not isinstance(strata, dict):
         raise ValueError("'groups', 'timestamps' and 'strata' must be objects mapping ID -> value")
-    if not isinstance(payload.get("assignment") or {}, dict):
+    if not isinstance(payload.get("assignment", {}), (dict, type(None))):
         raise ValueError("'assignment' must be an object (the rule by which the splits were made)")
+    assignment = None if payload.get("assignment") is None else check_assignment(payload)
     if not isinstance(order, list):
         raise ValueError("'temporal_order' must be a list of split names")
     if order:
@@ -314,13 +399,15 @@ def check(payload, strict=False, case_sensitive=False):
         failure.append("leakage")
     if not (groups_complete and times_complete):
         failure.append("missing-metadata")
-    if "leakage" in failure or (strict and failure):
+    if assignment and assignment["problems"]:
+        failure.append("assignment-rule")
+    if "leakage" in failure or "assignment-rule" in failure or (strict and failure):
         status = "failed"
     elif failure or (strict and empty):
         status = "incomplete"  # an empty split under --strict: nothing in it was checked
     else:
         status = "passed"
-    return {
+    report = {
         "splits": {name: len(ids) for name, ids in splits.items()},
         "unique_counts": {name: len(set(ids)) for name, ids in splits.items()},
         "duplicates_within_split": duplicates,
@@ -342,6 +429,9 @@ def check(payload, strict=False, case_sensitive=False):
         "failure_kind": failure if status == "failed" else [],
         "passed": status == "passed",
     }
+    if assignment:
+        report["assignment_check"] = assignment
+    return report
 
 
 def _format(report):
@@ -400,6 +490,17 @@ def _format(report):
             flag = "MISS " if entry["missing_from"] else "ok   "
             lines.append(f"{flag} stratum {stratum!r}: {counts}"
                          + (f" (never in {', '.join(entry['missing_from'])})" if entry["missing_from"] else ""))
+
+    rule = report.get("assignment_check")
+    if rule:
+        if rule["problems"]:
+            lines.append(f"FAIL  assignment record: {'; '.join(rule['problems'])}")
+            lines += [f"        group {w['group']!r} is in {w['split']}, the rule gives {w['split_by_rule']}"
+                      for w in rule["first_groups"]]
+        elif rule["verified"]:
+            lines.append("ok    assignment record: every group is in the split that its hash rule gives")
+        else:
+            lines.append(f"skip  assignment record: the mode {rule['mode']} has no rule to verify")
 
     lines.append("")
     if report["status"] == "passed":
