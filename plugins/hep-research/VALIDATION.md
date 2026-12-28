@@ -8792,6 +8792,16 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## TRIGSEL-T0 (2026-12-26, Slurm and login node, E6): artifact type trigger-design, first version of the contract
+
+Schema and rules TD0 to TD13 as release candidate `1-rc` (replaced by `trigger-design/1` in T4; it was never released). At `b9886c3af` every fixture validates or
+is refused with the id of its rule, with at least one refused fixture per rule. The full run had one failing test, `test_g4sim_digi_assess` of another package,
+which depends on times measured under load; main has repaired it and the later runs have no failure. Of the planted faults in the changed code
+(44 and 38) all were caught; four survivors of an earlier state change nothing or are named in `docs/dev/trigger-selection/gates/T0.md`.
+
+Six rounds of independent review; the last one left two major findings, whose repair no new reviewer saw in this phase. The reviews of T4 and T6 cover it.
+Passing checks show software consistency, not physical validity.
+
 ## TRIGSEL-T1 (2026-12-27, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
 
 Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and
@@ -8873,7 +8883,7 @@ least one; the test reads this from the files. Independent reviewers compared th
 changed ones in reviews 2 and 3; none was wrong.
 
 133 gaps of the schema and the rules are listed in `docs/dev/trigger-selection/schema-gaps.md`. **15 of the rows are correct designs that the
-rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` holds them, with every
+rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` (replaced in T4 by `test_trigger_design_accepted_designs.py`) held them, with every
 error they get. They are the mandatory input of the schema revision in T4.
 
 Known limits: the list of refusals is what the eight systems and three reviews showed, not proved complete; its last version was checked by its
