@@ -898,6 +898,8 @@ class CommandLine(unittest.TestCase):
         now = subprocess.run([sys.executable, "-B", str(ASSET), "--help"], capture_output=True, text=True, timeout=60).stdout
         options = set(re.findall(r"--[a-z][a-z-]*[a-z]", now))
         self.assertLessEqual(set(before), options)
+        for statement in ("usable map on stdout", "fixed class totals", "often really biased"):
+            self.assertIn(statement, " ".join(now.split()))
         for option in before:
             for size in range(3, len(option)):
                 short = option[:size]

@@ -19,7 +19,7 @@ CLI: python3 calibration.py --fit fit.csv --eval eval.csv --method temperature [
                             --working-point bottom/charm=0.7                       (columns score_<class>)
 Inputs are CSV (columns score,label[,weight][,id]) or JSON ({"score": [...], "label": [...], "weight": [...]} or a
 list of such records). Output is strict JSON with a top-level "calibration" block (copy it into the ml-artifact)
-plus the reliability tables before and after, "status" (ok or rejected; core/status.py), "status_label" (--status) and
+plus the reliability tables before and after, "status" (ok, incomplete, not-converged or rejected; core/status.py), "status_label" (--status) and
 "model_hash": the model the scores came from (--model-hash, or --run-summary of train_classifier.py; null when not
 given). inference.py --calibration refuses a calibration whose model_hash names another model (F-08).
 A successful run is a software check: it says the map was fit and evaluated on the samples given, not that the
@@ -70,8 +70,8 @@ Methods: temperature and vector. The validation "ece" is the mean over the class
 the rest; "per_class" has the single ones. The log-odds of each class are tested as above, at 0.01 / number of classes. A
 class that gets worse makes the outcome worse, whatever the others gain ("worse_in" names it). With --output-semantics
 density-ratio, ln(p_i / p_j) is tested for every pair on the events of these two classes, and the outcome rests on the
-pairs: calibrated classes do not imply calibrated ratios. A cut of --working-point is chosen on the fit sample, its efficiencies are
-measured on the evaluation sample. --class-prior-change CLASS=R multiplies the odds of a class before the fit. The
+pairs: calibrated classes do not imply calibrated ratios. A cut of --working-point is chosen on the fit sample, its
+efficiencies are measured on the evaluation sample. --class-prior-change CLASS=R multiplies the odds of a class before the fit. The
 change becomes part of the written map, which then has the method vector: inference.py must not be given the prior a
 second time.
 
@@ -1695,7 +1695,14 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
     from core.status import add_status_argument, exit_code
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
-                                 epilog="Fit and evaluation samples must be disjoint; see the module docstring.")
+                                 epilog="Fit and evaluation samples must be disjoint. "
+                                 "Exit 3 (status incomplete, verdict inconclusive) still delivers a usable map on stdout: the evaluation "
+                                 "sample does not decide whether it is calibrated. It occurs with more than two classes and with the options "
+                                 "from --classes on; other two-class calls give 0 and a warning on stderr. The uncertainties of the log-odds "
+                                 "are too large, by up to a factor of 2 to 3, for samples normalized to fixed class totals. With a rare signal "
+                                 "and classes 2 to 4 standard deviations apart a Platt map is often really biased, because few heavy "
+                                 "background events determine it: if the scores before the map show no bias, keep them; otherwise add "
+                                 "background events in the signal-like range. Details: the module docstring.")
     add_status_argument(ap)
     ap.add_argument("--fit", required=True, help="sample to fit the calibration map on (CSV or JSON)")
     ap.add_argument("--eval", required=True, help="separate sample to evaluate it on (CSV or JSON)")

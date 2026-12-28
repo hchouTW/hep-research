@@ -37,7 +37,7 @@ below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `
 A rare signal (fraction of 1 % or less) and classes 2 to 4 standard deviations apart are a trap: a few heavy background
 events at high score determine a Platt fit, and with 10,000 events per class between 20 % and 90 % of the maps fitted to
 calibrated toy scores were really biased. If the scores before the map show no bias, keep them; otherwise enrich the
-background in the signal-like range (more events of smaller weight), or correct a known prior change alone.
+background in the signal-like range (more events of smaller weight), or correct a known prior change alone (`--prior-ratio-change`).
 
 For a density ratio with more classes every pair is tested, because calibrated classes do not imply calibrated ratios.
 Uncertainties take events, or the groups of `--group-col`, as independent, and are too large for samples normalized to
