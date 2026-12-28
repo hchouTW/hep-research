@@ -447,7 +447,7 @@ class Conditional:
         self.trees, self.state, self.quantiles, self.spike = trees, state, quantiles, spike
 
     @classmethod
-    def fit(cls, trees: Trees, X, y, w, levels, bounds, sign: int, spike_at):
+    def fit(cls, trees: Trees, X, y, w, levels, bounds, sign: int, spike_at, least: float):
         import numpy as np
         y = y * sign
         low, high = (bounds if sign > 0 else (None if b is None else -b for b in reversed(bounds)))
@@ -462,8 +462,8 @@ class Conditional:
             if 0 < share < 1:
                 spike = trees.fit((X - centre) / spread, at.astype(float), mean_one(w), "binary:logistic", base_score=share)
             X, y, w = X[~at], y[~at], w[~at]
-            if effective_groups(w) < MIN_FIT_ROWS:
-                raise TooFewRows(f"a spike leaves {effective_groups(w):.0f} effective rows in the continuous part, {MIN_FIT_ROWS} are needed")
+            if effective_groups(w) < least:
+                raise TooFewRows(f"a spike leaves {effective_groups(w):.0f} effective rows in the continuous part, {least:.0f} are needed")
         Z = (X - centre) / spread
         inside = np.quantile(Z, (0.005, 0.995), axis=0)
         state["clip"] = inside.tolist()
@@ -594,13 +594,15 @@ class Chain:
         import numpy as np
         levels = np.linspace(OUTER_LEVEL, 1 - OUTER_LEVEL, config["quantile_levels"]).tolist()
         rng = random_numbers(config["seed"], "smear", *seed_numbers)
+        # drawing with replacement halves the effective rows of a replica, which says nothing about the sample
+        least = MIN_FIT_ROWS if counts[0] is None else MIN_FIT_ROWS / 5
         parts = []
         for sample, count in zip((events, target), counts):
             w = positive_weights(trees, np.column_stack([sample["C"], sample["Y"]]), sample["w"], count)
             chosen = w > 0
             parts.append((sample["C"][chosen], sample["Y"][chosen], w[chosen]))
-            if effective_groups(w) < MIN_FIT_ROWS:
-                raise TooFewRows(f"{sample['path']}: {effective_groups(w):.0f} effective rows in the derivation half, {MIN_FIT_ROWS} are needed")
+            if effective_groups(w) < least:
+                raise TooFewRows(f"{sample['path']}: {effective_groups(w):.0f} effective rows in the derivation half, {least:.0f} are needed")
         links = []
         for k, feature in enumerate(config["features"]):
             sign = spike_sign(feature, *(Y[:, k] for _, Y, _ in parts))
@@ -611,7 +613,8 @@ class Chain:
                 y = Y[:, k] + (rng.uniform(-0.5, 0.5, len(Y)) if half else 0.0)
                 before = Y[:, :k] if config["chained"] else Y[:, :0]
                 try:
-                    pair.append(Conditional.fit(trees, np.column_stack([C, before]), y, w, levels, bounds, sign, feature["spike_at"]))
+                    pair.append(Conditional.fit(trees, np.column_stack([C, before]), y, w, levels, bounds, sign, feature["spike_at"],
+                                                least))
                 except (InputError, TooFewRows) as exc:
                     raise type(exc)(f"feature {feature['name']!r}: {exc}") from None
             links.append(tuple(pair))
@@ -930,7 +933,12 @@ def save_correction(folder: Path, chains: list, domain: Domain, record: dict) ->
         described.append(links)
     np.savez(folder / "domain.npz", events=domain.points[0], target=domain.points[1])
     files["domain.npz"] = file_digest(folder / "domain.npz")
-    write_json(folder / "correction.json", {"format": FORMAT, **record, "domain": domain.state, "chains": described, "files": files})
+    document = {"format": FORMAT, **record, "domain": domain.state, "chains": described, "files": files}
+    write_json(folder / "correction.json", {**document, "content_sha256": content_digest(document)})
+
+
+def content_digest(document: dict) -> str:
+    return digest(json.dumps(document, sort_keys=True).encode())
 
 
 def load_correction(folder: Path, threads: int) -> tuple[list, Domain, dict]:
@@ -939,6 +947,8 @@ def load_correction(folder: Path, threads: int) -> tuple[list, Domain, dict]:
     record = read_json_object(folder / "correction.json")
     if record.get("format") != FORMAT:
         raise InputError(f"{folder}: correction.json has no format {FORMAT}")
+    if record.pop("content_sha256", None) != content_digest(record):
+        raise InputError(f"{folder}: correction.json was changed after it was written")
     try:
         contents = {}
         for name, wanted in record["files"].items():
@@ -963,7 +973,7 @@ def load_correction(folder: Path, threads: int) -> tuple[list, Domain, dict]:
         exit_code(record["status"])
     except InputError:
         raise
-    except Exception as exc:  # any damage of the folder that the hashes do not cover: correction.json itself
+    except Exception as exc:  # a record with fitting hashes that this version can not read
         raise InputError(f"{folder}: damaged correction ({type(exc).__name__}: {exc})") from None
     if not chains or record["status"] not in ("ok", "failed", "incomplete"):
         raise InputError(f"{folder}: damaged correction (no chain, or an unknown status)")
