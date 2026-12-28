@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
+  against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
+  charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
+  burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
+  what that comparison can and cannot find. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before.
 - trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version stays
   3.39.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
   (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
