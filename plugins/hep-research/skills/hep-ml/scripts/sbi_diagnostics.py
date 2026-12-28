@@ -535,15 +535,15 @@ def faulty_shares(cumulative, sorted_draws, edges):
 
 def posterior_report(args) -> tuple[str, dict]:
     rng = np.random.default_rng(args.seed)
-    names, truth, draws, data, notes = read_posterior(args, rng)
+    names, truth, draws, data_columns, notes = read_posterior(args, rng)
     count, defaults = len(truth), []
     reasons: list[str] = []
     bins = args.data_bins
     if bins is None:
         bins = max(2, min(10, count // BIN_SIMULATIONS))
-        if data:
+        if data_columns:
             defaults.append(f"--data-bins {bins}")
-    groups = {name: equal_content_bins(values, bins) for name, values in data.items()}
+    groups = {name: equal_content_bins(values, bins) for name, values in data_columns.items()}
     independence: dict = {"declared": args.draws_are}
     valid = True
     if args.draws_are == "correlated":
@@ -567,15 +567,15 @@ def posterior_report(args) -> tuple[str, dict]:
         reasons.append("nothing to test, true value and draws are one constant: " + ", ".join(fixed))
 
     columns: list[dict] = []
-    for name in data:
-        problem, note = data_column_problem(data[name], truth, draws, names, rng)
+    for name in data_columns:
+        problem, note = data_column_problem(data_columns[name], truth, draws, names, rng)
         used = problem is None and int(groups[name].max()) > 0
         if problem is None and not used:
             problem = "has one bin only"
         columns.append({"name": name, "used": used, "bins": int(groups[name].max()) + 1, **({"problem": problem} if problem else {}), **({"note": note} if note else {})})
         if problem:
             reasons.append(f"data column {name} not used: it {problem}")
-    if not data and not args.average_only:
+    if not data_columns and not args.average_only:
         reasons.append("coverage in bins of the data not checked: name --data-columns, or accept this with --average-only")
 
     low, high = distance_box(truth, draws)
@@ -607,12 +607,12 @@ def posterior_report(args) -> tuple[str, dict]:
     tests = []
     for quantity, column, b, member in cells:
         r = ranks[quantity][member]
-        test = rank_test(length, len(r))
+        rank_law = rank_test(length, len(r))
         where: object = "all simulations"
         if column is not None:
-            inside = data[column][member]
+            inside = data_columns[column][member]
             where = {"column": column, "bin": b, "from": float(inside.min()), "to": float(inside.max())}
-        tests.append({"quantity": quantity, "where": where, "simulations": len(r), "p_value": float(test.p_values(test.counts(r))[0]),
+        tests.append({"quantity": quantity, "where": where, "simulations": len(r), "p_value": float(rank_law.p_values(rank_law.counts(r))[0]),
                       "coverage": interval_coverage(r, length) if quantity != DISTANCE else None})
     for entry, adjusted, (quantity, _, _, member) in zip(tests, adjust([t["p_value"] for t in tests], "holm"), cells):
         entry["adjusted_p_value"] = adjusted
@@ -652,7 +652,7 @@ def posterior_report(args) -> tuple[str, dict]:
     if joint and len(names) > 1:
         notes.append(f"the test of all parameters together would find {joint[0]['fault']} with a power of {joint[0]['power']:.2f} only; a wrong correlation "
                      "between parameters shows in this test alone")
-    if args.average_only and not data:
+    if args.average_only and not data_columns:
         notes.append("tested on average over the prior only: a posterior can pass this and be wrong in every region of the data")
     if not valid:
         notes.append("the p-values below assume independent draws and give no verdict here")
@@ -708,9 +708,9 @@ def posterior_power(args, names, draws, reference, low, high, places, rank_test,
         return out
 
     def found(shares, simulations):
-        test = rank_test(length - 1, simulations)
+        rank_law = rank_test(length - 1, simulations)
         tables = rng.multinomial(simulations, shares / shares.sum(), size=POWER_TOYS)
-        return float((test.p_values(tables) <= level).mean())
+        return float((rank_law.p_values(tables) <= level).mean())
 
     for k, name in enumerate(names):
         ordered = np.sort(draws[:, :, k], axis=1)

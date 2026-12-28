@@ -27,10 +27,10 @@ VARIANTS = {  # name: [(text of the script, wrong text), ...]
     "smaller of two p-values not calibrated": [("return (1 + np.searchsorted(self.smaller, smaller + 1e-12, side=\"right\")) / (self.toys + 1)", "return smaller")],
     "ranks against sample quantiles": [("return below + rng.integers(0, equal + 1)", "return np.minimum(below + 1, draws.shape[1])")],
     "box from the true values alone": [("np.concatenate([truth[::step, None, :], draws[::step]], axis=1).reshape(-1, truth.shape[1])", "truth[::step]")],
-    "bins of the true value": [("groups = {name: equal_content_bins(values, bins) for name, values in data.items()}",
-                                "groups = {name: equal_content_bins(truth[:, 0], bins) for name in data}")],
+    "bins of the true value": [("groups = {name: equal_content_bins(values, bins) for name, values in data_columns.items()}",
+                                "groups = {name: equal_content_bins(truth[:, 0], bins) for name in data_columns}")],
     "columns from draws or truth accepted": [("        problem, note = data_column_problem(", "        problem, note = None, data_column_problem("), (", names, rng)\n        used", ", names, rng)[1]\n        used")],
-    "power for 2,000 simulations": [("tables = rng.multinomial(simulations, shares / shares.sum()", "simulations = 2000\n        test = rank_test(length - 1, 2000)\n        tables = rng.multinomial(simulations, shares / shares.sum()")],
+    "power for 2,000 simulations": [("tables = rng.multinomial(simulations, shares / shares.sum()", "simulations = 2000\n        rank_law = rank_test(length - 1, 2000)\n        tables = rng.multinomial(simulations, shares / shares.sum()")],
     "power without equal values": [("if not (sorted_draws[:, 1:] == sorted_draws[:, :-1]).any():", "if True:")],
     "low power not in the verdict": [('weak = [p for p in power["injections"] if', 'weak = [p for p in [] if')],
     "shift of the power in the wrong place": [("special.ndtr(width * special.ndtri(u))", "special.ndtr(special.ndtri(u))")],
@@ -41,7 +41,7 @@ VARIANTS = {  # name: [(text of the script, wrong text), ...]
     "shapes exchanged": [('"shifted-low" if mean > 0', '"shifted-low" if mean < 0')],
     "narrow and wide exchanged": [('"too-narrow" if spread > 1', '"too-narrow" if spread < 1')],
     "width of the prior ignored": [("ratio = float(width / prior)", "ratio = float(width)")],
-    "average only without a word": [("if not data and not args.average_only:", "if False:")],
+    "average only without a word": [("if not data_columns and not args.average_only:", "if False:")],
     "identity tested in spite of the tail": [("tested=bool(skew <= TAIL_LIMIT)", "tested=True")],
     "tail from the own sample only": [("for x in (first, second))", "for x in (first,))")],
     "p0 and p1 exchanged": [("chance = special.expit(log_ratio + prior)", "chance = special.expit(-log_ratio + prior)")],
@@ -61,10 +61,10 @@ def caught_by(changes) -> dict:
         (top / "tests/skills/hep_ml").mkdir(parents=True)
         shutil.copy(ROOT / MODULE, top / MODULE)
         text = (ROOT / SCRIPT).read_text(encoding="utf-8")
-        for old, new in changes:
-            if text.count(old) != 1:
-                raise SystemExit(f"text found {text.count(old)} times: {old}")
-            text = text.replace(old, new)
+        for original, wrong in changes:
+            if text.count(original) != 1:
+                raise SystemExit(f"text found {text.count(original)} times: {original}")
+            text = text.replace(original, wrong)
         (top / SCRIPT).write_text(text, encoding="utf-8")
         compile(text, SCRIPT, "exec")
         done = subprocess.run([sys.executable, "-B", MODULE], cwd=top, capture_output=True, text=True, timeout=1500)
