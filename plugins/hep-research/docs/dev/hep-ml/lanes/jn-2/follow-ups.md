@@ -16,6 +16,10 @@ the network; the moved samples are stored in the opposite order, so that matchin
 **First run of G1 (f4a3e48a3): failed** in the naming check, on four names in the two new test modules (`setUpModule`, `data`, `test_data`).
 They are renamed or gone; every gate is repeated on the new head.
 
+**First run of the broken variants:** three survived. The calibrated scores of the network were not tested against their map (test added); a
+filter of the label check was dead code (removed); the variant "other events for the variation" of the example changed all samples alike (variant
+corrected).
+
 **Follow-ups**
 
 - D2, JN-3: `inference.py` knows the split manifest (`--split-manifest`) and could count the scored events of the training part. Today nothing

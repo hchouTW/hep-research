@@ -1,0 +1,12 @@
+unit: JN-2
+status: gates-passed        # waits for REVIEW
+branch: task/hep-ml-jn2
+base: f89c7abf2dce1fe89062660ff306d9059595d4f0
+head: b6887e46d50a0d5c9487fd59144ec0212f5f960e  # commit of the gates; later commits change only this folder
+card_sha256: ab91109f180a1cc0d2d9df0ee0397cc94445e9304762e2731f475509902da6b5
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: pass}
+first_round: {commit: f4a3e48a3, G1: fail (naming), others: pass}
+studies:
+  broken_variants: {commit: b6887e46d, variants: 29, killed: 29, unchanged_controls: 4}
+core_hours: 4.7
+next_action: review
