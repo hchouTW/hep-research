@@ -33,12 +33,13 @@ salt, folds, group columns and case rule, written by make_grouped_splits.py --mo
 mode fails the check. A record of the mode "hash" is verified, because new samples are later assigned by its rule: every group must
 be in the split that the rule of <plugin root>/skills/hep-ml/assets/fold_rules.py gives for its salt, folds or fractions
 and case rule; otherwise the outcome is "failed" (failure_kind "assignment-rule") and "assignment_check" names the first
-groups. The modes "random-groups" and "temporal" have no rule to verify). IDs and group values are compared after
+groups. It is "verified" only when every ID has a group; "ids_without_group" counts the others, if any. The modes "random-groups" and "temporal" have no rule to verify). IDs and group values are compared after
 normalization, so that a cosmetic difference cannot hide leakage: surrounding
 whitespace is stripped, a number with a zero fraction is written as an integer (1, 1.0, "1" and "1.0" are the
 same group) and, by default, case is folded ("Run7 " and "run7" are the
 same). Folding is the conservative default (it can only add matches); --case-sensitive
-turns it off for keys whose case is meaningful. Two keys of the "groups" or
+turns it off for keys whose case is meaningful, and so does an "assignment" record with case_sensitive true, since its
+groups were made with that rule ("case_sensitive_from" in the report then names the record). Two keys of the "groups" or
 "timestamps" object that normalize to the same ID with different values are reported
 under "normalization_conflicts" and treated as missing metadata. Beyond that, IDs must
 be exact - this does not detect near-duplicates, which need a modality-appropriate
@@ -290,7 +291,10 @@ def split_by_hash(rules, group, salt, folds, fractions):
 
 
 def _is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    except OverflowError:  # an integer beyond the range of a float
+        return False
 
 
 def _hash_record_problems(record):
@@ -328,12 +332,14 @@ def check_assignment(payload):
         return report
     rules, case_sensitive = load_asset("fold_rules"), record["case_sensitive"]
     group_of = {canonical_key(i, case_sensitive): group for i, group in (payload.get("groups") or {}).items()}
-    placed = {}
+    placed, without_group = {}, 0
     for name, ids in payload.items():
         if name not in RESERVED_KEYS:
             for value in ids:
                 group = group_of.get(canonical_key(value, case_sensitive))
-                if not is_null_group(group):  # an ID without a group is reported as missing metadata
+                if is_null_group(group):  # nothing to verify; also reported as missing metadata
+                    without_group += 1
+                else:
                     placed[canonical_key(group, case_sensitive), name] = None
     wrong = []
     for group, name in placed:
@@ -342,12 +348,17 @@ def check_assignment(payload):
             wrong.append({"group": group, "split": name, "split_by_rule": by_rule})
     if wrong:
         report["problems"].append(f"{len(wrong)} group(s) are not in the split that the rule gives")
-    report.update(verified=not wrong, groups_in_wrong_split=len(wrong), first_groups=wrong[:SHOWN])
+    report.update(verified=not wrong and not without_group, **({"ids_without_group": without_group} if without_group else {}), groups_in_wrong_split=len(wrong), first_groups=wrong[:SHOWN])
     return report
 
 
 def check(payload, strict=False, case_sensitive=False):
-    """Run every check and return a report with status passed / failed / incomplete."""
+    """Run every check and return a report with status passed / failed / incomplete. A sound record "assignment" with
+    case_sensitive true has the effect of case_sensitive=True."""
+    record = payload.get("assignment")
+    rule_of_record = (not case_sensitive and isinstance(record, dict) and record.get("mode") in ASSIGNMENT_MODES
+                      and record.get("case_sensitive") is True)
+    case_sensitive = case_sensitive or rule_of_record
     splits = _split_ids(payload, case_sensitive)
     groups = payload.get("groups") or {}
     timestamps = payload.get("timestamps") or {}
@@ -417,7 +428,8 @@ def check(payload, strict=False, case_sensitive=False):
         "empty_splits": empty,
         "group_coverage": group_cov,
         "null_group_ids": null_groups,
-        "normalization": {"strip_whitespace": True, "case_sensitive": case_sensitive},
+        "normalization": {"strip_whitespace": True, "case_sensitive": case_sensitive,
+                          **({"case_sensitive_from": "assignment"} if rule_of_record else {})},
         "normalization_conflicts": {"groups": group_conflicts, "timestamps": time_conflicts},
         "timestamp_coverage": time_cov,
         "stratum_coverage": stratum_coverage(splits, strata, case_sensitive),
@@ -497,6 +509,9 @@ def _format(report):
             lines.append(f"FAIL  assignment record: {'; '.join(rule['problems'])}")
             lines += [f"        group {w['group']!r} is in {w['split']}, the rule gives {w['split_by_rule']}"
                       for w in rule["first_groups"]]
+        elif rule.get("ids_without_group"):
+            lines.append(f"MISS  assignment record: {rule['ids_without_group']} ID(s) have no group, so their split is not verified; "
+                         "the groups there are follow the hash rule")
         elif rule["verified"]:
             lines.append("ok    assignment record: every group is in the split that its hash rule gives")
         else:

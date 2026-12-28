@@ -98,6 +98,22 @@ class ParquetTests(Folder):
                 path = self.parquet({"run": pa.array(RUNS).cast(kind)}, "text.parquet")
                 self.assertEqual(reader.read_table(path, as_stored="run")["run"].tolist(), RUNS)
 
+    def test_nulls_that_are_allowed(self):
+        """A null in a column of nulls_allowed is an empty cell: "" beside text and integers, NaN beside floats. Other columns refuse it."""
+        import pyarrow as pa
+        path = self.parquet({"id": pa.array([1, 2, 3]), "run": pa.array([7, None, 2 ** 60 + 1]), "name": pa.array(["a", None, "b"]),
+                             "cell": pa.array([0.5, None, 1.5], type=pa.float32()), "flag": pa.array([True, None, False]), "none": pa.nulls(3)},
+                            "allowed.parquet")
+        names = ["run", "name", "cell", "none"]
+        chunk = next(reader.iter_table(path, names, as_stored=names, nulls_allowed=names))
+        self.assertEqual((chunk["run"].tolist(), chunk["name"].tolist()), (["7", "", str(2 ** 60 + 1)], ["a", "", "b"]))
+        self.assertEqual((chunk["cell"].dtype.name, np.isnan(chunk["cell"]).tolist(), chunk["cell"][2]), ("float32", [False, True, False], 1.5))
+        self.assertTrue(np.isnan(chunk["none"]).all())
+        self.assertEqual(next(reader.iter_table(path, ["id"], as_stored="id", nulls_allowed="id"))["id"].dtype.kind, "i")
+        for column, allowed in (("run", ()), ("run", "running"), ("flag", "flag")):
+            with self.assertRaisesRegex(reader.TableError, "row 2: null"):
+                next(reader.iter_table(path, [column], as_stored=column, nulls_allowed=allowed))
+
     def test_nulls(self):
         """None in read_cells; NaN in a float type; refused as stored and in an integer type. An integer next to a null
         keeps its last digit."""

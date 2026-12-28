@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import math
+import os
 import random
 import subprocess
 import sys
@@ -224,6 +225,42 @@ class Resampling(InFolder):
         self.assertIn("signal", str(caught.exception))
         self.assertTrue(caught.exception.fields["weights"]["resampling"]["folds"][0]["cells"][0]["n_negative_after"])
 
+    def negative_validation_part(self):
+        """All negative weights of the signal are in the validation part of fold 0, where its sum is negative."""
+        table = sample(negative=0.0)
+        state = weights_state(table)
+        rows = np.flatnonzero(state["validation_rows"][0] & (table["label"] == 1))
+        table["w"][rows] = -table["w"][rows]
+        return table
+
+    def test_an_unused_validation_part_does_not_end_the_run(self):
+        table = self.negative_validation_part()
+        train_rows = ~bdt_folds.fold_parts(weights_state(sample(negative=0.0)), 0)["train"]
+        with self.assertRaises(bdt_inputs.Stop) as caught:
+            weights_state(table, early_stopping_rounds=5, folds=3)
+        self.assertIn("early_stopping_rounds 0 can help", str(caught.exception))
+        parts = {c["part"] for c in caught.exception.fields["weights"]["resampling"]["folds"][0]["cells"] if c["n_negative_after"]}
+        self.assertEqual(parts, {"validation"})
+        # without early stopping: folds 1 and 2 hold these events in training or test, and there the sum can be positive
+        try:
+            state = weights_state(table)
+        except bdt_inputs.Stop as stop:
+            self.assertNotIn("of the validation part", str(stop))
+        else:
+            self.assertTrue((state["fold_weights"][0][~train_rows] >= 0).all())
+
+    def test_a_small_negative_rest_is_not_taken_for_rounding(self):
+        """0.95 - 1 = -0.05 is a real negative weight, 5% of the weight of its event."""
+        table = sample(negative=0.0)
+        signal = np.flatnonzero(table["label"] == 1)
+        table["w"][signal] = 0.0
+        state = weights_state(sample(negative=0.0))
+        rows = signal[state["fold"][signal] != 0]
+        rows = rows[bdt_folds.fold_parts(state, 0)["train"][rows]]
+        table["w"][rows[0]], table["w"][rows[1]] = -1.0, 0.95
+        with self.assertRaises(bdt_inputs.Stop):
+            weights_state(table)
+
     def test_a_negative_copy_that_cell_resample_does_not_count_is_refused(self):
         """Copies of one point: the cell can close before it reaches its seed; cells_still_negative is then 0."""
         table = sample(negative=0.0)
@@ -358,6 +395,9 @@ class FoldsOfAManifest(InFolder):
             self.assertEqual(summary["fold_group_columns"], {"columns": ["period"], "case_sensitive": False})
             self.assertEqual(summary["assignment"], manifest.get("assignment"))
             self.assertEqual((summary["grouping_key"], summary["folds"]["key_columns"]), ("period", ["event"]))
+            path = self.folder / f"run_{record}_manifest.json"
+            self.assertEqual(summary["fold_manifest"], {
+                "path": str(path.resolve()), "sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()})
             written = checks.strict_json(run / "fold_manifest.json")
             self.assertEqual(written, manifest)
             with open(run / "scores.csv", encoding="utf-8") as handle:
@@ -370,6 +410,31 @@ class FoldsOfAManifest(InFolder):
                 rows = np.array([p.casefold() in expected for p in table["period"]])
                 self.assertEqual(state["validation_rows"][k].tolist(), rows.tolist())
                 self.assertEqual(out["folds"]["validation_groups_per_fold"][k], len(expected))
+
+    def test_the_manifest_of_the_user_is_never_replaced(self):
+        """The folds of an earlier run, taken from its own output folder, by path or through a link."""
+        table = sample()
+        code, out, run = train(self.folder, table, "first", manifest=manifest_of(table))
+        self.assertEqual(code, 0, out)
+        used = run / "fold_manifest.json"
+        used.write_text(json.dumps({**read_json(used), "_comment": "mine"}))
+        (self.folder / "link.json").symlink_to(used)
+        os.link(used, self.folder / "hard.json")
+        other = run / "model_fold_choice.json"  # in the folder, but no file of a run
+        other.write_bytes(used.read_bytes())
+        before = {p.name: p.read_bytes() for p in run.iterdir()}
+        for path in (used, self.folder / "link.json", self.folder / "hard.json", run / ".." / "first" / "fold_manifest.json"):
+            self.refused("it would be lost", "--out-dir", table=table, name="first", fold_manifest=str(path))
+            self.assertEqual({p.name: p.read_bytes() for p in run.iterdir()}, before)
+        for name in ("scores.csv", "model_fold0.json", "run_summary.json"):
+            (run / name).write_bytes(before[used.name])
+            self.refused("it would be lost", table=table, name="first", fold_manifest=str(run / name))
+            self.assertEqual((run / name).read_bytes(), before[used.name])
+            (run / name).write_bytes(before[name])
+        for name, path in (("second", used), ("first", other)):  # elsewhere, or under a name that no run writes
+            code, out, _ = train(self.folder, table, name, fold_manifest=str(path))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(path.read_bytes(), before[used.name])
 
     def state(self, table, manifest, folds=3, regression=False, used=None, **config):
         """The state after assign_folds."""

@@ -20,13 +20,22 @@ samples".
   names    event-number columns, group columns and the id must give exactly the text that the training used, because the
            text is hashed. A name that is a number, but no text of the training manifest, is compared by value with the
            training numbers of its column: it is rejected within 1e-6 (relative) or 1e-3 of the smallest training step of
-           one of them, or within that of its half- or single-precision value. Two whole numbers are compared exactly, and
+           one of them, or within that of its half- or single-precision value. Event keys and ids may be time stamps, which are
+           closer than 1e-6: for them only the 1e-3 of the smallest step counts, also around their values with 7 digits or in half or
+           single precision when these lie nearer than half a step; coarser ones are rejected when a whole chunk consists of
+           numbers of that type. Two whole numbers are compared exactly, and
            are rejected when they are equal and written differently (007 and 7). Fractions in a type narrower than double
            that the manifest does not confirm, floats from the size on where their type merges integers, flags, and
            infinity are rejected too. A value printed with six or fewer digits can still look like another group:
   groups   when the folds follow groups, stderr and "unknown_groups" always state how many events are in groups that the
            training did not have, with examples and the nearest training group, and how many training groups occur. For the
            training sample itself these are 0 and all; anything else there means that the group column was changed.
+           When only the group is compared (compared_by), a wrong name that is itself a training group cannot be noticed; stderr
+           says so. Keep the training id in the sample to close this gap.
+  no group a row whose group is empty or null (also nan, none, na) is the group "<null>:ID" of its own if the training manifest was made
+           with --null-group-policy own-group. ID is the column that gave the ids of the training, which the sample must have. The rule
+           of the manifest then gives a training event its own fold and a new event a fold like any new group. For another
+           training such rows are rejected. "events_without_group" counts them.
   overlap  every event is looked up in the training manifest by its event key and by its id. A training event whose fold is
            not that of the training, because its run or event number changed, is refused with both fold rules: a model
            that has seen it would score it. An undeclared training_sample_kind gives a warning for data; between simulation
@@ -41,8 +50,9 @@ samples".
            out_of_domain is 1 when a check fails, 0 when all checks of the run pass, and empty when the full model was not
            applied to the event or does not exist for its pattern of missing features, or a feature has no range and no
            model. domain.full_model gives the events checked and flagged by the full model: only this fraction compares
-           with the 1% it flags of training-like events by construction. domain.range_failures counts the events outside a
-           range, among all events. An event with an infinite input gets no score.
+           with the 1% it flags of training-like events by construction. domain_check.models gives it for each pattern of missing
+           features beside the fraction that the training run expects for its own population, with a 95% limit. domain.range_failures
+           counts the events outside a range, among all events. An event with an infinite input gets no score.
   missing  the sentinels of the run become missing values. The rates of missing values and the fractions of the folds are
            compared with those of the training sample; a difference above 0.02 and 3 standard deviations gives a warning.
   older runs of train_bdt.py lack some fields. The key forms are then taken from the manifest, the number of trees from
@@ -107,6 +117,10 @@ from check_split_integrity import RESERVED_KEYS, canonical_key, is_null_group  #
 from core.status import add_status_argument, exit_code  # noqa: E402
 
 FORMAT = "hep-ml-scored-sample/1"
+GROUP_NAMES_ALONE = (
+    "Folds follow the group names, and neither an id nor the event key was compared with the training. A wrong or rounded group name that "
+    "is itself the name of a training group cannot be noticed: its events may be training events scored by a model that saw them. Keep the "
+    "training id in the sample (--id-column) to close this gap.")
 REGIONS = ("control", "sideband", "unblinded")
 DEFAULTS = {"fold_rule": "own-fold", "on_out_of_domain": "flag", "domain_events": "10000", "domain_seed": 0,
             "chunk_rows": 100_000, "threads": 1}
@@ -181,6 +195,19 @@ def json_object(content: bytes, name) -> dict:
     if not isinstance(document, dict):
         raise InputError(f"{name} must hold a JSON object")
     return document
+
+
+def null_group(event_id: str) -> str:
+    """The group of an event without one, as make_grouped_splits.py --null-group-policy own-group names it."""
+    return f"<null>:{event_id}"
+
+
+def is_list_of(text: str, count: int) -> bool:
+    try:
+        parts = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(parts, list) and len(parts) == count and all(isinstance(p, str) for p in parts)
 
 
 # ---------------------------------------------------------------- the training run
@@ -307,6 +334,7 @@ class TrainingRun:
         groups = manifest["groups"]
         self.training_ids: dict[str, int] = {}  # normalized id -> fold
         self.training_groups: dict[str, int] = {}  # event key (folds by formula) or text of the group -> fold
+        self.null_groups: set[str] = set()  # those of events without a group, which are groups of their own
         events, texts, folds = [], [], []
         for k, name in enumerate(names):
             for event in manifest[name]:
@@ -325,9 +353,14 @@ class TrainingRun:
                 raise InputError("the run records no key columns: events of new groups would have no fold")
             self.key_columns, self.key_forms = list(columns or []), [(forms or {}).get(c) for c in columns or []]
             texts = [canonical_key(t, self.case_sensitive) for t in texts]
+            self.null_groups = {t for e, t in zip(events, texts) if t == null_group(e)}
         for text, k in zip(texts, folds):
             if self.training_groups.setdefault(text, k) != k:
                 raise Refused(f"the training manifest has {text!r} in fold {self.training_groups[text]} and in fold {k}")
+        self.named_groups = [g for g in self.training_groups if g not in self.null_groups]
+        if len(self.group_columns) > 1 and (odd := [g for g in self.named_groups if not is_list_of(g, len(self.group_columns))]):
+            raise InputError(f"the training manifest has the group {odd[0]!r}, which is no list of {len(self.group_columns)} names, one for each "
+                             f"of {self.group_columns}")
         if self.by_formula:
             wrong = self._formula_mismatch()
         else:
@@ -421,7 +454,7 @@ class TrainingRun:
         return wrong
 
     def _read_domain_models(self):
-        self.domain_models = None
+        self.domain_models, self.expected_flags = None, {}  # by pattern of missing features
         records = self.summary.get("domain_models")
         if records is None:
             self.not_checked.append("the run stores no domain models: events are compared with the training ranges only")
@@ -436,6 +469,8 @@ class TrainingRun:
                     or model.d != len(record["features"]):
                 raise InputError(f"the domain model {record['file']} does not fit the features")
             self.domain_models[tuple(record["missing_features"])] = model
+            expected = record.get("flagged_fraction") or {}
+            self.expected_flags[tuple(record["missing_features"])] = {n: expected.get(n) for n in ("expected_at_most", "limit_95")}
 
 
 # ---------------------------------------------------------------- calibration
@@ -502,6 +537,7 @@ def stored_text(value) -> str:
 NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?", re.ASCII | re.IGNORECASE)
 NO_NUMBER = re.compile(r"[+-]?(?:inf|infinity|nan)", re.IGNORECASE)
 NAME_TOLERANCE = 1e-6  # relative: single precision (6e-8) and printing with 7 digits (5e-7) stay below it
+NARROW_TYPES = ("float32", "float16")
 STEP_TOLERANCE = 1e-3  # of the smallest step between training numbers: rounding noise of values near zero
 NAME_REMEDY = ("If it is the training value, store it as in the training table: as text, as an integer or in double precision. If it is "
                "another group or event, give it a name that is not a number near a training number, such as 'g6.10', in all samples alike")
@@ -518,10 +554,12 @@ def number_of(text):
 
 
 class KnownTexts:
-    """The texts of one column in the training manifest, and the search for a number that is one of them but written otherwise."""
+    """The texts of one column in the training manifest, and the search for a number that is one of them but written otherwise.
+    events: the names of events, which can be closer to each other than NAME_TOLERANCE (time stamps). Then only the smallest training
+    step sets the tolerance, and a rounded form counts by itself only if it lies nearer to its number than to the next one."""
 
-    def __init__(self, texts):
-        self.texts = set(texts)
+    def __init__(self, texts, events=False):
+        self.texts, self.events = set(texts), events
         self._read = False
 
     def _read_numbers(self):
@@ -538,18 +576,22 @@ class KnownTexts:
                     whole.append((float(number), text))
             elif number is not None:
                 self.fractions.append((number, text))
+        steps = np.diff(np.unique([number for number, _ in whole + self.fractions]))
+        self._step = STEP_TOLERANCE * float(steps.min()) if len(steps) else NAME_TOLERANCE
+        self._relative = 0.0 if self.events and len(steps) else NAME_TOLERANCE
+        reach = 0.5 * float(steps.min()) if self.events and len(steps) else math.inf
         near = list(self.fractions)
         for number, text in self.fractions:
+            forms = [float(f"{number:.7g}")] if self.events else []  # groups: within NAME_TOLERANCE
             for kind in (np.float32, np.float16):
                 with np.errstate(over="ignore", under="ignore"):
                     narrow = kind(number)
-                near.append((float(narrow), text))
+                forms.append(float(narrow))
                 if float(narrow) == number:  # the training itself read this type: also the short decimal form of the value
-                    near.append((float(str(narrow)), text))
+                    forms.append(float(str(narrow)))
+            near += [(form, text) for form in forms if abs(form - number) <= reach]
         self._near_fractions = sorted(pair for pair in near if math.isfinite(pair[0]))
         self._near = sorted(self._near_fractions + whole)
-        steps = np.diff(np.unique([number for number, _ in whole + self.fractions]))
-        self._step = STEP_TOLERANCE * float(steps.min()) if len(steps) else NAME_TOLERANCE
 
     def other_text(self, text):
         """The training text of the same number, up to rounding, for a text that the manifest does not hold."""
@@ -567,9 +609,14 @@ class KnownTexts:
             pairs = self._near
         place = bisect.bisect_left(pairs, (float(number), ""))
         for near, same in pairs[max(place - 1, 0):place + 1]:
-            if abs(near - number) <= max(NAME_TOLERANCE * abs(near), self._step):
+            if abs(near - number) <= max(self._relative * abs(near), self._step):
                 return same
         return None
+
+    def has_fractions(self) -> bool:
+        if not self._read:
+            self._read_numbers()
+        return bool(self.fractions)
 
     def rounded(self, kind):
         """Number in the narrower type -> training text, for the fractions of the manifest."""
@@ -582,17 +629,17 @@ class KnownTexts:
 
 class NameColumn:
     """One column that enters a hash or a comparison of names, checked chunk by chunk.
-    known: KnownTexts, or None when no manifest can confirm a value."""
+    known: KnownTexts, or None when no manifest can confirm a value. nullable: an empty cell is an event without a group."""
 
-    def __init__(self, name, text_of, known):
-        self.name, self.text_of, self.known = name, text_of, known
+    def __init__(self, name, text_of, known, nullable=False):
+        self.name, self.text_of, self.known, self.nullable = name, text_of, known, nullable
         self.numbers: set[float] = set()  # distinct numbers, as long as all of them exist in half precision
         self.only_half = known is not None
 
     def check(self, path, values):
         import numpy as np
         known, where = self.known, f"{path}: column {self.name!r}"
-        texts = {value: self.text_of(value) for value in np.unique(values).tolist()}
+        texts = {value: self.text_of(value) for value in np.unique(values).tolist() if not (self.nullable and is_null_group(value))}
         for value, text in texts.items():
             if NO_NUMBER.fullmatch(text) and not (known and text in known.texts):
                 raise InputError(f"{where} holds {value!r}, which names no event or group")
@@ -613,7 +660,25 @@ class NameColumn:
             if other is not None:
                 raise InputError(f"{where} holds {value!r}, which is no text of the training manifest but the same number, up to "
                                  f"rounding, as its {other!r}: another text gives another fold, or hides a training event. {NAME_REMEDY}")
+        if known.events:
+            self._refuse_rounded_events(where, texts)
         self._watch_half_precision(texts.values())
+
+    def _refuse_rounded_events(self, where, texts):
+        """Names of events that are all numbers of a narrower type, one of them a rounded training number. A single one says nothing:
+        among many time stamps some are multiples of 128 s."""
+        import numpy as np
+        for kind in map(np.dtype, NARROW_TYPES) if self.known.has_fractions() else ():
+            with np.errstate(over="ignore", under="ignore"):
+                if any(number is None or abs(number) > float(np.finfo(kind).max) or float(kind.type(number)) != number
+                       for number in map(number_of, texts.values())):
+                    continue
+            rounded = self.known.rounded(kind.type)
+            for value, text in texts.items():
+                same = rounded.get(float(number_of(text)))
+                if same is not None and same != text and text not in self.known.texts:
+                    raise InputError(f"{where} holds {value!r}, the training value {same!r} rounded to {kind}, and only numbers of this type: "
+                                     f"another text gives another fold, or hides a training event. {NAME_REMEDY}")
 
     def _watch_half_precision(self, texts):
         """Half precision merges fractions into other training numbers (1000.01 into 1000), which then have a known text."""
@@ -652,12 +717,12 @@ def check_exact_numbers(path, name, values):
                              "longer tells neighboring numbers apart: the event is not known. Write the column as integers")
 
 
-def chunks(path, columns, stored, args, names=()):
+def chunks(path, columns, stored, args, names=(), groups=()):
     """Chunks of the table with the row number of the first row; every column has one value per row. names: the columns
-    that name an event or a group."""
+    that name an event or a group. groups: those in which a null is an empty cell."""
     first = 0
     for chunk in table_reader.iter_table(path, columns, as_stored=[c for c in columns if c in stored],
-                                         chunk_rows=args.chunk_rows, tree=args.tree):
+                                         chunk_rows=args.chunk_rows, tree=args.tree, nulls_allowed=groups):
         for name, values in chunk.items():
             if values.ndim != 1 or values.dtype.kind == "O":
                 raise InputError(f"{path}: column {name!r} has more than one value per row")
@@ -685,7 +750,8 @@ class Sample:
         self.look_up_id = self.training_id is not None and run.look_up_ids
         self.compared_by = ([] if run.by_formula else ["group"]) + (["event key"] if run.by_formula or self.look_up_key else []) \
             + (["id"] if self.look_up_id else [])
-        self.not_checked = []
+        self.not_checked = [GROUP_NAMES_ALONE] if self.compared_by == ["group"] else []
+        self.null_events = self.null_training_events = 0
         if run.look_up_ids and run.id_name and run.id_name not in header:
             self.not_checked.append(f"the table lacks the column {run.id_name!r}, which gave the ids of the training: "
                                     + (f"{self.id_column!r} is compared with them" if self.id_column else "events are not looked up by id"))
@@ -702,7 +768,7 @@ class Sample:
         self.uncertain_events = 0  # equal to an id that may be a row number
         self.moved: dict[str, list] = {}  # "event key" or "id" -> names of events with another fold than in training
         self.group_cache: dict[tuple, str] = {}
-        for first, chunk in chunks(args.events, self.columns, self.columns, args, self.columns):
+        for first, chunk in chunks(args.events, self.columns, self.columns, args, self.columns, run.group_columns):
             try:
                 self._add({name: values.tolist() for name, values in chunk.items()})
                 for column in self.names:
@@ -736,8 +802,14 @@ class Sample:
         events = sum(self.unknown_groups.values())
         examples = heapq.nlargest(5, self.unknown_groups, key=self.unknown_groups.get)
         return {"events": events, "share": events / self.rows if self.rows else None, "groups": len(self.unknown_groups),
-                "training_groups_found": len(self.known_groups), "training_groups": len(self.run.training_groups),
-                "examples": [{"group": g, "nearest_training_group": nearest_group(g, self.run.training_groups)} for g in examples]}
+                "training_groups_found": len(self.known_groups), "training_groups": len(self.run.named_groups),
+                "examples": [{"group": g, "nearest_training_group": nearest_group(g, self.run.named_groups)} for g in examples]}
+
+    def null_group_report(self) -> dict | None:
+        """Events without a group, which are groups of their own by the rule of the training manifest."""
+        if self.run.by_formula:
+            return None
+        return {"events": self.null_events, "in_training": self.null_training_events, "named_by": self.run.id_name if self.null_events else None}
 
     def _name_columns(self):
         """A NameColumn for every column that enters a hash or a comparison."""
@@ -751,29 +823,54 @@ class Sample:
         found = []
         if self.key_columns:
             keys = run.training_groups if run.by_formula else run.training_ids if run.ids_can_be_keys else None
-            known = [None] * len(self.key_columns) if keys is None else map(KnownTexts, parts(keys, self.key_columns))
+            known = [None] * len(self.key_columns) if keys is None else [KnownTexts(p, events=True) for p in parts(keys, self.key_columns)]
             for name, form, texts in zip(self.key_columns, run.key_forms, known):
-                found.append(NameColumn(name, lambda v, form=form: normal(fold_rules.keys_in_form([v], form)[0]), texts))
+                found.append(NameColumn(name, lambda v, form=form: normal(fold_rules.keys_in_form([v], form)[0]), texts,
+                                        nullable=name in run.group_columns))
         if run.group_columns:
-            for name, texts in zip(run.group_columns, parts(run.training_groups, run.group_columns)):
-                found.append(NameColumn(name, normal, KnownTexts(texts)))
+            for name, texts in zip(run.group_columns, parts(run.named_groups, run.group_columns)):
+                found.append(NameColumn(name, normal, KnownTexts(texts), nullable=True))
         for name in filter(None, dict.fromkeys([self.id_column, self.training_id])):
             compared = self.look_up_id and name == self.training_id
-            found.append(NameColumn(name, normal, KnownTexts(run.training_ids) if compared else None))
+            found.append(NameColumn(name, normal, KnownTexts(run.training_ids, events=True) if compared else None))
         return found
 
     def _keys(self, cells):
-        run = self.run
-        return [fold_rules.event_key(p) for p in
-                zip(*(fold_rules.keys_in_form(cells[c], f) for c, f in zip(self.key_columns, run.key_forms, strict=True)))]
+        run, columns = self.run, []
+        for name, form in zip(self.key_columns, run.key_forms, strict=True):
+            values = cells[name]
+            if name in run.group_columns and any(map(is_null_group, values)):  # one text for whatever the format writes for a null
+                columns.append(["" if is_null_group(v) else fold_rules.keys_in_form([v], form)[0] for v in values])
+            else:
+                columns.append(fold_rules.keys_in_form(values, form))
+        return [fold_rules.event_key(p) for p in zip(*columns)]
+
+    def _group_of_its_own(self, cells, row, values) -> str:
+        """The group of an event without one. Its name holds the id, so that a training event gets the fold it had."""
+        run, what = self.run, f"a row has no group: {dict(zip(self.run.group_columns, values))}"
+        if not run.null_groups:
+            raise InputError(f"{what}. No event of the training was without a group (the manifest was made with --null-group-policy drop, or "
+                             "there were none), so there is no fold for it. Leave such events out here as well, give them their group, or train "
+                             "with a manifest made with --null-group-policy own-group")
+        if run.id_kind != "column" or run.id_name not in cells:
+            raise InputError(f"{what}. In the training such an event was a group of its own, named by its id"
+                             + (f" in the column {run.id_name!r}, which this table lacks: without it a training event would get the fold of "
+                                "another model. Add this column with the ids as in the training" if run.id_kind == "column" else
+                                ", but the run does not record which column that was: train again with the present train_bdt.py")
+                             + ", or leave the events without a group out")
+        return null_group(canonical_key(cells[run.id_name][row], run.case_sensitive))
 
     def _groups(self, cells):
         texts = []
-        for values in zip(*(cells[c] for c in self.run.group_columns)):
+        for row, values in enumerate(zip(*(cells[c] for c in self.run.group_columns))):
             place = tuple((type(v), v) for v in values)
             if place not in self.group_cache:
-                if any(is_null_group(v) for v in values):
-                    raise InputError(f"a row has no group: {dict(zip(self.run.group_columns, values))}")
+                if any(map(is_null_group, values)):
+                    texts.append(self._group_of_its_own(cells, row, values))
+                    self.null_events += 1
+                    self.null_training_events += texts[-1] in self.run.null_groups
+                    self.null_names.add(texts[-1])
+                    continue
                 parts = [canonical_key(v, self.run.case_sensitive) for v in values]
                 self.group_cache[place] = parts[0] if len(parts) == 1 else json.dumps(parts)
             texts.append(self.group_cache[place])
@@ -791,9 +888,10 @@ class Sample:
             assigned = fold_rules.assign_event_folds([cells[c] for c in self.key_columns], run.k, run.key_forms, run.method)
             groups, folds = assigned["keys"], assigned["folds"]
         else:
+            self.null_names = set()  # of this chunk
             groups = self._groups(cells)
-            self.unknown_groups.update(g for g in groups if g not in run.training_groups)
-            self.known_groups.update(g for g in groups if g in run.training_groups)
+            self.unknown_groups.update(g for g in groups if g not in run.training_groups and g not in self.null_names)
+            self.known_groups.update(g for g in groups if g in run.training_groups and g not in run.null_groups)
             if run.by_group_hash:
                 folds = [fold_rules.group_fold(g, run.salt, run.k) for g in groups]
             else:
@@ -830,7 +928,7 @@ class Sample:
         if not suspects:
             return
         seen = set()  # equal hashes: compare the ids themselves
-        for first, chunk in chunks(self.args.events, self.columns, self.columns, self.args):
+        for first, chunk in chunks(self.args.events, self.columns, self.columns, self.args, groups=self.run.group_columns):
             for i, name in enumerate(self.ids({c: v.tolist() for c, v in chunk.items()})):
                 if self.id_hashes[first + i] in suspects:
                     if name in seen:
@@ -939,6 +1037,7 @@ class Scorer:
                 self.full_check[rng.choice(sample.rows, size=int(args.domain_events), replace=False)] = True
         self.missing = dict.fromkeys(run.features, 0)
         self.sentinel_like = {}
+        self.by_pattern: dict[tuple, list[int]] = {}  # events checked and flagged by the full model
         self.full_checked = self.full_flagged = self.range_failures = self.no_pattern = self.no_score = 0
 
     def feature_matrix(self, chunk, first):
@@ -1008,7 +1107,8 @@ class Scorer:
                     for i in rows:
                         flags[i] = "0"
                 continue
-            model = run.domain_models.get(tuple(f for f, gone in zip(run.features, pattern) if gone))
+            gone = tuple(f for f, is_gone in zip(run.features, pattern) if is_gone)
+            model = run.domain_models.get(gone)
             if model is None:
                 self.no_pattern += len(rows)
                 continue
@@ -1016,10 +1116,13 @@ class Scorer:
             if not len(rows):
                 continue
             self.full_checked += len(rows)
+            count = self.by_pattern.setdefault(gone, [0, 0])
+            count[0] += len(rows)
             for i, status, why in zip(rows, *model.classify(x[np.ix_(rows, ~pattern)])):
                 flags[i] = "0"
                 if status != "inside":
                     self.full_flagged += 1
+                    count[1] += 1
                     reasons[i].append(f"{status}:" + "; ".join(why))
         return ["1" if why else flag for flag, why in zip(flags, reasons)], [" | ".join(why) for why in reasons]
 
@@ -1169,6 +1272,12 @@ def run(args) -> tuple[str, dict]:
         print(f"{unknown['events']} of {sample.rows} events ({100 * (unknown['share'] or 0):.3g}%) are in {unknown['groups']} group(s) that "
               "the training did not have" + (f": {shown}" if shown else "") + f"; {unknown['training_groups_found']} of the "
               f"{unknown['training_groups']} training groups occur in the sample", file=sys.stderr)
+    without_group = sample.null_group_report()
+    if without_group and without_group["events"]:
+        print(f"{without_group['events']} event(s) have no group and are groups of their own, named by the column {training.id_name!r}; "
+              f"{without_group['in_training']} of them are in the training manifest", file=sys.stderr)
+    if sample.compared_by == ["group"]:
+        print(GROUP_NAMES_ALONE, file=sys.stderr)
     warnings += sample.merged
     sample.check_training_events(warnings)
     fractions = sample.fold_fractions(warnings)
@@ -1186,7 +1295,8 @@ def run(args) -> tuple[str, dict]:
             writer = csv.writer(handle, lineterminator="\n")
             writer.writerow(["id", "fold", *score_columns, *calibrated_columns, "out_of_domain", "ood_reasons", *kept])
             total = 0
-            for first, chunk in chunks(events, list(dict.fromkeys([*stored, *training.features])), stored, args):
+            for first, chunk in chunks(events, list(dict.fromkeys([*stored, *training.features])), stored, args,
+                                       groups=training.group_columns):
                 cells = {c: chunk[c].tolist() for c in stored}
                 ids = sample.ids(cells)
                 total += len(ids)
@@ -1242,11 +1352,14 @@ def run(args) -> tuple[str, dict]:
         "key_columns": dict(zip(training.key_columns, training.key_forms)), "group_columns": training.group_columns,
         "rounds_per_fold": training.rounds,
         "training_manifest_matches": sample.training_events,
-        "unknown_groups": unknown, "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events,
+        "unknown_groups": unknown, "events_without_group": without_group, "compared_by": sample.compared_by,
+        "events_in_another_fold": sample.moved_events,
         "uncertain_matches": sample.uncertain_events, "fold_fractions": fractions,
         "missing_rates": missing_rates,
         "domain_check": {"pattern_without_model": scorer.no_pattern,
-                         "domain_events": args.domain_events, "domain_seed": args.domain_seed},
+                         "domain_events": args.domain_events, "domain_seed": args.domain_seed,
+                         "models": [{"missing_features": list(gone), "checked": checked, "flagged": flagged, **training.expected_flags[gone]}
+                                    for gone, (checked, flagged) in sorted(scorer.by_pattern.items())]},
         "inputs": {"events": {"path": str(events), "sha256": events_hash},
                    "run_summary": {"path": str(args.run_summary), "sha256": training.summary_hash,
                                    "status": training.summary.get("status")},
