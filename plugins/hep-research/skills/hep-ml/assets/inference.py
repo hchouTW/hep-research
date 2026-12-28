@@ -782,10 +782,11 @@ def main() -> int:
             raise InputError("give a checkpoint, or --external-scores")
         return run(args)
     except MissingDependency as exc:
-        print(json.dumps({"status": "missing-dependency", "error": str(exc), "package": exc.package, "install": exc.install}))
+        print(json.dumps({"status": "missing-dependency", "error": str(exc), "package": exc.package, "install": exc.install,
+                          "status_label": args.status}))
         return 3
     except (InputError, OSError, KeyError, ValueError) as exc:
-        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}))
+        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}", "status_label": args.status}))
         return 2
 
 

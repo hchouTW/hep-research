@@ -77,7 +77,7 @@ class InferenceCase(unittest.TestCase):
         """Exit 2, the reason, and no file written."""
         before = sorted(self.dir.iterdir())
         report = self.infer(table, *options, code=2, **where)
-        self.assertEqual(report["status"], "rejected")
+        self.assertEqual((report["status"], report["status_label"]), ("rejected", "unvalidated"))
         self.assertIn(says, report["error"])
         self.assertEqual(sorted(self.dir.iterdir()), before)
 
