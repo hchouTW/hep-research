@@ -157,6 +157,24 @@ class DistanceTests(unittest.TestCase):
             ratio = np.mean([f["floor_of_plain"]["mean"] for f in found]) / np.mean([f["plain"] for f in found])
             self.assertLess(abs(math.log(ratio)), math.log(1.35))
 
+    def test_quantile_of_the_floor_for_skewed_features(self):
+        """Log-normal features, 300 against 1,500 rows, 60 null pairs: 3 expected above the 95% quantile, 8 allowed (2.9 deviations);
+        halves of full simulation gave 30%."""
+        above = np.zeros(2)
+        for seed in range(60):
+            rng = np.random.default_rng([41, seed])
+            f = report.distances(np.exp(0.5 * rng.normal(size=(300, 2))), np.exp(0.5 * rng.normal(size=(1500, 2))), None, None, "reference-sd", rng)
+            above += f["frechet"]["plain"] > f["frechet"]["floor_of_plain"]["quantile_95"], f["kernel"]["estimate"] > f["kernel"]["floor"]["quantile_95"]
+        self.assertLessEqual(above.max(), 8)
+
+    def test_dealt_blocks(self):
+        groups = np.repeat(np.arange(50), 4)
+        block, sides = report.dealt_blocks(groups, groups, 200, 200, np.random.default_rng(42))
+        codes = np.concatenate([groups, groups + 50])
+        self.assertTrue(all(len(set(block[codes == g].tolist())) == 1 for g in range(100)))
+        self.assertEqual(set(sides.sum(axis=1).tolist()), {len(sides[0]) / 2})
+        self.assertIsNone(report.dealt_blocks(groups, None, 200, 200, np.random.default_rng(1)))
+
     def test_blocks_keep_groups(self):
         groups = np.repeat(np.arange(130), 7)
         block = report.blocks_of(groups, len(groups), np.random.default_rng(11))
@@ -228,8 +246,17 @@ class WholeReportTests(unittest.TestCase):
 
     def test_matching_keeps_equal_conditions(self):
         e = np.random.default_rng(17).uniform(1, 2, 500)
-        first, second, lonely = report.matched_rows(np.arange(500), np.arange(500), e[:, None], e[:, None], None, None, np.random.default_rng(1))
-        self.assertEqual((len(first), len(second), lonely), (500, 500, 0.0))
+        match = report.matched_rows(np.arange(500), np.arange(500), e[:, None], np.random.default_rng(2).permutation(e)[:, None], None, None, np.random.default_rng(1))
+        self.assertEqual((len(match["rows_r"]), len(match["rows_g"]), match["reason"]), (500, 500, None))
+
+    def test_kept_rows_have_the_common_spectrum(self):
+        """Flat against 2 x on 0 to 1: the common density min(1, 2 x) / 0.75 has the mean 13/18 - 1/18 = 11/18, and 75% are kept."""
+        rng = np.random.default_rng(43)
+        x = rng.random((20000, 1)), np.sqrt(rng.random((20000, 1)))
+        match = report.matched_rows(np.arange(20000), np.arange(20000), *x, None, None, rng)
+        for values, kept in zip(x, (match["rows_r"], match["rows_g"])):
+            self.assertAlmostEqual(len(kept) / 20000, 0.75, delta=0.015)
+            self.assertAlmostEqual(values[kept].mean(), 11 / 18, delta=0.01)
 
     def test_condition_that_one_sample_lacks(self):
         rng = np.random.default_rng(18)
@@ -366,13 +393,111 @@ class WholeReportTests(unittest.TestCase):
             rng = np.random.default_rng([25, seed])
             pair = []
             for _ in range(2):
-                e = rng.uniform(1, 2, 1200)
+                e = np.full(1200, 1.5)
                 pair.append(sample(shower_features(rng, e) + np.repeat(rng.normal(size=(60, 3)), 20, axis=0), e, np.repeat(np.arange(60), 20)))
             for use in alarms:
                 config = configuration(conditions=[{"column": "energy", "edges": [1, 2]}], group_column="particle" if use else None, same_group_kind=False)
                 alarms[use] += quick(config, pair if use else [{**p, "groups": None, "labels": None} for p in pair])["verdict"] == "difference-found"
         self.assertLessEqual(alarms[True], 2)
         self.assertGreaterEqual(alarms[False], 8)
+
+    def tilted(self, rng, rows, tilt):
+        """Three conditions in one bin each, a feature that follows their product closely."""
+        a, b, c = (rng.random(rows) ** (1 / (1 + tilt)) for _ in range(3))
+        X = np.column_stack([(1 + a) * (1 + b) * (1 + c) * (1 + 0.02 * rng.normal(size=rows)), a - b + 0.05 * rng.normal(size=rows), rng.normal(size=rows)])
+        return {**sample(X), "conditions": {"a": a, "b": b, "c": c}}
+
+    def test_three_conditions_with_other_spectra(self):
+        """20 toys, at most 3 alarms (as above); strata along the axes gave alarms in most of them. The bin has to be compared."""
+        config = configuration(conditions=[{"column": k, "edges": [0, 1]} for k in "abc"])
+        found = [quick(config, [self.tilted(np.random.default_rng([31, k, seed]), 2000, 0.4 * k) for k in range(2)]) for seed in range(20)]
+        self.assertLessEqual(sum(f["verdict"] == "difference-found" for f in found), 3)
+        self.assertLessEqual(sum(f["cells"][0]["comparable"] is False for f in found), 4)
+
+    def test_what_the_fit_of_the_spectra_misses(self):
+        """A gap in one condition, and 80 rows for three conditions: not compared, although a feature differs grossly."""
+        rng = np.random.default_rng(32)
+        config = configuration(conditions=[{"column": k, "edges": [0, 1]} for k in "abc"])
+        for rows in (4000, 80):
+            first, second = self.tilted(rng, rows, 0), self.tilted(rng, rows, 0)
+            if rows == 4000:
+                keep = np.abs(second["conditions"]["a"] - 0.5) > 0.03
+                second = {**second, "X": second["X"][keep], "conditions": {k: v[keep] for k, v in second["conditions"].items()}}
+            second["X"][:, 2] += 3
+            out = quick(config, (first, second))
+            self.assertEqual((out["verdict"], out["findings"], out["cells"][0]["comparable"]), ("inconclusive", [], False))
+            self.assertTrue(any("not compared" in r for r in out["reasons"]))
+
+    def test_strong_tilt_in_few_rows_is_not_matched(self):
+        rng = np.random.default_rng(33)
+        e = rng.random((2, 60, 1)) ** np.array([1, 0.02])[:, None, None]
+        self.assertIsNotNone(report.matched_rows(np.arange(60), np.arange(60), e[0], e[1], None, None, rng)["reason"])
+
+    def test_conditions_that_vary_in_groups(self):
+        rng = np.random.default_rng(34)
+        config = configuration(conditions=[{"column": "energy", "edges": [1, 2]}], group_column="event", same_group_kind=False)
+        groups, e = np.repeat(np.arange(60), 20), rng.uniform(1, 2, (2, 1200))
+        for energies, compared in (((e[0], e[1]), False), ((e[0], e[0]), True), ((e[0], e[0][::-1]), True), ((e[0], np.roll(e[0], 1)), False)):
+            pair = [sample(shower_features(rng, x), x, groups) for x in energies]
+            pair[1]["X"][:, 2] += 2
+            out = quick(config, pair)
+            self.assertEqual((out["verdict"], out["cells"][0]["comparable"]), ("difference-found" if compared else "inconclusive", compared))
+
+    def test_bins_that_cut_groups(self):
+        """Groups with rows in several bins: the single bins are compared, all bins together only at equal lists of bins."""
+        rng = np.random.default_rng(35)
+        config = configuration(conditions=[{"column": "kind", "values": ["a", "b"]}], group_column="event", same_group_kind=False)
+        kinds = [rng.choice(["a", "b"], 3000) for _ in range(2)]
+        out = quick(config, [{**sample(rng.normal(size=(3000, 3)), None, np.repeat(np.arange(100), 30)), "conditions": {"kind": k}} for k in kinds])
+        self.assertEqual([c["comparable"] for c in out["cells"]], [True, True, False])
+        self.assertTrue(any("all bins together not compared" in n for n in out["notes"]))
+
+    def test_groups_in_one_sample_only(self):
+        rng = np.random.default_rng(36)
+        X = rng.normal(size=(2000, 3))
+        _, out = report.compare(configuration(conditions=[]), sample(X), sample(X + 1, None, np.repeat(np.arange(100), 20)))
+        self.assertEqual((out["verdict"], out["findings"]), ("inconclusive", []))
+        self.assertTrue(any("only one of the samples has groups" in r for r in out["reasons"]))
+
+    def test_tail_without_a_test_is_a_reason(self):
+        """150 groups of 30 rows and 2% negative energies: 3 expected groups, so nothing is said, and this is a reason."""
+        rng = np.random.default_rng(37)
+        X = [np.column_stack([rng.gamma(4, 1, 4500), rng.normal(size=4500)]) for _ in range(2)]
+        X[1][rng.random(4500) < 0.02, 0] = -0.01
+        config = report.checked_config({"features": [{"name": "e", "threshold": 0.1}, "b"], "conditions": [], "group_column": "g", "same_group_kind": False,
+                                        "power_repeats": 20, "distortions": [{"kind": "shift", "feature": "e", "strength": 1, "scan": []}]})
+        _, out = report.compare(config, *(sample(x, None, np.repeat(np.arange(150), 30)) for x in X), descriptive=False)
+        self.assertEqual(out["verdict"], "inconclusive")
+        self.assertTrue(any(r.startswith("tails or shares below a threshold not tested for") for r in out["reasons"]))
+
+    def test_feature_that_is_constant_in_one_bin(self):
+        rng = np.random.default_rng(38)
+        pair = shower_pair(rng, 600)
+        for s in pair:
+            s["X"][s["conditions"]["energy"] < 2, 1] = 0
+        config = configuration(distortions=[{**SHIFT, "strength": 1}])
+        _, out = report.compare(config, *pair, descriptive=False)
+        self.assertEqual((out["verdict"], out["generative_validation"]["bins_without_power"]), ("no-difference-found", {"depth": ["energy 1 to 2"]}))
+        self.assertTrue(any("without power" in n and "depth in energy 1 to 2" in n for n in out["notes"]))
+        pair[1]["X"][np.flatnonzero(pair[1]["conditions"]["energy"] < 2)[:5], 1] = 1
+        _, out = report.compare(config, *pair, descriptive=False)
+        self.assertEqual(out["verdict"], "inconclusive")
+        self.assertTrue(any("depth is constant in full simulation but not in" in r for r in out["reasons"]))
+
+    def test_rows_that_the_other_sample_lacks_are_a_share_of_each(self):
+        rng = np.random.default_rng(39)
+        e = rng.uniform(1, 2, 800), rng.uniform(3, 4, 800)
+        out = quick(configuration(conditions=[{"column": "energy", "edges": [1, 4]}]), [sample(shower_features(rng, x), x) for x in e])
+        self.assertIn(out["verdict"], ("inconclusive",))
+        match = report.matched_rows(np.arange(800), np.arange(800), *(np.concatenate([x[:400], rng.uniform(5, 6, 400)])[:, None] for x in e), None, None, rng)
+        self.assertLessEqual(max(match["lacking"].values()), 1)
+
+    def test_huge_values_are_refused(self):
+        X = np.random.default_rng(40).normal(size=(500, 3))
+        wrong = X.copy()
+        wrong[:3, 1] = 1.79e308
+        with self.assertRaisesRegex(report.InputError, "generated sample: depth has values above"):
+            report.compare(configuration(conditions=[]), sample(X), sample(wrong))
 
     @unittest.skipUnless(importlib.util.find_spec("xgboost"), "xgboost not installed")
     def test_trees_see_a_dependence_that_products_do_not(self):

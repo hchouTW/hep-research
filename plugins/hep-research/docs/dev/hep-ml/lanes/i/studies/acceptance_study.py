@@ -256,9 +256,10 @@ def power_configuration(toy, fault, strength, **options):
 def reported_power(config, reference, generated, rng, where=2):
     cells, _ = report.make_cells(config, reference, generated)
     _, rows_r, rows_g = cells[where]
-    rows_r, rows_g, _ = report.matched_rows(np.flatnonzero(rows_r), np.flatnonzero(rows_g), *(s["conditions"]["energy"][m][:, None] for s, m in
-                                            ((reference, rows_r), (generated, rows_g))), *(None if s["groups"] is None else s["groups"][m]
-                                            for s, m in ((reference, rows_r), (generated, rows_g))), rng)
+    pairs = ((reference, rows_r), (generated, rows_g))
+    matched = report.matched_rows(np.flatnonzero(rows_r), np.flatnonzero(rows_g), *(s["conditions"]["energy"][m][:, None] for s, m in pairs),
+                                  *(None if s["groups"] is None else s["groups"][m] for s, m in pairs), rng)
+    rows_r, rows_g = matched["rows_r"], matched["rows_g"]
     groups = [None if s["groups"] is None else s["groups"][m] for s, m in ((reference, rows_r), (generated, rows_g))]
     settings = report.Settings(config, len(cells))
     seed = int(reference["X"][0, 0] * 1e6) % 100_000

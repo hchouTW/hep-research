@@ -85,15 +85,18 @@ SPLIT_TEST = "split test"
 KINDS = {"shift": math.inf, "width": math.inf, "factor": math.inf, "tail-loss": 1.0, "decorrelate": 1.0, "dropout": 1.0}  # largest strength
 SCAN = (0.25, 0.5, 2.0, 4.0)
 MIN_EXPECTED = 10          # expected rows of the smaller sample in a histogram bin
-CONDITION_RATE = 0.01      # error rate of all comparisons of the conditions together
+CONDITION_RATE = 0.05      # error rate of all comparisons of the conditions after the matching together
 COPY_LEVEL = 1e-6          # level of the test for shared events
 JACKKNIFE_BLOCKS = 40
 FLOOR_HALVES = 200
+DEALT_BLOCKS = 80          # blocks of the rows of both files for the quantile of the floor
+LARGEST_VALUE = 1e50       # larger ones overflow in products of squares
 KERNEL_ROWS = 4000
 KERNEL_DEGREE = 4
 POINT_SHARE = 0.05         # share of the rows from which a value counts as a point of its own, such as the zeros of an energy
-STRATUM_UNITS = 40         # rows (groups) of the smaller sample in a stratum of the conditions
-LONELY_UNITS = 20          # expected units of a stratum that one sample lacks, from which this is no chance
+UNITS_PER_TERM = 10        # rows (groups) of the smaller sample per term in the fit of the ratio of the spectra; half of them must be kept
+LACKING_RATIO = 50         # one sample lacks conditions that are so many times more frequent in the other one
+LACKING_UNITS = 20         # if this concerns more units than this
 EARLY_REPEATS = 50         # after every 50 injections it is checked whether more are needed
 EARLY_LEVEL = 0.998        # confidence of the interval used for that
 MAX_CELLS = 2000
@@ -552,7 +555,24 @@ def random_halves(blocks: int, rng):
 def scaled_floor(values, sizes_1, sizes_2, n_r: float, n_g: float) -> dict:
     """The distance of two halves of full simulation, brought to the sizes of the comparison: under the null it scales with 1/n_1 + 1/n_2."""
     scaled = values * (1 / n_r + 1 / n_g) / (1 / sizes_1 + 1 / sizes_2)
-    return {"mean": float(scaled.mean()), "quantile_95": float(np.quantile(scaled, 0.95))}
+    return {"mean": float(scaled.mean()), "quantile_95": float(np.quantile(scaled, 0.95, method="higher"))}
+
+
+def dealt_blocks(groups_r, groups_g, n_r: int, n_g: int, rng):
+    """(block of every row of both samples together, choices [FLOOR_HALVES, blocks] of the blocks that play full simulation), sizes as in the
+    comparison; None if only one sample has groups. Under equal laws the rows (groups) can be exchanged."""
+    if (groups_r is None) != (groups_g is None):
+        return None
+    if groups_r is None:
+        codes, units_r = np.arange(n_r + n_g), n_r
+    else:
+        code_r, code_g = (np.unique(g, return_inverse=True)[1].ravel() for g in (groups_r, groups_g))
+        units_r = int(code_r.max()) + 1
+        codes = np.concatenate([code_r, code_g + units_r])
+    total = int(codes.max()) + 1
+    count = min(total, max(DEALT_BLOCKS, min(5 * DEALT_BLOCKS, math.ceil(8 * total / min(units_r, total - units_r)))))
+    side = np.arange(count) < min(count - 2, max(2, round(count * units_r / total)))
+    return (rng.permutation(total) % count)[codes], np.array([rng.permutation(side) for _ in range(FLOOR_HALVES)], dtype=float)
 
 
 def kernel_sums(X, Y, block_x, block_y):
@@ -599,8 +619,14 @@ def distances(X_r, X_g, groups_r, groups_g, scale_kind: str, rng) -> dict:
     estimate, error = jackknife(plain, frechet(*less_r, *whole_g), frechet(*less_g, *whole_r))
     halves = random_halves(len(one_r), rng)
     (n_1, *first), (n_2, *second) = m_r.of(halves), m_r.of(1 - halves)
-    out["frechet"] = {"estimate": estimate, "error": error, "plain": plain,
-                      "floor_of_plain": scaled_floor(frechet(*first, *second), n_1, n_2, len(X_r), len(X_g))}
+    floor = {"mean": scaled_floor(frechet(*first, *second), n_1, n_2, len(X_r), len(X_g))["mean"], "quantile_95": None}
+    dealt = dealt_blocks(groups_r, groups_g, len(X_r), len(X_g), rng)
+    if dealt is not None:
+        moments = Moments(np.vstack([X_r, X_g]), dealt[0])
+        (n_1, *first), (n_2, *second) = moments.of(dealt[1]), moments.of(1 - dealt[1])
+        floor["quantile_95"] = scaled_floor(frechet(*first, *second), n_1, n_2, len(X_r), len(X_g))["quantile_95"]
+    out["frechet"] = ({"estimate": estimate, "error": error, "plain": plain, "floor_of_plain": floor}
+                      if all(math.isfinite(v) for v in (estimate, error, plain, *floor.values()) if v is not None) else {"reason": "the moments overflow: outliers"})
 
     keep_r, keep_g = (np.sort(rng.permutation(len(X))[:KERNEL_ROWS]) for X in (X_r, X_g))
     X_r, X_g = X_r[keep_r], X_g[keep_g]
@@ -619,9 +645,15 @@ def distances(X_r, X_g, groups_r, groups_g, scale_kind: str, rng) -> dict:
         halves = random_halves(len(n_r), rng)
         other = 1 - halves
         apart = within(rr, n_r, halves) + within(rr, n_r, other) - 2 * ((halves @ rr) * other).sum(axis=1) / ((halves @ n_r) * (other @ n_r))
-        floor = scaled_floor(apart, halves @ n_r, other @ n_r, len(X_r), len(X_g))
+        floor = {"mean": scaled_floor(apart, halves @ n_r, other @ n_r, len(X_r), len(X_g))["mean"], "quantile_95": None}
+        dealt = dealt_blocks(*(None if g is None else g[keep] for g, keep in ((groups_r, keep_r), (groups_g, keep_g))), len(X_r), len(X_g), rng)
+        if dealt is not None:
+            both, (block, sides) = np.vstack([X_r, X_g]), dealt
+            sums, n, others = kernel_sums(both, both, block, block), np.bincount(block).astype(float), 1 - sides
+            apart = within(sums, n, sides) + within(sums, n, others) - 2 * ((sides @ sums) * others).sum(axis=1) / ((sides @ n) * (others @ n))
+            floor["quantile_95"] = scaled_floor(apart, sides @ n, others @ n, len(X_r), len(X_g))["quantile_95"]
     out["kernel"] = ({"estimate": value, "error": error, "floor": floor, "rows": [len(X_r), len(X_g)]}
-                     if all(map(math.isfinite, (value, error, *floor.values()))) else {"reason": "the kernel overflows: outliers"})
+                     if all(map(math.isfinite, (value, error, *(v for v in floor.values() if v is not None)))) else {"reason": "the kernel overflows: outliers"})
     return out
 
 
@@ -756,41 +788,128 @@ def condition_p(values_r, values_g, groups_r, groups_g, bins: int) -> float | No
     return homogeneity(np.searchsorted(cuts, values_r), np.searchsorted(cuts, values_g), len(cuts), groups_r, groups_g)["p"]
 
 
-def matched_rows(first, second, conditions_r, conditions_g, groups_r, groups_g, rng):
-    """(kept rows of both samples, share of the rows in stretches of the conditions that one sample lacks). The rows (positions first,
-    second in a cell) are cut into strata of about STRATUM_UNITS units of the smaller sample along the condition columns; in each
-    stratum the sample that has too many units for the overall ratio loses some at random. conditions: [rows, columns], where the first
-    column may number the bins; with groups whole groups are kept or lost, if a condition is one number per group."""
+def condition_terms(values):
+    """(terms [rows, terms], fitted): Legendre polynomials of the pooled ranks of the conditions and their products. fitted marks those
+    that describe the ratio of the spectra; the others only test whether these are enough."""
+    axes = []
+    for column in values.T:
+        _, code, count = np.unique(column, return_inverse=True, return_counts=True)
+        rank = (2 * np.cumsum(count) - count) / len(column) - 1
+        axes.append([special.eval_legendre(d, rank)[code.ravel()] for d in range(1, min(6, len(count) - 1) + 1)])
+    terms = [(axis[d], d < 4) for axis in axes for d in range(len(axis))]
+    for first, second in itertools.combinations(axes, 2):
+        terms += [(first[a] * second[b], a + b < 2) for a in range(min(3, len(first))) for b in range(min(3, len(second)))]
+    return np.column_stack([t for t, _ in terms]), np.array([f for _, f in terms])
+
+
+def log_spectrum_ratio(terms, is_generated):
+    """ln of the density of the generated units over that of full simulation, times the ratio of their numbers: logistic regression."""
+    design = np.column_stack([np.ones(len(terms)), terms])
+    penalty = np.full(design.shape[1], 1e-3)
+    share = is_generated.mean()
+    coefficients = np.zeros(design.shape[1])
+    coefficients[0] = math.log(share / (1 - share))
+
+    def loss(c):
+        odds = design @ c
+        return float(np.logaddexp(0, odds).sum() - odds[is_generated].sum() + 0.5 * (penalty * c * c).sum())
+
+    now = loss(coefficients)
+    for _ in range(50):
+        chance = special.expit(design @ coefficients)
+        slope = design.T @ (chance - is_generated) + penalty * coefficients
+        step = np.linalg.solve((design * (chance * (1 - chance))[:, None]).T @ design + np.diag(penalty), slope)
+        while loss(coefficients - step) > now + 1e-9 and np.abs(step).max() > 1e-9:
+            step = step / 2
+        coefficients = coefficients - step
+        now = loss(coefficients)
+        if np.abs(step).max() < 1e-6:
+            break
+    return design @ coefficients
+
+
+def matched_rows(first, second, conditions_r, conditions_g, groups_r, groups_g, rng, cell_r=None, cell_g=None) -> dict:
+    """rows_r, rows_g: the rows (positions first, second of the samples) at matched conditions; lacking: the share of the rows of each sample
+    at conditions that the other one lacks; left: p-value of a remaining difference; or reason, why the samples cannot be compared.
+    With o the ratio of the spectra (generated over full simulation), a unit of full simulation is kept with probability min(1, o), a generated
+    one with min(1, 1/o): the kept ones have one distribution of all conditions together. With groups whole groups are kept or
+    lost. cell_r, cell_g: numbers of the bins."""
     taken = []
-    for rows, values, groups in ((first, conditions_r, groups_r), (second, conditions_g, groups_g)):
+    for rows, values, cell, groups in ((first, conditions_r, cell_r, groups_r), (second, conditions_g, cell_g, groups_g)):
         codes = np.arange(len(rows)) if groups is None else np.unique(groups, return_inverse=True)[1].ravel()
-        example = np.unique(codes, return_index=True)[1]
-        if (values != values[example][codes]).any():  # conditions that vary inside a group: no matching
-            return first, second, 0.0
-        taken.append((codes, values[example]))
-    n_r, n_g = (len(v) for _, v in taken)
-    pooled = np.vstack([v for _, v in taken])
-    strata = max(1, int(min(n_r, n_g) // STRATUM_UNITS))
-    columns = [k for k in range(pooled.shape[1]) if pooled[:, k].min() < pooled[:, k].max()]
-    code = np.zeros(len(pooled), dtype=np.int64)
-    for k in columns:
-        cuts = max(1, round(strata ** (1 / len(columns))))
-        for part in np.unique(code):
-            inside = np.flatnonzero(code == part)
-            limits = histogram_cuts(np.sort(pooled[inside, k]), cuts, len(inside) / cuts)
-            code[inside] = part * (cuts + 1) + np.searchsorted(limits, pooled[inside, k])
-        code = np.unique(code, return_inverse=True)[1].ravel()
-    count_r, count_g = np.bincount(code[:n_r], minlength=code.max() + 1), np.bincount(code[n_r:], minlength=code.max() + 1)
-    ratio = n_r / n_g
-    want_r, want_g = np.minimum(count_r, np.round(count_g * ratio)), np.minimum(count_g, np.round(count_r / ratio))
-    kept = []
-    for (codes, _), part, want in zip(taken, (code[:n_r], code[n_r:]), (want_r, want_g)):
-        order = np.lexsort((rng.random(len(part)), part))  # random order inside each stratum
-        place = np.empty(len(part), dtype=np.int64)
-        place[order] = np.arange(len(part)) - np.searchsorted(part[order], part[order])
-        kept.append((place < want[part])[codes])
-    lonely = np.maximum(count_r / n_r, count_g / n_g)[((count_r == 0) | (count_g == 0)) & (count_r / n_r + count_g / n_g > LONELY_UNITS / min(n_r, n_g))]
-    return first[kept[0]], second[kept[1]], float(lonely.sum())
+        table = np.column_stack([np.zeros(len(rows)) if cell is None else cell, values]) + 0.0
+        taken.append((codes, table, np.unique(codes, return_index=True)[1]))
+    result = {"rows_r": first, "rows_g": second, "lacking": {"reference": 0.0, "generated": 0.0}, "reason": None}
+
+    def same_lists() -> bool:
+        lists = []
+        for codes, table, start in taken:
+            order = np.lexsort((*table.T, codes))
+            lists.append(sorted(part.tobytes() for part in np.split(table[order], np.flatnonzero(np.diff(codes[order])) + 1)))
+        return lists[0] == lists[1]
+
+    if any((table != table[start][codes]).any() for codes, table, start in taken):
+        if not same_lists():
+            result["reason"] = "conditions vary inside the groups and the two samples do not hold the same lists of them, so they cannot be matched"
+        return result
+    n_r, n_g = (len(start) for *_, start in taken)
+    pooled, is_generated = np.vstack([table[start] for _, table, start in taken]), np.arange(n_r + n_g) >= n_r
+    if n_r == n_g and same_lists():
+        return result
+    keep, lacking = np.zeros(len(pooled), dtype=bool), np.zeros(2)
+    for number in np.unique(pooled[:, 0]):
+        inside = np.flatnonzero(pooled[:, 0] == number)
+        values, generated = pooled[inside, 1:], is_generated[inside]
+        smaller = int(min(generated.sum(), len(inside) - generated.sum()))
+        if not smaller:
+            lacking[int(generated[0])] += len(inside)
+            continue
+        values = values[:, values.min(axis=0) < values.max(axis=0)]
+        log_ratio, needed = np.full(len(inside), math.log(generated.sum() / (~generated).sum())), 0
+        if values.shape[1]:
+            terms, fitted = condition_terms(values)
+            needed = UNITS_PER_TERM * int(fitted.sum())
+            if smaller < needed:
+                result["reason"] = (f"too few rows or groups to match the conditions, {needed} are needed in each sample for {values.shape[1]} "
+                                    f"condition{'s' * (values.shape[1] > 1)} that vary inside a bin")
+                return result
+            log_ratio = log_spectrum_ratio(terms[:, fitted], generated)
+        log_ratio = log_ratio - math.log(n_g / n_r)
+        keep[inside] = np.log(rng.random(len(inside))) < np.where(generated, -log_ratio, log_ratio)
+        lacking += (~generated & (log_ratio < -math.log(LACKING_RATIO))).sum(), (generated & (log_ratio > math.log(LACKING_RATIO))).sum()
+        if 2 * min((keep[inside] & generated).sum(), (keep[inside] & ~generated).sum()) < needed:
+            result["reason"] = "the spectra of the conditions differ too much for the number of rows to be matched"
+            return result
+    lacking[lacking <= LACKING_UNITS] = 0
+    result["lacking"] = {"reference": float(lacking[0] / n_r), "generated": float(lacking[1] / n_g)}
+    result["rows_r"], result["rows_g"] = first[keep[:n_r][taken[0][0]]], second[keep[n_r:][taken[1][0]]]
+    result["left"] = left_p(pooled[keep], is_generated[keep])
+    return result
+
+
+def left_p(pooled, is_generated) -> float | None:
+    """Smallest p-value, times the number of bins, of the terms that the fit of the ratio of the spectra did not have (matched units)."""
+    found = []
+    for number in np.unique(pooled[:, 0]):
+        inside = pooled[:, 0] == number
+        values, generated = pooled[inside, 1:], is_generated[inside]
+        smaller = min(generated.sum(), len(generated) - generated.sum())
+        values = values[:, values.min(axis=0) < values.max(axis=0)]
+        if not values.shape[1] or not smaller:
+            continue
+        terms, fitted = condition_terms(values)
+        others = terms[:, ~fitted][:, :int(smaller) // UNITS_PER_TERM]
+        if not others.shape[1]:
+            continue
+        design = np.column_stack([np.ones(len(terms)), terms[:, fitted]])
+        others = others - design @ np.linalg.lstsq(design, others, rcond=None)[0]
+        difference = others[generated].mean(axis=0) - others[~generated].mean(axis=0)
+        value, vector = np.linalg.eigh(np.atleast_2d(np.cov(others.T)))
+        good = value > 1e-9
+        if good.any():
+            size = 1 / generated.sum() + 1 / (~generated).sum()
+            found.append(float(special.chdtrc(int(good.sum()), ((difference @ vector[:, good]) ** 2 / value[good]).sum() / size)))
+    return min(1.0, min(found) * len(found)) if found else None
 
 
 def shared_rows(X_r, X_g) -> dict:
@@ -846,9 +965,14 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     for column in ranged:
         reference["conditions"][column], generated["conditions"][column] = same_precision(reference["conditions"][column], generated["conditions"][column])
     cells, outside = make_cells(config, reference, generated)
+    for name, sample in (("full simulation", reference), ("generated sample", generated)):
+        if (np.abs(sample["X"]) > LARGEST_VALUE).any():
+            column = int(np.argmax((np.abs(sample["X"]) > LARGEST_VALUE).any(axis=0)))
+            raise InputError(f"{name}: {names[column]} has values above {LARGEST_VALUE:g}. Treat them like values that are not finite: report their number")
+    one_grouped = (reference["groups"] is None) != (generated["groups"] is None)
     settings = Settings(config, len(cells))
     several = len(cells) > 1
-    checks = len(cells) * len(ranged)
+    checks = len(cells) * (len(ranged) + 1)
     condition_level = CONDITION_RATE / max(1, checks)
     trouble: dict = {}  # text -> cells
     notes: list = []
@@ -856,21 +980,28 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     no_histogram: dict = {}
     entries, feature_list, split_list = [], [], []
     varied = np.zeros(d, dtype=bool)
+    fixed: dict = {}  # feature -> bins where it is constant in full simulation
+    strange: dict = {}  # (feature, bin) -> generated rows with another value than this constant
 
     used = []  # (cell, compared rows of full simulation, compared rows of the generated sample)
     for number, (cell, rows_r, rows_g) in enumerate(cells):
         rows_r, rows_g, available = np.flatnonzero(rows_r), np.flatnonzero(rows_g), {"reference": int(rows_r.sum()), "generated": int(rows_g.sum())}
-        lonely = 0.0
-        columns = (["cell"] if several and cell == ALL_BINS else []) + ranged
-        if columns and min(len(rows_r), len(rows_g)) > 1:
-            values = [np.column_stack([(s["cell"] if c == "cell" else s["conditions"][c])[m].astype(float) for c in columns])
+        together = several and cell == ALL_BINS
+        refused, left = None, None
+        if one_grouped:
+            refused = "only one of the samples has groups: the tests are not valid for a value that whole groups share, and rows cannot be exchanged for the power"
+        elif (ranged or together) and min(len(rows_r), len(rows_g)) > 1:
+            values = [np.column_stack([s["conditions"][c][m].astype(float) for c in ranged]) if ranged else np.empty((len(m), 0))
                       for s, m in ((reference, rows_r), (generated, rows_g))]
-            rows_r, rows_g, lonely = matched_rows(rows_r, rows_g, *values, *(None if s["groups"] is None else s["groups"][m] for s, m in
-                                                                             ((reference, rows_r), (generated, rows_g))),
-                                                  np.random.default_rng([config["seed"], 3, number]))
-        used.append((cell, rows_r, rows_g))
-        if lonely and (cell != ALL_BINS or not several):
-            trouble.setdefault(f"{lonely:.0%} of the rows are at conditions that the other sample lacks", []).append(cell)
+            bins_of = [s["cell"][m] if together else None for s, m in ((reference, rows_r), (generated, rows_g))]
+            match = matched_rows(rows_r, rows_g, *values, *(None if s["groups"] is None else s["groups"][m] for s, m in ((reference, rows_r), (generated, rows_g))),
+                                 np.random.default_rng([config["seed"], 3, number]), *bins_of)
+            rows_r, rows_g, refused, left = match["rows_r"], match["rows_g"], match["reason"], match.get("left")
+            lonely = " and ".join(f"{share:.0%} of the {'rows of full simulation' if s == 'reference' else 'generated rows'}" for s, share in match["lacking"].items() if share)
+            if lonely and not together:
+                trouble.setdefault(f"{lonely} are at conditions that the other sample lacks", []).append(cell)
+        if not refused:
+            used.append((cell, rows_r, rows_g))
         X_r, X_g = reference["X"][rows_r], generated["X"][rows_g]
         g_r, g_g = (None if s["groups"] is None else s["groups"][m] for s, m in ((reference, rows_r), (generated, rows_g)))
         label_r, label_g = (None if s["groups"] is None else s["labels"][m] for s, m in ((reference, rows_r), (generated, rows_g)))
@@ -887,20 +1018,28 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
             p = condition_p(reference["conditions"][column][rows_r], generated["conditions"][column][rows_g], g_r, g_g, config["bins"])
             if p is not None:
                 seen[column] = p
+        if left is not None:
+            seen["combinations"] = left
         different = [c for c, p in seen.items() if p <= condition_level]
-        entry["comparable"], entry["condition_p_values"] = not different, seen
-        if different:
-            if cell == ALL_BINS and several:
-                notes.append(f"{ALL_BINS} together: not compared, the samples have different spectra of {', '.join(different)}; the single bins decide")
+        entry["condition_p_values"] = seen
+        if different and not refused:
+            refused = f"the matching did not make the distributions of {', '.join(different)} equal"
+        entry["comparable"] = entry["tested"] = not refused
+        if refused:
+            if together and not one_grouped:
+                notes.append(f"{ALL_BINS} together not compared: {refused}; the single bins decide")
             else:
-                trouble.setdefault(f"not comparable, the samples have different distributions of {', '.join(different)} inside the bin (use finer bins, or "
-                                   "generate at the conditions of the full simulation)", []).append(cell)
-        entry["tested"] = not different
+                trouble.setdefault(f"not compared, {refused}" + ("" if one_grouped else " (generate at the conditions of the full simulation, or use more rows or finer bins)"),
+                                   []).append(cell)
 
         entry["features"] = {}
         constant = (X_r == X_r[0]).all(axis=0) & (X_g == X_r[0]).all(axis=0)
         varied |= ~constant
         for j, name in enumerate(names):
+            if (X_r[:, j] == X_r[0, j]).all() and entry["tested"] and not together:
+                fixed.setdefault(name, []).append(cell)
+                if not constant[j]:
+                    strange[name, cell] = int((X_g[:, j] != X_r[0, j]).sum())
             if constant[j]:
                 entry["features"][name] = {"constant": float(X_r[0, j])}
                 continue
@@ -917,7 +1056,7 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
                     row["not_tested"] = sorted(set(missing) - {"histogram"})
                     untested.setdefault(cell, []).append(name)
             entry["features"][name] = row
-        if not enough:
+        if not enough and not refused:
             trouble.setdefault(f"features not tested, fewer than {shift_report.MIN_GROUPS} rows or groups of equal size in a sample", []).append(cell)
         if constant.all():
             continue
@@ -962,6 +1101,14 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     if no_histogram:
         trouble[f"histogram not tested for {listed(n for f in no_histogram.values() for n in f)}, too few rows or groups for two bins with {MIN_EXPECTED} expected in "
                 "each"] = list(no_histogram)
+    if untested:
+        trouble[f"tails or shares below a threshold not tested for {listed(n for f in untested.values() for n in f)}, fewer than {MIN_EXPECTED} groups are expected "
+                "in them (use more groups, or a larger tail_fraction)"] = list(untested)
+    for (name, cell), rows in strange.items():
+        if not any((f["feature"], f["cell"]) == (name, cell) for f in findings):
+            trouble.setdefault(f"{name} is constant in full simulation but not in {rows} generated rows, too few for a verdict", []).append(cell)
+    if fixed:
+        notes.append("without power, because the feature is constant in full simulation there: " + "; ".join(f"{name} in {listed(where)}" for name, where in fixed.items()))
     if not feature_list:
         trouble.setdefault("no feature was tested", []).append(ALL_BINS)
 
@@ -974,15 +1121,11 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     if any(outside.values()):
         notes.append(f"outside every condition bin and not compared: {outside['reference']} rows of full simulation, {outside['generated']} generated rows")
     if not config["conditions"]:
-        notes.append("compared without condition bins: a fault at some conditions only can be hidden")
+        notes.append("compared without conditions: a fault at some conditions only can be hidden, and a different spectrum of the conditions looks like a fault")
     negative = [f"{names[j]} ({int((generated['X'][:, j] < 0).sum())} rows)" for j, t in enumerate(settings.thresholds)
                 if t is not None and (generated["X"][:, j] < 0).any() and not (reference["X"][:, j] < 0).any()]
     if negative:
         notes.append(f"negative in the generated sample and never in full simulation: {listed(negative)}")
-
-    if untested:
-        notes.append(f"tails or shares below a threshold not tested on their own for {listed(n for f in untested.values() for n in f)}: fewer than {MIN_EXPECTED} groups "
-                     f"are expected in them ({listed(untested)})")
 
     power = {"minimum_required": config["minimum_power"], "most_repeats": config["power_repeats"], "level_per_feature_test": settings.feature_level,
              "level_per_split_test": settings.split_level, "distortions": [], "minimum": None,
@@ -1005,19 +1148,18 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
                        "correction": "Holm, half of the rate for each of the two families", "conditions": CONDITION_RATE},
         "power": power, "cells": entries, "outside": outside, "shared_events": copies, "not_seen": not_seen,
         "assumption": "independent rows or groups; full simulation that the generator was not trained on",
-        "generative_validation": validation_block(config, verdict, reasons, findings, entries, power, not_seen),
+        "generative_validation": validation_block(config, verdict, reasons, findings, entries, power, not_seen, fixed),
         "defaults_used": config["defaults_used"], "seed": config["seed"]}
 
 
 def add_power(power: dict, trouble: dict, config, settings, cells, reference, generated) -> None:
-    single = [k for k, (cell, *_) in enumerate(cells) if cell != ALL_BINS or len(cells) == 1]
-    for number, distortion in enumerate(config["distortions"]):
+    single = [cell for cell, *_ in cells if cell != ALL_BINS or not config["conditions"]]
+    for number, distortion in enumerate(config["distortions"] if single else ()):
         record = {"kind": distortion["kind"], "feature": distortion["feature"], "strength": distortion["strength"], "cells": []}
         text = f"{distortion['kind']} {distortion['strength']:g} of {distortion['feature']}"
         weak = []
-        for k in single:
-            cell, rows_r, rows_g = cells[k]
-            if min(len(rows_r), len(rows_g)) < 2:
+        for k, (cell, rows_r, rows_g) in enumerate(cells):
+            if cell not in single or min(len(rows_r), len(rows_g)) < 2:
                 continue
             groups_r, groups_g = (None if s["groups"] is None else s["groups"][m] for s, m in ((reference, rows_r), (generated, rows_g)))
             result = cell_power(settings, reference["X"][rows_r], generated["X"][rows_g], groups_r, groups_g, distortion, [config["seed"], 2, number, k])
@@ -1042,7 +1184,7 @@ def add_power(power: dict, trouble: dict, config, settings, cells, reference, ge
     power["minimum"] = min(known) if known and None not in known else None
 
 
-def validation_block(config, verdict, reasons, findings, entries, power, not_seen) -> dict:
+def validation_block(config, verdict, reasons, findings, entries, power, not_seen, fixed) -> dict:
     observables = {}
     for name in config["features"]:
         rows = [(e["cell"], e["features"][name]["histogram"]) for e in entries if "histogram" in e.get("features", {}).get(name, {})]
@@ -1059,6 +1201,7 @@ def validation_block(config, verdict, reasons, findings, entries, power, not_see
             "power": power["minimum"], "injected_distortion": [{k: r[k] for k in ("kind", "feature", "strength", "power", "smallest_found_in_every_bin")}
                                                                for r in power["distortions"]],
             "auc": {e["cell"]: e["split_test"]["auc"] for e in entries if "split_test" in e}, "not_seen": not_seen},
+        "bins_without_power": fixed,
         "conditioning_range": {c["column"]: {"values": c["values"]} if "values" in c else {"from": c["edges"][0], "to": c["edges"][-1], "edges": c["edges"]}
                                for c in config["conditions"]},
         "detector_statement": "hep-detector"}
