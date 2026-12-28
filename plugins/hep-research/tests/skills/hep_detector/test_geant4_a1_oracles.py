@@ -122,6 +122,59 @@ class NegativeControls(_Bench):
         super().setUp()
         self.record = self.run_record("run.json")
 
+    def limits(self, ratios, shifts, rels=(-0.01, 0.0, 0.01), scatters=(0.01, 0.02)):
+        """[(case, benchmark, nominal losses, control losses)] over nominal offset x scatter x control scatter x shift."""
+        cases = list(itertools.product(rels, scatters, ratios, shifts))
+        data = [(losses(rel, s), losses(rel + shift, ratio * s)) for rel, s, ratio, shift in cases]
+        out = self.bench([self.entry(self.events(f"n{i}", nom), self.events(f"c{i}", ctl), case[3])
+                          for i, (case, (nom, ctl)) in enumerate(zip(cases, data))])
+        return [(case, b, *d) for case, b, d in zip(cases, out, data)]
+
+    def assert_welch_limits(self, rows):
+        """The reported limit is that of SciPy's Welch interval. Tolerance, fixed beforehand: 0.004 for the reference (0.3 %
+        on |rel| and the tolerance terms)."""
+        wrong = []
+        for case, b, nom, ctl in rows:
+            dl = welch_detection_limit(nom, ctl)
+            if abs(b["detection_limit_relative"] - dl) > 0.004:
+                wrong.append((case, round(b["detection_limit_relative"], 4), round(dl, 4)))
+        self.assertEqual(wrong, [], f"{len(wrong)} of {len(rows)} cases wrong")
+
+    def test_detection_limit_of_controls_up_to_twice_the_nominal_scatter(self):
+        """GEANT4-DETECTION-LIMIT (the quantile of the shift's SE): 36 benchmarks, control scatter 1/2, 1 and 2 times the
+        nominal one, shift +-0.2. Wider controls: see the next test."""
+        rows = self.limits((0.5, 1, 2), (0.2, -0.2))
+        self.assertEqual(len(rows), 36)
+        self.assert_welch_limits(rows)
+
+    def test_detection_limit_of_wide_controls_and_large_shifts(self):
+        """GEANT4-LOSS-SE-OWN-MEAN: control scatter 4 and 8 times the nominal one, shift +-0.2 and +-0.5."""
+        rows = self.limits((4, 8), (0.2, -0.2, 0.5, -0.5))
+        self.assertEqual(len(rows), 48)
+        self.assert_welch_limits(rows)
+
+    def test_se_of_the_shift_in_closed_form(self):
+        """GEANT4-LOSS-SE-OWN-MEAN. K blocks m (1 +- s) have the SE m s / sqrt(K - 1), so the SE of shift = (control -
+        nominal) / reference is sqrt(s_n^2 + s_c^2) / sqrt(K - 1) for scatters in units of the reference: whatever the shift
+        is. Tolerance: 1 % for the reference."""
+        for (rel, s, ratio, shift), b, _, _ in self.limits((1, 4), (0.05, 0.2, -0.2, 0.5, -0.5), rels=(0.0, 0.02)):
+            with self.subTest(rel=rel, scatter=s, ratio=ratio, shift=shift):
+                want = math.hypot(s, ratio * s) / math.sqrt(K - 1)
+                self.assertLess(abs(b["negative_control"]["controls"][0]["se_of_shift"] / want - 1), 0.01)
+
+    def test_detection_limit_does_not_depend_on_the_shift(self):
+        """Invariant of the same rule: with fixed scatters every shift has the same limit."""
+        by_scatter = {}
+        for (_, s, ratio, _), b, _, _ in self.limits((1, 4), (0.05, 0.2, -0.2, 0.5, -0.5), rels=(0.0,)):
+            by_scatter.setdefault((s, ratio), []).append(b["detection_limit_relative"])
+        for case, limits in by_scatter.items():
+            with self.subTest(case=case):
+                self.assertLess(max(limits) - min(limits), 1e-9)
+
+    def test_small_shifts_were_right_before(self):
+        """Negative control: for a shift of 0.1 % the own mean and the reference are the same number to 0.1 %."""
+        self.assert_welch_limits(self.limits((1, 4), (0.001, -0.001), rels=(0.0,)))
+
     def test_control_judged_on_its_shift_whatever_was_declared(self):
         """GEANT4-CONTROL-SHIFT. Domain: true shift of the observable {0.01, 0.055, 0.08, 0.2, 0.5} of either sign x
         declared injection {0.01, 0.055, 0.5, -0.055, -0.5}: 50 benchmarks. Oracle: the control is caught when its
