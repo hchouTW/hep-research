@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 289742,
+   "bytes": 297204,
    "uncited": 0
   },
   "hep-review": {
@@ -4997,8 +4997,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 28314,
-   "lines": 347,
+   "bytes": 34521,
+   "lines": 404,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5020,7 +5020,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "78cf68646 2026-12-28"
+   "last_commit": "8bef53592 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5206,8 +5206,8 @@
   {
    "path": "skills/hep-ml/references/space-and-astroparticle-ml.md",
    "owner": "hep-ml",
-   "bytes": 9599,
-   "lines": 131,
+   "bytes": 10854,
+   "lines": 141,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/charge-confusion.md",
@@ -5220,7 +5220,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "f3e0ff6d4 2026-10-17"
+   "last_commit": "2442d5347 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/tensor-shapes.md",
