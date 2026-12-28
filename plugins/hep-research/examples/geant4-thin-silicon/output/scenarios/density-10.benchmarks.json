@@ -39,6 +39,7 @@
       "sign": "-",
       "status": "caught",
       "summary": "../../recorded/blocks/sp-control.json",
+      "tolerance_total": 0.03223343920770244,
       "verdict_on_control": "fail"
      },
      {
@@ -54,6 +55,7 @@
       "sign": "-",
       "status": "caught",
       "summary": "../../recorded/blocks/sp-control-minus.json",
+      "tolerance_total": 0.03288272751951584,
       "verdict_on_control": "fail"
      }
     ],

@@ -49,7 +49,7 @@
   "mpv": {
    "benchmarks": {
     "thin-layer-mpv": {
-     "detection_limit": 0.06995854203702802,
+     "detection_limit": 0.07202068497283656,
      "negative_control": "caught",
      "relative_difference": 0.014862741643394815,
      "validation_evidence": true,

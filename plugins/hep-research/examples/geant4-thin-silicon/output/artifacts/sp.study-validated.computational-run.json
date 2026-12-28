@@ -70,7 +70,7 @@
    },
    {
     "path": "output/benchmarks-sp.json",
-    "sha256": "6d19afe3ea66dcb6875e72d8a322d96dde0920463dc1bf3b8a94a980ca62e7fb"
+    "sha256": "80cc40157ee41d45c9f3ffc0b2143f22a8cde096bc0d6ec0c623938731ca062a"
    },
    {
     "path": "output/convergence-sp.json",
@@ -128,6 +128,7 @@
         "sign": "+",
         "status": "caught",
         "summary": "../recorded/blocks/sp-control.json",
+        "tolerance_total": 0.03223343920770244,
         "verdict_on_control": "fail"
        },
        {
@@ -143,6 +144,7 @@
         "sign": "-",
         "status": "caught",
         "summary": "../recorded/blocks/sp-control-minus.json",
+        "tolerance_total": 0.03288272751951584,
         "verdict_on_control": "fail"
        }
       ],
@@ -367,7 +369,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "54f4a5164ab9738e"
+    "version": "5089838e4e928543"
    }
   ]
  },

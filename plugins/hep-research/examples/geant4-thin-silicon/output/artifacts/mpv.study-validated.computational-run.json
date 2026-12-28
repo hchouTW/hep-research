@@ -84,7 +84,7 @@
    },
    {
     "path": "output/benchmarks-mpv.json",
-    "sha256": "5c01355894c6d9000a6d544d3d6f73ddbd27b2352ca208f2def415e51b938e9d"
+    "sha256": "8b0ffcf330c2836bb505bb1a41236891cae26fe0c0dda8e5e937c32a8365ea82"
    },
    {
     "path": "output/convergence-mpv.json",
@@ -112,7 +112,7 @@
       "sha256": "0a38ffe25f9b22b28da05e39f260b010c453e3d777d25756417faa2404ae40de"
      },
      "configuration_gap": null,
-     "detection_limit_relative": 0.06995854203702802,
+     "detection_limit_relative": 0.07202068497283656,
      "estimator": "mean of the three-point parabola modes of the K block histograms (bin width 0.002 MeV, bins from the observable declaration), batch-means SE",
      "geant4": 0.08493246265845779,
      "geant4_dof": 15,
@@ -146,7 +146,7 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.06995854203702802,
+        "detection_limit_relative": 0.07202068497283656,
         "injected": "silicon density x 1.069 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": 0.069,
         "relative_difference": 0.08606803226563212,
@@ -156,6 +156,7 @@
         "sign": "+",
         "status": "caught",
         "summary": "../recorded/blocks/mpv-control.json",
+        "tolerance_total": 0.047598095223017674,
         "verdict_on_control": "fail"
        },
        {
@@ -171,10 +172,11 @@
         "sign": "-",
         "status": "caught",
         "summary": "../recorded/blocks/mpv-control-minus.json",
+        "tolerance_total": 0.043416888077284076,
         "verdict_on_control": "fail"
        }
       ],
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "status": "caught"
      },
@@ -187,7 +189,7 @@
      "relative_difference": 0.014862741643394815,
      "relative_se": 0.002879053887669904,
      "scope": {
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "energy_MeV": 10000.0,
       "material": "Si_study",
@@ -375,7 +377,7 @@
     {
      "benchmark": "thin-layer-mpv",
      "scope": {
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "energy_MeV": 10000.0,
       "material": "Si_study",
@@ -521,7 +523,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "54f4a5164ab9738e"
+    "version": "5089838e4e928543"
    }
   ]
  },

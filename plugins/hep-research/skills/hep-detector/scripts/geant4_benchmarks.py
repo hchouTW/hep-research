@@ -115,7 +115,8 @@ layered_sim from adapter 0.2.0) or, for runs before 0.2.0, through assets/geant4
 term for the MPV. Negative controls (A1.10, core/stats/decisions.py): every reference or setup-matched benchmark reruns
 on its controls (Geant4 runs with an error of known size injected on the Geant4 side, the reference unchanged); a
 control is judged on the observable: shift = (control - nominal) / reference with the SE of both runs, caught when the
-control's verdict is fail; detection limit DL = tolerance + |relative difference| + t_0.977(nu) SE_shift (Welch nu);
+control's verdict is fail; detection limit DL = tolerance + |relative difference| + t_0.977(nu) SE_shift (Welch nu;
+the tolerance is the larger one of the nominal and the control, because a control is judged with its own);
 a control is at the claimed limit when caught and |shift| <= 1.1 DL. Controls in both directions validate the claim;
 one direction narrows it to that sign (scope.detection_limit_sign). Gross controls (msc off) do not count.
 
@@ -2067,6 +2068,18 @@ def control_rule(b: dict) -> str:
     return rule
 
 
+def control_detection_limit(res: dict, nres: dict) -> tuple[float, float]:
+    """(SE of the shift, detection limit) of a control nres of the nominal res: DL = tol + |rel| + t_0.977(nu) se_shift
+    (A1.10). A control is caught by its own tolerance, so tol is the larger one of the two runs: a true shift of DL is
+    then caught with probability 0.977 also when the control has the larger SE, and a control with a smaller SE than the
+    nominal does not lower the limit below what the nominal's own tolerance can resolve."""
+    se_n, se_c = res["relative_se"], nres["relative_se"]
+    se_shift = math.hypot(se_n, se_c)
+    tol = max(res["tolerance"]["total"], nres["tolerance"]["total"])
+    return se_shift, detection_limit(tol, res["relative_difference"], se_shift,
+                                     welch_dof(se_n, res["geant4_dof"], se_c, nres["geant4_dof"]))["value"]
+
+
 def planned_detection_limit(res: dict) -> float:
     """The detection limit planned from the nominal run alone: DL = tol + |rel| + t_0.977 sqrt(2) se, nu = 2 dof (a
     control with the nominal's SE), known before any control runs."""
@@ -2160,15 +2173,13 @@ def run_detector_benchmark(b: dict, study: dict, cfg_dir: Path) -> dict:
             caught = nres["verdict"] == "fail" and injected is not None and isinstance(nc.get("injected_relative"), (
                 int, float)) and abs(injected - nc["injected_relative"]) <= 1e-6 * max(1.0, abs(injected))
             shift = (nres["geant4"] - res["geant4"]) / res["reference_value"]
-            se_shift = math.hypot(res["relative_se"], nres["relative_se"])
-            dl = detection_limit(res["tolerance"]["total"], res["relative_difference"], se_shift,
-                                 welch_dof(res["relative_se"], res["geant4_dof"], nres["relative_se"],
-                                           nres["geant4_dof"]))["value"]
+            se_shift, dl = control_detection_limit(res, nres)
             dls.append(dl)
             ctl.append({"status": "caught" if caught else "not-caught", "injected": nc.get("injected"),
                         "injection_in_run": injected,
                         "injected_relative": nc.get("injected_relative"), "shift": shift, "se_of_shift": se_shift,
                         "sign": "+" if shift > 0 else "-", "detection_limit_relative": dl,
+                        "tolerance_total": nres["tolerance"]["total"],
                         "at_claimed_detection_limit": bool(caught and abs(shift) <= 1.1 * dl),
                         "crossings": nc["crossings"], "run_record": nc.get("run_record")})
             if rule == "declared-size/1":
@@ -2240,7 +2251,7 @@ def source(b: dict, cfg_dir: Path, entry: dict | None = None):
 def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
     """D3 (A1.10): each negative control is judged on the observable: shift = (control - nominal)/reference, its SE
     combined from the two runs, caught when the control's benchmark verdict is fail; at the claimed detection limit
-    DL = tol + |rel| + t_0.977(nu) se_shift when caught and |shift| <= 1.1 DL. Both directions validate the claim;
+    DL (control_detection_limit) when caught and |shift| <= 1.1 DL. Both directions validate the claim;
     one direction narrows it to that sign (detection_limit_sign)."""
     entries = b.get("negative_controls") or ([b["negative_control"]] if b.get("negative_control") else [])
     rule = control_rule(b)
@@ -2254,12 +2265,12 @@ def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
         se_c, dof_c = nres.get("relative_se"), nres.get("geant4_dof")
         if None in (se_n, se_c, dof_n, dof_c):
             raise BenchmarkError(f"{b['benchmark']}: the control and the nominal need batch-means SEs")
-        se_shift = math.hypot(se_n, se_c)
-        dl = detection_limit(tol, rel, se_shift, welch_dof(se_n, dof_n, se_c, dof_c))["value"]
+        se_shift, dl = control_detection_limit(res, nres)
         dls.append(dl)
         out.append({"status": "caught" if caught else "not-caught", "injected": nc.get("injected"),
                     "injected_relative": nc.get("injected_relative"), "shift": shift, "se_of_shift": se_shift,
                     "sign": "+" if shift and shift > 0 else "-", "detection_limit_relative": dl,
+                    "tolerance_total": nres["tolerance"]["total"],
                     "at_claimed_detection_limit": bool(caught and shift is not None and abs(shift) <= 1.1 * dl),
                     "relative_difference": nres.get("relative_difference"), "verdict_on_control": nres["verdict"],
                     "summary": nc.get("summary"), "csv": nc.get("csv"), "run_record": nc.get("run_record")})

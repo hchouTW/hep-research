@@ -175,5 +175,105 @@ class ToleranceUnits(_Runs):
             self.assertEqual(abs(own / float(stats.sem(values)) - 1) > 0.01, offset != 0, offset)
 
 
+@unittest.skipUnless(stats, "the oracle is scipy.stats")
+class ControlTolerance(_Runs):
+    """GEANT4-DL-CONTROL-TOLERANCE: a control is judged with its own tolerance, so the limit contains it."""
+    TOYS = 400
+    SCATTER = 0.02      # block scatter of the nominal, relative to the reference: SE 0.005
+
+    def caught_at_the_limit(self, ratio, sign, seed, offset=0.0):
+        """Fraction of toys whose control, with a true shift equal to the limit reported for the same scatters, is caught.
+        ratio: standard error of the control over that of the nominal; offset: true offset of the nominal."""
+        rng = random.Random(seed)
+        caught = 0
+        for _ in range(self.TOYS):
+            nominal = scaled(offset, self.SCATTER, [rng.gauss(0, 1) for _ in range(K)])
+            z = [rng.gauss(0, 1) for _ in range(K)]
+            trial = one_control(self.loss_benchmark(nominal, scaled(offset, ratio * self.SCATTER, z)))
+            limit = trial["detection_limit_relative"]
+            control = one_control(self.loss_benchmark(nominal, scaled(offset + sign * limit, ratio * self.SCATTER, z)))
+            caught += control["status"] == "caught"
+        return caught / self.TOYS
+
+    def assert_promise(self, fraction):
+        self.assertGreaterEqual(fraction, 0.977 - 3 * math.sqrt(0.977 * 0.023 / self.TOYS))
+
+    def test_wide_controls_at_the_limit_are_caught(self):
+        """The promise 0.977 itself, for controls with 2 and 4 times the standard error of the nominal, both signs."""
+        for ratio, sign, seed in ((2, 1, 1), (2, -1, 2), (4, 1, 3), (4, -1, 4)):
+            with self.subTest(ratio=ratio, sign=sign):
+                self.assert_promise(self.caught_at_the_limit(ratio, sign, seed))
+
+    def test_controls_no_wider_than_the_nominal_kept_the_promise(self):
+        """Negative control: equal standard errors, also with a nominal off the reference against the shift."""
+        self.assert_promise(self.caught_at_the_limit(1, 1, 5))
+        self.assert_promise(self.caught_at_the_limit(1, -1, 6, offset=0.02))
+
+    @staticmethod
+    def welch(nominal, control, tolerance):
+        """tolerance + |offset| + the half-width of SciPy's Welch interval at 0.954 (0.977 on each side)."""
+        ci = stats.ttest_ind(control, nominal, equal_var=False).confidence_interval(0.954)
+        return tolerance + abs(statistics.fmean(nominal) / LOSS - 1) + (ci.high - ci.low) / 2 / LOSS
+
+    def cases(self):
+        rng = random.Random(11)
+        for ratio in (0.25, 0.5, 1, 2, 4, 8):
+            for shift in (0.08, -0.08, 0.3, -0.3):
+                yield (ratio, shift, scaled(0.005, self.SCATTER, [rng.gauss(0, 1) for _ in range(K)]),
+                       scaled(0.005 + shift, ratio * self.SCATTER, [rng.gauss(0, 1) for _ in range(K)]))
+
+    def test_limit_against_scipy(self):
+        """24 benchmarks: the larger of the two tolerances (3 SciPy standard errors + accuracy), the offset and SciPy's Welch
+        interval, within 2 % (the printed ionization loss is within 0.3 % of the script's Bethe value)."""
+        for ratio, shift, nominal, control in self.cases():
+            with self.subTest(ratio=ratio, shift=shift):
+                tolerance = ACCURACY + K_SIGMA * max(float(stats.sem(x)) for x in (nominal, control)) / LOSS
+                got = one_control(self.loss_benchmark(nominal, control))["detection_limit_relative"]
+                self.assertLess(abs(got / self.welch(nominal, control, tolerance) - 1), 0.02)
+
+    def test_the_oracle_rejects_the_tolerance_of_the_nominal(self):
+        """Negative control: the rule before the correction, rebuilt here, is off by more than 5 % for every wide control."""
+        for ratio, shift, nominal, control in self.cases():
+            if ratio >= 2:
+                own, other = (ACCURACY + K_SIGMA * float(stats.sem(x)) / LOSS for x in (nominal, control))
+                self.assertGreater(1 - self.welch(nominal, control, own) / self.welch(nominal, control, other), 0.05)
+
+    def test_a_shift_beyond_the_noise_margin_is_always_caught(self):
+        """Invariant: the limit minus its own noise margin t SE lies outside the control's tolerance, for any scatter: a control
+        there (1 % further, for the rounding of the reference) has the verdict fail."""
+        for ratio in (0.25, 1, 2, 4, 8):
+            for sign in (1, -1):
+                nominal = scaled(0.0, self.SCATTER, ZIGZAG)
+                trial = one_control(self.loss_benchmark(nominal, scaled(0.0, ratio * self.SCATTER, ZIGZAG)))
+                se = self.SCATTER / math.sqrt(K - 1)
+                squares = [se ** 2, (ratio * se) ** 2]
+                nu = sum(squares) ** 2 / sum(x ** 2 / (K - 1) for x in squares)
+                edge = trial["detection_limit_relative"] - float(stats.t.ppf(0.977, nu)) * math.sqrt(sum(squares))
+                control = scaled(sign * edge * 1.01, ratio * self.SCATTER, ZIGZAG)
+                with self.subTest(ratio=ratio, sign=sign):
+                    self.assertEqual(one_control(self.loss_benchmark(nominal, control))["status"], "caught")
+
+    def test_multiple_scattering_reference_uses_the_same_rule(self):
+        """The detector-level path: a control with a sixteenth of the events has about four times the standard error. Its limit
+        is accuracy + 3 SE of the control + |offset| + SciPy's t quantile times the SE of the shift."""
+        width, events = 0.0008, 16000
+        (self.d / "spec.json").write_text(json.dumps({"elements": [{"name": "Slab"}, {"name": "Plane"}]}))
+        for name, n, seed in (("nominal.csv", events, 21), ("wide.csv", events // 16, 22)):
+            rng = random.Random(seed)
+            (self.d / name).write_text("event_id,track_id,plane_id,dx,dy,dz\n" + "".join(
+                f"{e},1,1,1.0,{rng.gauss(0, width)},{rng.gauss(0, width)}\n" for e in range(n)))
+        r = G.run_benchmark({
+            "benchmark": "multiple-scattering-reference", "element_spec": "spec.json", "crossings": "nominal.csv",
+            "measuring_plane": "Plane", "material": "Si_study", "particle": "proton", "momentum_MeV": 1000.0,
+            "thickness_mm": 0.3, "tolerance": {"reference_accuracy_relative": 0.02, "k_sigma": K_SIGMA},
+            "negative_controls": [{"crossings": "wide.csv", "injected_relative": 0.1}]}, STUDY, self.d)
+        c, se_n = one_control(r), r["relative_se"]
+        se_c = math.sqrt(c["se_of_shift"] ** 2 - se_n ** 2)
+        self.assertGreater(se_c, 2 * se_n)
+        nu = c["se_of_shift"] ** 4 / ((se_n ** 4 + se_c ** 4) / (K - 1))
+        want = 0.02 + K_SIGMA * se_c + abs(r["relative_difference"]) + float(stats.t.ppf(0.977, nu)) * c["se_of_shift"]
+        self.assertAlmostEqual(c["detection_limit_relative"], want, delta=1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()

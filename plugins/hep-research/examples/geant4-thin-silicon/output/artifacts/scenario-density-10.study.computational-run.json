@@ -19,7 +19,7 @@
    },
    {
     "path": "output/scenarios/density-10.benchmarks.json",
-    "sha256": "dbd2991f81c10625ad1920db1673702164d44dc57e8135e31b01cf44da4cc005"
+    "sha256": "5d9f05997761936859dc60c10bd51187e4bffdb3cf412b4195de1993803054d8"
    },
    {
     "path": "output/convergence-sp.json",
@@ -77,6 +77,7 @@
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control.json",
+        "tolerance_total": 0.03223343920770244,
         "verdict_on_control": "fail"
        },
        {
@@ -92,6 +93,7 @@
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control-minus.json",
+        "tolerance_total": 0.03288272751951584,
         "verdict_on_control": "fail"
        }
       ],
@@ -306,7 +308,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "54f4a5164ab9738e"
+    "version": "5089838e4e928543"
    }
   ]
  },
