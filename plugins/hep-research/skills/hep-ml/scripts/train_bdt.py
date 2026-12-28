@@ -78,8 +78,9 @@ policy's training density, when negative weights are present; a class with too l
 an Asimov cut with few background events).
 Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
 Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
-column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output
-gives the pip command; negative weights under reject; a leaky or incomplete fold manifest).
+column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing
+dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output gives the pip command; negative weights under
+reject; a leaky or incomplete fold manifest).
 Run: python3 <plugin root>/skills/hep-ml/scripts/train_bdt.py --data events.csv --config bdt.json \
        --negative-weights abs-train-signed-eval --out-dir bdt_run
 """
