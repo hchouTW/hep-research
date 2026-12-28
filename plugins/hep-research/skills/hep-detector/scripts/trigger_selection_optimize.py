@@ -116,7 +116,8 @@ input and the samples that are read again for cutflow.json must have the same sh
 rejected, error and status_of_the_search, the files that this run wrote are removed, except one that was changed meanwhile (a change of its mode
 counts) or cannot be removed, which error names, and the exit code is 2. Use one folder for each run: a run
 that starts after the end of another one removes its files, and one that starts while another one writes its last file can stop both.
-A change of computational_run.json itself, or of spaces and line breaks in the draft, is not noticed.
+A change of computational_run.json itself, or of spaces and line breaks in the draft, is not noticed. Nor is a change by another program during the
+writing that keeps the size of a file and falls into the same tick of the clock (some milliseconds): use one folder for each run.
 To complete the draft: before the search, write the decision record of the objective (category selection) and name it in registration; keep DIR and the
 samples, one file for each role, inside --root. Afterwards replace every "unknown" by a value or a file, add exposure_record, online_inputs and robustness,
 and remove the entries that are done from unresolved_inputs. After cross-fitting, optimism.uncertainty, flatness.value and figure_of_merit_uncertainty

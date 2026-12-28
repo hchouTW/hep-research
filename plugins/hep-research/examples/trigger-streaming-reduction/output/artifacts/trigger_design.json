@@ -329,7 +329,7 @@
    "extrapolation": {
     "form": "reduction: none, measured in every column; burst_monitor: calculated for every column from the hits per interaction measured in the column high",
     "relative_uncertainty": 0.0,
-    "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured hits per interaction: 4.4 % (low), 3.4 % (mid), 2.7 % (high). One measurement gives all of them, so they are correlated. The hits per interaction are taken as independent of the intensity, as in the generator"
+    "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured hits per interaction: 4.4 % (low), 3.4 % (mid), 2.7 % (high). One measurement gives all of them, so they are correlated. The hits per interaction are taken as independent of the intensity, as in the generator. The rate of the background interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = 23.1 (low), 22.6 (mid), 21.1 (high)"
    },
    "columns": [
     {

@@ -425,7 +425,7 @@ class PlateauCloseToOne(Base):
             self.assertEqual(("amplitude_lower_limit" in out, "amplitude_error_note" in out), (ratio is not None,) * 2)
             if ratio is not None:
                 self.assertAlmostEqual((a["value"] - out["amplitude_lower_limit"]["value"]) / a["sigma"], ratio, delta=0.02)
-                for text in (f"which is {ratio:.2g} times the quoted error: on the lower side that error is too small", "Points on the plateau: 20, from x = 11 to 30",
+                for text in (f"which is {ratio:.2g} times the quoted error: on the lower side that error is too small", "plateau_value if --range reaches the plateau. Points on the plateau: 20, from x = 11 to 30",
                              f"with {failures} failures in 20000 events"):
                     self.assertIn(text, out["amplitude_error_note"])
 

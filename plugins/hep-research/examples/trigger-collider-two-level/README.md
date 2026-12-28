@@ -85,8 +85,13 @@ joint design. In the row with 30 and 168 GeV one event decides: it needs a lepto
 130 GeV.
 
 With met above 130 GeV the first step does well without the rule: the events between 130 and 168 GeV favor the lower threshold, although no final cut
-selects them. The rule alone does not help either: for the acceptances of 100, 130 and 158 GeV no trigger of the list keeps both the rule and the budget.
-The rows are in `results.json` under `sequential_with_other_acceptances`.
+selects them.
+
+The rule needs an acceptance that some trigger of the list permits as final cuts. The four acceptances with a lepton momentum of 30 GeV are not of that
+kind, whatever the met cut and the budget: the lepton plateau starts 3.6 GeV above the threshold, so a cut of 30 GeV needs a threshold below 26.5 GeV, and
+the lowest of the list is 28 GeV. With the rule for both cuts the first step finds no trigger in these rows. With the rule for met only, the row with 30 and
+168 GeV gives the thresholds and cuts of the joint design, and the gain is 0. That shows the cause directly: the first step may no longer take 130 GeV.
+The rows of the table are in `results.json` under `sequential_with_other_acceptances`.
 
 ## What to take from it
 

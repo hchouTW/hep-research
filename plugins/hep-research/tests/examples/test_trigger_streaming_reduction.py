@@ -191,6 +191,26 @@ class FakeBursts(unittest.TestCase):
         self.assertIn(f"{percent['high']} at the highest intensity, {percent['mid']} at the middle one and {percent['low']} at the lowest", text)
         self.assertIn(f"{percent['low']} (low), {percent['mid']} (mid), {percent['high']} (high)", design["rate_estimate"]["extrapolation"]["notes"])
 
+    def test_stated_sensitivity_to_the_interaction_rate(self):
+        """The rate of the interactions is taken as known; the README and the design say so, with the slope of the formula written out."""
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        shares = {int(size): share for size, share in summary["burst"]["measured_hits_per_interaction"].items()}
+        slope, more = {}, {}
+        for column, rate in {"low": 2.0e5, "mid": 4.0e5, "high": 6.0e5}.items():
+            below, nominal, above = (written_out_fake_rate(factor * rate, shares, 70) for factor in (0.999, 1.0, 1.001))
+            slope[column], more[column] = math.log(above / below) / math.log(1.001 / 0.999), 100 * (above / nominal - 1)
+        design = json.loads((COMMITTED_OUTPUT / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+        self.assertIn("rate of the background interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = "
+                      f"{slope['low']:.1f} (low), {slope['mid']:.1f} (mid), {slope['high']:.1f} (high)", design["rate_estimate"]["extrapolation"]["notes"])
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        counted = 1.0 / math.sqrt(6.0e5 * run.QUIET_STREAM_S)
+        for stated in ("**The rate of the background interactions is taken as known.**",
+                       f"0.1 % more interactions give {more['high']:.1f} % more fake bursts at the highest intensity and {more['low']:.1f} % more at the lowest "
+                       f"(logarithmic slopes {slope['high']:.1f} and {slope['low']:.1f})",
+                       f"with a relative uncertainty of {100 * counted:.2f} %, it would add another {100 * counted * slope['high']:.1f} %"):
+            self.assertIn(stated, text)
+        self.assertIn("with the rate of the interactions taken as known", run.report_text(summary))
+
     def coverage(self, streams: int, seed: int) -> dict:
         """Streams of 1 s: how often the interval of the example, and the Poisson one, hold the exact rate; and the spread of the counts."""
         rng, exact = np.random.default_rng(seed), written_out_fake_rate(6.0e5, run.HITS, 45)

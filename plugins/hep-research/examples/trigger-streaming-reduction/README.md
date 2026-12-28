@@ -72,6 +72,10 @@ The efficiency has a direct calculation, `true_efficiency`: a sum over the occup
 - **An exact calculation keeps the uncertainty of its input.** The formula for the rate of fake bursts is exact, but the number of hits per
   interaction is measured, in 1 s of the stream at the highest intensity. This gives a relative uncertainty of 2.7 % at the highest intensity,
   3.4 % at the middle one and 4.4 % at the lowest. The design states it with every rate of the burst monitor. It is too small to change a verdict.
+- **The rate of the background interactions is taken as known.** The stated uncertainty does not include it. The fake rate is very sensitive to it: 0.1 %
+  more interactions give 2.1 % more fake bursts at the highest intensity and 2.3 % more at the lowest (logarithmic slopes 21.1 and 23.1).
+  If this rate were counted in the same 1 s, with a relative uncertainty of 0.13 %, it would add another 2.7 % at the highest intensity. A real
+  design has to include this term.
 - **A variation that fails is reported.** With 60 % more background the burst monitor fires at 21 Hz and exceeds its budget. This variation is not one
   that must hold; the table shows it all the same.
 

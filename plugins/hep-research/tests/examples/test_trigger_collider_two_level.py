@@ -17,6 +17,7 @@ from tests._outputs import without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "trigger-collider-two-level" / "run.py"
+FIRST_STEPS = PLUGIN / "docs/dev/trigger-selection/evidence/examples/trigger-collider-two-level_first_steps.py"
 TEST_SEED = 640001                                  # of the tests here; neither a gate seed nor one of the registered ensembles
 
 try:
@@ -32,6 +33,15 @@ def load():
     module = importlib.util.module_from_spec(spec)
     sys.modules["trigger_collider_two_level_run"] = module
     spec.loader.exec_module(module)
+    return module
+
+
+def first_steps_of(example):
+    """The evidence script on the first steps, working on this copy of the example."""
+    spec = importlib.util.spec_from_file_location("trigger_collider_first_steps", FIRST_STEPS)
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, run=example), mock.patch.object(sys, "path", list(sys.path)):
+        spec.loader.exec_module(module)
     return module
 
 
@@ -92,8 +102,35 @@ class Example(unittest.TestCase):
             self.assertAlmostEqual(row["gain"], gain, delta=1e-8, msg=key)
         repeated = run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], run.MET_CUTS[0]))
         self.assertEqual(repeated, study["sequential"])
-        with self.assertRaisesRegex(RuntimeError, "trigger-first"):            # the rule alone does not help: no trigger permits the loosest cuts
-            run.sequential_search(study["samples"], study["l1"], study["turn_on"], plateau=True)
+
+    def test_the_rule_needs_an_acceptance_that_a_trigger_permits(self):
+        """No lepton threshold of the list permits a cut of 30 GeV, whatever the met cut and the budget. With the rule for met only, the first step for 168 GeV
+        finds the joint design. The neighbor: the cuts of the joint design with the rule for both, in the test above."""
+        run, study = self.example, self.study
+        offset = max(c["plateau_offset_gev"] for c in study["turn_on"]["lepton"])
+        self.assertGreater(min(run.LEPTON_THRESHOLDS) + offset, run.LEPTON_CUTS[0])
+        for factor in (1.0, 5.0):
+            with mock.patch.dict(run.SOFTWARE_BUDGET, {q: factor * v for q, v in run.SOFTWARE_BUDGET.items() if q in ("rate_hz", "bandwidth_Bps")}):
+                for met in (run.MET_CUTS[0], *run.OTHER_MET_ACCEPTANCES):
+                    with self.subTest(met=met, factor=factor), self.assertRaisesRegex(RuntimeError, "trigger-first"):
+                        run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], met), plateau=True)
+        self.assertAlmostEqual(first_steps_of(run).gain_with_the_rule_for_met_only(study), 0.0, delta=1e-12)
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"the lepton plateau starts {offset:.1f} GeV above the threshold", readme)
+        self.assertIn("With the rule for both cuts the first step finds no trigger in these rows", readme)
+
+    def test_the_mean_gains_in_the_readme_are_those_of_the_record(self):
+        """The last column of the table, against the 30 recorded studies; one of them is made again, so that a change of the model is noticed."""
+        record = json.loads(FIRST_STEPS.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual([s["seed"] for s in record["studies"]], list(range(650300, 650330)))
+        script = first_steps_of(self.example)
+        self.assertEqual(differences(record["first_steps"], self.example.plain(script.summary(record["studies"]))), [])
+        self.assertEqual(differences(record["studies"][0], self.example.plain(script.study(650300))), [])
+        readme = (SCRIPT.parent / "README.md").read_text(encoding="utf-8")
+        table = [[cell.strip() for cell in line.strip("| ").split("|")] for line in readme[readme.index("| First-step acceptance"):].splitlines()[2:8]]
+        shown = {f"{cells[0]}, {cells[1]}": cells[-1] for cells in table}
+        self.assertEqual(shown, {name: "0 in all 30" if row["studies_with_gain_zero"] == 30 else f"{row['mean']:.2f}"
+                                 for name, row in record["first_steps"].items() if not name.endswith("for met only")})
 
     def test_why_the_first_step_takes_the_higher_met_threshold(self):
         """The two reasons in the README. Acceptance of 30 and 168 GeV: more signal, by a lepton threshold that the budget allows only with 130 GeV. Acceptance

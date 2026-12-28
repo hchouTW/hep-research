@@ -672,7 +672,9 @@ def build_design(summary: dict, files: dict) -> dict:
                               "relative_uncertainty": 0.0,
                               "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured "
                                        f"hits per interaction: {relative_uncertainties}. One measurement gives all of them, so they are correlated. The hits per "
-                                       "interaction are taken as independent of the intensity, as in the generator"},
+                                       "interaction are taken as independent of the intensity, as in the generator. The rate of the background "
+                                       "interactions is taken as known, and its uncertainty is not included: d ln(fake rate) / d ln(interaction rate) = 23.1 (low), "
+                                       "22.6 (mid), 21.1 (high)"},
                           "columns": stage_rates(summary, "nominal")},
         "efficiency_plan": [
             {"id": "cluster_unreduced", "path": "cluster_energy", "method": "unbiased-stream", "reference_path": "unreduced_slices",
@@ -789,7 +791,8 @@ def report_text(summary: dict) -> str:
               "## Burst monitor", "",
               f"At least {burst['multiplicity']} hits in a sliding window of {burst['window_s'] * 1e6:.0f} us. "
               "Fake bursts per second at the highest intensity: "
-              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.5f} +- {burst['fake_rate_uncertainty_hz'][COLUMNS[-1]]:.5f}, from the measured hits; "
+              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.5f} +- {burst['fake_rate_uncertainty_hz'][COLUMNS[-1]]:.5f}, "
+              "from the measured hits, with the rate of the interactions taken as known; "
               f"with independent hits at the same hit rate it would be {burst['fake_rate_hz_if_hits_were_independent']:.2g}.",
               f"Control at {burst['control']['multiplicity']} hits: {burst['control']['predicted_hz']:.0f} per second predicted, "
               f"{burst['control']['counted']['rate_hz']:.0f} +- "

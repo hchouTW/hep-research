@@ -1195,7 +1195,7 @@ def _amplitude_note(shape, x, k, n, theta, limit, error, at_bound):
         text += ", while the quoted error is 0"
     on = -np.expm1(_log_curve(shape, list(theta[1:]), x)[0]) < 0.1 * down  # there the edge costs less than a tenth of the distance
     if on.any():
-        text += (f". The same holds for plateau_value. Points on the plateau: {on.sum()}, from x = {x[on][0]:g} to {x[on][-1]:g}, with {(n - k)[on].sum():.10g} failures in "
+        text += (f". The same holds for plateau_value if --range reaches the plateau. Points on the plateau: {on.sum()}, from x = {x[on][0]:g} to {x[on][-1]:g}, with {(n - k)[on].sum():.10g} failures in "
                  f"{n[on].sum():.10g} events: for an interval with a stated coverage use `interval --method clopper-pearson` on them (`weighted` for weighted events)")
     else:
         text += ". No point lies so far on the plateau that the edge does not matter there: A depends on the fitted shape"

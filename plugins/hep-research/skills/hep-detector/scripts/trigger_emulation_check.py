@@ -27,8 +27,13 @@ online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --dat
   files round a value in the same way: such a test flags too rarely. Other steps or another rounding in one file are flagged.
   A column stored in single or half precision in one file is compared at that precision in both, with a warning if this
   changed a number; the edges of --bin-by are rounded alike. Single precision is also recognized in doubles and text
-  that need no more digits, half precision only by the type of a .npz or ROOT column. flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the
-  run. critical_distance is the smallest distance that is flagged in one test (exact up to 1e6 pairs of events, else the
+  that need no more digits, half precision only by the type of a .npz or ROOT column. If the rounding step is large for the
+  values (narrow, far from 0), the warning advises to subtract a constant: do it in full precision, before the values are
+  stored in the lower one, and in both files. Never subtract it from the stored values: the lost digits do not come back,
+  the test flags the rounding as a difference, and no warning can say so. Without the original values, state the step as
+  the limit of the comparison.
+  flagged: p < alpha in one test; flagged_family: after Holm's correction for all tests of the run.
+  critical_distance is the smallest distance that is flagged in one test (exact up to 1e6 pairs of events, else the
   large-sample law): an unflagged test excludes nothing smaller. It is null, with can_flag false, when the samples are too
   small to flag any difference.
 
@@ -556,7 +561,10 @@ def run_online_inputs(args, recorded, emulation):
             warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision, those of the other have more: both were rounded to "
                             f"{precision.name} before the comparison, and relative differences below {np.finfo(precision).eps:.0e} are not seen, "
                             f"here steps of {step:.2g} at {typical:.3g}, the median size of the changed numbers"
-                            + (f", which is {step / width:.2g} of the shortest interval with half of them: subtract a constant from both files" if 0 < 0.01 * width < step else ""))
+                            + (f", which is {step / width:.2g} of the shortest interval with half of them. If the original values still exist, subtract a constant from them in full "
+                               f"precision, before they are stored in {precision.name}, and the same constant from the other file. Do not subtract it from the stored values: the "
+                               "lost digits do not come back, and the test then flags the rounding as a difference. Without the original values leave both files as they are, and "
+                               "state that differences below this step are not seen" if 0 < 0.01 * width < step else ""))
         for sample, values in zip(samples, rounded):
             sample[name] = values
         if name in bins:

@@ -212,7 +212,9 @@ streaming test with electrons one software selection tagged every tenth event ab
   rate with a Clopper-Pearson interval; none in `n` events means below `3/n` (95 %). Quote it also for events that
   fired: a rare path agrees trivially elsewhere.
 - **Inputs**: compare online quantities in data and simulation on unbiased events, in bins of occupancy and time.
-- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`.
+- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`. If it warns that the rounding step of a stored input is large, subtract a
+  constant in full precision before the values are stored, in both files. Never subtract it from the stored values: the lost digits do not
+  come back, and the rounding is flagged as a difference. Without the original values, state the step as the limit of the comparison.
 - **Mistake**: equal totals taken as agreement; events that the tested path selected; an emulator with other constants
   than online.
 
