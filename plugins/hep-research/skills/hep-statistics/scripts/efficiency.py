@@ -20,10 +20,10 @@ weighted           weighted events (--input JSON {"passed": [0/1 ...], "weights"
                    [Proposal]: the sample may then miss large weights, and no interval from it can show that.
                    With --max-weight W, the largest weight any event of the population can have (from the generator or the
                    weight formula, not from the sample), the method is gamma-max-weight, which allows for one unseen event
-                   of weight W on either side. Studied at the levels 0.6827 and 0.95; above 0.95 it covers too little and
-                   the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to about
-                   0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and weighted-bootstrap warns
-                   that classes missing from the sample are not covered.
+                   of weight W on either side. Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 (wider limits above 0.95); above
+                   0.9973 the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to
+                   about 0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and
+                   weighted-bootstrap warns that classes missing from the sample are not covered.
 weighted-bootstrap event-level Poisson bootstrap percentile interval (signed weights allowed; never clipped to [0, 1]).
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
                    (--input JSON {"points": [...]}), A fixed (--plateau, default 1) or free (--free-plateau); inverse
@@ -83,9 +83,9 @@ from pathlib import Path
 
 try:  # --help works without them; main() refuses to run without them
     import numpy as np
-    from scipy import optimize, stats
+    from scipy import optimize, special, stats
 except ImportError:  # pragma: no cover
-    np = optimize = stats = None  # type: ignore[assignment]
+    np = optimize = special = stats = None  # type: ignore[assignment]
 
 LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/efficiency.py"  # key of the declarations in the applicability table
@@ -99,7 +99,8 @@ COVERAGE_GRID = sorted([i / 100 for i in range(1, 100)] + _LOG + [1.0 - e for e 
 METHODS = ("wilson", "jeffreys", "clopper-pearson", "wald")
 WEIGHTED_METHODS = ("ess-clopper-pearson", "ess-wilson", "ess-jeffreys", "normal")  # the first is the default
 MAX_WEIGHT_METHOD = "gamma-max-weight"  # the method with a declared largest weight; only with --max-weight
-MAX_WEIGHT_LEVEL = 0.95  # no interval of that method above this level; the contract holds the same threshold
+MAX_WEIGHT_LEVEL = 0.9973  # no interval of that method above this level; the contract holds the same threshold
+MAX_WEIGHT_LEVEL_PLAIN = 0.95  # above this level the limits of that method also use the shifted gamma
 
 
 class EfficiencyError(ValueError):
@@ -342,26 +343,74 @@ def _gamma_share_low(y1, shape1, y2, shape2, tail: float) -> float:
     return ratio / (1 + ratio)
 
 
-def gamma_max_weight(p, w, cl: float, max_weight: float) -> tuple[float, float]:
+def _gamma_nodes(shape: float):
+    """Quantiles of a gamma of unit scale at equal steps of the normal quantile, with their probabilities (trapezoid rule)."""
+    z = np.arange(-68, 69) * 0.125
+    x = np.where(z < 0, special.gammaincinv(shape, special.ndtr(z)), special.gammainccinv(shape, special.ndtr(-z)))
+    return x, 0.125 * np.exp(-z ** 2 / 2) / math.sqrt(2 * math.pi)
+
+
+def _shifted_below(shape1: float, shift: float, b: float):
+    """The function r -> P(G1 <= r (shift + G2)), G1 a gamma of mean 1 and shape shape1, G2 a gamma of shape b and scale 1. The
+    integral runs over the relatively narrower of the two, so that the other's probability is a smooth function."""
+    if 1 / shape1 < b / (shift + b) ** 2:
+        x, q = _gamma_nodes(shape1)
+        return lambda r: float(q @ special.gammaincc(b, np.maximum(x / shape1 / r - shift, 0.0)))
+    x, q = _gamma_nodes(b)
+    return lambda r: float(q @ special.gammainc(shape1, shape1 * r * (shift + x)))
+
+
+def _shifted_share_low(y1, shape1, y2, v2, tail: float, start: float) -> float:
+    """Quantile `tail` of G1/(G1 + B): G1 a gamma of mean y1, B = y2 - v2 + Gamma(v2 + 1), which has mean y2 + 1 and variance
+    v2 + 1. All in units of the declared largest weight, so v2 <= y2. start: the quantile with a plain gamma for B."""
+    if start <= 0:
+        return 0.0
+    below = _shifted_below(shape1, max(y2 - v2, 0.0), v2 + 1)
+    low = high = math.log(start / (1 - start)) - math.log(y1)
+    while below(math.exp(low)) > tail:
+        low -= 0.5
+    while below(math.exp(high)) < tail:
+        high += 0.5
+    root = low if low == high else optimize.brentq(lambda t: below(math.exp(t)) - tail, low, high, xtol=1e-13, rtol=1e-14)
+    ratio = y1 * math.exp(root)
+    return ratio / (1 + ratio)
+
+
+def _max_weight_low(y1, shape1, y2, v2, tail: float, shifted: bool) -> float:
+    """Lower limit of the share of weight sum 1 (mean y1, shape1) against weight sum 2 (mean y2, variance v2) with one more
+    event of the largest weight, in units of that weight."""
+    plain = _gamma_share_low(y1, shape1, y2 + 1, (y2 + 1) ** 2 / (v2 + 1), tail)
+    if not shifted or y2 - v2 <= 1e-12 * y2:  # all weights of sum 2 are the largest one: both forms are the same
+        return plain
+    return min(plain, _shifted_share_low(y1, shape1, y2, v2, tail, plain))
+
+
+def gamma_max_weight(p, w, cl: float, max_weight: float, shifted: bool | None = None) -> tuple[float, float]:
     """Interval with a declared largest weight W. The passing and failing weight sums get the gamma limits of Fay and Feuer
     (Stat. Med. 16 (1997) 791, Eq. 11): mean y and variance v for the lower limit, y + W and v + W^2 for the upper one.
     Each end of the efficiency combines the lower gamma of one sum with the upper gamma of the other (melding, Fay and
     Hunsberger, arXiv:1904.05416, section 7). With all weights equal to W this is Clopper-Pearson. No proof of
-    coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95; above, it covers less than its level
-    (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
+    coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95, and in a second study
+    at 0.97, 0.99 and 0.9973; nothing is known above 0.9973. Above 0.95 the plain limits cover less than their level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
     to about 0.05 of the cases, twice the nominal 0.025: 0.0445 with 1e6 events (two-sided coverage 0.955), 0.049 with 1e8
-    (0.951). The two-sided coverage falls slightly below 0.95 with 1e7 events or more (lowest found 0.949, 0.946 with 1e10)."""
+    (0.951). The two-sided coverage falls slightly below 0.95 with 1e7 events or more (lowest found 0.949, 0.946 with 1e10).
+    Above 0.95 the sum that pulls an end outwards is also taken as y - v/W + W Gamma(v/W^2 + 1), which has the same mean and
+    variance and the longer tail of a Poisson number of events of weight W, and the wider limit is used. This step is ours,
+    without a published source or proof. Its study (30 to 1e8 events) found no point below the level, two-sided or for one end
+    alone. shifted: True or False forces this step on or off (for studies)."""
     if isinstance(max_weight, bool) or not isinstance(max_weight, (int, float)) or not (math.isfinite(max_weight) and max_weight > 0):
         raise EfficiencyError(f"--max-weight must be a positive finite number, got {max_weight}")
     if not np.all(w > 0):
         raise EfficiencyError("--max-weight needs positive weights: leave out events of weight zero; signed weights have no such interval")
     if w.max() > max_weight:
         raise EfficiencyError(f"--max-weight {max_weight} is below the largest weight in the sample, {float(w.max())}")
-    tail = (1 - cl) / 2
     y_pass, shape_pass, y_fail, shape_fail = *_gamma_of(w[p], max_weight), *_gamma_of(w[~p], max_weight)
     v_pass, v_fail = (y ** 2 / shape if y > 0 else 0.0 for y, shape in ((y_pass, shape_pass), (y_fail, shape_fail)))
-    return (_gamma_share_low(y_pass, shape_pass, y_fail + 1, (y_fail + 1) ** 2 / (v_fail + 1), tail),
-            1 - _gamma_share_low(y_fail, shape_fail, y_pass + 1, (y_pass + 1) ** 2 / (v_pass + 1), tail))
+    if shifted is None:
+        shifted = cl > MAX_WEIGHT_LEVEL_PLAIN
+    tail = (1 - cl) / 2
+    return (_max_weight_low(y_pass, shape_pass, y_fail, v_fail, tail, shifted),
+            1 - _max_weight_low(y_fail, shape_fail, y_pass, v_pass, tail, shifted))
 
 
 def weighted(p, w, cl: float = DEFAULT_CL, method: str | None = None, max_weight: float | None = None) -> dict:
@@ -376,13 +425,15 @@ def weighted(p, w, cl: float = DEFAULT_CL, method: str | None = None, max_weight
         ends = list(gamma_max_weight(p, w, cl, max_weight))
         usable = cl <= MAX_WEIGHT_LEVEL
         given = {"interval": ends} if usable else {"interval": None, "not_used": {
-            "interval": ends, "reason": f"above the level {MAX_WEIGHT_LEVEL} this method covers less than its level; not an interval"}}
+            "interval": ends, "reason": f"no interval is given above the level {MAX_WEIGHT_LEVEL}: the coverage was not studied there"}}
+        one_end = ("At 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as "
+                   "a limit" if cl <= MAX_WEIGHT_LEVEL_PLAIN else
+                   "At 0.97, 0.99 and 0.9973 each end alone missed no more often than (1 - level)/2 in the study")
         return {"label": LABEL, "cl": cl, **weighted_summary(p, w), "method": method, "n_eff_used": None, **given,
                 "max_weight": {"declared": float(max_weight), "largest_in_sample": float(w.max())}, "binomial_likelihood": False,
                 "method_note": "gamma limits of the passing and failing weight sums, one unseen event of the declared largest "
                                "weight added to the sum that pulls each end outwards; valid only if no event can weigh more. "
-                               "Studied at the levels 0.6827 and 0.95 as a two-sided interval: at 0.95 one end alone can miss in "
-                               "up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as a limit"}
+                               "Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 with synthetic events; no proof of coverage. " + one_end}
     s = weighted_summary(p, w)
     eps, n_eff = s["estimate"], s["n_eff"]
     n_used = n_eff
@@ -742,7 +793,7 @@ def _warn_missing_class(ctx, w, cl: float) -> None:
     advice = ""
     if cl <= MAX_WEIGHT_LEVEL and np.all(w >= 0):
         advice = ("; with a known largest weight of all possible events use weighted --max-weight (studied with 30 to 3000 events, "
-                  "a rare class of up to 250 times the common weight, and the levels 0.6827 and 0.95)"
+                  "a rare class of up to 250 times the common weight, and with larger samples; levels 0.6827 to 0.9973)"
                   + ("" if np.all(w > 0) else ", without the events of weight zero"))
     ctx.check("largest-weight-declared", False, message=ctx.conditions["largest-weight-declared"]["reason"] + advice)
 
@@ -863,7 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
                            help=f"default {WEIGHTED_METHODS[0]}; not together with --max-weight")
             p.add_argument("--max-weight", type=float, default=None,
                            help="largest weight any event of the population can have (not the largest in the sample); "
-                                "studied at --cl 0.6827 and 0.95, refused above 0.95")
+                                "studied at --cl 0.6827 to 0.9973, refused above 0.9973")
         p.add_argument("--n-boot", type=int, default=2000)
         p.add_argument("--seed", type=int, default=1)
         common(p)

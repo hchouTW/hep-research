@@ -9203,9 +9203,48 @@ The copy is a vectorised form of the function; it agrees with it at the two samp
 1e7 events or more, far outside the registered study (30 to 3000 events). Above the level 0.95 the warnings no longer advise
 `--max-weight`; the new test fails by assertion on `eab423079`, and its two mutants are killed.
 
-Known limits: coverage for unequal weights is not proven. Only the levels 0.6827 and 0.95 were studied. A declared weight that is
+Known limits: coverage for unequal weights is not proven. This study covers only the levels 0.6827 and 0.95; higher levels are in the next section. A declared weight that is
 too small brings the failure back. For signed weights the tool only warns. Synthetic data only. Passing checks show software
 consistency, not physical validity.
+
+## HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT-HIGH-LEVEL (2026-12-28, E6): declared largest weight above the level 0.95
+
+Parent `467a4e5d7`, plan `febb61cdd` (committed before the method was implemented), wider limits `4b7d2eff9` (level still refused). The level is opened up to 0.9973 after
+the study, as the plan says. Plan: `docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight-high-level.md`; its status line was frozen before the
+run. No sci-fix entry: `--max-weight` has not been released, and no interval at a level up to 0.95 changes.
+
+| Evidence | Result |
+|---|---|
+| intervals of 6,000 random samples at 7 levels against the file before the change | none differs at levels up to 0.95, nor for the plain form above (bit for bit) |
+| the new limits against adaptive quadrature (SciPy) | tail probability equal within 1e-6 relative |
+| equal weights at 0.99 and 0.9973 | equal to SciPy's exact binomial interval within 1e-10 |
+| three tests of the opened level, before the change that opens it | fail; after it: pass |
+| mutants of the limits, by hand | 7 of 7 killed (one only after a further test) |
+
+**Registered study** (Slurm job 9174289, 23 tasks, 2.5 core-hours, commit `4b7d2eff9`, seed 20261229). 2315 points: 104 model points and 2160 large samples (1e4 to 1e8 events)
+as exact sums, 44 model points with 200,000 toys each, 7 enumerations with 60 sets of class probabilities each. The study is valid, and H1 to H5 passed.
+Reduced result: `docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_high_level_result.json`, made by `reduce_high_level_result.py`, with
+the SHA-256 of the full file.
+
+| Quantity | 0.97 | 0.99 | 0.9973 |
+|---|---|---|---|
+| lowest two-sided coverage | 0.9708 | 0.9904 | 0.9974 |
+| largest miss, lower end alone (nominal) | 0.0148 (0.0150) | 0.0049 (0.0050) | 0.0013 (0.00135) |
+| largest miss, upper end alone (nominal) | 0.0144 (0.0150) | 0.0047 (0.0050) | 0.0013 (0.00135) |
+| points below the level | 0 | 0 | 0 |
+| median coverage of the points | 0.9945 | 0.9992 | 0.9999 |
+| plain limits (negative control): lowest coverage | 0.9613 | 0.9751 | 0.9850 |
+| largest width ratio to the plain limits, 30 to 3000 / 1e4 to 1e8 events | 1.12 / 1.31 | 1.17 / 1.46 | 1.22 / 1.62 |
+
+The lowest coverages of the wider limits belong to unit weights, where both forms are Clopper-Pearson.
+
+**Deviation.** Smoke tests before the submission ran some registered points of all four sets, although only points outside them were meant to be used. The exact sums have
+no random part, so those files already held final numbers. Only times and numerical checks were read, no coverage. Afterwards only texts and one test
+were changed; method, points, limits and criteria were not.
+
+Known limits: the wider limits are a method of our own, without a published source or proof. Nothing is known above 0.9973 (refused), and between the studied levels
+nothing was computed. A declared weight that is too large was not studied above 0.95; one that is too small brings the failure back. At 0.95 the
+plain limits stay, with the limits stated above. Synthetic data only. Passing checks show software consistency, not physical validity.
 
 ## BLINDING-SEARCH (2026-12-28, E6): two detectors for the advisory search of a hidden value
 

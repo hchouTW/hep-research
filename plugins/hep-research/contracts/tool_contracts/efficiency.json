@@ -388,7 +388,7 @@
      "kind": "parameter",
      "unit": "unit of the weights",
      "required": false,
-     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight; studied at the levels 0.6827 and 0.95, refused above 0.95; at 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025)"
+     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight; studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, refused above 0.9973; at 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025)"
     },
     {
      "name": "n_boot",
@@ -453,7 +453,7 @@
     {
      "exit_code": 1,
      "status": "unsupported-range",
-     "meaning": "--max-weight with a level above 0.95: no interval is given (interval null), the numbers are under not_used"
+     "meaning": "--max-weight with a level above 0.9973: no interval is given (interval null), the numbers are under not_used"
     },
     {
      "exit_code": 2,
@@ -530,11 +530,11 @@
       },
       "on_fail": "refuse",
       "threshold": {
-       "value": 0.95,
+       "value": 0.9973,
        "proposal": false,
        "overridable": false
       },
-      "reason": "with --max-weight the interval is given up to the level 0.95 only. It was studied at 0.6827 and 0.95; above, it covers less than its level: 0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100, 0.9888 at 0.99 for 10000 events with weight 250. The numbers are under not_used"
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {

@@ -68,10 +68,13 @@ The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) we
 - hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and
   gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
   failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Its registered study (148 synthetic
-  points) found at least 0.687 at the level 0.6827 and 0.951 at 0.95. Only these two levels were studied: above 0.95 the interval
-  covers too little and the run is refused (exit 1, numbers under `not_used`), and at 0.95 one end alone can miss in up to
+  points) found at least 0.687 at the level 0.6827 and 0.951 at 0.95. At 0.95 one end alone can miss in up to
   about 0.05 of the cases (twice the nominal 0.025). With 1e7 events or more the two-sided coverage falls slightly below 0.95 (0.946 with 1e10). The interval is wider than the default: median 2.41, 1.36, 1.09 and 1.05 times at 30, 150, 700 and
   3000 events, at most 6.3 times (level 0.6827). Coverage is not proven in general.
+  - Levels above 0.95 up to 0.9973 use wider limits, a method of our own without a published source or proof. Their registered study (2315 synthetic
+    points, 30 to 1e8 events) found no point below the level: lowest coverage 0.9708 at 0.97, 0.9904 at 0.99 and 0.9974 at 0.9973. Each end alone missed at
+    most 0.0148, 0.0049 and 0.0013 (nominal 0.015, 0.005, 0.00135).
+  - Above 0.9973 the run is refused (exit 1, `interval` null, numbers under `not_used`), because nothing was studied there.
 - sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-135; affected since 0.81.0): every run of
   `weighted` without `--max-weight` and every run of `weighted-bootstrap`, also with signed weights, warns that a class of events
   missing from the sample is not covered; `--max-weight` is advised only where it is accepted. Before, 100 events that lack a class of probability 0.01 with 30 times the weight could
