@@ -93,10 +93,10 @@ class RankLaw(unittest.TestCase):
     def test_p_value_is_valid_for_few_simulations(self):
         """All count tables with their multinomial probabilities: P(p <= a) is at most a."""
         for draws, simulations in ((2, 4), (3, 6), (2, 9)):
-            test = tool.RankTest(draws, simulations, 40_000, np.random.default_rng(3))
+            rank_law = tool.RankTest(draws, simulations, 40_000, np.random.default_rng(3))
             tables = np.array([c for c in itertools.product(range(simulations + 1), repeat=draws + 1) if sum(c) == simulations])
-            chance = stats.multinomial.pmf(tables, simulations, test.shares)
-            p = test.p_values(tables)
+            chance = stats.multinomial.pmf(tables, simulations, rank_law.shares)
+            p = rank_law.p_values(tables)
             for a in (0.01, 0.05, 0.1, 0.3, 0.5):
                 self.assertLessEqual(chance[p <= a].sum(), a + 3 * math.sqrt(a / 40_000))
             self.assertLess(p.min(), 0.1)
