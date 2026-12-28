@@ -186,4 +186,142 @@ In preparation: `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` corrects
 
 ## Training labels from data
 
-In preparation: contaminated control samples, sWeights and tag-and-probe samples as training labels.
+Training on data avoids the mismodelling of simulation, but the labels are then not truth. Three sources are in use. Each rests on a
+condition that can be checked, and each has a number that must not be read off the labelled samples. The trainers need no option for it:
+label and weight are columns of the table. When simulation truth is the better choice: [data-strategy.md](data-strategy.md), "Which labels".
+
+| Source of the labels | Condition | Without further input it does not give |
+| --- | --- | --- |
+| Two control samples, each enriched in one class | The same two classes in both, each with the same feature distributions in both | Efficiencies, probabilities, density ratios: they need the purities |
+| sWeights from a fit of one variable, usually a mass | In every component of the fit, the features are independent of that variable | Anything, if the condition fails: a larger uncertainty does not repair it |
+| Tag and probe | In each class, the inputs of the probe are independent of the tag | The performance at other kinematics or occupancy than that of the probes |
+
+For all three: the fitted mass and everything computed from the tag are no features; the split keeps all candidates of one event, both
+probes included, on one side; the performance is measured on events that no training step used; blinding holds as for every training on data
+([ml-analysis-training-and-data.md](ml-analysis-training-and-data.md), "Training on data and blinding"). The numbers below are from
+synthetic samples: four Gaussian features, two classes, best possible AUC 0.841, `train_bdt.py` with 200 trees of depth 3, judged on pure
+events; mean and standard deviation over ten samples.
+
+### Contaminated control samples
+
+Let c1 be the fraction of class two in sample one, and c2 the fraction of class one in sample two. With the pure density ratio L the samples
+have the ratio `((1 - c1) L + c1) / (c2 L + 1 - c2)`, which rises with L as long as c1 + c2 < 1. So the best classifier of the two samples
+ranks events as the best classifier of the two classes does (CWoLa: Metodiev, Nachman, Thaler, JHEP 10 (2017) 174, arXiv:1708.02949, theorem
+1, read 2026-12-28). Train on the sample labels as they are. The theorem holds for two classes and unlimited statistics. What is lost with
+real samples:
+
+| Contamination of each sample | AUC, 2,000 events per sample | AUC, 20,000 events per sample |
+| --- | --- | --- |
+| none | 0.821 ± 0.002 | 0.837 ± 0.001 |
+| 10% | 0.806 ± 0.004 | 0.834 ± 0.001 |
+| 30% | 0.740 ± 0.010 | 0.817 ± 0.002 |
+
+**Prefer purity to size:** in this toy, 20,000 events with 30% contamination were worth no more than 2,000 pure ones.
+
+**Efficiencies are wrong until corrected.** If a cut keeps the fractions e1 and e2 of the two samples, the classes have
+
+```
+eff_one = ((1 - c2) * e1 - c1 * e2) / (1 - c1 - c2)
+eff_two = ((1 - c1) * e2 - c2 * e1) / (1 - c1 - c2)
+```
+
+| True efficiency, class one and two | Read off at c1 = c2 = 10% | Rejection of class two, true and read off |
+| --- | --- | --- |
+| 0.70 and 0.10 | 0.640 and 0.160 | 10 and 6.3 |
+| 0.70 and 0.01 | 0.631 and 0.079 | 100 and 12.7 |
+
+- **The purity is a systematic uncertainty.** With D = 1 - c1 - c2 and d = eff_one - eff_two, an error of c1 changes eff_one by (1 - c2) d /
+  D and eff_two by -c2 d / D per unit; an error of c2 changes eff_one by c1 d / D and eff_two by -(1 - c1) d / D. A small eff_two therefore
+  needs c2 to much better than eff_two / eff_one: with 0.70 and 0.01, an error of 0.01 on c2 is an error of about 0.008 on eff_two. If c2 is
+  not known that well, quote no rejection from this sample.
+- **If only a limit c on the contamination is known,** and nothing about the contaminant, the true efficiency lies between (e1 - c) /
+  (1 - c) and e1 / (1 - c), cut to 0 and 1.
+- **Test the condition:** repeat the correction with a tighter or looser selection of the samples, of another purity. The corrected
+  efficiencies must agree. The condition fails for a third kind of event in one sample, and for a control sample whose own selection cuts on
+  the features. The training then also learns the contaminant; see the second row of the table on sWeights.
+- **Purity that varies with a feature** such as pT is learned as if it separated the classes. With c1 rising from 5% to 45% over a feature
+  that does not separate, c2 = 5%, the AUC of the best possible classifier of the samples fell from 0.842 to 0.838. Train without that
+  feature, or judge and cut in bins of it: inside a bin the order is right.
+- **The output is no probability of a class.** For samples of equal size it stays between c1 / (1 + c1 - c2) and (1 - c1) / (1 - c1 + c2),
+  here 0.1 and 0.9. Do not use it as a density ratio.
+
+### sWeights as training weights
+
+The weights belong to hep-statistics
+([likelihood-fitting.md](../../hep-statistics/references/likelihood-fitting.md#weighted-unbinned-fits-and-sweights)): `sweighted_fit.py`
+states the conditions and tests them for one variable; the function `sweights` in
+`<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py` returns the weights per event from the fitted densities.
+
+**1. Test the independence, in every component.** Absence of a linear correlation is not enough (Dembinski et al., NIM A 1040 (2022) 167270,
+arXiv:2112.04574, sec. II, read 2026-12-28). For the background, take the sidebands in data; write the low and the high one to two tables,
+then the halves near to and far from the peak:
+
+```
+python3 <plugin root>/skills/hep-ml/scripts/domain_shift_report.py --reference sideband_low.csv --target sideband_high.csv \
+  --features x0,x1,x2,x3 --control-sample "sidebands, low against high mass" --alpha 0.01
+python3 <plugin root>/skills/hep-ml/scripts/domain_shift_report.py --reference sideband_near.csv --target sideband_far.csv \
+  --features x0,x1,x2,x3 --control-sample "sidebands, near against far" --alpha 0.01
+```
+
+Repeat both with simulated signal, split at the peak. Exit code 1 means that a dependence was found: do not use the sWeights with these
+features. With 2,000 sideband events and one feature correlated to 0.2 with the mass, the calls found a linear dependence in 100 of 100 toys
+by the first call (6 of 100 by the second) and one symmetric about the peak in 100 of 100 by the second (2 of 100 by the first), so both are
+needed. 8 of 200 toys without dependence were flagged by one of the two. Exit code 0 is no proof: small samples hide a dependence; the
+background under the peak is not seen; and a dependence that shows only in the relation of several features can be missed
+([robustness-and-distribution-shift.md](robustness-and-distribution-shift.md)). With very many events the calls also find dependences too
+small to matter; then show by simulation what they do to the final efficiency. For scale: in that toy a background feature with a symmetric
+dependence of this size moved the sWeighted mean of the signal by 0.08 standard deviations. If the test fails, remove the feature, fit in
+bins of the variable that causes the dependence (often pT), or use the generalized weights of the paper above.
+
+**2. Train without |w|.** Some sWeights are negative by construction, and a flexible model can make the loss arbitrarily low on such events.
+The mean sWeight at given features is the probability of the signal there (Borisyak, Kazeev, J. Phys. Conf. Ser. 1525 (2020) 012088,
+arXiv:1912.02590, eqs. 5 to 7, read 2026-12-28), so it can be learned first and used as a weight that is not negative. Compared for two
+samples of 20,000 events, each half signal and half background, where the background of each sample resembles the other class and differs
+from both in one feature that does not separate them (37% of the sWeights are negative):
+
+| Training | AUC between the pure classes |
+| --- | --- |
+| True labels | 0.835 ± 0.001 |
+| Sample as label, sWeights ignored | 0.653 ± 0.002 |
+| the same, only events in the mass window | 0.798 ± 0.003 |
+| `abs-train-signed-eval` | 0.753 ± 0.002 |
+| `drop` | 0.798 ± 0.002 |
+| `resample` | 0.832 ± 0.001 |
+| Averaged sWeights | 0.831 ± 0.001 |
+
+- **Default: `--negative-weights resample`** with `resample_scale`; one step, and as good here as the averaged weights. It needs continuous
+  features. With a few integer features many events coincide, and `cell_resample` can then leave negative weights in place (`train_bdt.py`
+  ends as `incomplete`): use the averaged weights instead.
+- **Averaged weights:** for each of the two samples run `train_bdt.py` with `"task": "regression"`, `"objective": "rmse"`, the sWeight as
+  `label`, a column of ones as `weight` and the same features as the classifier, never the fitted variable. The column `prediction` of
+  `scores.csv`, limited to 0 to 1, is the training weight of the classifier (19% of the predictions lay outside and were set to the limit;
+  report the share). Ignore the response and resolution that the regression prints: they are ratios to the target, which here is a weight
+  and no truth, and with signed weights they use |w|.
+- **A mass window is enough when its background is harmless.** In the toy 83% of its events are signal, and the background still cost 0.037
+  in AUC. On calibration samples of muons and pions, ignoring the sWeights altogether "also yields good results" (same paper, sec. 4). So
+  train the window first, and keep the weights only if they win on the same test events.
+- **Evaluate with the signed sWeights,** never with |w| or the averaged ones: efficiency = Σ_pass w / Σ w. Its uncertainty contains that of
+  the fit; repeat fit, weights and efficiency on resampled events (hep-statistics). Keep a test sample out of both training steps.
+
+### Tag and probe
+
+The resonance and the tag give the class, and the probe gives the inputs. Leaving the inputs out of the probe selection is not sufficient: a
+trigger that used them has already selected the probes. Require that the trigger did not use the inputs, or that the tag fired it
+<!-- example: source citation -->(LHCb, EPJ Tech. Instrum. 6 (2019) 1, arXiv:1803.00824, sec. 3, read 2026-12-28)<!-- /example -->. Tag and
+probe also share the event: occupancy, period, detector region and, for close pairs, clusters. **Compare the probes of tight and of loose
+tags, separately for each class,** in simulation with truth and, where both parts are pure enough, in data:
+
+```
+python3 <plugin root>/skills/hep-ml/scripts/domain_shift_report.py --reference probes_tight_tag.csv --target probes_loose_tag.csv \
+  --features x0,x1,x2,x3 --control-sample "probes of one class, tight against loose tag" --alpha 0.01
+```
+
+- With 2,000 probes and a hidden variable that enters the tag quality and one input (correlations 0.6 and 0.4), the call found the link in
+  100 of 100 toys; it flagged 2 of 200 toys without a link.
+- Never pool the classes: a looser tag has another purity, and the purity alone makes the samples differ. The pooled call flagged 100 of 100
+  toys that had no link (purity 95% and 70%).
+- If a link is found, remove its cause: a minimum distance between tag and probe, or equal distributions of the common variable (occupancy,
+  period) in both classes by weights. Then test again.
+- Probes have their own kinematics. Weight both classes to one spectrum in pT and angle for the training, so that the spectrum does not
+  become a feature, and measure the efficiency in bins of these variables. Weights from background subtraction follow the rules for sWeights
+  above.
