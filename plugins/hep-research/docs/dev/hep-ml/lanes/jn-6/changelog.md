@@ -10,6 +10,8 @@
   Where events come in bursts, chance hides noise in any number of names: only the warning tells. The price: 1,000 training names with noise among 100,000 new
   events of 3 rows each were refused in 36 of 40 toys before and now give a warning only; with one row for each event they are refused in 40 of 40 as before.
 - hep-ml: `apply_bdt.py` warns when a field of an RNTuple was added after the first rows (the format gives zeros there).
+- hep-ml: `apply_bdt.py` ends without scores also when SIGTERM or SIGINT arrives while Python closes a file. The exception was lost there, the run went on and
+  wrote its output, and further signals had no effect.
 - hep-ml: `inference.py` says that a calibration map of two classes is undecided also when only the test of the log-odds is.
 - hep-ml: `train_bdt.py` announces a feature without values in one class only when chance does not explain it (5 or more expected), with the number of events that have
   it. A folder in `--out-dir` with the name of a result file is refused before the run instead of a traceback.

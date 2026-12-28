@@ -1,7 +1,9 @@
 """Lane C1: apply_bdt.py. Expected folds come from hashlib and expected scores from xgboost, not from the script."""
+import contextlib
 import csv
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -12,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -1069,6 +1072,34 @@ class RuleTests(Workspace):
             self.assertEqual((scoring_run.returncode, json.loads(stdout_text)["status"]), (3, "incomplete"), stdout_text + errors)
             self.assertIn(number.name, json.loads(stdout_text)["reason"])
             self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
+
+    def test_a_signal_whose_exception_python_drops(self):
+        """It arrives while a __del__ runs, once in the first pass and once after the last chunk: still no scores, exit 3."""
+        sys.path.insert(0, str(SCRIPTS))
+        import apply_bdt
+        run, *_ = self.number_run()
+        table = self.long_table(20_000)
+
+        class Closing:
+            def __del__(self):
+                os.kill(os.getpid(), signal.SIGTERM)
+                sum(range(1000))
+        for place in ("check_exact_numbers", "missing_rate_report"):
+            original, dropped, passes = getattr(apply_bdt, place), [], []
+
+            def closing(*arguments):
+                if not dropped:
+                    del [Closing()][0]
+                passes.append(1)
+                return original(*arguments)
+            text = io.StringIO()
+            with self.subTest(place), unittest.mock.patch.object(sys, "unraisablehook", dropped.append), contextlib.redirect_stdout(text), \
+                    unittest.mock.patch.object(apply_bdt, place, closing):
+                code = apply_bdt.main(["--run-summary", str(run), "--events", str(table), "--sample-kind", "simulation", "--out", str(self.folder / "scores.csv"),
+                                       "--status", "synthetic", "--chunk-rows", "5000"])
+                self.assertEqual((code, json.loads(text.getvalue())["status"], len(dropped), len(passes)), (3, "incomplete", 1, 1))
+                self.assertIn("SIGTERM", json.loads(text.getvalue())["reason"])
+                self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
 
     def test_repeated_and_empty_ids(self):
         run, x, _ = self.number_run()

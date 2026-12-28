@@ -156,7 +156,9 @@ class Unfinished(Exception):
 
 
 class Interrupted(BaseException):
-    """SIGTERM or SIGINT: the part files are removed on the way out."""
+    """SIGTERM or SIGINT: the part files are removed on the way out. received: the signal is kept, because Python drops an exception that
+    is raised while a __del__ runs, such as the one of an .npz file; the run then ends at the next chunk, or before the output appears."""
+    received: list[str] = []
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -842,6 +844,7 @@ def chunks(path, columns, stored, args, names=(), groups=()):
     first = 0
     for chunk in table_reader.iter_table(path, columns, as_stored=[c for c in columns if c in stored],
                                          chunk_rows=args.chunk_rows, tree=args.tree, nulls_allowed=groups):
+        end_if_interrupted()
         for name, values in chunk.items():
             if values.ndim != 1 or values.dtype.kind == "O":
                 raise InputError(f"{path}: column {name!r} has more than one value per row")
@@ -1387,6 +1390,7 @@ def place(part, final_path):
 def publish(part, part_sidecar, out, sidecar):
     """The scores last: they never stand without their record. Without the scores the record goes again."""
     ignore_signals()
+    end_if_interrupted()
     place(part_sidecar, sidecar)
     try:
         place(part, out)
@@ -1403,7 +1407,13 @@ def ignore_signals():
 
 def interrupt(number, frame):
     ignore_signals()
-    raise Interrupted(signal.Signals(number).name)
+    Interrupted.received.append(signal.Signals(number).name)
+    raise Interrupted(Interrupted.received[0])
+
+
+def end_if_interrupted():
+    if Interrupted.received:
+        raise Interrupted(Interrupted.received[0])
 
 
 def run(args) -> tuple[str, dict]:
@@ -1563,6 +1573,7 @@ def main(argv=None) -> int:
     parser.add_argument("--threads", type=int, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
     args = parser.parse_args(argv)
+    Interrupted.received.clear()
     earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
     try:
         status, report = run(args)

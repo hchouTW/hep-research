@@ -246,6 +246,21 @@ class FormsOfOneTable(InFolder):
                                    "--sample-kind", "simulation", "--out", self.folder / "late.csv")
         self.assertEqual(sum("field(s) ['jet.pt'] were added to the RNTuple" in w for w in report["warnings"]), 1, report["warnings"])
 
+    @unittest.skipUnless(HAS_ROOT, "uproot not installed")
+    def test_a_branch_made_after_the_first_events_is_refused(self):
+        """By both tools. The file of ROOT 6 has 60 events; the branch late has 20 entries, those of the last events."""
+        import apply_bdt
+        import train_bdt
+        from tests.skills.hep_ml.test_apply_bdt import make_run
+        source, x = self.folder / "late.root", np.random.default_rng(1).normal(size=(300, 2))
+        source.write_bytes(base64.b64decode((checks.FIXTURES.parent / "late_branch.root.b64").read_text()))
+        run, _ = make_run(self.folder / "run", x, np.arange(300) % 3 // 2, [str(1000 + i) for i in range(300)], [i % 2 for i in range(300)],
+                          method="event number mod 2", key_columns=["event"], key_forms=["integer"], features=("f0", "late"))
+        (self.folder / "bdt.json").write_text(json.dumps({**self.CONFIG, "features": ["f0", "late"], "tree": "twenty"}))
+        for tool, arguments in ((apply_bdt, ("--run-summary", run, "--events", source, "--tree", "twenty", "--sample-kind", "simulation", "--out", self.folder / "s.csv")),
+                                (train_bdt, ("--data", source, "--config", self.folder / "bdt.json", "--negative-weights", "reject", "--out-dir", self.folder / "out"))):
+            self.assertRegex(self.run_tool(tool, *arguments, code=2)["error"], "(?s)number of rows.*'late'")
+
     def test_short_names_of_keys(self):
         """A name that only a check could use is left out when it is ambiguous; one that the call needs is refused."""
         import apply_bdt

@@ -15,7 +15,7 @@ TESTS = "tests.skills.hep_ml."
 MODULES = {  # the tests that look for the faults of each file
     READER: ("test_table_reader_columnar", "test_bdt_inputs_and_backends", "test_training_data_columnar", "test_join_split_test"),
     INPUTS: ("test_bdt_inputs_and_backends",), EVALUATION: ("test_bdt_evaluation",), RECORDS: ("test_bdt_records",),
-    APPLY: ("test_apply_bdt_formats", "test_join_split_test", "test_apply_bdt.RuleTests.test_the_rule_of_the_training_for_sentinels",
+    APPLY: ("test_apply_bdt_formats", "test_join_split_test", "test_apply_bdt.RuleTests.test_a_signal_whose_exception_python_drops", "test_apply_bdt.RuleTests.test_the_rule_of_the_training_for_sentinels",
             "test_join_bdt_chain.OtherManifestTests.test_bursts_in_milliseconds",
             "test_join_bdt_chain.OtherManifestTests.test_chance_does_not_make_new_time_stamps_training_events"),
     CORRECT: ("test_join_split_test", "test_correct_inputs.KnownPairTests"),
@@ -68,6 +68,9 @@ VARIANTS = {
     "short names of keys unknown to apply": (APPLY, "for name in [*run.key_columns, *filter(None, [run.id_name])]:", "for name in []:"),
     "ambiguous key taken": (APPLY, "for full in header) == 1:", "for full in header) >= 1:"),
     "late fields not announced by apply": (APPLY, 'if events.suffix.lower() == ".root" else []:', "if False else []:"),
+    "dropped signal forgotten": (APPLY, "    Interrupted.received.append(signal.Signals(number).name)\n    raise Interrupted(Interrupted.received[0])", "    raise Interrupted(signal.Signals(number).name)"),
+    "dropped signal not seen by the chunks": (APPLY, "        end_if_interrupted()\n", ""),
+    "dropped signal not seen before the output": (APPLY, "    ignore_signals()\n    end_if_interrupted()\n", "    ignore_signals()\n"),
     # correction, calibration, one class, folder
     "split test left out": (CORRECT, "    from domain_shift_report import split_test\n", '    return {"status": "not-run", "reason": "not-available"}\n'),
     "split test without weights": (CORRECT, 'np.column_stack([target["C"], target["Y"]]), target["w"]', 'np.column_stack([target["C"], target["Y"]]), np.ones(len(target["w"]))'),
