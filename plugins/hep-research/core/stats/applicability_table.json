@@ -7270,6 +7270,15 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Tested: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; far lower for some rarer classes. Give --max-weight, the largest weight an event can have (tested up to 100 times the common weight)"
      }
     ],
     "shared": {
@@ -7343,7 +7352,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated; for positive weights with a known largest value use weighted --max-weight"
      }
     ],
     "shared": {

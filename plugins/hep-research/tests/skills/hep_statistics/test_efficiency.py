@@ -4,7 +4,9 @@ metamorphic relations (spec Part B section 6.6 SEL-1, section 7.1). All inputs S
 The exact-coverage acceptance follows the pre-registration docs/dev/hep-statistics-plan/studies/SEL-1/
 exact-coverage.prereg.json (development record; source repository only): its grid, n set, CL set and delta are read
 from that file, and the tool's built-in grid must equal it."""
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import subprocess
@@ -279,6 +281,77 @@ class Oracles(Base):
             self.assertAlmostEqual(float(stats.beta.sf(out["interval"][1], k + 1, n - k)), tail, places=9)
             self.assertAlmostEqual(out["n_eff_used"], n, places=12)
 
+    def test_declared_maximum_reduces_to_clopper_pearson(self):
+        """Oracle (third party): with equal weights equal to the declared maximum, scipy's exact binomial interval."""
+        for n, counts in ((1, (0, 1)), (100, (0, 1, 30, 99, 100)), (20000, (3, 9000))):
+            for k in counts:
+                out = self.e.weighted(np.arange(n) < k, np.full(n, 2.5), 0.95, max_weight=2.5)
+                want = stats.binomtest(k, n).proportion_ci(0.95, "exact")
+                self.assertAlmostEqual(out["interval"][0], want.low, places=9)
+                self.assertAlmostEqual(out["interval"][1], want.high, places=9)
+
+    def test_declared_maximum_matches_drawn_gammas(self):
+        """Oracle (independent implementation): the quantiles of the share of two gamma draws, by the definition."""
+        p, w = np.arange(60) < 20, np.where(np.arange(60) % 7 == 0, 4.0, 1.0)
+        rng = np.random.default_rng(11)
+
+        def draw(y, v):
+            return rng.gamma(y * y / v, v / y, 400000)
+        y, v, top = [w[p].sum(), w[~p].sum()], [(w[p] ** 2).sum(), (w[~p] ** 2).sum()], 9.0
+        low, high = self.e.weighted(p, w, 0.6827, max_weight=top)["interval"]
+        a, b = draw(y[0], v[0]), draw(y[1] + top, v[1] + top ** 2)
+        self.assertAlmostEqual(low, float(np.quantile(a / (a + b), 0.15865)), delta=0.001)
+        a, b = draw(y[0] + top, v[0] + top ** 2), draw(y[1], v[1])
+        self.assertAlmostEqual(high, float(np.quantile(a / (a + b), 0.84135)), delta=0.001)
+
+    def test_declared_maximum_exact_coverage(self):
+        """Oracle (exhaustive): all 286 outcomes of 10 events of weight 1 or `heavy`, that pass or fail. The interval with
+        the declared maximum covers at its level; the default, which cannot know of the heavy class, does not."""
+        for level in (0.6827, 0.95):
+            for heavy, classes in ((10.0, (0.9, 0.0, 0.065, 0.035)), (30.0, (0.025, 0.025, 0.95, 0.0)),
+                                   (100.0, (0.98, 0.0, 0.01, 0.01)), (5.0, (0.25, 0.25, 0.25, 0.25))):
+                truth = (classes[0] + heavy * classes[1]) / (classes[0] + classes[2] + heavy * (classes[1] + classes[3]))
+                total = declared = default = 0.0
+                for a in range(11):
+                    for b in range(11 - a):
+                        for c in range(11 - a - b):
+                            numbers = (a, b, c, 10 - a - b - c)
+                            chance = math.factorial(10) * math.prod(q ** m / math.factorial(m) for q, m in zip(classes, numbers))
+                            total += chance
+                            p, w = np.repeat([True, True, False, False], numbers), np.repeat([1.0, heavy, 1.0, heavy], numbers)
+                            lo, hi = self.e.weighted(p, w, level, max_weight=heavy)["interval"]
+                            declared += chance * (lo <= truth <= hi)
+                            lo, hi = self.e.weighted(p, w, level)["interval"]
+                            default += chance * (lo <= truth <= hi)
+                self.assertAlmostEqual(total, 1.0, places=12)
+                self.assertGreaterEqual(declared, level, (heavy, classes))
+                if heavy > 5:
+                    self.assertLess(default, level - 0.1, (heavy, classes))
+
+    def test_declared_maximum_relations(self):
+        """A larger declared maximum gives a wider interval; a common factor and pass <-> fail change nothing else."""
+        rng = np.random.default_rng(12)
+        p, w = rng.random(80) < 0.8, rng.uniform(0.5, 2.0, 80)
+        base = self.e.weighted(p, w, max_weight=3.0)["interval"]
+        wider = self.e.weighted(p, w, max_weight=30.0)["interval"]
+        self.assertLess(wider[0], base[0])
+        self.assertGreater(wider[1], base[1])
+        swapped = self.e.weighted(~p, w, max_weight=3.0)["interval"]
+        for got in ([1 - swapped[1], 1 - swapped[0]], self.e.weighted(p, 1e-3 * w, max_weight=3e-3)["interval"],
+                    self.e.weighted(p, 1e3 * w, max_weight=3e3)["interval"]):
+            for value, want in zip(got, base):
+                self.assertAlmostEqual(value, want, places=11)
+
+    def test_declared_maximum_input(self):
+        p, w = np.arange(20) < 15, np.full(20, 2.0)
+        for kwargs in ({"max_weight": 1.9}, {"max_weight": float("nan")}, {"max_weight": float("inf")}, {"max_weight": 0.0},
+                       {"max_weight": 5.0, "method": "ess-wilson"}, {"method": "gamma-max-weight"}):
+            with self.assertRaises(self.e.EfficiencyError, msg=kwargs):
+                self.e.weighted(p, w, **kwargs)
+        for bad in (0.0, -1.0):
+            with self.assertRaises(self.e.EfficiencyError):
+                self.e.weighted(p, np.where(np.arange(20) == 3, bad, 2.0), max_weight=5.0)
+
     def test_unit_weights_reduce_to_wilson_on_request(self):
         p = np.array([1] * 30 + [0] * 70, dtype=bool)
         out = self.e.weighted(p, np.ones(100), 0.95, "ess-wilson")
@@ -438,6 +511,40 @@ class LedgerAndRoutes(Base):
                                                               "justification": "synthetic test"}]})
             item = ledger(cli(op, "--input", few, "--applicability", override)[1])["rarer-outcome-effective-count"]
             self.assertEqual((item["result"], item["override"]["value"]), ("pass", 3))
+
+    def test_missed_heavy_class_never_goes_unwarned(self):
+        """Exhaustive: 100 events that pass with 0.9; one failing event in ten carries 30 times the weight. All 101 samples
+        without a heavy event (total probability 0.366): the interval holds the true efficiency 0.698 or the run warns."""
+        truth, silent, unseen = 0.9 / (0.9 + 0.1 * (0.1 * 30 + 0.9)), 0.0, 0.0
+        for k in range(101):
+            f = self.write("missed.json", {"passed": [1] * k + [0] * (100 - k), "weights": [1.0] * 100})
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(self.e.main(["weighted", "--input", str(f)]), 0)
+            out = json.loads(stream.getvalue())
+            chance = math.comb(100, k) * 0.9 ** k * 0.09 ** (100 - k)
+            unseen += chance
+            low, high = out["interval"]
+            silent += chance * (not low <= truth <= high and not out.get("warnings"))
+        self.assertAlmostEqual(unseen, 0.99 ** 100, places=12)
+        self.assertEqual(silent, 0.0)
+
+    def test_declared_maximum_replaces_the_warnings(self):
+        f = self.write("declared.json", {"passed": [1] * 95 + [0] * 5, "weights": [1.0, 2.0] * 50})
+        rc, out, _ = cli("weighted", "--input", f)
+        self.assertEqual((rc, out["method"]), (0, "ess-clopper-pearson"))
+        self.assertEqual(ledger(out)["largest-weight-declared"]["action"], "warned")
+        self.assertIn("--max-weight", " ".join(out["warnings"]))
+        rc, out, _ = cli("weighted", "--input", f, "--max-weight", 30)
+        self.assertEqual((rc, out["method"]), (0, "gamma-max-weight"))
+        self.assertEqual(out["max_weight"], {"declared": 30.0, "largest_in_sample": 2.0})
+        self.assertEqual(ledger(out)["largest-weight-declared"]["result"], "pass")
+        self.assertNotIn("warnings", out)
+        rc, out, _ = cli("weighted", "--input", f, "--max-weight", 1.5)
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        signed = self.write("declared-signed.json", {"passed": [1, 0] * 20, "weights": [1.0, -0.2] * 20})
+        rc, out, _ = cli("weighted", "--input", signed, "--max-weight", 30)
+        self.assertEqual((rc, out["status"]), (2, "rejected"))  # never routed with the declaration dropped
 
     def test_normal_approximation_warns(self):
         f = self.write("w.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})

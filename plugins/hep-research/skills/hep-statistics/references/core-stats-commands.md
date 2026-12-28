@@ -912,7 +912,9 @@ The default level is 0.6827.
   variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
   cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
   `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
-  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. Measured coverage:
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. `--max-weight W` declares the largest
+  weight an event of the population can have and selects `gamma-max-weight`, which allows for unseen events of that weight;
+  without it `weighted` warns that a class of events missing from the sample is not covered. Measured coverage:
   [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
