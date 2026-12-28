@@ -241,6 +241,8 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
         header = table_reader.table_columns(path, tree=tree)
         stored, numeric = ([c for c in names if c in header] for names in (stored, numeric))
         with_nulls: dict = {}
+        if suffix == ".npz":
+            _check_lengths(path, cfg["label"], [*stored, *numeric])
         if held := bytes_columns(path, suffix, stored):
             raise InputError(f"column(s) {held} hold bytes, not text: ids, labels and keys must be text or numbers, so that every tool "
                              "reads the same names")
@@ -291,7 +293,7 @@ def bytes_columns(path, suffix, names) -> list[str]:
     """The columns that hold bytes. The reader decodes them, while their names were b'...' in earlier runs of this tool, with
     other folds."""
     if suffix == ".npz":
-        return [name for name in names if _npz_kind(path, name) == "S"]
+        return [name for name in names if _npz_type(path, name)[0] == "S"]
     if suffix != ".parquet":
         return []
     import pyarrow as pa
@@ -304,15 +306,23 @@ def bytes_columns(path, suffix, names) -> list[str]:
     return [name for name in names if binary(schema.field(name).type)]
 
 
-def _npz_kind(path, name) -> str:
-    """The kind of an array from its header alone; "" when it cannot be read, which the reader then reports."""
+def _npz_type(path, name) -> tuple[str, tuple]:
+    """The kind and the shape of an array from its header alone; ("", ()) when it cannot be read, which the reader then reports."""
     from numpy.lib import format as npy
     try:
         with zipfile.ZipFile(path) as archive, archive.open(f"{name}.npy") as member:
             read = {(1, 0): npy.read_array_header_1_0, (2, 0): npy.read_array_header_2_0}[npy.read_magic(member)]
-            return read(member)[2].kind
+            shape, _, dtype = read(member)
+            return dtype.kind, shape
     except (OSError, ValueError, KeyError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
-        return ""
+        return "", ()
+
+
+def _check_lengths(path, label, names) -> None:
+    rows = {name: shape[0] for name in [label, *names] if (shape := _npz_type(path, name)[1])}
+    for name, count in rows.items():
+        if count != rows.get(label, count):
+            raise InputError(f"column {name!r} has {count} rows, the label column {rows[label]}")
 
 
 def whole_column(np, chunks: list[dict], name: str):

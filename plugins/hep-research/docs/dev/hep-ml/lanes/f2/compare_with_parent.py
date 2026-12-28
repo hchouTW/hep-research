@@ -30,7 +30,7 @@ ADDED_FIELDS = ("tree_shap_events", "tree_shap_events_available", "tree_shap_sta
 EXPECTED = {
     "bytes as ids": "hold bytes", "bytes as keys .npz": "hold bytes", "bytes as keys .parquet": "hold bytes",
     "csv row with too many cells": "cells", "csv row with too few cells": "cells", "csv blank line": "blank line", "csv repeated column": "repeated",
-    "npz long feature": "different length", "decimal feature": "type decimal", "date id": "type date", "null label": "null",
+    "npz long feature": "has 601 rows", "decimal feature": "type decimal", "date id": "type date", "null label": "null",
     "null id": "null", "null key": "null"}
 
 
