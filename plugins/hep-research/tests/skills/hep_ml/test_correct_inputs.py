@@ -234,7 +234,7 @@ class KnownPairTests(unittest.TestCase):
                     next(copy.glob("*quantiles.json")).unlink()
                 else:
                     record = json.loads((copy / "correction.json").read_text())
-                    del record["chains"][0][0][0]["state"]["levels"]
+                    record["chains"][0][0][0]["state"]["scale"] *= 1.5      # can be used: only the hash tells
                     (copy / "correction.json").write_text(json.dumps(record))
                 code, answer = self.work.call("--correction", copy, "--apply", self.work.folder / "other.npz", "--out-dir", Path(folder) / "later")
                 self.assertEqual((code, answer["status"]), (2, "rejected"), answer)

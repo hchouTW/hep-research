@@ -1342,7 +1342,7 @@ def fit_and_judge(args, config: dict, notes: list) -> tuple:
         if result["out_of_domain"]["share"] > 0.05:
             notes.append(f"{name}: {result['out_of_domain']['share']:.0%} of the simulated rows are outside the domain of the correction")
         if result["split_test"]["status"] != "ok":
-            notes.append(f"{name}: the split test (setting classifier) did not run ({result['split_test']['reason']})")
+            notes.append(f"{name}: the split test did not run ({result['split_test']['reason']}); classifier has no effect")
         if result["reason"] == "conditions-differ":
             notes.append(f"{name}: simulation and data differ in the conditions beyond the tolerance, so a difference of the features can not "
                          "be assigned to the correction")
