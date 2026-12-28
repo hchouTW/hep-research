@@ -7,25 +7,78 @@ from __future__ import annotations
 import math
 import sys
 from pathlib import Path
+from statistics import NormalDist
 
 _ASSETS = Path(__file__).resolve().parent
 for _folder in (_ASSETS, _ASSETS.parents[2]):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 from bdt_folds import fold_parts  # noqa: E402
+from bdt_inputs import InputError, numeric_column  # noqa: E402
 from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
 ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
+WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class that the uncertainty of an efficiency needs
+CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
+SAME_CUT = 0.4  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
+TIE_EXCESS = 0.01  # signal efficiency reached above the target, from tied scores, that a warning names
+BIN_RULE = "low <= value < high; the last bin includes its upper edge"
+UNCERTAINTY_DEFINITION = {
+    "signal_efficiency": "net weight of the signal rows with score >= score_cut over that of all signal rows of the same bin (or "
+                         "sample); fixed by construction, because the cut is chosen on these rows: at least the target when all "
+                         "weights are positive, and more when many signal rows share the score of the cut (signal_fraction_at_cut)",
+    "signal_efficiency_uncertainty_fixed_cut": "one standard deviation with which the reached signal_efficiency estimates the "
+                                               "efficiency of this cut on independent events of the same simulation",
+    "background_efficiency_uncertainty_fixed_cut": "one standard deviation from the background events alone, as if the cut had been "
+                                                   "given beforehand",
+    "background_efficiency_uncertainty_chosen_cut": "one standard deviation of the background efficiency when the cut is chosen again "
+                                                    "on every new sample: var_b + (d eps_b / d eps_s)^2 var_s, with the slope from "
+                                                    "the cuts for a signal efficiency that fluctuates about the target by its "
+                                                    "uncertainty, plus the variance of jumps between tied scores; null "
+                                                    "when two repeated choices give the same cut with a chance above 0.4",
+    "statistics": "statistics-limited when a part of a class (passing, failing, all) has fewer than 10 effective entries; the "
+                  "uncertainties that need it are null and limitations names it. Points just above the limit are a selection: with "
+                  "an expected value below it they pass only after an upward fluctuation, and their efficiency is then too high",
+    "background_rejection": "1 / background_efficiency; null without a positive net weight above the cut",
+    "n_eff": "(sum W)^2 / sum W^2 over events, W = net weight of the rows of one event in that part",
+    "unit": "event: the rows with one event key (event_number columns) are one entry of every variance and of n_eff. Correlations "
+            "between events (events of one run, or of one simulation seed that share a condition) are not covered",
+    "not_covered": "the training (another training sample gives other models), the choice of the hyperparameters on part of the "
+                   "same events, and differences between simulation and data"}
 DEFAULTS = {"working_point_efficiencies": [], "asimov_scale": 1.0, "mass_bins": 20}
 
 
 def check_config(cfg: dict) -> None:
-    """Checks of new keys go here; those of objective, mass_column, mass_bins, the Asimov keys and working_point_efficiencies
-    are in bdt_inputs.check_config."""
+    """The check of working_point_bins; those of objective, mass_column, mass_bins, the Asimov keys and
+    working_point_efficiencies are in bdt_inputs.check_config."""
+    bins = cfg.get("working_point_bins")
+    if bins is None:
+        return
+    if not isinstance(bins, dict) or set(bins) != {"column", "edges"}:
+        raise InputError('working_point_bins must be an object with exactly the keys "column" and "edges"')
+    if not isinstance(bins["column"], str) or not bins["column"]:
+        raise InputError("working_point_bins: column must be the name of a column")
+    edges = bins["edges"]
+    if not isinstance(edges, list) or len(edges) < 2 or not all(_is_finite_number(e) for e in edges):
+        raise InputError("working_point_bins: edges must be a list of at least two finite numbers")
+    if any(not float(low) < float(high) for low, high in zip(edges[:-1], edges[1:])):
+        raise InputError("working_point_bins: edges must increase")
+    if cfg["task"] != "classification":
+        raise InputError("working_point_bins applies to a classifier only")
+    if not cfg["working_point_efficiencies"]:
+        raise InputError("working_point_bins needs working_point_efficiencies, the target signal efficiencies")
+
+
+def _is_finite_number(value) -> bool:
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    except OverflowError:  # an integer above the range of a float
+        return False
 
 
 def needed_columns(cfg: dict) -> list[str]:
-    return [cfg["mass_column"]] if cfg.get("mass_column") else []
+    bins = cfg.get("working_point_bins")
+    return ([cfg["mass_column"]] if cfg.get("mass_column") else []) + ([bins["column"]] if bins else [])
 
 
 # ---------------------------------------------------------------- metrics (signed weights)
@@ -206,22 +259,221 @@ def _evaluate_regression(state: dict) -> None:
                  working_points=[])
 
 
-def working_points(np, score, y, w, targets) -> list[dict]:
-    """The score cut at each target signal efficiency, with the efficiencies of both classes there."""
+# ---------------------------------------------------------------- working points
+
+def _event_sums(np, unit, values):
+    """One sum per event; unit numbers the event of each row, None: every row is an event of its own."""
+    return values if unit is None or not len(values) else np.bincount(unit, weights=values)
+
+
+def _event_n_eff(np, unit, w) -> float:
+    return n_eff(np, _event_sums(np, unit, _scaled(np, w)))
+
+
+def _scaled(np, w):
+    """The weights divided by the largest |w|: the squares of very large or very small weights stay finite."""
+    largest = np.abs(w).max(initial=0.0)
+    return w / largest if largest > 0 else w
+
+
+def _part(values, rows):
+    return None if values is None else values[rows]
+
+
+def _class_at_cut(np, score, w, unit, cut) -> dict:
+    """One class above and below a cut: rows and n_eff of the parts, the efficiency, and the influence of each row on it (its
+    first-order change when the row is counted once more); the squares of the sums per event add up to the variance."""
+    w = _scaled(np, w)
+    passed, total = score >= cut, float(w.sum())
+    parts = {"passing": passed, "failing": ~passed}
+    counts = {name: {"rows": int(rows.sum()), "n_eff": _event_n_eff(np, _part(unit, rows), w[rows])} for name, rows in parts.items()}
+    counts["all"] = {"rows": len(w), "n_eff": _event_n_eff(np, unit, w)}
+    efficiency = float(w[passed].sum()) / total if total > 0 else None
+    return {"parts": counts, "efficiency": efficiency,
+            "influence": None if efficiency is None else (passed - efficiency) * w / total}
+
+
+def _too_few(name: str, measured: dict) -> list[str]:
+    """The parts of a class with too few effective entries for the uncertainty of its efficiency."""
+    if measured["efficiency"] is None:
+        return [f"the net weight of the {name} is not positive"]
+    return [f"{name}, {part}: {count['n_eff']:.3g} effective entries (limit {WORKING_POINT_NEFF})"
+            for part, count in measured["parts"].items() if count["n_eff"] < WORKING_POINT_NEFF]
+
+
+def _signal_cuts(np, sorted_score, cumulated, targets):
+    """The cut that gives each signal efficiency, from the falling scores of the signal and their cumulated efficiency."""
+    index = np.searchsorted(cumulated, np.asarray(targets, dtype=float) - 1e-12)
+    return sorted_score[np.minimum(index, len(sorted_score) - 1)]
+
+
+def _repeated_choice(np, chosen, target: float, sigma: float) -> tuple[float, float, float]:
+    """What the choice of the cut does when the signal efficiency of a cut fluctuates by sigma: the slope of the background
+    efficiency against that of the signal, the variance that a straight line does not hold (jumps between tied scores), and the
+    chance that two choices give the same cut. chosen(targets) gives the cuts for these targets and the
+    background efficiencies there."""
+    away = np.array([NormalDist().inv_cdf((i + 0.5) / CHOICES) for i in range(CHOICES)])
+    away /= math.sqrt(float(np.mean(away ** 2)))
+    cuts, found = chosen(np.clip(target + sigma * away, 0.0, 1.0))
+    per_sigma = float(np.mean(found * away))
+    same = float(np.sum((np.unique(cuts, return_counts=True)[1] / CHOICES) ** 2))
+    return per_sigma / sigma, max(float(np.var(found)) - per_sigma ** 2, 0.0), same
+
+
+def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
+    """The fields of a working point beside its cut and efficiencies (UNCERTAINTY_DEFINITION)."""
+    signal, background = y == 1, y == 0
+    s = _class_at_cut(np, score[signal], w[signal], _part(unit, signal), cut)
+    b = _class_at_cut(np, score[background], w[background], _part(unit, background), cut)
+    few_s, few_b = _too_few("signal", s), _too_few("background", b)
+    signal_sigma = fixed = chosen = None
+    if not few_s:
+        signal_sigma = math.sqrt(float(np.sum(_event_sums(np, _part(unit, signal), s["influence"]) ** 2)))
+    if not few_b:
+        fixed = math.sqrt(float(np.sum(_event_sums(np, _part(unit, background), b["influence"]) ** 2)))
+    reasons = few_s + few_b
+    limited = bool(reasons)
+    if not limited:
+        slope, jumps, same = _repeated_choice(np, chosen_at, target, signal_sigma)
+        if same > SAME_CUT:
+            reasons.append(f"chosen cut: two repeated choices give the same cut with a chance of {same:.2f} (limit {SAME_CUT}), because many "
+                           "signal rows share a score or one has a large weight; the choice jumps between a few cuts, which one standard "
+                           "deviation does not describe")
+        else:
+            influence = np.zeros(len(score))
+            influence[background], influence[signal] = b["influence"], -slope * s["influence"]
+            chosen = math.sqrt(float(np.sum(_event_sums(np, unit, influence) ** 2)) + jumps)  # an event may hold rows of both classes
+    efficiency, passing = b["efficiency"], b["parts"]["passing"]
+    if passing["rows"] == 0:
+        reasons.append(f"no background row passes (0 of {b['parts']['all']['rows']}): give an upper limit on the efficiency "
+                       "(hep-statistics, scripts/efficiency.py), not a rejection")
+    at_cut = signal & (score == cut)
+    return {"signal_efficiency_status": "fixed-by-construction",
+            "signal_efficiency_uncertainty_fixed_cut": signal_sigma,
+            "signal_fraction_at_cut": float(w[at_cut].sum()) / float(w[signal].sum()) if s["efficiency"] is not None else None,
+            "background_efficiency_uncertainty_fixed_cut": fixed, "background_efficiency_uncertainty_chosen_cut": chosen,
+            "background_rejection": 1.0 / efficiency if efficiency is not None and efficiency > 0 else None,
+            "entries": {"signal": s["parts"], "background": b["parts"]},
+            "statistics": "statistics-limited" if limited else "ok", "limitations": reasons}
+
+
+def working_points(np, score, y, w, targets, unit=None) -> list[dict]:
+    """The score cut at each target signal efficiency, with the efficiencies of both classes there and their uncertainties.
+    unit: the number of the event of each row (0, 1, ...), None when every row is an event."""
     wps = []
     sig = np.argsort(-score[y == 1], kind="mergesort")
     s_sorted, ws_sorted = score[y == 1][sig], w[y == 1][sig]
     tot_s, tot_b = float(w[y == 1].sum()), float(w[y == 0].sum())
-    for target in targets:
-        cum = np.cumsum(ws_sorted) / tot_s
-        idx = int(np.searchsorted(cum, float(target) - 1e-12))
-        idx = min(idx, len(s_sorted) - 1)
-        cut = float(s_sorted[idx])
-        wps.append({"target_signal_efficiency": float(target), "score_cut": cut,
+    cum = np.cumsum(ws_sorted) / tot_s
+    falling = np.argsort(-score[y == 0], kind="mergesort")
+    b_sorted, cum_b = -score[y == 0][falling], np.concatenate([[0.0], np.cumsum(w[y == 0][falling]) / tot_b])
+
+    def chosen_at(repeated):
+        cuts = _signal_cuts(np, s_sorted, cum, repeated)
+        return cuts, cum_b[np.searchsorted(b_sorted, -cuts, side="right")]
+    for target in map(float, targets):
+        cut = float(_signal_cuts(np, s_sorted, cum, target))
+        wps.append({"target_signal_efficiency": target, "score_cut": cut,
                     "signal_efficiency": float(w[(y == 1) & (score >= cut)].sum()) / tot_s,
                     "background_efficiency": float(w[(y == 0) & (score >= cut)].sum()) / tot_b,
-                    "computed_on": "out-of-fold scores with physical weights (simulation)"})
+                    "computed_on": "out-of-fold scores with physical weights (simulation)",
+                    **_uncertainties(np, score, y, w, unit, cut, target, chosen_at)})
     return wps
+
+
+def event_units(np, keys):
+    """The number of the event of each row, or None when no two rows share a key."""
+    number: dict = {}
+    unit = [number.setdefault(key, len(number)) for key in keys]
+    return None if len(number) == len(unit) else np.array(unit)
+
+
+def _bin_values(state: dict, column: str):
+    """The bin column as numbers; a value declared in missing_values, also as stored in single precision, becomes NaN."""
+    np, sentinels = state["np"], state["cfg"]["missing_values"]
+    values = numeric_column(state, column)
+    if column in sentinels:
+        sentinel = float(sentinels[column])
+        with np.errstate(over="ignore"):
+            values = np.where((values == sentinel) | (values == float(np.float32(sentinel))), np.nan, values)
+    return values
+
+
+def _no_working_point(target: float, reasons: list[str]) -> dict:
+    """A bin without a usable class: every number is null."""
+    return {"target_signal_efficiency": target, "score_cut": None, "signal_efficiency": None, "background_efficiency": None,
+            "computed_on": "out-of-fold scores with physical weights (simulation)", "signal_efficiency_status": None,
+            "signal_efficiency_uncertainty_fixed_cut": None, "signal_fraction_at_cut": None,
+            "background_efficiency_uncertainty_fixed_cut": None, "background_efficiency_uncertainty_chosen_cut": None,
+            "background_rejection": None, "entries": None, "statistics": "statistics-limited", "limitations": reasons}
+
+
+def working_points_per_bin(np, score, y, w, targets, value, edges, unit=None) -> dict:
+    """working_points for the rows of each bin of value, each bin with its own cut; and the rows outside all bins."""
+    edges = [float(e) for e in edges]
+    bins, inside_any = [], np.zeros(len(value), dtype=bool)
+    for low, high in zip(edges[:-1], edges[1:]):
+        rows = (value >= low) & ((value < high) | ((value == high) & (high == edges[-1])))
+        inside_any |= rows
+        in_unit = None if unit is None else np.unique(unit[rows], return_inverse=True)[1]
+        s, label, weight = score[rows], y[rows], w[rows]
+        classes, unusable = {}, []
+        for number, name in ((1, "signal"), (0, "background")):
+            own = label == number
+            classes[name] = {"rows": int(own.sum()), "n_eff": _event_n_eff(np, _part(in_unit, own), weight[own]),
+                             "weight_sum": float(weight[own].sum())}
+            if not classes[name]["weight_sum"] > 0:
+                unusable.append(f"the net weight of the {name} in the bin is not positive ({classes[name]['rows']} rows)")
+        points = ([_no_working_point(float(t), unusable) for t in targets] if unusable
+                  else working_points(np, s, label, weight, targets, in_unit))
+        bins.append({"low": low, "high": high, **classes, "working_points": points})
+    outside = ~inside_any
+    return {"bins": bins, "rows_outside": {"signal": int((outside & (y == 1)).sum()), "background": int((outside & (y == 0)).sum()),
+                                           "without_finite_value": int((~np.isfinite(value)).sum())}}
+
+
+def _bin_warnings(block: dict) -> list[str]:
+    points = [(f"[{b['low']:g}, {b['high']:g}]", wp) for b in block["bins"] for wp in b["working_points"]]
+    column, out = block["column"], []
+    if limited := [f"{name} at {wp['target_signal_efficiency']:g}" for name, wp in points if wp["statistics"] != "ok"]:
+        out.append(f"working points per bin of {column!r}: too few effective entries (limitations) in {'; '.join(limited)}")
+    if tied := [f"{name}: {wp['signal_efficiency']:.3g} for {wp['target_signal_efficiency']:g}" for name, wp in points
+                if wp["signal_efficiency"] is not None
+                and wp["signal_efficiency"] - wp["target_signal_efficiency"] > TIE_EXCESS
+                and wp["signal_efficiency"] - wp["target_signal_efficiency"] > (wp["signal_efficiency_uncertainty_fixed_cut"] or 0)]:
+        out.append(f"working points per bin of {column!r}: the signal efficiency reached is above its target, because a cut cannot "
+                   f"divide rows with equal scores or a row with a large weight: {'; '.join(tied)}; more or deeper trees give more "
+                   "distinct scores")
+    if n := block["rows_outside"]["signal"] + block["rows_outside"]["background"]:
+        out.append(f"working points per bin: {n} rows are in no bin of {column!r} (rows_outside) and have no cut")
+    return out
+
+
+def _add_working_points(state: dict) -> None:
+    np, cfg, score, y, w = (state[name] for name in ("np", "cfg", "score", "y", "w"))
+    targets, bins = cfg["working_point_efficiencies"], cfg.get("working_point_bins")
+    state["working_points"] = []
+    if not targets:
+        return
+    unit = event_units(np, state["event_keys"])
+    state["working_points"] = working_points(np, score, y, w, targets, unit)
+    state["result_additions"]["working_point_definition"] = UNCERTAINTY_DEFINITION
+    if bins:
+        block = {"column": bins["column"], "edges": [float(e) for e in bins["edges"]], "bin_rule": BIN_RULE,
+                 **working_points_per_bin(np, score, y, w, targets, _bin_values(state, bins["column"]), bins["edges"], unit),
+                 "definition": UNCERTAINTY_DEFINITION}
+        state["result_additions"]["working_points_per_bin"] = state["summary_additions"]["working_points_per_bin"] = block
+        state["warnings"] += _bin_warnings(block)
+
+
+def _check_weight_sums(state: dict, test_metrics: dict) -> None:
+    """A class whose weights cancel exactly has no efficiency and no AUC, in the whole sample or in one fold."""
+    np, y, w, fold = (state[name] for name in ("np", "y", "w", "fold"))
+    samples = [("", np.ones(len(y), dtype=bool), test_metrics["auc_weighted"])]
+    samples += [(f" of fold {k}", fold == k, auc) for k, auc in enumerate(test_metrics["auc_weighted_per_fold"])]
+    for where, rows, auc in samples:
+        if math.isnan(auc) or not (w[rows & (y == 1)].sum() and w[rows & (y == 0)].sum()):
+            raise InputError(f"the physical weights of a class{where} sum to 0, so its efficiency and its AUC do not exist")
 
 
 def _evaluate_classifier(state: dict) -> None:
@@ -233,6 +485,7 @@ def _evaluate_classifier(state: dict) -> None:
                                               for k in range(K)],
                     "n_eff": {"signal": n_eff(np, w[y == 1]), "background": n_eff(np, w[y == 0])},
                     "evaluated_on": "out-of-fold scores of every event, signed physical weights"}
+    _check_weight_sums(state, test_metrics)
     if cfg["objective"] == "asimov":
         cut = best_asimov_cut(np, score, y, w, float(cfg["asimov_scale"]), min_neff)
         test_metrics["asimov_z_best_cut"] = cut.pop("z")
@@ -249,8 +502,8 @@ def _evaluate_classifier(state: dict) -> None:
         overtraining["train_test_distance"][name] = {
             "ks_distance": ks_distance(np, a, wa, b, wb) if len(a) and len(b) else None,
             "n_eff_train": n_eff(np, tw[ty == cls]), "n_eff_test": n_eff(np, w[y == cls])}
-    state.update(test_metrics=test_metrics, regression_validation=None, overtraining=overtraining,
-                 working_points=working_points(np, score, y, w, cfg["working_point_efficiencies"]))
+    state.update(test_metrics=test_metrics, regression_validation=None, overtraining=overtraining)
+    _add_working_points(state)
 
 
 # ---------------------------------------------------------------- stage

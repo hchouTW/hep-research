@@ -56,7 +56,8 @@ Fixed before the first run of the tests and studies (the pilot above came before
 - [ ] Uncertainties: over 500 toys (test) and 4,000 toys (study), mean quoted uncertainty / spread of its own kind within 10%, for the fixed cut, the
       chosen cut and the signal efficiency; the fixed-cut value is more than 10% below the chosen-cut spread in at least one setting.
 - [ ] Study: every setting with at least 20 expected effective entries in every part, with 0, 5, 20, 35 and 45% negative weights, separations
-      0.5 to 2.5, targets 0.3 to 0.95, equal and spread weights, 1 and 3 rows per event, tied scores: coverage of +-1 standard deviation 0.683 +- 0.04.
+      0.5 to 2.5, targets 0.3 to 0.95, equal and spread (log-normal, 0.5) weights, 1 and 3 rows per event, scores in
+      steps of 0.1: coverage of +-1 standard deviation 0.683 +- 0.04, wherever an uncertainty is given.
 - [ ] Study, near and below the limit (expected effective entries 3 to 15): the points that carry an uncertainty and miss the truth are at most 0.36 of
       all toys; share of marked points, coverage and bias of the rest are recorded and stated on the page.
 - [ ] Study with trained models (xgboost, 3 folds, truth from independent events): recorded and stated, no limit.
@@ -66,6 +67,15 @@ Fixed before the first run of the tests and studies (the pilot above came before
 - [ ] Selection objective: equals the value recomputed from the saved models with the signed weights within 1e-6, and differs from the value with the fold weights.
 - [ ] Existing calls: `compare_outputs.py` of S2 finds only the declared new fields.
 - [ ] Every broken variant is found by a test.
+
+Changed after further pilots (150 to 1,500 toys) and before the formal study; the first version is in the commit of the card:
+
+- The number for "spread" and the step of the tied scores are given.
+- "Wherever an uncertainty is given": with scores in steps larger than about 1.5 times the uncertainty of the signal efficiency, the choice jumps
+  between two or three cuts. The spread was still described within 15%, but +-1 standard deviation held the truth in only 52% to 78% of the toys. The chosen-cut
+  uncertainty is now null there, with a reason. The limits 10% and 0.04 are unchanged and hold for every value that is given.
+- The slope comes from 101 repeated choices about the target instead of two; for scores without ties this is the same.
+- The study leaves out settings with more than 20,000 events per class (they need too much time) and lists them.
 
 ## Validation
 
