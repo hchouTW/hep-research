@@ -789,8 +789,8 @@ class RefusalTests(Workdir):
         self.run_tool(nominal, configuration([rescored("scale", "background_up.csv", acts_on=["background"])]))
 
     def test_samples_that_do_not_act(self):
-        """Ids 3 to 7: with ids of their own a label that changes is refused only if one of its samples acts. With shared
-        ids, only events that change between two acting samples are counted."""
+        """A label that changes counts when its old or its new sample acts: a refusal with ids of their own, a warning with
+        the number with shared ids."""
         samples = [{"name": n, "kind": k, "labels": [n]} for n, k in (("sig", "signal"), ("top", "background"), ("jets", "background"))]
 
         def run(nominal, varied, acts_on, code=0):
@@ -810,10 +810,48 @@ class RefusalTests(Workdir):
         varied = [r for r in shared if r not in (("3", "top"), ("4", "top"), ("5", "sig"))] + [("6", "jets")]
         nominal = [r for r in shared if r not in (("3", "jets"), ("4", "jets"), ("5", "top"))] + [("6", "sig"), ("6", "top")]
         # gone: top 3, top 4, sig 5, sig 6, top 6; new: jets 3, jets 4, top 5, jets 6
-        for acting, number in ((["sig"], 0), (["top"], 0), (["top", "jets"], 3), (["sig", "top"], 1), (["sig", "jets"], 1),
+        for acting, number in ((["sig"], 2), (["top"], 4), (["jets"], 3), (["top", "jets"], 4), (["sig", "top"], 4), (["sig", "jets"], 4),
                                (["sig", "top", "jets"], 4)):
             message = run(nominal, varied, acting)
-            self.assertEqual(message.split(" id(s)")[0].split(": ")[-1], str(number) if number else "", acting)
+            self.assertEqual(message.split(" id(s)")[0].split(": ")[-1], str(number), acting)
+
+    def test_one_shared_id_keeps_the_label_check(self):
+        """200 of 1,000 background events get the signal label, or a label of no sample. One id that both samples use turns the
+        refusal into a warning with the number, and never into silence."""
+        label = [1] * 1000 + [0] * 1000
+        own = [f"s{i}" for i in range(1000)] + [f"b{i}" for i in range(1000)]
+        shared = [*own[:1001], "s1", *own[1002:]]
+        to_signal, to_other = ([new if y == 0 and i % 5 == 0 else y for i, y in enumerate(label)] for new in (1, 9))
+        table = {"score": [0.2, 0.8] * 1000, "weight": [1.0] * 2000}
+        for ids in (own, shared):
+            nominal = write_sample(self.folder / "nominal.csv", {**table, "id": ids, "label": label})
+            for changed, acting in ((to_signal, ["background"]), (to_signal, ["signal"]), (to_other, ["signal", "background"]),
+                                    (to_other, ["background"]), (label, ["signal", "background"]), (to_other, ["signal"])):
+                varied = write_sample(self.folder / "varied.csv", {**table, "id": ids, "label": changed})
+                config = configuration([rescored("scale", varied, acts_on=acting)], other_labels=["9"])
+                seen = changed is to_signal or (changed is to_other and "background" in acting)
+                report, _ = self.run_tool(nominal, config, code=2 if seen and ids is own else 0)
+                if seen and ids is own:
+                    self.assertIn("200 id(s) have another label", report["error"])
+                else:
+                    self.assertEqual([w.split(": ")[1][:16] for w in report["warnings"] if "gone from" in w],
+                                     ["200 id(s) are go"] * seen, (acting, changed[1000]))
+
+    def test_files_that_no_domain_model_checked(self):
+        """A sidecar with domain.full_model.checked = 0 gives one warning, when events of the file enter templates."""
+        def write(name, checked, label=(0, 0, 1, 1), **more):
+            domain = {"checked": 4, "out_of_domain": 0, "not_checked": 0}
+            return write_sample(self.folder / f"{name}.csv", {**self.TABLE, "label": list(label)},
+                                domain=domain if checked is None else {**domain, "full_model": {"checked": checked, "flagged": 0}}, **more)
+        for nominal, up, files in ((None, None, 0), (4, 1, 0), (0, 4, 1), (4, 0, 1), (0, 0, 2)):
+            report, _ = self.run_tool(write("nominal", nominal), configuration([rescored("scale", write("up", up))]))
+            self.assertEqual([w[:9] for w in report["warnings"] if "full_model" in w], [f"{files} file(s)"] * bool(files))
+        # events of a file that belong to no acting sample are in no template
+        write("rest", 0, label=[1] * 4)
+        source = {**rescored("scale", "", acts_on=["background"], events="independent"), "up": ["up.csv", "rest.csv"]}
+        write("up", 4)
+        report, _ = self.run_tool(write("nominal", 4), configuration([source]))
+        self.assertFalse([w for w in report["warnings"] if "full_model" in w])
 
     def test_varied_bin_with_nothing_expected(self):
         """The varied total is zero in a bin: the likelihood at theta = 1 would not exist. The other samples count."""

@@ -278,17 +278,22 @@ class InjectionTests(RealScores):
         _, out = self.run_tool(self.files("nominal"), self.config(self.scale()))
         return checks.strict_json(out / "workspace.json")
 
-    def test_expected_counts_return_the_strength(self):
-        """W4: strength 1.5 with the scale at +1, from the events themselves."""
-        document = self.build()
+    def expected_counts(self):
+        """Strength 1.5 with the scale at +1, from the events themselves."""
         table = {**self.tables["scale_up"], "score": self.direct_scores(self.tables["scale_up"])}
-        counts = 1.5 * np.array(base.loop_sums(table, EDGES, 1)[0]) + base.loop_sums(table, EDGES, 0)[0]
-        (strength, _), thetas = fit(document, counts, centre=1.0)
+        return 1.5 * np.array(base.loop_sums(table, EDGES, 1)[0]) + base.loop_sums(table, EDGES, 0)[0]
+
+    def test_expected_counts_return_the_strength(self):
+        """W4, with the likelihood written above."""
+        (strength, _), thetas = fit(self.build(), self.expected_counts(), centre=1.0)
         self.assertAlmostEqual(strength, 1.5, delta=1e-3)
         self.assertAlmostEqual(thetas["scale"], 1.0, delta=1e-2)
-        if importlib.util.find_spec("pyhf") is None:
-            return
+
+    @unittest.skipUnless(importlib.util.find_spec("pyhf"), "pyhf not installed")
+    def test_expected_counts_return_the_strength_in_pyhf(self):
+        """W4, with pyhf."""
         import pyhf
+        document, counts = self.build(), self.expected_counts()
         model = pyhf.Workspace(document).model()
         self.assertEqual(sorted(model.config.par_order), ["mu", "scale", "staterror_classifier_score"])
         centres = np.array(model.config.auxdata)
