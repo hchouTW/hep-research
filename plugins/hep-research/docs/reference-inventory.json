@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 213063,
+   "bytes": 216251,
    "uncited": 0
   },
   "hep-review": {
@@ -4479,8 +4479,8 @@
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
    "owner": "hep-ml",
-   "bytes": 2325,
-   "lines": 31,
+   "bytes": 3372,
+   "lines": 41,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/figures-and-tables.md",
@@ -4500,7 +4500,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a5896b12e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/architecture-selection.md",
@@ -4936,8 +4936,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 16674,
-   "lines": 225,
+   "bytes": 18815,
+   "lines": 246,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -4960,7 +4960,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "606435db0 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
