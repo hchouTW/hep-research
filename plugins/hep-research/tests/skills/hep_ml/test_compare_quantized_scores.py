@@ -257,6 +257,16 @@ class NumberFormat(ComparisonCase):
         self.assertEqual(code, 2)
         self.assertIn("outside the number_format", report["error"])
 
+    def test_long_format_in_single_precision(self):
+        """The largest value of fixed<32,1> is 1.0 in single precision: at the end, not outside the format, and on its grid."""
+        path = self.folder / "long.npz"
+        np.savez(path, id=np.arange(4), score=np.array([0.1, 0.7, 1 - 2.0 ** -31, -1.0], dtype=np.float32))
+        reference = self.table("reference.csv", {"id": range(4), "score": [0.1, 0.7, 1.5, -1.0]})
+        code, report = self.call(reference, path, {"number_format": {"total_bits": 32, "integer_bits": 1, "signed": True}, "tolerances": ANY})
+        self.assertEqual((code, report["warnings"]), (0, []), report.get("error"))
+        cell = report["number_format"]["cells"][0]
+        self.assertEqual([cell[k]["events"] for k in ("at_smallest", "at_largest", "clipped")], [1, 1, 1])
+
     def test_integers_and_logits(self):
         """Counts of the smallest step, and logits compared as probabilities with the format on the logit."""
         logits = np.linspace(-6, 6, 241)

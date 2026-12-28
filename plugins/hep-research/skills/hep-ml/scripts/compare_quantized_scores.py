@@ -21,6 +21,7 @@ Label, weight, group and bin columns are read from either file; where both have 
                      relative_efficiency_change    quantized / reference - 1
                      relative_rejection_change     the same for 1 / efficiency
                      clipped_fraction              needs number_format
+                   The two on differences count every event once; the others use the weights
   thresholds       list: {"name": n, "cut": c} with a number or one per bin, and "quantized_cut" if that model has another
                    cut; or a target for which each model gets its own cut: {"name": n, "class": c, "efficiency": e,
                    "reach": "at-least" or "at-most", "per_bin": false}. An event passes with score >= cut
@@ -250,7 +251,8 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
     if not config["tolerances"]:
         raise InputError(f"tolerances: declare at least one; there is no default. Quantities: {', '.join(QUANTITIES)}")
     config["tolerances"] = [check_tolerance(t, config) for t in config["tolerances"]]
-    return config, [k for k in DEFAULTS if k not in document]
+    taken = [f"tolerances.{i}.{k}" for i, t in enumerate(document["tolerances"]) for k in ("class", "bins") if k not in t]
+    return config, [k for k in DEFAULTS if k not in document] + taken
 
 
 def as_list(values, what: str) -> list:
@@ -805,16 +807,17 @@ def format_flags(events: dict, config: dict, warnings: list[str]) -> dict:
     raw, reference, declared = events["quantized_stored"], events["reference_stored"], config["number_format"]
     if declared:
         low, high, step = declared["minimum"], declared["maximum"], declared["step"]
-        wrong = (raw < low - step / 2) | (raw > high + step / 2)
+        stored = SINGLE * max(abs(low), abs(high))  # a format with more than 24 bits does not survive single precision
+        wrong = (raw < low - max(step / 2, stored)) | (raw > high + max(step / 2, stored))
         if wrong.any():
             raise InputError(f"{int(wrong.sum())} quantized score(s) lie outside the number_format [{low:g}, {high:g}], for example "
                              f"{raw[wrong][0]:g}; check the format, quantized_unit and quantized_transform")
-        off = np.abs((raw - low) / step - np.round((raw - low) / step)) > 0.01
+        off = np.abs((raw - low) / step - np.round((raw - low) / step)) * step > max(0.01 * step, stored)
         if off.any():
             warnings.append(f"{int(off.sum())} quantized score(s) are no multiple of the step {step:g} of number_format: the format may not be "
                             "the one of the score")
-        at_low, at_high = np.abs(raw - low) < step / 4, np.abs(raw - high) < step / 4
-        slack = step * (1 + 1e-6) + SINGLE * max(abs(low), abs(high))
+        at_low, at_high = (raw - low < max(step / 4, stored)), (high - raw < max(step / 4, stored))
+        slack = step * (1 + 1e-6) + stored
         below, above = reference < low - slack, reference > high + slack
         return {"at_smallest": at_low, "at_largest": at_high, "clipped": (at_low & below) | (at_high & above),
                 "wrapped": (below & (raw > (low + high) / 2)) | (above & (raw < (low + high) / 2))}

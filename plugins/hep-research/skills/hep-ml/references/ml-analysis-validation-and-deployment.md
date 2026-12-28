@@ -69,13 +69,13 @@ arXiv:2512.01463v1; documentation of version 1.4.0; the last two read 2026-12-28
 - `fixed<X,Y>` has X bits in total and Y integer bits with the sign (documentation, "Configuration").
 - Conversion can be bit-exact when the model has quantizers between all layers with arithmetic; models of HGQ and HGQ2 are converted so by default
   (paper, secs. 4.1 and 5.3; documentation, "Model-wise Precision Inference"). It is not always possible: many activation functions are
-  tables (documentation, "FAQ"). So compare in any case.
+  tables (documentation, "Frequently asked questions"). So compare in any case.
 - Version 1.4.0 deprecates the Keras 2 front end, with QKeras and HGQ on Keras 2, and names QKeras v3 and HGQ2 on Keras 3 instead ("Release
   Notes"). The paper still describes the older libraries.
 - `compile()` and `predict()` run the generated C++ code on the CPU, similar to a C simulation; synthesis is a separate step,
-  `build()` ("ModelGraph").
+  `build()` ("ModelGraph Class").
 - Even place and route of the generated block is done alone, with only the clock constrained: the slack does not cover the paths
-  from its input ports or to its output ports ("Vitis"). The resources in the paper's tables are from such runs.
+  from its input ports or to its output ports ("Vivado/Vitis"). The resource tables of the paper's evaluation (sec. 9) are from such runs.
 - Large or complex models can fail in synthesis (paper, secs. 3 and 11).
 <!-- /example -->
 

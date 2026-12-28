@@ -9,6 +9,7 @@ from pathlib import Path
 
 root, work = Path(sys.argv[1]), Path(sys.argv[2])
 SCRIPT, MODULE = "skills/hep-ml/scripts/compare_quantized_scores.py", "tests.skills.hep_ml.test_compare_quantized_scores"
+PAGE = "skills/hep-ml/references/ml-analysis-validation-and-deployment.md"  # its example is a test
 VARIANTS = [
     ("unchanged", "", ""),
     ("relative change with the error of the accepted events", "extra = normal_quantile(level) * abs(value[quantity]) * math.sqrt(self.common_squares) / base",
@@ -35,6 +36,7 @@ VARIANTS = [
     ("clipped: one step is beyond the end", "slack = step * (1 + 1e-6)", "slack = step * 0.5"),
     ("ends from the data judged", "if quantity == \"clipped_fraction\" and config[\"number_format\"] is None:", "if False:"),
     ("wrapped events not found", "\"wrapped\": (below & (raw > (low + high) / 2)) | (above & (raw < (low + high) / 2))", "\"wrapped\": below & above"),
+    ("long format in single precision refused", "stored = SINGLE * max(abs(low), abs(high))", "stored = 0.0"),
     ("scores outside the format accepted", "if wrong.any():", "if False:"),
     ("sign bit forgotten", "2.0 ** (integer - entry[\"signed\"])", "2.0 ** integer"),
     ("logit of 1 taken as beyond every end", "LOGIT_OF_ONE = 16.6", "LOGIT_OF_ONE = 1e9"),
@@ -73,6 +75,7 @@ def outcome(item):
         elif source.is_file():
             (place / part).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(source, place / part)
+    shutil.copy(root / PAGE, place / PAGE)
     (place / SCRIPT).write_text(text.replace(old, changed) if old else text)
     res = subprocess.run([sys.executable, "-B", "-m", "unittest", MODULE], cwd=place, capture_output=True, text=True)
     caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
