@@ -313,4 +313,12 @@ has to be measured (scale factors above): closure of the inputs is no measuremen
 
 ## Training labels from data
 
-In preparation: contaminated control samples, sWeights and tag-and-probe samples as training labels.
+Training on data avoids the mismodelling of simulation, but the labels are then not truth. The rules, the commands for the checks and
+measured examples are in [data-strategy.md](data-strategy.md), "Training labels from data". The main ones:
+
+- **Two control samples of different purity:** train on the sample labels as they are. The order of the events is that of the pure classes when both
+  samples hold the same two classes with the same feature distributions, and the contaminations add up to less than one. Efficiencies read off the samples are wrong until they are corrected with the purities.
+- **sWeights:** only when the features are independent of the fitted variable in every component of the fit; test this first. Train with
+  averaged weights, never with |w|, and evaluate with the signed ones.
+- **Tag and probe:** test inside each class whether the inputs of the probe depend on the quality of the tag, with tables that share no event.
+- **Always:** the fitted mass and everything computed from the tag are no features; all candidates of one event stay on one side of the split.

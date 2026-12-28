@@ -1,0 +1,54 @@
+{
+ "read": "PDF of the version named, from arXiv; page numbers are those of the PDF; journal references from INSPIRE-HEP on the same day",
+ "sources": [
+  {
+   "arxiv": "1708.02949", "version": "v3", "title": "Classification without labels: Learning from mixed samples in high energy physics",
+   "authors": "E. M. Metodiev, B. Nachman, J. Thaler", "status": "published", "journal": "JHEP 10 (2017) 174",
+   "read_level": "pages 1-8", "read_date": "2026-12-28",
+   "claims": [
+    {"claim": "The best classifier of two mixtures of the same two classes is the best classifier of the classes", "place": "theorem 1", "pdf_page": 6,
+     "phrases": ["an optimal classifier trained to distinguish M1 from M2 is also optimal for distinguishing S from B"]},
+    {"claim": "The statement holds for the optimum, not for a finite training sample", "place": "sec. 1", "pdf_page": 3,
+     "phrases": ["the optimality of CWoLa is only true asymptotically"]},
+    {"claim": "Two classes only", "place": "sec. 1", "pdf_page": 4, "phrases": ["only applies to mixtures of two categories"]},
+    {"claim": "Efficiencies follow from two equations with known fractions", "place": "eqs. 2.7, 2.8", "pdf_page": 7,
+     "phrases": ["where the class proportions f1 and f2 are precisely known", "solve a simple system of equations on the smaller samples"]}
+   ]
+  },
+  {
+   "arxiv": "1912.02590", "version": "v1", "title": "Machine Learning on sWeighted Data", "authors": "M. Borisyak, N. Kazeev", "status": "published",
+   "journal": "J. Phys. Conf. Ser. 1525 (2020) 012088", "read_level": "pages 1-7", "read_date": "2026-12-28",
+   "claims": [
+    {"claim": "The mean sWeight at given features is the probability of the signal", "place": "eq. 5", "pdf_page": 2, "phrases": ["due to the property of sPlot"]},
+    {"claim": "Loss without lower bound when an event of negative weight can be isolated", "place": "sec. 2", "pdf_page": 3, "phrases": ["can be made arbitrarily low"]},
+    {"claim": "Regression on the weights, restricted to 0..1, gives usable weights", "place": "eqs. 7, 13", "pdf_page": 3,
+     "phrases": ["suggests using mean square regression directly on weights"]},
+    {"claim": "On the real sWeights ignoring them also worked", "place": "sec. 4, fig. 2", "pdf_page": 5,
+     "phrases": ["ignoring the sWeights during training also yields good results"]},
+    {"claim": "The sample: calibration decays, pions and muons", "place": "sec. 4", "pdf_page": 4,
+     "phrases": ["we use only pion and muon species and ignore the kinematic weights", "different particle species obtained from different calibration decays"]}
+   ]
+  },
+  {
+   "arxiv": "1803.00824", "version": "v1",
+   "title": "Selection and processing of calibration samples to measure the particle identification performance of the LHCb experiment in Run 2",
+   "authors": "R. Aaij et al.", "status": "published", "journal": "EPJ Tech. Instrum. 6 (2019) 1", "read_level": "pages 3-9", "read_date": "2026-12-28",
+   "claims": [
+    {"claim": "No requirement on the inputs is not enough; the trigger must not use them either, or act on the other particle", "place": "sec. 3", "pdf_page": 7,
+     "phrases": ["Simply avoiding explicit requirements on the PID variables is not sufficient to ensure this",
+                 "the PID selection in the trigger is applied to one of the particles not used to measure the performance"]}
+   ]
+  },
+  {
+   "arxiv": "2112.04574", "version": "v2", "title": "Custom Orthogonal Weight functions (COWs) for Event Classification",
+   "authors": "H. Dembinski, M. Kenzie, C. Langenbruch, M. Schmelling", "status": "published", "journal": "Nucl. Instrum. Meth. A 1040 (2022) 167270",
+   "read_level": "pages 1-3, 8", "read_date": "2026-12-28",
+   "claims": [
+    {"claim": "Independence is more than the absence of a correlation", "place": "sec. II", "pdf_page": 2,
+     "phrases": ["Independence is a stronger condition than lack of correlation"]},
+    {"claim": "The formalism has a way out when the variables are not independent", "place": "sec. V.A", "pdf_page": 8,
+     "phrases": ["allows one to overcome this by expanding the p.d.f. into a series of terms which do factorise"]}
+   ]
+  }
+ ]
+}
