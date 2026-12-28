@@ -180,7 +180,7 @@ class PreprocessingTests(unittest.TestCase):
         far = np.array([1e39, np.inf, -np.inf, 1.7976931348623157e308, 3.4028234663852886e38])   # beyond float32 there is one spelling
         with warnings.catch_warnings(record=True) as seen:
             warnings.simplefilter("always")
-            for sentinel, found in ((1e39, 0), (1.7976931348623157e308, 3), (3.4028234663852886e38, 4)):
+            for sentinel, found in ((1e39, 0), (1.7976931348623157e308, 3), (3.4028234663852886e38, 4), (3.4028235e38, 4)):
                 self.assertEqual(np.flatnonzero(training_data.is_sentinel(far, [sentinel])).tolist(), [found])
         self.assertEqual(seen, [])
 
