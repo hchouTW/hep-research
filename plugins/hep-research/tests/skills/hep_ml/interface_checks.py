@@ -63,7 +63,7 @@ def fold_record_problems(summary: dict) -> list[str]:
     """The part of lane A: folds.key_columns, key_forms, method, and the factors of the training weights."""
     folds = summary.get("folds")
     problems = _fields(folds, {"k": int, "method": str, "key_columns": list, "key_forms": dict}, "folds",
-                       {"salt": (str, NULL)})
+                       {"salt": (str, NULL), "validation_salt": (str, NULL)})
     if problems:
         return problems
     k = folds["k"]
@@ -76,6 +76,10 @@ def fold_record_problems(summary: dict) -> list[str]:
         problems.append(f"folds.method: {folds['method']!r} is none of {sorted(methods)}")
     if (folds.get("salt") is not None) != folds["method"].startswith("group hash"):
         problems.append("folds.salt: set exactly for the group hash")
+    by_group = folds["method"].startswith("group hash") or folds["method"] == "manifest"
+    salt = ((summary.get("assignment") or {}).get("salt") or "validation") if by_group else None
+    if folds.get("validation_salt") != salt:
+        problems.append(f"folds.validation_salt: {folds.get('validation_salt')!r}, the rule gives {salt!r}")
     weights = summary.get("weights")
     problems += _fields(weights, {"class_balancing": str, "training": dict}, "weights")
     if problems:
@@ -176,7 +180,8 @@ def scored_sample_problems(path) -> list[str]:
     problems = _fields(side, {
         "format": str, "scores_sha256": str, "rows": int, "score_columns": list, "calibrated_score_columns": list,
         "kept_columns": list, "score_kind": str, "model_hash": str, "calibration": (dict, NULL), "fold_rule": dict,
-        "sample_kind": (str, NULL), "region": (str, NULL), "domain": dict, "status_label": str}, "sidecar")
+        "sample_kind": (str, NULL), "region": (str, NULL), "domain": dict, "status_label": str}, "sidecar",
+        {"fallback_rows": int})
     if problems:
         return problems
     with open(path, newline="", encoding="utf-8") as handle:
@@ -204,7 +209,7 @@ def scored_sample_problems(path) -> list[str]:
     if side["calibration"] is not None and not (SHA256.fullmatch(str(side["calibration"].get("sha256")))
                                                 and isinstance(side["calibration"].get("method"), str)):
         problems.append("calibration: need sha256 and method")
-    problems += _fold_rule_problems(side["fold_rule"])
+    problems += fold_rule_problems(side)
     if side["sample_kind"] not in ("simulation", "data", None):
         problems.append(f"sample_kind: {side['sample_kind']!r}")
     if side["region"] not in ("control", "sideband", "unblinded", None) or \
@@ -227,9 +232,11 @@ def scored_sample_problems(path) -> list[str]:
     return problems
 
 
-def _fold_rule_problems(rule: dict) -> list[str]:
+def fold_rule_problems(side: dict) -> list[str]:
+    """fold_rule and fallback_rows of a sidecar."""
+    rule = side["fold_rule"]
     problems = _fields(rule, {"rule": str, "k": (int, NULL), "method": (str, NULL), "salt": (str, NULL),
-                              "reason": (str, NULL)}, "fold_rule")
+                              "reason": (str, NULL)}, "fold_rule", {"fallback": (str, NULL)})
     if problems:
         return problems
     if rule["rule"] not in ("own-fold", "average", "single-model"):
@@ -239,6 +246,46 @@ def _fold_rule_problems(rule: dict) -> list[str]:
     single = rule["rule"] == "single-model"
     if (rule["k"] is None) != single or (rule["method"] is None) != single or (single and rule["salt"] is not None):
         problems.append("fold_rule: k and method are null exactly for a single model")
+        return problems
+    fallback = fold_rules.hash_method(rule["k"]) if rule["method"] == "manifest" else None
+    if rule.get("fallback") != fallback:
+        problems.append(f"fold_rule.fallback: {rule.get('fallback')!r}, need {fallback!r} for method {rule['method']!r}")
+    rows = side.get("fallback_rows")
+    if (rows is not None) != (fallback is not None) or (rows is not None and not _is(rows, int)) or (rows or 0) < 0:
+        problems.append("fallback_rows: number of rows, set exactly with a fallback")
+    return problems
+
+
+def template_set_problems(paths) -> list[str]:
+    """Scored samples of one template set (lane E): one model, one calibration, one fold rule."""
+    problems = [p for path in paths for p in scored_sample_problems(path)]
+    sides = [strict_json(f"{path}.json") for path in paths]
+    return problems + [f"{key}: differs between the samples" for key in ("model_hash", "calibration", "fold_rule")
+                       if any(side[key] != sides[0][key] for side in sides)]
+
+
+def score_pair_problems(first, second) -> list[str]:
+    """Two files of scores of the same events (lane L); each with its sidecar, or without one as id and score."""
+    problems, ids, sides = [], [], []
+    for path in (first, second):
+        with open(path, newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle, strict=True)
+            header, rows = list(reader.fieldnames or []), list(reader)
+        if Path(f"{path}.json").is_file():
+            problems += scored_sample_problems(path)
+            sides.append(strict_json(f"{path}.json"))
+        elif not {"id", "score"} <= set(header):
+            problems.append(f"{path}: need the columns id and score without a sidecar")
+        elif any(r["score"] != "" and not _cell_number(r["score"]) for r in rows):
+            problems.append(f"{path}: a score is no finite number")
+        ids.append([r.get("id") for r in rows])
+        if len(set(ids[-1])) != len(ids[-1]):
+            problems.append(f"{path}: id not unique")
+    if set(ids[0]) != set(ids[1]):
+        problems.append("the files hold different ids")
+    if len(sides) == 2:
+        problems += [f"{key}: differs between the files" for key in ("score_kind", "score_columns", "fold_rule")
+                     if sides[0].get(key) != sides[1].get(key)]
     return problems
 
 
@@ -416,23 +463,53 @@ def metadata_problems(meta: dict) -> list[str]:
         if not _strings(meta[name]):
             problems.append(f"{name}: need a list of names")
     kinds = [step.get("step") if isinstance(step, dict) else None for step in meta["preprocessing"]]
-    if not set(kinds) <= {"missing-values", "standardize"} or kinds != sorted(set(kinds)):
-        problems.append(f"preprocessing: steps {kinds}; missing-values comes before standardize, each at most once")
+    inputs = meta.get("inputs", {"kind": "table"})
+    particles = inputs.get("particle_features") if inputs.get("kind") == "sets" else None
+    if not set(kinds) <= {"missing-values", "standardize", "standardize-particles"} or kinds != sorted(set(kinds)):
+        problems.append(f"preprocessing: steps {kinds}; missing-values comes before standardize, then standardize-particles, "
+                        "each at most once")
         return problems
     for step in meta["preprocessing"]:
         if step["step"] == "standardize":
             if step["features"] != meta["features"] or not len(step["mean"]) == len(step["std"]) == len(meta["features"]):
                 problems.append("standardize: need mean and std for the features in order")
+        elif step["step"] == "standardize-particles":
+            if step["features"] != particles or not len(step["mean"]) == len(step["std"]) == len(particles) or \
+                    not all(_is(s, NUMBER) and s > 0 for s in step["std"]):
+                problems.append("standardize-particles: only for sets, mean and positive std for particle_features in order")
         elif not (isinstance(step.get("features"), dict) and set(step["features"]) <= set(meta["features"])
                   and all(isinstance(v, list) and v for v in step["features"].values())
                   and set(step.get("fill", {})) == set(step["features"]) and _strings(step.get("indicators"))):
             problems.append("missing-values: need features (sentinels), a fill value for each of them, and indicators")
-    inputs = meta.get("inputs", {"kind": "table"})
+    defined = list(meta["features"])
     if inputs.get("kind") == "sets":
-        problems += _fields(inputs, {"particle_features": list, "mask": (str, NULL), "event_features": list,
-                                     "max_particles": int, "truncated_fraction": NUMBER}, "inputs")
+        problems += _set_input_problems(meta, inputs)
+        defined += ["multiplicity", *(f"{kind}:{f}" for f in particles or [] for kind in ("sum", "max"))]
+        if not meta.get("domain_features"):
+            problems.append("domain_features: a set model needs summary features")
     elif inputs.get("kind") != "table":
         problems.append(f"inputs.kind: {inputs.get('kind')!r}")
+    names = meta.get("domain_features", meta["features"])
+    if not set(names) <= set(defined) or len(set(names)) != len(names):
+        problems.append(f"domain_features: undefined or repeated name in {names}")
+    if any(len(meta["training_domain"].get(end, ())) != len(names) for end in ("min", "max")):
+        problems.append("training_domain: min and max need one number per domain feature")
+    return problems
+
+
+def _set_input_problems(meta: dict, inputs: dict) -> list[str]:
+    problems = _fields(inputs, {"particle_features": list, "mask": (str, NULL), "event_features": list,
+                                 "max_particles": int, "truncated_fraction": NUMBER}, "inputs")
+    if problems:
+        return problems
+    if not _strings(inputs["particle_features"]) or not inputs["particle_features"]:
+        problems.append("inputs.particle_features: need a list of names")
+    if inputs["event_features"] != meta["features"]:
+        problems.append("inputs.event_features: must be the features, in the same order")
+    if any(f == "multiplicity" or f.startswith(("sum:", "max:")) for f in inputs["event_features"]):
+        problems.append("inputs.event_features: a name of the closed list of summary features")
+    if inputs["max_particles"] < 1 or not 0 <= inputs["truncated_fraction"] <= 1:
+        problems.append("inputs: max_particles must be positive, truncated_fraction in [0, 1]")
     return problems
 
 

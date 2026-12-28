@@ -1,4 +1,4 @@
-"""Fold rules (interface I9): ten keys with their folds, computed with sha256sum and Perl and not with the module, and
+"""Fold rules (interface I9): twelve keys with their folds, computed with sha256sum and Perl and not with the module, and
 the form of the keys."""
 import json
 import sys
@@ -17,6 +17,8 @@ TABLE = [
     (("12",), 5, ["integer"], "event number mod 5", 2),
     ((1.0,), 5, ["integer"], "event number mod 5", 1),
     ((9007199254740993,), 5, ["integer"], "event number mod 5", 3),  # 2^53 + 1; through a float it would be fold 2
+    (("-0.0",), 5, ["integer"], "event number mod 5", 0),  # as the number -0.0 of an .npz array
+    (("-0.0", 12), 7, ["integer", "integer"], "sha256(event key) mod 7", 2),  # hashed: ["0", "12"]
     (("007",), 5, ["text"], "event number mod 5", 2),
     (("ev-7",), 7, ["text"], "sha256(event key) mod 7", 2),
     (("Run7",), 7, ["text"], "sha256(event key) mod 7", 6),
@@ -88,6 +90,11 @@ class KeyFormTests(unittest.TestCase):
         for column in ([3, 0, -5], [3.0, 0.0, -5.0], ["3", "0", "-5"], ["3.0", "0.", " -5.00 "], np.array([3, 0, -5]),
                        np.array([3, 0, -5], dtype="float32"), np.array(["3", "0", "-5"])):
             self.assertEqual(rules.key_form(column), ("integer", ["3", "0", "-5"]))
+
+    def test_negative_zero_is_zero(self):
+        for column in ([-0.0], ["-0"], ["-0.0"], np.array([-0.0]), [0]):
+            self.assertEqual(rules.key_form(column), ("integer", ["0"]))
+            self.assertEqual(rules.keys_in_form(column, "integer"), ["0"])
 
     def test_text_columns(self):
         for column, keys in ((["007", "8"], ["007", "8"]), (["007.0"], ["007"]), (["+5"], ["+5"]), (["RunA"], ["RunA"]),

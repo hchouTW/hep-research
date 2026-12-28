@@ -57,12 +57,16 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(checks.applied_run_problems(summary, folder), [])
         self.refused(checks.fold_record_problems, summary, [
             ("key_forms", ("folds", "key_forms"), {"run": "integer"}), ("method", ("folds", "method"), "hash"),
-            ("salt", ("folds", "salt"), None), ("factor_per_fold", ("weights", "training", "scale", "factor_per_fold"), [1.0]),
+            ("salt", ("folds", "salt"), None), ("validation_salt", ("folds", "validation_salt"), "another"),
+            ("validation_salt", ("folds", "validation_salt"), None), ("factor_per_fold", ("weights", "training", "scale", "factor_per_fold"), [1.0]),
             ("class_factors", ("weights", "training", "class_factors_per_fold"), None)])
         self.refused(lambda s: checks.applied_run_problems(s, folder), summary, [
             ("rounds_per_fold", ("rounds_per_fold",), [3]), ("missing_rates", ("missing_rates",), {"pt": 0.0}),
             ("sha256", ("domain_models", 0, "sha256"), "sha256:0"), ("twice", ("domain_models", 1, "missing_features"), []),
             ("training_sample_kind", ("training_sample_kind",), "mc")])
+        without = changed(changed(summary, "assignment", value=None), "folds", "validation_salt", value="validation")
+        without["folds"].update(method="manifest", salt=None)
+        self.assertEqual(checks.fold_record_problems(without), [])
         for name in ("fold_group_columns", "assignment", "rounds_per_fold", "training_sample_kind", "missing_rates",
                      "domain_models"):  # an older run lacks them
             del summary[name]
@@ -103,6 +107,45 @@ class InterfaceTests(unittest.TestCase):
             self.assertIn("domain", write(edit_side={"domain": {"checked": 12, "out_of_domain": 2, "not_checked": 0}}))
             self.assertIn("reserved", write(lambda rows: [[*rows[0][:5], "score_x", *rows[0][6:]], *rows[1:]],
                                             {"kept_columns": ["score_x", "weight", "weight_scale_up", "mass", "period"]}))
+
+    def test_i3_fallback_of_unknown_groups(self):
+        record = checks.strict_json(FIXTURES / "scored_sample.csv.json")
+        rule = {"rule": "own-fold", "k": 2, "method": "manifest", "salt": None, "reason": None}
+        fallback = {"fallback": "sha256(event key) mod 2"}
+        self.assertEqual(checks.fold_rule_problems({**record, "fold_rule": {**rule, **fallback}, "fallback_rows": 3}), [])
+        for wrong in ({"fold_rule": rule}, {"fold_rule": {**rule, **fallback}},
+                      {"fold_rule": {**rule, "fallback": "random"}, "fallback_rows": 3},
+                      {"fold_rule": {**record["fold_rule"], **fallback}, "fallback_rows": 0}):
+            self.assertIn("fallback", " ".join(checks.fold_rule_problems({**record, **wrong})))
+
+    def test_i3_one_template_set_and_a_quantized_model(self):
+        """Lane E wants one model; lane L compares two models event by event, also with a file of another tool."""
+        first = FIXTURES / "scored_sample.csv"
+        other = FIXTURES / "scored_sample_other_tool.csv"  # no sidecar
+        self.assertEqual(checks.score_pair_problems(first, other), [])
+        with tempfile.TemporaryDirectory() as folder:
+            second = Path(folder) / "quantized.csv"
+            shutil.copy(first, second)
+            side = checks.strict_json(f"{first}.json")
+
+            def write(**changes):
+                Path(f"{second}.json").write_text(json.dumps({**side, **changes}))
+            write()
+            self.assertEqual(checks.template_set_problems([first, second]), [])
+            write(model_hash="sha256:" + "d4" * 32, calibration={"sha256": "sha256:" + "e5" * 32, "method": "temperature"})
+            self.assertEqual(checks.score_pair_problems(first, second), [])
+            self.assertIn("model_hash", " ".join(checks.template_set_problems([first, second])))
+            write(score_kind="value")
+            self.assertIn("score_kind", " ".join(checks.score_pair_problems(first, second)))
+            write(rows=3)
+            self.assertIn("rows", " ".join(checks.score_pair_problems(first, second)))
+            Path(f"{second}.json").unlink()
+            text = other.read_text()
+            for wrong, message in ((text.replace("1-9007199254740993", "9-1"), "different ids"),
+                                   (text.replace("id,score", "id,output"), "id and score"),
+                                   (text + text.splitlines()[1] + "\n", "not unique")):
+                second.write_text(wrong)
+                self.assertIn(message, " ".join(checks.score_pair_problems(first, second)))
 
     def test_i4_split_manifest(self):
         path = FIXTURES / "split_manifest_hash.json"
@@ -191,6 +234,48 @@ class InterfaceTests(unittest.TestCase):
             ("before standardize", ("preprocessing",), meta["preprocessing"][::-1]), ("task", ("task",), "ranking"),
             ("fill", ("preprocessing", 0, "fill"), {}), ("inputs", ("inputs",), {"kind": "sets"}),
             ("standardize", ("preprocessing", 1, "mean"), [1.0]), ("model.type", ("model",), {})])
+
+    def test_i7_metadata_of_a_set_model(self):
+        meta = checks.strict_json(FIXTURES / "checkpoint_metadata_sets.json")
+        self.assertEqual(checks.metadata_problems(meta), [])
+        meta["model"]["n_event"] = 1  # the same model with one event-level feature
+        meta["features"] = meta["inputs"]["event_features"] = ["met"]
+        meta["units"]["met"] = "GeV"
+        meta["preprocessing"].insert(0, {"step": "standardize", "features": ["met"], "mean": [40.0], "std": [20.0]})
+        self.assertEqual(checks.metadata_problems(meta), [])
+        with_event = changed(meta, "domain_features", value=["multiplicity", "sum:pt", "met"])
+        self.assertEqual(checks.metadata_problems(with_event), [])
+        self.refused(checks.metadata_problems, meta, [
+            ("undefined", ("domain_features",), ["multiplicity", "sum:pt", "whatever"]), ("domain_features", ("domain_features",), []),
+            ("standardize-particles", ("preprocessing", 1, "features"), ["pt"]),
+            ("standardize-particles", ("preprocessing", 1, "std"), [1.0, 0.0]), ("steps", ("preprocessing",), meta["preprocessing"][::-1]),
+            ("event_features", ("inputs", "event_features"), []), ("max_particles", ("inputs", "max_particles"), 0),
+            ("training_domain", ("training_domain", "min"), [0.0]), ("standardize-particles", ("inputs",), {"kind": "table"})])
+
+    def test_i7_particle_inputs(self):
+        """Cut, standardization and summary features by hand: three rows, one of them empty, padding of 99."""
+        import training_data as data_module
+        particles = np.array([[[1.0, 10.0], [99, 99], [3.0, 20.0]], [[5.0, 60.0], [7.0, 30.0], [2.0, 40.0]], [[99, 99]] * 3])
+        mask = np.array([[True, False, True], [True] * 3, [False] * 3])
+        names = ["multiplicity", "sum:pt", "max:eta", "met"]
+        got = data_module.summary_features(names, particles, mask, ["pt", "eta"], np.array([[4.0], [5.0], [6.0]]), ["met"])
+        self.assertEqual(got.tolist(), [[2, 4, 20, 4], [3, 14, 60, 5], [0, 0, 0, 6]])
+        for wrong in ("mean:pt", "sum:phi", "whatever"):
+            with self.assertRaisesRegex(data_module.InputError, "undefined"):
+                data_module.summary_features([wrong], particles, mask, ["pt", "eta"])
+        cut, kept = data_module.first_particles(particles, mask, 2)
+        self.assertEqual(kept.tolist(), [[True, True], [True, True], [False, False]])
+        self.assertEqual(cut.tolist(), [[[1, 10], [3, 20]], [[5, 60], [7, 30]], [[0, 0], [0, 0]]])
+        step = data_module.fit_particle_standardization(cut, kept, ["pt", "eta"])
+        self.assertEqual((step["step"], step["mean"]), ("standardize-particles", [4.0, 30.0]))
+        np.testing.assert_allclose(step["std"], [5 ** 0.5, 350 ** 0.5])
+        inputs = data_module.apply_particle_preprocessing(cut, kept, [step], ["pt", "eta"])
+        np.testing.assert_allclose(inputs[kept].mean(axis=0), 0, atol=1e-12)
+        np.testing.assert_allclose(inputs[kept].std(axis=0), 1)
+        self.assertEqual(np.abs(inputs[~kept]).max(), 0.0)
+        met = data_module.apply_preprocessing(np.array([[4.0]]), [{"step": "standardize", "features": ["met"], "mean": [2.0],
+                                                                  "std": [4.0]}, step], ["met"])
+        self.assertEqual(met.tolist(), [[0.5]])
 
     def test_i8_class_calibration(self):
         document = checks.strict_json(FIXTURES / "class_calibration.json")

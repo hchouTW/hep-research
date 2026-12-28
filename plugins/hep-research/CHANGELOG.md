@@ -21,7 +21,7 @@ Software checks establish contract consistency only, not physical validity.
     `assets/waveform_regressor.py`.
 - hep-ml: `assets/train_classifier.py` is split into `training_data.py`, `training_models.py` (`build_model`, `register_model`) and
   `training_loop.py` (`fit`, which takes the loss as an argument), so that other code can train its own model class. The numbers of
-  its runs do not change.
+  its runs do not change. `build_model` also knows the set models `PFN` and `ParTLite`; the command line does not offer them yet.
 - hep-ml: new assets `table_reader.py` (CSV and `.npz`; ids come back as stored) and `fold_rules.py` (event and group hashes). A split
   manifest may hold the record `assignment`; `check_split_integrity.py` accepts it.
 - sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects

@@ -249,10 +249,84 @@ def fit_standardization(x_train: np.ndarray, features: list[str]) -> dict:
 def apply_preprocessing(x: np.ndarray, steps: list[dict], features: list[str]) -> np.ndarray:
     """The model inputs from the features, with the steps of a checkpoint in their order."""
     for step in steps:
+        if step["step"] == "standardize-particles":
+            continue  # apply_particle_preprocessing
         if step["step"] != "standardize" or step["features"] != features:
             raise InputError(f"unsupported preprocessing step {step['step']!r}")
         x = (x - np.asarray(step["mean"])) / np.asarray(step["std"])
     return x
+
+
+# ---------------------------------------------------------------- sets of particles
+
+def _particle_arrays(particles, mask, particle_features) -> tuple[np.ndarray, np.ndarray]:
+    particles, mask = np.asarray(particles, dtype=np.float64), np.asarray(mask)
+    if mask.dtype != bool or particles.shape != (*mask.shape, len(particle_features)) or mask.ndim != 2:
+        raise InputError("need particles [N, P, F] with one column per particle feature and a boolean mask [N, P]")
+    if not np.all(np.isfinite(particles[mask])):
+        raise InputError("non-finite feature of a real particle")
+    return particles, mask
+
+
+def first_particles(particles, mask, max_particles: int) -> tuple[np.ndarray, np.ndarray]:
+    """Particles and mask cut to the first max_particles real particles of each row, which move to the front in their stored
+    order; the rest is zero. mask: True for a real particle."""
+    particles, mask = np.asarray(particles, dtype=np.float64), np.asarray(mask, dtype=bool)
+    if max_particles < 1:
+        raise InputError("max_particles must be at least 1")
+    order = np.argsort(~mask, axis=1, kind="stable")[:, :max_particles]
+    kept = np.take_along_axis(mask, order, axis=1)
+    cut = np.take_along_axis(particles, order[:, :, None], axis=1)
+    return np.where(kept[:, :, None], cut, 0.0), kept
+
+
+def fit_particle_standardization(particles, mask, particle_features: list[str]) -> dict:
+    """The preprocessing step "standardize-particles": mean and standard deviation over all real particles of the training
+    split, unweighted, after the cut to max_particles."""
+    particles, mask = _particle_arrays(particles, mask, particle_features)
+    if not mask.any():
+        raise InputError("no real particle in the training split")
+    return {**fit_standardization(particles[mask], particle_features), "step": "standardize-particles"}
+
+
+def apply_particle_preprocessing(particles, mask, steps: list[dict], particle_features: list[str]) -> np.ndarray:
+    """The particle input of the model [N, P, F]: the step "standardize-particles", if there is one, then zeros in the
+    padding. The other steps belong to apply_preprocessing."""
+    particles, mask = _particle_arrays(particles, mask, particle_features)
+    for step in steps:
+        if step["step"] == "standardize-particles":
+            if step["features"] != particle_features:
+                raise InputError("the step standardize-particles was made for other particle features")
+            particles = (particles - np.asarray(step["mean"])) / np.asarray(step["std"])
+    return np.where(mask[:, :, None], particles, 0.0)
+
+
+def summary_features(names: list[str], particles, mask, particle_features: list[str], event_values=None,
+                     event_features: list[str] | None = None) -> np.ndarray:
+    """The columns [N, len(names)] of the domain check of a set model, from the stored values: before preprocessing and
+    before the cut to max_particles. Defined names; F is a particle feature:
+
+      multiplicity    number of real particles
+      sum:F, max:F    sum and largest value of F over the real particles; 0 for a row without particles
+      <event feature> its value (event_values: [N, number of event features])
+    """
+    particles, mask = _particle_arrays(particles, mask, particle_features)
+    event_features = event_features or []
+    empty = ~mask.any(axis=1)
+    columns = []
+    for name in names:
+        kind, _, feature = name.partition(":")
+        if name in event_features:
+            columns.append(np.asarray(event_values, dtype=np.float64)[:, event_features.index(name)])
+        elif name == "multiplicity":
+            columns.append(mask.sum(axis=1).astype(np.float64))
+        elif kind in ("sum", "max") and feature in particle_features:
+            values = particles[:, :, particle_features.index(feature)]
+            columns.append(np.where(mask, values, 0.0).sum(axis=1) if kind == "sum" else
+                           np.where(empty, 0.0, np.where(mask, values, -np.inf).max(axis=1, initial=-np.inf)))
+        else:
+            raise InputError(f"undefined summary feature {name!r}")
+    return np.stack(columns, axis=1) if columns else np.zeros((len(mask), 0))
 
 
 DOMAIN_MAX_POINTS = 5000  # training points kept for the k-NN part of the domain model (seeded subsample beyond)

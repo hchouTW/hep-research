@@ -94,6 +94,60 @@ class TrainingLoopTests(unittest.TestCase):
         with self.assertRaisesRegex(self.loop.FitError, "no batch"):
             self.loop.fit(model, iter([batch]), lambda _: 1.0, self.squared_error, settings)
 
+    def test_predict_without_rows(self):
+        plain = self.models.build_model({"type": "MLPClassifier", "input_dim": 3, "hidden_dim": 4, "num_classes": 3, "dropout": 0.0})
+        self.assertEqual(self.loop.predict(plain, np.zeros((0, 3))).shape, (0, 3))
+        attention = self.models.build_model({"type": "ParTLite", "n_feat": 2, "dim": 8, "heads": 2})
+        inputs = (np.zeros((0, 5, 2)), np.zeros((0, 5), dtype=bool))
+        self.assertEqual(self.loop.predict(attention, inputs).shape, (0,))
+        self.assertEqual(self.loop.predict(attention, inputs, output_kind="raw").shape, (0, 1))
+
+    def test_set_models_through_batch_loader_and_fit(self):
+        """PFN and ParT-lite with particles and mask. The label is the sign of the sum of a feature over the real particles;
+        the padding holds large values, which must not matter, and neither must the order of the particles."""
+        from hep_metrics import weighted_auc
+        rng = np.random.default_rng(7)
+        particles = rng.normal(size=(1200, 6, 2)).astype("float32")
+        mask = np.arange(6) < rng.integers(1, 7, size=1200)[:, None]
+        label = ((particles[:, :, 0] * mask).sum(axis=1) > 0).astype("int64")
+        particles[~mask] = 1000.0
+        ones = np.ones(1200, dtype="float32")
+        fit_rows, held = slice(0, 900), slice(900, 1200)
+        for config in ({"type": "PFN", "n_feat": 2, "hidden": 32, "latent": 16},
+                       {"type": "ParTLite", "n_feat": 2, "dim": 16, "heads": 2, "depth": 1, "ff": 32}):
+            with self.subTest(config=config["type"]):
+                self.torch.manual_seed(1)
+                model = self.models.build_model(config)
+                batches = self.loop.batch_loader((particles[fit_rows], mask[fit_rows]), label[fit_rows], ones[fit_rows],
+                                                 batch_size=100, seed=2)
+                state = self.loop.fit(model, batches, lambda m: self.loop.weighted_loss_np(
+                    self.loop.predict(m, (particles[fit_rows], mask[fit_rows])), label[fit_rows], ones[fit_rows]),
+                    self.loop.classification_loss, self.loop.FitSettings(epochs=8, learning_rate=5e-3, n_classes=2))
+                scores = self.loop.predict(state["model"], (particles[held], mask[held]))
+                self.assertGreater(weighted_auc(scores, label[held], ones[held]), 0.9)
+                order = rng.permutation(6)
+                again = self.loop.predict(state["model"], (particles[held][:, order], mask[held][:, order]))
+                np.testing.assert_allclose(again, scores, atol=1e-5)
+                self.assertEqual(self.loop.predict(state["model"], (particles[held], mask[held]), output_kind="raw").shape,
+                                 (300, 1))
+
+    def test_extra_columns_reach_the_loss_and_not_the_model(self):
+        """A protected column: the loss gets it row by row with the targets, also with n_classes set."""
+        x = np.arange(40, dtype="float32").reshape(20, 2)
+        label = np.arange(20) % 2
+        mass = 100.0 + np.arange(20)
+        pairs = []
+
+        def loss(outputs, targets, weights, protected):
+            pairs.extend(zip(targets.tolist(), protected.tolist()))
+            return self.loop.classification_loss(outputs, targets, weights)
+        model = self.models.build_model({"type": "MLPClassifier", "input_dim": 2, "hidden_dim": 4, "num_classes": 1, "dropout": 0.0})
+        batches = self.loop.batch_loader(x, label, np.ones(20), extra=(mass,), batch_size=6, seed=3)
+        self.loop.fit(model, batches, lambda _: 1.0, loss, self.loop.FitSettings(epochs=1, n_classes=2, extra_columns=1))
+        self.assertEqual(sorted(pairs, key=lambda p: p[1]), [(i % 2, 100.0 + i) for i in range(20)])
+        with self.assertRaisesRegex(ValueError, "rows"):
+            self.loop.batch_loader(x, label, np.ones(19), batch_size=6, seed=3)
+
     def test_registry(self):
         with self.assertRaisesRegex(ValueError, "unknown model type"):
             self.models.build_model({"type": "NoSuchModel"})

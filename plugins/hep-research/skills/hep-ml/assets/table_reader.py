@@ -8,12 +8,14 @@
 Columns named in as_stored (ids, event numbers, groups, class names) come back as stored and never pass through float:
 a CSV cell stays the text of the file ("007", "9007199254740993"), a text array stays text, an integer array keeps its
 integer type and its last digit, a float array stays float. A name in as_stored that the table lacks is refused like
-any other. Every other column is numeric and comes back in `dtype` (default float64); a cell that is no number is
-refused with its column and row. "nan" and "inf" are numbers here: the caller decides about non-finite values.
+any other. Every other column is numeric and comes back in `dtype` (default float64), a float or an integer type; a cell
+that is no number is refused with its column and row. An integer type is read exactly: 1.7, "nan" and a number outside
+the type are refused. "nan" and "inf" are numbers here: the caller decides about non-finite values.
 
 Nothing is repaired or dropped: a CSV row with too many or too few cells, a repeated or empty column name, a column
-that is missing and an .npz array that needs pickle, has no rows axis or another length are refused. Blank CSV lines are no
-rows. A table without rows gives empty arrays.
+that is missing and an .npz array that needs pickle, has no rows axis or another length are refused. A blank CSV
+line is refused, except after the last row of a table with several columns. There is no comment syntax: a line that starts
+with "#" is the header or a row like any other. A table without rows gives empty arrays.
 
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
 array may have more axes, for example rows x particles). iter_table reads CSV as a stream; an .npz array is loaded
@@ -24,9 +26,13 @@ Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a pack
 from __future__ import annotations
 
 import csv
+import zipfile
+import zlib
 from pathlib import Path
 
 FORMATS = (".csv", ".npz")
+# what NumPy and zipfile raise for a file that is no archive, cut, corrupted, encrypted or packed in an unknown way
+_DAMAGED = (OSError, ValueError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError)
 INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'"}
 
 
@@ -84,10 +90,14 @@ def _csv_chunks(path, columns, chunk_rows):
                 raise TableError(f"{path}: empty or repeated column names in the header {header}")
             wanted = _select(path, header, columns)
             places = [header.index(c) for c in wanted]
-            first, count, cells = 0, 0, [[] for _ in wanted]
+            first, count, cells, blank = 0, 0, [[] for _ in wanted], None
             for row in reader:
                 if not row:
-                    continue
+                    blank = blank or reader.line_num
+                    if len(header) > 1:
+                        continue
+                if blank:
+                    raise TableError(f"{path}: blank line {blank}; remove it, or write an empty cell as \"\"")
                 if len(row) != len(header):
                     raise TableError(f"{path}: row {first + count + 1} has {len(row)} cells, the header {len(header)}")
                 for column, place in zip(cells, places):
@@ -102,15 +112,38 @@ def _csv_chunks(path, columns, chunk_rows):
         raise TableError(f"cannot read {path}: {exc}") from exc
 
 
-def _numbers(np, path, name, cells, first, dtype):
+def _whole(cell) -> int:
+    """The integer a cell or number states; ValueError when it is none or a float too large to name one."""
     try:
-        return np.array([float(c) for c in cells], dtype=dtype)
+        if isinstance(cell, (str, int)):
+            return int(cell)
+    except ValueError:
+        pass
+    number = float(cell)
+    if not number.is_integer() or abs(number) >= 2 ** 53:
+        raise ValueError
+    return int(number)
+
+
+def _numbers(np, path, name, cells, first, dtype):
+    """The array of a list of cells or numbers; TableError names the first one that does not fit the type."""
+    whole = dtype.kind in "iu"
+    limits = np.iinfo(dtype) if whole else None
+
+    def number(cell):
+        value = _whole(cell) if whole else float(cell)
+        if whole and not limits.min <= value <= limits.max:
+            raise ValueError
+        return value
+    try:
+        return np.array([number(c) for c in cells], dtype=dtype)
     except ValueError:
         for i, cell in enumerate(cells):
             try:
-                float(cell)
+                number(cell)
             except ValueError:
-                raise TableError(f"{path}: column {name!r}, row {first + i + 1}: {cell!r} is not a number") from None
+                wanted = f"a whole number of type {dtype}" if whole else "a number"
+                raise TableError(f"{path}: column {name!r}, row {first + i + 1}: {cell!r} is not {wanted}") from None
         raise
 
 
@@ -119,7 +152,7 @@ def _numbers(np, path, name, cells, first, dtype):
 def _open_npz(np, path):
     try:
         archive = np.load(path, allow_pickle=False)
-    except (OSError, ValueError, EOFError) as exc:
+    except _DAMAGED as exc:
         raise TableError(f"cannot read {path}: {exc}") from exc
     if not hasattr(archive, "files"):
         raise TableError(f"cannot read {path}: not an .npz archive")
@@ -132,7 +165,7 @@ def _npz_arrays(np, path, columns) -> dict:
         for name in _select(path, archive.files, columns):
             try:
                 arrays[name] = archive[name]
-            except (OSError, ValueError, EOFError) as exc:
+            except _DAMAGED as exc:
                 raise TableError(f"cannot read column {name!r} of {path}: {exc}") from exc
             if arrays[name].ndim == 0:
                 raise TableError(f"{path}: column {name!r} is a single value, not one entry per row")
@@ -159,7 +192,25 @@ def _numeric_array(np, path, name, array, dtype):
     if array.dtype.kind not in "iufb":
         raise TableError(f"{path}: column {name!r} has the type {array.dtype}, not numbers (name it in as_stored "
                          "to get it as stored)")
+    if dtype.kind in "iu" and array.dtype != dtype:
+        limits = np.iinfo(dtype)
+        fits = (array >= limits.min) & (array <= limits.max)  # false for nan
+        if array.dtype.kind == "f":
+            fits &= (np.abs(array) < 2.0 ** 53) & (np.floor(array) == array)
+        if not fits.all():
+            place = tuple(np.argwhere(~fits)[0])
+            raise TableError(f"{path}: column {name!r}, row {place[0] + 1}: {array[place]} is not a whole number of type {dtype}")
     return array.astype(dtype, copy=False)
+
+
+def _float_or_integer_type(np, dtype):
+    try:
+        dtype = np.dtype(dtype)
+    except TypeError as exc:
+        raise TableError(f"unknown dtype {dtype!r}: {exc}") from None
+    if dtype.kind not in "iuf":
+        raise TableError(f"dtype {dtype} is no float or integer type; name text and flags in as_stored")
+    return dtype
 
 
 # ---------------------------------------------------------------- interface
@@ -191,6 +242,7 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
     if chunk_rows is not None and (isinstance(chunk_rows, bool) or not isinstance(chunk_rows, int) or chunk_rows < 1):
         raise TableError("chunk_rows must be a positive integer or None")
     kind, np = _table_format(path, tree), _numpy()
+    dtype = _float_or_integer_type(np, dtype)
     stored = {as_stored} if isinstance(as_stored, str) else set(as_stored)
     absent = sorted(stored - set(table_columns(path, tree=tree)))
     if absent:

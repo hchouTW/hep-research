@@ -109,7 +109,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 | `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError` |
 | `columns` | The wanted columns, also the order of the result; null: all |
 | `as_stored` | Columns that come back as stored: ids, event numbers, groups, class names |
-| `dtype` | Type of all other columns, for example `"float32"` |
+| `dtype` | Float or integer type of all other columns, for example `"float32"`; any other type is refused. An integer type is read exactly (2^53 + 1 keeps its last digit); 1.7, `nan` or a number outside the type is refused |
 | `chunk_rows` | Largest number of rows of a chunk; null: one chunk. The first chunk comes also for a table without rows |
 | `tree` | Name of the tree of a ROOT file; refused for `.csv` and `.npz` |
 
@@ -118,8 +118,15 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   Never through float: `007` stays text and 9007199254740993 keeps its last digit.
 - A list column (Parquet, ROOT) comes back as an object array with one float array per row. It is not padded.
 - `read_cells` returns Python lists of the stored values and needs only the standard library for CSV.
-- Non-finite numbers are returned, not refused. An empty CSV cell in a numeric column is refused.
-- `TableError` (a `ValueError`): unreadable file, unknown format, missing or repeated column, ragged row, text in a numeric column,
+- Non-finite numbers are returned, not refused (float types). An empty CSV cell in a numeric column is refused.
+- A blank CSV line is refused; only after the last row of a table with several columns it is no row. With one column an empty cell is
+  written `""`.
+- There is no comment syntax. A line that starts with `#` is the header or a row like any other, so a comment line is refused when its
+  number of cells differs, and is a data row when it does not.
+- Null values (Parquet, ROOT). In an `as_stored` column and in `read_cells` a null is refused with its column and row: an id, event number,
+  group or class name must exist, and a column with nulls must never be converted to float to make room for them. In a column of a
+  float type a null becomes NaN; in one of an integer type it is refused.
+- `TableError` (a `ValueError`): unreadable, cut or corrupted file, unknown format, missing or repeated column, ragged row, text in a numeric column,
   pickled array; exit 2. `MissingDependency` (an `ImportError`, with `package` and `install`): exit 3, status `missing-dependency`.
 
 ## I2, rest: additions to `run_summary.json` by lanes B2 and C2
@@ -132,6 +139,7 @@ consumer does then.
 | `folds.k` | integer ≥ 2 | Number of folds (present field) | – |
 | `folds.method` | string | Besides the two values of lane A: `"group hash mod K"` (rule in `assignment`, I9 `group_fold`) and `"manifest"` (only the manifest knows the folds) | – |
 | `folds.salt` | string or null | Salt of the group hash; null for every other method | null |
+| `folds.validation_salt` | string or null | Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
 | `fold_group_columns` | object or null | `{"columns": [names in hash order], "case_sensitive": bool}` of a run with `fold_manifest`; null otherwise | null |
 | `assignment` | object or null | The record of the manifest (I4), copied unchanged; null when the manifest has none | null |
 | `rounds_per_fold` | list of K integers ≥ 1 | Trees that prediction uses, in fold order | Read `best_iteration` from the model file |
@@ -179,13 +187,30 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `score_kind` | `"probability"` or `"value"` | Class probability, or the output of a regression or another tool |
 | `model_hash` | string | The `model_hash` of the training run |
 | `calibration` | null or object | `{"sha256": hash of the calibration file, "method": string}` |
-| `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model` |
+| `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null, "fallback": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model`. `fallback`: see below |
+| `fallback_rows` | integer, optional | Rows that got their fold from the fallback; present exactly when `fallback` is set, 0 when no row needed it |
 | `sample_kind` | `"simulation"`, `"data"` or null | null: not declared (`inference.py`) |
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
 | `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
 
-Two scored samples may be compared or put into one template set only if `model_hash`, `calibration` and `fold_rule` are equal.
+**Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
+`event_fold(event_key, K)` with the event key as text, in the recorded `folds.key_forms`, so always hashed, also for one integer column.
+`fallback` is then `sha256(event key) mod K`. It is written for every sample scored with the method `manifest`, whether a row needed it or
+not, so that `fold_rule` stays equal; it is null or absent for every other method.
+
+**Two or more scored samples**
+
+| Use | Must be equal | May differ | Check |
+| --- | --- | --- | --- |
+| One template set (E) | `model_hash`, `calibration`, `fold_rule` | The events | `template_set_problems(paths)` |
+| A model and its quantized version, event by event (L) | The ids, as sets of text; with two sidecars also `score_kind`, `score_columns` and `fold_rule` | `model_hash` and `calibration`, which L reports; the order of the rows | `score_pair_problems(first, second)` |
+
+L also takes a file of another tool, without a sidecar. That file needs the columns `id` (unique) and `score`; an empty score is a missing
+one, other columns are ignored unless the user names them. L then compares `score` only, reports the hash of the file with
+`model_hash: null` and `calibration: null`, and names the file as "without a sidecar". What the sidecar would have said (score kind, fold
+rule) is not assumed to be equal: L reports it as not checked. A sidecar that exists must fit its file, otherwise exit 2. A calibrated
+score is compared only when both files have one. Fixture without a sidecar: `scored_sample_other_tool.csv`.
 
 ## I4: split manifest with `assignment` (lane O2)
 
@@ -233,10 +258,14 @@ training_weights(y, w, n_classes, *, negative_weights="signed", class_balancing=
             -> (keep mask, weights, record)
 fit_standardization(x_train, features) -> step        apply_preprocessing(x, steps, features) -> model inputs
 domain_record(x_train, groups_train, quantile, seed) -> training_domain
+first_particles(particles, mask, max_particles) -> (particles, mask)
+fit_particle_standardization(particles, mask, particle_features) -> step
+apply_particle_preprocessing(particles, mask, steps, particle_features) -> particle input [N, P, F]
+summary_features(names, particles, mask, particle_features, event_values=None, event_features=None) -> [N, len(names)]
 # training_models
 register_model(name, factory)        build_model(config) -> torch.nn.Module
 # training_loop
-batch_loader(inputs, targets, weights, *, batch_size, seed, num_workers=0, pin_memory=False) -> batches
+batch_loader(inputs, targets, weights, *, extra=(), batch_size, seed, num_workers=0, pin_memory=False) -> batches
 fit(model, batches, validation, loss, settings, on_epoch=None) -> state
 predict(model, inputs, *, device="cpu", precision="fp32", batch_size=4096, output_kind="probability") -> float64 array
 save_checkpoint(path, state, metadata, config)        load_model(path, device="cpu") -> (model, checkpoint)
@@ -245,13 +274,15 @@ save_checkpoint(path, state, metadata, config)        load_model(path, device="c
 | Object | Definition |
 | --- | --- |
 | `config` of a model | Plain types: `"type"` (registered name) and the keyword arguments of the class. A caller adds its class with `register_model`; a taken name is refused |
-| `batches` | Iterable once per epoch. A batch is `(input, ..., targets, weights)`; the model is called with the inputs, for example particles and mask |
+| Output of a model | `[N, C]`: one logit for two classes, one column per class for more, one column per output of a regression. Never `[N]` |
+| `batches` | Iterable once per epoch. A batch is `(input, ..., targets, weights, extra, ...)`; the model is called with the inputs, for example particles and mask. `batch_loader` takes one input array or a tuple of them |
+| `extra` | More float32 columns, one value per row, for example the protected variable of DisCo or an event-level quantity of the loss. `settings.extra_columns` is their number (default 0). They follow the weights in the batch, go to the loss and never to the model |
 | `validation(model)` | A number, lower is better. It may use the validation split only |
-| `loss(outputs, targets, weights)` | A scalar tensor, normalized by the sum of \|weights\| of the batch |
-| `settings` | `FitSettings`: `epochs`, `learning_rate`, `weight_decay`, `grad_clip`, `precision`, `device`, `n_classes`, `validation_name`, `keep_best` |
+| `loss(outputs, targets, weights, *extra)` | A scalar tensor, normalized by the sum of \|weights\| of the batch |
+| `settings` | `FitSettings`: `epochs`, `learning_rate`, `weight_decay`, `grad_clip`, `precision`, `device`, `n_classes`, `validation_name`, `extra_columns`, `keep_best` |
 | `state` | `model`, `optimizer`, `scheduler`, `scaler`, `epoch` (from 0), `best` `{"name", "value", "epoch"}`, `history`. `on_epoch(state, improved)` gets the same |
 | `history` | Per epoch `{"epoch", "train": {"loss_weighted", "nonpositive_net_weight_batches", "batches"}, <validation_name>: value}` |
-| `inputs` of `predict` | One array, or a tuple of arrays. A boolean array stays boolean, everything else becomes float32 |
+| `inputs` of `predict` | One array, or a tuple of arrays. A boolean array stays boolean, everything else becomes float32. No rows give an empty array with the usual other axes |
 | `output_kind` | `"probability"`: P(signal) `[N]` for one logit, `[N, C]` for several; `"raw"`: model output `[N, C]` |
 
 After `fit` the model holds the weights of the best epoch, unless `keep_best=False`. Optional settings may be added (early stopping, resume).
@@ -264,15 +295,43 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 | --- | --- | --- |
 | `task` | `"classification"` or `"regression"` | |
 | `model` | object | The model configuration, input of `build_model` |
-| `features`, `units`, `labels` | list, object, list | Event-level input columns, their units, class names in index order; for a regression the name of the target |
-| `preprocessing` | list of steps, applied in order | `{"step": "missing-values", "features": {name: [sentinels]}, "fill": {name: number}, "indicators": [names]}` (D1) and `{"step": "standardize", "features", "mean", "std"}` |
-| `training_domain` | object | As `domain_record` writes it |
+| `features`, `units`, `labels` | list, object, list | Event-level input columns (for sets the event features, `[]` without any), the units of these and of the particle features, class names in index order; for a regression the name of the target |
+| `preprocessing` | list of steps, applied in order | `{"step": "missing-values", "features": {name: [sentinels]}, "fill": {name: number}, "indicators": [names]}` (D1) `{"step": "standardize", "features", "mean", "std"}` and, for sets, `{"step": "standardize-particles", "features", "mean", "std"}`. In this order, each at most once |
+| `training_domain` | object | As `domain_record` writes it; its columns are the `domain_features` |
 | `weights`, `seeds`, `precision`, `grouping_key`, `split_manifest`, `split_manifest_sha256` | as today | |
-| `inputs` | object, optional (D1) | `{"kind": "table"}`, or `{"kind": "sets", "particle_features": [...], "mask": name or null, "event_features": [...], "max_particles": n, "truncated_fraction": x}`. Absent: a table |
-| `domain_features` | list of strings, optional (D1) | Summary features of the domain check in column order, for example `multiplicity`. Absent: `features` |
+| `inputs` | object, optional (D1) | `{"kind": "table"}`, or `{"kind": "sets", "particle_features": [...], "mask": name or null, "event_features": [...], "max_particles": n, "truncated_fraction": x}`, see "Set models". Absent: a table |
+| `domain_features` | list of strings, optional for a table, required for sets (D1) | Columns of the domain check, in order. Table: names of `features`; absent: `features`. Sets: names of the closed list below |
 
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
 list and are not standardized; `standardize` names only the features.
+
+**Set models** (`inputs.kind` is `sets`). `training_data.py` has the functions, so that D1 and D2 compute the same numbers.
+
+- **Stored particles.** One table column per name of `particle_features`: an `.npz` array `[N, P]`, or a list column of a Parquet or ROOT
+  table, whose lists have one length per row. `mask` names a column `[N, P]` of an `.npz` table; null: list columns, or arrays without
+  padding, where every entry is a real particle. **True (or the integer 1) is a real particle**, False or 0 is padding.
+- **Cut.** `first_particles` keeps the first `max_particles` real particles of a row in their stored order, moves them to the front and
+  puts zeros behind. `truncated_fraction` is the unweighted fraction of training rows that lost a particle.
+- **Preprocessing.** `standardize-particles`: `(value - mean) / std` for every real particle, `features` equal to `particle_features`. Mean
+  and std run over all real particles of the training split after the cut, unweighted; std has the divisor n. A constant feature is
+  refused. Padding is zero after the step. A non-finite value of a real particle is refused; `missing-values` applies to event features only.
+- **Input order of the model:** `(particles [N, P, F] float32, mask [N, P] bool)`, and with event features `(particles, mask, event
+  features [N, E] float32)`, where the event features have passed the steps `missing-values` (indicators appended) and `standardize`.
+- **Model types** of `build_model`: `PFN` (`n_feat`, `hidden`, `latent`, `pool`, `n_out`) and `ParTLite` (`n_feat`, `dim`, `heads`, `depth`,
+  `ff`, `dropout`, `n_out`), wrapped so that the output is `[N, C]`. `n_feat` is F, `n_out` is C. For event features D1 adds the keyword
+  `n_event` (default 0), the number of columns of the third input; until then a configuration with it is refused.
+- **Closed list of summary features** for `domain_features`; the raw values before the cut and before any preprocessing are used, so
+  that an event with too many particles is seen:
+
+| Name | Formula |
+| --- | --- |
+| `multiplicity` | Number of real particles |
+| `sum:<particle feature>` | Sum of the feature over the real particles; 0 for a row without any |
+| `max:<particle feature>` | Largest value over the real particles (the leading value); 0 for a row without any |
+| `<event feature>` | Its value |
+
+An event feature must not have one of the first three names. A new name for this list is an interface change. Fixture of a set model:
+`checkpoint_metadata_sets.json`.
 
 ## I8: calibration file for more than two classes (lane Q2, read by D2)
 
@@ -311,10 +370,11 @@ H = the first 16 hexadecimal digits of the SHA-256 of the string (UTF-8), as an 
 | `group_fraction` | the same | (H >> 11) / 2^53, in [0, 1) |
 
 - **Key form.** Integer: every value is an integer, a whole-number float below 2^53, or text that is a plain decimal integer without leading
-  zeros or plus sign after a zero fraction is removed. Otherwise text. Keys are text in both forms, case is kept.
+  zeros or plus sign after a zero fraction is removed. Otherwise text. Keys are text in both forms, case is kept. Negative zero (-0.0 in an
+  `.npz` array, `-0` or `-0.0` as text) is the integer key `0`.
 - **Method.** One key column whose keys are all whole numbers (also `007`): `event number mod K`; otherwise `sha256(event key) mod K`.
 - **New sample.** Pass the recorded `forms` and `method`. A value that does not fit gives `ValueError`.
-- The numbers of ten keys in `test_fold_rules.py` were computed with `sha256sum` and Perl.
+- The numbers of twelve keys in `test_fold_rules.py` were computed with `sha256sum` and Perl.
 
 ## Sections of shared pages
 

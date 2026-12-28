@@ -13,6 +13,7 @@ one event the same fold.
 
 Key form. A column is "integer" when every value is an integer, a whole-number float below 2^53, or text that is a plain
 decimal integer without leading zeros or a plus sign ("12", "-3", and "12.0", whose zero fraction is removed first).
+Negative zero (-0.0, "-0", "-0.0") is the integer "0".
 Otherwise it is "text": every value is written as canonical_key(value, case_sensitive=True) of check_split_integrity.py
 writes it ("007.0" is "007"). Case is kept. An integer never passes through float.
 
@@ -40,7 +41,7 @@ from check_split_integrity import canonical_key  # noqa: E402  (one normalizatio
 
 KEY_FORMS = ("integer", "text")
 MAX_WHOLE_FLOAT = 2 ** 53  # from here on a float no longer names one integer
-_PLAIN_INTEGER = re.compile(r"0|-?[1-9][0-9]*")
+_PLAIN_INTEGER = re.compile(r"-?(?:0|[1-9][0-9]*)")
 
 
 def _stored(values) -> list:
@@ -55,10 +56,16 @@ def _text_and_integer(value) -> tuple[str, bool]:
     return text, _PLAIN_INTEGER.fullmatch(text) is not None
 
 
+def _integer_key(text: str) -> str:
+    return "0" if text == "-0" else text
+
+
 def key_form(values) -> tuple[str, list[str]]:
     """(form, keys as text) of one key column. Booleans, lists and objects raise ValueError."""
     parts = [_text_and_integer(v) for v in _stored(values)]
-    return "integer" if all(whole for _, whole in parts) else "text", [text for text, _ in parts]
+    if all(whole for _, whole in parts):
+        return "integer", [_integer_key(text) for text, _ in parts]
+    return "text", [text for text, _ in parts]
 
 
 def keys_in_form(values, form: str) -> list[str]:
@@ -70,7 +77,7 @@ def keys_in_form(values, form: str) -> list[str]:
         text, whole = _text_and_integer(value)
         if form == "integer" and not whole:
             raise ValueError(f"row {row}: {value!r} does not fit an integer key column")
-        keys.append(text)
+        keys.append(_integer_key(text) if form == "integer" else text)
     return keys
 
 

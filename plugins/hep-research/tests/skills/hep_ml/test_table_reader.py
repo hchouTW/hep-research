@@ -74,9 +74,55 @@ class TableReaderTests(unittest.TestCase):
         self.assertEqual([c["p"].shape for c in reader.iter_table(path, "p", chunk_rows=2)], [(2, 4, 2), (1, 4, 2)])
 
     def test_csv_details(self):
-        table = reader.read_table(self.csv('id,x\n"a,b",nan\n\nc,-inf\n', encoding="utf-8-sig"), as_stored="id")
+        table = reader.read_table(self.csv('id,x\n"a,b",nan\nc,-inf\n', encoding="utf-8-sig"), as_stored="id")
         self.assertEqual(table["id"].tolist(), ["a,b", "c"])
         self.assertTrue(np.isnan(table["x"][0]) and table["x"][1] == -np.inf)
+
+    def test_blank_lines(self):
+        """Refused between rows, and everywhere with one column, where a blank line may be an empty cell."""
+        for text in ("a,b\n1,2\n\n3,4\n", "a\n1\n\n3\n", "a\n1\n\n", "a,b\n\n1,2\n"):
+            with self.subTest(text=text), self.assertRaisesRegex(reader.TableError, "blank line"):
+                list(reader.iter_table(self.csv(text), chunk_rows=1))
+        self.assertEqual(reader.read_table(self.csv("a,b\n1,2\n\n\n"))["a"].tolist(), [1.0])  # only after the last row
+
+    def test_no_comment_syntax(self):
+        table = reader.read_table(self.csv("id,x\n#7,1\n"), as_stored="id")
+        self.assertEqual(table["id"].tolist(), ["#7"])
+        with self.assertRaisesRegex(reader.TableError, "row 1 has 1 cells"):
+            reader.read_table(self.csv("id,x\n# made by x\n7,1\n"))
+
+    def test_integer_dtype_is_exact(self):
+        """2^53 + 1 keeps its last digit; what is no integer of the type is refused, not cut."""
+        for path in (self.csv(f"n\n{BIG}\n2.0\n"), self.archive(n=np.array([BIG, 2]))):
+            got = reader.read_table(path, dtype="int64")["n"]
+            self.assertEqual((got.tolist(), got.dtype), ([BIG, 2], np.dtype("int64")))
+        self.assertEqual(reader.read_table(self.archive(n=np.array([1.0, 2.0])), dtype="int32")["n"].tolist(), [1, 2])
+        cells = [("1.7", "int64"), ("nan", "int64"), ("300", "uint8"), ("1e300", "int64"), ("inf", "int32")]
+        arrays = [([1.7], "int64"), ([2.0 ** 60], "int64"), ([-1], "uint64"), ([np.nan], "int64"), ([[1.0, 2.5]], "int64")]
+        cases = [(self.csv(f"n\n{cell}\n", f"{i}.csv"), dtype) for i, (cell, dtype) in enumerate(cells)]
+        cases += [(self.archive(f"{i}.npz", n=np.array(values)), dtype) for i, (values, dtype) in enumerate(arrays)]
+        for path, dtype in cases:
+            with self.subTest(path=path.name), self.assertRaisesRegex(reader.TableError, "column 'n'.*row 1"):
+                reader.read_table(path, dtype=dtype)
+        for dtype in ("bool", "str", "complex128", "nonsense"):
+            with self.subTest(dtype=dtype), self.assertRaisesRegex(reader.TableError, "dtype"):
+                reader.read_table(self.csv("n\n1\n"), dtype=dtype)
+
+    def test_damaged_archives(self):
+        whole = self.archive(id=np.array(["007", "8"]), x=np.arange(200.0)).read_bytes()
+        flipped = bytearray(whole)
+        flipped[whole.find(b"NUMPY") + 140] ^= 0xFF
+        packed = self.dir / "packed.npz"
+        np.savez_compressed(packed, x=np.random.default_rng(0).normal(size=200))
+        squashed = bytearray(packed.read_bytes())
+        squashed[len(squashed) // 2] ^= 0xFF
+        for name, content in (("cut", whole[:-60]), ("flipped", flipped), ("garbage", b"PK\x03\x04garbage"),
+                              ("squashed", squashed)):
+            path = self.dir / f"{name}.npz"
+            path.write_bytes(bytes(content))
+            for read in (reader.read_table, reader.read_cells):
+                with self.subTest(name=name), self.assertRaisesRegex(reader.TableError, "cannot read"):
+                    read(path)
 
     def test_refused_tables(self):
         cases = {

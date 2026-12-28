@@ -49,7 +49,8 @@
   "key_forms": {
    "run": "integer",
    "event": "integer"
-  }
+  },
+  "validation_salt": "s1"
  },
  "fold_group_columns": {
   "columns": [

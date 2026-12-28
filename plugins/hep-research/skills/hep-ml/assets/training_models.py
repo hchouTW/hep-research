@@ -8,6 +8,13 @@ trains or loads:
     from training_models import build_model, register_model
     register_model("PulseNet", PulseNet)
     model = build_model({"type": "PulseNet", "samples": 32})
+
+A model returns [N, C]: one column per class (one logit for two classes) or per output of a regression. "PFN" and
+"ParTLite" are the set classifiers of set_classifier.py in this form; they are called with (particles, mask), the mask
+True for a real particle:
+
+    build_model({"type": "PFN", "n_feat": 5, "hidden": 64, "latent": 64, "pool": "sum", "n_out": 1})
+    build_model({"type": "ParTLite", "n_feat": 5, "dim": 64, "heads": 4, "depth": 2, "ff": 128, "dropout": 0.0, "n_out": 1})
 """
 from __future__ import annotations
 
@@ -15,10 +22,35 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import torch
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import set_classifier  # noqa: E402
 from models import MLPClassifier  # noqa: E402
 
-MODEL_TYPES: dict[str, Callable] = {"MLPClassifier": MLPClassifier}
+
+class SetModel(torch.nn.Module):
+    """A network of set_classifier.py whose output is [N, C] also for one logit."""
+
+    def __init__(self, network: torch.nn.Module):
+        super().__init__()
+        self.network = network
+
+    def forward(self, particles, mask):
+        logits = self.network(particles, mask)
+        return logits.unsqueeze(-1) if logits.ndim == 1 else logits
+
+
+def _particle_flow_network(**arguments) -> SetModel:
+    return SetModel(set_classifier.PFN(**arguments))
+
+
+def _particle_transformer(**arguments) -> SetModel:
+    return SetModel(set_classifier.ParTLite(**arguments))
+
+
+MODEL_TYPES: dict[str, Callable] = {"MLPClassifier": MLPClassifier, "PFN": _particle_flow_network,
+                                    "ParTLite": _particle_transformer}
 
 
 def register_model(name: str, factory: Callable) -> None:

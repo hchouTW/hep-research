@@ -1,7 +1,8 @@
 """Training side of the classifier trainer: the epoch loop, prediction, metrics and checkpoints (PyTorch).
 
   fit(model, batches, validation, loss, settings)   trains any model with any loss; no command-line namespace
-  batch_loader           shuffled (inputs, targets, weights) batches with their own seeded generator
+  batch_loader           shuffled (inputs, targets, weights) batches with their own seeded generator;
+                         several inputs and extra columns for the loss are possible
   predict                outputs of a model for arrays, as probabilities or raw
   classification_loss    signed-weight binary or softmax cross-entropy
   evaluate, working_points_val, working_points_test   weighted metrics with signed weights
@@ -46,6 +47,7 @@ class FitSettings:
     device: str | torch.device = "cpu"
     n_classes: int | None = None  # with a number, targets are class indices and the net weight is checked per class
     validation_name: str = "val_loss_weighted"
+    extra_columns: int = 0  # arrays per batch after the weights; the loss gets them, the model does not
     keep_best: bool = True  # leave the model with the weights of the best epoch, not of the last one
 
 
@@ -102,11 +104,20 @@ def nonpositive_classes(targets: torch.Tensor, weights: torch.Tensor, n_classes:
     return [c for c in range(n_classes) if present[c] and sums[c] <= 0]
 
 
-def batch_loader(inputs, targets, weights, *, batch_size: int, seed: int, num_workers: int = 0,
+def batch_loader(inputs, targets, weights, *, extra=(), batch_size: int, seed: int, num_workers: int = 0,
                  pin_memory: bool = False) -> DataLoader:
-    """Shuffled batches (inputs, targets, weights) from arrays; the order depends on the seed only."""
-    rows = TensorDataset(torch.as_tensor(inputs, dtype=torch.float32), torch.as_tensor(targets),
-                         torch.as_tensor(weights, dtype=torch.float32))
+    """Shuffled batches (input, ..., targets, weights, extra, ...) from arrays; the order depends on the seed only.
+
+    inputs: one array, or a tuple of arrays in the order of the model's arguments, for example (particles, mask); a
+    boolean array stays boolean, everything else becomes float32. extra: more float32 columns for the loss, for example a
+    protected variable; set FitSettings.extra_columns to their number.
+    """
+    arrays = inputs if isinstance(inputs, tuple) else (inputs,)
+    columns = [*(_input_tensor(a, "cpu") for a in arrays), torch.as_tensor(targets),
+               *(torch.as_tensor(a, dtype=torch.float32) for a in (weights, *extra))]
+    if len({len(c) for c in columns}) != 1:
+        raise ValueError(f"inputs, targets, weights and extra have different numbers of rows: {[len(c) for c in columns]}")
+    rows = TensorDataset(*columns)
     return DataLoader(rows, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=pin_memory,
                       persistent_workers=num_workers > 0, generator=torch.Generator().manual_seed(seed))
 
@@ -115,7 +126,9 @@ def _train_one_epoch(model, batches, loss, optimizer, scaler, device, settings: 
     model.train()
     total_loss, total_abs_w, bad_batches, n_batches = 0.0, 0.0, 0, 0
     for batch in batches:
-        *inputs, targets, weights = (t.to(device, non_blocking=True) for t in batch)
+        columns = [t.to(device, non_blocking=True) for t in batch]
+        split = len(columns) - settings.extra_columns
+        (*inputs, targets, weights), extra = columns[:split], columns[split:]
         n_batches += 1
         if (nonpositive_classes(targets, weights, settings.n_classes) if settings.n_classes
                 else float(weights.sum()) <= 0):
@@ -123,7 +136,7 @@ def _train_one_epoch(model, batches, loss, optimizer, scaler, device, settings: 
         optimizer.zero_grad(set_to_none=True)
         with autocast(device, settings.precision):
             outputs = model(*inputs)
-        batch_loss = loss(outputs, targets, weights)
+        batch_loss = loss(outputs, targets, weights, *extra)
         scaler.scale(batch_loss).backward()
         if settings.grad_clip and settings.grad_clip > 0:
             scaler.unscale_(optimizer)
@@ -143,9 +156,11 @@ def fit(model, batches, validation: Callable, loss: Callable, settings: FitSetti
         on_epoch: Callable | None = None) -> dict:
     """Train with AdamW and a cosine schedule over settings.epochs; select the epoch with the lowest validation value.
 
-    batches      iterable once per epoch, each batch (input, ..., targets, weights) of tensors; model(input, ...) is called
+    batches      iterable once per epoch, each batch (input, ..., targets, weights) of tensors; model(input, ...) is called.
+                 With settings.extra_columns = n, n more tensors follow the weights
     validation   validation(model) -> number, lower is better; it must use the validation split only
-    loss         loss(outputs, targets, weights) -> scalar tensor, normalized by the sum of |weights| of the batch
+    loss         loss(outputs, targets, weights) -> scalar tensor, normalized by the sum of |weights| of the batch;
+                 loss(outputs, targets, weights, *extra) with extra columns
     on_epoch     on_epoch(state, improved) after every epoch, for example to print or to save a checkpoint; state holds
                  model, optimizer, scheduler, scaler, epoch (from 0), best {"name", "value", "epoch"} and history
     Returns the last state. FitError when no epoch gives a finite validation value.
@@ -190,11 +205,14 @@ def predict(model, inputs, *, device="cpu", precision: str = "fp32", batch_size:
     """Outputs for all rows, float64. inputs: one array, or a tuple of arrays for a model with several inputs.
 
     output_kind "probability": P(signal) [N] for one logit, class probabilities [N, C] for several; "raw": the model's own
-    output [N, C], for a regression or a density ratio.
+    output [N, C], for a regression or a density ratio. No rows give an empty array of the same form.
     """
     if output_kind not in ("probability", "raw"):
         raise ValueError(f"output_kind must be probability or raw, not {output_kind!r}")
-    arrays = inputs if isinstance(inputs, tuple) else (inputs,)
+    arrays = tuple(np.asarray(a) for a in (inputs if isinstance(inputs, tuple) else (inputs,)))
+    if len(arrays[0]) == 0:  # the model tells the number of outputs, asked with one row of zeros
+        one_row = tuple(np.zeros((1, *a.shape[1:]), dtype=a.dtype) for a in arrays)
+        return predict(model, one_row, device=device, precision=precision, output_kind=output_kind)[:0]
     device = torch.device(device)
     model.eval()
     out = []
