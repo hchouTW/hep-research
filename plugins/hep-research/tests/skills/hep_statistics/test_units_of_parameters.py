@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
+import model_comparison as mc  # noqa: E402
 import sweighted_fit as sw  # noqa: E402
 from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
 
@@ -353,6 +354,124 @@ class SweightedUnits(unittest.TestCase):
         with mock.patch.object(sw, "_bread", differences, create=True):
             self.assertAlmostEqual(sw.chain(m, t, 0.5, 0.05)["sigma"]["asymptotic"] / ref, 1.0, delta=1e-5)
             self.assertGreater(sw.chain(m, t * 1e-12, 0.5, 0.05)["sigma"]["asymptotic"] / 1e-12 / ref, 1e3)
+
+
+SIGNALS = ((10.0, 20.0, 10.0, 2.0), (2.0, 10.0, 20.0, 10.0))
+BACKGROUND = (100.0, 80.0, 60.0, 40.0)
+
+
+def parameter(name, init, role="poi", lower=None):
+    return {"name": name, "init": init, "role": role, **({} if lower is None else {"lower": lower})}
+
+
+def spec(family, ref, parameters, **extra):
+    return {"schema": "model-spec/1", "mode": "spec", "parameters": parameters,
+            "nll": {"family": family, "implementation": {"kind": "builtin", "ref": ref}, "constants": "theta-free-dropped"},
+            "generator": {"provides": True}, "properties": {}, **extra}
+
+
+def counting_card(unit, observed, signals=SIGNALS):
+    """Background with a free normalization and signals whose strengths are in units of 1 / unit events."""
+    samples = [{"name": "b", "channel": "SR", "process": "background", "yields": list(BACKGROUND),
+                "modifiers": [{"type": "free-normalization", "parameter": "k"}]}]
+    samples += [{"name": f"s{i}", "channel": "SR", "process": "signal", "yields": [v / unit for v in y],
+                 "modifiers": [{"type": "poi", "parameter": f"mu{i}"}]} for i, y in enumerate(signals)]
+    pars = [parameter("k", 1.0, "nuisance", 0.0)] + [parameter(f"mu{i}", 0.5 * unit, lower=0.0) for i in range(len(signals))]
+    return spec("binned-poisson", "binned-poisson", pars, samples=samples,
+                channels=[{"name": "SR", "role": "signal-region", "observed": list(observed)}])
+
+
+class ModelComparisonUnits(unittest.TestCase):
+    """MODEL-COMPARISON-PARAMETER-UNIT: slopes, strengths and cross-sections far from 1, with a bound at 0."""
+    UNITS = (1.0, 1e-2, 1e-6, 1e-8, 1e-10, 1e-45, 1e2, 1e6)
+    COUNTS = (130.0, 145.0, 98.0, 47.0)
+
+    @staticmethod
+    def line(unit):
+        x = np.arange(1.0, 9.0)
+        z = np.random.default_rng(2).standard_normal(8)
+        y = 1 + 0.0062 * (x - 4.5) + 0.02 * z
+        doc = {"model": spec("gaussian-chi2", "gaussian-chi2/line", [parameter("a", 0.95 * unit, "nuisance"),
+                                                                     parameter("b", 0.001 * unit, lower=0.0)]),
+               "data": {"x": x.tolist(), "y": (y * unit).tolist(), "cov": np.diag(np.full(8, (0.02 * unit) ** 2)).ravel().tolist()},
+               "null": {"fixed": {"b": 0.0}}}
+        return doc, x, y
+
+    def test_slope_with_a_bound_against_scipy(self):
+        from scipy import stats
+        _, x, y = self.line(1.0)
+        full = optimize.lsq_linear(np.column_stack([np.ones(8), x]) / 0.02, y / 0.02, bounds=([-np.inf, 0], np.inf))
+        q = float(np.sum((y - y.mean()) ** 2)) / 0.02 ** 2 - 2 * full.cost
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                code, out = run(mc, ["lrt", "--input", "@i"], i=self.line(u)[0])
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["q_observed"], q, delta=1e-5)
+                self.assertAlmostEqual(out["p_value_asymptotic"] / (0.5 * stats.chi2.sf(q, 1)), 1.0, delta=1e-5)
+
+    def test_information_criteria_against_scipy(self):
+        from scipy import stats
+        n = np.array(self.COUNTS)
+
+        def nll(p):
+            nu = p[0] * np.array(BACKGROUND) + p[1] * np.array(SIGNALS[0])
+            return -float(np.sum(stats.poisson.logpmf(n, nu)))
+        opts = {"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000}
+        gain = 2 * (optimize.minimize_scalar(lambda k: nll([k, 0.0]), bounds=(0.5, 3), method="bounded").fun
+                    - optimize.minimize(nll, [1.0, 0.5], method="Nelder-Mead", options=opts).fun)
+        self.assertGreater(gain, 10.0)          # the signal is preferred: AIC lower by gain - 2
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                doc = {"models": {"b": {"model": counting_card(u, n, ())}, "sb": {"model": counting_card(u, n, SIGNALS[:1])}},
+                       "n_obs": 4}
+                code, out = run(mc, ["information-criteria", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["models"]["b"]["aic"] - out["models"]["sb"]["aic"], gain - 2, delta=1e-5)
+
+    def test_weights_of_two_bounded_strengths_against_an_exact_information(self):
+        # observed information of the Poisson model at the null fit in exact fractions (SymPy), the weight of the
+        # orthant from SciPy's bivariate normal distribution
+        import sympy
+        from scipy import stats
+        n = [112, 102, 70, 41]
+        k, m0, m1 = sympy.symbols("k m0 m1")
+        nll = 0
+        for i in range(4):
+            nu = k * int(BACKGROUND[i]) + m0 * int(SIGNALS[0][i]) + m1 * int(SIGNALS[1][i])
+            nll += nu - n[i] * sympy.log(nu)
+        at = {k: sympy.Rational(sum(n), int(sum(BACKGROUND))), m0: 0, m1: 0}
+        v = sympy.hessian(nll, (k, m0, m1)).subs(at).inv()[1:, 1:]
+        rho = float(v[0, 1] / sympy.sqrt(v[0, 0] * v[1, 1]))
+        both = float(stats.multivariate_normal([0, 0], [[1, rho], [rho, 1]]).cdf([0, 0]))
+        for u in self.UNITS + (30.0, 1e4):
+            with self.subTest(unit=u):
+                doc = {"model": counting_card(u, n), "null": {"fixed": {"mu0": 0.0, "mu1": 0.0}}}
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                for got, want in zip(out["reference"]["weights"], (0.5 - both, 0.5, both)):
+                    self.assertAlmostEqual(got, want, delta=5e-4 if u in (1.0, 1e-2) else 2e-5)
+
+    def test_a_fit_on_the_bound_stays_on_it(self):
+        # fewer events than background in the signal bins: the strength is 0 in every unit
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                doc = {"model": counting_card(u, [100.0, 55.0, 60.0, 45.0], SIGNALS[:1]), "null": {"fixed": {"mu0": 0.0}}}
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertEqual(out["fits"]["alternative"]["on_bound"], ["mu0"])
+                self.assertAlmostEqual(out["q_observed"], 0.0, delta=1e-8)
+
+    def test_ordinary_parameters_keep_their_unit(self):
+        ms = mc._plugin_import("model_spec")
+        model = ms.from_document(counting_card(1.0, self.COUNTS))
+        model.start = [1.0, 0.5, 0.5]
+        self.assertEqual(mc.parameter_units(model), [1.0, 1.0, 1.0])
+
+    def test_negative_control_without_units_the_slope_is_set_to_its_bound(self):
+        with mock.patch.object(mc, "parameter_units", lambda model: [1.0] * len(model.parameters), create=True):
+            code, out = run(mc, ["lrt", "--input", "@i"], i=self.line(1e-6)[0])
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertGreater(out["p_value_asymptotic"], 0.49)
 
 
 if __name__ == "__main__":

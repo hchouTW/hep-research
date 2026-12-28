@@ -103,6 +103,8 @@ MAX_SCAN = 10_000           # grid points of a scan over parameters not identifi
 FLAT_REL = 1e-8             # NLL change (relative to max(1, |NLL|)) below which a parameter is not identified
 BOUND_REL = 1e-7            # distance to a bound (relative to max(1, |bound|)) that counts as on the bound
 HESS_REL = 1e-4             # finite-difference step of the information matrix, relative to max(1, |x|)
+ORDINARY = (2e-3, 10.0)     # smallest error / max(1, |x|) and largest error of a parameter that keeps its unit
+HESS_SIGMA = 1e-3           # finite-difference step of the information matrix in errors, for the other parameters
 EIG_REL = 1e-9              # eigenvalue of the information below this fraction of the largest: not positive definite
 WEIGHT_TOL = 1e-6           # |sum w - 1| and |sum even - 1/2| above this: the weights are not accepted
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -328,11 +330,64 @@ class Fit:
                 "converged": self.ok, "on_bound": list(self.active), **self.verdict}
 
 
-def _on_bound(p, v: float) -> int:
-    """-1 on the lower bound, +1 on the upper bound, 0 inside."""
-    if p.lower is not None and abs(v - p.lower) <= BOUND_REL * max(1.0, abs(p.lower)):
+def _error_at(f, x, i, lo, hi):
+    """Conditional error of coordinate i near x: the distance over which the second difference of the NLL f is 1 (within
+    a factor 3), one-sided next to a bound; None when none is found (a flat, concave or undefined direction)."""
+    evaluation_error = _plugin_import("model_spec").ModelEvaluationError
+
+    def second(s):
+        up, down = hi is None or x[i] + s <= hi, lo is None or x[i] - s >= lo
+        shifts = (0.0, s, -s) if up and down else ((s, 0.0, 2 * s) if hi is None or x[i] + 2 * s <= hi else (-s, 0.0, -2 * s))
+        if not (up and down) and (x[i] + shifts[2] < (lo if lo is not None else -math.inf)):
+            return math.inf                          # wider than the box
+        v = []
+        for d in shifts:
+            z = list(x)
+            z[i] += d
+            try:
+                v.append(f(z))
+            except evaluation_error:                 # the NLL cannot be evaluated there
+                return math.inf
+        return v[1] + v[2] - 2.0 * v[0] if all(math.isfinite(q) for q in v) else math.inf
+    s = abs(x[i]) or (hi - lo if lo is not None and hi is not None else 1.0)
+    for _ in range(400):
+        d = second(s)
+        if d <= 10.0:
+            break
+        s *= max(0.1, 1.0 / math.sqrt(d)) if math.isfinite(d) else 0.1
+    for _ in range(400):
+        if 0.1 <= d <= 10.0:
+            return s
+        s *= min(10.0, 1.0 / math.sqrt(d)) if d > 0 else 10.0
+        if s > 1e290 or not math.isfinite(d := second(s)) or d > 10.0:
+            return None
+    return None
+
+
+def parameter_units(model) -> list:
+    """Unit of every parameter: 1, or its error where that is above 10 or below 0.002 max(1, |x|) (ORDINARY). The optimizer's
+    difference step, the stencil of core/stats/fit_diagnostics.py and the distance that counts as "on the bound" are of
+    absolute size: right for a parameter of order one, not for a cross-section of 1e-45 cm^2 or a flux of 1e-8. Errors
+    are measured once, at the model's start and on its own data, and kept for its toys."""
+    units = getattr(model, "_parameter_units", None)
+    if units is None:
+        x = [float(v) for v in model.start]
+        units = []
+        for i, p in enumerate(model.parameters):
+            e = None if p.role == "fixed" else _error_at(model.nll, x, i, p.lower, p.upper)
+            units.append(1.0 if e is None or ORDINARY[0] * max(1.0, abs(x[i])) <= e <= ORDINARY[1] else e)
+        try:
+            model._parameter_units = units
+        except AttributeError:   # a model with fixed attributes: measured again at every fit
+            pass
+    return units
+
+
+def _on_bound(p, v: float, unit: float = 1.0) -> int:
+    """-1 on the lower bound, +1 on the upper bound, 0 inside; unit: parameter_units."""
+    if p.lower is not None and abs(v - p.lower) <= BOUND_REL * max(unit, abs(p.lower) if unit == 1.0 else 0.0):
         return -1
-    if p.upper is not None and abs(v - p.upper) <= BOUND_REL * max(1.0, abs(p.upper)):
+    if p.upper is not None and abs(v - p.upper) <= BOUND_REL * max(unit, abs(p.upper) if unit == 1.0 else 0.0):
         return 1
     return 0
 
@@ -365,34 +420,58 @@ def fit(model, held: dict, dataset=None, starts=()) -> Fit:
         return Fit(base, v, math.isfinite(v), {"status": "converged" if math.isfinite(v) else "failed",
                                                "reasons": [] if math.isfinite(v) else ["invalid_domain"]}, [])
     bounds = [(params[i].lower, params[i].upper) for i in free]
+    units = [parameter_units(model)[i] for i in free]
     huge = 1e300
 
     def f_safe(x):
         v = f(x)
         return v if math.isfinite(v) else huge
+
+    def in_errors(centre, func):
+        """func of x = centre + unit * u, and the bounds in u; a parameter with unit 1 stays as it is (centre 0)."""
+        c = [0.0 if u == 1.0 else v for u, v in zip(units, centre)]
+
+        def back(z):
+            out = []
+            for v, u, a, (lo, hi) in zip(z, units, c, bounds):
+                q = a + u * float(v)
+                if u != 1.0:     # a point on the bound in u is on the bound, not one rounding beside it
+                    q = lo if lo is not None and (q < lo or v == (lo - a) / u) else (
+                        hi if hi is not None and (q > hi or v == (hi - a) / u) else q)
+                out.append(q)
+            return out
+        bnd = [tuple(None if b is None else (b - a) / u for b in bd) for bd, u, a in zip(bounds, units, c)]
+        return (lambda z: func(back(z))), [(v - a) / u for v, u, a in zip(centre, units, c)], bnd, back
+    ordinary = all(u == 1.0 for u in units)
     results = []
     for s in (starts or [base]):
         x0 = [min(max(float(s[i]), lo if lo is not None else -math.inf), hi if hi is not None else math.inf)
               for i, (lo, hi) in zip(free, bounds)]
         if not math.isfinite(f(x0)):
             x0 = [base[i] for i in free]
-        r = optimize.minimize(f_safe, np.asarray(x0, float), method="L-BFGS-B", bounds=bounds,
+        fz, z0, bz, back = in_errors(x0, f_safe)
+        r = optimize.minimize(fz, np.asarray(z0, float), method="L-BFGS-B", bounds=bz,
                               options={"maxiter": 5000, "ftol": 1e-14, "gtol": 1e-10})
-        x = [float(v) for v in r.x]
+        x = [float(v) for v in r.x] if ordinary else back(r.x)
         for a, i in enumerate(free):           # snap to a bound within the tolerance (a boundary minimum)
-            side = _on_bound(params[i], x[a])
+            side = _on_bound(params[i], x[a], units[a])
             if side:
                 x[a] = params[i].lower if side < 0 else params[i].upper
-        results.append(_verdict(fd, f, x, free, params))
+        fz, z0, bz, back = in_errors(x, f)      # the verdict in errors around the end of the search
+        z, *rest = _verdict(fd, fz, z0, bz)
+        results.append((back(z), *rest))
     ok = [r for r in results if r[2]]
     best = min(ok or results, key=lambda r: r[1])
     x, v, good, verdict, active = best
     return Fit(full(x), v, good, verdict, [params[free[a]].name for a in active])
 
 
-def _verdict(fd, f, x, free, params):
-    active = [a for a, i in enumerate(free) if _on_bound(params[i], x[a])]
-    inner = [a for a in range(len(free)) if a not in active]
+def _verdict(fd, f, x, bounds):
+    """The verdict at x (in the units of the fit); bounds: (lower, upper) per coordinate, None where open."""
+    def near(v, b):
+        return b is not None and abs(v - b) <= BOUND_REL * max(1.0, abs(b))
+    active = [a for a, bd in enumerate(bounds) if near(x[a], bd[0]) or near(x[a], bd[1])]
+    inner = [a for a in range(len(bounds)) if a not in active]
 
     def g(z):
         y = list(x)
@@ -411,8 +490,8 @@ def _verdict(fd, f, x, free, params):
         verdict = {"status": "converged" if math.isfinite(v) else "failed", "reasons": []}
         ok = math.isfinite(v)
     if active:
-        upper = [params[free[a]].upper is not None and x[a] == params[free[a]].upper for a in active]
-        bnd = [params[free[a]].upper if u else params[free[a]].lower for a, u in zip(active, upper)]
+        upper = [bounds[a][1] is not None and x[a] == bounds[a][1] for a in active]
+        bnd = [bounds[a][1] if u else bounds[a][0] for a, u in zip(active, upper)]
         one = len(active) == 1
         r = fd.boundary_minimum(f, x, active[0] if one else active, bnd[0] if one else bnd, inner,
                                 upper=upper[0] if one else upper, free_verified=ok)
@@ -428,12 +507,13 @@ def _verdict(fd, f, x, free, params):
 def information(model, theta, names, dataset=None):
     """Observed information (Hessian of the NLL) over the named parameters at theta, by finite differences; a
     coordinate on a bound uses one-sided differences into the allowed region (the likelihood need not exist beyond
-    it)."""
+    it). In the units of parameter_units: the parameters themselves in an ordinary model."""
     import numpy as np
     idx = [model.index(n) for n in names]
     x0 = np.asarray(theta, float)
-    side = [-_on_bound(model.parameters[i], x0[i]) for i in idx]   # +1: step upwards (on a lower bound)
-    h = [HESS_REL * max(1.0, abs(x0[i])) for i in idx]
+    units = [parameter_units(model)[i] for i in idx]
+    side = [-_on_bound(model.parameters[i], x0[i], u) for i, u in zip(idx, units)]   # +1: step upwards (on a lower bound)
+    h = [HESS_REL * max(1.0, abs(x0[i])) if u == 1.0 else HESS_SIGMA for i, u in zip(idx, units)]
     cache: dict = {}
 
     def f(shift):
@@ -441,7 +521,7 @@ def information(model, theta, names, dataset=None):
         if key not in cache:
             z = x0.copy()
             for a, d in shift.items():
-                z[idx[a]] += d
+                z[idx[a]] += d * units[a]
             cache[key] = model.nll(list(z), dataset)
         return cache[key]
     n = len(idx)
@@ -537,6 +617,7 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
     f0 = model.nll(th0)
     if not math.isfinite(f0):
         return []
+    units = parameter_units(model)
     out = []
     for p in model.parameters:
         if p.role == "fixed" or p.name in tested:
@@ -547,7 +628,7 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
         elif p.lower is not None and p.upper is not None:
             probes = [p.lower + (p.upper - p.lower) * t for t in (0.05, 0.25, 0.5, 0.75, 0.95)]
         else:
-            s = max(1.0, abs(th0[i]))
+            s = max(units[i], abs(th0[i]))
             probes = [th0[i] + d * s for d in (-10.0, -1.0, 1.0, 10.0)]
             probes = [v for v in probes if p.inside(v)]
         diffs = []
@@ -717,11 +798,12 @@ def asymptotic_reference(model, problem: Nested, null_fit: Fit, dataset=None) ->
     """The chi-bar-square reference of q at the null fit: boundary parameters, information, weights."""
     import numpy as np
     k = len(problem.tested)
-    sides = {n: _on_bound(model.parameters[model.index(n)], v) for n, v in problem.tested.items()}
+    units = dict(zip(model.names, parameter_units(model)))
+    sides = {n: _on_bound(model.parameters[model.index(n)], v, units[n]) for n, v in problem.tested.items()}
     boundary = [n for n in problem.tested if sides[n]]
     nuis = [n for n in problem.free if n not in problem.tested and n not in problem.davies]
     nuis_on_bound = [n for n in nuis if _on_bound(model.parameters[model.index(n)],
-                                                  null_fit.theta[model.index(n)])]
+                                                  null_fit.theta[model.index(n)], units[n])]
     names = [n for n in problem.free if n not in problem.davies]
     out = {"tested": list(problem.tested), "k": k, "boundary_parameters": boundary,
            "boundary_sides": {n: ("upper" if sides[n] > 0 else "lower") for n in boundary},
