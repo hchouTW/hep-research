@@ -47,7 +47,7 @@
    "producer": [
     "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "the results of a stopping-power benchmark made with a release before 0.93.0 where relative_se differs from geant4_se / reference_value; since SFA-2026-138 is fixed a correct output differs too"
+   "how_to_recognize": "the results of a stopping-power benchmark made with a release before 0.93.0 where relative_se differs from geant4_se / reference_value, and there is no key loss_ratio_response (with that key the output is corrected and the two differ by design)"
   }
  },
  "remedy": "Run geant4_benchmarks.py again on the stored summaries with the fixed version; no Geant4 run is needed.",

@@ -4134,22 +4134,54 @@
     "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset"
    ],
    "oracle_kinds": [
-    "exhaustive",
-    "symbolic",
     "analytic",
-    "invariant"
+    "independent-implementation",
+    "invariant",
+    "exhaustive",
+    "symbolic"
    ],
    "correctness": "C3",
-   "discrimination": "D2",
+   "discrimination": "D1",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "the entry bundles several defects of one commit. Negative weights in the training have two independent kinds and the precision of the Asimov significance has one; the refusals (fractional labels, a prior ratio that is not positive, a bad sigma_b, negative weights in the DisCo penalty) have regression tests only, which fail on the parent",
-    "the parent's treatment dropped is refused by the fix, so the two training oracles run over the treatments that each version offers and require that none of them biases the result without a warning; the treatment abs is covered by its warning only",
-    "the oracles test_asimov_against_pyhf (passes on the parent) and the brute-force reading of eq. 2.2 (errors there, cell_resample is new) stay as parent records and no longer count in independence",
-    "mutants: VALIDATION SCIFIX-ORACLES-BATCH2 names the rule and the reference each mutant failed, not the function; the file is the advisory's"
+    "D scope: the analytic oracle test_asimov_against_pyhf passes on parent 153307a6 and the brute-force eq. 2.2 oracle errors there (cell_resample is new in the fix); only the regression tests have parent records: D1, and no killed revert mutant is recorded (VALIDATION SCIFIX-PLAN-B3-B6)",
+    "mutants: VALIDATION SCIFIX-ORACLES-BATCH2 names the rule and the reference each mutant failed, not the function; the file is the advisory's",
+    "two further oracles fail on the parent and pass on the fix (class totals of every offered treatment, 15 of 32 cases; the symbolic optimum of the weighted loss, 0.386 instead of 0.25), as does the Asimov test against the likelihood ratio (4.1e-5, tolerance 1e-14). The entry stays at D1 because test_asimov_against_pyhf passes on the parent and the brute-force oracle of eq. 2.2 errors there; D2 would need a split of the entry or a decision of the maintainer to stop counting these two"
    ],
    "note": "per-test parent record of fix ef5d068f (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); Asimov Z against q0 on the Asimov dataset and Eq. 20 against the profiled on/off likelihood (mpmath), cell resampling against a brute-force reading of eq. 2.2, the pre-fix float expression and dropped negative events as negative controls; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH2 2026-10-20)",
    "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_pyhf",
+     "basis": "third-party",
+     "detail": "pyhf q0 on the Asimov dataset, shapesys for sigma_b, 6e-13 (required stats-backends gate)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_cell_resampling_matches_a_brute_force_reading_of_eq_2_2",
+     "basis": "locator",
+     "detail": "Andersen & Maier, arXiv:2109.07851v2 Sec. 2, eq. (2.2), p. 3 (read 2026-10-22; it was cited as sect. 2.2, which is the nearest-neighbour search): seed, cell grown until its summed weight is non-negative, w_i -> |w_i| sum_C w / sum_C |w|",
+     "source_id": "scifix:S11",
+     "locator_id": "scifix:C27",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
     {
      "kind": "exhaustive",
      "test": "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_keeps_the_class_totals_or_warns",
@@ -4725,33 +4757,18 @@
     "tests/skills/hep_ml/test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change"
    ],
    "oracle_kinds": [
-    "exhaustive",
-    "behavioral"
+    "behavioral",
+    "invariant"
    ],
-   "correctness": "C2",
+   "correctness": "C1",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "one small network on the CPU; the edits are made through a wrapper around write_scores, which both commits have, because the command has no option that changes a stored checkpoint; the test that repeats the tool's hash recipe stays a regression test and is not counted"
+    "C1: no independent oracle kind; S2 needs C2. The test that reads the checkpoint with zipfile and pickle repeats the tool's own hash recipe (names, dtypes, shapes, bytes)",
+    "a second test (WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change, 51 edits of a checkpoint with 15 parameters, 18 fail on the parent) only asks whether the hash is equal or different: an invariant, which is no independent oracle kind, over a chosen list of edits. The entry stays at C1 (independent review of 2026-12-28)"
    ],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); train_classifier.py hashed the checkpoint file with its paths and optimizer state; fix fd637dcc hashes the weights only (names, dtypes, shapes, bytes); the test fails by assertion on parent f5cc59a7 (another hash) (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20)",
-   "independence": [
-    {
-     "kind": "exhaustive",
-     "test": "tests/skills/hep_ml/test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change",
-     "basis": "exhaustive",
-     "detail": "every single edit of the checkpoint of a network with 15 parameters in 6 tensors, made between the training and the run summary: 33 edits of the weights (each parameter moved to the next float32; each tensor renamed, or given another dtype or shape with the same bytes) give 33 different new hashes; replacing or removing each other entry, storing the tensors in another order, or another folder leaves the hash. Expected from what was edited; no hash recipe is repeated",
-     "requires": {
-      "core": [
-       "numpy"
-      ],
-      "backend": [
-       "torch"
-      ]
-     },
-     "expected_from": "exhaustive"
-    }
-   ],
+   "independence": [],
    "commits": {
     "parent": "f5cc59a75c9a57d16549c647b7fb31fc773822d1",
     "fix": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
@@ -12959,19 +12976,19 @@
    "severity": "S1",
    "oracle_kinds": [
     "analytic",
-    "symbolic",
-    "invariant",
     "behavioral"
    ],
-   "correctness": "C3",
+   "correctness": "C2",
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "two counted independent kinds, analytic (mean and variance, PDG RPP 2026 Table 39.1) and symbolic (fourth moment, SymPy); both look at moments of the same production draws at the same four (N_b, p), and neither checks the step-52 term by itself. The Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted: the same AI assistant wrote it and g4sim_digi, and no person checked its values, so it has none of the four bases of the maintainer's rule (2026-10-20)",
+    "below the S1 minimum (C3 and D2): one counted independent kind, the analytic moment oracle (basis locator: PDG RPP 2026, 39. Probability, Table 39.1, binomial mean Np and variance Npq; scifix:S2519, scifix:C2536), whose expected values come from a formula transcribed from the table (transcription rule, reported, not enforced); no second kind was found: the Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted as an independent kind, although A68's table names it one: it was written by the same AI assistant as g4sim_digi (g4sim S4 8b75203c7 and S8 44c6688d2, Co-Authored-By Claude), g4sim_digi being its draw-for-draw port, and no person checked its values, so under the maintainer's rule on oracle independence (2026-10-20) it has none of the four bases; its comparisons are recorded as behavioural consistency evidence (the reverse of the reading taken in G4SIM-EFFMAP-ROW-BY-BIN)",
     "third-party implementations checked and not usable as a basis: NumPy 2.2.2's binomial (Generator and RandomState) shows the parent's excess tails at these N (tail fraction beyond k = 3.04e9 at N = 8e18, p = 0.3: 0.034 against 0.019 for the normal limit), consistent with the same int64 k * k in its BTPE (its source was not read for this entry): it serves as the negative control; scipy.stats.binom.cdf returns 0 or 1 at N ~ 8e18; CPython 3.13's random.binomialvariate gives standardized standard deviations of 1.6 to 5 at these N (lgamma of 1e19 loses the precision its acceptance test needs). The 1988 BTPE paper (Kachitvichyanukul and Schmeiser) was not read, so no locator on the algorithm itself is claimed",
     "the moment oracle is statistical: five standard errors at 40,000 events per case (mean of z within 0.025, variance within 0.0354); on the parent the variance is 1.077 (N 6e18, p 0.2) to 1.193 (9.2e18, 0.45), 2.2 to 5.5 times the tolerance; a defect that changed fewer draws could pass it",
+    "what would raise it to C3: a person's check of rng._binomial_btpe's step-52 term against the published algorithm or NumPy's distributions.c (basis person or locator), or a test hook exposing t on the parent tree (none exists there)",
     "the author allowed the S1 entries of task g4sim-digi at the evidence obtained on 2026-12-05 ('allow S1 evidence', the user to the lead, 2026-12-05): a decision to proceed below the S1 minimum, not a per-entry sign-off (no review record)",
-    "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts"
+    "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts",
+    "a further test (BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial; the parent gives 3.8 to 4.5 instead of 3) is not counted as a second independent kind: only the generating function of one trial is SymPy's, the cumulant formula is the assistant's own, and it is one more moment of the same kind of draws (independent review of 2026-12-28)"
    ],
    "note": "Task g4sim-digi WP1a item 5 ('BTPE overflow'; rule 13, S1 approved in A68, advisory SFA-2026-068). Samplers.hh line 253 of the released binary (g4sim S8, 44c6688d2, 0.64.0): static_cast<double>(-k * k) in int64, against rng._binomial_btpe's exact integer -k * k / (2.0 * nrq); kd * kd of the exact double kd is one rounding of k^2, which is CPython's float(-k * k). Parent ff22ee412: the equivalence test fails with 7, 12, 1 and 12 of 400 events different from digitize.digitize (8e18/0.3, 9e18/0.5, 6.00001e18/0.2, 9.2e18/0.45); the moment oracle fails on all four cases. The released binary was run by users directly; the simcal evaluator calls it only from this task on. Local mutant on the records commit's tree: the revert (static_cast<double>(-k * k)) killed by both tests (the moment oracle with variances 1.077 to 1.193). Parent records: VALIDATION G4SIM-DIGI-WP1A-SCIFIXES.",
    "independence": [
@@ -12987,22 +13004,6 @@
       "backend": []
      },
      "expected_from": "transcribed-formula"
-    },
-    {
-     "kind": "symbolic",
-     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial",
-     "basis": "third-party",
-     "detail": "SymPy's own generating function of one Bernoulli trial (sympy.stats), N independent trials, cumulants k2 and k4 by symbolic differentiation: the mean of z^4 is 3 + k4 / k2^2. The production binary at the four (N_b, p) of the moment oracle, 40,000 events each, another seed (403), within five standard errors (0.245), fixed before the first run. Parent: 4.31, 4.52, 3.79, 4.53 instead of 3",
-     "requires": {
-      "core": [
-       "mpmath",
-       "numpy",
-       "scipy",
-       "sympy"
-      ],
-      "backend": []
-     },
-     "expected_from": "third-party-definition"
     }
    ],
    "commits": {

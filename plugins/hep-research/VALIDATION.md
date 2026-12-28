@@ -9026,8 +9026,8 @@ the release branch after this section, and verified on that export.
 
 The expected owners of `st-simcal-2` (hep-detector) and `st-simcal-nat-1` (hep-statistics) follow the owner table of `simcal.md` and stay.
 Each skill hands the topic to the other in its own text, and in most runs that failed the strict score the owner was opened second. The strict
-score counted these as misses. A case may now name one skill that opens first (`handover_from`); it passes only when the owner is
-opened after it, and the static check requires the hand-over line in the text of the first skill. Only these two cases use the field.
+score counted these as misses. A case may now name one skill that opens first (`handover_from`); it passes, with the outcome `pass-handover`,
+only when the owner is opened next, `compare` names such cases, and the static check requires the hand-over line in the text of the first skill. Only these two cases use the field.
 
 The rule was written after the old results were known, so it was tested on 16 new runs with the pass mark, 7 of 8 each, committed before them.
 `st-simcal-nat-1`: 8 of 8, closed. `st-simcal-2`: 6 of 8, below the mark; it stays open. Its two misses opened hep-statistics alone. Strict scores of the two
@@ -9079,9 +9079,11 @@ SymPy 1.14.0, PyTorch 2.14.1 (CPU). Tolerances were fixed before the first run a
 | `test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset` | analytic | fail, assertion (4.1e-5, tolerance 1e-14) | pass | pass |
 | `test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change` | exhaustive | fail, assertion (18 of 51 cases) | pass | pass |
 
-- Raised: G4SIM-DIGI-BTPE-K-SQUARED and G4SIM-DIGI-INT64-RANGE (C2 D3 to C3 D3; the recorded revert mutants were not run again),
-  ML-NEGWEIGHTS (C3 D1 to C3 D2), ML-SMALL-C26 (C1 D2 to C2 D2).
-- Not raised: G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3: the target is CPython's own `x ** 2`, so there is no second source for it),
+- Raised: G4SIM-DIGI-INT64-RANGE (C2 D3 to C3 D3; the recorded revert mutants were not run again).
+- New evidence, grade kept, after the independent review of 2026-12-28: ML-SMALL-C26 (C1 D2: the new test is an invariant over a chosen list of
+  edits), G4SIM-DIGI-BTPE-K-SQUARED (C2 D3: the fourth moment rests on a cumulant formula of the assistant and is one more moment of the same kind
+  of draws), ML-NEGWEIGHTS (C3 D1: one counted oracle passes on the parent and one errors there; D2 needs a split or a decision of the maintainer).
+- No new evidence possible: G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3: the target is CPython's own `x ** 2`, so there is no second source for it),
   GEANT4-LOW-COUNT-EXACT (C4 D1: parent and fix share no input that reaches the estimate), DR-WP2-06-MS (C3 D0: the parent has no mass input).
 
 Limits: ML-NEGWEIGHTS still bundles several defects; its refusals of bad input have regression tests only. The parent's treatment `dropped`

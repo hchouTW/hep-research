@@ -50,7 +50,8 @@ Software checks establish contract consistency only, not physical validity.
   still runs only on Linux x86_64. Self-check caches of `g4sim_digi` are renewed once, because the hash of `rng.py`
   enters their key. Evidence: VALIDATION G4SIM-DIGI-LOG-GAMMA.
 - Routing evaluation: a case can record a documented hand-over (`handover_from`); used by two simulator-tuning cases. No skill text changes.
-- Evidence of four science corrections raised to the minimum grade; three stay below it with the reason. Tests and records only.
+- Evidence: G4SIM-DIGI-INT64-RANGE raised to the minimum grade; new oracle tests for three other science corrections, whose grades stay.
+  Six corrections stay below the minimum, each with the reason. Tests and records only.
   Evidence: VALIDATION SCIFIX-EVIDENCE-RAISE-REST.
 
 ## 0.93.0 (2026-12-28)

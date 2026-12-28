@@ -200,14 +200,15 @@ def score_turn(expected: str, facts: dict, case: dict, prior_skills=()) -> dict:
         outcome = "no-skill"
     elif first == expected or (case.get("limited_support") and first in case.get("also_accept", [])):
         outcome = "pass"
-    elif first == case.get("handover_from") and expected in skills:
-        outcome = "pass"  # a documented hand-over; first_skill still shows which skill opened first
+    elif first == case.get("handover_from") and skills[1:2] == [expected]:
+        outcome = "pass-handover"  # a documented hand-over: counts as strict, but under its own name in every summary
     elif case.get("not") and first == case["not"]:
         outcome = "excluded-skill"
     else:
         outcome = "wrong-skill"
-    lenient = outcome == "pass" or (expected != "ask" and (expected in skills or expected in prior_skills))
-    return {"expected": expected, "first_skill": first, "skills": skills, "outcome": outcome, "strict": outcome == "pass",
+    strict = outcome in ("pass", "pass-handover")
+    lenient = strict or (expected != "ask" and (expected in skills or expected in prior_skills))
+    return {"expected": expected, "first_skill": first, "skills": skills, "outcome": outcome, "strict": strict,
             "lenient": lenient, "heuristic": expected == "ask"}
 
 
@@ -318,7 +319,7 @@ def run_case(case: dict, args, raw_dir: Path) -> dict:
         if sdir is not None and not sdir_existed and "hep-routing-" in sdir.name and sdir.is_dir():
             shutil.rmtree(sdir, ignore_errors=True)
     first = facts_all[0]
-    row.update({"turns": turn_rows, "outcome": "pass" if all(t["strict"] for t in turn_rows) else
+    row.update({"turns": turn_rows, "outcome": next((t["outcome"] for t in turn_rows if t["outcome"] != "pass"), "pass") if all(t["strict"] for t in turn_rows) else
                 next(t["outcome"] for t in turn_rows if not t["strict"]),
                 "strict": all(t["strict"] for t in turn_rows), "lenient": all(t["lenient"] for t in turn_rows),
                 "profile_reads": sorted({r for f in facts_all for r in f["profile_reads"]}),
@@ -452,6 +453,7 @@ def compare(result: dict, base: dict) -> dict:
     fix = [i for i in common if not then[i]["strict"] and now[i]["strict"]]
     return {"compared": len(common), "regressions": reg, "fixed": fix, "new_cases": sorted(set(now) - set(then)),
             "not_run": sorted(set(then) - set(now)),
+            "now_by_handover": [i for i in common if then[i]["outcome"] == "pass" and now[i]["outcome"] == "pass-handover"],
             "same_case_file": result["meta"].get("cases_file_sha256") == base["meta"].get("cases_file_sha256")}
 
 
