@@ -1,0 +1,110 @@
+{
+ "status": [
+  "synthetic"
+ ],
+ "task": "classification",
+ "features": [
+  "pt",
+  "eta"
+ ],
+ "labels": [
+  "background",
+  "signal"
+ ],
+ "weights": {
+  "source": "weight",
+  "class_balancing": "equal-sum",
+  "training": {
+   "scale": {
+    "option": "mean-one",
+    "factor_per_fold": [
+     0.5,
+     0.52
+    ]
+   },
+   "class_factors_per_fold": [
+    {
+     "signal": 1.8,
+     "background": 0.7
+    },
+    {
+     "signal": 1.75,
+     "background": 0.71
+    }
+   ]
+  }
+ },
+ "folds": {
+  "k": 2,
+  "method": "group hash mod 2",
+  "salt": "s1",
+  "rows_per_fold": [
+   170,
+   160
+  ],
+  "key_columns": [
+   "run",
+   "event"
+  ],
+  "key_forms": {
+   "run": "integer",
+   "event": "integer"
+  },
+  "validation_salt": "s1"
+ },
+ "fold_group_columns": {
+  "columns": [
+   "run"
+  ],
+  "case_sensitive": false
+ },
+ "assignment": {
+  "mode": "hash",
+  "salt": "s1",
+  "seed": null,
+  "folds": 2,
+  "fractions": null,
+  "group_columns": [
+   "run"
+  ],
+  "case_sensitive": false,
+  "tool_version": "0.0.0"
+ },
+ "rounds_per_fold": [
+  100,
+  87
+ ],
+ "training_sample_kind": "simulation",
+ "missing_rates": {
+  "pt": 0.0,
+  "eta": 0.2727272727272727
+ },
+ "domain_models": [
+  {
+   "missing_features": [],
+   "features": [
+    "pt",
+    "eta"
+   ],
+   "file": "domain_model_0.json",
+   "sha256": "sha256:1baa12bb1069a3505d45ba0391a8ed2bfdcdf97fe7f3edf3ae6a6dfa6a0a638d",
+   "rows": 240,
+   "events": 60,
+   "seed": 0
+  },
+  {
+   "missing_features": [
+    "eta"
+   ],
+   "features": [
+    "pt"
+   ],
+   "file": "domain_model_1.json",
+   "sha256": "sha256:538c3db7f92a2c8771ed2e50ef221162a7fafdc907440c35cb723550b2d68ac7",
+   "rows": 90,
+   "events": 60,
+   "seed": 0
+  }
+ ],
+ "model_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+}
