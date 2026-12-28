@@ -695,6 +695,16 @@ class GroupedData(unittest.TestCase):
         _, critical = dsr.row_level_test(0.0, (x[:2000], np.ones(2000)), (x[2000:], np.ones(2000)), 4000, 20000, self.rng, 0.0125)
         np.testing.assert_allclose(critical, stats.kstwobign.isf(0.0125) / math.sqrt(1000), rtol=0.05)
 
+    def test_row_level_test_is_skipped_only_below_its_upper_limit(self):
+        """With run-to-run offsets of 1 the group bootstrap decides, and the row-level draws would change nothing."""
+        a, b = runs(self.rng, "a", 1.0, features=1), runs(self.rng, "b", 1.0, features=1)
+        with mock.patch.object(dsr, "row_level_test", side_effect=AssertionError):
+            _, skipped = report(a, b, "--group-column", "run")
+        with mock.patch.object(dsr, "_asymptotic_p", return_value=1.0):
+            _, drawn = report(a, b, "--group-column", "run")
+        for key in ("p", "critical_d", "d"):
+            self.assertEqual(skipped["features"]["x0"]["ks"][key], drawn["features"]["x0"]["ks"][key])
+
     def test_reported_p_value_is_the_larger_one(self):
         """The value 1 in 1% of 5,000 rows is missing in 8 runs of 10 rows: the runs show no spread, but independent rows
         miss it with a probability of 45%."""

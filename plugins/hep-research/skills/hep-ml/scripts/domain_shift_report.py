@@ -163,13 +163,20 @@ def _ecdf_on(x, w, grid):
     return np.where(idx > 0, cw[np.maximum(idx - 1, 0)], 0.0)
 
 
+def _joint_rows(wr, wt) -> float:
+    return n_eff(wr) * n_eff(wt) / (n_eff(wr) + n_eff(wt))
+
+
+def _asymptotic_p(distance: float, wr, wt) -> float:
+    root = math.sqrt(_joint_rows(wr, wt))
+    return kolmogorov_sf((root + 0.12 + 0.11 / root) * distance)
+
+
 def ks_test(xr, wr, xt, wt) -> dict:
     import numpy as np
     grid = np.unique(np.concatenate([xr, xt]))
     d = float(np.max(np.abs(_ecdf_on(xr, wr, grid) - _ecdf_on(xt, wt, grid))))
-    ne = n_eff(wr) * n_eff(wt) / (n_eff(wr) + n_eff(wt))
-    sq = math.sqrt(ne)
-    return {"d": d, "p": kolmogorov_sf((sq + 0.12 + 0.11 / sq) * d), "n_eff": ne}
+    return {"d": d, "p": _asymptotic_p(d, wr, wt), "n_eff": _joint_rows(wr, wt)}
 
 
 def _critical_distance(level: float, rows: float) -> float:
@@ -377,6 +384,11 @@ def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=
     *distances, (chi2_p, _) = [_tail(np.concatenate(d), float(o), level) for d, o in zip(draws, observed)]
     if row_rng is not None:
         for i, (rows, d) in enumerate(zip((slice(None), *parts), observed)):
+            if (wr == wr[0]).all() and (wt[rows] == wt[rows][0]).all():
+                # for equal weights the asymptotic test is an upper limit of the row-level one, also with ties: no draws below it
+                limit = _asymptotic_p(float(d), wr, wt[rows]), _critical_distance(level, _joint_rows(wr, wt[rows]))
+                if limit[0] <= distances[i][0] and limit[1] <= distances[i][1]:
+                    continue
             by_rows = row_level_test(float(d), (cells_r, wr), (cells_t[rows], wt[rows]), len(grid), resamples, row_rng, level)
             distances[i] = tuple(map(max, distances[i], by_rows))
     return {"ks": distances[0][0], "parts": [p for p, _ in distances[1:]], "chi2": chi2_p, "cells": len(grid),
