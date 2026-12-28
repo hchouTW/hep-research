@@ -30,6 +30,7 @@ import look_elsewhere as le  # noqa: E402
 import model_comparison as mc  # noqa: E402
 import oscillation_stats as osc  # noqa: E402
 import partial_pooling as pp  # noqa: E402
+import resonance_search as rs  # noqa: E402
 import split_consistency as sc  # noqa: E402
 import state_space as sp  # noqa: E402
 import sweighted_fit as sw  # noqa: E402
@@ -942,6 +943,18 @@ class CovarianceInputs(unittest.TestCase):
                 with self.subTest(kind=kind, unit=u):
                     code, out = run(sp, ["smooth", "--input", "@i"], i=doc(self.matrix(kind, u), u))
                     self.assertEqual(code, want, str(out)[:300])
+
+
+class ConstantRatio(unittest.TestCase):
+    """RESONANCE-CONSTANT-RATIO-SCALE: I / S is constant or not, whatever the unit of the coupling."""
+
+    def test_constant_and_not_constant(self):
+        b, s = [100.0, 80.0, 60.0, 45.0], np.array([1.0, 4.0, 12.0, 4.0])
+        for name, i in (("constant", -0.5 * s), ("varying", np.array([-3.0, -6.0, 4.0, 6.0]))):
+            for u in (1.0, 1e-6, 1e-9, 1e-12, 1e-20, 1e6):
+                with self.subTest(ratio=name, unit=u), mock.patch.object(rs, "_profiled_inverse_info", lambda *a: 1.0):
+                    out = rs.regime({"background": b}, {"signal": (s / u ** 2).tolist(), "interference": (i / u).tolist()}, None)
+                    self.assertEqual(out["constant_ratio"], name == "constant")
 
 
 if __name__ == "__main__":
