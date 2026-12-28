@@ -1,12 +1,28 @@
 #!/usr/bin/env python3
-"""Compare two model configurations across seeds, against the seed-noise floor.
+"""Compare two model configurations: is the difference larger than the noise of the seeds and of the test sample?
 
-Purpose: decide whether a reported improvement is real. The spread across seeds of an
-unchanged configuration is the noise floor, and a large fraction of informally reported
-gains are smaller than it. Reporting a single run, or the best of several, is not
-evidence.
+Purpose: decide whether a reported improvement is real. Two floors limit it: the spread
+across seeds of an unchanged configuration, and the finite test sample on which all
+seeds are scored, which favours one model by chance. Reporting a single run, or the
+best of several, is not evidence.
 
-What it does: takes per-seed scores for a baseline and a variant, pairs them by seed
+Per-event scores (--baseline-events, --variant-events) cover both floors, and only they
+can give "Supported ... better". Each file is .npz or CSV with a header, one row per
+test event: "id" (unique, compared as text), "label" (0 or 1 for --metric auc, the
+numeric target for rmse), at least two columns "score_<seed>", and optionally "weight"
+(signed, default 1) and "group" (the run or event whose rows are correlated, default
+each row). Both files hold the same ids in any order, with equal labels, weights
+(relative 1e-6) and groups. The variance is the sum of a test-sample part, from a paired
+bootstrap over the test groups with the seeds fixed, and a seed part, from the spread of
+the seed differences (paired when both files name the same seeds). The interval is
+Student-t with Welch-Satterthwaite degrees of freedom; the test part has the effective
+number of groups (of the smaller class for auc) minus one. Chance variation of single
+scores between seeds enters both parts, so the interval is wide rather than narrow.
+Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
+
+Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
+seeds only, so an interval that excludes zero gives "seed-difference-only", a statement
+about this test sample. What it does: takes per-seed scores for a baseline and a variant, pairs them by seed
 where possible, and reports the mean difference with a bootstrap confidence interval (with fewer than 10 seeds a
 Student-t interval on the seed means, with the exact permutation p-value beside it, because the bootstrap
 undercovers there),
@@ -14,12 +30,13 @@ the seed spread of each arm, whether the interval excludes zero, and the minimum
 effect this many seeds could reliably detect. Also flags a best-of-N comparison, which
 is a biased estimator whose expectation rises with N.
 
-Usage notes / assumptions: standard library only; PyTorch is not required. Scores are
+Usage notes / assumptions: standard library only for seed scores, NumPy for per-event
+scores; PyTorch is not required. Per-event metrics have a fixed direction. Seed scores are
 assumed to be "higher is better" unless --lower-is-better is given or the runs file sets
 "lower_is_better": true; a flag given on the command line (--lower-is-better or
 --no-lower-is-better) always wins over the file, and the report records which source
 decided ("lower_is_better_source"). Paired mode
-requires equal-length arrays whose entries correspond to the same seed and split;
+of seed scores requires equal-length arrays whose entries correspond to the same seed and split;
 unpaired mode is used automatically otherwise and is substantially less sensitive.
 The bootstrap is seeded, so results are reproducible.
 Run: python3 <plugin root>/skills/hep-ml/scripts/compare_model_runs.py <plugin root>/skills/hep-ml/assets/eval-runs.example.json
@@ -46,6 +63,8 @@ import statistics
 import sys
 
 DEFAULT_RESAMPLES = 20000
+DEFAULT_EVENT_RESAMPLES = 2000  # scatter of the bootstrap standard error: about 1.6%
+MAX_UNDEFINED_RESAMPLES = 0.01  # share of resamples without a defined metric (a class or its weight missing)
 # z(0.975) + z(0.80): the two-sided 5% / 80% power constant for a mean difference.
 # Valid for large n; with few seeds the t distribution needs a larger factor.
 POWER_CONSTANT = 2.80
@@ -243,6 +262,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         significant = (low > 0.0) or (high < 0.0)
 
     return {
+        "comparison_kind": "seed-scores",
         "paired": paired,
         "method": method,
         "permutation_p_value": p_value,
@@ -258,12 +278,325 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
         "best_of_n_difference": (sign * (variant_summary["max"] - baseline_summary["max"])),
+        "uncertainty": {
+            "test_sample_variance": None,  # unknown: seed scores do not carry it
+            "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
+                              baseline_summary["stdev"] ** 2 / len(baseline)
+                              + variant_summary["stdev"] ** 2 / len(variant)),
+            "dof": None if method == "bootstrap" or se == 0 else df,
+            "n_groups": None,
+            "n_seeds": min(len(baseline), len(variant)),
+            "resamples": resamples if method == "bootstrap" else None,
+        },
     }
 
 
+class Inconclusive(Exception):
+    """The input is valid, but its uncertainty cannot be estimated, so there is no verdict."""
+
+
+def _numbers(np, values, name):
+    """A finite float column; text (CSV) is parsed, anything that is not a real number is refused."""
+    values = np.asarray(values)
+    if values.dtype.kind not in "biufU":
+        raise ValueError(f"{name} must hold numbers")
+    if values.dtype.kind == "U" and any("_" in value for value in values):
+        raise ValueError(f"{name} must hold numbers")
+    try:
+        values = values.astype(float)
+    except ValueError as exc:
+        raise ValueError(f"{name} must hold numbers: {exc}") from None
+    if not np.isfinite(values).all():
+        raise ValueError(f"{name} must be finite")
+    return values
+
+
+def _texts(np, values, name):
+    """A column of names, compared as text; an empty or NaN name is refused."""
+    values = np.asarray(values)
+    if values.dtype.kind not in "biufUS" or (values.dtype.kind == "f" and not np.isfinite(values).all()):
+        raise ValueError(f"{name} must hold text or finite numbers")
+    values = values.astype(str)
+    if (values == "").any():
+        raise ValueError(f"{name} has an empty value")
+    return values
+
+
+def read_events(path):
+    """The columns of a per-event score file, .npz or CSV with a header, as {name: 1-D array}."""
+    import csv
+    import zipfile
+    import zlib
+    import numpy as np
+    if str(path).endswith(".npz"):
+        try:
+            with np.load(path, allow_pickle=False) as archive:
+                columns = {}
+                for name in archive.files:
+                    try:
+                        columns[name] = archive[name]
+                    except ValueError as exc:
+                        raise ValueError(f"column {name!r}: {exc}") from None
+                return columns
+        except (AttributeError, TypeError, EOFError, zipfile.BadZipFile, zlib.error) as exc:
+            raise ValueError(f"{path} is not a readable .npz file: {exc}") from None
+    if not str(path).endswith(".csv"):
+        raise ValueError(f"{path}: a per-event score file ends in .npz or .csv")
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            rows = list(csv.reader(handle, strict=True))
+    except csv.Error as exc:
+        raise ValueError(f"{path} is not a readable CSV file: {exc}") from None
+    if len(rows) < 2:
+        raise ValueError(f"{path} needs a header and at least one row")
+    header = rows[0]
+    if len(set(header)) != len(header):
+        raise ValueError(f"{path} has a repeated column name")
+    for number, row in enumerate(rows[1:], start=1):
+        if len(row) != len(header):
+            raise ValueError(f"{path}: data row {number} has {len(row)} fields, the header has {len(header)}")
+    return {name: np.array(values, dtype=str) for name, values in zip(header, zip(*rows[1:]))}
+
+
+def check_events(columns, name, metric):
+    """Validate one arm of per-event scores and sort it by event id."""
+    import numpy as np
+    for needed in ("id", "label"):
+        if needed not in columns:
+            raise ValueError(f"{name} events have no column {needed!r}")
+    seeds = [c for c in columns if c.startswith("score_")]
+    if len(seeds) < 2:
+        raise ValueError(f"{name} events need at least two columns score_<seed>")
+    ids = _texts(np, columns["id"], f"{name} id")
+    if ids.ndim != 1 or ids.size == 0:
+        raise ValueError(f"{name} id must be a non-empty one-dimensional column")
+    used = [c for c in ("label", "weight", "group") if c in columns] + seeds
+    for column in used:
+        if np.shape(columns[column]) != ids.shape:
+            raise ValueError(f"{name} {column} must have as many rows as id ({ids.size})")
+    order = np.argsort(ids, kind="stable")
+    ids = ids[order]
+    if (ids[1:] == ids[:-1]).any():
+        raise ValueError(f"{name} ids must be unique")
+    label = _numbers(np, columns["label"], f"{name} label")[order]
+    if metric == "auc":
+        if not np.isin(label, (0.0, 1.0)).all():
+            raise ValueError(f"{name} label must be 0 or 1 for auc")
+        if label.min() == label.max():
+            raise ValueError(f"{name} label must contain both classes for auc")
+    return {
+        "id": ids,
+        "label": label,
+        "weight": _numbers(np, columns["weight"], f"{name} weight")[order] if "weight" in columns else None,
+        "group": _texts(np, columns["group"], f"{name} group")[order] if "group" in columns else None,
+        "scores": {c[len("score_"):]: _numbers(np, columns[c], f"{name} {c}")[order] for c in seeds},
+        "ignored_columns": sorted(set(columns) - set(used) - {"id"}),
+    }
+
+
+def _metric_function(metric, label, score):
+    """f(W) -> the metric for each row of event weights W; NaN where it is not defined. The sorting is done once."""
+    import numpy as np
+    if metric == "rmse":
+        squares = (score - label) ** 2
+
+        def rmse(weights):
+            total, loss = weights.sum(axis=1), weights @ squares
+            defined = (total > 0) & (loss >= 0)
+            return np.sqrt(np.divide(loss, total, out=np.full(total.shape, np.nan), where=defined))
+        return rmse
+    positive, negative = np.flatnonzero(label == 1), np.flatnonzero(label == 0)
+    positive = positive[np.argsort(score[positive], kind="stable")]
+    negative = negative[np.argsort(score[negative], kind="stable")]
+    low = np.searchsorted(score[negative], score[positive], side="left")
+    high = np.searchsorted(score[negative], score[positive], side="right")
+    ties = bool((low != high).any())
+
+    def auc(weights):
+        below = np.zeros((weights.shape[0], negative.size + 1))
+        np.cumsum(weights[:, negative], axis=1, out=below[:, 1:])
+        w_positive = weights[:, positive]
+        rank = 0.5 * (below[:, low] + below[:, high]) if ties else below[:, low]
+        total_positive, total_negative = w_positive.sum(axis=1), below[:, -1]
+        defined = (total_positive > 0) & (total_negative > 0)
+        return np.divide(np.einsum("ij,ij->i", w_positive, rank), total_positive * total_negative,
+                         out=np.full(defined.shape, np.nan), where=defined)
+    return auc
+
+
+def weighted_metric(metric, label, score, weights):
+    """auc = P(score of 1 > score of 0), ties one half, or rmse, for each row of `weights` (signed event weights)."""
+    return _metric_function(metric, label, score)(weights)
+
+
+def _t_quantile(p, dof):
+    value = student_t_quantile(p, dof)
+    if abs(value) > 999.0:  # the search range of student_t_quantile ends at 1000
+        raise ValueError(f"level is too close to one for {dof:.3g} degrees of freedom")
+    return value
+
+
+def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAULT_EVENT_RESAMPLES, seed=0):
+    """Comparison of two arms of per-event scores (from check_events) on one test sample. Variance = test-sample part
+    (paired bootstrap over groups, seeds fixed) + seed part; Student-t interval, Welch-Satterthwaite."""
+    import numpy as np
+    if not 0.0 < level < 1.0:
+        raise ValueError("level must be strictly between zero and one")
+    if not np.array_equal(baseline["id"], variant["id"]):
+        raise ValueError("both event files must hold the same ids")
+    for column in ("label", "weight", "group"):
+        a, b = baseline[column], variant[column]
+        if (a is None) != (b is None):
+            raise ValueError(f"the column {column} is in one event file only")
+        if a is not None and not (np.array_equal(a, b) if column == "group" or (column, metric) == ("label", "auc")
+                                  else np.allclose(a, b, rtol=1e-6, atol=0.0)):
+            raise ValueError(f"the column {column} differs between the event files")
+    label = baseline["label"]
+    weight = np.ones(label.size) if baseline["weight"] is None else baseline["weight"]
+    if baseline["group"] is None:
+        n_groups, group = label.size, np.arange(label.size)
+    else:
+        names, group = np.unique(baseline["group"], return_inverse=True)
+        n_groups = names.size
+    sign = -1.0 if metric == "rmse" else 1.0
+    paired = set(baseline["scores"]) == set(variant["scores"])
+    seeds_b = list(baseline["scores"])
+    seeds_v = seeds_b if paired else list(variant["scores"])
+
+    classes = [label == 0, label == 1] if metric == "auc" else [np.ones(label.size, dtype=bool)]
+    if any(weight[c].sum() <= 0 for c in classes):
+        raise ValueError("the total weight" + (" of each class" if metric == "auc" else "") + " must be positive")
+    # effective number of groups, sum(W_g)^2 / sum(W_g^2) with W_g = sum |w|: a rare class or one heavy group limits
+    # what the bootstrap variance knows, whatever the number of events
+    effective = []
+    for c in classes:
+        per_group = np.bincount(group[c], weights=np.abs(weight[c]), minlength=n_groups)
+        per_group /= per_group.max()
+        effective.append(float(per_group.sum() ** 2 / (per_group ** 2).sum()))
+    n_effective = min(effective)
+    if n_effective < 2.0 - 1e-9:
+        raise Inconclusive(f"the test sample has only {n_effective:.3g} effective groups"
+                           + (" in one class" if metric == "auc" else "") + "; its uncertainty cannot be estimated")
+
+    with np.errstate(over="ignore", invalid="ignore"):
+        functions_b = [_metric_function(metric, label, baseline["scores"][s]) for s in seeds_b]
+        functions_v = [_metric_function(metric, label, variant["scores"][s]) for s in seeds_v]
+        scores_b = [float(f(weight[None, :])[0]) for f in functions_b]
+        scores_v = [float(f(weight[None, :])[0]) for f in functions_v]
+        if not all(map(math.isfinite, scores_b + scores_v)):
+            raise ValueError(f"{metric} is not defined or not finite for these weights and scores")
+        rng = np.random.default_rng(seed)
+        chunk = max(1, min(resamples, 2 ** 21 // label.size))
+        replicas = []
+        for start in range(0, resamples, chunk):
+            rows = min(chunk, resamples - start)
+            drawn = rng.integers(0, n_groups, size=(rows, n_groups)) + n_groups * np.arange(rows)[:, None]
+            copies = np.bincount(drawn.ravel(), minlength=rows * n_groups).reshape(rows, n_groups)
+            weights = copies[:, group] * weight
+            replicas.append(sign * (sum(f(weights) for f in functions_v) / len(functions_v)
+                                    - sum(f(weights) for f in functions_b) / len(functions_b)))
+        replicas = np.concatenate(replicas)
+        defined = np.isfinite(replicas)
+        undefined = int(resamples - defined.sum())
+        if undefined > MAX_UNDEFINED_RESAMPLES * resamples:
+            raise Inconclusive(f"{metric} is not defined in {undefined} of {resamples} resamples of the test groups "
+                               "(a class or its weight is missing): too few groups")
+        test_variance = float(np.var(replicas[defined], ddof=1)) * n_groups / (n_groups - 1)
+
+    summary_b, summary_v = summarize_arm(scores_b), summarize_arm(scores_v)
+    if paired:
+        difference_stdev = statistics.stdev([v - b for b, v in zip(scores_b, scores_v)])
+        parts = [(difference_stdev ** 2 / len(seeds_b), len(seeds_b) - 1)]
+    else:
+        difference_stdev = math.hypot(summary_b["stdev"], summary_v["stdev"])
+        parts = [(s["stdev"] ** 2 / s["n"], s["n"] - 1) for s in (summary_b, summary_v)]
+    seed_variance = sum(v for v, _ in parts)
+    parts.append((test_variance, n_effective - 1.0))
+    mean_difference = sign * (summary_v["mean"] - summary_b["mean"])
+    total = seed_variance + test_variance
+    if not math.isfinite(total):
+        raise ValueError(f"the variance of {metric} is not finite")
+    rounding = 1e-12 * max(map(abs, scores_b + scores_v))
+    if math.sqrt(total) > rounding:
+        shares = [(v / total, d) for v, d in parts]
+        dof = 1.0 / sum(share ** 2 / d for share, d in shares)
+        error = math.sqrt(total)
+        half = _t_quantile(1.0 - (1.0 - level) / 2.0, dof) * error
+        detectable = (_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error
+    elif abs(mean_difference) <= rounding:
+        dof, half, detectable, mean_difference = None, 0.0, 0.0, 0.0
+    else:
+        raise Inconclusive("neither the seeds nor the resampled test groups change the difference "
+                           f"({mean_difference:.4g}); its uncertainty cannot be estimated")
+    low, high = mean_difference - half, mean_difference + half
+    noise_floor = max(summary_b["spread"], summary_v["spread"])
+    return {
+        "comparison_kind": "per-event",
+        "metric": metric,
+        "paired": paired,
+        "method": "Student-t interval with Welch-Satterthwaite degrees of freedom: paired bootstrap over the test "
+                  "groups plus the spread over seeds",
+        "permutation_p_value": None,  # a permutation of seeds does not see the test sample
+        "level": level,
+        "lower_is_better": metric == "rmse",
+        "baseline": summary_b,
+        "variant": summary_v,
+        "mean_difference": mean_difference,
+        "difference_stdev": difference_stdev,
+        "interval": [low, high],
+        "interval_excludes_zero": low > 0.0 or high < 0.0,
+        "seed_noise_floor": noise_floor,
+        "exceeds_noise_floor": abs(mean_difference) > noise_floor,
+        "minimum_detectable_effect": detectable,
+        "best_of_n_difference": sign * ((min if metric == "rmse" else max)(scores_v)
+                                        - (min if metric == "rmse" else max)(scores_b)),
+        "uncertainty": {
+            "test_sample_variance": test_variance,
+            "seed_variance": seed_variance,
+            "dof": dof,
+            "n_groups": int(n_groups),
+            "n_seeds": min(len(seeds_b), len(seeds_v)),
+            "resamples": resamples,
+        },
+        "effective_groups": n_effective,
+        "undefined_resamples": undefined,
+        "ignored_columns": sorted(set(baseline["ignored_columns"]) | set(variant["ignored_columns"])),
+    }
+
+
+def _event_verdict(result):
+    direction = "better" if result["mean_difference"] > 0 else "worse"
+    interval = (f"the {result['level'] * 100:.0f}% interval on the difference, which covers the test sample and the "
+                "seeds,")
+    if result["interval_excludes_zero"]:
+        lines = [f"Supported: {interval} excludes zero, so the variant is {direction}."]
+        if not result["exceeds_noise_floor"]:
+            lines.append("But the mean difference is smaller than the seed spread of an individual arm - report the "
+                         "distribution, not the mean alone.")
+    else:
+        lines = [f"Not supported: {interval} includes zero. This is consistent with chance.",
+                 "With this test sample and these seeds the smallest reliably detectable effect is about "
+                 f"{result['minimum_detectable_effect']:.4g}; observed difference is {result['mean_difference']:.4g}."]
+        parts = result["uncertainty"]
+        larger = "test sample" if parts["test_sample_variance"] >= parts["seed_variance"] else "seeds"
+        lines.append(f"The larger part of the variance comes from the {larger}.")
+    if not result["paired"]:
+        lines.append("The files name different seeds, so the seed part is that of two independent arms.")
+    if result["ignored_columns"]:
+        lines.append(f"Columns not used: {', '.join(result['ignored_columns'])}.")
+    return lines
+
+
 def verdict(result):
+    if result["comparison_kind"] == "per-event":
+        return _event_verdict(result)
     lines = []
     direction = "better" if result["mean_difference"] > 0 else "worse"
+    if result["interval_excludes_zero"]:
+        lines.append(f"seed-difference-only: the {result['level'] * 100:.0f}% interval over the seeds excludes zero, "
+                     f"so the variant is {direction} on this test sample. The chance of the finite test sample is "
+                     "not in this interval; per-event scores (--baseline-events, --variant-events) are needed to "
+                     f"say that the model is {direction}.")
     if not result["paired"]:
         lines.append("Arms are unpaired (different lengths); pairing by seed would be "
                      "substantially more sensitive.")
@@ -272,8 +605,6 @@ def verdict(result):
                      "bootstrap undercovers here); exact permutation p-value "
                      f"{result['permutation_p_value']:.3g} (with very few seeds it cannot reach small values).")
     if result["interval_excludes_zero"]:
-        lines.append(f"Supported: the {result['level'] * 100:.0f}% interval on the "
-                     f"difference excludes zero, so the variant is {direction}.")
         if not result["exceeds_noise_floor"]:
             lines.append("But the mean difference is smaller than the seed spread of an "
                          "individual arm - report the distribution, not the mean alone.")
@@ -306,9 +637,72 @@ def _format(result, lines):
         f"Seed noise floor:  {result['seed_noise_floor']:.6g}",
         f"Detectable effect: {result['minimum_detectable_effect']:.6g}  "
         f"(5% two-sided, 80% power)",
-        "",
     ]
+    if result["comparison_kind"] == "per-event":
+        parts = result["uncertainty"]
+        out.append(f"Standard errors:   {math.sqrt(parts['test_sample_variance']):.6g} from the test sample "
+                   f"({parts['n_groups']} groups), {math.sqrt(parts['seed_variance']):.6g} from the seeds")
+    out.append("")
     return "\n".join(out + lines)
+
+
+def _from_events(args):
+    """The per-event comparison of the command line, with the defaults it took."""
+    if not (args.baseline_events and args.variant_events):
+        raise ValueError("give both --baseline-events and --variant-events")
+    if args.runs or args.baseline or args.variant:
+        raise ValueError("give one kind of input: per-event files, or seed scores")
+    options = {"metric": args.metric, "level": args.level, "resamples": args.resamples, "seed": args.seed}
+    defaults = {"metric": "auc", "level": 0.95, "resamples": DEFAULT_EVENT_RESAMPLES, "seed": 0}
+    used = {name: defaults[name] for name, value in options.items() if value is None}
+    options.update(used)
+    if options["resamples"] < 100:
+        raise ValueError("resamples must be at least 100")
+    if args.lower_is_better is not None and args.lower_is_better != (options["metric"] == "rmse"):
+        raise ValueError(f"the direction of {options['metric']} is fixed and contradicts the given flag")
+    baseline = check_events(read_events(args.baseline_events), "baseline", options["metric"])
+    variant = check_events(read_events(args.variant_events), "variant", options["metric"])
+    result = compare_events(baseline, variant, **options)
+    if baseline["weight"] is None:
+        used["weight"] = 1
+    if baseline["group"] is None:
+        used["group"] = "each row"
+    result.update(lower_is_better_source="metric", defaults_used=used)
+    return result
+
+
+def _from_seed_scores(args):
+    """The comparison of seed scores of the command line."""
+    if args.metric:
+        raise ValueError("--metric needs --baseline-events and --variant-events")
+    if args.runs:
+        with open(args.runs, encoding="utf-8") as handle:
+            payload = json.load(handle)
+        if not isinstance(payload, dict):
+            raise ValueError("runs file must contain a JSON object")
+        baseline = payload["baseline"]
+        variant = payload["variant"]
+        file_value = payload.get("lower_is_better")
+        if file_value is not None and not isinstance(file_value, bool):
+            raise ValueError("'lower_is_better' in the runs file must be true or false")
+    elif args.baseline and args.variant:
+        baseline, variant = args.baseline, args.variant
+        file_value = None
+    else:
+        raise ValueError("supply a runs file, or both --baseline and --variant")
+    if args.lower_is_better is not None:  # the command line wins when given
+        lower_is_better, source = args.lower_is_better, "command line"
+    elif file_value is not None:
+        lower_is_better, source = file_value, "runs file"
+    else:
+        lower_is_better, source = False, "default (higher is better)"
+    resamples = DEFAULT_RESAMPLES if args.resamples is None else args.resamples
+    if resamples < 100:
+        raise ValueError("resamples must be at least 100")
+    result = compare(baseline, variant, 0.95 if args.level is None else args.level, lower_is_better,
+                     resamples, args.seed or 0)
+    result["lower_is_better_source"] = source
+    return result
 
 
 def main():
@@ -318,48 +712,36 @@ def main():
                         help='JSON with {"baseline": [...], "variant": [...]}')
     parser.add_argument("--baseline", type=float, nargs="+")
     parser.add_argument("--variant", type=float, nargs="+")
-    parser.add_argument("--level", type=float, default=0.95)
+    parser.add_argument("--baseline-events", metavar="FILE", help="per-event scores of the baseline, .npz or .csv")
+    parser.add_argument("--variant-events", metavar="FILE", help="per-event scores of the variant, same events")
+    parser.add_argument("--metric", choices=("auc", "rmse"), help="metric for per-event scores (default auc)")
+    parser.add_argument("--level", type=float, help="confidence level of the interval (default 0.95)")
     parser.add_argument("--lower-is-better", action=argparse.BooleanOptionalAction, default=None,
                         dest="lower_is_better",
                         help="score direction; overrides 'lower_is_better' in the runs file when given")
-    parser.add_argument("--resamples", type=int, default=DEFAULT_RESAMPLES)
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--resamples", type=int,
+                        help=f"bootstrap resamples (default {DEFAULT_RESAMPLES} for seed scores, "
+                             f"{DEFAULT_EVENT_RESAMPLES} for per-event scores)")
+    parser.add_argument("--seed", type=int, help="seed of the bootstrap (default 0)")
     parser.add_argument("--status", default="unvalidated", choices=STATUSES,
                     help="status label of the input data, echoed as status_label in the output (default unvalidated)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     try:
-        if args.runs:
-            with open(args.runs, encoding="utf-8") as handle:
-                payload = json.load(handle)
-            if not isinstance(payload, dict):
-                raise ValueError("runs file must contain a JSON object")
-            baseline = payload["baseline"]
-            variant = payload["variant"]
-            file_value = payload.get("lower_is_better")
-            if file_value is not None and not isinstance(file_value, bool):
-                raise ValueError("'lower_is_better' in the runs file must be true or false")
-        elif args.baseline and args.variant:
-            baseline, variant = args.baseline, args.variant
-            file_value = None
-        else:
-            raise ValueError("supply a runs file, or both --baseline and --variant")
-        if args.lower_is_better is not None:  # the command line wins when given
-            lower_is_better, source = args.lower_is_better, "command line"
-        elif file_value is not None:
-            lower_is_better, source = file_value, "runs file"
-        else:
-            lower_is_better, source = False, "default (higher is better)"
-        if args.resamples < 100:
-            raise ValueError("resamples must be at least 100")
-        result = compare(baseline, variant, args.level, lower_is_better,
-                         args.resamples, args.seed)
-        result["lower_is_better_source"] = source
+        result = _from_events(args) if args.baseline_events or args.variant_events else _from_seed_scores(args)
         lines = verdict(result)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:  # JSON status, exit 2 (F-04)
-        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}))
+        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}", "status_label": args.status}))
         sys.exit(2)
+    except Inconclusive as exc:
+        print(json.dumps({"status": "incomplete", "verdict": "inconclusive", "reason": str(exc),
+                          "comparison_kind": "per-event", "status_label": args.status}))
+        sys.exit(3)
+    except ImportError as exc:
+        print(json.dumps({"status": "missing-dependency", "error": f"per-event scores need NumPy: {exc}",
+                          "status_label": args.status}))
+        sys.exit(3)
 
     if args.json:
         print(json.dumps({"status": "ok", **result, "verdict": lines, "status_label": args.status}, indent=2, allow_nan=False))
