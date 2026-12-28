@@ -7278,7 +7278,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; down to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight. Give --max-weight, the largest weight an event can have (studied with 30 to 3000 events, a rare class of up to 250 times the common weight, and the levels 0.6827 and 0.95)"
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; down to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight"
      },
      {
       "id": "declared-maximum-level",

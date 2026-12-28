@@ -602,6 +602,17 @@ class LedgerAndRoutes(Base):
         for op in ("weighted", "weighted-bootstrap"):
             self.assertNotIn("--max-weight", json.dumps(cli(op, "--input", few)[1]))
 
+    def test_no_advice_that_the_tool_refuses(self):
+        """--max-weight is advised only where it is accepted: positive weights and a level up to 0.95."""
+        f = self.write("advice.json", {"passed": [1] * 95 + [0] * 5, "weights": [1.0, 2.0] * 50})
+        for level in (0.95, 0.950001):
+            accepted = cli("weighted", "--input", f, "--cl", level, "--max-weight", 2)[0] == 0
+            self.assertEqual(accepted, level <= 0.95)
+            for op in ("weighted", "weighted-bootstrap"):
+                rc, out, _ = cli(op, "--input", f, "--cl", level, "--n-boot", 1000)
+                self.assertEqual((rc, ledger(out)["largest-weight-declared"]["action"]), (0, "warned"))
+                self.assertEqual("--max-weight" in json.dumps(out), accepted, (op, level))
+
     def test_declared_maximum_refused_above_the_studied_levels(self):
         f = self.write("level.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
         for level, usable in ((0.6827, True), (0.95, True), (0.950001, False), (0.9973, False)):
