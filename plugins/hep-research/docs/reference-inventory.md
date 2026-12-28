@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 44 | 310 | 0 |
+| hep-ml | 44 | 311 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -330,7 +330,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | 9257d7b5d 2026-10-15 |
 | `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | 485e96cb0 2026-10-17 |
-| `fast-simulation-validation.md` | hep-ml | 12.0 | yes | 8 | hep-detector | d8136197d 2026-12-28 |
+| `fast-simulation-validation.md` | hep-ml | 12.2 | yes | 8 | hep-detector | dce8965e5 2026-12-28 |
 | `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | 9257d7b5d 2026-10-15 |
 | `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | 9257d7b5d 2026-10-15 |
