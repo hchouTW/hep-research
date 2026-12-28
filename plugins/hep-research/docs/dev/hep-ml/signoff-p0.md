@@ -1,5 +1,9 @@
 # hep-ml: correction of wrong results, for your sign-off
 
+> **On hold since 2026-12-28. Do not start the steps of part 4 yet.** A review found a third situation in which fix 4 misses its goal: only one of the two samples has
+> groups, and whole groups share a rare value. False alarms were 20% to 42% at 5% nominal; for very rare values that is more than in release 0.93.0 (2% to 9%). The correction is being
+> repaired; this text and the prepared branches will change.
+
 Made for commit `ce382dc5a` of main (release 0.93.0), on 2026-12-28. Nothing is pushed, merged, tagged or released.
 `<top>` is the checkout of the repository and `<work root>` the work folder of the task; file names after "Evidence" are below `<work root>/lanes/`.
 

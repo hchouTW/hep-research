@@ -68,6 +68,10 @@ def number_problems(page: str, used: dict, table: str, asset: str, section) -> t
                 problems.append(f"#{entry['page']}: {printed!r} is not in the page")
             if flat(source) not in row[0]:
                 problems.append(f"{entry['row']!r}: {source!r} is not in the row")
+    for entry in used["headers"]:
+        count += 1
+        if entry["text"] not in flat(section(page, entry["page"])):
+            problems.append(f"#{entry['page']}: {entry['text']!r} is not in the page")
     for entry in used["from_help"]:
         count += 1
         if entry["text"] not in flat(section(page, entry["page"])):
