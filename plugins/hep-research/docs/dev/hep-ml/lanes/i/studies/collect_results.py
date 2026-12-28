@@ -1,4 +1,5 @@
-"""Adds the toys of acceptance_study.py and applies the conditions of the card. Usage: collect_results.py FOLDER OUT.json"""
+"""Adds the toys of acceptance_study.py and applies the conditions of the card. Usage: collect_results.py FOLDER OUT.json
+The cases p-values, closed-forms and floors may be missing; they are then listed as not run."""
 import json
 import sys
 from pathlib import Path
@@ -27,17 +28,17 @@ def main():
     for name, (number, limit) in NULLS.items():
         found = sum(t["found"] for t in toys[name])
         add(name, f"{found} of {len(toys[name])}", f"at most {limit} of {number}", found <= limit and len(toys[name]) == number)
-    for table in toys["p-values"][0]:
+    for table in toys.get("p-values", [{}])[0]:
         for level in ("0.01", "0.001"):
             draws = 2000 * len(toys["p-values"])
             rate, a = sum(t[table][level] for t in toys["p-values"]) / draws, float(level)
             limit = 1.5 * a + 3 * np.sqrt(1.5 * a / draws)
             add(f"p-values, {table}", round(rate, 6), f"at most {limit:.2g} at {level}", rate <= limit)
-    for key in toys["closed-forms"][0]:
+    for key in toys.get("closed-forms", [{}])[0]:
         pull = np.array([t[key] for t in toys["closed-forms"]])
         inside = float((abs(pull) <= 1).mean())
         add(f"closed form, {key}", f"{inside:.3f} inside one error, mean {pull.mean():.3f}", "0.60 to 0.76, below 0.2", 0.60 <= inside <= 0.76 and abs(pull.mean()) < 0.2)
-    for key in toys["floors"][0]:
+    for key in toys.get("floors", [{}])[0]:
         above = np.mean([t[key]["above"] for t in toys["floors"]])
         ratio = np.mean([t[key]["mean"] for t in toys["floors"]]) / np.mean([t[key]["plain"] for t in toys["floors"]])
         add(f"floor, {key}", f"{above:.3f} above the 95% quantile, mean floor over mean distance {ratio:.3f}", "0.02 to 0.09, 0.85 to 1.15", 0.02 <= above <= 0.09 and 0.85 <= ratio <= 1.15)
@@ -58,7 +59,7 @@ def main():
         right = sum(t["copies"] is wanted for t in toys[name])
         add(name, f"{right} of {len(toys[name])} right", f"{number} of {number}", right == number == len(toys[name]))
     failed = [r["case"] for r in rows if not r["met"]]
-    Path(sys.argv[2]).write_text(json.dumps({"rows": rows, "not_met": failed, "core_hours": round(seconds / 3600, 3)}, indent=1))
+    Path(sys.argv[2]).write_text(json.dumps({"rows": rows, "not_met": failed, "not_run": [k for k in ("p-values", "closed-forms", "floors") if k not in toys], "core_hours": round(seconds / 3600, 3)}, indent=1))
     print(json.dumps({"rows": len(rows), "not_met": failed, "core_hours": round(seconds / 3600, 3)}))
 
 

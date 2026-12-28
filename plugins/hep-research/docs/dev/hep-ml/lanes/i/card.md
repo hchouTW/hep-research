@@ -109,6 +109,12 @@ Features are divided by the standard deviation in full simulation (option: by th
 - The fraction lost is about half of the integral of |f_r - f_g|, and with equal spectra about sqrt(terms/units).
 - *Lacking* conditions: units with o below 1/50 or above 50, if they are more than 20. The bounds L of item 17 and its constants are dropped. The test of what the fit does not describe stays, and so does everything else in item 17.
 
+**21. Results on the login node, and the confirmation fixed before its run.** V1 to V10 met (`studies/matching-result.json`), V1 to V9 at the commit after item 20, V10 at the next one; the first attempt at V10 was cut off by a time limit without a result. V11: 29 rows met, with 300 instead of 400 toys for the trees; the p-values, closed forms and floors were not run there. After V1 to V10 only texts and the evaluation of the kernel (products instead of a power, equal to 1e-13) changed.
+Confirmation on the cluster, seed 20270303, which no run used before, script unchanged:
+- W1 to W5, W7: rows V1 to V5 and V7 with 1,000 toys (500 with 16,000 rows): at most 70 of 1,000 and 39 of 500 with `difference-found` (0.05 plus 3 deviations); W3 also at most 150 of 1,000 with a bin that is not compared.
+- W6: two conditions that are constant in a group, both tilted by 0.3, toy D with an offset per group, 500 groups of 6 rows per sample, 1,000 toys: at most 70 (a pilot with 300 groups had fewer than the 110 groups needed in the upper bin in half of the toys, and no alarm in 40).
+- All rows of the old study (V11) once more in full, without "groups-in-one"; toy C (U1, U2, U4). "closed form, kernel" stays not met whatever comes out. "hundred-events" had no alarm in the new run by chance: the row stays not met as a condition that an error rate of 5% cannot promise.
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 

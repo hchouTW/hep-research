@@ -1,0 +1,186 @@
+{
+ "rows": [
+  {
+   "case": "plain-A",
+   "result": "4 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "plain-B",
+   "result": "1 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "few-rows-B",
+   "result": "1 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "ten-to-one",
+   "result": "10 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "cauchy",
+   "result": "13 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "rare-and-discrete",
+   "result": "15 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "groups-A",
+   "result": "5 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "groups-B",
+   "result": "5 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "few-groups",
+   "result": "0 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "same-energies",
+   "result": "5 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "many-features",
+   "result": "5 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "other-spectrum",
+   "result": "5 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "trees",
+   "result": "4 of 100",
+   "condition": "at most 11 of 100",
+   "met": true
+  },
+  {
+   "case": "local-fault",
+   "result": "found in the bin 100, all bins silent 100 of 100",
+   "condition": "at least 95 and 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-correlation",
+   "result": "99 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-tail",
+   "result": "92 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-width",
+   "result": "100 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-zeros",
+   "result": "100 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "power, shift-A",
+   "result": "stated 0.726, found 0.690 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, width-A",
+   "result": "stated 0.611, found 0.620 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, decorrelate-A",
+   "result": "stated 0.841, found 0.835 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, dropout-B",
+   "result": "stated 0.853, found 0.902 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, tail-loss-A",
+   "result": "stated 0.440, found 0.487 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, shift-B",
+   "result": "stated 0.422, found 0.438 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, groups",
+   "result": "stated 0.654, found 0.672 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, trees",
+   "result": "stated 0.565, found 0.510 of 300",
+   "condition": "stated - found at most 0.10",
+   "met": true
+  },
+  {
+   "case": "hundred-events",
+   "result": "0 of 51 not inconclusive",
+   "condition": "0 of 51",
+   "met": true
+  },
+  {
+   "case": "copied-rows",
+   "result": "50 of 50 right",
+   "condition": "50 of 50",
+   "met": true
+  },
+  {
+   "case": "discrete-rows",
+   "result": "200 of 200 right",
+   "condition": "200 of 200",
+   "met": true
+  }
+ ],
+ "not_met": [],
+ "not_run": [
+  "p-values",
+  "closed-forms",
+  "floors"
+ ],
+ "core_hours": 0.443,
+ "where": "login node, seeds as before; trees with 300 of 400 toys"
+}
