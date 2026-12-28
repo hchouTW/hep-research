@@ -75,6 +75,32 @@ All tolerances are fixed here, before the first run.
 - [ ] `interface_checks.scored_sample_problems` and `template_set_problems` accept real outputs.
 - [ ] G1 to G9.
 
+Added in review round 3, before the first run of its test. The tolerances above are unchanged.
+
+- [ ] Names by value: in a randomized test over stored forms of the training sample's own group values, every event gets the fold of the
+      training or the run is rejected, for every form that keeps the value. A form that loses it (6 or fewer digits) must give events
+      in unknown groups that the output counts, except where the shortened text is itself a training text.
+- [ ] New groups on the same grid as the training are accepted, or rejected with a remedy; steps of 0.01 at 1,000 are tested.
+
+### Tolerances of the comparison of names
+
+A name that is a number but no training text is compared with the training numbers c of its column, and with what half and single
+precision make of the fractions among them. It is rejected when |v - c| <= max(1e-6 |c|, 1e-3 s), with s the smallest step between two
+training numbers (1e-6 when there is only one number).
+
+- Relative part, upper limit of the noise: rounding to single precision 2^-24 = 6.0e-8; printing with 7 digits 5e-7; together 5.6e-7. A
+  grid of N additions in double precision gives at most about N x 1.1e-16. So 1e-6 holds all of them. Printing with 6 digits changes a value by up to
+  5e-6 and is not covered.
+- Relative part, lower limit of real steps: training groups that differ by more than 1e-6 relative stay apart. Steps of 0.01 at 1,000 are
+  1e-5, ten times more. Closer groups (time stamps with fractions, for example) are rejected when they are new; the message says to give them names that are no
+  numbers.
+- Absolute part, for values near zero, where rounding noise has the size of the grid and not of the value: a grid of N steps in single
+  precision has a noise of about 2 N s 2^-24, below 1e-3 s for N < 8,000. A real new group is a whole step away, 1,000 times more.
+- Half precision is compared through its own values (step 2^-11 relative), not by a wider tolerance, which would merge real groups. A new
+  group that equals the half-precision value of a training fraction is rejected although it may be real (at 1,000 with steps of 0.01: the
+  multiples of 0.5, one new group in 50).
+- Two whole numbers are compared exactly: neighboring event numbers are 1e-9 apart.
+
 ## Validation
 
 - Broken variants that a test must catch: averaged models as default, method derived again from the new sample, all trees

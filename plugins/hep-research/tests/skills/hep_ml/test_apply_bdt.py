@@ -599,8 +599,14 @@ class RuleTests(Workspace):
         self.assertEqual(list(self.apply(run, moved, code=1)["moved_by"]), ["id"])
         table = self.events("without.csv", x[:50], run=[900] * 50, event=rows[:50])
         self.assertTrue(any("'number'" in n for n in self.apply(run, table)["not_checked"]))
-        run, x, _ = self.manifest_run(rows, name="keys", id_column={"name": None, "kind": "event-key"})
-        self.assertEqual(list(self.apply(run, table, "x.csv", code=1)["moved_by"]), ["event key"])
+        for name in (None, "event"):  # the name may be set for every kind
+            run, x, _ = self.manifest_run(rows, name=f"keys_{name}", id_column={"name": name, "kind": "event-key"})
+            self.assertIn("event key", self.apply(run, table, "x.csv", code=1)["moved_by"])
+        for wrong in ("event", {"name": None, "kind": "column"}, {"name": 3, "kind": "event-key"}, {"name": "event", "kind": "key"}):
+            summary = checks.strict_json(run)
+            other = run.with_name("other.json")
+            other.write_text(json.dumps({**summary, "id_column": wrong}))
+            self.assertIn("id_column", self.apply(other, table, "x.csv", code=2)["error"])
         run, x, _ = self.manifest_run(rows, name="rows", id_column={"name": None, "kind": "row-number"})
         report = self.apply(run, table, "rows.csv")
         self.assertEqual(report["compared_by"], ["group"])
@@ -620,6 +626,8 @@ class RuleTests(Workspace):
             found |= {"text with a zero fraction": np.array([p + ".0" for p in plain]), "text with a plus": np.array(["+" + p for p in plain])}
         else:
             found["text with an exponent"] = np.array([f"{round(v * 100)}e-2" for v in numbers])
+            found["single precision with 9 digits"] = np.array([f"{v:.9g}" for v in np.array(numbers, dtype=np.float32)])
+            found["one bit up"] = np.nextafter(np.array(numbers), np.inf)
         return found
 
     def test_every_stored_type_gives_the_training_fold_or_is_refused(self):
@@ -698,6 +706,172 @@ class RuleTests(Workspace):
             np.savez(self.folder / f"{name}.npz", event=np.arange(rows), run=values, pt=x[:, 0], eta=x[:, 1])
             self.apply(run, self.folder / f"{name}.npz", f"{name}.csv", code=code)
         self.assert_same([int(r["fold"]) for r in read_csv(self.folder / "single.csv")], fold)
+
+    # ------------------------------------------------ names compared by value
+
+    def hash_run(self, name, groups, **more):
+        """A small run with folds by the hash of its groups; the rules on names do not depend on the models."""
+        x, label = self.sample(len(groups), 5)
+        fold = [hashed(json.dumps(["group", "s", g]), 2) for g in groups]
+        run, _ = make_run(self.folder / name, x, label, None, fold, groups=groups, group_columns=["run"], salt="s", depth=1, trees=1,
+                          method="group hash mod 2", key_columns=["event"], key_forms=["integer"], domain=False, assignment={
+                              "mode": "hash", "salt": "s", "seed": None, "folds": 2, "fractions": None, "group_columns": ["run"],
+                              "case_sensitive": False, "tool_version": "0"}, **more)
+        return run, x, fold
+
+    @staticmethod
+    def training_values(rng):
+        """(name, distinct training numbers) of many kinds, new ones for every round."""
+        import numpy as np
+        count, step = 30, float(rng.choice([0.1, 0.05, 0.01, 0.025, 1 / 3]))
+        start = float(np.round(rng.uniform(-3, 3), 2))
+        yield "grid", np.array([start + step * i for i in range(count)]).round(6)
+        yield "grid through zero", np.array([step * (i - 15) for i in range(count)]).round(6)
+        yield "steps of 0.01 at 1000", np.array([1000 + 0.01 * i for i in range(count)]).round(2)
+        digits = int(rng.integers(2, 8))
+        yield f"{digits} decimals", np.unique(rng.uniform(0, 10.0 ** int(rng.integers(-1, 4)), count).round(digits))
+        yield "17 digits", np.unique(rng.normal(size=count) * 10.0 ** rng.integers(-4, 5, count))
+        yield "single precision", np.unique(rng.uniform(0, 100, count).astype(np.float32).astype(float))
+        yield "half precision", np.unique(rng.uniform(0, 100, count).astype(np.float16).astype(float))
+        yield "whole numbers", np.arange(count, dtype=float) + int(rng.integers(0, 1000))
+
+    @staticmethod
+    def stored_forms(numbers, rng):
+        """(name, column) with the same numbers in other types, texts and arithmetic."""
+        import numpy as np
+        single, half = numbers.astype(np.float32), numbers.astype(np.float16)
+        yield from (("float64", numbers), ("float32", single), ("float16", half), ("float32 to float64", single.astype(float)),
+                    ("float16 to float64", half.astype(float)), ("float32 text", np.array([str(v) for v in single])),
+                    ("float16 text", np.array([str(v) for v in half])), ("float32 with 9 digits", np.array([f"{v:.9g}" for v in single])),
+                    ("float16 with 9 digits", np.array([f"{v:.9g}" for v in half])), ("repr", np.array([repr(v) for v in numbers.tolist()])))
+        for digits in range(1, 18):
+            yield f"{digits} digits", np.array([f"{v:.{digits}g}" for v in numbers])
+            yield f"exponent, {digits} digits", np.array([f"{v:.{digits - 1}{rng.choice(['e', 'E'])}}" for v in numbers])
+            yield f"{digits} decimals", np.array([f"{v:.{digits}f}" for v in numbers])
+        yield "plus sign", np.array([f"{v:+.17g}" for v in numbers])
+        yield "zeros in front", np.array([f"{v:025.12f}" for v in numbers])
+        yield "zeros behind", np.array([f"{v:.12f}000" for v in numbers])
+        yield "spaces", np.array([f" {v!r}  " for v in numbers.tolist()])
+        steps = np.concatenate([[numbers[0]], np.diff(numbers)])
+        yield "sum of steps", np.cumsum(steps)
+        yield "sum of steps in single precision", np.cumsum(steps.astype(np.float32)).astype(float)
+        yield "scaled and back", numbers * 0.1 / 0.1
+        yield "shifted and back", (numbers + 0.3) - 0.3
+        yield "one bit up", np.nextafter(numbers, np.inf)
+
+    def read_names(self, run, column, x, id_column=None):
+        """The first pass of the script on one table: (Sample, None) or (None, reason of the rejection)."""
+        import argparse
+        import numpy as np
+        sys.path.insert(0, str(SCRIPTS))
+        import apply_bdt
+        columns = {"event": np.arange(len(column)), "run": column}
+        path = self.folder / "names.npz"
+        np.savez(path, **columns)
+        args = argparse.Namespace(events=path, id_column=id_column, chunk_rows=1000, tree=None, fold_rule="own-fold", sample_kind="simulation")
+        try:
+            return apply_bdt.Sample(run, args, list(columns)), None
+        except apply_bdt.InputError as exc:
+            return None, str(exc)
+
+    def test_random_forms_of_training_groups_get_their_fold_or_are_refused(self):
+        """Every row is an event of the training sample. A wrong fold is allowed only where the stored text has lost the value; then
+        the event counts as one of an unknown group, unless the shortened text is another training text."""
+        import numpy as np
+        sys.path.insert(0, str(SCRIPTS))
+        import apply_bdt
+        rounds = int(os.environ.get("HEPML_NAME_ROUNDS", "6"))
+        rng = np.random.default_rng(int(os.environ.get("HEPML_NAME_SEED", "11")))
+        cases = {"right": 0, "refused": 0, "value lost, reported": 0, "value lost, another training text": 0}
+        for turn in range(rounds):
+            for kind, numbers in self.training_values(rng):
+                texts = [str(int(v)) if v == int(v) else repr(v) for v in numbers.tolist()]
+                if len({hashed(json.dumps(["group", "s", g]), 2) for g in texts}) < 2:
+                    continue  # few distinct numbers, all in one fold: no run
+                path, x, fold = self.hash_run(f"r{turn}_{kind}".replace(" ", "_"), texts)
+                run = apply_bdt.TrainingRun(path)
+                with np.errstate(over="ignore"):
+                    images = [numbers, numbers.astype(np.float32).astype(float), numbers.astype(np.float16).astype(float)]
+                for form, column in self.stored_forms(numbers, rng):
+                    where = f"{turn} {kind}, {form}: {texts[:2]} as {column[:2].tolist()}"
+                    sample, reason = self.read_names(run, column, x)
+                    if sample is None:
+                        self.assertIn("column 'run'", reason, where)
+                        cases["refused"] += 1
+                        continue
+                    wrong = np.array(sample.folds) != np.array(fold)
+                    if not wrong.any():
+                        cases["right"] += 1
+                        continue
+                    stored = column.astype(float)
+                    kept = np.any([np.abs(stored - image) <= 1e-6 * np.abs(image) for image in images], axis=0)
+                    names = [apply_bdt.canonical_key(v) for v in column.tolist()]
+                    unknown = np.array([n not in texts for n in names])
+                    # printed with few digits, 1000.01 is the training text 1000; after a change of the type this is refused
+                    kept &= unknown | (not form.endswith(("digits", "decimals")) or "float" in form)
+                    self.assertFalse((wrong & kept).any(), f"{where}: {int((wrong & kept).sum())} events in a wrong fold")
+                    report = sample.unknown_group_report()
+                    self.assertEqual(report["events"], int(unknown.sum()), where)
+                    self.assertLess(report["training_groups_found"], report["training_groups"], where)  # always a sign for the user
+                    cases["value lost, reported" if unknown[wrong].all() else "value lost, another training text"] += 1
+        if "HEPML_NAME_ROUNDS" in os.environ:
+            print(json.dumps({"rounds": rounds, "cases": cases}), file=sys.stderr)
+        self.assertGreater(min(cases["right"], cases["refused"]), 100, cases)
+
+    def test_new_groups_on_the_training_grid(self):
+        """Steps of 0.01 at 1000: a new neighbor is accepted, except the half-precision value of a training group."""
+        import numpy as np
+        sys.path.insert(0, str(SCRIPTS))
+        import apply_bdt
+        path, x, _ = self.hash_run("grid", [repr(round(1000.01 + 0.01 * i, 2)) for i in range(40)])
+        run, refused = apply_bdt.TrainingRun(path), []
+        for i in range(100):
+            value = round(1000.41 + 0.01 * i, 2)
+            sample, reason = self.read_names(run, np.array([value] * 2), x)
+            if sample is None:
+                self.assertIn("give it a name that is not a number near", reason)
+                refused.append(value)
+            else:
+                self.assertEqual(sample.unknown_group_report()["events"], 2)
+        self.assertEqual(refused, [1000.5])
+        self.assertEqual(self.read_names(run, np.array(["g1000.50"]), x)[1], None)
+        # neighboring whole numbers, also large ones, are other names
+        path, x, _ = self.hash_run("whole", [str(2 ** 53 + 2 * i) for i in range(40)])
+        run = apply_bdt.TrainingRun(path)
+        self.assertEqual(self.read_names(run, np.array([2 ** 53 + 2 * i + 1 for i in range(40)]), x)[1], None)
+        self.assertIn("'9007199254740992'", self.read_names(run, np.array(["09007199254740992"]), x)[1])
+
+    def test_rounding_that_gives_another_training_text(self):
+        """Half precision makes 1000.01 the training text 1000: only an id can tell the events apart."""
+        import numpy as np
+        path, x, _ = self.hash_run("run", [repr(round(1000 + 0.01 * i, 2)) if i else "1000" for i in range(20)])
+        half = np.array([1000 + 0.01 * i for i in range(20)]).astype(np.float16).astype(float)
+        np.savez(self.folder / "half.npz", event=np.arange(20), run=half, uid=[f"n{i}" for i in range(20)], old=[f"t{i}" for i in range(20)],
+                 pt=x[:, 0], eta=x[:, 1])
+        self.assertIn("half precision", self.apply(path, self.folder / "half.npz", code=2)["error"])
+        report = self.apply(path, self.folder / "half.npz", more=["--id-column", "uid"])
+        self.assertTrue(any("half precision" in w for w in report["warnings"]))
+        self.assertIn("moved_events", self.apply(path, self.folder / "half.npz", "x.csv", code=1, more=["--id-column", "old"]))
+
+    def test_events_in_unknown_groups_are_always_stated(self):
+        import numpy as np
+        path, x, _ = self.hash_run("run", [repr(round(0.15 + 0.1 * (i % 20), 2)) for i in range(100)])
+
+        def scored(name, column):
+            np.savez(self.folder / f"{name}.npz", event=np.arange(len(column)), run=column, pt=x[:len(column), 0], eta=x[:len(column), 1])
+            res = call("apply_bdt.py", "--run-summary", path, "--events", self.folder / f"{name}.npz", "--sample-kind", "simulation", "--out",
+                       self.folder / f"{name}.csv", "--status", "synthetic")
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            return json.loads(res.stdout)["unknown_groups"], res.stderr
+        known, message = scored("same", np.array([round(0.15 + 0.1 * (i % 20), 2) for i in range(100)]))
+        self.assertEqual(known, {"events": 0, "share": 0.0, "groups": 0, "training_groups_found": 20, "training_groups": 20,
+                                 "examples": []})
+        self.assertIn("0 of 100 events (0%)", message)
+        unknown, message = scored("comma", np.array(["0,25", "0,25", "7.5", "0.15"]))
+        self.assertEqual((unknown["events"], unknown["share"], unknown["groups"]), (3, 0.75, 2))
+        self.assertEqual(unknown["examples"], [{"group": "0,25", "nearest_training_group": "0.25"},
+                                               {"group": "7.5", "nearest_training_group": "2.05"}])
+        self.assertIn("3 of 4 events (75%) are in 2 group(s) that the training did not have: '0,25' (nearest in the training: '0.25')", message)
 
     # ------------------------------------------------ bias of a mixed rule
 

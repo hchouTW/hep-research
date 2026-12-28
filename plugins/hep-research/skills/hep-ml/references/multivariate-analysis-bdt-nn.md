@@ -259,9 +259,13 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
 - **Refusals** write no score: a model, manifest or domain model with another hash, a calibration of another model, a
   training event in the wrong fold, a key that does not fit the recorded form, a repeated id. A run folder may be moved.
 - **Names of events and groups.** Event number, group and id must give the same text as in training, because the text is
-  hashed. Another spelling (`007` for 7) or precision (0.15 in single precision) of a training value is rejected. Store
-  such columns as integers, as text or in double precision, in all samples alike: two spellings of a new group that the
-  training does not know are not noticed.
+  hashed. A number that is no training text but lies within 1e-6 (relative) of a training number, or of its half- or
+  single-precision value, is rejected; so is a whole number written differently (`007` for 7). A value printed with six or
+  fewer digits, or in another notation (`0,15`), can still pass as a new group and give a wrong fold. So prefer integers or
+  words as group names, and copy the column unchanged into every sample.
+- **Unknown groups.** When folds follow groups, stderr and `unknown_groups` state how many events are in groups that the
+  training did not have, and how many training groups occur. Score the training sample once as a test: the numbers must be
+  0 and all.
 - **Training events.** Each event is looked up in the training manifest by event key and by id. A training event whose run or
   event number changed, so that it would get another fold, is refused with both fold rules. This needs the training ids:
   give the training configuration an `id` that names the event, not the row, and keep that column in the new sample.

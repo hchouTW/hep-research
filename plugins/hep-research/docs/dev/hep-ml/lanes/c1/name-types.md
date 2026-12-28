@@ -1,8 +1,12 @@
 # Columns that name an event or a group, and the types they can have
 
-Rule: such a column gives exactly the text that the training used, otherwise the run is rejected (exit 2) and writes nothing. "The training
-text" is what the training manifest holds. Test: `RuleTests.test_every_stored_type_gives_the_training_fold_or_is_refused` scores the training
-sample itself with its group, event number and id in every type; in no accepted case is an event scored by a model that saw it.
+Rule: such a column gives exactly the text that the training used. A name that is a number, but no text of the training manifest, is
+compared by value with the training numbers of its column, and the run is rejected (exit 2, nothing written) when they agree. It is not a
+list of spellings. The tolerances and their derivation are in card.md, "Tolerances of the comparison of names". Tests:
+
+- `test_every_stored_type_gives_the_training_fold_or_is_refused`: the training sample itself, with its group, event number and id in every type.
+- `test_random_forms_of_training_groups_get_their_fold_or_are_refused`: random groups in 70 stored forms; `HEPML_NAME_ROUNDS` and
+  `HEPML_NAME_SEED` set the size and the seed. The number of cases is in state.yaml.
 
 | Column | Enters | Compared with |
 | --- | --- | --- |
@@ -21,10 +25,21 @@ Features, kept columns and an id that is only written to the output enter no has
 | flags (bool) | rejected | - |
 | text, also with spaces around it | accepted | accepted |
 | text `5.0` for 5 | accepted: the zero fraction is dropped, as in training | - |
-| text in another spelling (`007`, `+5`, `0.150`, `15e-2`) | rejected when the manifest has the number in another spelling; in an integer event-number column always | the same |
+| the same number written otherwise (`007`, `+5`, `0.150`, `15e-2`) | rejected when it is a training number; in an integer event-number column always | rejected when it is a training number |
+| a number near a training fraction (noise of a grid, 7 or more digits, a round trip through float32 or float16) | rejected: 1e-6 relative, or 1e-3 of the smallest training step | the same |
+| infinity, NaN as text | rejected unless a training text | - |
 | -0.0 | is `0`; the text `-0` is another spelling of `0` in a group or id | - |
 | null, NaN | rejected (group; integer event number) or refused by the reader | - |
 | text in another case | groups and ids follow `case_sensitive` of the manifest, event keys keep their case | - |
 
-Limits: a new spelling of a name that the manifest does not hold is not an error for this tool, because no training event can be behind it,
-but two samples with different spellings of one new group get different folds. Texts that are no numbers are compared as they are.
+Limits:
+
+- A form that has lost the value cannot be recognized by its name: 0.15 printed with one digit, or 0.123456789 with six, is a new group and
+  gets another fold, although its events can be training events. The same holds for texts that are no numbers here (`0,15`, `0.15 GeV`). The statement of
+  events in unknown groups (stderr and `unknown_groups`) shows it, and a compared id column refuses the training events.
+- A shortened text can be another training text (1000.01 printed as 1000). Then only the number of training groups that occur, or an id, shows it. For
+  the change to half precision the column is recognized, and rejected without an id column. A whole number that was rounded in single precision and
+  stored as an integer is the name of another event; only a compared id shows it.
+- A new group near a training number is rejected although it is real; the message says to give it a name that is no number. On a grid of 0.01 at 1,000
+  this is the case for the half-precision values, one group in 50.
+- Two samples with different spellings of one group that the training does not have get different folds.

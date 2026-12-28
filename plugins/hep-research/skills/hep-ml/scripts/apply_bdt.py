@@ -17,11 +17,16 @@ samples".
   checks   before a score is computed: the hashes of the models, the manifest and the domain models, the feature names,
            the recorded fold rule against every entry of the training manifest, and unique ids. Files are looked for
            next to run_summary.json first, then at the recorded path, so a run folder may move; the hash decides.
-  names    event-number columns, group columns and the id must give exactly the text that the training used. A value that
-           is a name of the training manifest in another spelling (007 and 7, 0.150 and 0.15) or precision (0.15 in single
-           precision) is rejected, and so are fractions in a type narrower than double that the manifest does not confirm,
-           floats from the size on where their type merges integers, and flags. Store such a column as text, as an integer
-           or in double precision.
+  names    event-number columns, group columns and the id must give exactly the text that the training used, because the
+           text is hashed. A name that is a number, but no text of the training manifest, is compared by value with the
+           training numbers of its column: it is rejected within 1e-6 (relative) or 1e-3 of the smallest training step of
+           one of them, or within that of its half- or single-precision value. Two whole numbers are compared exactly, and
+           are rejected when they are equal and written differently (007 and 7). Fractions in a type narrower than double
+           that the manifest does not confirm, floats from the size on where their type merges integers, flags, and
+           infinity are rejected too. A value printed with six or fewer digits can still look like another group:
+  groups   when the folds follow groups, stderr and "unknown_groups" always state how many events are in groups that the
+           training did not have, with examples and the nearest training group, and how many training groups occur. For the
+           training sample itself these are 0 and all; anything else there means that the group column was changed.
   overlap  every event is looked up in the training manifest by its event key and by its id. A training event whose fold is
            not that of the training, because its run or event number changed, is refused with both fold rules: a model
            that has seen it would score it. An undeclared training_sample_kind gives a warning for data; between simulation
@@ -76,8 +81,10 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import bisect
 import csv
 import hashlib
+import heapq
 import json
 import math
 import os
@@ -87,6 +94,7 @@ import signal
 import sys
 import uuid
 from array import array
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
@@ -234,10 +242,11 @@ class TrainingRun:
         self.missing_rates = summary.get("missing_rates")
         if self.missing_rates is None:
             self.not_checked.append("the run records no missing_rates: the rates of missing values are not compared")
-        record = summary.get("id_column") or {}
-        self.id_kind, self.id_name = record.get("kind"), record.get("name")  # what the ids of the manifest are
-        if self.id_kind not in (None, "column", "event-key", "row-number") or (self.id_kind == "column") != isinstance(self.id_name, str):
-            raise InputError(f"id_column: {record}")
+        record = summary.get("id_column")
+        if record is not None and not (isinstance(record, dict) and record.get("kind") in ("column", "event-key", "row-number")
+                                       and isinstance(record.get("name"), str if record["kind"] == "column" else (str, type(None)))):
+            raise InputError(f"id_column: need a kind and, for the kind column, a name, not {record}")
+        self.id_kind, self.id_name = (record["kind"], record.get("name")) if record else (None, None)  # what the ids of the manifest are
         self.files: dict[str, str] = {}
         self._read_models()
         self._read_manifest()
@@ -491,85 +500,144 @@ def stored_text(value) -> str:
 
 
 NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?", re.ASCII | re.IGNORECASE)
+NO_NUMBER = re.compile(r"[+-]?(?:inf|infinity|nan)", re.IGNORECASE)
+NAME_TOLERANCE = 1e-6  # relative: single precision (6e-8) and printing with 7 digits (5e-7) stay below it
+STEP_TOLERANCE = 1e-3  # of the smallest step between training numbers: rounding noise of values near zero
+NAME_REMEDY = ("If it is the training value, store it as in the training table: as text, as an integer or in double precision. If it is "
+               "another group or event, give it a name that is not a number near a training number, such as 'g6.10', in all samples alike")
 
 
-def plain_spelling(text):
-    """The text that canonical_key gives the number a text names, "7" for "007" and "0.15" for "1.5e-1"; None for no number."""
-    if len(text) > 400 or not NUMBER.fullmatch(text):
+def number_of(text):
+    """The number a text names: an int for a whole number (exact), a float for a fraction, None for any other text."""
+    if len(text) > 4000 or not NUMBER.fullmatch(text):
         return None
     exact = Decimal(text)
-    return str(int(exact)) if exact == exact.to_integral_value() else repr(float(text))
+    if exact == exact.to_integral_value():
+        return int(exact)
+    return float(text) if math.isfinite(float(text)) else None
 
 
 class KnownTexts:
-    """The texts of one column in the training manifest. Finds a value that is one of them in another spelling or precision."""
+    """The texts of one column in the training manifest, and the search for a number that is one of them but written otherwise."""
 
     def __init__(self, texts):
         self.texts = set(texts)
-        self._spellings = None
+        self._read = False
 
-    def _read_spellings(self):
+    def _read_numbers(self):
+        """Sorted numbers with their texts: fractions and what a narrower type makes of them, and the same with the whole numbers."""
         import numpy as np
-        self._spellings, self._fractions = {}, []
+        self._read = True
+        self._other_spelling, whole, self.fractions = {}, [], []
         for text in self.texts:
-            plain = plain_spelling(text)
-            if plain is None:
-                continue
-            if plain != text:
-                self._spellings[plain] = text
-            if "." in plain or "e" in plain:
-                self._fractions.append((float(plain), text))
-        # a fraction that went through a narrower type on one of the two sides
-        for number, text in self._fractions:
+            number = number_of(text)
+            if isinstance(number, int):
+                if str(number) != text:
+                    self._other_spelling[number] = text
+                if number.bit_length() <= 1000:
+                    whole.append((float(number), text))
+            elif number is not None:
+                self.fractions.append((number, text))
+        near = list(self.fractions)
+        for number, text in self.fractions:
             for kind in (np.float32, np.float16):
-                with np.errstate(over="ignore"):
+                with np.errstate(over="ignore", under="ignore"):
                     narrow = kind(number)
-                if not np.isfinite(narrow):
-                    continue
-                if float(narrow) != number and repr(float(narrow)) != str(narrow):
-                    self._spellings.setdefault(repr(float(narrow)), text)
-                elif float(narrow) == number and str(narrow) != repr(number):
-                    self._spellings.setdefault(repr(float(str(narrow))), text)
+                near.append((float(narrow), text))
+                if float(narrow) == number:  # the training itself read this type: also the short decimal form of the value
+                    near.append((float(str(narrow)), text))
+        self._near_fractions = sorted(pair for pair in near if math.isfinite(pair[0]))
+        self._near = sorted(self._near_fractions + whole)
+        steps = np.diff(np.unique([number for number, _ in whole + self.fractions]))
+        self._step = STEP_TOLERANCE * float(steps.min()) if len(steps) else NAME_TOLERANCE
 
     def other_text(self, text):
-        """The training text that names the same number, for a text that the manifest does not hold."""
-        plain = None if text in self.texts else plain_spelling(text)
-        if plain is None:
+        """The training text of the same number, up to rounding, for a text that the manifest does not hold."""
+        number = None if text in self.texts else number_of(text)
+        if number is None:
             return None
-        if self._spellings is None:
-            self._read_spellings()
-        return plain if plain in self.texts else self._spellings.get(plain)
+        if not self._read:
+            self._read_numbers()
+        if isinstance(number, int):  # neighboring event numbers are not near each other: whole numbers are compared exactly
+            same = str(number) if str(number) in self.texts else self._other_spelling.get(number)
+            if same is not None or number.bit_length() > 1000:
+                return same
+            pairs = self._near_fractions
+        else:
+            pairs = self._near
+        place = bisect.bisect_left(pairs, (float(number), ""))
+        for near, same in pairs[max(place - 1, 0):place + 1]:
+            if abs(near - number) <= max(NAME_TOLERANCE * abs(near), self._step):
+                return same
+        return None
 
     def rounded(self, kind):
         """Number in the narrower type -> training text, for the fractions of the manifest."""
         import numpy as np
-        if self._spellings is None:
-            self._read_spellings()
-        with np.errstate(over="ignore"):
-            return {float(kind(number)): text for number, text in self._fractions}
+        if not self._read:
+            self._read_numbers()
+        with np.errstate(over="ignore", under="ignore"):
+            return {float(kind(number)): text for number, text in self.fractions}
 
 
-def check_names(path, name, values, text_of, known):
-    """Every value must have the text that the training used. known: KnownTexts, or None when no manifest can confirm it."""
-    import numpy as np
-    narrow = values.dtype.kind == "f" and values.dtype.itemsize < 8
-    distinct = np.unique(values).tolist()
-    remedy = "Store the column as text, as an integer or in double precision, with the values of the training table"
-    texts = {value: text_of(value) for value in distinct}
-    if narrow:
-        rounded = known.rounded(values.dtype.type) if known else {}
-        fractions = any(not value.is_integer() for value in distinct)
+class NameColumn:
+    """One column that enters a hash or a comparison of names, checked chunk by chunk.
+    known: KnownTexts, or None when no manifest can confirm a value."""
+
+    def __init__(self, name, text_of, known):
+        self.name, self.text_of, self.known = name, text_of, known
+        self.numbers: set[float] = set()  # distinct numbers, as long as all of them exist in half precision
+        self.only_half = known is not None
+
+    def check(self, path, values):
+        import numpy as np
+        known, where = self.known, f"{path}: column {self.name!r}"
+        texts = {value: self.text_of(value) for value in np.unique(values).tolist()}
         for value, text in texts.items():
-            if fractions and (known is None or text not in known.texts) or rounded.get(value, text) != text:
-                raise InputError(f"{path}: column {name!r} of type {values.dtype} holds {value!r}"
-                                 + (f", in the training {rounded[value]!r}" if value in rounded else "")
-                                 + f": fractions of this type have another text than in the training, so another fold. {remedy}")
-    if known:
+            if NO_NUMBER.fullmatch(text) and not (known and text in known.texts):
+                raise InputError(f"{where} holds {value!r}, which names no event or group")
+        if values.dtype.kind == "f" and values.dtype.itemsize < 8:
+            rounded = known.rounded(values.dtype.type) if known else {}
+            fractions = any(not value.is_integer() for value in texts)
+            for value, text in texts.items():
+                if fractions and (known is None or text not in known.texts) or rounded.get(value, text) != text:
+                    raise InputError(f"{where} of type {values.dtype} holds {value!r}"
+                                     + (f", in the training {rounded[value]!r}" if value in rounded else "")
+                                     + ": fractions of this type have another text than in the training, so another fold. Store the "
+                                     "column as text or in double precision, with the values of the training table; a group that is "
+                                     "really new is accepted in double precision")
+        if known is None:
+            return
         for value, text in texts.items():
             other = known.other_text(text)
             if other is not None:
-                raise InputError(f"{path}: column {name!r} holds {value!r}, which the training manifest writes {other!r}: another text "
-                                 f"gives another fold, or hides a training event. {remedy}")
+                raise InputError(f"{where} holds {value!r}, which is no text of the training manifest but the same number, up to "
+                                 f"rounding, as its {other!r}: another text gives another fold, or hides a training event. {NAME_REMEDY}")
+        self._watch_half_precision(texts.values())
+
+    def _watch_half_precision(self, texts):
+        """Half precision merges fractions into other training numbers (1000.01 into 1000), which then have a known text."""
+        import numpy as np
+        for text in texts if self.only_half else ():
+            number = number_of(text)
+            if number is not None:
+                with np.errstate(over="ignore", under="ignore"):
+                    self.only_half = abs(number) < 65504 and float(np.float16(number)) == number
+                if not self.only_half:
+                    self.numbers.clear()
+                    return
+                self.numbers.add(float(number))
+
+    def merged(self):
+        """(training text, number it became) when the column looks rounded to half precision, or None."""
+        import numpy as np
+        if not self.only_half or not self.numbers:
+            return None
+        lost = {n: t for n, t in self.known.rounded(np.float16).items() if n in self.numbers and number_of(t) != n}
+        if not lost:
+            return None
+        number, text = next(iter(lost.items()))
+        return text, number
 
 
 def check_exact_numbers(path, name, values):
@@ -618,7 +686,7 @@ class Sample:
         self.compared_by = ([] if run.by_formula else ["group"]) + (["event key"] if run.by_formula or self.look_up_key else []) \
             + (["id"] if self.look_up_id else [])
         self.not_checked = []
-        if run.id_name and run.id_name not in header:
+        if run.look_up_ids and run.id_name and run.id_name not in header:
             self.not_checked.append(f"the table lacks the column {run.id_name!r}, which gave the ids of the training: "
                                     + (f"{self.id_column!r} is compared with them" if self.id_column else "events are not looked up by id"))
         elif self.training_id is None and run.look_up_ids:
@@ -630,22 +698,49 @@ class Sample:
         self.names = self._name_columns()
         self.folds, self.id_hashes = array("i"), array("q")
         self.rows = self.fallback_rows = self.training_events = self.moved_events = 0
+        self.unknown_groups, self.known_groups = Counter(), set()
         self.uncertain_events = 0  # equal to an id that may be a row number
         self.moved: dict[str, list] = {}  # "event key" or "id" -> names of events with another fold than in training
         self.group_cache: dict[tuple, str] = {}
         for first, chunk in chunks(args.events, self.columns, self.columns, args, self.columns):
             try:
                 self._add({name: values.tolist() for name, values in chunk.items()})
-                for name, text_of, known in self.names:
-                    check_names(args.events, name, chunk[name], text_of, known)
+                for column in self.names:
+                    column.check(args.events, chunk[column.name])
             except InputError:
                 raise
             except ValueError as exc:
                 raise InputError(f"{args.events}, chunk that starts after row {first}: {exc}") from exc
         self._check_unique()
+        self.merged = self._check_merged_names()
+
+    def _check_merged_names(self) -> list[str]:
+        found = []
+        for column in self.names:
+            merged = column.merged()
+            if merged is None:
+                continue
+            text, number = merged
+            reason = (f"column {column.name!r}: all its numbers exist in half precision, where the training value {text!r} becomes "
+                      f"{number!r}; events of that value may stand under another name")
+            if not (self.look_up_id or self.look_up_key):
+                raise InputError(f"{self.args.events}: {reason}. Store the values of the training table, or name an id column "
+                                 "(--id-column), which shows whether training events are concerned")
+            found.append(reason)
+        return found
+
+    def unknown_group_report(self) -> dict | None:
+        """Events in groups that the training did not have: the check that depends on no rule about names."""
+        if self.run.by_formula:
+            return None
+        events = sum(self.unknown_groups.values())
+        examples = heapq.nlargest(5, self.unknown_groups, key=self.unknown_groups.get)
+        return {"events": events, "share": events / self.rows if self.rows else None, "groups": len(self.unknown_groups),
+                "training_groups_found": len(self.known_groups), "training_groups": len(self.run.training_groups),
+                "examples": [{"group": g, "nearest_training_group": nearest_group(g, self.run.training_groups)} for g in examples]}
 
     def _name_columns(self):
-        """(column, function that gives the text of a value, texts of the training) for every column that enters a hash or a comparison."""
+        """A NameColumn for every column that enters a hash or a comparison."""
         run = self.run
 
         def normal(text):
@@ -658,13 +753,13 @@ class Sample:
             keys = run.training_groups if run.by_formula else run.training_ids if run.ids_can_be_keys else None
             known = [None] * len(self.key_columns) if keys is None else map(KnownTexts, parts(keys, self.key_columns))
             for name, form, texts in zip(self.key_columns, run.key_forms, known):
-                found.append((name, lambda v, form=form: normal(fold_rules.keys_in_form([v], form)[0]), texts))
+                found.append(NameColumn(name, lambda v, form=form: normal(fold_rules.keys_in_form([v], form)[0]), texts))
         if run.group_columns:
             for name, texts in zip(run.group_columns, parts(run.training_groups, run.group_columns)):
-                found.append((name, normal, KnownTexts(texts)))
+                found.append(NameColumn(name, normal, KnownTexts(texts)))
         for name in filter(None, dict.fromkeys([self.id_column, self.training_id])):
             compared = self.look_up_id and name == self.training_id
-            found.append((name, normal, KnownTexts(run.training_ids) if compared else None))
+            found.append(NameColumn(name, normal, KnownTexts(run.training_ids) if compared else None))
         return found
 
     def _keys(self, cells):
@@ -697,6 +792,8 @@ class Sample:
             groups, folds = assigned["keys"], assigned["folds"]
         else:
             groups = self._groups(cells)
+            self.unknown_groups.update(g for g in groups if g not in run.training_groups)
+            self.known_groups.update(g for g in groups if g in run.training_groups)
             if run.by_group_hash:
                 folds = [fold_rules.group_fold(g, run.salt, run.k) for g in groups]
             else:
@@ -792,6 +889,26 @@ class Sample:
                                 f"{FRACTION_DIFFERENCE:g} and {FRACTION_SIGMAS:g} standard deviations: the scores are another mixture of the "
                                 "fold models than in the training sample")
         return fractions
+
+
+def nearest_group(group, training_groups):
+    """The training group that looks most like a new one: equal parts, then the distance of numbers or the equal letters."""
+    def parts(text):
+        try:
+            found = json.loads(text) if text.startswith("[") else [text]
+        except ValueError:
+            found = [text]
+        return [(p, number_of(p)) for p in map(str, found)]
+
+    def distance(first, second):
+        (a, x), (b, y) = first, second
+        if a == b:
+            return 0.0
+        if x is not None and y is not None:
+            return float(abs(x - y) / (abs(x) + abs(y) or 1))
+        return 2 - sum(c == d for c, d in zip(a, b)) / max(len(a), len(b), 1)
+    wanted = parts(group)
+    return min(training_groups, key=lambda known: sum(map(distance, wanted, parts(known))), default=None)
 
 
 def differs(count, total, reference_count, reference_total) -> bool:
@@ -1046,6 +1163,13 @@ def run(args) -> tuple[str, dict]:
     if absent:
         raise InputError(f"{events}: column(s) {absent} not found (the table has {header})")
     sample = Sample(training, args, header)
+    unknown = sample.unknown_group_report()
+    if unknown:
+        shown = "; ".join(f"{e['group']!r} (nearest in the training: {e['nearest_training_group']!r})" for e in unknown["examples"])
+        print(f"{unknown['events']} of {sample.rows} events ({100 * (unknown['share'] or 0):.3g}%) are in {unknown['groups']} group(s) that "
+              "the training did not have" + (f": {shown}" if shown else "") + f"; {unknown['training_groups_found']} of the "
+              f"{unknown['training_groups']} training groups occur in the sample", file=sys.stderr)
+    warnings += sample.merged
     sample.check_training_events(warnings)
     fractions = sample.fold_fractions(warnings)
     if not sample.rows:
@@ -1118,7 +1242,7 @@ def run(args) -> tuple[str, dict]:
         "key_columns": dict(zip(training.key_columns, training.key_forms)), "group_columns": training.group_columns,
         "rounds_per_fold": training.rounds,
         "training_manifest_matches": sample.training_events,
-        "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events,
+        "unknown_groups": unknown, "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events,
         "uncertain_matches": sample.uncertain_events, "fold_fractions": fractions,
         "missing_rates": missing_rates,
         "domain_check": {"pattern_without_model": scorer.no_pattern,
