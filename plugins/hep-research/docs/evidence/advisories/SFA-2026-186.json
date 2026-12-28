@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-186",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PYHF-NUISANCE-ERROR-FIXED-STEP"
+ ],
+ "summary": "pyhf_nuisance_diagnostics.py printed a wrong POI error, or a POI left at its start value, when the parameters are not of order 1 or the POI is strongly correlated with a nuisance.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "a324ca0c6276815d6eaece89d6758ff3a415be1a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best_fit.poi_hat and best_fit.poi_sigma_hessian",
+   "sigma_postfit, constraint, impacts, breakdown and correlations"
+  ],
+  "bias": "examples: POI error 24 % too large and a factor 5 too small at a POI correlation of 0.995; POI 400,000 events instead of 20 when the fit did not move",
+  "trigger": "a nominal signal yield far from the size of the fitted signal, or a background uncertainty much larger than the statistical one"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py"
+   ],
+   "how_to_recognize": "poi_sigma_hessian below 0.02 or above 10; or poi_hat equal to the start value of the POI; or a rho in poi_correlations above 0.9 in size; or a nominal signal yield above 1e5"
+  }
+ },
+ "remedy": "Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/a324ca0c6276815d6eaece89d6758ff3a415be1a"
+ ]
+}

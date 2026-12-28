@@ -24336,6 +24336,1620 @@
     "synthetic inputs only"
    ],
    "note": "S1: printed ends (exit 0) were wrong by factors up to 7.3, with no message. CORE_VERSION is not changed here. VALIDATION HEPSTATS-CORE-PROFILE-STEP. Advisory SFA-2026-146."
+  },
+  {
+   "id": "UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON",
+   "title": "unbinned_fit.py weighted-fit with sWeights: the Newton fit of the yields took full steps and could leave the region where every event density is positive, ending at another stationary point with a negative yield (20,000 events, 10 % signal of width 0.05: yields -9882 and 29882 instead of 1929 and 18071), or stop with a singular matrix; the wrong sWeights entered the fit. Each step is now halved until every density is positive and -ln L does not rise, and a large sample no longer fails on rounding",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_density_is_positive_and_order_does_not_matter",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_gaussian_signal_against_scipy",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_large_repeated_sample_converges",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_against_sympy",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_closed_form"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_gaussian_signal_against_scipy",
+     "basis": "third-party",
+     "detail": "the signal fraction as the root of the one-variable score with scipy.stats densities and scipy.optimize.brentq (the yields sum to the number of events), six samples",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_against_sympy",
+     "basis": "third-party",
+     "detail": "the stationary point SymPy solves from the extended -ln L of two bins of events, three inputs",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ceb26ed82341b3e28a3cb52cf1ac8d9b670946e9",
+    "fix": "9af89820bce685d449154b01dee902e59d2daba2",
+    "follow_up": [
+     "517229a3d7ff24158867e42e4e668cd10538e168",
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_density_is_positive_and_order_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_gaussian_signal_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_large_repeated_sample_converges",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/unbinned-fit/assets/unbinned_fit.py::sweights",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_density_is_positive_and_order_does_not_matter",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_gaussian_signal_against_scipy",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_large_repeated_sample_converges",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_against_sympy",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsYields::test_two_bins_closed_form"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "the same undamped Newton fit is in skills/hep-statistics/scripts/sweighted_fit.py (fit_yields), which this fix does not touch"
+   ],
+   "note": "Rule for old results, tested on random inputs: two components: 115 wrong of 1,499 random samples, all 115 found by the rule, 0 missed (452 more were refused); three components: 209 wrong of 1,499, not visible in the output, hence all are to be repeated. Unchanged results: with two components, old yields that were right change by at most 6e-13 sqrt(N). No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-180."
+  },
+  {
+   "id": "UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP",
+   "title": "unbinned_fit.py weighted-fit with sWeights: the covariance took derivatives with respect to W, whose entries are of order 1/N, with the step 1e-6; from about 1e5 events the errors were wrong (500,000 events, 10 % signal: 437 instead of 395 for the total yield). The derivatives are now exact",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_m_estimator_with_scipy_jacobian",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_repeated_events_scale_the_covariance",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_total_yield_error_is_the_splot_yield_error",
+    "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_two_bins_against_sympy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_m_estimator_with_scipy_jacobian",
+     "basis": "third-party",
+     "detail": "an M-estimator sandwich of all equations written in the test in units of their own size, Jacobian by scipy.optimize.approx_fprime; 150,000 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_two_bins_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy solves the yield as a function of two bin counts and propagates their Poisson variances; 2,300 and 460,000 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "517229a3d7ff24158867e42e4e668cd10538e168",
+    "fix": "0c5d18a7cca5a225f60b3661ca9010f0168373f1",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_m_estimator_with_scipy_jacobian",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_repeated_events_scale_the_covariance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_total_yield_error_is_the_splot_yield_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_two_bins_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/unbinned-fit/assets/unbinned_fit.py::sweights_covariance",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_m_estimator_with_scipy_jacobian",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_repeated_events_scale_the_covariance",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_total_yield_error_is_the_splot_yield_error",
+      "tests/adapters/test_unbinned_step_sizes.py::SweightsCovariance::test_two_bins_against_sympy"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "a fit of a very large sample can still be refused because the minimizer stops early (loud)"
+   ],
+   "note": "Rule for old results, tested on random inputs: 38 of 212 random samples had an error off by more than 1 %; the rule finds all, 0 missed. Unchanged results: below 30,000 events the errors change by less than 7e-4 relative. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-181."
+  },
+  {
+   "id": "UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE",
+   "title": "unbinned_fit.py: the ends of the profile interval were located to 1e-6 max(1, error), so a parameter whose error is small in the unit of the data got a wrong end with exit 0 (up to 0.38 errors off when the error is below 1e-6 in that unit; 2 % of the error at 1e-5); now 1e-6 of the error",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_against_sympy",
+    "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_closed_form",
+    "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_sigma_interval_in_small_units_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_sigma_interval_in_small_units_against_scipy",
+     "basis": "third-party",
+     "detail": "the profile interval of sigma from scipy.stats densities, Nelder-Mead minimization and brentq, on one sample given in three units",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy minimizes a quadratic -ln L over the other parameter and solves for the rise by 1/2; three units",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0c5d18a7cca5a225f60b3661ca9010f0168373f1",
+    "fix": "7831af3bad20422c1790aeac01bc128c1673004f",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_sigma_interval_in_small_units_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/unbinned-fit/assets/unbinned_fit.py::_profile",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_against_sympy",
+      "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_quadratic_profile_closed_form",
+      "tests/adapters/test_unbinned_step_sizes.py::ProfileEnds::test_sigma_interval_in_small_units_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant"
+   ],
+   "note": "Rule for old results, tested on random inputs: 68 of 268 random profiles had an end off by more than 1 % of the error; the rule finds all, 0 missed. Unchanged results: with an error above 1e-3 the ends change by less than 1.4e-4 of the error. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-182."
+  },
+  {
+   "id": "UNBINNED-UNIT-DEPENDENT-FAILURES",
+   "title": "unbinned_fit.py refused good fits of data in very small or very large units: the distance to a bound was compared with 1e-6 max(1, range), and the eigenvalues of the raw covariance or Hessian were lost in rounding; both tests are now free of the unit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_covariance_against_scipy_information",
+    "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_unweighted_fit",
+    "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_weighted_fit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_covariance_against_scipy_information",
+     "basis": "third-party",
+     "detail": "the inverse sum of score products with scipy.stats densities in the original unit, against the covariance of the fit of the data in units of 1e-6; 15 % (two estimators of one information)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7831af3bad20422c1790aeac01bc128c1673004f",
+    "fix": "688fe3496a308000611c8a0ce0936a6e464cd848",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_covariance_against_scipy_information",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_unweighted_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_weighted_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/unbinned-fit/assets/unbinned_fit.py::fit",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_covariance_against_scipy_information",
+      "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_unweighted_fit",
+      "tests/adapters/test_unbinned_step_sizes.py::UnitsOfTheObservable::test_weighted_fit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracle compares two estimators and is coarse; the unit tests compare the tool with itself at 2e-3 of an error"
+   ],
+   "note": "Rule for old results, tested on random inputs: no random test: the old code refused such fits (exit 1), so there is no accepted wrong result to find. Unchanged results: fits that were accepted keep their verdict in the units tested (x ranges 1e-3 to 1e7). No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-189."
+  },
+  {
+   "id": "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR",
+   "title": "spectrum_transform.py: with the constant within-bin shape a source bin with zero flux lost its uncertainty when merged with a neighbour (0.05 instead of 0.255), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+    "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
+    "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+     "basis": "third-party",
+     "detail": "error propagation by simulation: 20,000 toys of the two bin contents from the Gaussian generator of the Python library, averaged as in the merge; their spread, 3 % (six standard errors)",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy integrates the merged mean and differentiates it with respect to the bin values",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "688fe3496a308000611c8a0ce0936a6e464cd848",
+    "fix": "23604c05cda0fdadde583977fca7d1bf3ff2aed3",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/spectrum_transform.py::run",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+      "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
+      "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant"
+   ],
+   "note": "Rule for old results, tested on random inputs: 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed. Unchanged results: other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-183."
+  },
+  {
+   "id": "CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT",
+   "title": "cr_spectrum_powerlaw_fit.py --free-break: a best break at an end of the search range (second lowest to second highest energy) was printed as fitted with an uncertainty and exit 0 (true break 11, printed 14.14 with index_below 2.58 instead of 2.0, chi2 0). There the break and the index beyond it are degenerate; they are now null, with break_at_search_limit and exit 3",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_break_before_the_second_point_is_not_printed",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_cli_exit_code",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_degenerate_break_against_sympy",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_inner_break_is_unchanged_in_every_energy_unit",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_other_index_is_the_power_law_fit_of_its_own_points",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_pivot_beyond_the_limit_has_no_flux",
+    "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_profile_against_scipy_least_squares"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_profile_against_scipy_least_squares",
+     "basis": "third-party",
+     "detail": "chi2 profiled by scipy.optimize.least_squares with the break held: level below the second point, so no value may be printed",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_other_index_is_the_power_law_fit_of_its_own_points",
+     "basis": "third-party",
+     "detail": "index and error of the determined side by numpy.polyfit on the points beyond the limit",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_degenerate_break_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy solves for the index that puts the lone point on the curve for each break: one solution for every break, so none is determined",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "1acfc255084f109fde6ad178a18b4f49d8893ffa",
+    "fix": "7a76b1cfe7046ccf80322512cfd1a993820178de",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_break_before_the_second_point_is_not_printed",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_cli_exit_code",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_degenerate_break_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_inner_break_is_unchanged_in_every_energy_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_other_index_is_the_power_law_fit_of_its_own_points",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_pivot_beyond_the_limit_has_no_flux",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_profile_against_scipy_least_squares",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py::fit_spectrum",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_break_before_the_second_point_is_not_printed",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_cli_exit_code",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_degenerate_break_against_sympy",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_inner_break_is_unchanged_in_every_energy_unit",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_open_interval_is_told",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_other_index_is_the_power_law_fit_of_its_own_points",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_pivot_beyond_the_limit_has_no_flux",
+      "tests/skills/hep_measurement/test_broken_power_law.py::BreakAtTheSearchLimitTests::test_profile_against_scipy_least_squares"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant",
+    "for the smooth model the index of the other side at the limit is conditional on the break at that limit",
+    "a break inside the range whose 1 sigma interval reaches the limit gets a warning only; its linearized error is unchanged"
+   ],
+   "note": "Rule for old results, tested on random inputs: 129 of 661 random spectra had such a break; the rule finds all, 0 missed (130 flagged). Unchanged results: every other output number is identical. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-184."
+  },
+  {
+   "id": "CR-SPECTRUM-LAFFERTY-WYATT-RISING",
+   "title": "cr_spectrum_powerlaw_fit.py --bin-centre lafferty-wyatt: the search assumed a falling spectrum, so for a rising or flat one every centre became a bin edge (J = E: index -1.158 +- 0.007 instead of -1). Rising, flat and peaked spectra now get the point where the model equals its bin mean",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_centres_against_sympy",
+    "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_index_and_centres_closed_form",
+    "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_mirror_of_a_falling_spectrum",
+    "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_peak_inside_a_bin_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_peak_inside_a_bin_against_scipy",
+     "basis": "third-party",
+     "detail": "bin means of a rising and falling spectrum by scipy.integrate.quad and centres by brentq",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_centres_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy integrates E^-g over each bin and solves J(x) = mean for g = -2, -1, 1, 2",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "23604c05cda0fdadde583977fca7d1bf3ff2aed3",
+    "fix": "1acfc255084f109fde6ad178a18b4f49d8893ffa",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_centres_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_index_and_centres_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_mirror_of_a_falling_spectrum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_peak_inside_a_bin_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py::fit_spectrum",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_centres_against_sympy",
+      "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_index_and_centres_closed_form",
+      "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_mirror_of_a_falling_spectrum",
+      "tests/skills/hep_measurement/test_broken_power_law.py::LaffertyWyattTests::test_peak_inside_a_bin_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant",
+    "with two solutions in one bin (a maximum inside it) the one nearest to the logarithmic centre is taken, a convention",
+    "for a flat model every point of the bin is a solution; the limit of a power law of index 0 is taken"
+   ],
+   "note": "Rule for old results, tested on random inputs: 1,511 of 3,307 random spectra (single and broken, indices -2 to 4) had a wrong index or centre; the rule finds all, 0 missed (1,518 flagged). Unchanged results: falling spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-185."
+  },
+  {
+   "id": "PYHF-NUISANCE-ERROR-FIXED-STEP",
+   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is refused",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_a_fit_that_did_not_move_is_refused",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_background_uncertainty_propagation",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_against_sympy",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_closed_form",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_rounding_of_a_large_likelihood",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood",
+     "basis": "third-party",
+     "detail": "the POI error from the HistFactory reference likelihood of the test suite (NumPy, no pyhf) for the shape workspace with the signal scaled by 1, 3000 and 10000",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy differentiates the Poisson -ln L twice at its minimum",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7a76b1cfe7046ccf80322512cfd1a993820178de",
+    "fix": "a324ca0c6276815d6eaece89d6758ff3a415be1a",
+    "follow_up": [
+     "1f52bd1cd1c829e72b29eda2e4cebabf790f2403",
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_a_fit_that_did_not_move_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_background_uncertainty_propagation",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_rounding_of_a_large_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py::_steps",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_a_fit_that_did_not_move_is_refused",
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_background_uncertainty_propagation",
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_against_sympy",
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_closed_form",
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_rounding_of_a_large_likelihood",
+      "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood"
+     ]
+    }
+   ],
+   "gaps": [
+    "the reference likelihood was written by the assistant",
+    "the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check",
+    "pyhf 0.7.6 with the scipy optimizer only"
+   ],
+   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases. Unchanged results: otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186."
+  },
+  {
+   "id": "ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION",
+   "title": "isotope_fraction.py: the ends of the profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_against_sympy",
+    "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_closed_form",
+    "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_overlapping_templates_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_overlapping_templates_against_scipy",
+     "basis": "third-party",
+     "detail": "the Poisson profile written in the test for templates of 1e10 events, its rise by 1/2 by scipy.optimize.brentq; 1e5 to 1e7 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy maximizes over the total and solves the rise by 1/2 for the fraction",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "a324ca0c6276815d6eaece89d6758ff3a415be1a",
+    "fix": "72d2f70a184a70eecd11d69c9134a895f7cdcee1",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_overlapping_templates_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/isotope_fraction.py::_profile_crossing",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_against_sympy",
+      "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_no_event_in_the_signal_bins_closed_form",
+      "tests/skills/hep_measurement/test_isotope_fraction.py::SmallFractionInterval::test_overlapping_templates_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "separate and not fixed here: the simplex of core/stats/template_fit.py stops early for a component of a few events in 1e6 or more (2 events of 1e6: 1.37 +- 1.00), without a message"
+   ],
+   "note": "Rule for old results, tested on random inputs: 73 of 141 random bins had an upper end off by more than 5 %; the rule finds all, 0 missed (131 flagged). Unchanged results: other intervals are identical. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-187."
+  },
+  {
+   "id": "PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP",
+   "title": "model_card.py: the conditional fit of the nuisances before toys used the step 1e-4 max(1, |x|). A free normalization whose error is below 1e-2 got a wrong value without a message, for example 0 (nominal yield 1e5 or more), so toys would be generated at a wrong point, or the fit was refused. The step now shrinks to 1e-2 of the error",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_free_normalization_against_sympy",
+    "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_scale_of_a_free_normalization",
+    "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_two_normalizations_of_different_size_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_two_normalizations_of_different_size_against_scipy",
+     "basis": "third-party",
+     "detail": "two normalizations of 3e5 and 300 nominal events in two bins, the saturated solution by scipy.optimize.root",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_free_normalization_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy solves the stationary point of the Poisson -ln L; nominal yields 1e3, 1e5 and 1e6",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "4d660586209dc14cb61e8f1f14c1db46f2655508",
+    "fix": "567963918d54058e7e4705780535fca84c76a25c",
+    "follow_up": [
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_free_normalization_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_scale_of_a_free_normalization",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_two_normalizations_of_different_size_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/pyhf-combine/assets/model_card.py::bounded_minimum",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_free_normalization_against_sympy",
+      "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_scale_of_a_free_normalization",
+      "tests/adapters/test_pyhf_parameter_order.py::BoundedMinimum::test_two_normalizations_of_different_size_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "shown on the fit function; no complete toy run with such a card was compared",
+    "core/stats/fit_diagnostics.py holds a twin of this function with the same step, not changed here"
+   ],
+   "note": "Rule for old results, tested on random inputs: 321 of 2,500 random cards had -ln L more than 0.01 above the minimum (1,018 more were refused); the rule finds all, 0 missed. Unchanged results: otherwise -ln L changes by less than 1e-8. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-188.",
+   "regression_of": [
+    "PYHF-ADAPTER-CONDITIONAL-TOYS"
+   ]
+  },
+  {
+   "id": "HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE",
+   "title": "hepdata_record.py accepted an asymmetric covariance matrix when its entries are small (errors of 1e-5 or less in the unit of the table), because the symmetry check had an absolute tolerance of 1e-9; the tolerance is now relative to the errors of the two bins",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_asymmetry_is_refused_in_every_unit",
+    "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_symmetry_verdict_against_numpy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_symmetry_verdict_against_numpy",
+     "basis": "third-party",
+     "detail": "numpy.allclose of the correlation matrix with its transpose, 12 random matrices in random units, half of them made asymmetric",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "72d2f70a184a70eecd11d69c9134a895f7cdcee1",
+    "fix": "28ae1e5794b77607fe885b1314e7f30e11e204ab",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_asymmetry_is_refused_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_symmetry_verdict_against_numpy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "adapters/hepdata/assets/hepdata_record.py::covariance",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_asymmetry_is_refused_in_every_unit",
+      "tests/adapters/test_hepdata_record.py::HepdataRecordTests::test_symmetry_verdict_against_numpy"
+     ]
+    }
+   ],
+   "gaps": [
+    "a published matrix rounded differently on its two sides is now refused in every unit, as it was before for errors above 1"
+   ],
+   "note": "Rule for old results, tested on random inputs: no random test of the rule: it is the new check itself. Unchanged results: the numbers of an accepted record are unchanged; for errors above 1 the tolerance is now wider, 1e-9 of the errors. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-189."
+  },
+  {
+   "id": "HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE",
+   "title": "check_histogram_errors.py had an absolute tolerance of 1e-9: with small weights it did not see passed > total (weights below 1e-9) or a weighted fill without Sumw2 (weights near 1e-12), and reported ok; the tolerance is now relative",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_small_weights_give_the_same_verdicts",
+    "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_verdicts_against_exact_fractions"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_verdicts_against_exact_fractions",
+     "basis": "third-party",
+     "detail": "sums of the weights in exact rational arithmetic (fractions.Fraction), 12 random fills with scales from 1e-14 to 1e3",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "28ae1e5794b77607fe885b1314e7f30e11e204ab",
+    "fix": "4d660586209dc14cb61e8f1f14c1db46f2655508",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_small_weights_give_the_same_verdicts",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_verdicts_against_exact_fractions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-computing/scripts/check_histogram_errors.py::_close",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out of the final code",
+     "killed_by": [
+      "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_small_weights_give_the_same_verdicts",
+      "tests/skills/hep_computing/test_check_histogram_errors.py::CanonicalJson::test_verdicts_against_exact_fractions"
+     ]
+    }
+   ],
+   "gaps": [
+    "canonical JSON histograms only; the ROOT readers were not run"
+   ],
+   "note": "Rule for old results, tested on random inputs: 3,468 of 20,000 random efficiency pairs had another verdict; the rule (a bin content below 1) finds all, 0 missed (15,504 flagged). Unchanged results: with all contents of 1 or more every verdict was the same. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-189."
   }
  ],
  "documentation_fixes": [

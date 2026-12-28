@@ -9613,3 +9613,182 @@ Open, not fixed:
    openings had been accepted), three right ones are listed as known misjudgements. The 20 archived answers are graded as before.
 
 Passing checks show software consistency, not physical validity.
+
+## STEP-SIZE-OTHER (2026-12-28, login node, E6; pyhf rows with pyhf 0.7.6): absolute steps and tolerances in the adapters and in hep-measurement and hep-computing scripts
+
+One audit, twelve corrections (advisories SFA-2026-180 to SFA-2026-189). Common cause but for the first and the break: a finite-difference step, a search resolution or a
+tolerance with an absolute part (1e-4 max(1, |x|), 1e-6, 1e-5, 1e-9) meets a quantity whose own scale is far smaller. Each is now relative to the error of the
+parameter or to the scale of the data; exact derivatives replace steps where the function is linear or closed (sWeights, constant within-bin shape). Old and new
+code were compared on seeded random inputs, and the rule that tells users which old results to repeat was tested on the same inputs.
+
+| Correction | Rule test (random inputs) | Results outside the rule |
+|---|---|---|
+| UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (SFA-2026-180) | two components: 115 wrong of 1,499 random samples, all 115 found by the rule, 0 missed (452 more were refused); three components: 209 wrong of 1,499, not visible in the output, hence all are to be repeated | with two components, old yields that were right change by at most 6e-13 sqrt(N) |
+| UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP (SFA-2026-181) | 38 of 212 random samples had an error off by more than 1 %; the rule finds all, 0 missed | below 30,000 events the errors change by less than 7e-4 relative |
+| UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE (SFA-2026-182) | 68 of 268 random profiles had an end off by more than 1 % of the error; the rule finds all, 0 missed | with an error above 1e-3 the ends change by less than 1.4e-4 of the error |
+| UNBINNED-UNIT-DEPENDENT-FAILURES (SFA-2026-189) | no random test: the old code refused such fits (exit 1), so there is no accepted wrong result to find | fits that were accepted keep their verdict in the units tested (x ranges 1e-3 to 1e7) |
+| SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (SFA-2026-183) | 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed | other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change |
+| CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (SFA-2026-184) | 129 of 661 random spectra had such a break; the rule finds all, 0 missed (130 flagged) | every other output number is identical |
+| CR-SPECTRUM-LAFFERTY-WYATT-RISING (SFA-2026-185) | 1,511 of 3,307 random spectra (single and broken, indices -2 to 4) had a wrong index or centre; the rule finds all, 0 missed (1,518 flagged) | falling spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before |
+| PYHF-NUISANCE-ERROR-FIXED-STEP (SFA-2026-186) | 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases | otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5 |
+| ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (SFA-2026-187) | 73 of 141 random bins had an upper end off by more than 5 %; the rule finds all, 0 missed (131 flagged) | other intervals are identical |
+| PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP (SFA-2026-188) | 321 of 2,500 random cards had -ln L more than 0.01 above the minimum (1,018 more were refused); the rule finds all, 0 missed | otherwise -ln L changes by less than 1e-8 |
+| HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE (SFA-2026-189) | no random test of the rule: it is the new check itself | the numbers of an accepted record are unchanged; for errors above 1 the tolerance is now wider, 1e-9 of the errors |
+| HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE (SFA-2026-189) | 3,468 of 20,000 random efficiency pairs had another verdict; the rule (a bin content below 1) finds all, 0 missed (15,504 flagged) | with all contents of 1 or more every verdict was the same |
+
+**UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON** (S1). Parent `ceb26ed82`, fix `9af89820b`, follow-up `517229a3d`. Tests in `tests/adapters/test_unbinned_step_sizes.py`, class `SweightsYields`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_undamped_newton_leaves_the_domain (negative control) | pass | pass |
+| test_density_is_positive_and_order_does_not_matter (invariant) | fail (assertion) | pass |
+| test_gaussian_signal_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_large_repeated_sample_converges | fail (assertion) | pass |
+| test_two_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_two_bins_closed_form | fail (assertion) | pass |
+
+The revert of the fix fails 5 of these tests. Limits: both oracles were written by the assistant; the same undamped Newton fit is in skills/hep-statistics/scripts/sweighted_fit.py (fit_yields), which this fix does not touch.
+
+**UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP** (S1). Parent `517229a3d`, fix `0c5d18a7c`. Tests in `tests/adapters/test_unbinned_step_sizes.py`, class `SweightsCovariance`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_the_fixed_step_is_wrong_for_a_large_sample (negative control) | pass | pass |
+| test_m_estimator_with_scipy_jacobian (oracle, independent-implementation) | fail (assertion) | pass |
+| test_repeated_events_scale_the_covariance (invariant) | fail (assertion) | pass |
+| test_total_yield_error_is_the_splot_yield_error | fail (assertion) | pass |
+| test_two_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+
+The revert of the fix fails 4 of these tests. Limits: both oracles were written by the assistant; a fit of a very large sample can still be refused because the minimizer stops early (loud).
+
+**UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE** (S1). Parent `0c5d18a7c`, fix `7831af3ba`. Tests in `tests/adapters/test_unbinned_step_sizes.py`, class `ProfileEnds`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_a_fixed_tolerance_loses_the_end (negative control) | pass | pass |
+| test_quadratic_profile_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_quadratic_profile_closed_form | fail (assertion) | pass |
+| test_sigma_interval_in_small_units_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant.
+
+**UNBINNED-UNIT-DEPENDENT-FAILURES** (S2). Parent `7831af3ba`, fix `688fe3496`. Tests in `tests/adapters/test_unbinned_step_sizes.py`, class `UnitsOfTheObservable`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_the_absolute_bound_tolerance_covers_a_whole_range (negative control) | pass | pass |
+| test_covariance_against_scipy_information (oracle, independent-implementation) | fail (assertion) | pass |
+| test_unweighted_fit (invariant) | fail (assertion) | pass |
+| test_weighted_fit | fail (assertion) | pass |
+
+The revert of the fix fails 3 of these tests. Limits: the oracle compares two estimators and is coarse; the unit tests compare the tool with itself at 2e-3 of an error.
+
+**SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR** (S1). Parent `688fe3496`, fix `23604c05c`. Tests in `tests/skills/hep_measurement/test_spectrum_transform.py`, class `ZeroFluxBins`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_against_gaussian_toys (oracle, independent-implementation) | fail (assertion) | pass |
+| test_control_a_step_scaled_to_a_zero_bin_vanishes (negative control) | pass | pass |
+| test_flux_unit_and_values_do_not_matter (invariant) | pass | pass |
+| test_merged_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_merged_bins_closed_form | fail (assertion) | pass |
+
+The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant.
+
+**CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT** (S1). Parent `1acfc2550`, fix `7a76b1cfe`. Tests in `tests/skills/hep_measurement/test_broken_power_law.py`, class `BreakAtTheSearchLimitTests`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_break_before_the_second_point_is_not_printed | fail (assertion) | pass |
+| test_cli_exit_code | fail (assertion) | pass |
+| test_control_a_break_at_the_second_point_fits_as_well_as_the_true_one (negative control) | pass | pass |
+| test_degenerate_break_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_inner_break_is_unchanged_in_every_energy_unit (invariant) | fail (assertion) | pass |
+| test_open_interval_is_told | error | pass |
+| test_other_index_is_the_power_law_fit_of_its_own_points (oracle, independent-implementation) | fail (assertion) | pass |
+| test_pivot_beyond_the_limit_has_no_flux | fail (assertion) | pass |
+| test_profile_against_scipy_least_squares (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 8 of these tests. Limits: the oracles were written by the assistant; for the smooth model the index of the other side at the limit is conditional on the break at that limit; a break inside the range whose 1 sigma interval reaches the limit gets a warning only; its linearized error is unchanged.
+
+**CR-SPECTRUM-LAFFERTY-WYATT-RISING** (S1). Parent `23604c05c`, fix `1acfc2550`. Tests in `tests/skills/hep_measurement/test_broken_power_law.py`, class `LaffertyWyattTests`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_centres_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_control_a_falling_bisection_ends_on_the_edge_of_a_rising_spectrum (negative control) | pass | pass |
+| test_energy_unit_does_not_matter (invariant) | pass | pass |
+| test_index_and_centres_closed_form | fail (assertion) | pass |
+| test_mirror_of_a_falling_spectrum | fail (assertion) | pass |
+| test_peak_inside_a_bin_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 4 of these tests. Limits: the oracles were written by the assistant; with two solutions in one bin (a maximum inside it) the one nearest to the logarithmic centre is taken, a convention; for a flat model every point of the bin is a solution; the limit of a power law of index 0 is taken.
+
+**PYHF-NUISANCE-ERROR-FIXED-STEP** (S1). Parent `7a76b1cfe`, fix `a324ca0c6`, follow-up `1f52bd1cd`. Tests in `tests/adapters/test_pyhf_nuisance_diagnostics.py`, class `ScaleOfTheSignalYield`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_fit_that_did_not_move_is_refused | fail (assertion) | pass |
+| test_background_uncertainty_propagation | fail (assertion) | pass |
+| test_control_a_fixed_step_overestimates_the_curvature (negative control) | pass | pass |
+| test_counting_error_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_counting_error_closed_form (invariant) | fail (assertion) | pass |
+| test_rounding_of_a_large_likelihood | fail (assertion) | pass |
+| test_shape_workspace_against_the_reference_likelihood (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 6 of these tests. Limits: the reference likelihood was written by the assistant; the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check; pyhf 0.7.6 with the scipy optimizer only.
+
+**ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION** (S1). Parent `a324ca0c6`, fix `72d2f70a1`. Tests in `tests/skills/hep_measurement/test_isotope_fraction.py`, class `SmallFractionInterval`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_bisection_to_a_fixed_width_cannot_see_the_end (negative control) | pass | pass |
+| test_no_event_in_the_signal_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_no_event_in_the_signal_bins_closed_form (invariant) | fail (assertion) | pass |
+| test_overlapping_templates_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant; separate and not fixed here: the simplex of core/stats/template_fit.py stops early for a component of a few events in 1e6 or more (2 events of 1e6: 1.37 +- 1.00), without a message.
+
+**PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP** (S1). Parent `4d6605862`, fix `567963918`. Tests in `tests/adapters/test_pyhf_parameter_order.py`, class `BoundedMinimum`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_a_step_wider_than_the_error_misses_the_curvature (negative control) | pass | pass |
+| test_free_normalization_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_scale_of_a_free_normalization (invariant) | fail (assertion) | pass |
+| test_two_normalizations_of_different_size_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant; shown on the fit function; no complete toy run with such a card was compared; core/stats/fit_diagnostics.py holds a twin of this function with the same step, not changed here.
+
+**HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE** (S2). Parent `72d2f70a1`, fix `28ae1e579`. Tests in `tests/adapters/test_hepdata_record.py`, class `HepdataRecordTests`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_asymmetry_is_refused_in_every_unit (invariant) | fail (assertion) | pass |
+| test_control_the_absolute_tolerance_accepts_any_small_matrix (negative control) | pass | pass |
+| test_symmetry_verdict_against_numpy (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 2 of these tests. Limits: a published matrix rounded differently on its two sides is now refused in every unit, as it was before for errors above 1.
+
+**HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE** (S2). Parent `28ae1e579`, fix `4d6605862`. Tests in `tests/skills/hep_computing/test_check_histogram_errors.py`, class `CanonicalJson`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_rounding_of_signed_weights_is_not_an_excess (negative control) | pass | pass |
+| test_small_weights_give_the_same_verdicts (invariant) | fail (assertion) | pass |
+| test_verdicts_against_exact_fractions (oracle, independent-implementation) | fail (assertion) | pass |
+
+The revert of the fix fails 2 of these tests. Limits: canonical JSON histograms only; the ROOT readers were not run.
+
+Committed content: the example spectrum of `cr_spectrum_powerlaw_fit.py` (single, free break, smooth break) gives byte-identical output; the two pyhf workspaces change by
+less than 6e-5 relative; the example isotope configuration has no data file and no committed result. No file under `examples/` or `profiles/` holds a result of these paths.
+
+Open, not fixed here:
+- `core/stats/template_fit.py`: the simplex stops early for a component of a few events in 1e6 or more.
+- `core/stats/fit_diagnostics.py bounded_minimum`: the same fixed step as `model_card.py`.
+- `skills/hep-statistics/scripts/sweighted_fit.py fit_yields`: the same undamped Newton fit.
+- `calorimeter_resolution.py`, flat term far below 1 in the unit of the fit: refused through `newton_fit`; to be tested again after the correction of the core step.
+
+Tools tested in several units without a finding: decay chains, event weights and PDF uncertainties of hep-theory, `calo-cluster`, `destriper`, the flux integrals of `cr-propagation`,
+the late-tail line shape (its refusals do not depend on the unit). The steps of `photon-likelihood` were read only: its derivatives are analytic and its units fixed by the format.
+Passing checks show software consistency, not physical validity.
