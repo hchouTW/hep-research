@@ -31,10 +31,12 @@ EXPECTED = {
     "bytes as ids": "hold bytes", "bytes as keys .npz": "hold bytes", "bytes as keys .parquet": "hold bytes",
     "csv row with too many cells": "cells", "csv row with too few cells": "cells", "csv blank line": "blank line", "csv repeated column": "repeated",
     "npz long feature": "has 601 rows", "decimal feature": "type decimal", "date id": "type date", "null label": "null",
-    "null id": "null", "null key": "null"}
+    "null id": "null", "null key": "null", **{f"wrong {key} {backend}": word for key, word in (
+        ("missing_values 3", "missing_values must map"), ("comment 0", "comment holds NaN")) for backend in ("xgboost", "sklearn")}}
 
 
-ACCEPTED = {"csv byte-order mark"}  # refused before
+ACCEPTED = {"csv byte-order mark", "null feature", "null column"}  # refused, or a traceback, before
+CORRECTED = {"float key and a tree for no reason": (b'"whole": "float32"', b'"whole": "float64"')}  # the type of the column is float64
 
 
 def reader_cases():
@@ -67,7 +69,7 @@ def reader_cases():
         return lambda t: t.update({name: values(t)})
     gaps = np.arange(600) % 7 == 0
     for suffix in (".npz", ".csv", ".parquet", ".root"):
-        tree = {"tree": "events"}
+        tree = {"tree": "events"} if suffix == ".root" else {}
         edit(f"nan feature {suffix}", suffix, put("f1", lambda t: np.where(gaps, np.nan, t["f1"])), **tree)
         edit(f"infinite feature {suffix}", suffix, put("f1", lambda t: np.where(gaps, np.inf, t["f1"])), **tree)
         edit(f"infinite feature sklearn {suffix}", suffix, put("f1", lambda t: np.where(gaps, -np.inf, t["f1"])), backend="sklearn", **tree)
@@ -141,6 +143,10 @@ def reader_cases():
     edit("no such tree", ".root", lambda t: None, tree="nothing")
     edit("tree is no text", ".root", lambda t: None, tree=[1])
     edit("tree named for another format", ".npz", lambda t: None, tree="events")
+    edit("float key and a tree for no reason", ".npz", lambda t: None, tree="events", event_number="whole")
+    edit("missing_values is an empty list", ".npz", lambda t: None, missing_values=[])
+    for suffix in (".npz", ".parquet"):
+        edit(f"nan mass {suffix}", suffix, put("mass", lambda t: np.where(gaps, np.nan, t["mass"])), mass_column="mass")
     return cases
 
 
@@ -209,15 +215,19 @@ def verdict(name, parent, changed, earlier):
         faults.append(f"new files after exit {code[1].decode()}: {added}")
     if changed["stderr"].startswith(b"traceback"):
         faults.append(changed["stderr"].decode()[-300:])
+    if name in ACCEPTED:
+        return "now accepted", faults if code[0] != b"0" and code[1] == b"0" else [*faults, "not accepted"]
+    if name in CORRECTED:
+        texts = [r["stdout"] for r in (parent, changed)]
+        good = texts[0].replace(*CORRECTED[name]) == without_additions(texts[1]) and texts[0].count(CORRECTED[name][0]) == 1
+        return "corrected", faults if good else [*faults, "another difference than the declared one"]
     if parent["stderr"].startswith(b"traceback"):
-        if name.startswith("wrong event_number") and code[1] == b"2" or code[1] == b"2":
+        if code[1] == b"2":
             return "repaired", faults
         return "repaired", [*faults, f"exit {code[1].decode()} where the parent had {parent['stderr'][-200:]}"]
     if name in EXPECTED:
         text = json.loads(changed["stdout"]).get("error", "")
         return "now refused", faults if code[1] == b"2" and EXPECTED[name] in text else [*faults, f"expected {EXPECTED[name]!r}: {text}"]
-    if name in ACCEPTED:
-        return "now accepted", faults if code == (b"2", b"0") else [*faults, "not accepted"]
     if code == (b"2", b"2"):
         same = parent["stdout"] == without_additions(changed["stdout"])
         return ("same" if same else "refused"), faults

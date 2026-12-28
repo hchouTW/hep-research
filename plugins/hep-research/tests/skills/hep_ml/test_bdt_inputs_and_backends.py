@@ -166,9 +166,9 @@ class Reading(InFolder):
         def with_nulls(name):
             return {**table, name: pa.array(table[name], mask=gaps)}
         self.assertEqual(np.isnan(self.read(with_nulls("f1"), ".parquet")["x"]).tolist(), [[False, g, False] for g in gaps.tolist()])
-        for name, words in (("w", "non-finite"), ("label", "null"), ("event", "null")):
+        for name, words in (("w", "non-finite"), ("label", "null"), ("event", "null"), ("mass", "null")):
             with self.subTest(name), self.assertRaisesRegex(bdt_inputs.InputError, words):
-                self.read(with_nulls(name), ".parquet")
+                self.read(with_nulls(name), ".parquet", mass_column="mass")
         rounded = np.round(table["f1"], 1)
         coded = {**table, "f1": pa.array(rounded).dictionary_encode(), "event": pa.array([f"0{i}" for i in range(50)]).dictionary_encode()}
         state = self.read(coded, ".parquet")
@@ -227,7 +227,7 @@ class Configuration(InFolder):
             bdt_inputs.load_config(self.folder / "bdt.json", train_bdt.MODULES)
 
     def test_what_worked_before_is_taken(self):
-        for config in ({"seed": "7", "n_threads": 2.0}, {"seed": -3}, {"missing_values": {"f0": "-999", "other": "x"}}, {"id": None}, {"units": None},
+        for config in ({"seed": "7", "n_threads": 2.0}, {"seed": -3}, {"missing_values": {"f0": "-999", "other": "x"}}, {"missing_values": []}, {"id": None}, {"units": None},
                        {"importance_events": "all"}, {"importance_events": 100}, {"device": "cuda:1"}, {"comment": [1]}):
             with self.subTest(config):
                 cfg, used = self.load(**config)
