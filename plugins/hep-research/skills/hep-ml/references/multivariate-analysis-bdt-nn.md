@@ -221,4 +221,39 @@ In preparation: cell resampling of negative training weights per fold, and folds
 
 ## Applying a cross-trained BDT to other samples
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/apply_bdt.py` scores any sample with the fold models of a training run. Until it is built, a valid call returns `incomplete`.
+`<plugin root>/skills/hep-ml/scripts/apply_bdt.py` scores data, a further background or a systematic variation with the
+fold models of a `train_bdt.py` run (backend xgboost). Read `--help`; an example call for data:
+
+```
+python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events data.csv \
+  --sample-kind data --region sideband --keep-columns run,mass --out data_scores.csv
+```
+
+- **One rule for all samples.** Every event, simulated or real, is scored by the model of its own fold (`own-fold`), as the
+  training sample was. A cut or template made with out-of-fold scores then holds for the new sample. The rule is read from
+  the run, with the form of each key column. It is never derived from the new sample, where another key type could change it.
+- **The average of the fold models is another function.** It often separates better, but a cut set on own-fold scores has
+  another efficiency on it: in a toy with depth-6 trees a 10% signal efficiency became 5.7%. Use `--fold-rule average
+  --reason TEXT` only when all samples of the analysis can use it. The tool refuses it for samples that may hold training
+  events: simulation with a key or group of the training manifest, and data unless the run declares
+  `training_sample_kind: simulation`.
+- **New runs or periods.** With folds by a group hash, a new group has a defined fold. With another manifest, an event of
+  an unknown group gets its fold from the hash of its event key; the output counts these events as `fallback_rows`. The
+  scores are then the same mixture of models as in training only if the folds are of similar size. A warning tells when a
+  fold fraction differs by more than 0.02 and 3 standard deviations; the standard deviation is that of independent events,
+  so with few runs a warning can also come from the size of single runs.
+- **Region.** Data need `--region control`, `sideband` or `unblinded`. This is your declaration and is written to the
+  output; the tool cannot check it. A blinded signal region is no accepted value: do not score such events in an agent
+  session. For data, stdout holds counts but no statistics of the scores.
+- **Domain.** Every event is compared with the training range of each feature, and `--domain-events` events (default
+  10,000, or `all`) with the full domain model, if the run has one. In `out_of_domain`, 1 is a failed check, 0 all checks
+  passed, and empty not checked with the full model. The full model flags about 1% of training-like events by construction,
+  so do not cut on the flag, and expect `--on-out-of-domain reject` to refuse a large sample. Compare the flagged
+  fraction with 1% instead. A different rate of missing values gives a warning.
+- **Output.** A CSV file (id, fold, score, calibrated score, domain flag, kept columns) and a record beside it
+  (`FILE.csv.json`) with the model hash, the calibration, the fold rule and the declared region. Name every column that a
+  later step needs in `--keep-columns`: label, weights, weight variations, the fitted observable, the bin variable. Files
+  whose records differ in model, calibration or fold rule do not belong in one set of templates.
+- **Refusals** write no score: a model, manifest or domain model with another hash, a calibration of another model, a
+  training event in the wrong fold, a key that does not fit the recorded form, a repeated id. A run folder may be moved.
+- **Older runs** lack some records. Read `not_checked` in the output, and train again if one of them matters.

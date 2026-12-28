@@ -38,8 +38,8 @@ VARIANTS = [
     ("region not required", 'args.sample_kind == "data" and args.region is None', "False",
      ARGUMENTS + "test_region_is_declared_for_data_and_never_blinded"),
     ("any region accepted", '"--region", choices=REGIONS', '"--region"', ARGUMENTS + "test_region_is_declared_for_data_and_never_blinded"),
-    ("scores written before the last check", "part, part_sidecar = (path.with_name(f\".{path.name}.{os.getpid()}.part\") for path in (out, sidecar))",
-     "part, part_sidecar = out, sidecar.with_name(\"x.part\")", RULES + "test_unusable_tables"),
+    ("scores written under their final name before the last check", 'path.with_name(f".{path.name}.{os.getpid()}.part") for path',
+     "path for path", RULES + "test_unusable_tables"),
     ("temporary file left behind", "path.unlink(missing_ok=True)", "pass", RULES + "test_domain_flags"),
     ("sentinels not replaced", "x[x[:, j] == sentinel, j] = np.nan", "pass", REAL + "test_training_sample_gets_its_out_of_fold_scores"),
     ("domain by the ranges only", "for i, status, why in zip(rows,", 'for i, status, why in zip(rows, ["inside"] * len(rows), rows) if rows is None else (\n                    (i, "inside", why) for i, _, why in zip(rows,',
@@ -64,21 +64,23 @@ def main():
         shutil.copy(name, copy / name)
     script = copy / "skills/hep-ml/scripts/apply_bdt.py"
     original, survived = script.read_text(), 0
-    for name, old, changed, test in VARIANTS[part - 1::parts]:
+    for name, old, changed, catcher in VARIANTS[part - 1::parts]:
         text = original
         if old:
             assert original.count(old) == 1, (name, original.count(old))
             text = original.replace(old, changed)
         if name == "domain by the ranges only":
             text = text.replace("*model.classify(x[np.ix_(rows, ~pattern)])):", "*model.classify(x[np.ix_(rows, ~pattern)]))):")
+        if name.startswith("scores written under"):
+            text = text.replace("path.unlink(missing_ok=True)", "pass").replace("path.replace(final)", "pass")
         compile(text, name, "exec")
         script.write_text(text)
-        tests = [test] if test else sorted({v[3] for v in VARIANTS[1:]})
+        tests = [catcher] if catcher else sorted({v[3] for v in VARIANTS[1:]})
         res = subprocess.run([sys.executable, "-B", "-m", "unittest", *tests], cwd=copy, capture_output=True, text=True)
         good = (res.returncode == 0) == (not old)
         survived += not good
         last = [line for line in res.stderr.splitlines() if line.startswith(("AssertionError", "KeyError", "TypeError"))]
-        print(f"{'ok ' if good else 'BAD'} {name}: {'passes' if res.returncode == 0 else 'caught'} by {test.rsplit('.', 1)[-1] or 'all tests'}"
+        print(f"{'ok ' if good else 'BAD'} {name}: {'passes' if res.returncode == 0 else 'caught'} by {catcher.rsplit('.', 1)[-1] or 'all tests'}"
               + (f" ({last[0][:110]!r})" if last else ""), flush=True)
     return 1 if survived else 0
 

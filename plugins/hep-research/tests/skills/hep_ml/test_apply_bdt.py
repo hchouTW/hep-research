@@ -379,6 +379,11 @@ class RuleTests(Workspace):
         self.apply(run, self.events("more.csv", x[:20], era=["B"] * 20, event=list(range(20))))
         self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "scores.csv")],
                          [hashed(json.dumps(["B", str(e)]), 2) for e in range(20)])
+        # one text column: a new sample of plain integers alone would suggest the rule "event number mod K"
+        single, _ = make_run(self.folder / "single", x, label, [f"ev{k}" for k in keys], [hashed(f"ev{k}", 2) for k in keys],
+                             method="sha256(event key) mod 2", key_columns=["event"], key_forms=["text"])
+        self.apply(single, self.events("plain.csv", x[:20], event=list(range(20))), "plain_scores.csv")
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "plain_scores.csv")], [hashed(str(e), 2) for e in range(20)])
 
     # ------------------------------------------------ training events
 
