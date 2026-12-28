@@ -11,7 +11,8 @@ the selection and the metrics use the signed weights. Keys of the configuration:
   resample_missing  {feature: {"fill": number, "indicator_distance": positive number}} for features with missing values: in the
                     distance the value is replaced by fill, and an event that has the feature is further away by
                     indicator_distance (in units of the scale) from one that lacks it. Without it missing values are refused.
-A negative weight that is left ends the run as incomplete.
+A negative weight that is left ends the run as incomplete. Where the weights of a cell sum to zero, rounding can leave a tiny negative
+number: one below 1e-12 of the event's own weight becomes zero, and "rounded_to_zero" counts these events.
 """
 from __future__ import annotations
 
@@ -47,6 +48,7 @@ POLICIES = {
                                 "validation part of each fold",
                  "treatment": "resampled", "treatment_without": "none-present", "treatment_in_training": "resampled"},
 }
+ROUNDING = 1e-12  # far above the rounding error of a sum over a cell, relative to the summed |w|
 TRAINING_DENSITY = {name: policy["density"] for name, policy in POLICIES.items() if policy["density"]}
 
 
@@ -180,10 +182,13 @@ def resampled_weights(state: dict, signed, train, validation):
             rows = np.flatnonzero(mask & (y == cls))
             negative = int((signed[rows] < 0).sum())
             report = {"cells": 0, "median_cell_size": 0.0, "max_cell_size": 0, "cells_still_negative": 0, "n_negative_after": 0}
+            rounded = 0
             if negative:
                 changed[rows], found = cell_resample(points[rows], signed[rows])
-                report = {key: found[key] for key in report}
-            cells.append({"part": part, "class": name, "rows": len(rows), "n_negative_before": negative, **report})
+                noise = (changed[rows] < 0) & (changed[rows] >= -ROUNDING * np.abs(signed[rows]))
+                changed[rows[noise]], rounded = 0.0, int(noise.sum())
+                report = {**{key: found[key] for key in report}, "n_negative_after": int((changed[rows] < 0).sum())}
+            cells.append({"part": part, "class": name, "rows": len(rows), "n_negative_before": negative, **report, "rounded_to_zero": rounded})
     state["resampling"]["folds"].append({"scale": scale, "cells": cells})
     left = [c for c in cells if c["n_negative_after"]]
     if left:

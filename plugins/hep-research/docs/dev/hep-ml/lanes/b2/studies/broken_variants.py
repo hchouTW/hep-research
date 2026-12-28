@@ -25,6 +25,8 @@ VARIANTS = {
     "scale multiplied": (WEIGHTS, "columns.append(values / scale[name])", "columns.append(values * scale[name])"),
     "no indicator": (WEIGHTS, 'lacking * float(declared[name]["indicator_distance"])', "lacking * 0.0"),
     "weights changed for later folds": (WEIGHTS, 'state["y"], signed.copy(), []', 'state["y"], signed, []'),
+    "rounding errors refused": (WEIGHTS, "ROUNDING = 1e-12", "ROUNDING = 0.0"),
+    "small negative weights set to zero": (WEIGHTS, "ROUNDING = 1e-12", "ROUNDING = 1.0"),
     "regression accepted": (WEIGHTS, 'if state["regression"]:\n        raise', "if False:\n        raise"),
     "negative weights kept": (WEIGHTS, "changed[rows], found = cell_resample(", "_, found = cell_resample("),
     "missing values accepted": (WEIGHTS, "if name not in declared and np.isnan(x[:, j]).any():", "if False:"),

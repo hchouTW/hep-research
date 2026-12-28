@@ -53,8 +53,8 @@ class FoldManifest:
         self.sha256 = "sha256:" + hashlib.sha256(content).hexdigest()
         if not isinstance(payload, dict) or not isinstance(payload.get("groups"), dict):
             raise InputError(f"fold_manifest {path} must be a JSON object with the splits and \"groups\"")
-        wanted, found = {f"fold{k}" for k in range(folds)}, set(payload) - RESERVED_KEYS
-        if found != wanted:
+        found = set(payload) - RESERVED_KEYS
+        if len(found) != folds or found != {f"fold{k}" for k in range(folds)}:
             raise InputError(f"fold_manifest {path} has the splits {sorted(found)[:12]}, but folds is {folds}: it needs fold0 to "
                              f"fold{folds - 1}, as make_grouped_splits.py --folds {folds} writes them")
         self.record = payload.get("assignment")

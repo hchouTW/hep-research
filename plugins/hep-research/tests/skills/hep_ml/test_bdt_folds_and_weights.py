@@ -236,6 +236,18 @@ class Resampling(InFolder):
         cells = [c for f in caught.exception.fields["weights"]["resampling"]["folds"] for c in f["cells"]]
         self.assertTrue(any(c["n_negative_after"] and not c["cells_still_negative"] for c in cells), cells)
 
+    def test_a_cell_that_sums_to_zero_leaves_no_rounding_error(self):
+        """0.1 + 0.1 + 0.1 - 0.3 is 5.6e-17 or -2.8e-17, depending on the order of the sum."""
+        rounded = 0
+        for seed in range(20):
+            table = sample(seed=seed, negative=0.0)
+            rng = np.random.default_rng(seed)
+            table["w"] = np.where(rng.random(900) < 0.5, 0.1, 0.3) * np.where(rng.random(900) < 0.2, -1, 1)
+            state = weights_state(table)
+            self.assertTrue(all((state["fold_weights"][k][~(state["fold"] == k)] >= 0).all() for k in range(3)))
+            rounded += sum(c["rounded_to_zero"] for f in state["resampling"]["folds"] for c in f["cells"])
+        self.assertGreater(rounded, 0)
+
     def test_other_policies_ignore_the_options(self):
         """One configuration serves the comparison of the policies."""
         state = weights_state(sample(), policy="drop", resample_missing={"f1": {"fill": 0, "indicator_distance": 1}})
@@ -480,6 +492,7 @@ class FoldsOfAManifest(InFolder):
                 self.refused("fold_manifest", table=table, manifest=text)
         self.refused("fold_manifest", table=table, fold_manifest=str(self.folder / "absent.json"))
         self.refused("fold0 to fold3", table=table, manifest=good, folds=4)
+        self.refused("folds is 1000000000000", table=table, manifest=good, folds=10 ** 12)
 
     def test_configuration(self):
         table = sample()

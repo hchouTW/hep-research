@@ -35,7 +35,7 @@ def main():
                     row[policy] = {"all": error.mean(), "strip": error[strip].mean(), "auc": out["metrics"]["test"]["auc_weighted"]}
                 rows.append(row)
     ratios = [r["resample"]["all"] / r["abs-train-signed-eval"]["all"] for r in rows]
-    report = {"ok": max(ratios) < 1 and sum(ratios) / len(ratios) <= 0.7, "ratios": ratios, "rows": rows}
+    report = {"ok": bool(max(ratios) < 1 and sum(ratios) / len(ratios) <= 0.7), "ratios": ratios, "rows": rows}
     Path(sys.argv[2]).write_text(json.dumps(report, indent=1, default=float))
     print(json.dumps(report, indent=1, default=float))
     return 0 if report["ok"] else 1
