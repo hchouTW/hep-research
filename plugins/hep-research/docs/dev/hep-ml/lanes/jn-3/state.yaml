@@ -1,16 +1,19 @@
 unit: JN-3
-status: gates-passed        # waits for REVIEW
+status: gates-passed        # second round done; waits for the narrow re-review
 branch: task/hep-ml-jn3
-base: 3d26b2a8d  # task/hep-ml taken in before the last gates; first base 8ca719649
-head: 8bf983fb96bab1463ea7d943230e15d00ff8b5f0  # commit of the gates; later commits change only this folder
-card_sha256: d2bb52a13b9f2d39fad7bc006d5674ef2d486e03bd6e6d1a8027a0fb97f965cc
+base: c2b9a48cd  # task/hep-ml taken in before the last gates; first base 8ca719649
+head: 851cba7300a25b7e13e36bfd7a768d5d4f192e1f  # commit of the gates; later commits change only this folder
+card_sha256: bd08a3e37d616a02da50953d14fc6132e6a4c148acd8035ca7a76e61541d2467  # rows M3, M4, T5, S2 added in 8f6359540; two uncounted texts of M4 named before its first run
 gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
-G3_runs: {torch-backend: run 0700, readers: run 0697, bdt-backend: run 0718 (first try in run 0700 reached its time limit)}
+G3_runs: {torch-backend: run 0767, readers: run 0697 on 8bf983fb9, bdt-backend: run 0718 on 8bf983fb9 (this head: merge train)}
 first_round: {commit: 6ad0311d9, G2: fail (two tests of tests/tools)}
 studies:
   broken_variants: {commit: 8bf983fb9, variants: 73, killed: 73, unchanged_controls: 6}
+  broken_variants_round_2: {commit: fb5903cfb, run: 0764, variants: 32, killed: 31, survivor_killed_on: 851cba730}
+  map_warnings: {commit: fb5903cfb, run: 0764, passed: true, good_maps_warned_of_300: {platt: 0, temperature: 0, isotonic: 5, temperature_3: 0, vector_3: 6}}
   compatibility: {commit: 8bf983fb9, parent: 33407bfa9, passed: true}
 not_run: [GPU check A19 of D1]
 not_met: [row S2 of Q2, decided in the review of Q2]
-core_hours: 23.9  # budget 15
-next_action: review
+core_hours: 26.9  # first budget 15, hard limit since review round 1: 32
+reviews: {round_1: {commit: db528e6b1, critical: 0, major: 2, minor: 4, answers: follow-ups.md}}
+next_action: narrow re-review

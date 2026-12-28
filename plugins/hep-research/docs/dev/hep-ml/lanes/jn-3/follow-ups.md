@@ -104,4 +104,4 @@ they give the same lists. That table can serve both sides.
 - `bdt-backend` on the last head 8bf983fb9: the first try (run 0700) reached its limit of 45 minutes while the file system damaged Git objects. Six
   errors stand at the end of its output without a traceback, so the log does not prove the cause. The automatic second try stopped at a
   damaged object, which is repaired. The third (run 0718) passed on the same commit: 386 tests, 24 minutes.
-- Budget: 23.9 core-hours instead of 15. The torch and BDT backends cost 3 to 5 core-hours per round on loaded nodes, the cancelled runs 2.5.
+- Budget: 23.9 core-hours in the first round instead of 15, 26.9 with the second (hard limit 32). The torch and BDT backends cost 3 to 5 core-hours per round on loaded nodes, the cancelled runs 2.5.
