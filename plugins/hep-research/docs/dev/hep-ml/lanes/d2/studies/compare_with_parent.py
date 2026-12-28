@@ -52,18 +52,26 @@ for classes in (2, 4):
                 (work / "cal.json").write_text(json.dumps({"calibration": {"method": method, "params": params},
                                                            "prior_shift": {"prior_ratio_change": 1.3}}))
                 options = ["--calibration", work / "cal.json"]
-            found = [call(s, checkpoint, "--input", table, "--device", "cpu", *options) for s in (old_script, assets / "inference.py")]
-            assert [f[0] for f in found] == [0, 0], found
-            before, after = (json.loads(f[1]) for f in found)
+            found = [call(s, checkpoint, "--input", table, "--device", "cpu", *options, *label)
+                     for label in (("--status", "synthetic"), ()) for s in (old_script, assets / "inference.py")]
+            assert [f[0] for f in found] == [0] * 4, found
+            before, after, before_default, after_default = (json.loads(f[1]) for f in found)
             scores = [c for c in before["rows"][0] if c.startswith("score")]
             rest = [[{k: v for k, v in r.items() if k not in scores} for r in one["rows"]] for one in (before, after)]
             difference = largest_difference(before["rows"], after["rows"], scores)
             limit = 0.0 if rows <= 4096 and not method else 1e-6
             changed = [k for k in before if k not in ("rows", "calibration") and before[k] != after.get(k)]
-            cases.append({"classes": classes, "rows": rows, "calibration": method, "largest_difference": difference, "limit": limit,
+            # without a label the rows count as data: one more warning (no region declared), nothing else may change
+            added = [w for w in after_default["warnings"] if w not in before_default["warnings"]]
+            default_ok = after_default["rows"] == after["rows"] and before_default["rows"] == before["rows"] and \
+                len(added) == 1 and "--region" in added[0] and \
+                [k for k in before if k not in ("rows", "calibration") and before_default[k] != after_default.get(k)] == ["warnings"] and \
+                [w for w in after_default["warnings"] if w not in added] == before_default["warnings"]
+            cases.append({"default_label_adds_only_the_region_warning": default_ok,
+                          "classes": classes, "rows": rows, "calibration": method, "largest_difference": difference, "limit": limit,
                           "other_columns_equal": rest[0] == rest[1], "out_of_domain": before["n_out_of_domain"],
                           "changed_summary_fields": changed,
-                          "ok": difference <= limit and rest[0] == rest[1] and not changed and before["n_non_finite"] > 0})
+                          "ok": difference <= limit and rest[0] == rest[1] and not changed and default_ok and before["n_non_finite"] > 0})
 report_file.write_text(json.dumps({"parent": parent, "cases": cases, "ok": all(c["ok"] for c in cases)}, indent=1))
 print(report_file.read_text())
 sys.exit(not all(c["ok"] for c in cases))
