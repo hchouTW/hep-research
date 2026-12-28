@@ -95,7 +95,7 @@ Rules fixed with these rows:
   questions) x exp(-m KL) is at most 0.001; m is the effective number of rows of the smaller class, or of groups if each group has one class. A
   feature above the limit for which chance is not excluded makes the check incomplete.
 - Split check: incomplete if more than 1% of the rows have no split. Below that their number is reported.
-- Sources: a requested comparison (`--source-column`) with one source in every class and process is incomplete. Several files without that option
+- Sources: a requested comparison (`--source-column`) is incomplete if any class and process has one source only. Several files without that option
   are compared if there is something to compare; one file per process is then no failure of a check. The toys "one file per process" of
   row L2 therefore give three files and no source column. This replaces their first form, which asked for the comparison.
 - A spike must also stand out 6 times more than the fifth strongest value of the feature (see the note on S6). -1 is no default in whole numbers that have 1 but not 0.

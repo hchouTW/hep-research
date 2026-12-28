@@ -33,7 +33,7 @@ Checks (names for --skip):
                domain_shift_report.py. More than 1% of the rows without a split: incomplete.
   source       the same for source files, only within one class and one --process-column value. Without a process column
                the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
-               group gives no verdict. With --source-column and one source in every class and process the check has not run;
+               group gives no verdict. With --source-column a class and process with one source leaves the check incomplete;
                several files without that option are compared where a class and process has more than one.
 Declared values: --missing-values FEATURE=VALUE (or *=VALUE, also nan) are taken out before the other checks, and enter the split tests
 as the feature mean plus an indicator; --real-values FEATURE=VALUE are kept and are no finding. A value matches in double and
@@ -193,7 +193,10 @@ def load(np, args) -> dict:
             raise InputError(f"{path}: {sorted(shapes)} have no single number per row; name the flat features with --features")
         stored = table_reader.read_table(path, named, as_stored=named, tree=args.tree)
         exact = {args.label_column, *keys["process"]}  # two classes may differ by case only
-        parts[-1]["_keys"] = {c: key_texts(np, a, c, args.case_sensitive or c in exact) for c, a in stored.items()}
+        try:
+            parts[-1]["_keys"] = {c: key_texts(np, a, c, args.case_sensitive or c in exact) for c, a in stored.items()}
+        except InputError as exc:
+            raise InputError(f"{path}: {exc}") from exc
     rows = [len(p[features[0]]) for p in parts]
     if not sum(rows):
         raise InputError("the table has no rows")
@@ -772,6 +775,8 @@ def recognition_checks(np, sample, args) -> dict:
         compared = {(q["class"], q["process"] or "") for q in asked}
         out[check]["one_source_only"] = [{"class": c, "process": p or None} for c, p in
                                          sorted(set(zip(sample["label"].tolist(), process_names.tolist())) - compared)]
+        if args.source_column and out[check]["one_source_only"]:  # asked for, and there is nothing to compare these rows with
+            out[check]["gaps"].append("one-source-per-process")
         if not asked and args.source_column:
             out[check].update(status="not-run", reason="one-source-per-process")
         elif not asked:

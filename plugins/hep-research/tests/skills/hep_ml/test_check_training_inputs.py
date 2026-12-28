@@ -586,6 +586,12 @@ class RecognitionTests(ToolCase):
                                "process", code=3)  # the comparison was asked for, and there is none
         self.assertEqual(report["not_run"], [{"check": "source", "reason": "one-source-per-process"}])
         self.assertEqual(len(report["checks"]["source"]["one_source_only"]), 2)
+        some = self.sources()
+        some["file"] = np.where(some["process"] == "qcd", "c", some["file"])  # one file for qcd, two for top
+        report = self.run_tool("--events", self.table(**some), *self.ONLY, "--group-column", "run", "--source-column", "file",
+                               "--process-column", "process", code=3)
+        self.assertEqual((report["not_run"], report["checks"]["source"]["status"], len(report["checks"]["source"]["tests"])),
+                         ([{"check": "source", "reason": "one-source-per-process"}], "incomplete", 1))
         paths = [self.table(f"{p}.npz", **{k: v[columns["file"] == p] for k, v in columns.items()}) for p in ("top", "qcd")]
         report = self.run_tool("--events", *paths, *self.ONLY, "--process-column", "process", "--ignore-columns", "file,run", code=0)
         self.assertEqual((report["checks"]["source"]["status"], report["not_in_verdict"]),

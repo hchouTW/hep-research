@@ -137,6 +137,8 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   splits. A file that is itself the group cannot be judged.
 - **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
   twice. Exact copies under other ids are found by the check `duplicates`.
+- **One file for a class and process** cannot be compared with anything. If you ask for the comparison with `--source-column` the result is then
+  incomplete; without the option several input files are compared where that is possible.
 - **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others.
 - **Ordinary features that are flagged.** Declare them with `--real-values`: an isolation or a ratio of exactly 0, an efficiency of exactly 1,
   a layer number that starts at 0 and has a real -1, and now and then the values 0, 1/2 and 1 of a ratio of small counts. In the
