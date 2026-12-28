@@ -17,7 +17,8 @@ evidence for a physics list. Oracles never import the module under test for an e
 - the W-AHCAL fit range 3-10 GeV/c is a beam momentum (arXiv:1311.3505 sec. 7, PDF p. 15), compared as such
   (published.range_quantity beam-momentum), while the fit's abscissa is the available energy;
 - the tolerance is the sum of its reported parts (published + systematic + EM scale x response + k x hypot(MC SE,
-  MIP-unit SE x response), the response in units of the reference), written out here, and the MIP-unit part equals the MIP unit's own reported SE / value.
+  MIP-unit SE x response), the response in units of the reference), written out here, and the MIP-unit part
+  equals the MIP unit's own reported SE / value.
 Tolerances are fixed here before the first run. Every subprocess call has a timeout.
 Session T-HADBENCH-4 adds: validation evidence blocked by synthetic, asimov or failed labels; a failed run labelled
 failed; strict JSON (non-finite and nonsensical numbers refused, nothing written); the atomic --out write under a
@@ -769,14 +770,17 @@ class EmScaleUnits(_Fixture):
         square root over the published reference, visible energies from the CSV of the run."""
         import sympy
         from sympy.stats import Normal, variance
-        deposits, energy, ref = sympy.symbols("d1 d2", positive=True), *sympy.symbols("energy ref", positive=True)
-        constants = [Normal(f"c{i}", *(sympy.Float(x) for x in scale)) for i, scale in enumerate(self.SCALES)]
-        spread = sympy.sqrt(variance(sum(c * d for c, d in zip(constants, deposits)) / energy)) / ref
+        deposits, sigmas = sympy.symbols("d1 d2", positive=True), sympy.symbols("s1 s2", positive=True)
+        energy, ref = sympy.symbols("energy ref", positive=True)
+        constants = [Normal(f"c{i}", 1, sigma) for i, sigma in enumerate(sigmas)]       # the mean drops out
+        terms = [variance(c) * d ** 2 for c, d in zip(constants, deposits)]     # independent: variances add
+        spread = sympy.sqrt(sum(terms)) / energy / ref
         for offset in self.OFFSETS:
             r = self.result(offset)
             rows = [ln.split(",")[1:] for ln in (self.d / "two.csv").read_text().splitlines()[2:]]
             visible = [math.fsum(float(x[i]) for x in rows) / len(rows) / r["mip_unit"][0]["mip_MeV"] for i in (0, 1)]
-            want = float(spread.subs({**dict(zip(deposits, visible)), energy: self.ENERGY, ref: self.REF}))
+            want = float(spread.subs({**dict(zip(deposits, visible)), **{s: x[1] for s, x in zip(sigmas, self.SCALES)},
+                                      energy: self.ENERGY, ref: self.REF}))
             with self.subTest(offset=offset):
                 self.assertAlmostEqual(r["tolerance"]["parts"]["em_scale"], want, delta=1e-9)
 
