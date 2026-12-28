@@ -133,12 +133,21 @@ class JsonArgumentParser(argparse.ArgumentParser):
         self.exit(2, f"{self.prog}: error: {message}\n")
 
 
+OUTPUT_FILES = (*bdt_records.RESULT_FILES, "fold_manifest.json", "split_report.json", "run_summary.json")
+
+
 def run(args) -> tuple[str, dict]:
+    with bdt_inputs.removes_new_files(args.out_dir, OUTPUT_FILES):
+        return train(args)
+
+
+def train(args) -> tuple[str, dict]:
     state = bdt_inputs.read_configuration(args, MODULES)
     bdt_backends.open_backend(args, state)
     bdt_inputs.read_events(args, state)
     bdt_weights.apply_policy(args, state)
     bdt_folds.assign_folds(args, state)
+    bdt_backends.check_features(args, state)
     bdt_records.open_output(args, state)
     bdt_folds.check_folds(args, state)
     bdt_weights.weigh_folds(args, state)
