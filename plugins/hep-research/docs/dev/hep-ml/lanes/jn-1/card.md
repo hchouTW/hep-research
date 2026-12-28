@@ -48,9 +48,24 @@ All tolerances are fixed here, before the first run.
 | N2 | Null groups: id column missing; training without null groups (`drop`); a training event that lost its group | exit 2, 2 and 1, message names the way out, nothing written | behavioral |
 | S1 | Every accepted manifest of the chain passes `check_split_integrity.py --strict`; so does the manifest that the run wrote | exit 0 | other tool |
 | R1 | Group names alone: statement on stderr and in `not_checked` when `compared_by` is `["group"]`, absent when an id is compared | text | review |
-| R2 | Event keys and ids that are time stamps: 100,000 new stamps in the period of 1,000 training stamps, microseconds | accepted; before the change rejected. Single-precision copies of the training stamps still rejected | by hand |
+| R2 | Event keys and ids that are time stamps: 100,000 new stamps in the period of 1,000 training stamps, microseconds | accepted (round 2: judged over seeds, R5); before the change rejected. Single-precision copies of the training stamps still rejected | by hand |
 | R3 | Manifest of the user at a path that the run writes, also through a link | exit 2, file unchanged byte for byte; the same manifest elsewhere is accepted | behavioral |
 | R4 | `class-only` with groups: 60 tables with 5 flags per run that have no relation to the class, 8, 12, 20 and 40 one-class runs | no finding in any; a variable that varies within a run and is filled in one class only is a finding also with 2 runs | by construction |
+
+### Round 2, fixed before its first run
+
+Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of the smallest step between the `n` training numbers, `m` the number of new names.
+
+- **What chance gives.** For stamps that are uniform over a period T the smallest step is about T/n^2, so about 2 t m n / T = 0.002 m/n training numbers have a new one within t: 0.2, 0.8 and 0.16 for the three sizes of R5. Within runs or spills the density is higher than m/T and this formula is too small. So it is not used; two estimates from the sample replace it:
+  1. *Beside.* Within half a step (500 t) of a training number lies no other one. With an even density over this short range each number there is within t with probability 1/500, whatever the runs and spills do. The count of near misses given all numbers within half a step is binomial with share 1/500.
+  2. *Among themselves.* Events in bursts can be closer than any even density says. If new and training events come from one process, there are 2 n m pairs across for every m^2 + n^2 within the samples; the training has none within t by the choice of t. So the near misses, given them and the near pairs of the new names, are binomial with odds 2 n m / (m^2 + n^2).
+- **Limit.** Refused when both give a probability below 1e-4 for at least as many near misses. Otherwise the count, examples and the larger expectation are a warning and stand in `not_checked`. One near miss is never refused (its probability is at least 1/500). A number equal to a training number in another spelling is refused at once, as before.
+- **What is given up.** A few training events with noise in their names among many new ones are a warning only; so is a sample of fewer than about 14 names when the training has as few.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| R5 | Honest new stamps, 100 seeds for each case: uniform with n/m = 1,000/100,000, 1,000/400,000, 5,000/400,000; milliseconds; spills (5 s every 100 s); bursts (three events within 0.3 ms on average) | at most 1 refusal in 100 for every case; the uniform cases with near misses in at least 5 of 100 samples, else the check says nothing | simulation of known origin |
+| R6 | The training names with noise of up to 0.0009 of the smallest step, all of them alone and all of them among the new stamps of R5, 100 seeds; 50 of them alone | refused in 100 of 100 | by construction |
 
 - Repairs without a row here have a test each; the list is in `todo-answers.md`.
 - Every changed line that decides something has a broken variant that a named test kills, and an unchanged copy passes.
