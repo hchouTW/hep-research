@@ -336,16 +336,34 @@ def event_scores(theta, x, lo, hi, steps):
 
 def sweights(F):
     """sPlot (Pivk and Le Diberder 2005) for per-event component densities F (events x K) of the discriminating
-    variable: extended-ML yields N (Newton), W_kl = sum F_ik F_il / D_i^2, V = W^-1, sWeights w_ic = sum_k V_ck F_ik / D_i.
+    variable: extended-ML yields N (Newton, a step halved until every event density is positive and -log L does not rise:
+    -log L is convex, but a full step can leave its domain and end at another stationary point), W_kl = sum F_ik F_il / D_i^2, V = W^-1, sWeights w_ic = sum_k V_ck F_ik / D_i.
     Returns (N, W, all sWeights events x K)."""
     n, kc = F.shape
     y = np.full(kc, n / kc)
+
+    def neg_log_l(v):
+        dens = F @ v
+        return float(np.sum(v) - np.sum(np.log(dens))) if np.all(dens > 0) else math.inf
+
+    value = neg_log_l(y)
+    if not math.isfinite(value):
+        raise FitError("an event has zero density in every component of the discriminating variable")
     for _ in range(200):
         D = F @ y
         g = (F / D[:, None]).sum(axis=0) - 1.0
         H = -(F[:, :, None] * F[:, None, :] / (D ** 2)[:, None, None]).sum(axis=0)
-        step = np.linalg.solve(H, -g)
-        y = y + step
+        try:
+            step = np.linalg.solve(H, -g)
+        except np.linalg.LinAlgError:
+            raise FitError("the yield fit of the discriminating variable is singular: its components are not distinct") from None
+        new = neg_log_l(y + step)
+        for _ in range(60):
+            if new <= value + 1e-12 * (1.0 + abs(value)):  # rounding of a sum over the events
+                break
+            step = 0.5 * step
+            new = neg_log_l(y + step)
+        y, value = y + step, new
         if np.max(np.abs(step) / np.maximum(1.0, np.abs(y))) < 1e-12:
             break
     else:
