@@ -159,6 +159,10 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
   apart. Resampling (`assets/hep_metrics.py` `cell_resample`) is the alternative that keeps positive weights without
   |w|.
+- **Class balancing.** `class_balancing: equal-sum` gives both classes the same sum of training weights in each fold, for
+  a signal whose physical weights are tiny beside the background's. Metrics, yields and working points keep the
+  physical weights. It changes the prior by a factor that differs slightly between folds (recorded), so a probability
+  needs `assets/calibration.py` on out-of-fold scores.
 - **Selection.** The Asimov significance Z_A = sqrt(2((s+b) ln(1+s/b) - s)) at the best cut (`asimov`), or weighted
   AUC (`auc`) only as a proxy when the yields are not set, on the validation parts; test-fold metrics are reported
   once.

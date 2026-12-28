@@ -71,6 +71,52 @@ def phi(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
+TOY_AUC = phi(math.sqrt(1.36 / 2))  # Bayes-optimal AUC of shifted_gaussians: Phi(|shift| / sqrt 2), |shift|^2 = 1.36
+
+
+def shifted_gaussians(n=20000, seed=1, signal=1.0, background=1.0, spread=False):
+    """SYNTHETIC: unit Gaussians in f0..f3, the signal shifted by (1, 0.6) in f0 and f1; columns of an .npz file. The
+    weights are constant per class, or with spread uniform in (0.2, 1.8) times that constant."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    y = (rng.random(n) < 0.5).astype(int)
+    x = rng.normal(size=(n, 4))
+    x[:, 0] += y
+    x[:, 1] += 0.6 * y
+    w = np.where(y == 1, signal, background)
+    if spread:
+        w = w * rng.uniform(0.2, 1.8, n)
+    return {"label": y, "w": w, "evt": np.arange(n) * 7919 % 1000003, **{f"f{i}": x[:, i] for i in range(4)}}
+
+
+def train(folder, data, name="run", policy="reject", fmt="npz", **over):
+    """One run of the tool on a dictionary of columns: exit code, JSON output, output folder."""
+    import numpy as np
+    folder = Path(folder)
+    if fmt == "npz":
+        np.savez(folder / f"{name}.npz", **data)
+    else:
+        with open(folder / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
+            wr = csv.writer(fh)
+            wr.writerow(data)
+            wr.writerows(zip(*(np.asarray(v).tolist() for v in data.values())))
+    cfg = {"features": [f"f{i}" for i in range(4)], "label": "label", "weight": "w", "event_number": "evt",
+           "folds": 2, "backend": "xgboost", "objective": "auc",
+           "hyperparameters": {"max_depth": [3], "learning_rate": [0.1], "n_estimators": [60]}}
+    cfg.update(over)
+    (folder / f"{name}.json").write_text(json.dumps(cfg), encoding="utf-8")
+    code, out, err = run("--data", folder / f"{name}.{fmt}", "--config", folder / f"{name}.json", "--negative-weights",
+                         policy, "--status", "synthetic", "--out-dir", folder / name)
+    if not isinstance(out, dict):
+        raise AssertionError(f"no JSON output (exit {code}): {err}")
+    return code, out, folder / name
+
+
+def read_scores(folder):
+    with open(Path(folder, "scores.csv"), encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
 class Contract(unittest.TestCase):
     def test_help_without_numpy(self):
         with tempfile.TemporaryDirectory() as d:
@@ -268,13 +314,56 @@ class Backend:
             self.assertEqual(d_check.returncode, 0, d_check.stdout + d_check.stderr)
 
 
+class ClassBalancing:
+    """class_balancing equal-sum, mixed into one TestCase per backend."""
+
+    def test_equal_sum_trains_a_rare_class(self):
+        """Signal weights 1e-4 of the background's: with equal sums the AUC is the analytic one, and the reported yields
+        are still the physical ones."""
+        with tempfile.TemporaryDirectory() as d:
+            data = shifted_gaussians(signal=1e-4)
+            code, out, folder = train(d, data, backend=self.backend, class_balancing="equal-sum")
+            self.assertEqual(code, 0, out)
+            self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], TOY_AUC, delta=0.015)
+            self.assertAlmostEqual(out["weights"]["evaluated_weight_sum"]["signal"],
+                                   1e-4 * int(data["label"].sum()), delta=1e-9)
+            weights = json.loads((folder / "run_summary.json").read_text())["weights"]
+            self.assertEqual(weights["class_balancing"], "equal-sum")
+            factors = weights["training"]["class_factors_per_fold"]
+            self.assertEqual(len(factors), 2)
+            for f in factors:  # equal sums S/2 each: the ratio of the factors is the inverse ratio of the class sums
+                self.assertAlmostEqual(f["signal"] / f["background"] / 1e4, 1.0, delta=0.1)
+
+    def test_the_default_is_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out, folder = train(d, shifted_gaussians(n=600), backend=self.backend)
+            self.assertEqual(code, 0, out)
+            weights = json.loads((folder / "run_summary.json").read_text())["weights"]
+            self.assertEqual(weights["class_balancing"], "none")
+            self.assertIsNone(weights["training"]["class_factors_per_fold"])
+            self.assertIn("class_balancing", out["defaults_used"])
+
+    def test_equal_sum_refuses_a_class_without_weight_and_other_bad_input(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = shifted_gaussians(n=600, signal=0.0)
+            code, out, _ = train(d, data, backend=self.backend, class_balancing="equal-sum")
+            self.assertEqual((code, out["status"]), (2, "rejected"))
+            self.assertIn("positive sum", out["error"])
+            code, out, _ = train(d, data, backend=self.backend, class_balancing="balanced")
+            self.assertEqual(code, 2)
+            code, out, _ = train(d, data, backend=self.backend, class_balancing="equal-sum", task="regression",
+                                 objective="rmse")
+            self.assertEqual(code, 2)
+            self.assertIn("classifier only", out["error"])
+
+
 def manifest_train_ids(manifest, fold):
     return {i for k in range(len([x for x in manifest if x.startswith("fold")])) if k != fold
             for i in manifest[f"fold{k}"]} - set(manifest[f"fold{fold}"])
 
 
 @unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
-class XgboostBackend(Backend, unittest.TestCase):
+class XgboostBackend(Backend, ClassBalancing, unittest.TestCase):
     backend = "xgboost"
 
     def test_integer_weights_equal_duplicated_events(self):
@@ -316,7 +405,7 @@ class XgboostBackend(Backend, unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
-class SklearnBackend(Backend, unittest.TestCase):
+class SklearnBackend(Backend, ClassBalancing, unittest.TestCase):
     backend = "sklearn"
 
 

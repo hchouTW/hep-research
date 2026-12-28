@@ -27,6 +27,10 @@ Method:
            policies distort the training density (|w|, or the positive-weight events only, instead of the signed
            weights): with negative weights present the output warns, and the effect must be shown against a
            signed-weight or resampled training (references/ml-analysis-weights.md, "Negative weights", options 3-4).
+           class_balancing "equal-sum" (classification) multiplies the training weights of each class, fold by fold, so
+           that both classes have the same sum; it needs a positive sum in each class. It changes the prior, by a
+           slightly different factor in each fold (class_factors_per_fold): use calibration.py on the out-of-fold scores
+           before reading them as probabilities. Evaluation keeps the physical weights.
   checks   overtraining: the weighted Kolmogorov distance between the training and test score distributions per
            class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Importance
            (xgboost): gain, cover and TreeSHAP (mean |pred_contribs| on the test folds). Working points: score cuts
@@ -52,7 +56,8 @@ Input:
                   optional: "id" (row id column; default the row index), "missing_values": {feature: sentinel},
                   "mass_column", "seed" (0), "n_threads" (1), "early_stopping_rounds" (0 = off),
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
-                  "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT)}
+                  "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
+                  "class_balancing" ("none"|"equal-sum")}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
@@ -106,7 +111,8 @@ INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'",
            "uproot": "pip install uproot awkward  (optional extra `root-uproot`; for ROOT input)"}
 DEFAULTS = {"signal_label": 1, "seed": 0, "n_threads": 1, "early_stopping_rounds": 0, "validation_fraction": 0.2,
             "working_point_efficiencies": [], "tree_method": "hist", "model_format": "json", "asimov_scale": 1.0,
-            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20}
+            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20, "class_balancing": "none"}
+BALANCING = ("none", "equal-sum")
 REQUIRED = ("features", "label", "weight", "event_number", "folds", "backend", "hyperparameters", "objective")
 
 
@@ -163,6 +169,10 @@ def load_config(path) -> tuple[dict, list[str]]:
             raise InputError("mass_column and working_point_efficiencies apply to a classifier only")
     elif cfg["objective"] not in ("auc", "asimov"):
         raise InputError("objective must be auc or asimov")
+    if cfg["class_balancing"] not in BALANCING:
+        raise InputError(f"class_balancing must be one of {BALANCING}")
+    if cfg["class_balancing"] != "none" and cfg["task"] == "regression":
+        raise InputError("class_balancing applies to a classifier only")
     if not isinstance(cfg["mass_bins"], int) or isinstance(cfg["mass_bins"], bool) or cfg["mass_bins"] < 2:
         raise InputError("mass_bins must be an integer >= 2")
     if not isinstance(cfg["folds"], int) or isinstance(cfg["folds"], bool) or cfg["folds"] < 2:
@@ -274,6 +284,18 @@ def best_asimov(np, s, y, w, scale):
     cs = np.cumsum(np.where(ys == 1, ws, 0.0)) * scale
     cb = np.cumsum(np.where(ys == 0, ws, 0.0)) * scale
     return max((asimov_z(float(a), float(b)) for a, b in zip(cs, cb)), default=0.0)
+
+
+def class_factors(y, w) -> dict[str, float]:
+    """Factors that give both classes the same sum of training weights and keep the total (class_balancing equal-sum)."""
+    sums = {name: math.fsum(w[y == cls].tolist()) for cls, name in ((1, "signal"), (0, "background"))}
+    for name, total in sums.items():
+        if not total > 0:
+            raise InputError(f"the {name} training weights sum to {total:g}; class_balancing equal-sum needs a positive sum")
+    factors = {name: 0.5 * (sums["signal"] + sums["background"]) / total for name, total in sums.items()}
+    if not all(0 < f < math.inf for f in factors.values()):
+        raise InputError(f"class_balancing equal-sum is not possible with the training weight sums {sums}")
+    return factors
 
 
 def n_eff(np, w):
@@ -593,6 +615,20 @@ def run(args) -> tuple[str, dict]:
                          f"event_number keys ({len(set(keys))} here) go to validation, so raise "
                          "validation_fraction, use fewer folds, a finer key or more events")
 
+    # the training weights of each fold; the early-stopping weights take the same factors, the evaluation never does
+    fold_weights, factors_per_fold = [], []
+    for k in range(K):
+        tr = (fold != k) & ~is_val & train_ok
+        if not reg and len(np.unique(y[tr])) < 2:
+            raise InputError(f"the training part of fold {k} lacks a class")
+        wk = w_train
+        if cfg["class_balancing"] == "equal-sum":
+            factors = class_factors(y[tr], wk[tr])
+            factors_per_fold.append(factors)
+            wk = wk * np.where(y == 1, factors["signal"], factors["background"])
+        fold_weights.append(wk)
+    weights_out.update(class_balancing=cfg["class_balancing"], class_factors_per_fold=factors_per_fold or None)
+
     grid_names = sorted(cfg["hyperparameters"])
     grid = [dict(zip(grid_names, combo)) for combo in itertools.product(*(cfg["hyperparameters"][g] for g in grid_names))]
     trained: dict = {}
@@ -602,10 +638,8 @@ def run(args) -> tuple[str, dict]:
         for k in range(K):
             tr = (fold != k) & ~is_val & train_ok
             va = (fold != k) & is_val
-            if not reg and len(np.unique(y[tr])) < 2:
-                raise InputError(f"the training part of fold {k} lacks a class")
-            model = backend.fit(np, x[tr], y[tr], w_train[tr], x[va & train_ok], y[va & train_ok],
-                                w_train[va & train_ok], hp)
+            model = backend.fit(np, x[tr], y[tr], fold_weights[k][tr], x[va & train_ok], y[va & train_ok],
+                                fold_weights[k][va & train_ok], hp)
             trained[(gi, k)] = model
             if not usable[k]:  # nothing to score (scikit-learn refuses an empty array); nanmean skips it
                 vals.append(float("nan"))
@@ -728,13 +762,14 @@ def run(args) -> tuple[str, dict]:
         "training_domain": domain,
         "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"]}]
                           if cfg["missing_values"] else []),
-        "weights": {"source": cfg["weight"], "negative_weight_treatment": treatment, "class_balancing": "none",
+        "weights": {"source": cfg["weight"], "negative_weight_treatment": treatment, "class_balancing": cfg["class_balancing"],
                     "used_in": ["loss", "metrics"],
                     "training": {"negative_weight_treatment": ({"abs-train-signed-eval": "abs", "drop": "dropped",
                                                                 "reject": "signed"}[args.negative_weights]
                                                                if neg.any() else "none-present"),
                                  "n_negative": int(neg.sum()) if args.negative_weights != "drop" else 0,
-                                 "description": weights_out["training_weights"]},
+                                 "description": weights_out["training_weights"],
+                                 "class_factors_per_fold": weights_out["class_factors_per_fold"]},
                     "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
                                    "negative_sum": weights_out["negative_sum"]}},
         "model_hash": model_hash, "models": model_files,
