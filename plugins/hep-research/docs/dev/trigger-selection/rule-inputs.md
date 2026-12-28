@@ -127,7 +127,9 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
 ## Measurement-spec
 
 `trigger_design_ref` and `corrections[].trigger_plan_ref` need the capability `measurement:trigger-design-v1` in a specification of
-any contract version: E `measurement.trigger_design_capability_missing`.
+any contract version: E `measurement.trigger_design_capability_missing`. With `trigger_design_ref`, also in any version: the design is in `inputs[]` with
+its type and `sha256`, E `trigger_design_input_missing`; there is a trigger-efficiency correction, and each of them names its plan,
+E `trigger_plan_ref_missing`. A specification that declares the capability and uses neither key gets no finding.
 
 ## Project check
 

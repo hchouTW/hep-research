@@ -999,10 +999,19 @@ bad["measurement_trigger_design_no_plan.json"] = (measurement_bound(lambda d, e:
                                                   ["measurement.trigger_plan_ref_missing"])
 bad["measurement_trigger_design_not_an_input.json"] = (measurement_bound(lambda d, e: d.update(inputs=[])),
                                                        ["measurement.trigger_design_input_missing"])
+# one trigger-efficiency correction names its plan, a second one does not
+bad["measurement_trigger_design_second_no_plan.json"] = (measurement_bound(lambda d, e: e["corrections"].append(
+    dict({k: v for k, v in e["corrections"][0].items() if k != "trigger_plan_ref"}, effect_id="second_trigger_efficiency"))),
+                                                         ["measurement.trigger_plan_ref_missing"])
+# the binding rule holds in a specification that names an older contract version
+bad["measurement_trigger_design_older_version.json"] = (measurement_bound(lambda d, e: (
+    d.update(contract_version="3.39.0", inputs=[]), d["versions"].update(contracts="3.39.0"), e["corrections"][0].pop("trigger_plan_ref"))),
+                                                        ["measurement.trigger_design_input_missing", "measurement.trigger_plan_ref_missing"])
 # a valid artifact that inherits 'illustrative' from a design: the publication gate alone refuses it (gate.illustrative)
 VALID["statres_illustrative.json"] = dict(statres_v26(assumption_ledger=[]), status=["illustrative"], inputs=[
     {"ref": "trigger_design.json", "artifact_type": "trigger-design", "sha256": "0" * 64, "status": ["illustrative"]}])
 bad["statres_illustrative_observed.json"] = (dict(statres_v26(), status=["illustrative", "observed"]), ["status.conflict"])
+bad["statres_illustrative_validated.json"] = (dict(statres_v26(), status=["illustrative", "validated-in-scope"]), ["status.conflict"])
 
 
 def main() -> None:

@@ -753,7 +753,17 @@
   "measurement_trigger_design_not_an_input.json": [
    "measurement.trigger_design_input_missing"
   ],
+  "measurement_trigger_design_second_no_plan.json": [
+   "measurement.trigger_plan_ref_missing"
+  ],
+  "measurement_trigger_design_older_version.json": [
+   "measurement.trigger_design_input_missing",
+   "measurement.trigger_plan_ref_missing"
+  ],
   "statres_illustrative_observed.json": [
+   "status.conflict"
+  ],
+  "statres_illustrative_validated.json": [
    "status.conflict"
   ]
  },

@@ -126,7 +126,9 @@ Software checks establish contract consistency only, not physical validity.
   `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
   (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
   `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`;
-  a specification of any contract version needs it, and a plan reference without the design is an error.
+  these rules hold for a
+  specification of any contract version: the capability is declared, the design is in `inputs[]` with its hash, and each trigger-efficiency correction
+  names its plan.
   `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
   scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
   The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
