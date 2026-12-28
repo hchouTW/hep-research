@@ -70,7 +70,7 @@ VARIANTS = {
     "part without rows refused": (INPUTS, "if name not in own]) and fragment.count_rows():", "if name not in own]):"),
     "partition keys not counted as columns": (INPUTS, "*get_partition_keys(fragment.partition_expression)}", "}"),
     "shorter branch accepted": (INPUTS, "        _refuse_uneven(path, chunk)\n        chunks.append(chunk)\n    return chunks\n", "        chunks.append(chunk)\n    return chunks\n"),
-    "shorter column accepted by the other way": (INPUTS, "        _refuse_uneven(path, chunk)\n        chunks.append(chunk)\n        first", "        chunks.append(chunk)\n        first"),
+    "shorter column accepted by the other way": (INPUTS, "        first += _refuse_uneven(path, chunk)\n", "        first += len(next(iter(chunk.values())))\n"),
     "late field not seen": (INPUTS, "if column.first_element_index:", "if False:"),
     "late field inside another not seen": (INPUTS, "while fields[number].parent_field_id != number:", "while False:"),
     "late fields not announced": (INPUTS, 'late_fields(path, tree, list(leaves.values())) if suffix == ".root" else []', "[]"),

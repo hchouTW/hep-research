@@ -301,11 +301,12 @@ def _chunks(path, suffix, tree, leaves, stored) -> list[dict]:
     return chunks
 
 
-def _refuse_uneven(path, chunk) -> None:
-    """A ROOT branch that was made after the first events holds its values from row 0 on, so they stand beside the wrong events."""
-    rows = {name: len(values) for name, values in chunk.items()}
+def _refuse_uneven(path, chunk) -> int:
+    """The number of rows. A ROOT branch that was made after the first events holds its values from row 0 on, so they stand beside the wrong events."""
+    rows = {name: len(values) for name, values in chunk.items() if getattr(values, "ndim", 1)}  # the user of a column refuses a single value
     if len(set(rows.values())) > 1:
         raise InputError(f"{path}: the columns differ in their number of rows, {rows} in one piece of the table: values and events cannot be matched")
+    return max(rows.values(), default=0)
 
 
 def late_fields(path, tree, names) -> list[str]:
@@ -347,9 +348,8 @@ def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[l
             elif name not in nullable and isinstance(values, list) and None in values:
                 raise InputError(f"column {name!r}, row {first + values.index(None) + 1}: null; an id, label, key or mass needs a value")
             chunk[name] = values
-        _refuse_uneven(path, chunk)
+        first += _refuse_uneven(path, chunk)
         chunks.append(chunk)
-        first += len(next(iter(chunk.values()), ()))
     return header, chunks
 
 
