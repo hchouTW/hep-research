@@ -251,8 +251,8 @@
  "from_help": [
   {
    "page": "overlapping-pulses",
-   "text": "at the probability 0.5 about 82% of the pulses lie within one σ, and about 75% for the first amplitude",
-   "source": "about 82% and not 68% of the pulses lie within one sigma (probability 0.5), and about 75% for the first amplitude"
+   "text": "at the probability 0.5 about 82% of the pulses lie within one σ, and about 74% for the first amplitude",
+   "source": "about 82% and not 68% of the pulses lie within one sigma (probability 0.5), and about 74% for the first amplitude"
   },
   {
    "page": "overlapping-pulses",

@@ -71,19 +71,19 @@ def main():
             if (root / name).exists():
                 shutil.copy(root / name, copy / name)
         mine = sorted(VARIANTS, key=lambda v: v[4])[part::parts]
-        for test in sorted({v[4] for v in mine}):
-            code, ran, reasons = run_test(copy, test)
-            report[f"unchanged: {test}"] = {"passes": code == 0 and ran, "reasons": reasons}
+        for wanted in sorted({v[4] for v in mine}):
+            code, ran, reasons = run_test(copy, wanted)
+            report[f"unchanged: {wanted}"] = {"passes": code == 0 and ran, "reasons": reasons}
             good = good and code == 0 and ran
-        for title, file, before, after, test in mine:
+        for title, file, before, after, wanted in mine:
             text = (copy / file).read_text(encoding="utf-8")
             if text.count(before) != 1:
                 raise SystemExit(f"variant does not apply: {title} ({text.count(before)} places)")
             (copy / file).write_text(text.replace(before, after), encoding="utf-8")
-            code, ran, reasons = run_test(copy, test)
+            code, ran, reasons = run_test(copy, wanted)
             (copy / file).write_text(text, encoding="utf-8")
             caught = code == 1 and ran and all(r.startswith("AssertionError") for r in reasons) and bool(reasons)
-            report[title] = {"caught": caught, "test": test, "reasons": reasons}
+            report[title] = {"caught": caught, "test": wanted, "reasons": reasons}
             good = good and caught
         if part == 0:
             page = subprocess.run([sys.executable, "-B", str(root / "docs/dev/hep-ml/lanes/p1/studies/broken_variants.py"), str(root), sources,

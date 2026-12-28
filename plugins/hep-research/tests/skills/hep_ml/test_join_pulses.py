@@ -42,16 +42,6 @@ TREES = {"features": SAMPLES, "label": "label", "signal_label": 1, "weight": "we
 FOLDER = None  # of all runs of this module
 
 
-def setUpModule():
-    global FOLDER
-    holder = tempfile.TemporaryDirectory()
-    unittest.addModuleCleanup(holder.cleanup)
-    unittest.addModuleCleanup(classification_table.cache_clear)
-    unittest.addModuleCleanup(network_run.cache_clear)
-    unittest.addModuleCleanup(tree_run.cache_clear)
-    FOLDER = Path(holder.name)
-
-
 def call(script, *arguments, code=0):
     """The last JSON document that a tool prints."""
     res = subprocess.run([sys.executable, "-B", str(checks.ML / script), *map(str, arguments)], capture_output=True, text=True,
@@ -162,8 +152,27 @@ def weighted_auc(score, label, weight):
     return float(signal @ (below + 0.5 * background) / (signal.sum() * background.sum()))
 
 
+class SharedRuns(unittest.TestCase):
+    """One folder and one training per sample for all tests of the module."""
+
+    @classmethod
+    def setUpClass(cls):
+        global FOLDER
+        if FOLDER is None:
+            holder = tempfile.TemporaryDirectory()
+            FOLDER = Path(holder.name)
+
+            def discard():
+                global FOLDER
+                FOLDER = None
+                for made in (classification_table, network_run, tree_run):
+                    made.cache_clear()
+                holder.cleanup()
+            unittest.addModuleCleanup(discard)
+
+
 @needs_torch
-class PulseRegression(unittest.TestCase):
+class PulseRegression(SharedRuns):
     def test_shape_and_filter_of_the_generator(self):
         """The pulse of this module, written without the asset, is the one of the generator."""
         np.testing.assert_allclose(wave.template(wave.read_config({"noise": WHITE})["pulse"]), SHAPE, atol=1e-12)
@@ -291,7 +300,7 @@ class PulseRegression(unittest.TestCase):
         self.assertFalse((FOLDER / "unseen.csv").exists())
 
 
-class PulseClasses(unittest.TestCase):
+class PulseClasses(SharedRuns):
     """P5 to P7. The likelihood ratio of two known shapes in white noise has the AUC Phi(distance / sqrt 2)."""
 
     def compare(self, score, rows, below):

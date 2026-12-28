@@ -77,7 +77,7 @@ VARIANTS = {
     "timing ratios exchanged": (PAGE, exchange("1.006 (0.002)", "1.020 (0.004)"), "records"),
     "probability of the absent pulse": (PAGE, swap("at the probability 0.5 about", "at the probability 0.9 about"), "records"),
     "sigma of the filter in the two-pulse example": (PAGE, swap("σ_F = 0.793;", "σ_F = 0.825;"), "records"),
-    "coverage of the first amplitude": (PAGE, swap("about 75% for the first", "about 68% for the first"), "records"),
+    "coverage of the first amplitude": (PAGE, swap("about 74% for the first", "about 68% for the first"), "records"),
     "levels of saturation exchanged": (PAGE, exchange("cut at 12", "cut at 14"), "records"),
     "bins left out without a word": (PAGE, swap("The bins 3-4 and 4-5, left out here, are like 5-6.\n", ""), "limits_stand"),
     "no rule for a reference that is as good": (PAGE, swap("**Where the filter or a converged fit is as good, use it**", "A network is flexible"), "limits_stand"),

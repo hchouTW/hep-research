@@ -228,7 +228,7 @@ The bins 3-4 and 4-5, left out here, are like 5-6.
   both agree within 1 to 2%.
 - **Pulses that can be absent.** Then the delay of the second pulse is not defined: the asset refuses the target `second_delay`
   if `second_pulse.probability` is below 1. `second_amplitude` is allowed (absent means 0), but its errors are not Gaussian:
-  at the probability 0.5 about 82% of the pulses lie within one σ, and about 75% for the first amplitude, without a fault of σ.
+  at the probability 0.5 about 82% of the pulses lie within one σ, and about 74% for the first amplitude, without a fault of σ.
 
 **Time of a single pulse: no advantage of the network.** With a converged fit as the reference (white noise, amplitudes 5 to
 20, start free within half a period) the resolution of the network divided by that of the fit is 1.006 (0.002) at the noise
