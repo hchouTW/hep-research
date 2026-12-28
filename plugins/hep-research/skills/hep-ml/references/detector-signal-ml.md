@@ -70,16 +70,16 @@ that noise per sample; pulse and samples as below, mean shift removed.
 
 Synthetic pulses, `waveform_regressor.py --example noise`: a network trained on white noise and tested on noise with the
 correlation 0.7 per sample. Pulse CR-(RC)⁴ with its peak at 1.8 sampling periods, 10 samples from 3 periods before the
-peak, amplitudes in units of the noise per sample; mean and, in brackets, scatter of five training seeds.
+peak, amplitudes in units of the noise per sample; mean and, in brackets, scatter of ten training seeds.
 
 | Noise of the test pulses | σ of the matched filter | σ of the filter for white noise | Network: resolution / matched filter | Network: pull width |
 | --- | --- | --- | --- | --- |
 | White, as in training | 0.793 | 0.793 | 1.000 (0.001) | 1.00 (0.00) |
-| Correlated | 0.825 | 1.232 | 1.50 (0.03) | 1.54 (0.01) |
+| Correlated | 0.825 | 1.232 | 1.51 (0.02) | 1.54 (0.01) |
 
 The network behaves like a filter with stale weights: its resolution is 50% worse than the matched filter's, and its σ is
 too small by a third. Trained on the correlated noise it reaches the matched filter again (ratio 1.000 (0.001), pull
-width 1.00 (0.00)). The check of the training domain does not find this error: it flags 1.8% (0.4%) of the pulses,
+width 1.00 (0.00)). The check of the training domain does not find this error: it flags 1.9% (0.4%) of the pulses,
 against about 1% by construction. (It compares the distance of each waveform from the training waveforms with a threshold;
 the asset stores it with the model.) So compare the autocorrelation of current random-trigger data, per level of pile-up and
 gain, with that of training, and retrain when the weights of the filter would be renewed.
@@ -113,10 +113,24 @@ splits with `make_grouped_splits.py`:
 Report both results side by side, next to a filter with the nominal shape and one with the constants of each channel.
 Channels count as single trials: the uncertainty of the result on new channels, and of any result with few training
 channels, comes from the number of channels, not of pulses. How much depends on the choice of the training channels
-shows only when the training is repeated with other channels. On channels not seen in training the predicted σ was too
-small in a synthetic test ([Predicted uncertainty](#predicted-uncertainty)). Calibrate gain and shape per channel first.
+shows only when the training is repeated with other channels. Calibrate gain and shape per channel first.
 
-<!-- numbers pending: example `channels`, mixed channels next to held-out channels, with uncertainties over channels -->
+Example `channels` (synthetic; 16 channels in training, gain spread 5%, shape spread 10%, amplitudes 0 to 50 in units of the
+noise per sample; mean and scatter of ten trainings, each with other channels):
+
+| | Channels of training | 200 other channels |
+| --- | --- | --- |
+| RMS error, network | 1.58 (0.17) | 1.85 (0.11) |
+| RMS error, filter with the nominal shape | 2.23 (0.27) | 2.11 (0.06) |
+| RMS error, filter with the constants of each channel | 0.96 (0.01) | 0.96 (0.00) |
+| Pulls within one σ, network (68% wanted) | 68% (3%) | 62% (4%) |
+| The same without pulses flagged as outside the training domain | 68% (3%) | 62% (4%) |
+
+The network beats the nominal filter, also on other channels, but the calibrated filter beats both by a factor of 2. For one
+training the choice of the 200 test channels gives an uncertainty of 0.06 on the RMS error; the choice of the 16 training
+channels comes on top. Hold out whole channels for the validation too, or the network can learn the training channels by heart.
+In the asset, a test sample contains channels seen in training only if it has the same `set`, `gain_spread` and
+`stretch_spread` as the training.
 
 ### Comparing at equal bias
 
@@ -135,7 +149,7 @@ integration; the lower edge is the mirror image):
 | 3 to 4 σ_F | −0.02 | 0.97 | 0.97 |
 
 The filter has bias 0, spread 1 and slope 1 in every bin. A trained network shows the same at the edge: bias
-−0.64 (0.02) and spread 0.56 (0.01) in the last bin (synthetic, `--example single-pulse`, five seeds). With a slope below
+−0.65 (0.02) and spread 0.56 (0.01) in the last bin (synthetic, `--example single-pulse`, ten seeds). With a slope below
 1, spread / slope is the resolution at equal bias; it does not fall below σ_F.
 
 For a Gaussian spectrum of mean μ and width S everything is exact: slope `k = S²/(S² + σ_F²)`, bias `(k − 1)(A − μ)` at
@@ -148,6 +162,8 @@ the amplitude A, spread `k σ_F`, so spread / slope = σ_F at every amplitude. T
   make it flat. A steep spectrum gives a bias everywhere, not only at the edge.
 - An RMS error over the training spectrum contains this effect; never call it a resolution. Nor does a good pull width
   exclude the bias: over the whole sample of the example the pull has the width 1.00 (0.00).
+- The edges need the most training pulses: with 60,000 instead of 200,000, the spread of a dense network at the edge was up to
+  0.15 σ_F above the ideal, while the resolution inside did not change.
 
 <!-- example: source citation -->
 A calibration by squared-error regression depends on the training spectrum and can be biased even if the test sample has
@@ -167,12 +183,11 @@ check finds every case:
 - **Other noise:** pull width 1.54 (0.01) in the example under [Noise](#noise). What shows it is the autocorrelation of
   random-trigger data at the present pile-up, not the domain check and not a pedestal run.
 - **Channels not seen in training:** flagging pulses outside the training domain removes the extreme pulls but does not
-  restore the coverage. In one synthetic training 57.6% of the pulses that were **not** flagged lay within one σ (57.0% of
-  all pulses, in single channels between 14% and 90%), instead of 68%. Measure the coverage on held-out channels, and quote
-  it next to the pull width, which a few pulses can dominate.
-- **Saturated pulses:** the flag per sample finds them; train with them or give no estimate.
-
-<!-- numbers pending: example `saturation`, pull width with and without saturated pulses in training -->
+  restore the coverage. In the [example](#splits-by-run-and-by-channel) 62% (4%) of the pulses lie within one σ instead of 68%,
+  with or without the flagged ones, and between 55% and 73% in single trainings. Only held-out channels show this. Quote
+  the coverage, not only the pull width, which a few pulses can drive.
+- **Saturated pulses:** without any in training they have the bias −2.5 (0.0) in units of the noise and the pull width
+  2.1 (0.0). With saturated pulses in training and one flag per sample the width is 1.00 (0.01) (synthetic, `saturation`).
 
 The predicted σ holds the noise, not the ignorance of the network
 ([uncertainty and calibration](uncertainty-and-calibration.md)). If it cuts events or weights a fit, show that it orders
@@ -193,7 +208,29 @@ error and bias against the time difference, and state the training spectrum, bec
 unconstrained fit does not. Next to it, show how often one pulse is called two: a network that always finds a second
 pulse has a perfect separation curve.
 
-<!-- numbers pending: example `two-pulses`, network against template fit in bins of the delay; time against the time fit -->
+Example `two-pulses` (synthetic, white noise, σ_F = 0.793; both amplitudes flat from 0 to 20 in units of the noise per
+sample, delay flat from 0 to 6 sampling periods; the fit has the same ranges and is converged). RMS error of the first
+amplitude, mean and scatter of ten seeds:
+
+| Delay (periods) | Network | Template fit | Network, second amplitude > 5 σ_F | Template fit, same pulses |
+| --- | --- | --- | --- | --- |
+| 0-1 | 3.30 (0.06) | 4.93 (0.06) | 3.59 (0.05) | 4.90 (0.06) |
+| 1-2 | 1.41 (0.01) | 1.83 (0.07) | 1.32 (0.02) | 1.39 (0.02) |
+| 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |
+| 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |
+
+- The network wins below about 2 periods, partly because it knows the spectrum of training. These are RMS errors under that
+  spectrum, not resolutions at equal bias.
+- At a large delay the fit loses only where the second pulse is weak and does not fix the delay. With a clear second pulse
+  both agree within 1 to 2%.
+- **Pulses that can be absent.** Then the delay of the second pulse is not defined: the asset refuses the target `second_delay`
+  if `second_pulse.probability` is below 1. `second_amplitude` is allowed (absent means 0), but its errors are not Gaussian:
+  at the probability 0.5 about 82% of the pulses lie within one σ, without a fault of σ.
+
+**Time of a single pulse: no advantage of the network.** With a converged fit as the reference (white noise, amplitudes 5 to
+20, start free within half a period) the resolution of the network divided by that of the fit is 1.006 (0.002) at the noise
+0.1 per sample and 1.020 (0.004) at 0.03. Against a scan in steps of 1/60 period without refinement the network seemed better by a
+factor of 2 at the noise 0.03. So refine every scan, repeat it with half the step, and compare only if the RMS error stays.
 
 <!-- example: source citation -->
 Published comparisons, all on simulation, and what the reference was (all read 2026-12-28):

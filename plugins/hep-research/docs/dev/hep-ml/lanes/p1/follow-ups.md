@@ -1,16 +1,10 @@
 # Open points of lane P1
 
 ## For JN-5
-- The page contains numbers of `lanes/p2/numbers-for-p1.md` at commit `1d023035d`; each is in `numbers-used.json` with its row. Repeat:
-  `studies/check_records.py <plugin root> <sources> 6cb09cb14 --pulse-commit <final commit of P2>`.
-- Three marked places (`<!-- numbers pending: ... -->`) wait for corrected results of P2: mixed next to held-out channels,
-  saturation, two pulses and time against the template fit. The comments go when the numbers come.
-- The coverage on channels not seen in training (57.6%, 57.0%, 14% to 90%) is from review 1 of P2, one training, seed 6. Replace it by
-  the result of the asset when that reports coverage.
-- The page names `waveform_regressor.py --example noise` and `--example single-pulse`. Until P2 is merged the asset is a stub, so P1
-  must be merged with P2 or after it.
-
-- `1.8% (0.4%)`, `-0.64 (0.02)`, `1.50 (0.03)` and "five seeds" are of the old file and change with the new one (review 1, m1).
+- Every number of P2 on the page is in `numbers-used.json` with its row, from commit `3c28f0329f9862dcfad618db6ece42a34261abb2`; no place is
+  left open. If P2 changes once more, repeat `studies/check_records.py <plugin root> <sources> 6cb09cb14 --pulse-commit <commit>`.
+- The page names options and entries of `waveform_regressor.py`. On the branch of P1 alone that asset is a stub, so P1 is merged with P2 or
+  after it.
 
 ## For the page uncertainty-and-calibration.md (text taken out here, it is general)
 - "The Gaussian likelihood divides the gradient of the mean for each event by its predicted variance. Badly fitted regions then count less

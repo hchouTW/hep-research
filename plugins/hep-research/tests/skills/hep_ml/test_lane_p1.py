@@ -187,6 +187,7 @@ class LaneP1Tests(unittest.TestCase):
         for heading in ("Waveforms", "Cluster and hit splitting", "Learned particle identification", "Learned digitization",
                         "Deployment"):
             self.assertIn(f"\n## {heading}\n", self.text)
+        self.assertNotIn("numbers pending", self.text)
         self.assertIn("(fast-simulation-validation.md#validation-report)", self.text)
         self.assertIn("(ml-analysis-validation-and-deployment.md#comparing-a-quantized-model)", self.text)
 
@@ -303,8 +304,9 @@ class LaneP1Tests(unittest.TestCase):
 
     def test_limits_stand_with_the_recommendation(self):
         wanted = {"comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
-                  "predicted-uncertainty": ("outside the training domain", "too small", "not seen in training", "coverage"),
-                  "splits-by-run-and-by-channel": ("not seen in training", "number of channels"),
+                  "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged"),
+                  "predicted-uncertainty": ("Outside the training domain", "too small", "not seen in training", "coverage"),
+                  "splits-by-run-and-by-channel": ("not seen in training", "number of channels", "comes on top", "same `set`"),
                   "noise": ("does not find", "Pile-up is noise too", "does not contain it", "random trigger", "Test the pull of sums")}
         for anchor, terms in wanted.items():
             body = re.sub(r"\s+", " ", section(self.text, anchor))

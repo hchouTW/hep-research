@@ -50,8 +50,9 @@ def claim_problems(page: str, claims: dict, sources: Path) -> tuple[list[str], i
     return problems, phrases
 
 
-def number_problems(page: str, used: dict, table: str, section) -> tuple[list[str], int]:
+def number_problems(page: str, used: dict, table: str, asset: str, section) -> tuple[list[str], int]:
     problems, count = [], 0
+    table = re.sub(r"\s*\[(?:was|new)[^\]]*\]", "", table)  # an old value in brackets is no source
     for entry in used["taken"]:
         body = flat(section(page, entry["page"]))
         part = re.search(rf"^## {entry['section']}\b.*?(?=^## |\Z)", table, re.S | re.M)
@@ -67,12 +68,18 @@ def number_problems(page: str, used: dict, table: str, section) -> tuple[list[st
                 problems.append(f"#{entry['page']}: {printed!r} is not in the page")
             if flat(source) not in row[0]:
                 problems.append(f"{entry['row']!r}: {source!r} is not in the row")
+    for entry in used["from_help"]:
+        count += 1
+        if entry["text"] not in flat(section(page, entry["page"])):
+            problems.append(f"#{entry['page']}: {entry['text']!r} is not in the page")
+        if entry["source"] not in flat(asset):
+            problems.append(f"help: not found: {entry['source']}")
     listed = {}
-    for entry in used["taken"] + used["from_the_review"]:
+    for entry in used["taken"]:
         listed.setdefault(entry["page"], []).extend(entry["values"])
     for anchor in ("noise", "comparing-at-equal-bias", "predicted-uncertainty", "overlapping-pulses", "splits-by-run-and-by-channel"):
         body = flat(BLOCK.sub("", section(page, anchor)))
-        for found in re.findall(r"[−-]?\d+\.\d+ \(\d+\.\d+\)", body):  # value (scatter): always a number of P2
+        for found in re.findall(r"[−-]?\d+\.\d+ \(\d+\.\d+\)|\d+% \(\d+%\)|\d+\.\d+%", body):  # value (scatter): always a number of P2
             if not any(found in text for text in listed.get(anchor, [])):
                 problems.append(f"#{anchor}: {found} is not in numbers-used.json")
     return problems, count
@@ -110,7 +117,7 @@ def main() -> int:
         used = json.loads((folder / "numbers-used.json").read_text(encoding="utf-8"))
         table = at(args.pulse_commit or used["commit"], used["file"])
         problems, phrases = claim_problems(page, claims, args.sources)
-        more, numbers = number_problems(page, used, table, lane.section)
+        more, numbers = number_problems(page, used, table, at(args.pulse_commit or used["commit"], used["asset"]), lane.section)
         problems += more
         changed = sorted({name for name, _, anchor in lane.HANDOFFS if anchor})
         for name in changed:
