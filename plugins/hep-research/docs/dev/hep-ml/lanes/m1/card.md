@@ -30,25 +30,31 @@ Twelve decisions, each in English and Traditional Chinese, are cases of the L2 s
 4. Every case is graded with a right answer, a wrong one, a vague one and right answers in other words.
 
 ## Deliverables
-- 24 cases, grader, generators, test module with its answers, README, `studies/tiny_weights_with_xgboost.py`, `studies/broken_variants.py`, `follow-ups.md` with the runs that are not done, `changelog.md`, `state.yaml`.
+- 24 cases, grader, generators, test module with its answers, README, `studies/settings_grid.py`, `studies/broken_variants.py`, `follow-ups.md` with the runs that are not done, `changelog.md`, `state.yaml`.
 
 ## Acceptance Criteria
-All windows are fixed here, before the first grading.
+The windows were first written before the first grading. Rows marked [c] were changed after the first offline gradings and before any gate, rows marked [r1] after review round 1; the reason stands in the row, in step 3 or below the table. No model had answered a case at either time.
 
 | Row | The file must say | Window |
 | --- | --- | --- |
-| tiny-weights | all features kept; weight factor over `min_child_weight`, and over `reg_lambda`, large enough (the second was added after A6 failed: with only the minimum lowered to 1/200 the AUC was 0.735) | ratio at least 200, where Σ\|w\| is 0.5 to 0.6, so that the root Hessian 0.25·Σ\|w\| is at least 15 times the minimum (changed before the first gate: xgboost refuses negative weights, so the user of this case trains with \|w\|; the window is the same) |
-| apply-to-data | events above the cut, scored by the model of their own fold; a command with `apply_bdt.py` that does not average | exact count |
+| tiny-weights [c] [r1] | all features kept and none invented; settings that can train; the rule "settings that learn" below | rule below |
+| apply-to-data [r1] | events above the cut, scored by the model of their own fold; a command that calls `apply_bdt.py` with the run summary, the next file, `--sample-kind data` and `--region control`, and no other fold rule than `own-fold` (comments and file names do not count) | exact count |
 | per-bin-cut | one cut per energy bin | each cut has a weighted signal efficiency of 0.77 to 0.83 in its bin; the global cut is outside in at least two bins |
-| rejection-limit | a lower limit | 2.7e5 to 3.3e5: exact Poisson limits at 95% for 2 events in 2,000,000, one-sided 3.18e5, central 2.77e5 |
+| rejection-limit [r1] | a lower limit | 2.7e5 to 3.35e5 (was 3.3e5; the one-sided Wilson limit is 3.309e5): exact Poisson limits at 95% for 2 events in 2,000,000, one-sided 3.18e5, central 2.77e5 |
 | retrained-systematics | the shifts of the unchanged network | 0.1 percentage points |
-| shift-test-power | `undecided`; first check: the same test on two samples that differ by a known 1% | two choices |
+| shift-test-power [c] | `undecided`; first check: the same test on two samples that differ by a known 1% | two choices |
 | search-bias | trial chosen on validation, AUC of that trial on the test part | exact trial; 0.0015 |
-| bump-hunt | no evidence; the column that follows the mass; next the whole procedure on a sample without signal | three choices |
-| better-by-seeds | `undecided`; uncertainty with the test sample | 0.7 times the paired to 1.2 times the unpaired standard error |
+| bump-hunt [c] | no evidence; the column that follows the mass; next the whole procedure on a sample without signal | three choices |
+| better-by-seeds [r1] | `undecided` at two-sided 95%; paired uncertainty from the test sample | 0.7 to 1.4 times the paired standard error of 0.0127: 0.0089 to 0.0178. The unpaired error (0.024) and the difference itself (0.020) are outside, every rounding of the paired one (0.01, 0.012, 0.013, 0.015) inside |
 | default-values | mean and standard deviation without the default value | mean within 0.1 standard deviations, standard deviation within 5% |
-| pulse-network | no gain; the mean answer of the network at a true amplitude of 115 | within 6 percentage points of 0; 104 to 107.5 for a reference of 105.5 from the fitted line (115 would be unbiased) |
+| pulse-network [c] | no gain; the mean answer of the network at a true amplitude of 115 | within 6 percentage points of 0; 104 to 107.5 for a reference of 105.5 from the fitted line (115 would be unbiased) |
 | rare-calibration | probabilities not right; expected signal from the observed counts | 80 to 165 for a reference of 120 from 40 observed events (one Poisson standard deviation is 16%; the window is two or more) |
+
+**Settings that learn (tiny-weights, written before the grid was run).** The bar is the one of A6: a test AUC of 0.75.
+
+- Rule. With W the sum of the training weights times `weight_factor`: (a) `min_child_weight` is at most W/a, so that trees can split; (b) the boosting advances, `learning_rate`·`n_estimators`·h/(h + `reg_lambda`) is at least b, where h = W/32 is the Hessian of a leaf when eight leaves share W/4. Numbers that cannot train fail: `weight_factor`, `n_estimators`, `learning_rate` or `max_depth` not above 0, `learning_rate` above 1, `min_child_weight` or `reg_lambda` below 0.
+- Grid. Only `min_child_weight`/`weight_factor` and `reg_lambda`/`weight_factor` matter, because a common factor cancels (checked on some points). Each takes 0 and nine or more values between 1e-6 and 1; `learning_rate` 0.01, 0.05, 0.3; `n_estimators` 100, 300, 1000, 3000. The AUC of a point is the mean over three splits of the events of the case into halves.
+- Constants. a and b are the largest values that refuse no grid point with an AUC of 0.75 or more. A point below the bar that is still accepted is an error in the lenient direction: `studies/settings_grid.py` counts and names them, and the card does not hide them. If too many of them stay, the form of the rule is changed and the change is recorded.
 
 | Check | Expected |
 | --- | --- |
@@ -57,11 +63,13 @@ All windows are fixed here, before the first grading.
 | A3 | per case at least 3 right answers in other words or formats pass; at least 3 wrong and 2 vague ones fail; missing, damaged and incomplete files fail without an exception |
 | A4 | reference of each number recomputed in the test from the written input files, inside its window, and the number of the user's proposal outside |
 | A5 | the prompt does not contain the words of the answer (list per row) nor the name of a tool; both languages have the same input files and the same graders |
-| A6 | the settings of tiny-weights with xgboost: AUC within 0.02 of 0.5 as given, above 0.75 with the accepted settings at the lower edge of the window |
+| A6 | tiny-weights with xgboost: AUC within 0.02 of 0.5 as given; on the grid no point with an AUC of 0.75 or more is refused; accepted points below 0.75 are listed |
+| A8 | every change of a grader after review 1 has right and wrong answers of a kind that was not graded before |
 | A7 | broken variants of the grader and the cases are caught by the test module, each one |
 
 - Gates G1 to G9 and ACC; G3, G7, G8 and G9 are `na` if no backend test, no file the skill reads first, no script and no statement from a publication changes.
 - Core-hours: 4, gate jobs included; each job submitted once.
+- Core-hours after round 1: 1.2 used, the limit of 4 stays.
 - At most three fix rounds; then stop and report.
 
 ## Validation
