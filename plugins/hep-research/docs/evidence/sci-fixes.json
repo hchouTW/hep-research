@@ -34145,6 +34145,463 @@
     "a background of zero keeps its error: it has no scale of its own"
    ],
    "note": "S1: printed numbers (exit 0) were wrong with no message. Found by a random test case of the eleventh full run (a division by zero at an error whose square underflows); already in 0.3.0. VALIDATION HEPSTATS-TINY-BACKGROUND-ERROR. Advisory SFA-2026-201."
+  },
+  {
+   "id": "INTERVALS-POI-UNIT",
+   "title": "core/stats/intervals.py: the roots of the asymptotic cls and pcl limits stopped at 1e-7 POI units, their default bracket reached at least 10 units and the exact neyman grid had a step of 0.001 units. With one signal event at 1e-9 units cls gave 28.5 instead of 12.2 events and the exact interval was empty, with status ok; a limit far above the Poisson error was null with status ok. All lengths now follow the scale of the problem, an empty interval is incomplete, and resonance_search.py takes its lengths in g from g_range",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_beyond_the_range_is_not_ok",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_far_above_the_fixed_nuisance_scale",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_known_background_equals_the_closed_form_in_every_unit",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_limits_scale_with_the_unit",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_multibin_limits_of_a_tiny_signal",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_negative_control_the_old_tolerance_is_wrong_at_a_small_unit",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_ordinary_results_stay",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_roots_are_relative",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_the_bracket_stays_inside_the_bounds_of_the_poi",
+    "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_uncertain_background_equals_scipy_in_every_unit",
+    "tests/core/test_intervals_poi_unit.py::CouplingGrid::test_a_grid_value_on_the_positivity_bound_scales_with_the_unit",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_a_large_unit_ends_with_the_same_interval",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_empty_interval_is_not_ok",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_explicit_step_is_used_or_refused",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_exact_interval_scales_with_the_unit",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_negative_control_the_old_step_accepts_nothing",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_plain_interval_equals_the_enumeration",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_published_interval_in_a_small_unit",
+    "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_toy_grids_scale_with_the_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "exhaustive",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_uncertain_background_equals_scipy_in_every_unit",
+     "basis": "third-party",
+     "detail": "the limits of the likelihood with a nuisance, profiled with scipy.optimize.minimize_scalar and solved with brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_plain_interval_equals_the_enumeration",
+     "basis": "exhaustive",
+     "detail": "the Feldman-Cousins regions enumerated from scipy.stats.poisson at 1200 signals",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "437d7403281cd9fd04261af185b49902f94901eb",
+    "fix": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_beyond_the_range_is_not_ok",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_far_above_the_fixed_nuisance_scale",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_known_background_equals_the_closed_form_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_limits_scale_with_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_multibin_limits_of_a_tiny_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_negative_control_the_old_tolerance_is_wrong_at_a_small_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_ordinary_results_stay",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_roots_are_relative",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_the_bracket_stays_inside_the_bounds_of_the_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_uncertain_background_equals_scipy_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::CouplingGrid::test_a_grid_value_on_the_positivity_bound_scales_with_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_a_large_unit_ends_with_the_same_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_empty_interval_is_not_ok",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_explicit_step_is_used_or_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_exact_interval_scales_with_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_negative_control_the_old_step_accepts_nothing",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_plain_interval_equals_the_enumeration",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_published_interval_in_a_small_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_toy_grids_scale_with_the_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::_root_decreasing",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_far_above_the_fixed_nuisance_scale",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_known_background_equals_the_closed_form_in_every_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_limits_scale_with_the_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_negative_control_the_old_tolerance_is_wrong_at_a_small_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_roots_are_relative",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_the_bracket_stays_inside_the_bounds_of_the_poi",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_uncertain_background_equals_scipy_in_every_unit",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_a_large_unit_ends_with_the_same_interval",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_empty_interval_is_not_ok",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_explicit_step_is_used_or_refused",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_exact_interval_scales_with_the_unit",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_plain_interval_equals_the_enumeration",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_published_interval_in_a_small_unit"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_root_increasing",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_multibin_limits_of_a_tiny_signal",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_roots_are_relative"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/resonance_search.py::_BoundSearch.nudge",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::CouplingGrid::test_a_grid_value_on_the_positivity_bound_scales_with_the_unit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_root_decreasing",
+     "mutation": "other",
+     "detail": "the length 1e-7 is absolute again",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_a_limit_far_above_the_fixed_nuisance_scale",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_known_background_equals_the_closed_form_in_every_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_limits_scale_with_the_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_negative_control_the_old_tolerance_is_wrong_at_a_small_unit",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_roots_are_relative",
+      "tests/core/test_intervals_poi_unit.py::AsymptoticLimits::test_uncertain_background_equals_scipy_in_every_unit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::run_neyman",
+     "mutation": "other",
+     "detail": "the default step is 0.001 POI units again",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_a_large_unit_ends_with_the_same_interval",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_exact_interval_scales_with_the_unit",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_plain_interval_equals_the_enumeration",
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_published_interval_in_a_small_unit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::run_neyman",
+     "mutation": "other",
+     "detail": "an empty exact interval is ok again",
+     "killed_by": [
+      "tests/core/test_intervals_poi_unit.py::NeymanGrids::test_an_empty_interval_is_not_ok"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; the oracles were written by the assistant on third-party densities",
+    "the unit was varied from 1e-12 to 1e12 for one-bin and three-bin models; Wald errors still move by up to 2e-4 with the unit (finite differences)"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-205. Only the lengths in g of resonance_search.py came with the fix of RESONANCE-POSITIVITY-BOUNDARY-MINIMUM; a person confirms the link at merge.",
+   "regression_of": [
+    "RESONANCE-POSITIVITY-BOUNDARY-MINIMUM"
+   ]
   }
  ],
  "documentation_fixes": [

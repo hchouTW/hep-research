@@ -20,7 +20,8 @@ Subcommands:
            with the bounded MLE: Feldman-Cousins, the profile construction with nuisances), upper (the one-sided
            statistic of --statistic: an upper limit), central (two one-sided tests at (1 - cl)/2 each). A single-bin
            Poisson count with a known background (a binned-poisson card with one bin, no nuisance) is constructed
-           exactly, without toys, from the R8 acceptance regions on a grid of step --step (default 0.001); the
+           exactly, without toys, from the R8 acceptance regions on a grid of step --step (default: the POI value of
+           EXACT_STEP = 0.001 signal events; refused outside 0.0001 to 0.1 signal events); the
            Feldman-Cousins upper ends are made non-increasing in the background as in Feldman and Cousins (1998)
            Sec. IV.A (the published tables), unless --plain-construction.
   cls      CLs = CLs+b / CLb upper limit with the statistic of --statistic (q-tilde-mu by default, R8 test-statistic
@@ -122,6 +123,8 @@ STALL_TOL = 0.05                    # a failed fit within this relative distance
 MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
 MAX_GRID = 2001                     # grid values of a toy construction
 MAX_TOY_FITS = 4_000_000            # grid values x toys x hypotheses of one run (partition the study instead)
+EXACT_STEP = 0.001                  # default grid step of the exact single-count construction, in signal events
+EXACT_STEP_RANGE = (1e-4, 0.1)      # accepted grid steps, in signal events (below, a scan takes hours)
 EXACT_MAX_MEAN = 500.0              # the exact single-count construction sums Poisson terms up to this total mean
 FC_MONOTONE_WINDOW = 6.0            # as poisson_diagnostics (FC-MONOTONE): b' searched in [b, b + 6]
 FC_MONOTONE_COARSE = 0.05
@@ -895,11 +898,18 @@ def single_count(prob: Problem) -> dict | None:
     th0 = prob.model.init()
     th0[prob.p] = 0.0
     b = card.expected(th0)[0]
-    th0[prob.p] = 1.0
-    s0 = card.expected(th0)[0] - b
-    th0[prob.p] = 2.0
-    if not s0 > 0 or abs(card.expected(th0)[0] - (b + 2.0 * s0)) > 1e-9 * max(1.0, b + 2 * s0):
+    # the signal at a POI value where it is not lost in the rounding of b, whatever the POI's unit
+    at, signal = 1.0, 0.0
+    while at < 1e300:
+        th0[prob.p] = at
+        signal = card.expected(th0)[0] - b
+        if signal < 0 or signal >= 1e-3 * max(b, 1e-300):
+            break
+        at *= 16.0
+    th0[prob.p] = 2.0 * at
+    if not signal > 0 or abs(card.expected(th0)[0] - (b + 2.0 * signal)) > 1e-9 * (b + 2.0 * signal):
         return None
+    s0 = signal / at
     n = prob.model.blocks["observed"][0]
     if n != int(n) or n < 0:
         return None
@@ -1047,12 +1057,17 @@ def _exact_upper_monotone(mem, n: int, b: float, step: float, top: float, plain:
 
 def exact_count_interval(sel, n: int, s0: float, b: float, cl: float, step: float, monotone: bool) -> dict:
     """Neyman interval on the POI mu (signal mean mu s0) of a Poisson count with known background b, from the R8
-    ordering's acceptance regions on a POI grid of step step (signal step step * s0)."""
+    ordering's acceptance regions on a POI grid of step step (signal step step * s0, inside EXACT_STEP_RANGE)."""
     top_signal = max(n, 1) + 10.0 * math.sqrt(max(n, 1)) + 10.0
     if b + top_signal + FC_MONOTONE_WINDOW > EXACT_MAX_MEAN:
         raise IntervalsError(f"exact-enumeration-range: the exact construction is limited to total means up to "
                              f"{EXACT_MAX_MEAN:g}; use toys (--toys, --ensemble)")
     sstep = step * s0
+    finest, coarsest = EXACT_STEP_RANGE
+    if not finest * (1.0 - 1e-9) <= sstep <= coarsest * (1.0 + 1e-9):
+        raise IntervalsError(f"--step {step:g} is {sstep:g} signal events ({s0:g} per unit of the POI), outside the accepted "
+                             f"{finest:g} to {coarsest:g}: give --step between {finest / s0:g} and {coarsest / s0:g}, or none "
+                             f"(default {EXACT_STEP / s0:g})")
     mem = _Membership(sel, cl)
     lo = _exact_lower(mem, n, b, sstep, top_signal)
     plain = _exact_upper_plain(mem, n, b, sstep, top_signal)
@@ -1095,21 +1110,55 @@ def expected_band_limit_asymptotic(q_a, cl: float, n_band: float, mu_b: float, t
 
 
 def _root_decreasing(f, lo: float, hi: float) -> float | None:
-    """x in [lo, hi] where a decreasing f crosses 0 (f(lo) > 0); None when f(hi) > 0."""
-    flo, fhi = f(lo), f(hi)
-    if fhi > 0:
-        return None
-    if flo <= 0:
+    """x in [lo, hi] where a decreasing f crosses 0 (f(lo) > 0), to 1e-7 of its distance from lo: the POI has no natural
+    unit, so no fixed length enters. The bracket grows from 2^-30 of the range by factors of 8, so f is not evaluated
+    far above the root, where a fit can fail. None when f(hi) > 0."""
+    if f(lo) <= 0:
         return lo
-    for _ in range(100):
+    start, reach = lo, hi - lo
+    for k in range(10, -1, -1):
+        top = hi if k == 0 else start + reach / 8.0 ** k
+        if f(top) <= 0:
+            break
+        lo = top
+    else:
+        return None
+    hi = top
+    for _ in range(200):
         m = 0.5 * (lo + hi)
+        if not lo < m < hi:
+            break
         if f(m) > 0:
             lo = m
         else:
             hi = m
-        if hi - lo <= 1e-7 * max(1.0, abs(m)):
+        if hi - lo <= 1e-7 * (hi - start):
             break
     return 0.5 * (lo + hi)
+
+
+def _poi_reach(prob: Problem, glob: Fit, dataset, mu_b: float) -> float:
+    """A POI value several standard deviations above the best fit glob and the lower bound mu_b, in the POI's own unit: ten
+    times the shift (to a factor 2) that raises -ln L by 1/2 with the nuisances fixed, at most the POI's upper bound. The
+    first end of a bracket."""
+    f = prob.nll_fn(dataset)
+    at = max(glob.x[prob.p], mu_b)
+
+    def rises(d: float) -> bool:
+        x = list(glob.x)
+        x[prob.p] = at + d
+        v = f(x)
+        return not math.isfinite(v) or v - base >= 0.5
+    base = f([at if i == prob.p else v for i, v in enumerate(glob.x)])
+    d = abs(at) or 1.0
+    while not rises(d):
+        d *= 16.0
+        if d > 1e300:
+            raise IntervalsError("asymptotic CLs: the expected counts do not depend on the POI")
+    while d > 1e-300 and rises(0.5 * d):
+        d *= 0.5
+    top = prob.poi_bounds[1]
+    return at + 10.0 * d if top is None else min(at + 10.0 * d, top)
 
 
 def _log_crossing(grid, values, alpha: float):
@@ -1220,8 +1269,11 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
             "grid_flags": flags}
 
 
-def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
-    """Asymptotic CLs and CLs+b limits with the background-only Asimov data set (builtin binned-poisson models)."""
+def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> dict:
+    """Asymptotic CLs and CLs+b limits with the background-only Asimov data set (builtin binned-poisson models). The
+    search starts at _poi_reach of the data and of the Asimov data set, or at hi when that is lower; the CLs+b
+    search ends at scan_top: 64 times the given hi, else 2^20 times the start (a nuisance can make the limit much
+    wider), at most the POI's upper bound."""
     from core.stats.likelihood_limits import _asymptotic_cls_results
     lo_b = prob.poi_bounds[0]
     mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
@@ -1244,18 +1296,22 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
 
     def q_a(mu):
         return sel.statistic(mu, prob.fit_record(asimov, glob_a))
+    reach = max(_poi_reach(prob, glob, None, mu_b), _poi_reach(prob, glob_a, asimov, mu_b))
+    top = 2.0 ** 20 * reach if hi is None else 64.0 * hi
+    highest = prob.poi_bounds[1]
+    top = top if highest is None else min(top, highest)
     try:
-        res = _asymptotic_cls_results(q_obs, q_a, cl, hi)
+        res = _asymptotic_cls_results(q_obs, q_a, cl, reach if hi is None or not 0.0 < hi < reach else hi)
+        clsb_obs = _root_decreasing(lambda m: _clsb_asymptotic(q_obs(m), q_a(m)) - (1.0 - cl), mu_b, top)
+        expected_clsb = {nm: expected_band_limit_asymptotic(q_a, cl, k, mu_b, top) for nm, k in BANDS}
     except Exception as exc:  # noqa: BLE001 - LikelihoodError: the limit lies beyond the range
         raise IntervalsError(f"asymptotic CLs: {exc}") from exc
-    clsb_obs = _root_decreasing(lambda m: _clsb_asymptotic(q_obs(m), q_a(m)) - (1.0 - cl), mu_b, hi * 64)
     return {"observed_upper_limit": res["asymptotic_observed_cls_upper_limit"],
             "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
             "expected": res["asymptotic_expected_limits"]["cls"],
             # not likelihood_limits' clsb bands: below the median they use the first branch of eq. (66) outside its
             # domain (record INF-1, Open issues: the likelihood_limits follow-up)
-            "expected_clsb": {nm: expected_band_limit_asymptotic(q_a, cl, k, mu_b, hi * 64) for nm, k in BANDS},
-            "asimov_at": cond0.x,
+            "expected_clsb": expected_clsb, "scan_top": top, "asimov_at": cond0.x,
             "q_asimov": q_a, "q_observed": q_obs}
 
 
@@ -1872,9 +1928,7 @@ def run_neyman(run: Run, a=None) -> dict:
     toys = run.toy_settings()
     if single is not None and toys is None:
         sel = run.select("ordering", ordering, {"background": single["b"]})
-        step = a.step if a.step is not None else 0.001
-        if not 0 < step <= 0.1:
-            raise IntervalsError("--step must lie in (0, 0.1]")
+        step = a.step if a.step is not None else EXACT_STEP / single["s0"]
         monotone = ordering == "feldman-cousins" and not a.plain_construction
         top = max(single["n"], 1) + 10.0 * math.sqrt(max(single["n"], 1)) + 10.0
         ctx.check("exact-enumeration-range", single["b"] + top + FC_MONOTONE_WINDOW)
@@ -1890,6 +1944,7 @@ def run_neyman(run: Run, a=None) -> dict:
             out["empty"] = True
             out["warnings"] = [f"empty-interval: no POI value in the scan range accepts n = {single['n']} at cl {cl:g} "
                                f"with ordering {ordering} (the classical empty Neyman set); the interval is empty"]
+            out["status"], out["incomplete_reasons"] = "incomplete", ["empty-interval"]
         return out
     if ordering not in ORDERING_STATISTIC:
         raise IntervalsError(f"ordering {ordering!r}: user orderings rank a single count; this model needs toys with "
@@ -1932,7 +1987,7 @@ def run_neyman(run: Run, a=None) -> dict:
     out.update(interval={"lower": res["lower"], "upper": res["upper"]}, construction=res,
                ensemble=kind, toys=n_toys, seed=seed, fit_diagnostics=run.prob.log.summary(),
                method=f"Neyman construction with toys, ordering {ordering}")
-    reasons = (["refine-grid"] if refine else []) + (["toy-fits-failed"] if res["failed_toys"] else [])
+    reasons = (["refine-grid"] if refine else []) + (["empty-interval"] if res.get("empty") else []) + (["toy-fits-failed"] if res["failed_toys"] else [])
     if reasons:
         out["status"] = "incomplete"
         out["incomplete_reasons"] = reasons
@@ -1946,7 +2001,7 @@ def _degenerate_bound_only(prob: Problem, ordering: str, res: dict) -> bool:
         return False
     acc = [r for r in res["rows"] if r["accepted"]]
     lo = prob.poi_bounds[0]
-    if len(acc) != 1 or lo is None or acc[0] is not res["rows"][0] or abs(acc[0]["mu"] - lo) > 1e-12:
+    if len(acc) != 1 or lo is None or acc[0] is not res["rows"][0] or abs(acc[0]["mu"] - lo) > 1e-9 * (res["grid_step"] or 0.0):
         return False
     up = acc[0]["tests"].get("upper") or {}
     return up.get("n", 0) > 0 and abs(up.get("t_obs", 1.0)) <= 1e-12 and up.get("k") == up.get("n")
@@ -2000,14 +2055,9 @@ def _limits(run: Run, op: str) -> tuple:
             out["route"] = {"to": "toys", "run": False, "reason": "asymptotic-counts failed or the statistic is "
                                                                     "user-defined: give --toys, --seed, --ensemble"}
             return out, None, ctx, sel
-        if a.poi_range is not None:
-            hi = a.poi_range[1]
-        else:
-            hi = max(1.0, 10.0 * abs(glob.x[run.prob.p]) + 10.0)
-        res = cls_asymptotic(run.prob, sel, cl, hi)
+        res = cls_asymptotic(run.prob, sel, cl, a.poi_range[1] if a.poi_range is not None else None)
         res["q_asimov_fn"] = res.pop("q_asimov")
         res.pop("q_observed")
-        res["scan_top"] = hi * 64
         out["method"] = "asymptotic (CCGV 2011, background-only Asimov data set)"
         return out, res, ctx, sel
     if a.poi_range is None:
@@ -2222,14 +2272,14 @@ def build_parser() -> argparse.ArgumentParser:
         common(p, cl)
         p.add_argument("--sides", choices=SIDES, default="unified", help="unified (two-sided, default), upper, lower")
         toys(p)
-        p.add_argument("--step", type=float, help="exact single-count route: POI grid step (default 0.001)")
+        p.add_argument("--step", type=float, help="exact single-count route: POI grid step (default: 0.001 signal events)")
         p.add_argument("--plain-construction", action="store_true", help="exact route: no monotone-in-b adjustment")
     p = sub.add_parser("neyman", help="Neyman / Feldman-Cousins construction")
     common(p, 0.6827)
     p.add_argument("--ordering", default="feldman-cousins", help="feldman-cousins (default), upper, central, or a user "
                                                                  "ordering id (single count only)")
     p.add_argument("--statistic", default="q-mu", help="test statistic of upper/central (R8; default q-mu)")
-    p.add_argument("--step", type=float, help="exact single-count path: POI grid step (default 0.001)")
+    p.add_argument("--step", type=float, help="exact single-count path: POI grid step (default: 0.001 signal events)")
     p.add_argument("--plain-construction", action="store_true",
                    help="exact Feldman-Cousins: no monotone-in-b adjustment of the upper ends")
     toys(p, True)

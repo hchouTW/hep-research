@@ -10249,6 +10249,51 @@ within 2% are refused, 19 of them because the column changes by more than 1% wit
 run for ABCD counts of 1e4 to 1e10 against the closed form (agreement to 2e-7 errors); `likelihood_limits.py` refuses backgrounds above 1e4 per bin.
 `model_spec.py` was not run at such counts.
 
+### Fourth part (branch fix/poi-unit)
+
+**INTERVALS-POI-UNIT (S1, SFA-2026-205, `6e9b1b16c`)**, findings F4 and F5 of the eighth review. The roots of the asymptotic limits stopped at 1e-7
+POI units, the default bracket reached at least 10 units, and the grid of the exact Neyman construction had a step of 0.001 units. Now the root is
+relative to its distance from the lower end, the bracket starts at ten times the shift that raises -ln L by 1/2, and the default step is 0.001 signal
+events. A signal lost in the rounding of the background no longer hides a single count.
+
+| Test in `tests/core/test_intervals_poi_unit.py` | Parent | Now |
+|---|---|---|
+| test_a_limit_beyond_the_range_is_not_ok | pass | pass |
+| test_a_limit_far_above_the_fixed_nuisance_scale | fail (assertion) | pass |
+| test_known_background_equals_the_closed_form_in_every_unit | fail (assertion) | pass |
+| test_limits_scale_with_the_unit | fail (assertion) | pass |
+| test_multibin_limits_of_a_tiny_signal | fail (assertion) | pass |
+| test_negative_control_the_old_tolerance_is_wrong_at_a_small_unit | fail (assertion) | pass |
+| test_ordinary_results_stay | pass | pass |
+| test_roots_are_relative | fail (assertion) | pass |
+| test_the_bracket_stays_inside_the_bounds_of_the_poi | fail (assertion) | pass |
+| test_uncertain_background_equals_scipy_in_every_unit | fail (assertion) | pass |
+| test_a_grid_value_on_the_positivity_bound_scales_with_the_unit | fail (assertion) | pass |
+| test_a_large_unit_ends_with_the_same_interval | fail (assertion) | pass |
+| test_an_empty_interval_is_not_ok | fail (assertion) | pass |
+| test_an_explicit_step_is_used_or_refused | fail (assertion) | pass |
+| test_exact_interval_scales_with_the_unit | fail (assertion) | pass |
+| test_negative_control_the_old_step_accepts_nothing | pass | pass |
+| test_plain_interval_equals_the_enumeration | fail (assertion) | pass |
+| test_published_interval_in_a_small_unit | fail (assertion) | pass |
+| test_toy_grids_scale_with_the_unit | pass | pass |
+
+Mutants, all killed: intervals.py, the parent's code; likelihood_limits.py, the parent's code; resonance_search.py, the parent's code; intervals.py,
+the length 1e-7 is absolute again; intervals.py, the default step is 0.001 POI units again; intervals.py, an empty exact interval is ok again.
+
+Units 1e-12 to 1e12, eight models with one to three bins: `cls` and `pcl` agree within 6e-7, `profile` within 2e-6 of the end, `neyman`, `cls` and
+`pcl` with toys to rounding. `multibin-limit`, `shape-limit`, `contour`, `multi_era_fit.py` and `interference-interval` agree as well; they were right
+before, except for signal sums below 1e-12 events (refused) and the grid value on the positivity bound (1e-4 off at 1e-12). `wald` moves by up to 2e-4
+(finite differences, not changed here). `eft_scan.py` works on the given grid; `point_source.py`, `expected_bands.py` and `rare_event_limits.py` count
+events, and the parameters of `oscillation_stats.py` have fixed units: read, not run.
+
+Rule for old results, 400 random inputs each against 0.93.0: 97 of 263 limits with status ok changed by more than 1e-3, none missed, 115 flagged; 257
+of 400 exact intervals moved by more than 0.01 events, none missed. 0.81.0 prints the same wrong numbers as 0.93.0.
+
+Ordinary results, 150 random one-bin models with units of 0.1 to 10 per event: limits of `cls` move by at most 3e-10, CLs+b limits by 3e-7 (relative,
+against the parent), five CLs+b limits that were null with status ok have a value, and exact intervals move by at most 0.008 signal events (the old
+step was 0.001 POI units; at one event per unit they are identical). Against 0.93.0 up to 4e-3, from the earlier fixes of the fits.
+
 Open, not fixed:
 - `bounded_minimum` still refuses 14 of 5,338 random models in which a factor is fixed only by one channel with counts.
 - The effect of a wrong toy generation point on a p-value was not measured.

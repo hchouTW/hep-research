@@ -5,6 +5,14 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix INTERVALS-POI-UNIT (S1, advisory SFA-2026-205; affected since 0.81.0): the limits of `intervals.py cls` and `pcl` and the exact interval of
+  `neyman` do not depend on the unit of the POI. **Changed results**: 28.5 instead of 12.2 events at 1e-9 POI units per signal event, and an empty
+  exact interval instead of [0.94, 8.80]. Repeat an asymptotic limit below 1e-3 in the unit of the POI, a CLs+b limit that is null with status ok, and
+  an exact interval with `signal_per_unit_poi` above 10 or empty (400 random inputs each, units 1e-12 to 1e4 and 1e-8 to 2: none of 97 and 257 changed
+  results missed). The default `--step` of `neyman` is now 0.001 signal events instead of 0.001 POI units; a given `--step` stays in POI units and is
+  refused outside 1e-4 to 0.1 signal events. An empty interval has the status `incomplete` (exit 3), also when no signal value accepts the count. The
+  default search ends at the POI's upper bound, where it was refused. `resonance_search.py interference-interval`: a grid value on the positivity
+  bound moves by rounding only, for a `g_range` below 1e-9 too.
 - sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
   `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
   "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`

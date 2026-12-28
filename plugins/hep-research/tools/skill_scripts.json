@@ -2426,13 +2426,13 @@
   {
    "skill": "hep-statistics",
    "name": "anisotropy.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1227",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1232",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1490",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1495",
    "matches": []
   },
   {
@@ -2468,7 +2468,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1543",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1548",
    "matches": []
   },
   {
@@ -2480,7 +2480,7 @@
   {
    "skill": "hep-statistics",
    "name": "dm_direct_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2245",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2250",
    "matches": []
   },
   {
@@ -2509,7 +2509,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1544",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1549",
    "matches": []
   },
   {
@@ -2545,7 +2545,7 @@
   {
    "skill": "hep-statistics",
    "name": "neutrino_oscillation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2073",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2078",
    "matches": []
   },
   {

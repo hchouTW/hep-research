@@ -376,10 +376,10 @@ def _cls_asymptotic(q: float, qa: float) -> float:
     return p_mu / one_minus_pb if one_minus_pb > 0.0 else 1.0
 
 
-def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int = 100) -> float:
+def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int = 200) -> float:
     """Root of an increasing f with f(lo) < 0 by the Illinois method; hi is doubled until f(hi) > 0 (at most 20 times).
-    The bracket shrinks to tol times the root, or times the first hi when that is below 1 (a root in a small unit)."""
-    unit = min(1.0, hi)
+    The bracket shrinks to tol times the root's distance from the first lo, whatever the unit; after 60 steps by bisection."""
+    start = lo
     flo, fhi = f(lo), f(hi)
     for _ in range(20):
         if fhi > 0.0:
@@ -389,10 +389,10 @@ def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int =
     else:
         raise LikelihoodError("the expected limit lies beyond the scan range")
     side = 0
-    for _ in range(max_iter):
-        x = hi - fhi * (hi - lo) / (fhi - flo)
+    for step in range(max_iter):
+        x = hi - fhi * (hi - lo) / (fhi - flo) if step < 60 else 0.5 * (lo + hi)
         fx = f(x)
-        if abs(fx) < 1e-12 or (hi - lo) < tol * max(unit, abs(x)):
+        if abs(fx) < 1e-12 or (hi - lo) < tol * (x - start):
             return x
         if fx > 0.0:
             hi, fhi = x, fx
@@ -511,7 +511,7 @@ class _Model:
 
     def fit(self, ns, aux):
         """Global maximum over mu >= 0 (golden section of the profiled lnL)."""
-        mu_max = (sum(ns) + 10.0 * math.sqrt(sum(ns) + 1.0) + 20.0) / max(sum(self.s), 1e-12) * 5.0
+        mu_max = (sum(ns) + 10.0 * math.sqrt(sum(ns) + 1.0) + 20.0) / max(sum(self.s), 1e-300) * 5.0
         lo, hi, g = 0.0, mu_max, (math.sqrt(5) - 1) / 2
         x1, x2 = hi - g * (hi - lo), lo + g * (hi - lo)
         f1, f2 = self._prof_nu(ns, aux, x1)[0], self._prof_nu(ns, aux, x2)[0]
@@ -579,7 +579,7 @@ def _load_model(doc):
 
 def _limit_model(model, ns, aux, z):
     mu_hat, _ = fit = model.fit(ns, aux)
-    hi = mu_hat + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-12) + 20.0 / max(sum(model.s), 1e-12)
+    hi = mu_hat + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
     return _bisect(lambda m: model.q(ns, aux, m, fit) - z * z, mu_hat, hi, 70)
 
 
@@ -1210,7 +1210,7 @@ class _ShapeModel:
         r = resolved_fit(scaled, [x0[0] / u, *x0[1:]])
         # a search that stalls against the domain edge at mu ~ 0 (for example b = 0 and n = 0: mu < 0 gives a negative
         # mean) has its optimum on the boundary: judge it there by KKT, not as a failed interior fit (STH-T3.11)
-        at_edge = not r.ok and r.x[0] * u <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
+        at_edge = not r.ok and r.x[0] * u <= 1e-6 / max(sum(self.s), 1e-300) and math.isfinite(r.fval)
         if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
             # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
@@ -1219,10 +1219,10 @@ class _ShapeModel:
             if on:   # that fit ended on nuisance bounds (_edge_fit): judge mu = 0 together with them
                 bm = boundary_minimum(scaled, [0.0] + list(th), [0] + on,
                                       [0.0] + [self.edge[j - 1] for j in on],
-                                      scale=[max(sum(self.s), 1e-12) * u] + [1.0] * len(on), free_verified=True)
+                                      scale=[max(sum(self.s), 1e-300) * u] + [1.0] * len(on), free_verified=True)
             else:
                 bm = boundary_minimum(scaled, [0.0] + list(th), 0, 0.0,
-                                      scale=max(sum(self.s), 1e-12) * u, free_verified=True)
+                                      scale=max(sum(self.s), 1e-300) * u, free_verified=True)
             if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
                 self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
@@ -1234,7 +1234,7 @@ class _ShapeModel:
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
         if not r.ok:
-            r = self._edge_fit(scaled, r, 1, EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12) / u)
+            r = self._edge_fit(scaled, r, 1, EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-300) / u)
         self.log.record(r)
         return r.x[0] * u, r.x[1:], r.fval
 
@@ -1244,7 +1244,7 @@ class _ShapeModel:
         return 1.0 / math.sqrt(info) if info > 0.0 else 1.0
 
     def glob(self, ns, aux, start=None):
-        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-12), 0.1 * self._mu_unit(ns))
+        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-300), 0.1 * self._mu_unit(ns))
         return self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
 
     def q(self, mu, ns, aux, g=None):
@@ -1528,7 +1528,7 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
     def limit(ns):
         g = model.glob(ns, aux0)
         for _attempt in range(3):   # a refit that finds a better global minimum restarts the limit from it
-            hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-12) + 20.0 / max(sum(model.s), 1e-12)
+            hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
             lim = _bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)
             better = model.better_global.pop(tuple(ns), None)
             if better is None:
@@ -1881,7 +1881,7 @@ def _root_increasing_in_domain(f, lo: float, hi: float, tol: float = 1e-7) -> fl
 def _trace_contours(model, aux0, g, cls, rays):
     """Hessian covariance at the best fit g and contour points along rays (one pass of profile_contour)."""
     m1h, m2h = g[0], g[1]
-    s1, s2 = (max(sum(model.m1.s), 1e-12), max(sum(model.m2.s), 1e-12))
+    s1, s2 = (max(sum(model.m1.s), 1e-300), max(sum(model.m2.s), 1e-300))
     h1, h2 = 0.05 * math.sqrt(sum(model.n) + 1.0) / s1, 0.05 * math.sqrt(sum(model.n) + 1.0) / s2
     f = lambda a, b: 0.5 * model.q(a, b, model.n, aux0, g, probe=True)
     f11 = (f(m1h + h1, m2h) + f(m1h - h1, m2h)) / h1 ** 2
