@@ -1911,6 +1911,52 @@ class AcceptedDesigns(unittest.TestCase):
         self.assertEqual([rules.informative for _ in rules.rate_blocks()], [False, True])
         self.assertIs(rules.informative, False)
 
+    def test_known_limits_of_conditions_that_depend_on_each_other(self):
+        """TD1 takes a count and a veto on the same counters, and coincidences of unlike signals, as independent. These verdicts are limits that
+        rule-inputs.md states, not the truth; "decided" is the form to use."""
+        def together(*names: str) -> dict:
+            terms = [{"op": "external", "signal": name, "cut_variables": [f"{name}_hit"]} for name in names]
+            return {"op": "k-of-n", "k": len(names), "n": len(names), "window_s": 1e-7, "terms": terms, "accidentals": accidentals(window_s=1e-7),
+                    "channel_independence": independence()}
+
+        def counters(least: int) -> dict:
+            return counted(least, variables=("cosmic_hit",))
+        high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
+        three, two = together("upper", "middle", "lower"), together("upper", "lower")
+        cases = {  # name -> path, reference, the findings about the reference in a bootstrap, and with an implied reference
+            "the path accepts nothing: a silent limit": (
+                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), set(), set()),
+            "the same with a signal: decided in a bootstrap": (
+                with_veto(both_hold(high, HALO), HALO), both_hold(low, HALO), {"error td1_reference_not_looser"}, set()),
+            "the reference never fires with the path: a limit": (
+                both_hold(high, counters(2)), with_veto(low, counters(1)), {"unresolved td1_chain_not_decided"}, {"unresolved td1_implication_not_decided"}),
+            "right: without the veto": (both_hold(high, counters(2)), low, set(), set()),
+            "only an alternative that never fires with the path is looser: a silent limit": (
+                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, counters(1)))]}, set(), set()),
+            "the seed implies the condition of the path: a silent limit": (
+                both_hold(high, two, three), both_hold(high, three), {"unresolved td1_chain_not_decided"}, set()),
+            "without the condition: decided": (
+                both_hold(high, three), both_hold(high, three), {"error td1_reference_not_looser"}, {"error td1_reference_not_looser"})}
+        names = ("reference_not", "chain_not", "implication_not", "input_unknown")
+        for name, (path, reference, *expected) in cases.items():
+            for chain, wanted in zip((True, False), expected, strict=True):
+                with self.subTest(name=name, chain=chain):
+                    self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(f"td1_{n}" in f for n in names)}, wanted)
+
+    def test_known_limit_of_a_loss_by_a_veto_on_the_counters_of_a_seed(self):
+        """Path: 3 of 4 layers, with 3 of 3 counters or a quiet coincidence. The reference fires at 3 GeV or when quiet and has a veto on any counter, so it
+        misses events by the veto only, yet the energy is named: a limit. With the counters as one signal the answer is open."""
+        layers = counted(3, 4, variables=("layer",))
+        noise, tagged = ({"op": "external", "signal": name, "cut_variables": [f"{name}_hit"]} for name in ("noise", "tagged"))
+        for seed, veto, expected in ((counted(3, 3, variables=("counter",)), counted(1, 3, variables=("counter",)), (False, True)),
+                                     (tagged, tagged, (None, None))):
+            path = both_hold(layers, {"op": "or", "terms": [seed, with_veto(HALO, noise)]})
+            fires = {"op": "or", "terms": [with_veto(layers, noise), threshold("online_muon_pt", 3.0)]}
+            reference = with_veto(both_hold(fires, {"op": "or", "terms": [seed, HALO]}), veto)
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(seed=seed["op"]):
+                self.assertEqual((pair.nested(), pair.missed_in({"online_muon_pt"})), expected)
+
     def test_a_mean_does_not_need_the_live_fraction_of_a_column_that_uses_nothing(self):
         """Low column: rate 0 and an unknown live fraction. High column: 2000 Hz, live for half of the time, far above the mean limit."""
         def edit(low_rate: float):

@@ -242,6 +242,18 @@ The rules could judge these better; they do not yet.
   Give the channels of each detector their own name in `cut_variables`; then the vetoes are two conditions.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto
   on C accepts no further events, but is taken as looser. Leave out the veto that the other one contains; then the finding comes.
+- TD1, a path that accepts nothing: no rule says so. When a path has a veto on the same counters that it or its seed asks for ("at least 2 of 8" and a
+  veto on "at least 1 of 8"), TD1 finds nothing wrong with its reference. Check that no path has a veto on what its seeds ask for. Counters
+  that are written as one `external` signal in both places, and two thresholds that exclude each other, give E `reference_not_looser` in a
+  bootstrap; with `implied_reference` they are silent, too.
+- TD1, a reference with a veto on the counters that the path or a shared seed asks for never fires together with the path. The user sees U
+  `chain_not_decided` or `implication_not_decided`, not an error. Take the veto out of the reference. Two mixtures are
+  worse. If only one alternative of the reference has the veto, and only that one is looser, there is no finding. If the reference also has a higher
+  threshold or another alternative, a loss that only the veto makes can get E `chain_not_nested` for W; the counters as one `external` signal make it U.
+- TD1, a condition that another one implies: "A and B in coincidence" in the path always holds when the shared seed asks for A, B and C in the same window. So
+  does "2 of 3 within 200 ns" after "3 of 3 within 300 ns", and a coincidence with a threshold can be the same as one with a lower threshold beside a cut.
+  A reference without the condition accepts no other events, its efficiency is 1 by construction, and `implied_reference` gives no finding; a
+  bootstrap gives U `chain_not_decided`. Leave out of the path what its seed implies; then E `reference_not_looser` comes.
 - TD1 bootstrap, a parameter that is left out of an external or window-multiplicity node counts as equal in both paths: the
   only trace is W `logic_parameter_not_stated`. State the signal, or the multiplicity and the window, of every such node. The model and
   working point of a score are not affected.
