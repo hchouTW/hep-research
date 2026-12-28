@@ -1,14 +1,57 @@
 #!/usr/bin/env python3
 """Correct simulated classifier inputs to data with chained quantile regression.
 
-Purpose: the correction is learned in a control sample and applied to simulated inputs; closure is reported on
-held-out rows and on a declared validation sample.
-Method: <plugin root>/skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md
+Purpose: change the values of simulated features so that their conditional distributions and correlations agree with
+data. The correction is learned in a control sample, judged on rows that did not enter it, judged again on a declared
+validation sample, and applied to other simulated tables.
+Method: <plugin root>/skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md (Correcting simulated inputs to
+data)
 
-Not built yet: a valid call checks its arguments and input files and returns "status": "incomplete" with "reason":
-"not-implemented" (exit 3). It reads no table and writes nothing.
-Output: one JSON object on stdout with "status" and "status_label" (--status, default unvalidated).
-Exit codes: 2 bad input (missing file or argument); 3 incomplete.
+  fit    --events SIMULATION --target DATA --config FILE --out-dir PATH [--apply SIMULATION ...]
+  apply  --correction PATH/correction --apply SIMULATION [...] --out-dir PATH       a stored correction, no fit
+Tables: CSV, .npz, Parquet, ROOT. --apply is for simulation only: data are never corrected. The data of both samples must
+come from control regions; never give a blinded signal region.
+
+--config: a JSON object. Paths in it are relative to its folder. Required:
+  features       the features in the order of the chain. Each one is a name (continuous) or an object:
+                   {"name": , "kind": "continuous" | "spike" | "integer", "lower": , "upper": , "spike_at": }
+                 lower, upper: physical bounds (optional). spike: a share of the rows has exactly the value spike_at, at the
+                 lower or upper edge of all values (isolation of zero, a default of -999); integer: whole numbers
+  conditioning   the kinematic columns on which the correction depends; every condition that the mismodelling depends on
+  tolerances     {"ks": , "correlation": }: the largest distance of two distribution functions, and the largest
+                 difference of a rank correlation, that your use of the features can stand
+  validation     {"events": FILE, "target": FILE, "description": text}: another control sample, closer to the use
+Optional, with the default:
+  weight_column, group_column   null, a name, or {"events": , "target": }. Group: rows that fluctuate together (event,
+                 run); a group is never split. Without it every row counts as independent
+  id_column      null; name or list of names that identify a row of --apply; needed for spike and integer features
+  negative_weights  "refuse", or "average": train on the regression of the signed weight. Closure uses signed weights
+  target_background_fraction  null, or {"control": f, "validation": f}: background left in the data. It widens the bounds
+  chained        true; false corrects every feature alone and leaves the correlations wrong (for comparison)
+  match_conditions  true: for the comparison only, weight the simulation to the conditions of the data, with a
+                 classifier fitted on rows that are not judged
+  condition_bins {}, or {condition: rising edges}: distributions are also compared in these bins
+  replicas       10 refits on resampled groups (0: none), the statistical uncertainty of the correction
+  confidence_level 0.95    quantile_levels 21 (between 0.01 and 0.99)    seed 0    classifier "logistic" or "bdt"
+  training       {"rounds": 50, "max_depth": 3, "eta": 0.1, "min_child_weight": 100}
+
+Verdict, for the held-out half of the control sample and for the validation sample:
+  closes          every distance is shown to be below its tolerance
+  does-not-close  at least one is shown to be above
+  inconclusive    neither (too few entries for the tolerance), or the conditions themselves could not be matched
+The statistics see pairs of features and feature-condition pairs, not a dependence that needs three variables. The split
+test of domain_shift_report.py is reported as well and is no part of the verdict: any correction fails it at some size.
+
+Output in --out-dir (must not exist, or be empty):
+  correction/              correction.json and the trees, to be applied later; "domain" holds rows of the conditions
+  closure_report.json      verdicts, distances with bounds, errors, defaults_used
+  NAME.corrected.csv|npz   every column of the --apply table; features hold corrected values, FEATURE_uncorrected the old
+                           ones, correction_out_of_domain is 1 where the correction extrapolates. With a .json sidecar
+  NAME.corrected.rNN.*     the same table from replica NN: score each one and take the standard deviation of the result
+stdout: one JSON object with "status", "status_label" (--status), "verdict".
+Exit codes: 0 closes in both samples; 1 does-not-close in one of them; 2 bad input; 3 inconclusive (status incomplete) or
+xgboost missing. With exit 1 and an inconclusive verdict the files are written and carry that status; too few rows for a
+fit gives exit 3 and no file. Applying a stored correction repeats its status and exit code.
 Run: python3 <plugin root>/skills/hep-ml/scripts/correct_inputs.py --events FILE --target FILE --config FILE --out-dir \\
        PATH
 """
@@ -28,17 +71,52 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import copy
+import hashlib
 import json
+import math
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.status import add_status_argument, exit_code  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assets"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core.status import add_status_argument, artifact_labels, exit_code  # noqa: E402
+import fold_rules  # noqa: E402
+import table_reader  # noqa: E402
+
+FORMAT = "hep-ml-input-correction/1"
+INSTALL = "pip install 'xgboost>=3.4,<4' 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
+CLOSES, OPEN, UNDECIDED = "closes", "does-not-close", "inconclusive"
+KINDS = ("continuous", "spike", "integer")
+TRAINING = {"rounds": 50, "max_depth": 3, "eta": 0.1, "min_child_weight": 100}
+DEFAULTS = {"weight_column": None, "group_column": None, "id_column": None, "negative_weights": "refuse",
+            "target_background_fraction": None, "chained": True, "match_conditions": True, "condition_bins": {}, "replicas": 10,
+            "confidence_level": 0.95, "quantile_levels": 21, "seed": 0, "classifier": "logistic", "training": TRAINING}
+REQUIRED = ("features", "conditioning", "tolerances", "validation")
+OUTER_LEVEL = 0.01
+MIN_FIT_ROWS = 500              # [Proposal] effective rows of a sample for a fit: five beyond the outermost quantile
+MIN_GROUPS = 10                 # [Proposal] effective groups of a sample for a verdict
+REPEATED_SHARE = 0.01           # [Proposal] share of one repeated value above which a feature is not continuous
+SHARED_SHARE = 0.01             # [Proposal] share of validation rows that are rows of the derivation half
+CELLS = 512                     # points at which two distribution functions are compared with their errors
+BLOCKS = 1024                   # groups are merged at random into at most this many blocks for the errors
+RESAMPLES = 1000
+DOMAIN_ROWS, NEIGHBOURS, DOMAIN_QUANTILE = 20_000, 10, 0.999
+CHUNK_ROWS = 100_000
+STREAMS = {"halves": 1, "smear": 2, "replicas": 3, "blocks": 4, "domain": 5, "cross": 6}
 
 
 class InputError(ValueError):
     """Bad input: exit 2."""
+
+
+class TooFewRows(Exception):
+    """A sample that cannot support the fit: exit 3."""
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -50,32 +128,1125 @@ class JsonArgumentParser(argparse.ArgumentParser):
         self.exit(2, f"{self.prog}: error: {message}\n")
 
 
-def existing_file(path: str) -> Path:
+# ---------------------------------------------------------------- configuration
+
+def existing_file(path) -> Path:
     if not Path(path).is_file():
         raise InputError(f"no such file: {path}")
     return Path(path)
 
 
+def read_json_object(path) -> dict:
+    """A strict JSON object: no NaN or infinity, no repeated key."""
+    def no_repeats(pairs):
+        found = dict(pairs)
+        if len(found) != len(pairs):
+            raise ValueError("repeated key")
+        return found
+
+    def no_constant(name):
+        raise ValueError(f"{name} is no JSON number")
+    try:
+        document = json.loads(existing_file(path).read_text(encoding="utf-8"), object_pairs_hook=no_repeats,
+                              parse_constant=no_constant)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise InputError(f"cannot read {path}: {exc}") from None
+    if not isinstance(document, dict):
+        raise InputError(f"{path}: need a JSON object")
+    return document
+
+
+def is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) < 1e300
+
+
+def is_whole(value, low: int, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def check_name(value, what: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InputError(f"{what}: need a non-empty text, got {value!r}")
+    return value
+
+
+def check_keys(entry, required, optional, what: str) -> None:
+    if not isinstance(entry, dict):
+        raise InputError(f"{what}: need an object")
+    missing, unknown = [k for k in required if k not in entry], sorted(set(entry) - set(required) - set(optional))
+    if missing or unknown:
+        raise InputError(f"{what}: missing keys {missing}, unknown keys {unknown}")
+
+
+def check_feature(entry) -> dict:
+    """The full form of a feature: name, kind, lower, upper, spike_at."""
+    entry = {"name": entry} if isinstance(entry, str) else entry
+    check_keys(entry, ("name",), ("kind", "lower", "upper", "spike_at"), "features")
+    name = check_name(entry["name"], "features: name")
+    full = {"name": name, "kind": "continuous", "lower": None, "upper": None, "spike_at": None, **entry}
+    if full["kind"] not in KINDS:
+        raise InputError(f"feature {name!r}: kind must be one of {', '.join(KINDS)}")
+    if (full["kind"] == "spike") != (full["spike_at"] is not None):
+        raise InputError(f"feature {name!r}: spike_at belongs to the kind spike, and is needed there")
+    for key in ("lower", "upper", "spike_at"):
+        if full[key] is not None and not is_number(full[key]):
+            raise InputError(f"feature {name!r}: {key} must be a number")
+    if None not in (full["lower"], full["upper"]) and full["lower"] >= full["upper"]:
+        raise InputError(f"feature {name!r}: lower must be below upper")
+    return full
+
+
+def check_pair(value, what: str) -> dict:
+    """A column for both kinds of table: {"events": name or null, "target": name or null}."""
+    if value is None or isinstance(value, str):
+        value = {"events": value, "target": value}
+    check_keys(value, ("events", "target"), (), what)
+    return {side: None if value[side] is None else check_name(value[side], what) for side in ("events", "target")}
+
+
+def check_config(document: dict) -> tuple[dict, list[str]]:
+    """The checked configuration with its defaults, and the names of the defaults taken."""
+    check_keys(document, REQUIRED, DEFAULTS, "configuration")
+    config = {**copy.deepcopy(DEFAULTS), **document}
+    for key in ("features", "conditioning"):
+        if not isinstance(config[key], list) or not config[key]:
+            raise InputError(f"{key}: need a list with at least one entry")
+    config["features"] = [check_feature(f) for f in config["features"]]
+    config["conditioning"] = [check_name(c, "conditioning") for c in config["conditioning"]]
+    names = [f["name"] for f in config["features"]] + config["conditioning"]
+    if len(set(names)) != len(names):
+        raise InputError("a column is named twice in features and conditioning")
+    check_keys(config["tolerances"], ("ks", "correlation"), (), "tolerances")
+    for key, largest in (("ks", 1), ("correlation", 2)):
+        if not is_number(config["tolerances"][key]) or not 0 < config["tolerances"][key] < largest:
+            raise InputError(f"tolerances: {key} must be a number above 0 and below {largest}")
+    check_keys(config["validation"], ("events", "target", "description"), (), "validation")
+    for key, value in config["validation"].items():
+        check_name(value, f"validation: {key}")
+    for key in ("weight_column", "group_column"):
+        config[key] = check_pair(config[key], key)
+    if config["id_column"] is not None:
+        given = config["id_column"] if isinstance(config["id_column"], list) else [config["id_column"]]
+        config["id_column"] = [check_name(c, "id_column") for c in given]
+        if not given:
+            raise InputError("id_column: the list is empty")
+    elif any(f["kind"] != "continuous" for f in config["features"]):
+        raise InputError("spike and integer features draw a random number per row that must follow the row: name its id_column")
+    if config["negative_weights"] not in ("refuse", "average"):
+        raise InputError("negative_weights must be refuse or average")
+    if config["classifier"] not in ("logistic", "bdt"):
+        raise InputError("classifier must be logistic or bdt")
+    fraction = config["target_background_fraction"]
+    if fraction is not None:
+        check_keys(fraction, ("control", "validation"), (), "target_background_fraction")
+        if not all(is_number(f) and 0 <= f < 1 for f in fraction.values()):
+            raise InputError("target_background_fraction: need numbers from 0 to below 1")
+    for key in ("chained", "match_conditions"):
+        if not isinstance(config[key], bool):
+            raise InputError(f"{key}: need true or false")
+    if not isinstance(config["condition_bins"], dict) or not set(config["condition_bins"]) <= set(config["conditioning"]):
+        raise InputError("condition_bins: need an object whose keys are conditions")
+    for name, edges in config["condition_bins"].items():
+        if not isinstance(edges, list) or len(edges) < 2 or not all(is_number(e) for e in edges) or \
+                any(a >= b for a, b in zip(edges, edges[1:])):
+            raise InputError(f"condition_bins: {name}: need at least two numbers in rising order")
+    if not is_number(config["confidence_level"]) or not 0.5 < config["confidence_level"] < 1:
+        raise InputError("confidence_level must be between 0.5 and 1")
+    for key, low, high in (("replicas", 0, 1000), ("quantile_levels", 5, 199), ("seed", 0, 2 ** 31 - 1)):
+        if not is_whole(config[key], low, high):
+            raise InputError(f"{key}: need a whole number from {low} to {high}")
+    if config["replicas"] == 1:
+        raise InputError("replicas: one refit gives no spread; use 0 or at least 2")
+    check_keys(config["training"], (), TRAINING, "training")
+    training = config["training"] = {**TRAINING, **config["training"]}
+    if not is_whole(training["rounds"], 1, 100_000) or not is_whole(training["max_depth"], 1, 20) or \
+            not is_number(training["eta"]) or not 0 < training["eta"] <= 1 or \
+            not is_number(training["min_child_weight"]) or training["min_child_weight"] < 0:
+        raise InputError("training: need rounds >= 1, max_depth from 1 to 20, 0 < eta <= 1, min_child_weight >= 0")
+    defaults = [k for k in DEFAULTS if k not in document]
+    defaults += [f"training.{k}" for k in TRAINING if "training" in document and k not in document["training"]]
+    return config, defaults
+
+
+# ---------------------------------------------------------------- tables
+
+def random_numbers(seed: int, purpose: str, *more: int):
+    import numpy as np
+    return np.random.default_rng([seed, STREAMS[purpose], *more])
+
+
+def read_columns(path, columns, as_stored=()) -> dict:
+    try:
+        return table_reader.read_table(path, list(dict.fromkeys(columns)), as_stored=as_stored)
+    except table_reader.TableError as exc:
+        raise InputError(str(exc)) from None
+
+
+def stack_numbers(path, table: dict, names):
+    import numpy as np
+    for name in names:
+        if table[name].ndim != 1 or table[name].dtype == object:
+            raise InputError(f"{path}: column {name!r} has more than one number per row")
+        if not np.isfinite(table[name]).all():
+            row = int(np.flatnonzero(~np.isfinite(table[name]))[0])
+            raise InputError(f"{path}: {name!r} is not finite (first in row {row}); give missing values a number and declare it as "
+                             "a spike, or leave these rows out in all samples")
+    return np.column_stack([table[n] for n in names]).astype(float)
+
+
+def on_spike(feature: dict, values):
+    """Rows with the value of the spike, compared in single precision so that float32 tables work."""
+    import numpy as np
+    return values.astype(np.float32) == np.float32(feature["spike_at"])
+
+
+def prepare_features(path, config: dict, Y):
+    """Check every feature against its declaration; spike values are set to exactly spike_at."""
+    import numpy as np
+    for k, feature in enumerate(config["features"]):
+        name, y = feature["name"], Y[:, k]
+        body = y
+        if feature["kind"] == "integer" and (y != np.round(y)).any():
+            raise InputError(f"{path}: {name!r} is declared integer and holds {y[y != np.round(y)][0]!r}")
+        if feature["kind"] == "spike":
+            spike = on_spike(feature, y)
+            y[spike] = feature["spike_at"]
+            body = y[~spike]
+            if (body < feature["spike_at"]).any() and (body > feature["spike_at"]).any():
+                raise InputError(f"{path}: {name!r} has values on both sides of its spike at {feature['spike_at']}; a spike must be "
+                                 "at the lower or upper edge")
+        for key, wrong in (("lower", body < (feature["lower"] if feature["lower"] is not None else -np.inf)),
+                           ("upper", body > (feature["upper"] if feature["upper"] is not None else np.inf))):
+            if wrong.any():
+                raise InputError(f"{path}: {name!r} holds {float(body[wrong][0])!r}, beyond its declared {key} bound")
+    return Y
+
+
+def check_continuous(path, config: dict, Y) -> None:
+    """A value repeated by many rows breaks the regression of quantiles, and must be declared."""
+    import numpy as np
+    for k, feature in enumerate(config["features"]):
+        body = Y[:, k]
+        if feature["kind"] == "integer":
+            continue
+        if feature["kind"] == "spike":
+            body = body[body != feature["spike_at"]]
+        if not len(body):
+            continue
+        values, counts = np.unique(body, return_counts=True)
+        share = counts.max() / len(body)
+        if share > REPEATED_SHARE and counts.max() > 5:
+            raise InputError(f"{path}: {share:.1%} of the {'other ' if feature['kind'] == 'spike' else ''}rows have {feature['name']!r} = "
+                             f"{float(values[counts.argmax()])!r}, so it is not continuous. Declare the kind spike or integer; a second "
+                             "spike can not be corrected by this tool")
+
+
+def read_sample(path, side: str, config: dict) -> dict:
+    """One table of a control or validation sample: conditions C, features Y, signed weights w, group codes g."""
+    import numpy as np
+    path = existing_file(path)
+    names = [f["name"] for f in config["features"]]
+    weight, group = config["weight_column"][side], config["group_column"][side]
+    if group is not None and group in (*names, weight):
+        raise InputError(f"group_column {group!r} is also a feature or the weight")
+    numeric = [*config["conditioning"], *names, *([weight] if weight else [])]
+    # a condition may also name the group (a run number); it is then read twice
+    table = read_columns(path, numeric)
+    labels = read_columns(path, [group], as_stored=[group])[group] if group else None
+    rows = len(table[names[0]])
+    if not rows:
+        raise InputError(f"{path}: no rows")
+    w = stack_numbers(path, table, [weight])[:, 0] if weight else np.ones(rows)
+    if (w < 0).any() and config["negative_weights"] == "refuse":
+        raise InputError(f"{path}: {int((w < 0).sum())} negative weights; quantile regression can not use them. Set "
+                         '"negative_weights": "average" to train on the regression of the signed weight')
+    if not w.sum() > 0:
+        raise InputError(f"{path}: the sum of the weights is not positive")
+    Y = prepare_features(path, config, stack_numbers(path, table, names))
+    check_continuous(path, config, Y)
+    if labels is not None and labels.ndim != 1:
+        raise InputError(f"{path}: group_column {group!r} has more than one entry per row")
+    codes = np.arange(rows) if labels is None else np.unique(labels, return_inverse=True)[1]
+    return {"path": str(path), "C": stack_numbers(path, table, config["conditioning"]), "Y": Y, "w": w, "g": codes,
+            "labels": labels, "grouped": labels is not None}
+
+
+def take(sample: dict, chosen) -> dict:
+    return {**sample, **{k: sample[k][chosen] for k in ("C", "Y", "w", "g")}}
+
+
+def halves(sample: dict, rng):
+    """True for the rows of a random half of the groups."""
+    import numpy as np
+    codes, g = np.unique(sample["g"], return_inverse=True)
+    first = np.zeros(len(codes), dtype=bool)
+    first[rng.permutation(len(codes))[:(len(codes) + 1) // 2]] = True
+    return first[g]
+
+
+def effective_groups(w, g=None) -> float:
+    """(sum w)^2 / sum over groups of (sum |w|)^2; rows count when g is None. Negative weights lower it."""
+    import numpy as np
+    size = np.abs(w) if g is None else np.bincount(g, np.abs(w))
+    total = float((size ** 2).sum())
+    return float(w.sum()) ** 2 / total if total > 0 and w.sum() > 0 else 0.0
+
+
+# ---------------------------------------------------------------- the correction
+
+class Trees:
+    """xgboost with fixed settings; the only place that touches the library."""
+
+    def __init__(self, config: dict, threads: int) -> None:
+        import xgboost
+        self.library, self.threads, self.training = xgboost, threads, config["training"]
+
+    def fit(self, X, y, w, objective: str, **extra):
+        parameters = {"objective": objective, "tree_method": "hist", "seed": 0, "nthread": self.threads, "verbosity": 0,
+                      **{k: self.training[k] for k in ("max_depth", "eta", "min_child_weight")}, **extra}
+        table = self.library.QuantileDMatrix(X, y, weight=w, nthread=self.threads)
+        return self.library.train(parameters, table, self.training["rounds"])
+
+    def predict(self, booster, X):
+        import numpy as np
+        return booster.predict(self.library.DMatrix(X, nthread=self.threads)).astype(np.float64)
+
+    def load(self, content: bytes):
+        booster = self.library.Booster({"nthread": self.threads})
+        booster.load_model(bytearray(content))
+        return booster
+
+
+def mean_one(w):
+    return w / w.mean()
+
+
+def positive_weights(trees: Trees, X, w, counts=None):
+    """Non-negative weights with the same weighted density: E[w | X] by least squares. counts: multiplicities."""
+    import numpy as np
+    counts = np.ones(len(w)) if counts is None else counts
+    if (w >= 0).all():
+        return w * counts
+    scale = np.abs(w).mean()
+    centre, spread = X.mean(axis=0), X.std(axis=0)
+    X = (X - centre) / np.where(spread > 0, spread, 1)
+    drawn = counts > 0
+    booster = trees.fit(X[drawn], w[drawn] / scale, counts[drawn], "reg:squarederror")
+    return np.maximum(trees.predict(booster, X), 0) * scale * counts
+
+
+class Conditional:
+    """The conditional distribution of one feature in one sample: quantiles, and the probability of a spike.
+
+    Everything is in the coordinate y * sign, in which a spike is at the lower edge. The quantiles are an offset by least
+    squares (linear and squared terms, inputs clipped to their central 99%) plus trees on the scaled residual. Level z is
+    the logit of the distribution function; beyond the outermost quantile the tail is exponential, or linear up to a
+    declared bound."""
+
+    def __init__(self, trees: Trees, state: dict, quantiles, spike) -> None:
+        self.trees, self.state, self.quantiles, self.spike = trees, state, quantiles, spike
+
+    @classmethod
+    def fit(cls, trees: Trees, X, y, w, levels, bounds, sign: int, spike_at):
+        import numpy as np
+        y = y * sign
+        low, high = (bounds if sign > 0 else (None if b is None else -b for b in reversed(bounds)))
+        centre, spread = X.mean(axis=0), X.std(axis=0)
+        spread = np.where(spread > 0, spread, 1.0)
+        state = {"centre": centre.tolist(), "spread": spread.tolist(), "sign": sign, "levels": list(levels), "spike_share": None}
+        spike = None
+        if spike_at is not None:
+            low = spike_at * sign
+            at = y == low
+            state["spike_share"] = share = float(w[at].sum() / w.sum())
+            if 0 < share < 1:
+                spike = trees.fit((X - centre) / spread, at.astype(float), mean_one(w), "binary:logistic", base_score=share)
+            X, y, w = X[~at], y[~at], w[~at]
+            if effective_groups(w) < MIN_FIT_ROWS:
+                raise TooFewRows(f"a spike leaves {effective_groups(w):.0f} effective rows in the continuous part, {MIN_FIT_ROWS} are needed")
+        Z = (X - centre) / spread
+        inside = np.quantile(Z, (0.005, 0.995), axis=0)
+        state["clip"] = inside.tolist()
+        design = cls.design(Z, state) * np.sqrt(w)[:, None]
+        state["offset"] = np.linalg.lstsq(design, y * np.sqrt(w), rcond=None)[0].tolist()
+        rest = y - cls.design(Z, state) @ np.array(state["offset"])
+        scale = float(np.sqrt(np.average(rest ** 2, weights=w)))
+        if not scale > 1e-12 * max(np.abs(y).max(), 1e-300):
+            raise InputError("a feature is constant, or a function of the conditions and the features before it")
+        state.update(scale=scale, low=low, high=high)
+        booster = trees.fit(Z, rest / scale, mean_one(w), "reg:quantileerror", quantile_alpha=np.array(levels))
+        return cls(trees, state, booster, spike)
+
+    @staticmethod
+    def design(Z, state: dict):
+        import numpy as np
+        clipped = np.clip(Z, *np.array(state["clip"]))
+        return np.column_stack([np.ones(len(Z)), clipped, clipped ** 2])
+
+    def at(self, X) -> tuple:
+        """(knots: rows by levels, probability of the spike) for the rows X."""
+        import numpy as np
+        s = self.state
+        Z = (X - np.array(s["centre"])) / np.array(s["spread"])
+        knots = self.trees.predict(self.quantiles, Z).reshape(len(Z), -1) * s["scale"]
+        knots = np.sort(knots + (self.design(Z, s) @ np.array(s["offset"]))[:, None], axis=1)
+        knots = np.clip(knots, s["low"], s["high"]) if (s["low"], s["high"]) != (None, None) else knots
+        share = s["spike_share"]
+        if share is None:
+            return knots, None
+        return knots, np.full(len(X), share) if self.spike is None else np.clip(self.trees.predict(self.spike, Z), 0, 1)
+
+    def tail_scales(self, knots) -> tuple:
+        """Scale of the exponential tail on each side, from the quantiles at the outermost level and near 0.25 or 0.75."""
+        import numpy as np
+        levels = np.array(self.state["levels"])
+        j = int(np.abs(levels - 0.25).argmin())
+        ratio = math.log(levels[j] / levels[0])
+        smallest = 1e-9 * self.state["scale"]
+        return (np.maximum((knots[:, j] - knots[:, 0]) / ratio, smallest),
+                np.maximum((knots[:, -1] - knots[:, -1 - j]) / ratio, smallest))
+
+    def level_of(self, y, knots):
+        """Logit of the distribution function at y."""
+        import numpy as np
+        s, levels = self.state, np.array(self.state["levels"])
+        rows, y = np.arange(len(y)), y * s["sign"]
+        k = np.clip((y[:, None] > knots).sum(axis=1) - 1, 0, len(levels) - 2)
+        width = knots[rows, k + 1] - knots[rows, k]
+        part = np.where(width > 0, (y - knots[rows, k]) / np.where(width > 0, width, 1), 0.5)
+        u = levels[k] + np.clip(part, 0, 1) * (levels[k + 1] - levels[k])
+        z = np.log(u) - np.log1p(-u)
+        below, above = y < knots[:, 0], y > knots[:, -1]
+        scales = self.tail_scales(knots)
+        with np.errstate(divide="ignore"):
+            if s["low"] is None:
+                log_u = math.log(levels[0]) - (knots[:, 0] - y) / scales[0]
+            else:
+                log_u = np.log(levels[0] * np.clip((y - s["low"]) / np.maximum(knots[:, 0] - s["low"], 1e-300), 0, 1))
+            if s["high"] is None:
+                log_v = math.log(1 - levels[-1]) - (y - knots[:, -1]) / scales[1]
+            else:
+                log_v = np.log((1 - levels[-1]) * np.clip((s["high"] - y) / np.maximum(s["high"] - knots[:, -1], 1e-300), 0, 1))
+        z = np.where(below, log_u - np.log1p(-np.exp(np.minimum(log_u, -1e-12))), z)
+        return np.where(above, np.log1p(-np.exp(np.minimum(log_v, -1e-12))) - log_v, z)
+
+    def value_at(self, z, knots):
+        """The value whose distribution function has the logit z: the inverse of level_of."""
+        import numpy as np
+        s, levels = self.state, np.array(self.state["levels"])
+        rows = np.arange(len(z))
+        log_u, log_v = -np.logaddexp(0, -z), -np.logaddexp(0, z)
+        u = np.exp(log_u)
+        k = np.clip(np.searchsorted(levels, u, side="right") - 1, 0, len(levels) - 2)
+        part = np.clip((u - levels[k]) / (levels[k + 1] - levels[k]), 0, 1)
+        y = knots[rows, k] + part * (knots[rows, k + 1] - knots[rows, k])
+        below, above = u < levels[0], log_v < math.log(1 - levels[-1])
+        scales = self.tail_scales(knots)
+        with np.errstate(invalid="ignore"):
+            low = knots[:, 0] - scales[0] * (math.log(levels[0]) - log_u) if s["low"] is None else \
+                s["low"] + (knots[:, 0] - s["low"]) * u / levels[0]
+            high = knots[:, -1] + scales[1] * (math.log(1 - levels[-1]) - log_v) if s["high"] is None else \
+                s["high"] - (s["high"] - knots[:, -1]) * np.exp(log_v) / (1 - levels[-1])
+        return np.where(above, high, np.where(below, low, y)) * s["sign"]
+
+
+def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, X_real, y, uniform):
+    """Corrected values: the point of the data distribution with the same level as y has in simulation."""
+    import numpy as np
+    knots_s, spike_s = simulated.at(X_simulated)
+    knots_d, spike_d = real.at(X_real)
+    if feature["kind"] == "integer":
+        y = y + uniform - 0.5
+    if feature["kind"] != "spike":
+        moved = real.value_at(simulated.level_of(y, knots_s), knots_d)
+        return np.floor(moved + 0.5) if feature["kind"] == "integer" else moved
+    at = y == feature["spike_at"]
+    # log of 1 - F over spike and continuous part together; a row in the spike gets a random level inside it
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_v = np.where(at, np.log1p(-spike_s * uniform),
+                         np.log1p(-spike_s) - np.logaddexp(0, simulated.level_of(np.where(at, 0, y), knots_s)))
+        stays = -np.expm1(log_v) < spike_d
+        log_v = np.minimum(log_v - np.log1p(-spike_d), 0)
+        z = np.log(-np.expm1(log_v)) - log_v
+    moved = real.value_at(np.where(stays, 0, z), knots_d)
+    return np.where(stays, feature["spike_at"], moved)
+
+
+def spike_sign(feature: dict, *samples) -> int:
+    """+1 when the spike is the smallest value, -1 when it is the largest; the same in every sample."""
+    if feature["kind"] != "spike":
+        return 1
+    signs = {1 if (y >= feature["spike_at"]).all() else -1 for y in samples if (y != feature["spike_at"]).any()}
+    if len(signs) > 1:
+        raise InputError(f"feature {feature['name']!r}: the spike is at the lower edge in one sample and at the upper one in the other")
+    return signs.pop() if signs else 1
+
+
+class Chain:
+    """The correction: for every feature the conditional distributions in simulation and in data."""
+
+    def __init__(self, config: dict, links: list) -> None:
+        self.config, self.links = config, links
+
+    @classmethod
+    def fit(cls, trees: Trees, config: dict, events: dict, target: dict, seed_numbers=(), counts=(None, None)):
+        """counts: multiplicity of every row in a replica, or None for the main fit."""
+        import numpy as np
+        levels = np.linspace(OUTER_LEVEL, 1 - OUTER_LEVEL, config["quantile_levels"]).tolist()
+        rng = random_numbers(config["seed"], "smear", *seed_numbers)
+        parts = []
+        for sample, count in zip((events, target), counts):
+            w = positive_weights(trees, np.column_stack([sample["C"], sample["Y"]]), sample["w"], count)
+            chosen = w > 0
+            parts.append((sample["C"][chosen], sample["Y"][chosen], w[chosen]))
+            if effective_groups(w) < MIN_FIT_ROWS:
+                raise TooFewRows(f"{sample['path']}: {effective_groups(w):.0f} effective rows in the derivation half, {MIN_FIT_ROWS} are needed")
+        links = []
+        for k, feature in enumerate(config["features"]):
+            sign = spike_sign(feature, *(Y[:, k] for _, Y, _ in parts))
+            half = 0.5 if feature["kind"] == "integer" else 0.0
+            bounds = [None if b is None else b + shift for b, shift in ((feature["lower"], -half), (feature["upper"], half))]
+            pair = []
+            for C, Y, w in parts:
+                y = Y[:, k] + (rng.uniform(-0.5, 0.5, len(Y)) if half else 0.0)
+                before = Y[:, :k] if config["chained"] else Y[:, :0]
+                try:
+                    pair.append(Conditional.fit(trees, np.column_stack([C, before]), y, w, levels, bounds, sign, feature["spike_at"]))
+                except (InputError, TooFewRows) as exc:
+                    raise type(exc)(f"feature {feature['name']!r}: {exc}") from None
+            links.append(tuple(pair))
+        return cls(config, links)
+
+    def correct(self, C, Y, uniform):
+        """Corrected features. uniform: rows by features, a random number in [0, 1) that belongs to the row."""
+        import numpy as np
+        result = np.empty_like(Y)
+        for start in range(0, len(Y), CHUNK_ROWS):
+            rows = slice(start, start + CHUNK_ROWS)
+            done = np.empty((len(Y[rows]), 0))
+            for k, (feature, (simulated, real)) in enumerate(zip(self.config["features"], self.links)):
+                n = k if self.config["chained"] else 0
+                moved = move(simulated, real, feature, np.column_stack([C[rows], Y[rows][:, :n]]), np.column_stack([C[rows], done[:, :n]]),
+                             Y[rows][:, k], uniform[rows][:, k])
+                done = np.column_stack([done, moved])
+            result[rows] = done
+        return result
+
+
+def group_counts(sample: dict, rng):
+    """Multiplicity of every row when whole groups are drawn with replacement."""
+    import numpy as np
+    groups, g = np.unique(sample["g"], return_inverse=True)
+    return np.bincount(rng.integers(0, len(groups), len(groups)), minlength=len(groups))[g].astype(float)
+
+
+# ---------------------------------------------------------------- where the correction is supported
+
+class Domain:
+    """Flags rows for which the correction extrapolates.
+
+    Conditions: outside the range of either derivation sample, or farther from its rows than all but 0.1% of them are
+    from each other (distance to the 10th neighbour, columns scaled by their interquartile range), which finds gaps.
+    Features: outside the range of the simulated derivation rows; corrected values outside the range of the data."""
+    REASONS = ("condition-outside-range", "condition-in-sparse-region", "feature-outside-range", "corrected-outside-data-range")
+
+    def __init__(self, state: dict, points: tuple) -> None:
+        from scipy.spatial import cKDTree
+        import numpy as np
+        self.state, self.points = state, points
+        self.trees = [cKDTree(p / np.array(state["scale"])) for p in points]
+
+    @classmethod
+    def fit(cls, events: dict, target: dict, rng):
+        import numpy as np
+        both = np.vstack([events["C"], target["C"]])
+        scale = np.subtract(*np.quantile(both, (0.75, 0.25), axis=0))
+        scale = np.where(scale > 0, scale, np.where(both.std(axis=0) > 0, both.std(axis=0), 1.0))
+        points = tuple(s["C"][np.sort(rng.permutation(len(s["C"]))[:DOMAIN_ROWS])] for s in (events, target))
+        state = {"scale": scale.tolist(), "neighbours": NEIGHBOURS, "quantile": DOMAIN_QUANTILE,
+                 "condition_low": np.maximum(events["C"].min(axis=0), target["C"].min(axis=0)).tolist(),
+                 "condition_high": np.minimum(events["C"].max(axis=0), target["C"].max(axis=0)).tolist(),
+                 "feature_low": events["Y"].min(axis=0).tolist(), "feature_high": events["Y"].max(axis=0).tolist(),
+                 "data_low": target["Y"].min(axis=0).tolist(), "data_high": target["Y"].max(axis=0).tolist()}
+        domain = cls(state, points)
+        state["farthest"] = [float(np.quantile(tree.query(p / scale, NEIGHBOURS + 1)[0][:, -1], DOMAIN_QUANTILE))
+                             for tree, p in zip(domain.trees, points)]
+        return domain
+
+    def flags(self, C, Y, corrected) -> dict:
+        """{reason: one bool per row}."""
+        import numpy as np
+        s = {k: np.array(v) for k, v in self.state.items()}
+        far = np.zeros(len(C), dtype=bool)
+        for tree, limit in zip(self.trees, self.state["farthest"]):
+            far |= tree.query(C / s["scale"], NEIGHBOURS)[0][:, -1] > limit
+        return dict(zip(self.REASONS, (((C < s["condition_low"]) | (C > s["condition_high"])).any(axis=1), far,
+                                       ((Y < s["feature_low"]) | (Y > s["feature_high"])).any(axis=1),
+                                       ((corrected < s["data_low"]) | (corrected > s["data_high"])).any(axis=1))))
+
+
+# ---------------------------------------------------------------- comparison and verdict
+
+def largest_distance(xs, ws, xd, wd) -> float:
+    """Largest |F_s - F_d| over all values, with signed weights."""
+    import numpy as np
+    x = np.concatenate([xs, xd])
+    order = np.argsort(x, kind="stable")
+    steps = np.cumsum(np.concatenate([ws / ws.sum(), -wd / wd.sum()])[order])
+    last = np.append(x[order][1:] != x[order][:-1], True)
+    return float(np.abs(steps[last]).max())
+
+
+def block_codes(sample: dict, rng) -> tuple:
+    """(block of every row, number of blocks): the groups, merged at random when there are many."""
+    import numpy as np
+    g = np.unique(sample["g"], return_inverse=True)[1]
+    n = int(g.max()) + 1
+    return (g, n) if n <= BLOCKS else (rng.permutation(n)[g] % BLOCKS, BLOCKS)
+
+
+def distribution_influence(x, w, block, blocks: int, edges):
+    """(F at the edges, influence of every block on it)."""
+    import numpy as np
+    cells = np.searchsorted(edges, x, side="left")
+    sums = np.bincount(block * (len(edges) + 1) + cells, w, blocks * (len(edges) + 1)).reshape(blocks, -1)
+    below = np.cumsum(sums, axis=1)[:, :-1]
+    F = below.sum(axis=0) / w.sum()
+    return F, (below - F * sums.sum(axis=1)[:, None]) / w.sum()
+
+
+def correlation_influence(zi, zj, w, block, blocks: int):
+    """(weighted correlation, influence of every block on it), or None when a column does not vary."""
+    import numpy as np
+    share = w / w.sum()
+    zi, zj = zi - share @ zi, zj - share @ zj
+    vi, vj = share @ zi ** 2, share @ zj ** 2
+    if not (vi > 0 and vj > 0):
+        return None
+    zi, zj = zi / math.sqrt(vi), zj / math.sqrt(vj)
+    rho = float(share @ (zi * zj))
+    return np.array([rho]), np.bincount(block, share * (zi * zj - rho * (zi ** 2 + zj ** 2) / 2), blocks)[:, None]
+
+
+def rank_scores(reference, x):
+    """Mid-rank of x among the rows of the reference: the same increasing function for both samples."""
+    import numpy as np
+    ordered = np.sort(reference)
+    return (np.searchsorted(ordered, x, "left") + np.searchsorted(ordered, x, "right")) / (2 * len(ordered))
+
+
+def compare_samples(events: dict, target: dict, config: dict, background: float, seed_numbers=()) -> dict:
+    """Distances of two samples with their bounds, and the verdict against the tolerances of the configuration.
+
+    Upper bound of a distance: the largest |difference| + t * standard error over all points, a test at every point, so
+    that "closes" is wrong in at most 1 - confidence_level of the cases. Lower bound: simultaneous over all points and
+    entries, from Gaussian multipliers on the blocks, so that "does-not-close" has the same error rate."""
+    import numpy as np
+    from scipy import stats
+    alpha, names = 1 - config["confidence_level"], [f["name"] for f in config["features"]]
+    rng = random_numbers(config["seed"], "blocks", *seed_numbers)
+    samples = (events, target)
+    block = [block_codes(s, rng) for s in samples]
+    noise = [rng.standard_normal((RESAMPLES, n)) for _, n in block]
+    everywhere = [np.ones(len(s["w"]), dtype=bool) for s in samples]
+    wanted = [("condition", "ks", (name,), None, [s["C"][:, i] for s in samples], everywhere) for i, name in enumerate(config["conditioning"])]
+    selections = [(None, everywhere)]
+    for name, edges in config["condition_bins"].items():
+        i = config["conditioning"].index(name)
+        for low, high in zip(edges, edges[1:]):
+            selections.append(({"condition": name, "low": low, "high": high}, [(s["C"][:, i] >= low) & (s["C"][:, i] < high) for s in samples]))
+    for cut, masks in selections:
+        wanted += [("feature", "ks", (name,), cut, [s["Y"][:, k] for s in samples], masks) for k, name in enumerate(names)]
+    scores = [[rank_scores(target["Y"][:, k], s["Y"][:, k]) for k in range(len(names))] for s in samples]
+    scores_c = [[rank_scores(target["C"][:, i], s["C"][:, i]) for i in range(len(config["conditioning"]))] for s in samples]
+    for k, name in enumerate(names):
+        others = [(names[j], [s[j] for s in scores]) for j in range(k)] + \
+                 [(c, [s[i] for s in scores_c]) for i, c in enumerate(config["conditioning"])]
+        wanted += [("feature", "correlation", (other, name), None, [(z[0], s[k]), (z[1], t[k])], everywhere)
+                   for other, z in others for s, t in [scores]]
+    entries, spreads = [], []
+    for of, statistic, columns, cut, values, masks in wanted:
+        entry = {"of": of, "statistic": statistic, "columns": list(columns), "selection": cut, "value": None, "standard_error": None,
+                 "lower": None, "upper": None, "tolerance": config["tolerances"][statistic], "state": UNDECIDED, "reason": None}
+        entries.append(entry)
+        w = [s["w"][m] for s, m in zip(samples, masks)]
+        effective = [effective_groups(v, s["g"][m]) for v, s, m in zip(w, samples, masks)]
+        entry["effective_groups"] = {"events": effective[0], "target": effective[1]}
+        if min(effective) < MIN_GROUPS:
+            entry["reason"] = "too-few-effective-groups"
+            continue
+        if statistic == "ks":
+            x = [v[m] for v, m in zip(values, masks)]
+            pooled = np.sort(np.concatenate(x))
+            edges = np.unique(pooled[np.linspace(0, len(pooled) - 1, CELLS).astype(int)])
+            found = [distribution_influence(v, u, b[m], n, edges) for v, u, m, (b, n) in zip(x, w, masks, block)]
+            exact = largest_distance(x[0], w[0], x[1], w[1])
+        else:
+            found = [correlation_influence(*pair, s["w"], b, n) for pair, s, (b, n) in zip(values, samples, block)]
+            if None in found:
+                entry["reason"] = "a-column-does-not-vary"
+                continue
+            exact = abs(float(found[0][0][0] - found[1][0][0]))
+        difference = np.abs(found[0][0] - found[1][0])
+        error = np.sqrt(sum(n / (n - 1) * (influence ** 2).sum(axis=0) for (_, n), (_, influence) in zip(block, found)))
+        t = float(stats.t.ppf(1 - alpha, min(effective) - 1))
+        sup = np.abs(noise[0] @ found[0][1] - noise[1] @ found[1][1]).max(axis=1) * t / stats.norm.ppf(1 - alpha)
+        bias = background if statistic == "ks" else 0.0
+        # the errors are known at the edges only; what the exact distance has beyond them is added to the bound
+        upper = float((difference + t * error).max()) + max(exact - float(difference.max()), 0.0) + bias
+        entry.update(value=exact, standard_error=float(error.max()), upper=upper, lower=exact - bias)
+        spreads.append((entry, sup, float(np.median(sup))))
+    if spreads:
+        studentized = np.max([sup / middle if middle > 0 else np.zeros(RESAMPLES) for _, sup, middle in spreads], axis=0)
+        factor = float(np.quantile(studentized, 1 - alpha))
+        for entry, _, middle in spreads:
+            entry["lower"] = max(entry["lower"] - factor * middle, 0.0)
+            entry["state"] = CLOSES if entry["upper"] < entry["tolerance"] else OPEN if entry["lower"] > entry["tolerance"] else UNDECIDED
+    states = {of: [e["state"] for e in entries if e["of"] == of] for of in ("condition", "feature")}
+    reason = None
+    if OPEN in states["condition"]:
+        verdict, reason = UNDECIDED, "conditions-differ"
+    elif OPEN in states["feature"]:
+        verdict = OPEN
+    elif set(states["feature"]) == {CLOSES}:
+        verdict = CLOSES
+    else:
+        verdict = UNDECIDED
+        reason = next((e["reason"] for e in entries if e["of"] == "feature" and e["reason"]), "errors-too-large-for-the-tolerances")
+    largest = {key: max((e["value"] for e in entries if e["of"] == "feature" and e["statistic"] == key and e["value"] is not None),
+                        default=None) for key in ("ks", "correlation")}
+    return {"verdict": verdict, "reason": reason, "largest_ks": largest["ks"], "largest_correlation_difference": largest["correlation"],
+            "rows": {"events": len(events["w"]), "target": len(target["w"])}, "entries": entries}
+
+
+def matching_weights(trees: Trees, train: tuple, judged: dict):
+    """Weights that bring the conditions of simulated rows to those of data: the odds of a classifier of other rows."""
+    import numpy as np
+    events, target = train
+    C = np.vstack([events["C"], target["C"]])
+    centre, spread = C.mean(axis=0), C.std(axis=0)
+    spread = np.where(spread > 0, spread, 1)
+    w = np.concatenate([mean_one(positive_weights(trees, s["C"], s["w"])) * len(C) / (2 * len(s["w"])) for s in (events, target)])
+    label = np.repeat([0.0, 1.0], [len(events["w"]), len(target["w"])])
+    booster = trees.fit((C - centre) / spread, label, w, "binary:logistic", base_score=0.5)
+    share = np.clip(trees.predict(booster, (judged["C"] - centre) / spread), 1e-6, 1 - 1e-6)
+    return share / (1 - share)
+
+
+def split_test_record(events: dict, target: dict, config: dict) -> dict:
+    """The split test of domain_shift_report.py on conditions and features; reported, never part of the verdict."""
+    import numpy as np
+    from domain_shift_report import split_test
+    if (events["w"] < 0).any() or (target["w"] < 0).any():
+        return {"status": "not-run", "reason": "negative-weights"}
+    return split_test(np.column_stack([events["C"], events["Y"]]), events["w"], events["g"] if events["grouped"] else None,
+                      np.column_stack([target["C"], target["Y"]]), target["w"], target["g"] if target["grouped"] else None,
+                      alpha=1 - config["confidence_level"], seed=config["seed"], classifier=config["classifier"], same_group_kind=False)
+
+
+def judge(trees: Trees, chain: Chain, replicas: list, domain: Domain, events: dict, target: dict, train, background: float, number: int) -> dict:
+    """Closure of one sample. train: the pair of tables for the matching of the conditions, or None: each half of the sample
+    is weighted by a classifier of the other half."""
+    import numpy as np
+    config = chain.config
+    before = effective_groups(events["w"])
+    if config["match_conditions"]:
+        factor = np.empty(len(events["w"]))
+        if train is not None:
+            factor[:] = matching_weights(trees, train, events)
+        else:
+            rng = random_numbers(config["seed"], "cross", number)
+            parts = [halves(s, rng) for s in (events, target)]
+            for side in (True, False):
+                other = tuple(take(s, p != side) for s, p in zip((events, target), parts))
+                chosen = parts[0] == side
+                factor[chosen] = matching_weights(trees, other, take(events, chosen))
+        events = {**events, "w": events["w"] * factor}
+        if not events["w"].sum() > 0:
+            raise InputError(f"{events['path']}: the weights that match the conditions have no positive sum")
+    uniform = random_numbers(config["seed"], "smear", 1_000_000 + number).random(events["Y"].shape)
+    corrected = {**events, "Y": chain.correct(events["C"], events["Y"], uniform)}
+    flags = domain.flags(events["C"], events["Y"], corrected["Y"])
+    result = compare_samples(corrected, target, config, background, (number, 1))
+    result["split_test"] = split_test_record(corrected, target, config)
+    first = compare_samples(events, target, config, background, (number, 0))
+    result["before_correction"] = {**{k: first[k] for k in ("verdict", "reason", "largest_ks", "largest_correlation_difference")},
+                                   "split_test": split_test_record(events, target, config)}
+    result["matching_of_conditions"] = {"used": config["match_conditions"], "effective_rows_before": before,
+                                        "effective_rows_after": effective_groups(events["w"])}
+    result["target_background_fraction"] = background
+    result["out_of_domain"] = {"share": float(np.any(list(flags.values()), axis=0).mean()), "rows": {k: int(v.sum()) for k, v in flags.items()}}
+    shift = corrected["Y"] - events["Y"]
+    result["change_of_values"] = {f["name"]: {"mean": float(shift[:, k].mean()), "rms": float(np.sqrt((shift[:, k] ** 2).mean()))}
+                                  for k, f in enumerate(config["features"])}
+    result["replicas"] = None
+    if replicas:
+        moved = np.stack([r.correct(events["C"], events["Y"], uniform) for r in replicas])
+        spread = moved.std(axis=0, ddof=1)
+        distances = [[largest_distance(m[:, k], events["w"], target["Y"][:, k], target["w"]) for m in moved] for k in range(moved.shape[2])]
+        result["replicas"] = {f["name"]: {"rms_spread_per_row": float(np.sqrt((spread[:, k] ** 2).mean())), "largest_ks_of_a_replica": max(distances[k])}
+                              for k, f in enumerate(config["features"])}
+    return result
+
+
+def shared_rows(first: dict, second: dict) -> float:
+    """Share of the rows of the second table whose conditions and features are those of a row of the first."""
+    import numpy as np
+    known, asked = ({row.tobytes() for row in np.column_stack([s["C"], s["Y"]]) + 0.0} for s in (first, second))
+    return len(known & asked) / len(asked)
+
+
+# ---------------------------------------------------------------- outputs
+
+def digest(content: bytes) -> str:
+    return "sha256:" + hashlib.sha256(content).hexdigest()
+
+
+def file_digest(path) -> str:
+    with open(path, "rb") as handle:
+        return "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def write_json(path: Path, document: dict) -> None:
+    path.write_text(json.dumps(document, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def save_correction(folder: Path, chains: list, domain: Domain, record: dict) -> None:
+    import numpy as np
+    folder.mkdir()
+    files, described = {}, []
+
+    def keep(name: str, booster):
+        content = bytes(booster.save_raw("json"))
+        (folder / name).write_bytes(content)
+        files[name] = digest(content)
+        return name
+    for number, chain in enumerate(chains):
+        links = []
+        for feature, pair in zip(range(len(chain.links)), chain.links):
+            links.append([{"state": c.state, "quantiles": keep(f"c{number:03d}_f{feature:03d}_{side}_quantiles.json", c.quantiles),
+                           "spike": None if c.spike is None else keep(f"c{number:03d}_f{feature:03d}_{side}_spike.json", c.spike)}
+                          for side, c in zip(("events", "target"), pair)])
+        described.append(links)
+    np.savez(folder / "domain.npz", events=domain.points[0], target=domain.points[1])
+    files["domain.npz"] = file_digest(folder / "domain.npz")
+    write_json(folder / "correction.json", {"format": FORMAT, **record, "domain": domain.state, "chains": described, "files": files})
+
+
+def load_correction(folder: Path, threads: int) -> tuple[list, Domain, dict]:
+    """(chains, domain, record). Every file must have its recorded hash."""
+    import numpy as np
+    record = read_json_object(folder / "correction.json")
+    if record.get("format") != FORMAT:
+        raise InputError(f"{folder}: correction.json has no format {FORMAT}")
+    try:
+        contents = {}
+        for name, wanted in record["files"].items():
+            if Path(name).name != name:
+                raise InputError(f"{folder}: {name!r} is no file name")
+            contents[name] = existing_file(folder / name).read_bytes()
+            if digest(contents[name]) != wanted:
+                raise InputError(f"{folder / name}: the file does not have the recorded hash")
+        config = check_config(record["config"])[0]
+        trees = Trees(config, threads)
+        chains = []
+        for links in record["chains"]:
+            if len(links) != len(config["features"]):
+                raise InputError(f"{folder}: a chain does not have one link per feature")
+            chains.append(Chain(config, [tuple(Conditional(trees, c["state"], trees.load(contents[c["quantiles"]]),
+                                                           None if c["spike"] is None else trees.load(contents[c["spike"]])) for c in pair)
+                                         for pair in links]))
+        with np.load(folder / "domain.npz", allow_pickle=False) as points:
+            domain = Domain(record["domain"], (points["events"], points["target"]))
+        for key in ("status", "verdict", "status_labels", "status_label"):
+            record[key]
+        exit_code(record["status"])
+    except InputError:
+        raise
+    except Exception as exc:  # any damage of the folder that the hashes do not cover: correction.json itself
+        raise InputError(f"{folder}: damaged correction ({type(exc).__name__}: {exc})") from None
+    if not chains or record["status"] not in ("ok", "failed", "incomplete"):
+        raise InputError(f"{folder}: damaged correction (no chain, or an unknown status)")
+    return chains, domain, record
+
+
+def uniform_of_rows(path, table: dict, config: dict):
+    """One number in [0, 1) per row and feature from the id of the row; zeros for continuous features."""
+    import numpy as np
+    rows = len(table[config["conditioning"][0]])
+    uniform = np.zeros((rows, len(config["features"])))
+    if all(f["kind"] == "continuous" for f in config["features"]):
+        return uniform
+    try:
+        keys = [fold_rules.event_key(parts) for parts in zip(*(fold_rules.key_form(table[c])[1] for c in config["id_column"]))]
+    except ValueError as exc:
+        raise InputError(f"{path}: id_column: {exc}") from None
+    if len(set(keys)) != len(keys):
+        raise InputError(f"{path}: {len(keys) - len(set(keys))} row(s) repeat an id; id_column must name one row, for example "
+                         '["event", "photon"], because the random numbers of spike and integer features follow it')
+    for k, feature in enumerate(config["features"]):
+        if feature["kind"] != "continuous":
+            salt = f"{config['seed']}:{feature['name']}"
+            uniform[:, k] = [fold_rules.group_fraction(key, salt) for key in keys]
+    return uniform
+
+
+class Application:
+    """One simulated table to be corrected: read and checked before anything is written."""
+
+    def __init__(self, path, config: dict, keep) -> None:
+        self.path, self.config, self.keep = existing_file(path), config, keep
+        self.suffix = ".npz" if self.path.suffix == ".npz" else ".csv"
+        names = [f["name"] for f in config["features"]]
+        try:
+            present = table_reader.table_columns(self.path)
+        except table_reader.TableError as exc:
+            raise InputError(str(exc)) from None
+        self.columns = present if keep is None else list(dict.fromkeys([*keep, *names]))
+        self.added = [f"{n}_uncorrected" for n in names] + ["correction_out_of_domain"]
+        clash = sorted(set(self.columns) & set(self.added))
+        if clash:
+            raise InputError(f"{path}: the column(s) {clash} exist already; was this table corrected before?")
+        self.read()
+
+    def read(self) -> tuple:
+        """(columns as stored, C, Y, uniform)."""
+        import numpy as np
+        config = self.config
+        names, ids = [f["name"] for f in config["features"]], config["id_column"] or []
+        numbers = read_columns(self.path, [*config["conditioning"], *names])
+        others = [c for c in self.columns if c not in names]
+        stored = read_columns(self.path, [*others, *ids], as_stored=[*others, *ids]) if others or ids else {}
+        if self.suffix == ".csv":
+            wide = [c for c in others if stored[c].ndim != 1 or stored[c].dtype == object]
+            if wide:
+                raise InputError(f"{self.path}: column(s) {wide} have more than one entry per row and can not go into a CSV file; "
+                                 "choose the others with --keep-columns")
+        C = stack_numbers(self.path, numbers, config["conditioning"])
+        Y = prepare_features(self.path, config, stack_numbers(self.path, numbers, names))
+        if not len(Y):
+            raise InputError(f"{self.path}: no rows")
+        return stored, C, Y, uniform_of_rows(self.path, {**numbers, **stored}, config)
+
+    def write(self, folder: Path, chains: list, domain: Domain, record: dict) -> dict:
+        import numpy as np
+        stored, C, Y, uniform = self.read()
+        names = [f["name"] for f in self.config["features"]]
+        written = []
+        for number, chain in enumerate(chains):
+            corrected = chain.correct(C, Y, uniform)
+            if not np.isfinite(corrected).all():
+                raise InputError(f"{self.path}: a corrected value is not finite; the input is far outside the control sample")
+            columns = {c: corrected[:, names.index(c)] if c in names else stored[c] for c in self.columns}
+            if number == 0:
+                flags = domain.flags(C, Y, corrected)
+                outside = np.any(list(flags.values()), axis=0)
+                columns.update({f"{n}_uncorrected": Y[:, k] for k, n in enumerate(names)}, correction_out_of_domain=outside.astype(np.int8))
+            path = folder / f"{self.path.stem}.corrected{f'.r{number:02d}' if number else ''}{self.suffix}"
+            if self.suffix == ".npz":
+                np.savez(path, **columns)
+            else:
+                write_csv(path, columns)
+            written.append({"file": path.name, "replica": number or None, "sha256": file_digest(path)})
+        summary = {"input": str(self.path), "input_sha256": file_digest(self.path), "rows": len(Y), "files": written,
+                   "out_of_domain": {"share": float(outside.mean()), "rows": {k: int(v.sum()) for k, v in flags.items()}}}
+        write_json(folder / f"{self.path.stem}.corrected{self.suffix}.json", {**record, **summary})
+        return summary
+
+
+def write_csv(path: Path, columns: dict) -> None:
+    """CSV with the shortest text that gives back the same number."""
+    import csv
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(columns)
+        writer.writerows(zip(*(values.tolist() for values in columns.values())))
+
+
+def finish(folder: Path, out_dir: Path) -> None:
+    """Move the finished folder to its place, in one step."""
+    try:
+        os.chmod(folder, 0o777 & ~current_umask())
+        os.replace(folder, out_dir)
+    except OSError as exc:
+        raise InputError(f"cannot write {out_dir}: {exc}") from None
+
+
+def current_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
+
+
+# ---------------------------------------------------------------- runs
+
+def applications(paths, config: dict, keep) -> list:
+    found = [Application(p, config, keep) for p in paths]
+    names = [f"{a.path.stem}{a.suffix}" for a in found]
+    if len(set(names)) != len(names):
+        raise InputError("two --apply tables would have the same output name; give them different file names or use two calls")
+    return found
+
+
+def fit_and_judge(args, config: dict, notes: list) -> tuple:
+    """(chains, domain, report without inputs)."""
+    base = Path(args.config).resolve().parent
+    files = {("control", "events"): Path(args.events), ("control", "target"): Path(args.target)}
+    files.update({("validation", side): base / config["validation"][side] for side in ("events", "target")})
+    hashes = {key: file_digest(existing_file(path)) for key, path in files.items()}
+    if len(set(hashes.values())) < 4:
+        same = [" ".join(k) for k, v in hashes.items() if list(hashes.values()).count(v) > 1]
+        raise InputError(f"the tables of {same} have the same content; control and validation, simulation and data must differ")
+    samples = {key: read_sample(path, key[1], config) for key, path in files.items()}
+    parts = {}
+    for number, side in enumerate(("events", "target")):
+        sample = samples["control", side]
+        first = halves(sample, random_numbers(config["seed"], "halves", number))
+        parts[side] = take(sample, first), take(sample, ~first)
+        derivation, closure = parts[side]
+        if not len(closure["w"]) or not derivation["w"].sum() > 0 or not closure["w"].sum() > 0:
+            raise TooFewRows(f"{sample['path']}: a half of the groups has no rows or no positive sum of weights")
+        rows = effective_groups(derivation["w"])
+        if rows < MIN_FIT_ROWS:
+            raise TooFewRows(f"{sample['path']}: {rows:.0f} effective rows in the derivation half, {MIN_FIT_ROWS} are needed")
+        validation = samples["validation", side]
+        share = shared_rows(derivation, validation)
+        if share > SHARED_SHARE:
+            raise InputError(f"{validation['path']}: {share:.1%} of the rows are rows of the control sample that the correction is fitted to; "
+                             "the validation sample must be independent")
+        if share:
+            notes.append(f"validation, {side}: {share:.2%} of the rows are equal to rows of the derivation half")
+        if sample["grouped"]:
+            known = set(sample["labels"].tolist()) & set(validation["labels"].tolist())
+            if known and side == "target":
+                notes.append(f"{len(known)} group(s) of the data occur in the control and in the validation sample; what these groups have in "
+                             "common (a run condition) is not tested independently")
+    trees = Trees(config, args.threads)
+    events, target = parts["events"][0], parts["target"][0]
+    chains = [Chain.fit(trees, config, events, target)]
+    for number in range(1, config["replicas"] + 1):
+        rng = random_numbers(config["seed"], "replicas", number)
+        chains.append(Chain.fit(trees, config, events, target, (number,), tuple(group_counts(s, rng) for s in (events, target))))
+    domain = Domain.fit(events, target, random_numbers(config["seed"], "domain"))
+    fraction = config["target_background_fraction"] or {"control": 0.0, "validation": 0.0}
+    closure = judge(trees, chains[0], chains[1:], domain, parts["events"][1], parts["target"][1], (events, target), fraction["control"], 0)
+    validation = judge(trees, chains[0], chains[1:], domain, samples["validation", "events"], samples["validation", "target"], None,
+                       fraction["validation"], 1)
+    validation["description"] = config["validation"]["description"]
+    verdicts = {closure["verdict"], validation["verdict"]}
+    verdict = OPEN if OPEN in verdicts else UNDECIDED if UNDECIDED in verdicts else CLOSES
+    inputs = [{"sample": key[0], "side": key[1], "file": str(files[key]), "sha256": hashes[key], "rows": len(samples[key]["w"]),
+               "groups": len(set(samples[key]["g"].tolist())), "effective_rows": effective_groups(samples[key]["w"])} for key in files]
+    if config["target_background_fraction"] is None:
+        notes.append("target_background_fraction is not declared: background in the data is taken as zero, and a correction towards "
+                     "contaminated data closes on data with the same contamination")
+    if not config["replicas"]:
+        notes.append("replicas is 0: the statistical uncertainty of the correction is not given")
+    for name, result in (("control", closure), ("validation", validation)):
+        if result["out_of_domain"]["share"] > 0.05:
+            notes.append(f"{name}: {result['out_of_domain']['share']:.0%} of the simulated rows are outside the domain of the correction")
+        if result["split_test"]["status"] != "ok":
+            notes.append(f"{name}: the split test did not run ({result['split_test']['reason']})")
+        if result["reason"] == "conditions-differ":
+            notes.append(f"{name}: simulation and data differ in the conditions beyond the tolerance, so a difference of the features can not "
+                         "be assigned to the correction")
+    return chains, domain, {"verdict": verdict, "control": closure, "validation": validation, "inputs": inputs}
+
+
+def check_out_dir(path: str) -> Path:
+    out_dir = Path(path)
+    if out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir())):
+        raise InputError(f"{out_dir} exists and is not an empty folder; nothing is overwritten")
+    parent = out_dir.resolve().parent
+    while not parent.exists():
+        parent = parent.parent
+    if not parent.is_dir() or not os.access(parent, os.W_OK):
+        raise InputError(f"cannot write {out_dir}")
+    return out_dir
+
+
 def run(args) -> tuple[str, dict]:
-    for path in (args.events, args.target, args.config):
-        existing_file(path)
-    return "incomplete", {"reason": "not-implemented"}
+    if args.threads < 1:
+        raise InputError("--threads must be at least 1")
+    given = [name for name in ("events", "target", "config") if getattr(args, name) is not None]
+    if args.correction is None:
+        if len(given) < 3:
+            raise InputError("a fit needs --events, --target and --config; a stored correction needs --correction and --apply")
+        for path in (args.events, args.target, args.config):
+            existing_file(path)
+    elif given or not args.apply:
+        raise InputError("--correction needs --apply and takes no --events, --target or --config")
+    out_dir = check_out_dir(args.out_dir)
+    keep = None if args.keep_columns is None else [c.strip() for c in args.keep_columns.split(",") if c.strip()]
+    if args.correction is None:
+        config, defaults = check_config(read_json_object(args.config))
+    try:
+        import numpy  # noqa: F401
+        import scipy  # noqa: F401
+        import xgboost
+    except ImportError as exc:
+        return "missing-dependency", {"error": f"{exc.name} is not installed", "install": INSTALL}
+    notes: list[str] = []
+    if args.correction is not None:
+        folder = Path(args.correction)
+        chains, domain, record = load_correction(folder, args.threads)
+        status, labels = record["status"], sorted({*record["status_labels"], args.status})
+        report = {"verdict": record["verdict"], "correction": {"folder": str(folder), "sha256": file_digest(folder / "correction.json")}}
+        if record["verdict"] != CLOSES:
+            notes.append(f"the stored correction has the verdict {record['verdict']}")
+        tables = applications(args.apply, chains[0].config, keep)
+    else:
+        tables = applications(args.apply or [], config, keep)
+        chains, domain, report = fit_and_judge(args, config, notes)
+        status = {CLOSES: "ok", OPEN: "failed", UNDECIDED: "incomplete"}[report["verdict"]]
+        labels = sorted(set(artifact_labels(status, [args.status])))
+        report.update(defaults_used=defaults, config=config, versions={"xgboost": xgboost.__version__, "threads": args.threads})
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    working = Path(tempfile.mkdtemp(prefix=".correct_inputs_", dir=out_dir.resolve().parent))
+    try:
+        marks = {"status": status, "verdict": report["verdict"], "status_label": args.status, "status_labels": labels}
+        if args.correction is None:
+            save_correction(working / "correction", chains, domain, {**marks, "config": config, "inputs": report["inputs"],
+                                                                     "versions": report["versions"]})
+            report["correction"] = {"folder": "correction", "sha256": file_digest(working / "correction" / "correction.json")}
+        report["applied"] = [t.write(working, chains, domain, {**marks, "correction_sha256": report["correction"]["sha256"]}) for t in tables]
+        for table in report["applied"]:
+            if table["out_of_domain"]["share"] > 0.05:
+                notes.append(f"{table['input']}: {table['out_of_domain']['share']:.0%} of the rows are outside the domain of the correction")
+        report["warnings"] = notes
+        if args.correction is None:
+            write_json(working / "closure_report.json", {**marks, **report})
+        finish(working, out_dir)
+    finally:
+        shutil.rmtree(working, ignore_errors=True)
+    if args.correction is None:
+        brief = ("verdict", "reason", "largest_ks", "largest_correlation_difference")
+        report = {"verdict": report["verdict"], **{s: {**{k: report[s][k] for k in brief}, "out_of_domain": report[s]["out_of_domain"]["share"]}
+                                                    for s in ("control", "validation")},
+                  "applied": report["applied"], "correction": report["correction"], "warnings": notes, "report": "closure_report.json"}
+    return status, {**report, "status_labels": labels, "out_dir": str(out_dir)}
 
 
 def main(argv=None) -> int:
-    parser = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--events", required=True, metavar="FILE",
-                        help="simulated control sample: the table whose features are corrected")
-    parser.add_argument("--target", required=True, metavar="FILE", help="control sample in data")
-    parser.add_argument("--config", required=True, metavar="FILE",
-                        help="JSON: features in their order, conditioning variables, validation sample")
+    parser = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
+    parser.add_argument("--events", metavar="FILE", help="simulated control sample: the table whose features are corrected")
+    parser.add_argument("--target", metavar="FILE", help="control sample in data")
+    parser.add_argument("--config", metavar="FILE", help="JSON: features in their order, conditioning variables, validation sample")
     parser.add_argument("--out-dir", required=True, help="folder for the correction and the closure report")
+    parser.add_argument("--apply", nargs="+", metavar="FILE", help="simulated tables to be corrected (never data)")
+    parser.add_argument("--correction", metavar="PATH", help="folder of a stored correction, in place of a fit")
+    parser.add_argument("--keep-columns", metavar="A,B", help="columns of the --apply tables to write (default all); the features always")
+    parser.add_argument("--threads", type=int, default=1, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
     args = parser.parse_args(argv)
     try:
         status, report = run(args)
     except InputError as exc:
         status, report = "rejected", {"error": str(exc)}
+    except TooFewRows as exc:
+        status, report = "incomplete", {"verdict": UNDECIDED, "reason": "too-few-rows", "detail": str(exc)}
+    except table_reader.MissingDependency as exc:
+        status, report = "missing-dependency", {"error": str(exc), "install": exc.install}
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)
 
