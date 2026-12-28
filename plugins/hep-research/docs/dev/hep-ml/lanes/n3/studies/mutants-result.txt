@@ -1,0 +1,13 @@
+none                                                          rc 0 killed by: -
+verdict            revert                                     rc 1 killed by: test_equal_models_on_every_test_sample_of_a_finite_population (FAIL), test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero (FAIL), test_the_text_names_the_seeds_and_this_test_sample (FAIL)
+compare_events     seed part dropped                          rc 1 killed by: test_integer_weights_equal_copies_in_the_group_of_the_original (ERROR), test_interval_is_welch_satterthwaite_student_t (FAIL)
+compare_events     test-sample part dropped                   rc 1 killed by: test_a_rare_class_sets_the_degrees_of_freedom (ERROR), test_integer_weights_equal_copies_in_the_group_of_the_original (ERROR), test_size_with_equal_models_and_with_grouped_events (FAIL), test_test_sample_variance_against_all_resamples_of_five_groups (FAIL)
+compare_events     no G/(G-1)                                 rc 1 killed by: test_test_sample_variance_against_all_resamples_of_five_groups (FAIL)
+compare_events     groups ignored                             rc 1 killed by: test_both_file_formats_give_the_same_report_with_every_field_of_the_interface (FAIL), test_integer_weights_equal_copies_in_the_group_of_the_original (FAIL), test_interval_is_welch_satterthwaite_student_t (FAIL), test_no_verdict_is_exit_3_and_inconclusive (FAIL), test_size_with_equal_models_and_with_grouped_events (FAIL), test_test_sample_variance_against_all_resamples_of_five_groups (FAIL)
+_t_quantile        normal quantile                            rc 1 killed by: test_interval_is_welch_satterthwaite_student_t (FAIL)
+compare_events     bootstrap not paired between the models    rc 1 killed by: test_test_sample_variance_against_all_resamples_of_five_groups (FAIL)
+compare_events     sign of rmse                               rc 1 killed by: test_direction_follows_the_metric (FAIL)
+compare_events     dof from all groups, not the rare class    rc 1 killed by: test_a_rare_class_sets_the_degrees_of_freedom (FAIL)
+_metric_function   ties count nothing                         rc 1 killed by: test_auc_against_scipy_and_an_exhaustive_pair_sum (FAIL)
+compare_events     undefined resamples accepted               rc 1 killed by: test_no_verdict_is_exit_3_and_inconclusive (FAIL)
+Run on the files of 63536b55c0b077c169026aee8198959d15856756 (review round 1).

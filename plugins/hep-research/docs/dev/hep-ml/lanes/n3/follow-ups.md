@@ -1,0 +1,2 @@
+- `student_t_quantile` searches within +-1000, so the seed-score interval is cut off for 2 seeds at a level of 0.9994 or more (existing behaviour; the per-event path refuses such a level). Not changed here, because the numbers of the seed-score path stay.
+- For `lower_is_better` seed scores `best_of_n_difference` compares the largest (worst) scores of the arms (existing behaviour; the per-event path compares the best ones).

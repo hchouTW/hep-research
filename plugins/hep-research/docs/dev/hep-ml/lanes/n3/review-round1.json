@@ -1,0 +1,58 @@
+{
+ "commit": "d955a35c119696fb288bb9448f4d4289ce8e4351",
+ "reviewer": "reviewer-n3-1",
+ "worker": "worker-n3",
+ "critical": 0,
+ "major": 2,
+ "minor": 4,
+ "findings": [
+  {
+   "id": "N3-R1-1",
+   "severity": "major",
+   "where": "lanes/n3/record/advisory.json, applies_to.outputs.how_to_recognize",
+   "finding": "The advisory tells users to look for 'a verdict that starts with \"Supported: the\"'. With fewer than 10 seeds the parent script puts 'Fewer than 10 seeds: decided by ...' first (and 'Arms are unpaired ...' before that for unequal lengths). The headline case (5 seeds) therefore does not match, and an affected user concludes that the output is not affected.",
+   "reproduction": "pv.py: parent compare([.80,.81,.79,.82,.80],[.83,.84,.82,.85,.8301]) gives verdict[0]='Fewer than 10 seeds: ...', verdict[1]='Supported: the 95% interval ...'. Also visible in evidence/w3-parent.txt (AssertionError text).",
+   "fix": "Say: any line of the verdict (list or text output) that starts with 'Supported: the', in an output without comparison_kind."
+  },
+  {
+   "id": "N3-R1-2",
+   "severity": "major",
+   "where": "lanes/n3/record/ledger-entry.json, evidence_tests and oracle_kinds; record/validation.md",
+   "finding": "evidence_tests names 9 tests, only 4 have a parent record and a VALIDATION row. docs/maintenance.md: 'evidence_tests lists the nodes of both' (independence and parent records) and 'one row per evidence test'. The entry as prepared fails the ledger test in T2. oracle_kinds also lists 'invariant', but no invariance test is in evidence_tests.",
+   "reproduction": "led.py: tests.tools.test_scifix_ledger.evidence_test_problems on the entry returns 'evidence_tests must list exactly the independence and parent-record nodes'.",
+   "fix": "Drop the five Uncertainty nodes from evidence_tests (they stay in mutants.killed_by and gaps) and 'invariant' from oracle_kinds; or add true parent records (error) and VALIDATION rows for them. Then run the ledger test functions on the entry."
+  },
+  {
+   "id": "N3-R1-3",
+   "severity": "minor",
+   "where": "lanes/n3/record/advisory.json, impact.bias",
+   "finding": "'interval, mean difference and p-value are right as statements about the seeds' is not true over the whole range from 0.3.0: before 0.10.0 the seed interval itself undercovered below 10 seeds (SFA-2026-025: 26%, 15%, 11%), and there was no p-value in 0.3.0.",
+   "reproduction": "docs/evidence/advisories/SFA-2026-025.json, affected 0.3.0 to 0.10.0; script at 351029c0b.",
+   "fix": "Limit the sentence to 0.10.0 and later and name SFA-2026-025."
+  },
+  {
+   "id": "N3-R1-4",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/compare_model_runs.py:20 (and references/ablation-and-design-review.md)",
+   "finding": "Help says 'the interval is wide rather than narrow', without limit. With 2 seeds, which the tool accepts, it is too narrow where the seeds dominate; 3 seeds give 7.5% (own study). Neither help, page nor output says so; no study has 2 seeds.",
+   "reproduction": "two.py: 2 paired seeds, equal models, tau 0.225: 44 of 400 called different (11%); sim.py 2 against 10 unpaired seeds: 58 of 600. ws.py, pure Welch-Satterthwaite: up to 12.8% for 2 seeds, 7.8% for 3.",
+   "fix": "State the measured sizes for 2 and 3 seeds in the help or page (or warn below 3 seeds) and restrict the sentence."
+  },
+  {
+   "id": "N3-R1-5",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/compare_model_runs.py:341",
+   "finding": "An encrypted .npz gives a traceback and exit 1 instead of rejected, exit 2 (RuntimeError not caught).",
+   "reproduction": "edge.py, case 'encrypted'.",
+   "fix": "Catch RuntimeError (NotImplementedError is a subclass) in read_events."
+  },
+  {
+   "id": "N3-R1-6",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/compare_model_runs.py:315",
+   "finding": "Docstring says that an empty or NaN name is refused; in CSV the text 'nan' is accepted, so all rows with a missing group silently become one group. The .npz form of the same table is refused.",
+   "reproduction": "edge.py, case 'nan group csv': 100 rows with group nan, exit 0.",
+   "fix": "Refuse the text nan too, or correct the docstring."
+  }
+ ]
+}
