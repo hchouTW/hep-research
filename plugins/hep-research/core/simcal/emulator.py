@@ -114,7 +114,7 @@ class Surrogate:
         self.F = self._basis(self.X)
         self.mean = self.values.mean(axis=0)
         spread = self.values.std(axis=0)
-        self.varying = spread > 1e-12 * np.maximum(1.0, np.abs(self.mean))
+        self.varying = spread > 1e-12 * np.abs(self.mean)      # a constant observable varies by rounding only
         self.scale = np.where(self.varying, spread, 1.0)
         self.Ys = (self.values - self.mean) / self.scale
         if length is None:
@@ -218,8 +218,11 @@ class Surrogate:
         return np.array([self._unit(p, theta[p]) for p in self.parameters])
 
     def in_domain(self, theta: dict) -> bool:
-        return all(p in theta and self.bounds[p][0] - 1e-12 * (abs(self.bounds[p][0]) + 1) <= float(theta[p])
-                   <= self.bounds[p][1] + 1e-12 * (abs(self.bounds[p][1]) + 1) for p in self.parameters)
+        def inside(p):
+            lo, hi = self.bounds[p]
+            tol = 1e-12 * (max(abs(lo), abs(hi)) + hi - lo)
+            return lo - tol <= float(theta[p]) <= hi + tol
+        return all(p in theta and inside(p) for p in self.parameters)
 
     def check(self, theta: dict):
         if not self.in_domain(theta):
