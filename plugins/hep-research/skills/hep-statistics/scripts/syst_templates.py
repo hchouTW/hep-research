@@ -278,7 +278,9 @@ def asimov(ts: TemplateSet, mu: float) -> tuple[list, list]:
 def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: float = 0.0,
             fixed: dict | None = None, start: list | None = None) -> dict:
     """Bounded fit of (mu, theta) with the indices of fixed (into theta) held; mu_hat, its Hessian sigma (None when
-    the Hessian is not positive definite or sigma depends on the finite-difference step) and the fit verdict."""
+    the Hessian is not positive definite or sigma depends on the finite-difference step) and the fit verdict.
+    Templates give -ln L several minima easily (intervals.other_minima): the lowest one found is used, and several_minima
+    lists the converged ones."""
     model = ts.model
     fixed = fixed or {}
 
@@ -291,15 +293,27 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     bound = guard.bound
     lower = [poi_lower] + [(-bound if bound is not None else None)] * k
     upper = [None] + [(bound if bound is not None else None)] * k
+    several: list = []
     x0 = list(start) if start else [max(1.0, poi_lower), *([0.0] * k)]
     for j, v in fixed.items():
         x0[1 + j] = float(v)
     free = [0] + [1 + j for j in range(k) if j not in fixed]
-    r = iv._bounded_fit(f, x0, free, lower, upper)
+    found = iv._Lowest(f, free, lower, upper)
+    found.attempt(x0)
+    if found.ok:                             # the search itself is not a point of the fit: the guard does not judge it
+        found.f = lambda x: model.nll(x[0], list(x[1:]), counts, aux)
+        first = found.best
+        ends = iv.other_minima(found, {1 + j: (0.0, 1.0) for j in range(k) if j not in fixed})
+        if found.best is not first:
+            f(found.best.x)
+        several = iv.minima.distinct([e for e in ends if e[0] <= found.best.nll + iv.FAR_END], free)
+    r = found.result()
     out = {"ok": bool(r.ok), "mu_hat": r.x[0], "theta": dict(zip(ts.names, r.x[1:])), "nll": r.nll,
            "sigma_mu": None, "reasons": list(r.reasons)}
     if r.at_bound:
         out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in r.at_bound.items()}
+    if len(several) > 1:
+        out["several_minima"] = [{"mu": e[1][0], "delta_nll": e[0] - several[0][0]} for e in several]
     if r.ok:
         idx = [i for i in free if i not in r.at_bound]
         if 0 in idx:
@@ -384,6 +398,8 @@ class Run:
                                    "extrapolation, the additive sum of shape shifts, or code4p undershoot); never "
                                    "clipped: run positivity and declare a bound (--nuisance-bound) that excludes "
                                    "the region, or change the interpolation code or the templates")
+        if any("several_minima" in f for f in self.fits):
+            out.setdefault("warnings", []).append("several-minima: " + iv.SEVERAL_NOTE)
         if self.fits:
             bad = [i for i, f in enumerate(self.fits) if not f["ok"]]
             self.ctx.check("fit-converged", not bad, evidence={"fits": len(self.fits), "failed": len(bad),

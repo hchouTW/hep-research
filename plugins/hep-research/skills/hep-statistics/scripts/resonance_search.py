@@ -1547,6 +1547,9 @@ def _make_signed(base):
                     best = r
             if best is None:
                 best = iv.Fit(base_x, math.inf, False, ["no_finite_start"])
+            low = min((r for r in seen if not r.ok and math.isfinite(r.nll)), key=lambda r: r.nll, default=None)
+            if self.bound is None and best.ok and low is not None and low.nll < best.nll - iv.LOWER_TOL:
+                best = iv.Fit(low.x, low.nll, False, ["refused_start_is_lower", *low.reasons], low.at_bound)
             # the starts above reach only the minima around g = 0 and -r / 2, and not those on the positivity bound
             if self.bound is not None:
                 best = self.bound.search(f, dataset, seen, cand[:len(starts)], best)
