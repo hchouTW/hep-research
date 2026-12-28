@@ -65,8 +65,8 @@ def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int
 def fold_parts(state: dict, k: int) -> dict:
     """The masks of the parts for test fold k: train and early_stopping hold the events that the policy for negative weights
     leaves in training, validation (which chooses the hyperparameters) and test hold all of theirs."""
-    test, validation, used = state["fold"] == k, state["validation_rows"][k], state["used_in_training"]
-    return {"train": ~test & ~validation & used, "early_stopping": validation & used, "validation": validation, "test": test}
+    own, validation, used = state["fold"] == k, state["validation_rows"][k], state["used_in_training"]
+    return {"train": ~own & ~validation & used, "early_stopping": validation & used, "validation": validation, "test": own}
 
 
 def folds_record(state: dict) -> dict:
