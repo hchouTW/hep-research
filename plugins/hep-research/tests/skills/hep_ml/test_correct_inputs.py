@@ -22,6 +22,7 @@ HAS_XGBOOST = HAS_NUMPY and importlib.util.find_spec("xgboost") is not None
 if HAS_NUMPY:
     import numpy as np
 import correct_inputs as tool  # noqa: E402
+import domain_shift_report  # noqa: E402
 
 THREADS = 2
 PAIR = {"features": ["width", "depth"], "conditioning": ["energy", "angle"], "tolerances": {"ks": 0.03, "correlation": 0.04},
@@ -119,7 +120,7 @@ class KnownPairTests(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.work = Workspace(cls.temporary.name, rows=40_000).save()
-        cls.code, cls.answer = cls.work.fit("--apply", cls.work.folder / "other.npz")
+        cls.code, cls.answer = cls.work.fit("--apply", cls.work.folder / "other.npz", cls.work.folder / "control_events.npz")
         cls.report = cls.work.report()
 
     def test_closes_on_the_held_out_half(self):
@@ -130,12 +131,43 @@ class KnownPairTests(unittest.TestCase):
         self.assertLessEqual(control["largest_correlation_difference"], 0.02)
         self.assertEqual(control["before_correction"]["verdict"], "does-not-close")
 
+    @staticmethod
+    def separation(first, second):
+        """|AUC - 0.5| of a boosted classifier trained on every other row and scored on the rest."""
+        import xgboost
+        X, y = np.vstack([first, second]), np.repeat([0, 1], [len(first), len(second)])
+        train = np.arange(len(y)) % 2 == 0
+        booster = xgboost.train({"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "min_child_weight": 10, "nthread": THREADS},
+                                xgboost.DMatrix(X[train], y[train]), 150)
+        score = booster.predict(xgboost.DMatrix(X[~train]))
+        values = [score[y[~train] == side] for side in (0, 1)]
+        ordered = np.sort(values[0])
+        below = (np.searchsorted(ordered, values[1], "left") + np.searchsorted(ordered, values[1], "right")) / 2
+        return abs(below.mean() / len(ordered) - 0.5)
+
     def test_classifier_separation_falls_by_five(self):
+        """On the closure half, with a classifier that is no part of the tool."""
+        config = tool.check_config(self.work.config)[0]
+        chosen = [~tool.halves({"g": np.arange(40_000)}, tool.random_numbers(config["seed"], "halves", number)) for number in (0, 1)]
+        columns = ("energy", "angle", "width", "depth")
+        target = np.column_stack([self.work.tables["control_target"][c] for c in columns])[chosen[1]]
+        before = np.column_stack([self.work.tables["control_events"][c] for c in columns])[chosen[0]]
+        with np.load(self.work.folder / "out" / "control_events.corrected.npz") as written:
+            after = np.column_stack([written[c] for c in columns])[chosen[0]]
+        self.assertGreater(self.separation(before, target), 0.1)
+        self.assertGreaterEqual(self.separation(before, target), 5 * self.separation(after, target))
+
+    def test_split_test_is_reported(self):
+        """A3: with its numbers, or by name as not run; the verdict does not depend on it."""
         for sample in ("control", "validation"):
             after, before = self.report[sample]["split_test"], self.report[sample]["before_correction"]["split_test"]
+            if after["reason"] == "not-available":
+                self.assertFalse(hasattr(domain_shift_report, "split_test"))
+                self.assertTrue(any("the split test did not run (not-available)" in w for w in self.report["warnings"]))
+                continue
             self.assertEqual(checks.split_test_problems(after), [])
-            self.assertEqual(after["classifier"], "bdt")
-            self.assertGreater(abs(before["auc"] - 0.5), 0.05)
+            self.assertEqual((after["classifier"], sum(after["n_test_groups"].values())), ("bdt", sum(self.report[sample]["rows"].values()) // 2))
+            self.assertTrue(before["rejects"])
             self.assertGreaterEqual(abs(before["auc"] - 0.5), 5 * abs(after["auc"] - 0.5))
 
     def test_values_are_those_of_the_exact_map(self):
@@ -682,7 +714,7 @@ class RunTests(unittest.TestCase):
             work.config["negative_weights"] = "average"
             code, answer = work.save().fit()
             self.assertEqual(code, 3, answer)
-            self.assertEqual(work.report()["control"]["split_test"]["reason"], "negative-weights")
+            self.assertIn(work.report()["control"]["split_test"]["reason"], ("negative-weights", "not-available"))
 
     def test_command_line_refusals(self):
         with workspace(rows=1500) as work:
