@@ -937,8 +937,10 @@ def run(project: Path) -> dict:
         prescales = all_prescales(sized)
         files = draw_samples(SAMPLE_SEED, project / "samples")
         searches = {objective: optimize(search_problem(files, prescales, objective), work) for objective in ("efficiency_only", "mean_rate")}
-        searches["binned"] = optimize(search_problem(files, prescales, registration=reference_to(project, "decisions/objective.json")), project / "samples",
-                                      "--out", project / "artifacts", "--root", project, "--created", SEARCH_TIME)
+        beside_input = {role: [Path(file.name) for file in pair] for role, pair in files.items()}  # a kept file has no path of this machine
+        document = search_problem(beside_input, prescales, registration=reference_to(project, "decisions/objective.json"))
+        searches["binned"] = optimize(document, project / "samples", "--out", project / "artifacts", "--root", project, "--created",
+                                      SEARCH_TIME)
         points = {objective: report["chosen"]["design"] for objective, report in searches.items()}
         compared = optimize(comparison_problem(files, prescales, points), work)
         differences = paired_differences(compared)

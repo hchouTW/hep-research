@@ -88,6 +88,11 @@ class SpaceSpectrometerTest(unittest.TestCase):
         self.assertEqual({path.relative_to(COMMITTED_OUTPUT).as_posix() for path in COMMITTED_OUTPUT.rglob("*") if path.is_file()}, set(self.example.COMMITTED))
         self.assertLessEqual(len(self.example.COMMITTED), 10)
 
+    def test_input_of_the_search_names_its_samples_beside_it(self):
+        """Its hash is in the committed files, so a path of the machine or of a temporary folder would change them in every run."""
+        problem = read(self.project / "samples" / "trigger_selection_optimize.input.json")
+        self.assertEqual([sample["file"] for sample in problem["samples"]], [Path(sample["file"]).name for sample in problem["samples"]])
+
     def test_committed_files_name_each_other_by_their_hashes(self):
         design = read(COMMITTED_OUTPUT / "artifacts" / "trigger_design.json")["extension"]
         named = [design["objective"]["registration"], design["exposure_record"], design["optimization"]["search_run"], design["optimization"]["pareto_file"],
