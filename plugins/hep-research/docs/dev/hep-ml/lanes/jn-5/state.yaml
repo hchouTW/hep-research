@@ -1,0 +1,14 @@
+unit: JN-5
+status: gates-passed        # waits for REVIEW
+branch: task/hep-ml-jn5
+base: cb5fed83033ee67845141c5c71bb9d764591572e
+head: 19434a59ea63ff23d3ae1a5ffe75a74d13e1f8a2  # commit of the gates; later commits change only this folder
+card_sha256: fe8f635046fcaa1e06c625b7110fa16e5f6dd3daf815d2d71c477646d93904c7
+card_changed: "History, sizes of P1 and P2, stricter P5 and P9; no tolerance. First card 68af0e812726fb078e0952e52795c9de6e8926b7197f270b5ecfb9ad712b62e4"
+gates: {G1: pass, G2: pass, G3: "pass (torch half; the BDT half rests on the merge train)", G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: pass, ACC: pass}
+rows_not_run: ["WP-H with both backends", "WP-K Valid method", "WP-K Sculpting"]  # lanes H and K parked for the budget
+studies:
+  page_numbers: {commit: 7861dc852, seeds: 21-24, numbers: 40, met: 40}
+  broken_variants: {code: 16 of 16, page_and_records: 43 of 43}
+core_hours: 4.0
+next_action: review
