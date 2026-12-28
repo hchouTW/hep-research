@@ -341,8 +341,7 @@ NOMINAL = 0.6827
 # reads its own, so patching these copies changes nothing; patch core.stats.fit_diagnostics instead
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
 PROFILE_DOUBLINGS = 60      # step doublings of a profile scan before its end is reported as not reached
-UNIT_SPANS = (0.05, 1e3)    # domain widths of a linear axis that is fitted in the user's unit
-LONG_STEP, SHORT_STEP = 0.5, 0.1   # a verdict step above LONG_STEP conditional sigma is set to SHORT_STEP of it
+VERDICT_STEP = 0.02         # difference step of the verdict, in conditional sigma, for a parameter without a stated step
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
 # noise-aware convergence (optimizer.noise, K1; VALIDATION.md CRPROP-K1): EDM <= max(EDM_TOL, k x sigma of -2 ln L)
@@ -1719,21 +1718,12 @@ class Model:
             bounds.append((_to_fit(lo, s), _to_fit(hi, s)))
         return names, scales, bounds
 
-    def units(self, names):
-        """Unit of each fit coordinate: 1, or the width of the domain of a linear axis when that is outside UNIT_SPANS
-        (D0 in cm^2/s): steps and eigenvalue thresholds of absolute size do not fit such an axis."""
-        widths = [b - a if self.params[n]["scale"] != "log" else 1.0 for n, (a, b) in zip(names, self.coords(names)[2])]
-        return [1.0 if UNIT_SPANS[0] <= w <= UNIT_SPANS[1] else w for w in widths]
-
     def steps(self, names):
-        """Difference steps in the fit coordinates of names, or None when no parameter states one (then the
-        optimizer's own steps and 1e-4 x max(1, |t|) are used, as for a provider without numerical noise). A linear
-        axis whose domain is far from order one (units) gets 1e-4 of its width or of its start, the smaller one."""
-        given = [self.params[n]["step"] if self.params[n]["step"] is not None or u == 1.0
-                 else 1e-4 * min(u, abs(self.params[n]["start"]) or u) for n, u in zip(names, self.units(names))]
-        if all(g is None for g in given):
-            return None
-        return [g for g in given]
+        """Difference steps in the fit coordinates of names that the user states, or None when no parameter states one
+        (then the optimizer's own steps and those of _verdict_steps are used, as for a provider without numerical
+        noise)."""
+        given = [self.params[n]["step"] for n in names]
+        return None if all(g is None for g in given) else given
 
     def values(self, names, scales, t, fixed) -> dict:
         """Natural values at fit coordinates t; a value that leaves the domain only by the rounding of exp(ln p) is set
@@ -1846,11 +1836,12 @@ def _whitened_jacobian(model, names, scales, t, fixed, nu, step=1e-4, bounds=Non
     k = len(names)
     bounds = bounds or model.coords(names)[2]
     stated = list(steps) if steps is not None else (model.steps(names) or [None] * k)
+    default = [step * (max(1.0, abs(x)) if s == "log" else u) for s, u, x in zip(scales, _axis_units(scales, bounds), t)]
     comps0 = model.ev.components(model.values(names, scales, t, fixed))
     mult = _multipliers(model, nu)
     cols = []
     for i in range(k):
-        h = stated[i] if stated[i] is not None else step * max(1.0, abs(t[i]))
+        h = stated[i] if stated[i] is not None else default[i]
         tp, tm = list(t), list(t)
         tp[i] = min(t[i] + h, bounds[i][1])
         tm[i] = max(t[i] - h, bounds[i][0])
@@ -1892,6 +1883,34 @@ def _difference_jacobian(fun, steps, lo, hi):
             cols.append((fun(tp) - f0) / h)
         return np.array(cols).T
     return jac
+
+
+def _axis_units(scales, bounds) -> list:
+    """Unit of each fit coordinate: the width of the domain for a linear axis (a D0 in cm^2/s and a potential in MV have
+    no size of their own), 1 for a log axis."""
+    return [1.0 if s == "log" else b - a for s, (a, b) in zip(scales, bounds)]
+
+
+def _solve(resid, t0, lo, hi, steps, scales, **options):
+    """optimize.least_squares (trf) in the units of _axis_units: a linear axis counts from its lower end in widths of its
+    domain, where the optimizer's own difference steps fit whatever the unit; the result is in the coordinates of t0.
+    With a stated step for every parameter the axes stay as they are (the steps are the user's)."""
+    lo, hi, t0 = (np.asarray(v, dtype=float) for v in (lo, hi, t0))
+    linear = np.array([s != "log" for s in scales], dtype=bool)
+    if steps is not None and all(h is not None for h in steps):
+        linear[:] = False
+    origin, unit = np.where(linear, lo, 0.0), np.where(linear, hi - lo, 1.0)
+
+    def fun(y):
+        return resid(np.clip(origin + unit * y, lo, hi) if linear.any() else y)
+    low, high = (lo - origin) / unit, (hi - origin) / unit
+    if steps is not None:
+        steps = [None if h is None else h / u for h, u in zip(steps, unit)]
+    res = optimize.least_squares(fun, (t0 - origin) / unit, jac=_difference_jacobian(fun, steps, low, high),
+                                 bounds=(low, high), method="trf", x_scale="jac", **options)
+    if linear.any():
+        res.x, res.jac = np.clip(origin + unit * res.x, lo, hi), res.jac / unit
+    return res
 
 
 def _central_jacobian(fun, steps, lo, hi):
@@ -2223,10 +2242,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                     f"-2 ln L {search_rec['predicted_decrease']:.3g} <= {SEARCH_STOP_DECREASE}; the verdict judges its "
                     "point")
         else:
-            res = optimize.least_squares(resid, t_start, jac=_difference_jacobian(resid, jac_steps, lo, hi),
-                                         bounds=(lo, hi), method="trf", x_scale="jac",
-                                         max_nfev=opt["max_iterations"], xtol=1e-12, ftol=1e-12,
-                                         gtol=1e-10)
+            res = _solve(resid, t_start, lo, hi, jac_steps, scales, max_nfev=opt["max_iterations"], xtol=1e-12,
+                         ftol=1e-12, gtol=1e-10)
             t_hat, jac, stop = res.x, res.jac, str(res.message)
             if steps is not None:
                 t_hat = _snap_to_bounds(nll, t_hat, steps, lo, hi)
@@ -2236,7 +2253,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         degenerate = []
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
-            held = _exactly_flat(_in_units(F, model.units(names))[0])
+            held = _exactly_flat(_in_units(F, span)[0])
             for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
                 if n not in names:
                     raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
@@ -2264,7 +2281,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
             polish = 0
         else:
             if noise_cfg is None and names:
-                v_steps = _verdict_steps(steps, [model.params[n]["step"] is not None for n in names], jac)
+                v_steps = _verdict_steps(steps, jac, t_hat, lo, hi)
             verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
                 "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
         if polish and "x" in verdict:   # optimizer.polish_steps (F1): the verdict judged the polished point
@@ -2308,7 +2325,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     model.ev.barrier("fisher")
     if k and model.has_priors():
         Ffull[:k, :k] += model.prior_fisher(names, scales, t_hat)
-    cov_full, flat_mask = _pinv_kept(Ffull, model.units(names))
+    cov_full, flat_mask = _pinv_kept(Ffull, hi - lo)
     n_free_nu = model.n_nu
     n_constrained = k + n_free_nu - int(flat_mask.sum())
     dof = (model.n_points() + sum(1 for n in model.nuisances if n["prior_sigma"] is not None) + len(r_prior)
@@ -2346,7 +2363,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                           "matrix": Ffull.tolist()}
     out["_internal"] = {"names": names, "scales": scales, "bounds": bounds, "t_hat": t_hat, "nu": nu, "fixed": fixed,
                         "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull,
-                        **dict(zip(("Ffull_in_units", "units"), _in_units(Ffull, model.units(names))))}
+                        **dict(zip(("Ffull_in_units", "units"), _in_units(Ffull, hi - lo)))}
     return out
 
 
@@ -2551,10 +2568,8 @@ def profile_interval(model, fit, name, opt):
             data_part = model.profiled(model.ev.components(model.values(names, scales, t, fi["fixed"])))[0]
             return np.concatenate([data_part, model.prior_residuals(names, scales, t)])
         if others:
-            res = optimize.least_squares(resid, np.clip(t_hat[others], lo, hi), bounds=(lo, hi), method="trf",
-                                         jac=_difference_jacobian(resid, steps, lo, hi),
-                                         x_scale="jac", max_nfev=opt["max_iterations"],
-                                         xtol=1e-12, ftol=1e-12, gtol=1e-10)
+            res = _solve(resid, np.clip(t_hat[others], lo, hi), lo, hi, steps, [scales[j] for j in others],
+                         max_nfev=opt["max_iterations"], xtol=1e-12, ftol=1e-12, gtol=1e-10)
             r = res.fun
         else:
             r = resid(np.zeros(0))
@@ -2595,30 +2610,38 @@ def profile_interval(model, fit, name, opt):
     return {"parameter": name, "coordinate": fit["parameters"][i]["fit_coordinate"], "threshold": 1.0, **ends}
 
 
-def _verdict_steps(steps, stated, jac):
-    """steps with every step that the user did not state (None: 1e-4) set to SHORT_STEP conditional sigma where it is
-    longer than LONG_STEP of them (sigma from the residuals' Jacobian): the truncation error of the gradient over such
-    a step looks like a missed minimum. steps itself when no step is that long."""
+def _verdict_steps(steps, jac, x, lo, hi):
+    """The verdict's difference steps: those the user states, else VERDICT_STEP conditional sigma (from the residuals'
+    Jacobian), at most a hundredth of the box and half the way to a bound that x is not on. A fixed step has a
+    truncation error that looks like a missed minimum where it is longer than the error of the parameter."""
     root = np.sqrt(np.sum(np.asarray(jac, dtype=float) ** 2, axis=0))
     out = [None] * len(root) if steps is None else list(steps)
-    long = [i for i, c in enumerate(root) if not stated[i] and np.isfinite(c)
-            and (1e-4 if out[i] is None else out[i]) * c > LONG_STEP]
-    for i in long:
-        out[i] = SHORT_STEP / float(root[i])
-    return out if long else steps
+    lo, hi = ([None] * len(root), [None] * len(root)) if lo is None else (lo, hi)
+    for i, (c, v, a, b) in enumerate(zip(root, x, lo, hi)):
+        if out[i] is not None:
+            continue
+        h = VERDICT_STEP / float(c) if np.isfinite(c) and c > 0 else math.inf
+        if a is not None and np.isfinite(b - a):
+            h = min(h, 1e-2 * (b - a), *(0.5 * d for d in (v - a, b - v) if d > 1e-9 * (b - a)))
+        out[i] = float(h) if math.isfinite(h) and h > 0 else None
+    return out
 
 
-def _in_units(F, units):
-    """The Fisher matrix with its leading coordinates in the units of model.units (1: unchanged), and all units."""
-    u = np.ones(len(F))
-    u[:len(units)] = units
-    return (F, u) if np.all(u == 1.0) else (F * np.outer(u, u), u)
+def _in_units(F, widths):
+    """The Fisher matrix in the parameters' own sizes, and these: the conditional error 1 / sqrt(F_ii), at most the width
+    of the domain (a parameter that the box holds tighter than the data). widths: of the leading coordinates; the
+    multipliers have none. Flatness and inverse do not depend on the units of the parameters then."""
+    d = np.diag(F)
+    u = np.where(d > 0, 1.0 / np.sqrt(np.where(d > 0, d, 1.0)), math.inf)
+    u[:len(widths)] = np.minimum(u[:len(widths)], widths)
+    u[~np.isfinite(u)] = 1.0
+    return F * np.outer(u, u), u
 
 
 def _exactly_flat(F, ratio=EXACT_FLAT) -> set:
     """Coordinates held for the verdict: for each eigen-direction with eigenvalue below ratio x the largest (an exact
-    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held. F is given in the
-    units of model.units (_in_units)."""
+    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held. F is given in
+    the parameters' own sizes (_in_units)."""
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     held: set = set()
@@ -2634,17 +2657,17 @@ def _along_flat(i, degenerate) -> bool:
     return any(abs(v[i]) > 0.1 for _, v, _ in degenerate)
 
 
-def _pinv_kept(F, units):
-    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest, in the units of model.units);
+def _pinv_kept(F, widths):
+    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest, in the parameters' own sizes);
     mask of flat directions."""
     if F.size == 0:
         return F, np.zeros(0, dtype=bool)
-    F, u = _in_units(F, units)
+    F, u = _in_units(F, widths)
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     flat = ev <= 1e-10 * lam_max
     cov = sum((np.outer(v, v) / lam for lam, v, f in zip(ev, vec.T, flat) if not f), np.zeros_like(F))
-    return (cov if np.all(u == 1.0) else cov * np.outer(u, u)), flat
+    return cov * np.outer(u, u), flat
 
 
 # --------------------------------------------------------------------------- response model
@@ -2762,8 +2785,8 @@ class SurrogateFit:
         self.squared = {i: dom[n][1] for i, n in enumerate(names) if model.params[n].get("enters_squared")}
         self.last_square = False
         self.origin, self.unit, self.view = None, None, None
-        far = [i for i, u in enumerate(model.units(names)) if u != 1.0]
-        if far:   # a linear axis far from order one: the fits run in a view of this object with that axis on [0, 1]
+        far = [i for i, s in enumerate(self.scales) if s != "log"]
+        if far:   # the fits run in a view of this object where a linear axis goes from 0 to 1
             view = copy.copy(self)
             view.box = (self.lo, self.hi)
             view.origin, view.unit = np.zeros(len(self.lo)), np.ones(len(self.lo))
@@ -2920,8 +2943,7 @@ class SurrogateFit:
         if steps is not None:   # a difference step never straddles a bound the point is close to but not on
             steps = [None if h is None else (h if min(x - a, b - x) <= 0 else min(h, 0.5 * min(x - a, b - x)))
                      for h, x, (a, b) in zip(steps, w, bounds)]
-        given = [self.model.params[n]["step"] is not None for n in self.names] if steps is not None else []
-        judged = _verdict_steps(steps, given + [False] * (len(w) - len(given)), res.jac)
+        judged = _verdict_steps(steps, res.jac, w, lo, hi)
         v = _verdict(nll, w, bounds, set(), judged)
         if steps is not None and v["status"] != "converged" and set(v["reasons"]) <= {"gradient_not_small",
                                                                                        "max_iterations"}:
@@ -2938,10 +2960,8 @@ class SurrogateFit:
         same Jacobian steps, bound snapping and verdict steps as fit_family: a provider evaluated directly
         (an emulator) has rounding noise far above scipy's default relative steps of 1e-8."""
         stated = self.model.steps(self.names)
-        if self.origin is not None:   # a view: only the steps the user states, in its units
-            stated = [self.model.params[n]["step"] for n in self.names]
-            stated = (None if all(h is None for h in stated)
-                      else [None if h is None else h / u for h, u in zip(stated, self.unit)])
+        if self.origin is not None and stated is not None:   # a view: in its units
+            stated = [None if h is None else h / u for h, u in zip(stated, self.unit)]
         if stated is None or n_w != len(self.lo):
             return None
         return list(stated) + [None] * (n_w - self.k)
@@ -3019,7 +3039,7 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(truth.get(n["name"], n["aux"])) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_true), fixed, nu_true)
-    cov, flat = _pinv_kept(F, model.units(names))
+    cov, flat = _pinv_kept(F, [b - a for a, b in bounds])
     if flat.any():
         raise FitRefused("flat-direction-in-toys", f"family {family['name']} has an exactly flat direction at the truth; "
                          "coverage of a parameter along it is undefined: fix it or add data that break it")
@@ -3028,7 +3048,8 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     sf = SurrogateFit(model, rm, names, scales, {}, (names, bounds))
     mu_true = _mu_exact(model, names, scales, list(t_true), fixed, nu_true)
     z_true = np.concatenate([t_true, nu_true])
-    Fu, unit = _in_units(F, model.units(names))
+    unit = np.append(_axis_units(scales, bounds), np.ones(model.n_nu))
+    Fu = F * np.outer(unit, unit)
     ev, vec = np.linalg.eigh(0.5 * (Fu + Fu.T))
     vec = vec / unit[:, None]       # the test fixes the projection v . z, which in units of the axes is (v / unit) . z
     vec[:, 0] /= np.linalg.norm(vec[:, 0])
@@ -3402,7 +3423,7 @@ def run_engine_closure(model, family, ccfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(n["aux"]) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_c), fixed, nu_true)
-    cov, flat = _pinv_kept(F, model.units(names))
+    cov, flat = _pinv_kept(F, [b - a for a, b in bounds])
     if flat.any():
         raise FitRefused("flat-direction-in-closure", f"family {family['name']} has an exactly flat direction at the "
                          "truth; closure of a parameter along it is undefined: fix it or add data that break it")

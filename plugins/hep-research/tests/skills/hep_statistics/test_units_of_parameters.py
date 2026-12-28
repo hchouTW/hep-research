@@ -1153,7 +1153,7 @@ class PropagationFitUnits(unittest.TestCase):
 
     def test_negative_control_without_units_a_parameter_is_lost(self):
         exact = self.flux(3.0, 0.5, self.X)
-        with mock.patch.object(pf, "UNIT_SPANS", (0.0, math.inf), create=True):
+        with mock.patch.object(pf, "_in_units", lambda F, widths: (F, np.ones(len(F)))):
             fit = self.fitted(1e28, self.flux, exact, 0.01 * exact, (3.0, 0.5))
         self.assertEqual((fit["status"], fit["dof"]), ("converged", 11))
 
@@ -1209,9 +1209,14 @@ class PropagationToysUnits(unittest.TestCase):
                 self.assertAlmostEqual(float(values.mean()), 1.0, delta=4 * np.sqrt(2 / 200))
 
     def test_negative_control_without_the_view_the_toys_stop(self):
-        with mock.patch.object(pf.Model, "units", lambda self, names: [1.0] * len(names)):
+        start = pf.SurrogateFit.__init__
+
+        def without(self, *args, **kwargs):
+            start(self, *args, **kwargs)
+            self.view = None
+        with mock.patch.object(pf.SurrogateFit, "__init__", without):
             try:
-                status = self.toys(1e4, "provider")["status"]
+                status = self.toys(1e28, "provider")["status"]
             except pf.FitRefused:
                 status = "refused"
         self.assertNotEqual(status, "ok")
@@ -1240,17 +1245,83 @@ class PropagationVerdictSteps(unittest.TestCase):
         # the verdict with the short step: 0.5 sigma beside the minimum is refused, the minimum is accepted
         curvature = 1e10
         jac = np.array([[np.sqrt(curvature)]])
-        steps = pf._verdict_steps(None, [False], jac)
-        self.assertAlmostEqual(steps[0], 0.1 / np.sqrt(curvature), delta=1e-12)
+        steps = pf._verdict_steps(None, jac, [0.3], [0.0], [1.0])
+        self.assertAlmostEqual(steps[0], 0.02 / np.sqrt(curvature), delta=1e-12)
         for shift, status in ((0.0, "converged"), (0.5, "failed")):
             verdict = pf._verdict(lambda t: 0.5 * curvature * (t[0] - 0.3) ** 2, [0.3 + shift / np.sqrt(curvature)],
                                   [(0.0, 1.0)], set(), steps)
             self.assertEqual(verdict["status"], status)
 
-    def test_stated_and_ordinary_steps_stay(self):
-        jac = np.array([[1e5, 1e5, 100.0]])
-        self.assertIsNone(pf._verdict_steps(None, [False], jac[:, 2:]))
-        self.assertEqual(pf._verdict_steps([1e-3, None, None], [True, False, False], jac), [1e-3, 1e-6, None])
+    def test_stated_steps_stay_and_no_step_reaches_a_bound(self):
+        jac = np.array([[1e5, 1e5, 1e-3, 1e5]])
+        steps = pf._verdict_steps([1e-3, None, None, None], jac, [0.5, 0.5, 0.5, 1e-7], [0.0] * 4, [1.0] * 4)
+        for got, want in zip(steps, (1e-3, 2e-7, 1e-2, 5e-8)):
+            self.assertAlmostEqual(got / want, 1.0, delta=1e-9)
+
+
+class PropagationOrdinaryAxis(unittest.TestCase):
+    """PROPAGATION-FIT-AXIS-UNIT, second part: a potential in MV on an axis from 0 to 1000, which had kept its unit."""
+    X = np.geomspace(20.0, 2000.0, 30)
+    DOMAINS = ((1.0, 1.0), (1e3, 1.0), (1e3, 1.5), (1e3, 0.9), (1e2, 1.0), (1e4, 1.0), (1e-3, 1.0))
+
+    def fitted(self, unit, width, function, y, error, truth):
+        model = object.__new__(pf.Model)
+        model.params = {"phi": {"start": 1.1 * truth[0] * unit, "scale": "linear", "step": None, "prior": None},
+                        "slope": {"start": truth[1] + 0.05, "scale": "linear", "step": None, "prior": None}}
+        model.domain = {"phi": {"min": 0.0, "max": width * unit}, "slope": {"min": 2.0, "max": 3.5}}
+        model.nuisances, model.n_nu, model.channels, model.mult_of_channel = [], 0, ["a"], {}
+        model.assign = np.zeros((1, 0))
+        model.datasets = [types.SimpleNamespace(name="d", y=y, chol=np.diag(error))]
+        model.ev = types.SimpleNamespace(components=lambda v: {"d": function(v["phi"] / unit, v["slope"], self.X)[None, :]},
+                                         barrier=lambda *_: None)
+        return pf.fit_family(model, {"name": "f", "free": ["phi", "slope"]}, {"max_iterations": 100, "max_restarts": 2, "seed": 0}, {})
+
+    @staticmethod
+    def flux(phi, slope, x):
+        return np.exp(-phi / x) * (x / 10.0) ** -slope
+
+    @staticmethod
+    def plane(phi, slope, x):
+        return 3.0 - phi / x + slope * x / 100.0
+
+    def compare(self, function, y, error, want, cov, truth):
+        sigma = np.sqrt(np.diag(cov))
+        for unit, width in self.DOMAINS:
+            with self.subTest(unit=unit, width=width):
+                fit = self.fitted(unit, width, function, y, error, truth)
+                self.assertEqual((fit["status"], fit["dof"]), ("converged", 28))
+                for k, scale in enumerate((unit, 1.0)):
+                    got = fit["parameters"][k]
+                    self.assertIsNotNone(got["sigma_coordinate"])
+                    self.assertAlmostEqual(got["best_fit"] / scale, want[k], delta=0.005 * sigma[k])
+                    self.assertAlmostEqual(got["sigma_coordinate"] / scale / sigma[k], 1.0, delta=5e-3)
+
+    def test_against_scipy(self):
+        exact = self.flux(0.5, 2.7, self.X)
+        y, error = exact * (1 + 0.002 * np.random.default_rng(6).standard_normal(30)), 0.002 * exact
+        want, cov = optimize.curve_fit(lambda x, a, b: self.flux(a, b, x), self.X, y, [0.5, 2.7], sigma=error,
+                                       absolute_sigma=True, xtol=1e-14, ftol=1e-14)
+        self.compare(self.flux, y, error, want, cov, (0.5, 2.7))
+
+    def test_a_linear_model_against_exact_fractions(self):
+        # y = 3 - phi / x + slope x / 100 with equal errors: normal equations in exact fractions
+        x = [Fraction(float(v)) for v in self.X]
+        noise = np.random.default_rng(7).integers(-20, 21, 30)
+        size = Fraction(1, 100)
+        rows = [(-1 / v, v / 100) for v in x]
+        y = [3 + Fraction(1, 2) * a + Fraction(27, 10) * b + int(k) * size / 20 for (a, b), k in zip(rows, noise)]
+        s = [[sum(r[i] * r[j] for r in rows) for j in range(2)] for i in range(2)]
+        t = [sum(r[i] * (v - 3) for r, v in zip(rows, y)) for i in range(2)]
+        det = s[0][0] * s[1][1] - s[0][1] ** 2
+        want = [float((s[1][1] * t[0] - s[0][1] * t[1]) / det), float((s[0][0] * t[1] - s[0][1] * t[0]) / det)]
+        cov = np.diag([float(s[1][1] / det * size ** 2), float(s[0][0] / det * size ** 2)])
+        self.compare(self.plane, np.array([float(v) for v in y]), np.full(30, 0.01), want, cov, (0.5, 2.7))
+
+    def test_negative_control_in_the_units_of_the_user(self):
+        y = self.flux(0.5, 2.7, self.X)
+        with mock.patch.object(pf, "_in_units", lambda F, widths: (F, np.ones(len(F)))):
+            fit = self.fitted(1e3, 1.0, self.flux, y, 0.002 * y, (0.5, 2.7))
+        self.assertTrue(fit["dof"] != 28 or fit["parameters"][0]["sigma_coordinate"] is None)
 
 
 if __name__ == "__main__":
