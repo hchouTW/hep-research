@@ -1,0 +1,105 @@
+{
+ "file": "docs/dev/hep-ml/lanes/p2/numbers-for-p1.md",
+ "commit": "1d023035d663c8f4feff61c87a7ebcfc406291a4",
+ "note": "values: text in the page -> text in the row of the file. JN-5 repeats the comparison for the final file. P2 had an open review when these were taken; that review calls these rows sound.",
+ "taken": [
+  {
+   "page": "noise",
+   "section": "Noise",
+   "row": "| White, as in training |",
+   "values": {
+    "0.793": "0.793",
+    "1.000 (0.001)": "1.000 (0.001)",
+    "1.00 (0.00)": "1.00 (0.00)"
+   }
+  },
+  {
+   "page": "noise",
+   "section": "Noise",
+   "row": "| Correlated |",
+   "values": {
+    "0.825": "0.825",
+    "1.232": "1.232",
+    "1.50 (0.03)": "1.50 (0.03)",
+    "1.54 (0.01)": "1.54 (0.01)"
+   }
+  },
+  {
+   "page": "noise",
+   "section": "Noise",
+   "row": "It loses 50% in resolution",
+   "values": {
+    "50%": "50%",
+    "small by a third": "small by a third"
+   }
+  },
+  {
+   "page": "noise",
+   "section": "Noise",
+   "row": "reaches the matched filter again",
+   "values": {
+    "ratio 1.000 (0.001)": "ratio\n  1.000 (0.001)",
+    "pull width 1.00 (0.00)": "pull width 1.00 (0.00)"
+   }
+  },
+  {
+   "page": "noise",
+   "section": "Noise",
+   "row": "does not find this",
+   "values": {
+    "1.8% (0.4%)": "1.8% (0.4%)",
+    "about 1% by construction": "about 1% by construction"
+   }
+  },
+  {
+   "page": "comparing-at-equal-bias",
+   "section": "Shrinkage",
+   "row": "| Network |",
+   "values": {
+    "−0.64 (0.02)": "-0.64 (0.02)",
+    "0.56 (0.01)": "0.56 (0.01)"
+   }
+  },
+  {
+   "page": "comparing-at-equal-bias",
+   "section": "Shrinkage",
+   "row": "At least 3 sigma_F inside",
+   "values": {
+    "ratio 1.000 (0.001)": "ratio\n  1.000 (0.001)"
+   }
+  },
+  {
+   "page": "comparing-at-equal-bias",
+   "section": "Shrinkage",
+   "row": "does not show in the pull",
+   "values": {
+    "width 1.00 (0.00)": "width 1.00 (0.00)"
+   }
+  },
+  {
+   "page": "predicted-uncertainty",
+   "section": "Noise",
+   "row": "| Correlated |",
+   "values": {
+    "1.54 (0.01)": "1.54 (0.01)"
+   }
+  }
+ ],
+ "from_the_review": [
+  {
+   "page": "predicted-uncertainty",
+   "source": "review 1 of P2, finding M1 and its output: example channels, seed 6, 200 channels not seen in training",
+   "values": {
+    "57.6%": "unflagged pulses within one sigma: 0.576",
+    "57.0%": "all pulses: 0.570",
+    "14%": "lowest channel: 0.144",
+    "90%": "highest channel: 0.897"
+   }
+  }
+ ],
+ "pending_for_JN5": [
+  "channels: mixed next to held-out, errors over channels and over the choice of training channels",
+  "saturation: pull width with and without saturated pulses in training",
+  "two-pulses and time: network against template fit, after the fix of the scan"
+ ]
+}

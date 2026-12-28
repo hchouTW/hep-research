@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Break the page or the links of lane P1 on purpose and check that a test or check_records.py fails each time.
+
+Usage: broken_variants.py PLUGIN_ROOT SOURCES BASE WORK_FOLDER
+Works on a copy in WORK_FOLDER (must not exist). Prints JSON; exit 0 when the unchanged copy passes and every variant is caught.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+PAGE = "hep-ml/references/detector-signal-ml.md"
+DETECTOR = "hep-detector/references/"
+
+
+def swap(before, after, count=1):
+    def change(text):
+        if before not in text:
+            raise SystemExit(f"variant does not apply: {before!r}")
+        return text.replace(before, after, count)
+    return change
+
+
+def empty_section(text):
+    return re.sub(r"(\n## Cluster and hit splitting\n).*?(?=\n## )", r"\1\nIn preparation.\n", text, flags=re.S)
+
+
+def move_limit(text):
+    start = text.index("- **Channels not seen in training:**")
+    end = text.index("- **Saturated pulses:**")
+    return text[:start] + text[end:] + "\n" + text[start:end]
+
+
+ANCHOR = "detector-signal-ml.md#"
+# name -> (file, change, the test that must fail; "records" = check_records.py)
+VARIANTS = {
+    "link to the old target": (DETECTOR + "silicon-hit-reconstruction.md", swap(ANCHOR + "cluster-and-hit-splitting", "multivariate-analysis-bdt-nn.md"), "handoff"),
+    "link without anchor": (DETECTOR + "cherenkov-ring-reconstruction.md", swap(ANCHOR + "learned-particle-identification", "detector-signal-ml.md"), "handoff"),
+    "link to a wrong section": (DETECTOR + "readout-digitization-and-overlay.md", swap(ANCHOR + "learned-digitization", ANCHOR + "waveforms"), "handoff"),
+    "hand-off without a link": (DETECTOR + "front-end-electronics-and-signal-processing.md", swap(" ([waveforms](../../hep-ml/references/detector-signal-ml.md#waveforms))", ""), "handoff"),
+    "section emptied": (PAGE, empty_section, "handoff"),
+    "last digit of the edge table": (PAGE, swap("| −0.26 | 0.75 | 0.73 |", "| −0.26 | 0.76 | 0.73 |"), "flat_spectrum"),
+    "last digit of the correlation table": (PAGE, swap("| 2.24 | 2.01 | 2.04 |", "| 2.24 | 2.02 | 2.04 |"), "correlated_identification_variables"),
+    "sign of the correlation": (PAGE, swap("| −0.3 | 2.24", "| 0.3 | 2.24"), "correlated_identification_variables"),
+    "last digit of the filter table": (PAGE, swap("| Correlated | 0.825 | 1.232 |", "| Correlated | 0.825 | 1.233 |"), "wrong_noise"),
+    "limit moved to another section": (PAGE, move_limit, "limits_stand"),
+    "broken link in the page": (PAGE, swap("(sequence-models.md)", "(sequence-model.md)"), "links_of_the_page"),
+    "last digit of a network result": (PAGE, swap("1.50 (0.03)", "1.51 (0.03)"), "records"),
+    "network result without a record": (PAGE, swap("### Overlapping pulses\n", "### Overlapping pulses\n\nThe error is 3.32 (0.04).\n"), "records"),
+    "publication without a record": (PAGE, swap("arXiv:1704.07983v2", "arXiv:1704.07984v2"), "records"),
+    "wrong version of a publication": (PAGE, swap("arXiv:2510.11469v3", "arXiv:2510.11469v2"), "records"),
+    "publication outside its block": (PAGE, swap("## Deliverables\n", "## Deliverables\n\nSee arXiv:2205.05084v2.\n"), "records"),
+    "phrase that the source does not contain": (None, swap("splits about 71%", "splits about 81%"), "records"),
+}
+
+
+def failed_tests(lane, skills):
+    lane.PAGE, lane.DETECTOR = skills / PAGE, skills / DETECTOR
+    result = unittest.TestResult()
+    unittest.defaultTestLoader.loadTestsFromTestCase(lane.LaneP1Tests).run(result)
+    return sorted(case.id().rsplit(".", 1)[-1] for case, _ in result.failures + result.errors), result.testsRun
+
+
+def main() -> int:
+    if len(sys.argv) != 5:
+        print(__doc__)
+        return 2
+    root, sources, base, work = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3], Path(sys.argv[4]).resolve()
+    sys.path.insert(0, str(root))
+    from tests.skills.hep_ml import test_lane_p1 as lane
+    work.mkdir(parents=True)
+    skills = work / "skills"
+    shutil.copytree(root / "skills", skills, ignore=shutil.ignore_patterns("__pycache__"))
+    records = root / "docs/dev/hep-ml/lanes/p1"
+
+    def check(claims):
+        return subprocess.run([sys.executable, "-B", str(records / "studies/check_records.py"), str(root), sources, base, "--page",
+                               str(skills / PAGE), "--claims", str(claims)], capture_output=True, text=True).returncode
+    original = records / "sources-and-claims.json"
+    failed, ran = failed_tests(lane, skills)
+    report = {"unchanged": {"tests_run": ran, "failed": failed, "records_exit": check(original)}, "variants": {}}
+    good = ran > 0 and not failed and report["unchanged"]["records_exit"] == 0
+    for name, (file, change, wanted) in VARIANTS.items():
+        target = skills / file if file else work / "claims.json"
+        before = target.read_text(encoding="utf-8") if file else original.read_text(encoding="utf-8")
+        after = change(before)
+        target.write_text(after, encoding="utf-8")
+        if wanted == "records":
+            code = check(original if file else target)
+            caught, by = code == 1, f"check_records.py exit {code}"
+        else:
+            by = failed_tests(lane, skills)[0]
+            caught = any(wanted in failure for failure in by)
+        target.write_text(before, encoding="utf-8")
+        report["variants"][name] = {"caught": caught, "by": by}
+        good = good and caught and after != before
+    print(json.dumps({"ok": good, "caught": sum(v["caught"] for v in report["variants"].values()), "of": len(VARIANTS), **report}, indent=1))
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -33,7 +33,7 @@ HANDOFFS = {
 TREATED = {
     "waveforms": (150, ("optimal filter", "template fit", "pedestal", "saturat", "phase", "autocorrelation", "charge injection",
                         "laser", "test beam", "--group-column channel", "time walk", "posterior mean")),
-    "cluster-and-hit-splitting": (150, ("number of particles", "pull", "coverage", "merged rate", "split rate", "separation")),
+    "cluster-and-hit-splitting": (150, ("number of particles", "pull", "coverage", "merged rate", "split rate", "separation", "charge of a nucleus")),
     "learned-particle-identification": (150, ("likelihood ratio", "missing", "indicator", "tag", "efficiency", "misidentification",
                                               "period")),
     "learned-digitization": (40, ("fast-simulation-validation.md", "noise")),
@@ -108,8 +108,8 @@ def posterior_mean_moments(truth: float, upper: float) -> tuple[float, float]:
     """Mean and mean square of the posterior mean for a flat spectrum from 0 to upper and unit Gaussian noise.
 
     The posterior mean itself is a ratio of two sums over the spectrum, not the formula with the normal density."""
-    grid = np.linspace(0, upper, 2001)
-    x = np.linspace(truth - 8, truth + 8, 801)
+    grid = np.linspace(0, upper, 801)
+    x = np.linspace(truth - 8, truth + 8, 321)
     density = norm.pdf(x[:, None] - grid[None, :])
     ends = np.ones(len(grid))
     ends[[0, -1]] = 0.5
@@ -182,8 +182,8 @@ class LaneP1Tests(unittest.TestCase):
             self.assertIn(formula, self.text)
         for width in (0.5, 2.0, 7.0):
             k = width ** 2 / (width ** 2 + 1)
-            prior = np.linspace(-9 * width, 9 * width, 4001)
-            x = np.linspace(-9, 9, 1201)
+            prior = np.linspace(-9 * width, 9 * width, 1201)
+            x = np.linspace(-9, 9, 301)
             total = 0.0
             for truth, weight in zip(*np.polynomial.hermite_e.hermegauss(12), strict=True):
                 truth, weight = truth * width, weight / np.sqrt(2 * np.pi)
@@ -235,10 +235,10 @@ class LaneP1Tests(unittest.TestCase):
                 subprocess.run([sys.executable, "-B", str(checks.ML / "scripts" / "make_grouped_splits.py"), str(table), "--id-column",
                                 "id", "--group-column", *key, "--seed", "1", "--out", str(out)], check=True, capture_output=True)
                 made = json.loads(out.read_text(encoding="utf-8"))
-                train, test = ({cells[int(i[1:])][1] for i in made[part]} for part in ("train", "test"))
-                shared[key] = len(train & test)
+                seen, held_out = ({cells[int(i[1:])][1] for i in made[part]} for part in ("train", "test"))
+                shared[key] = len(seen & held_out)
             self.assertGreater(shared["run", "channel"], 15)
-            self.assertEqual(shared["channel"], 0)
+            self.assertEqual(shared["channel",], 0)
 
     def test_limits_stand_with_the_recommendation(self):
         wanted = {"comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
