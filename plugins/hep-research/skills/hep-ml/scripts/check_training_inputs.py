@@ -4,45 +4,56 @@ duplicated events, in one report. The table is not changed: nothing is repaired 
 Method and advice: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md, "Input checks before training".
 
 Checks (names for --skip):
-  sentinels    default values in a feature, by three rules on its exact values. usual-default: nines (-999, 9999, -998),
-               -1 below a feature that is never negative, or the limit of a number type, repeated and outside the range of the
-               rest. far-spike: a repeated value further from the rest (5 or more values) than the rest is wide. repeated-extreme and
-               repeated-value: a value at least --spike-ratio times as frequent as the 20 values next to it, in a feature with
-               50 or more distinct values; a feature with only whole numbers is tested at its maximum only, since small counts
-               repeat by nature. "Repeated" is --min-fraction of the rows, and at least 10. NaN and infinity are reported too.
+  sentinels    default values in a feature, by three rules on its exact values. usual-default: nines (-999, 9999, -99.9),
+               -1 below a feature that is never negative, or the limit of a number type, outside the range of the rest; nines and
+               limits count from two rows on. far-spike: a repeated value further from the rest (5 or more values) than the rest is
+               wide. repeated-extreme and repeated-value: a value at least --spike-ratio times as frequent as the 20 values next
+               to it, and 4 times more so than the fifth such value, in a feature with 50 or more distinct values; a feature with
+               only whole numbers is tested at its maximum only, since small counts repeat by nature. "Repeated" is
+               --min-fraction of the rows, and at least 10. NaN and infinity are reported too. No default: -1 in whole numbers
+               that have 1 but not 0 (a charge), and a far positive value among fewer than 50 repeated ones (a code, a mass point)
+               unless those are counts from 0 on.
   constant     features with one value; class-only: features constant within one class (or missing there) while the others vary so
                much that chance gives this with a probability below 1e-6.
-  features     AUC of every single feature, and of "is missing", one class against the rest. 1 - AUC counts as well.
-               Flagged from --max-feature-auc on.
-  keys         an event key in several groups, or a group in several splits.
+  features     two numbers for every single feature, one class against the rest. auc: AUC of its value, and of "is missing"; 1 - AUC
+               counts as well. separation: AUC without regard to the order, of the class share per value or per bin (100 bins of
+               equal content), learned on the other folds by group. Flagged from --max-feature-auc on; the separation only if
+               chance gives it in any feature with a probability of at most 0.001. --accept-features names features that may
+               be this strong; they are listed in the output.
+  keys         an event key in several groups or splits, or a group in several splits.
   duplicates   rows with equal values in all features (128-bit content hash) under different event keys; without
                --event-column every row is an event. Only contents with a value that no other content has count, in a feature
                most of whose values are unique; without such a feature, or with fewer than 40% distinct rows, the check cannot run.
-  permuted     training on permuted labels must give AUC 0.5. The classifier is the nearest neighbour in the feature ranks,
-               because it memorizes: with a share q of rows that have a copy in the training folds its AUC is 1/2 + q/2. Folds hold
-               whole groups. Whole groups are permuted if each has one class, otherwise whole events over the sample, never
-               within groups. Mean of the per-fold AUCs over --permutations; flagged above 0.51 and 3 standard errors.
-  split        can a classifier tell one split from the others by the features? With --split-column or --split-manifest.
-  source       the same for the source files, only within one class and one declared process. Without --process-column it is
-               reported and does not enter the verdict: files of different processes differ for good reason.
-               split and source use split_test of domain_shift_report.py: trained on half of the groups, tested on the other half,
-               variance from the groups. The tests that enter the verdict share --alpha equally. A source that is itself one
-               group gives no verdict.
+  permuted     AUC of a nearest-neighbour classifier trained on permuted labels, over folds by group. Above 0.5 it shows what an
+               event with the same key on both sides of a fold is worth: 1/2 + q/2 for a share q of rows whose own event is also in
+               the training folds. This needs an event in several groups, which the check keys names too. A copy under another
+               key gets a label of its own and is not seen here; the check duplicates finds it if it is exact. Whole groups are
+               permuted if each has one class, otherwise whole events.
+  split        are the splits recognized from the features? One split against the others, with split_test of
+               domain_shift_report.py. More than 1% of the rows without a split: incomplete.
+  source       the same for source files, only within one class and one --process-column value. Without a process column
+               the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
+               group gives no verdict. With --source-column and one source in every class and process the check has not run;
+               several files without that option are compared where a class and process has more than one.
 Declared values: --missing-values FEATURE=VALUE (or *=VALUE, also nan) are taken out before the other checks, and enter the split tests
-as the feature mean plus an indicator; --real-values FEATURE=VALUE are kept and are no finding.
+as the feature mean plus an indicator; --real-values FEATURE=VALUE are kept and are no finding. A value matches in double and
+in single precision (-999.9 also as float32). A declaration that matches no row is listed in declared_without_rows.
 Groups: --group-column, else --event-column, else each row. Keys are compared as in check_split_integrity.py. Event
-weights enter as |w| in the AUC of single features and in the split tests; the other checks count rows.
-Not seen: a leak through a combination of features that no single feature shows and that the split tests do not cover; near-duplicates;
-a sentinel inside the range of a feature of small whole numbers.
+weights enter as |w| in the AUCs of single features and in the split tests; the other checks count rows.
+Not seen: a leak through a combination of features that no single feature shows and that the split tests do not cover; a feature whose
+classes alternate within 1% of its rows; a copy of an event under another key that is not exact, for example rounded or in single
+precision; a sentinel inside the range of a feature of small whole numbers.
 
 Input: one or more tables (.csv, .npz, .parquet, .root) with the same columns. Do not pass observed data of a blinded region.
-Output: one JSON object on stdout, also in --out: status, status_label, verdict (problems-found, no-problem-found, inconclusive), findings, checks
-(one record each, with status ok, found, reported-only, not-run and its reason, not-requested or skipped), inputs, defaults_used, rows, classes.
-Exit codes: 0 every requested check ran and found nothing; 1 something was found; 2 bad input; 3 a requested check could
-not run and nothing was found, or a package is missing.
+Output: one JSON object on stdout, also in --out: status, status_label, verdict (problems-found, no-problem-found, inconclusive), findings,
+not_run (check and reason, also for a part of a check), not_in_verdict, declared_without_rows, accepted_features, checks (one record each, with status ok, found, incomplete,
+not-run, reported-only, nothing-to-compare, not-requested or skipped), inputs, defaults_used, rows, classes.
+Exit codes: 0 every requested check compared the whole table and found nothing; 1 something was found; 2 bad input; 3 nothing was
+found, but a requested check could not run or covers a part of the table only, or a package is missing.
 Run: python3 <plugin root>/skills/hep-ml/scripts/check_training_inputs.py --events FILE --label-column COLUMN
   [--group-column RUN] [--event-column RUN,EVENT] [--weight-column W] [--source-column FILE --process-column PROCESS]
   [--split-manifest SPLITS.json | --split-column SPLIT] [--missing-values '*=-999'] [--real-values iso=0]
+  [--accept-features FEATURE]
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -85,6 +96,12 @@ MIN_DISTINCT = 50         # distinct values a feature needs for that comparison
 CHANCE = 1e-6             # probability below which a feature constant within one class is no accident
 PERMUTED_TOLERANCE = 0.01  # excess of the permuted-label AUC over 0.5 that counts
 MIN_DISTINCT_ROWS = 0.4   # share of distinct rows below which equal rows say nothing (a table given twice has 0.5)
+MAX_CODES = 1000          # a feature with more distinct values is divided into bins of equal content
+BINS = 100
+BIN_ROWS = 20             # rows per bin at least
+SEPARATION_CHANCE = 0.001  # probability of a separation finding by chance, all features and classes together
+MAX_UNSPLIT = 0.01        # share of rows without a split from which the split check is incomplete
+STANDS_OUT = 4            # a spike against the fifth strongest value of the feature
 EXAMPLES = 10             # event keys listed per finding
 NINES = re.compile(r"-?9{2,}[0-9]?(\.9+)?")
 TYPE_LIMITS = (2.0 ** 31 - 1, -2.0 ** 31, 2.0 ** 32 - 1, 2.0 ** 63, -2.0 ** 63, 3.4028234663852886e38, -3.4028234663852886e38,
@@ -127,8 +144,18 @@ def declared_values(items, features, option: str) -> dict[str, list[float]]:
     return out
 
 
+def matches(np, values, declared: float):
+    """Where the values equal a declared number, in double or in single precision (the rule for sentinels of this skill)."""
+    if math.isnan(declared):
+        return np.isnan(values)
+    single = float(np.float32(declared)) if abs(declared) <= 3.4028235677973366e38 else declared
+    return (values == declared) | (values == single)
+
+
 def key_texts(np, column, name: str, case_sensitive: bool):
     """The comparison form of every key of a column (check_split_integrity.canonical_key). An empty key is refused."""
+    if column.dtype == object:
+        raise InputError(f"column {name!r} has a list per row, not one key")
     distinct, codes = np.unique(column, return_inverse=True)
     texts = []
     for value in distinct.tolist():
@@ -220,15 +247,22 @@ def manifest_split(np, path, event, case_sensitive: bool):
 
 # ---------------------------------------------------------------- values of single features
 
-def usual_default(value: float, low: float, high: float, distinct_rest: int) -> bool:
-    """A value that programs write for "not there", outside the range [low, high] of the other values."""
+def nines(np, value: float) -> bool:
+    """-999, 9999, -99.9 and the like, also when the value was stored in single precision."""
+    single = np.float32(value) if abs(value) < 1e30 else value
+    return any(NINES.fullmatch(f"{v:.10g}") for v in (value, float(str(single)) if single == value else value))
+
+
+def usual_default(np, value: float, rest) -> bool:
+    """A value that programs write for "not there", outside the range of the other distinct values (ascending)."""
+    low, high = float(rest[0]), float(rest[-1])
     if low <= value <= high:
         return False
     if value == -1:
-        return low >= 0 and distinct_rest >= 3  # not a charge or a flag of -1 and 1
+        return low >= 0 and len(rest) >= 3  # not a flag of -1 and 1
     if any(math.isclose(value, limit, rel_tol=1e-6) for limit in TYPE_LIMITS):
         return True
-    if not NINES.fullmatch(f"{value:.10g}"):
+    if not nines(np, value):
         return False
     gap = low - value if value < low else value - high
     return value < 0 <= low or gap >= 0.1 * (high - low)
@@ -240,40 +274,52 @@ def sentinel_values(np, values, real, min_count: int, ratio: float) -> list[tupl
     n = len(distinct)
     if n < 2:
         return []
-    nines = np.array([False] * n)
+    is_nines = np.array([False] * n)
     for i in np.flatnonzero((counts >= 2) & (np.abs(distinct) >= 90)):
-        nines[i] = NINES.fullmatch(f"{distinct[i]:.10g}") is not None
+        is_nines[i] = nines(np, float(distinct[i]))
     frequent = (counts >= min_count) & (counts >= ratio * np.median(counts))
-    suspects = frequent | nines
-    candidates = np.flatnonzero((counts >= min_count) | nines | ((counts >= 2) & (np.abs(distinct) >= 2.0 ** 31 - 1)))
+    suspects = frequent | is_nines
+    candidates = np.flatnonzero((counts >= min_count) | is_nines | ((counts >= 2) & (np.abs(distinct) >= 2.0 ** 31 - 1)))
     if len(candidates) > 1000:  # a rounded feature: every value repeats; only those that stand out can be spikes
         candidates = np.flatnonzero(suspects | (np.isin(np.arange(n), [0, n - 1]) & (counts >= min_count)))
+    charge = 1 in distinct and 0 not in distinct and n < MIN_DISTINCT and (distinct == np.floor(distinct)).all()
+    few = n < MIN_DISTINCT and len(values) >= 10 * n  # codes, parameter points or counts
+
+    def prominence(i):
+        """How much more frequent a value is than the values next to it."""
+        near = np.concatenate([counts[max(0, i - NEIGHBOURS):i], counts[i + 1:i + 1 + NEIGHBOURS]])
+        return counts[i] / np.median(near)
+    fifth = None
     out = []
     for i in candidates:
         value, count = float(distinct[i]), int(counts[i])
-        if value in real:
+        if any(matches(np, value, r) for r in real) or (value == -1 and charge):
             continue
         keep = ~suspects
         keep[i] = False
         if keep.sum() < 3:
-            keep = ~nines
+            keep = ~is_nines
             keep[i] = False
         rest = distinct[keep]
         if not len(rest):
             continue
-        low, high = float(rest[0]), float(rest[-1])
-        if usual_default(value, low, high, len(rest)) and (value != -1 or count >= min_count):
+        if usual_default(np, value, rest) and (value != -1 or count >= min_count):
             out.append(("usual-default", value, count))
         elif count < min_count:
             continue
-        elif len(rest) >= 5 and np.abs(rest - value).min() > high - low:
-            out.append(("far-spike", value, count))
+        elif len(rest) >= 5 and np.abs(rest - value).min() > rest[-1] - rest[0]:
+            whole = rest[0] == 0 and (rest == np.floor(rest)).all() and len(rest) >= 0.8 * (rest[-1] + 1)  # counts from 0 on
+            if value < 0 or not few or whole:
+                out.append(("far-spike", value, count))
         elif n >= MIN_DISTINCT:
             extreme = i in (0, n - 1)
             if (rest == np.floor(rest)).all() and i != n - 1:
                 continue
-            near = np.concatenate([counts[max(0, i - NEIGHBOURS):i], counts[i + 1:i + 1 + NEIGHBOURS]])
-            if count >= ratio * np.median(near):
+            if prominence(i) < ratio:
+                continue
+            if fifth is None:  # ratios of small counts have many such values, each a little weaker than the one before
+                fifth = sorted(prominence(k) for k in np.argsort(-counts, kind="stable")[:300])[-5]
+            if prominence(i) >= STANDS_OUT * fifth:
                 out.append(("repeated-extreme" if extreme else "repeated-value", value, count))
     return out
 
@@ -298,7 +344,7 @@ def sentinels(np, sample, classes, args) -> dict:
 
 
 def constant_features(np, sample, classes) -> dict:
-    findings = []
+    findings, small = [], [name for name, of_class in classes.items() if of_class.sum() < MIN_REPEATS]
     for j, feature in enumerate(sample["features"]):
         column = np.where(np.isfinite(sample["X"][:, j]) & ~sample["missing"][:, j], sample["X"][:, j], np.nan)
 
@@ -309,13 +355,13 @@ def constant_features(np, sample, classes) -> dict:
             continue
         for name, of_class in classes.items():
             inside, outside = column[of_class], column[~of_class]
-            if len(inside) < MIN_REPEATS or not same(inside[0], inside).all():
+            if name in small or not same(inside[0], inside).all():
                 continue
             differ = 1 - float(same(inside[0], outside).mean())
             if differ == 1 or len(inside) * math.log1p(-differ) < math.log(CHANCE):
                 findings.append({"feature": feature, "rule": "class-only", "class": name, "value": number_or_null(inside[0]),
                                  "rows": len(inside), "fraction_with_another_value_elsewhere": differ})
-    return {"findings": findings}
+    return {"findings": findings, "classes_not_compared": small, "gaps": ["class-with-too-few-rows"] if small else []}
 
 
 def number_or_null(value):
@@ -331,26 +377,115 @@ def rank_auc(np, values, positive, w) -> float | None:
     return float(np.sum(above * (np.cumsum(below) - below / 2)) / (above.sum() * below.sum()))
 
 
+def value_bins(np, column):
+    """The bin of every row: one per value for a feature of codes, otherwise bins of equal content. A value that fills a bin
+    has one of its own, and so have the rows without a finite value (nan here)."""
+    there = np.isfinite(column)
+    distinct, codes, counts = np.unique(column[there], return_inverse=True, return_counts=True)
+    if len(distinct) > min(MAX_CODES, len(column) // 10):
+        n_bins = max(2, min(BINS, len(column) // BIN_ROWS))
+        last = np.searchsorted(np.cumsum(counts), np.arange(1, n_bins) * counts.sum() / n_bins)  # the value at each quantile
+        edges, times = np.unique(last, return_counts=True)
+        starts = np.unique(np.concatenate([edges, edges[times > 1] + 1]))  # numbers of the values that begin a bin
+        codes = np.searchsorted(starts, codes.ravel(), side="right")
+    out = np.zeros(len(column), dtype=int)
+    out[there] = codes.ravel() + 1
+    return out
+
+
+def separation(np, bins, positive, w, fold, folds: int) -> float | None:
+    """AUC of the class share per bin, learned on the other folds: the mean over the folds that have both classes in
+    training and test. The order of the values has no part in it."""
+    n_bins = int(bins.max()) + 1
+    cells = fold * n_bins + bins
+    above, below = (np.bincount(cells, w * side, minlength=folds * n_bins).reshape(folds, n_bins) for side in (positive, ~positive))
+    aucs = []
+    for k in range(folds):
+        learned_above, learned_below = above.sum(axis=0) - above[k], below.sum(axis=0) - below[k]
+        if min(x.sum() for x in (above[k], below[k], learned_above, learned_below)) <= 0:
+            continue
+        prior = learned_above.sum() / (learned_above.sum() + learned_below.sum())
+        share = (learned_above + prior) / (learned_above + learned_below + 1)
+        rank = np.unique(share, return_inverse=True)[1].ravel()
+        up, down = np.bincount(rank, above[k]), np.bincount(rank, below[k])
+        aucs.append(float(np.sum(up * (np.cumsum(down) - down / 2)) / (up.sum() * down.sum())))
+    return float(np.mean(aucs)) if aucs else None
+
+
+def chance_bound(auc: float, m: float) -> float:
+    """Bound of the probability that an AUC without relation to the class reaches auc > 1/2, for m rows of the smaller
+    class: exp(-m KL(auc, 1/2)) (Hoeffding's bound of a two-sample U statistic)."""
+    kl = math.log(2) + sum(p * math.log(p) for p in (auc, 1 - auc) if p > 0)
+    return math.exp(-m * kl)
+
+
 def single_features(np, sample, classes, args) -> dict:
     """The strongest class of every feature. Two classes are one question, so the first is left out."""
-    table, findings = [], []
+    table, findings, gaps = [], [], []
+    accepted = names(args.accept_features)
     questions = list(classes.items())[1:] if len(classes) == 2 else list(classes.items())
+    w = sample["w"]
+    empty = [c for c, of_class in classes.items() if not w[of_class].sum() > 0]
+    if empty:
+        gaps.append("class-without-weight")
+    keys = sample["group"] if sample["group"] is not None else sample["event"]
+    groups = np.arange(len(w)) if keys is None else np.unique(keys, return_inverse=True)[1].ravel()
+    n_groups = int(groups.max()) + 1
+    folds = min(args.folds, n_groups)
+    fold = (np.random.default_rng([args.seed, 2]).permutation(n_groups) % folds)[groups]
+    scaled = w / w.mean() if w.sum() > 0 else w
+
+    def effective(rows):
+        """Independent rows of one side: the effective number for the weights, or the groups if each has one class."""
+        if pure:
+            return len(np.unique(groups[rows & (w > 0)]))
+        return float(w[rows].sum() ** 2 / (w[rows] ** 2).sum()) if w[rows].sum() > 0 else 0.0
+    labels = np.unique(sample["label"], return_inverse=True)[1].ravel()
+    pure = len(np.unique(np.stack([groups, labels]), axis=1)[0]) == n_groups < len(groups)
+    smaller = {c: min(effective(of_class), effective(~of_class)) for c, of_class in questions}
+    undecided = []
     for j, feature in enumerate(sample["features"]):
         there = np.isfinite(sample["X"][:, j]) & ~sample["missing"][:, j]
         columns = [(feature, sample["X"][there, j], there)]
         if not there.all() and there.any():
             columns.append((f"{feature} is missing", (~there).astype(float), np.ones(len(there), dtype=bool)))
+        strong = False
         for name, values, rows in columns:
-            aucs = {c: rank_auc(np, values, of_class[rows], sample["w"][rows]) for c, of_class in questions}
+            aucs = {c: rank_auc(np, values, of_class[rows], w[rows]) for c, of_class in questions}
             aucs = {c: a for c, a in aucs.items() if a is not None}
             if not aucs:
                 continue
             strongest = max(aucs, key=lambda c: abs(aucs[c] - 0.5))
             table.append({"feature": name, "auc": aucs[strongest], "class": strongest})
-            if max(aucs[strongest], 1 - aucs[strongest]) >= args.max_feature_auc:
+            if max(aucs[strongest], 1 - aucs[strongest]) >= args.max_feature_auc and name not in accepted:
                 findings.append({**table[-1], "rule": "implausibly-strong", "limit": args.max_feature_auc})
-    table.sort(key=lambda r: -abs(r["auc"] - 0.5))
-    return {"single_feature_auc": table, "findings": findings}
+                strong = True
+        bins = value_bins(np, np.where(there, sample["X"][:, j], np.nan))
+        found = {c: separation(np, bins, of_class, scaled, fold, folds) for c, of_class in questions}
+        found = {c: a for c, a in found.items() if a is not None}
+        if not found:
+            if not empty and "too-few-groups" not in gaps:
+                gaps.append("too-few-groups")
+            continue
+        strongest = max(found, key=found.get)
+        record = next((r for r in table if r["feature"] == feature), None)
+        if record is None:
+            record = {"feature": feature, "auc": None, "class": strongest}
+            table.append(record)
+        record.update(separation=found[strongest], separation_class=strongest)
+        if found[strongest] < args.max_feature_auc or strong or feature in accepted:
+            continue
+        bound = min(1.0, len(sample["features"]) * len(questions) * chance_bound(found[strongest], smaller[strongest]))
+        if bound <= SEPARATION_CHANCE:
+            findings.append({"feature": feature, "separation": found[strongest], "class": strongest, "auc": record["auc"],
+                             "rule": "separates-without-order", "limit": args.max_feature_auc, "chance_bound": bound})
+        else:
+            undecided.append({"feature": feature, "separation": found[strongest], "class": strongest, "chance_bound": bound})
+    if undecided:
+        gaps.append("separation-may-be-chance")
+    table.sort(key=lambda r: -max(abs((r["auc"] if r["auc"] is not None else 0.5) - 0.5), r.get("separation", 0.5) - 0.5))
+    return {"single_feature_auc": table, "findings": findings, "gaps": gaps, "classes_without_weight": empty,
+            "separation_may_be_chance": undecided}
 
 
 # ---------------------------------------------------------------- keys and copies
@@ -509,7 +644,7 @@ def permutation_probe(np, sample, args) -> dict:
     out.update({"auc": auc, "auc_se": error, "auc_spread": float(np.std(means, ddof=1)), "findings": []})
     if auc > 0.5 + PERMUTED_TOLERANCE and auc > 0.5 + 3 * error:
         out["findings"].append({"rule": "permuted-labels-are-learned", "auc": auc, "auc_se": error,
-                                "implied_share_of_rows_with_a_copy": 2 * auc - 1})
+                                "implied_share_of_rows_whose_event_is_in_training": 2 * auc - 1})
     return out
 
 
@@ -599,7 +734,8 @@ def recognition(np, sample, questions, alpha, args, rule: str) -> dict:
             not_run.append({**about, "reason": result["reason"]})
         elif result["rejects"]:
             findings.append({"rule": rule, **about, "auc": result["auc"], "auc_se": result["auc_se"], "p": result["p"]})
-    return {"tests": tests, "findings": findings, "tests_not_run": not_run}
+    return {"tests": tests, "findings": findings, "tests_not_run": not_run,
+            "gaps": list(dict.fromkeys(t["reason"] for t in not_run))}
 
 
 # ---------------------------------------------------------------- report
@@ -625,12 +761,22 @@ def recognition_checks(np, sample, args) -> dict:
         out[check] = {"alpha_per_test": args.alpha / shared if shared else None,
                       **recognition(np, sample, asked, args.alpha / max(shared, 1), args, f"{check}-recognized-from-features")}
         if check == "split":
-            out[check]["rows_without_split"] = int((sample["split"] == "").sum())
-        if not asked and check == "split":
-            out[check].update(status="not-run", reason="only-one-split")
+            without = float((sample["split"] == "").mean())
+            out[check].update(rows_without_split=int((sample["split"] == "").sum()), share_without_split=without)
+            if not asked:
+                out[check].update(status="not-run", reason="only-one-split")
+            elif without > MAX_UNSPLIT:
+                out[check]["gaps"].append("rows-without-split")
+            continue
+        process_names = np.full(len(sample["X"]), "") if sample["process"] is None else sample["process"]
+        compared = {(q["class"], q["process"] or "") for q in asked}
+        out[check]["one_source_only"] = [{"class": c, "process": p or None} for c, p in
+                                         sorted(set(zip(sample["label"].tolist(), process_names.tolist())) - compared)]
+        if not asked and args.source_column:
+            out[check].update(status="not-run", reason="one-source-per-process")
         elif not asked:
-            out[check]["note"] = "no class and process with several sources"
-        if check in reported:
+            out[check]["status"] = "nothing-to-compare"
+        elif check in reported:
             out[check]["status"] = "reported-only"
             out[check]["note"] = "no --process-column: files may differ because their processes do"
     return out
@@ -644,9 +790,18 @@ def check_table(np, args) -> tuple[str, dict]:
     declared = declared_values(args.missing_values, features, "--missing-values")
     sample["real"] = declared_values(args.real_values, features, "--real-values")
     sample["missing"] = np.zeros(sample["X"].shape, dtype=bool)
+    without_rows = []
     for j, feature in enumerate(features):
         for value in declared[feature]:
-            sample["missing"][:, j] |= np.isnan(sample["X"][:, j]) if math.isnan(value) else sample["X"][:, j] == value
+            sample["missing"][:, j] |= matches(np, sample["X"][:, j], value)
+    for option, items in (("--missing-values", args.missing_values), ("--real-values", args.real_values)):
+        for item in items or []:
+            name, _, text = item.rpartition("=")
+            if not any(matches(np, sample["X"][:, j], float(text)).any() for j, f in enumerate(features) if name in ("*", f)):
+                without_rows.append(f"{option} {item}")
+    unknown = sorted(set(names(args.accept_features)) - set(features))
+    if unknown:
+        raise InputError(f"--accept-features: {unknown} are no features of the table")
     pairs = args.pairs
     if pairs != "all":
         pairs = [] if pairs == "none" else [tuple(names(p.replace(":", ","))) for p in names(pairs)]
@@ -663,20 +818,27 @@ def check_table(np, args) -> tuple[str, dict]:
     skipped = names(args.skip)
     checks = {name: check() for name, check in table_checks.items() if name not in skipped}
     checks.update(recognition_checks(np, sample, args))
-    findings, not_run = [], []
+    findings, not_run, not_in_verdict = [], [], []
     for name in CHECKS:
         record = checks.setdefault(name, {"status": "skipped"})
+        gaps = record.pop("gaps", [])
         if "status" not in record:
-            record["status"] = "found" if record["findings"] else "not-run" if record.get("tests_not_run") else "ok"
+            record["status"] = "found" if record["findings"] else "incomplete" if gaps else "ok"
             findings += [{"check": name, **f} for f in record["findings"]]
-        if record["status"] == "not-run" or (record["status"] == "found" and record.get("tests_not_run")):
-            not_run.append({"check": name, "reason": record.get("reason") or record["tests_not_run"][0]["reason"]})
+        if record["status"] == "not-run":
+            gaps = [record["reason"]]
+        not_run += [{"check": name, "reason": reason} for reason in gaps]
+        if record["status"] in ("reported-only", "nothing-to-compare"):
+            not_in_verdict.append({"check": name, "reason": "no-process-column" if record["status"] == "reported-only" else
+                                   "one-source-per-process"})
+    accepted = [r for r in checks["features"].get("single_feature_auc", []) if r["feature"] in names(args.accept_features)]
     status, verdict = (("failed", "problems-found") if findings else ("incomplete", "inconclusive") if not_run else
                        ("ok", "no-problem-found"))
-    return status, {"verdict": verdict, "findings": findings, "not_run": not_run,
+    return status, {"verdict": verdict, "findings": findings, "not_run": not_run, "not_in_verdict": not_in_verdict, "accepted_features": accepted,
                     "rows": len(sample["X"]), "features": features, "classes": dict(zip(class_names.tolist(), sizes.tolist())),
                     "groups": None if sample["group"] is None else len(np.unique(sample["group"])),
                     "declared_missing_rows": {f: int(n) for f, n in zip(features, sample["missing"].sum(axis=0)) if n},
+                    "declared_without_rows": without_rows,
                     "checks": {name: checks[name] for name in CHECKS}}
 
 
@@ -727,9 +889,10 @@ def build_parser() -> argparse.ArgumentParser:
     add("--skip", metavar="CHECK,CHECK", help=f"checks to leave out: {', '.join(CHECKS)}")
     add("--min-fraction", type=float, default=0.001, help="fraction of the rows that makes a value repeated (default 0.001)")
     add("--spike-ratio", type=float, default=20.0, help="frequency of a spike over that of its neighbours (default 20)")
-    add("--max-feature-auc", type=float, default=0.99, help="AUC from which one feature is flagged (default 0.99)")
+    add("--max-feature-auc", type=float, default=0.99, help="AUC, with or without order, from which one feature is flagged (default 0.99)")
+    add("--accept-features", metavar="A,B", help="features that may be this strong for a known reason; recorded in the output")
     add("--permutations", type=int, default=100, help="label permutations (default 100)")
-    add("--folds", type=int, default=5, help="folds of the permuted-label check (default 5)")
+    add("--folds", type=int, default=5, help="folds of the permuted-label check and of the separation (default 5)")
     add("--max-probe-rows", type=int, default=20000, help="rows of the permuted-label check, whole events at random (default 20000)")
     add("--alpha", type=float, default=0.05, help="error rate of all split and source tests in the verdict together (default 0.05)")
     add("--max-tests", type=int, default=50, help="more tests than this in one check are not run (default 50)")

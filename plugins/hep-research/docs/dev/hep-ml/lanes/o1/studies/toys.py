@@ -1,4 +1,4 @@
-"""Toy studies of check_training_inputs.py (card rows S3 and L1 to L6).
+"""Toy studies of check_training_inputs.py (card rows S3, S5, S6 and L1 to L10).
 
   toys.py run OUT_DIR TASK N_TASKS [FRACTION]   toys of this task; one JSON line per toy in OUT_DIR/toys.<TASK>.jsonl
   toys.py judge OUT_DIR                         counts, and the conditions of the card
@@ -38,16 +38,21 @@ def load_split_test(folder):
     spec.loader.exec_module(module)
 
 
-def examine(folder, columns, *options):
-    """The report of the tool for a table."""
-    path = Path(folder) / "events.npz"
+def write(folder, columns, name="events"):
+    path = Path(folder) / f"{name}.npz"
     with zipfile.ZipFile(path, "w") as archive:
         for name, values in columns.items():
             with archive.open(f"{name}.npy", "w", force_zip64=True) as entry:
                 np.lib.format.write_array(entry, np.asarray(values), allow_pickle=False)
+    return str(path)
+
+
+def examine(folder, columns, *options, tables=()):
+    """The report of the tool for a table, or for several."""
+    paths = [write(folder, c, f"part{i}") for i, c in enumerate(tables or [columns])]
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        tool.main(["--events", str(path), *options])
+        tool.main(["--events", *paths, *options])
     return json.loads(out.getvalue())
 
 
@@ -104,9 +109,10 @@ def one_file_per_process(rng, folder):
     process_of_run = np.repeat([0, 1, 2], 20)
     columns = runs_table(rng, 60, 100, 0.3, (process_of_run == 0).astype(int))
     columns["x2"] += 0.7 * (process_of_run == 1)[columns["run"]]
-    columns["process"] = columns["file"] = np.array(["signal", "top", "qcd"])[process_of_run][columns["run"]]
-    return short(examine(folder, {**columns, "part": split_by_run(rng, columns)}, *BASE, "--process-column", "process", "--source-column",
-                         "file", "--split-column", "part"))
+    columns["process"] = np.array(["signal", "top", "qcd"])[process_of_run][columns["run"]]
+    columns["part"] = split_by_run(rng, columns)
+    tables = [{k: v[columns["process"] == p] for k, v in columns.items()} for p in ("signal", "top", "qcd")]
+    return short(examine(folder, None, *BASE, "--process-column", "process", "--split-column", "part", tables=tables))
 
 
 def pairs_of_rows(rng, folder):
@@ -172,6 +178,80 @@ def source_toy(kind):
     return make
 
 
+# ---------------------------------------------------------------- added for review round 1
+
+FEATURES_ONLY = ("--skip", "sentinels,constant,keys,duplicates,permuted,split,source")
+CODES = {"charge": ([-1, 1, 2, 6, 8, 26], [.01, .8, .15, .02, .015, .005]), "layer": ([-1, 1, 2, 3, 4], None),
+         "mass-points": ([200, 300, 400, 500, 600, 2000], None),
+         "particle-codes": ([11, -11, 13, -13, 211, -211, 321, -321, 2212, 1000010020], [.1, .1, .1, .1, .2, .2, .05, .05, .09, .01])}
+
+
+def codes_and_ratios(rng, folder):
+    """The reviewer's four code features and a ratio of counts; the rules found, per feature."""
+    n = int(rng.choice([2000, 20000]))
+    columns = {k: rng.choice(values, n, p=shares).astype(float) for k, (values, shares) in CODES.items()}
+    columns["ratio"] = rng.poisson(5, n) / np.maximum(rng.poisson(8, n), 1)
+    report = examine(folder, {"label": rng.integers(0, 2, n), **columns}, "--label-column", "label", "--skip",
+                     "constant,features,keys,duplicates,permuted,split,source")
+    return {**short(report), "flagged": sorted({f["feature"] for f in report["findings"]})}
+
+
+def separations(report):
+    return {r["feature"]: r["separation"] for r in report["checks"]["features"]["single_feature_auc"] if "separation" in r}
+
+
+def unrelated_features(rng, folder):
+    """No feature knows the label. Runs with offsets, weights of both signs with a heavy tail."""
+    n, run = 6000, np.repeat(np.arange(60), 100)
+    columns = {"cauchy": rng.standard_cauchy(n), "lognormal": rng.lognormal(0, 3, n),
+               "empty_or_not": np.where(rng.random(n) < 0.4, 0, rng.exponential(1, n)), "counts": rng.poisson(1.2, n), "codes": rng.choice(CODES["particle-codes"][0], n), "flag": rng.random(n) < 0.01,
+               "integers": rng.integers(0, 2000, n), "offset": rng.normal(size=n) + rng.normal(size=60)[run]}
+    weight = rng.choice([-1, 1], n, p=[0.2, 0.8]) * rng.lognormal(0, 1, n)
+    report = examine(folder, {"label": rng.integers(0, 2, n), "run": run, "w": weight, **{k: np.asarray(v, dtype=float) for k, v in columns.items()}},
+                     "--label-column", "label", "--group-column", "run", "--weight-column", "w", *FEATURES_ONLY)
+    return {**short(report), "separation": separations(report)}
+
+
+def two_widths(optimum):
+    def make(rng, folder):
+        label = rng.integers(0, 2, 20000)
+        x = rng.normal(size=20000) * np.where(label == 1, 1, np.tan(np.pi / 2 * optimum))
+        report = examine(folder, {"label": label, "x": x}, "--label-column", "label", *FEATURES_ONLY)
+        return {**short(report), "separation": separations(report), "auc": report["checks"]["features"]["single_feature_auc"][0]["auc"]}
+    return make
+
+
+def example_of_the_review(kind):
+    def make(rng, folder):
+        n = 6000
+        label = rng.integers(0, 2, n)
+        planted = (np.where(label == 1, rng.choice([-11, 11], n), rng.choice([-211, 211], n)) if kind == "code" else
+                   np.where(label == 1, rng.normal(0, 0.01, n), rng.choice([-1, 1], n) * rng.normal(5, 0.01, n)))
+        columns = {"label": label, "id": np.arange(n), "x0": rng.normal(size=n) + 0.5 * label, "x1": rng.normal(size=n), "planted": planted}
+        return short(examine(folder, columns, "--label-column", "label", "--event-column", "id", "--permutations", "20"))
+    return make
+
+
+def small_class(rng, folder):
+    """500 features in one toy: 16 rows of one class among 400, no relation to the label. The separations at and above three values."""
+    label, fold = np.zeros(400), rng.permutation(400) % 5
+    label[rng.permutation(400)[:16]] = 1
+    found = [tool.separation(np, tool.value_bins(np, rng.normal(size=400)), label == 1, np.ones(400), fold, 5) for _ in range(500)]
+    return {"status": "ok", "rules": [], "tested": len(found), "above": {str(a): sum(f >= a for f in found) for a in (0.7, 0.8, 0.9)}}
+
+
+def copies_under_other_ids(shift):
+    def make(rng, folder):
+        n, n_twice = 4000, int(rng.integers(100, 2000))
+        columns = runs_table(rng, n, 1, 0.0, np.full(n, -1))
+        columns = {k: np.concatenate([v, v[:n_twice]]) for k, v in columns.items()}
+        columns["run"][n:] = columns["id"][n:] = n + np.arange(n_twice)
+        for name in ("x0", "x1", "x2", "x3", "x4"):
+            columns[name][n:] += shift
+        return short(examine(folder, columns, *BASE))
+    return make
+
+
 # number, toys, function
 CONFIGURATIONS = {
     "clean-features": (0, 200, clean_features), "label-copy": (1, 100, planted("label-copy")),
@@ -180,6 +260,11 @@ CONFIGURATIONS = {
     "copies-in-two-folds": (7, 40, copies_in_two_folds), "permuted-within-groups": (8, 100, permuted_within_groups),
     "split-by-run": (9, 400, split_toy("by-run")), "split-by-feature": (10, 100, split_toy("by-feature")),
     "split-rows-as-groups": (11, 100, split_toy("rows-as-groups")), "source-clean": (12, 400, source_toy("clean")),
+    "codes-and-ratios": (15, 60, codes_and_ratios), "unrelated-features": (16, 300, unrelated_features),
+    "two-widths-0.985": (17, 100, two_widths(0.985)), "two-widths-0.995": (18, 100, two_widths(0.995)),
+    "review-code": (19, 100, example_of_the_review("code")), "review-continuous": (20, 100, example_of_the_review("continuous")),
+    "small-class": (21, 40, small_class), "copies-under-other-ids": (22, 40, copies_under_other_ids(0.0)),
+    "shifted-copies": (23, 40, copies_under_other_ids(1e-9)),
     "source-shifted": (13, 100, source_toy("shifted")), "source-no-process": (14, 100, source_toy("no-process")),
 }
 
@@ -231,6 +316,35 @@ def judge(out_dir):
     rows["L6 clean sources"] = at_most("source-clean", 0.10)
     rows["L6 shifted source"] = at_least("source-shifted", 0.95, "source:source-recognized-from-features")
     rows["L6 no declared process"] = at_most("source-no-process", 0)
+    for name in CODES:
+        rows[f"S5 {name}"] = at_most("codes-and-ratios", 0, lambda r: name in r["flagged"])
+    rows["S6 ratio of counts"] = at_most("codes-and-ratios", 0.05, lambda r: "ratio" in r["flagged"])
+    other = records["copies-under-other-ids"]
+    off = float(np.mean([r["permuted_auc"] for r in other])) - 0.5
+    rows["L3b copies under other ids, permuted labels"] = {"mean_difference": off, "met": abs(off) <= 0.01}
+    rows["L3b copies under other ids"] = at_least("copies-under-other-ids", 1, "duplicates:equal-features-under-different-events")
+    rows["L3b shifted copies, found by no check"] = at_most("shifted-copies", 0)
+    rows["L7 unrelated features"] = at_most("unrelated-features", 0)
+    for feature in records["unrelated-features"][0]["separation"]:
+        values = [r["separation"][feature] for r in records["unrelated-features"]]
+        rows[f"L7 mean separation, {feature}"] = {"mean_difference": float(np.mean(values)) - 0.5, "largest": max(values),
+                                                  "se": float(np.std(values, ddof=1) / len(values) ** 0.5),
+                                                  "met": abs(float(np.mean(values)) - 0.5) <= 0.003}
+    rule = "features:separates-without-order"
+    for optimum in (0.985, 0.995):
+        found = records[f"two-widths-{optimum}"]
+        off = float(np.mean([r["separation"]["x"] for r in found])) - optimum
+        rows[f"L8 mean separation at {optimum}"] = {"mean_difference": off, "mean_rank_auc": float(np.mean([r["auc"] for r in found])),
+                                                    "met": abs(off) <= 0.003}
+    rows["L8 flagged at 0.985"] = at_most("two-widths-0.985", 0.05, lambda r: rule in r["rules"])
+    rows["L8 flagged at 0.995"] = at_least("two-widths-0.995", 0.95, rule)
+    for kind in ("code", "continuous"):
+        rows[f"L9 {kind}"] = at_least(f"review-{kind}", 1, rule)
+    for a in ("0.7", "0.8", "0.9"):
+        tested, above = (sum(r[k] if k == "tested" else r[k][a] for r in records["small-class"]) for k in ("tested", "above"))
+        bound = tool.chance_bound(float(a), 16)
+        rows[f"L10 separation of at least {a} by chance"] = {"share": above / tested, "tested": tested, "bound": bound,
+                                                              "met": above / tested <= bound}
     mean_auc = {n: float(np.mean([r["permuted_auc"] for r in records[n]])) for n in ("one-file-per-process", "pairs-of-rows", "mixture")}
     print(json.dumps({"all_met": all(r["met"] for r in rows.values()), "rows": rows, "mean_permuted_auc_of_clean_tables": mean_auc}, indent=1))
 

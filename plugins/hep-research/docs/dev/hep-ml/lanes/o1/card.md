@@ -99,7 +99,9 @@ Rules fixed with these rows:
   are compared if there is something to compare; one file per process is then no failure of a check. The toys "one file per process" of
   row L2 therefore give three files and no source column. This replaces their first form, which asked for the comparison.
 - A spike must also stand out 4 times more than the fifth strongest value of the feature. -1 is no default in whole numbers that have 1 but not 0.
-  In a feature with fewer than 50 distinct values that repeat 10 times on average, only a negative value counts as a far spike.
+  In a feature with fewer than 50 distinct values that repeat 10 times on average, only a negative value counts as a far spike,
+  unless the others are the whole numbers from 0 on with at most 20% left out (counts; this exception was added before the first run,
+  because a unit test, 1000 among counts, showed the loss).
 - All rows S1 to L6 and C2 are run again, since the script changes.
 
 - Broken variants the tests must catch: ids through float; nulls of an `as_stored` column turned into NaN; offsets of a sliced list

@@ -113,18 +113,19 @@ final binned result belong to hep-statistics.
 ## Input checks before training
 
 Run `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` on the training table before any trainer (`.csv`, `.npz`, `.parquet` or
-`.root`). It reports and changes nothing. Exit code 0: every requested check ran and found nothing; 1: something was found; 3: a check
-could not run. Give `--group-column`, `--event-column` and the split; without them the checks that need them are `not-requested`.
+`.root`). It reports and changes nothing. Exit code 0: every requested check compared the whole table and found nothing; 1: something
+was found; 3: nothing was found, but a check could not run or covers a part of the table only (`not_run` says which and why). Give `--group-column`, `--event-column` and the split; without them the checks that need them are `not-requested`.
 
 | Finding | What it means | What to do |
 | --- | --- | --- |
-| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
+| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
 | `repeated-extreme`, `repeated-value` | One exact value is far more frequent than the values next to it: clipping, a filled-in zero, a saturated channel | Look at its origin. If it is real (an isolation of exactly 0), declare it with `--real-values` |
 | `constant`, `class-only` | A feature that does not vary, or does not vary within one class, such as a variable that only simulation fills | Remove it |
-| `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause |
+| `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause. For a feature that is this strong for a known reason use `--accept-features`; the report lists it |
+| `separates-without-order` | One feature alone separates a class, but not by large or small values: a particle code, or a value near zero against values far on both sides. Its rank AUC can be 0.5 | As above |
 | `equal-features-under-different-events` | One event under several ids, which every split by id lets through | Remove the copies, or give them one id |
 | `event-in-several-groups`, `group-in-several-splits` | The group is not the unit that carries the correlation, or the split breaks it | Choose the group again, then split again |
-| `permuted-labels-are-learned` | A classifier learns labels that carry no information, because copies of a row are in both the training and the test folds | As above |
+| `permuted-labels-are-learned` | An event with one id is in several groups, so that it is in the training and the test folds, and a classifier learns its random label. `event-in-several-groups` names the events; this check shows what they are worth | As above |
 | `split-recognized-from-features` | The splits do not have the same distribution. A split by time does this for a good reason | Split again, or state the difference |
 | `source-recognized-from-features` | Files of one class and one process differ: another generator setting, calibration or selection | Settle which file is right before training on both |
 
@@ -134,10 +135,17 @@ could not run. Give `--group-column`, `--event-column` and the split; without th
   not enter the verdict, since files of different processes differ for good reason.
 - **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
   splits. A file that is itself the group cannot be judged.
+- **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
+  twice. Exact copies under other ids are found by the check `duplicates`.
+- **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others.
+- **Ordinary features that are flagged.** Declare them with `--real-values`: an isolation or a ratio of exactly 0, an efficiency of exactly 1,
+  a layer number that starts at 0 and has a real -1, and now and then the values 0, 1/2 and 1 of a ratio of small counts. In the
+  other direction, -1 passes in whole numbers that have 1 but no 0 (a charge), and so does a far positive value among fewer than 50 repeated
+  ones (a mass point, a particle code): look at such features yourself.
 - **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
   clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
-- **Not covered:** near-duplicates, a leak that only a combination of features shows, and a default inside the range of a feature of small whole
-  numbers. An empty report is no proof of a clean table.
+- **Not covered:** a copy under another id that is not exact (rounded, in single precision, shifted by 1e-9); a leak that only a combination of
+  features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers. An empty report is no proof of a clean table.
 - Do not run it on observed data of a blinded region: it prints values and fractions of the features.
 
 ## Running a hyperparameter search

@@ -156,6 +156,49 @@ class SentinelTests(ToolCase):
             with self.subTest(name=name):
                 self.assertEqual(self.planted(column), expected)
 
+    def test_values_in_single_precision(self):
+        """-999.9 in float32 is -999.9000244140625: found as a default, and matched when it is declared."""
+        x = np.random.default_rng(17).exponential(300, 5000)
+        for value in (-999.0, -999.9, -99.9, -999.99, -9999.9, -9999.99, 9999.9, 3.4028234663852886e38):
+            x[:300] = value
+            for dtype in ("float32", "float64"):
+                with self.subTest(value=value, dtype=dtype):
+                    stored = float(np.asarray(value, dtype))
+                    self.assertEqual(self.planted(x.astype(dtype)), [("usual-default", stored)])
+        for value, dtype in ((-999.9, "float32"), (-1e30, "float32"), (-999.9, "float64"), (-1e300, "float64")):
+            x[:300] = value
+            columns = {**clean(5000), "x0": x.astype(dtype)}
+            for option, rows in (("--missing-values", {"x0": 300}), ("--real-values", {})):
+                with self.subTest(value=value, dtype=dtype, option=option):
+                    report = self.run_tool("--events", self.table(**columns), *self.ONLY, option, f"x0={value}", code=0)
+                    self.assertEqual((report["declared_missing_rows"], report["declared_without_rows"]), (rows, []))
+
+    def test_a_declaration_that_matches_no_row(self):
+        columns = clean()
+        columns["x1"][:400] = -999
+        report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--missing-values", "*=-999", "--missing-values", "x0=-999",
+                               "--missing-values", "x1=-998", "--real-values", "*=5e9", "--real-values", "x1=nan", code=0)
+        self.assertEqual(report["declared_without_rows"],
+                         ["--missing-values x0=-999", "--missing-values x1=-998", "--real-values *=5e9", "--real-values x1=nan"])
+
+    def test_codes_and_ratios(self):
+        rng = np.random.default_rng(18)
+        n = 20000
+        codes = {"nuclei": ([-1, 1, 2, 6, 8, 26], [.01, .8, .15, .02, .015, .005]), "layers": ([-1, 1, 2, 3, 4], None),
+                 "mass points": ([200, 300, 400, 500, 600, 2000], None), "particles": ([11, -11, 211, -211, 2212, 321, 1000010020], None)}
+        for name, (values, shares) in codes.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.planted(rng.choice(values, n, p=shares).astype(float)), [])
+        self.assertEqual(self.planted(rng.poisson(5, n) / np.maximum(rng.poisson(8, n), 1)), [])
+        for name, values, expected in (("a layer with 0", [-1, 0, 1, 2, 3], ("usual-default", -1.0)),
+                                       ("a far negative code", [-50, 1, 2, 3, 4, 5], ("far-spike", -50.0))):
+            with self.subTest(name=name):
+                self.assertEqual(self.planted(rng.choice(values, n).astype(float)), [expected])
+        several = rng.normal(size=n)
+        for i, value in enumerate((-1.5, -0.5, 0.5, 1.5)):
+            several[i * 200:(i + 1) * 200] = value
+        self.assertEqual([v for _, v in self.planted(several)], [-1.5, -0.5, 0.5, 1.5])
+
     def test_clean_features(self):
         """A real peak in a smooth spectrum, also rounded or in float32, counts, charges and flags are no sentinels."""
         rng = np.random.default_rng(4)
@@ -204,6 +247,85 @@ class FeatureTests(ToolCase):
                 report = self.run_tool("--events", self.table(**columns, planted=copy), *self.BASE, code=1)
                 self.assertIn(("features", "implausibly-strong", "planted"), self.rules(report))
                 self.assertEqual(report["checks"]["features"]["single_feature_auc"][0]["feature"], "planted")
+
+    def test_separation_without_order(self):
+        """The two examples of the review: the rank AUC of both is 0.5, and each separates the classes completely."""
+        columns, rng = clean(6000), np.random.default_rng(19)
+        signal, n = columns["label"] == 1, 6000
+        cases = {"code": np.where(signal, rng.choice([-11, 11], n), rng.choice([-211, 211], n)),
+                 "continuous": np.where(signal, rng.normal(0, 0.01, n), rng.choice([-1, 1], n) * rng.normal(5, 0.01, n)),
+                 "zero or not": np.where(signal, 0, rng.choice([-1, 1], n) * rng.exponential(1, n))}
+        weight = rng.choice([-1.0, 1.0, 2.0], n)
+        for name, column in cases.items():
+            with self.subTest(name=name):
+                report = self.run_tool("--events", self.table(**columns, planted=column, w=weight), *self.BASE, "--weight-column", "w",
+                                       "--skip", "sentinels,constant", code=1)
+                self.assertEqual(self.rules(report), [("features", "separates-without-order", "planted")])
+                finding = report["findings"][0]
+                self.assertGreater(finding["separation"], 0.995)
+                self.assertLess(abs(finding["auc"] - 0.5), 0.05)
+                report = self.run_tool("--events", self.table(**columns, planted=column), *self.BASE, "--accept-features", "planted",
+                                       "--skip", "sentinels,constant", code=0)
+                self.assertEqual([(r["feature"], r["separation"] > 0.995) for r in report["accepted_features"]], [("planted", True)])
+
+    def test_separation_agrees_with_the_optimum(self):
+        """Two centred normal distributions with the width ratio 4: the best AUC is (2/pi) atan(4) = 0.844, the rank AUC 0.5."""
+        rng = np.random.default_rng(20)
+        label = rng.integers(0, 2, 40000)
+        x = rng.normal(size=40000) * np.where(label == 1, 1, 4)
+        record = self.run_tool("--events", self.table(label=label, x=x), "--label-column", "label", "--skip", "sentinels,permuted",
+                               code=0)["checks"]["features"]["single_feature_auc"][0]
+        self.assertAlmostEqual(record["separation"], 2 / np.pi * np.arctan(4), delta=0.006)
+        self.assertAlmostEqual(record["auc"], 0.5, delta=0.01)
+
+    def test_separation_is_learned_on_other_groups(self):
+        """Every run has one class and a value of its own: seen runs would give the class away, others do not."""
+        run = np.repeat(np.arange(200), 20)
+        columns = {"label": np.random.default_rng(21).permutation(200)[run] % 2, "run": run, "x": run * 1.0, "y": clean(4000)["x0"]}
+        options = ("--label-column", "label", "--skip", "sentinels,constant,duplicates,permuted")
+        record = self.run_tool("--events", self.table(**columns), *options, "--group-column", "run", code=0)["checks"]["features"]
+        self.assertLess(max(r["separation"] for r in record["single_feature_auc"]), 0.65)
+        record = self.run_tool("--events", self.table(**columns), *options, "--ignore-columns", "run", code=1)["checks"]["features"]
+        self.assertGreater(record["single_feature_auc"][0]["separation"], 0.99)
+
+    def test_a_separation_that_chance_can_give(self):
+        """With 8 rows of a class among 100 features the finding is held back, and the check says so."""
+        columns = clean(4000, features=1)
+        columns["label"] = (np.arange(4000) % 500 == 0).astype(int)
+        columns["planted"] = np.where(columns["label"] == 1, 0, np.random.default_rng(22).choice([-1, 1], 4000))
+        options = (*self.BASE, "--skip", "sentinels,constant,permuted")
+        report = self.run_tool("--events", self.table(**columns), *options, code=3)
+        self.assertEqual(report["not_run"], [{"check": "features", "reason": "separation-may-be-chance"}])
+        self.assertEqual(report["checks"]["features"]["separation_may_be_chance"][0]["feature"], "planted")
+        columns["label"] = (np.arange(4000) % 100 == 0).astype(int)
+        columns["planted"] = np.where(columns["label"] == 1, 0, columns["planted"] + (columns["planted"] == 0))
+        finding = self.run_tool("--events", self.table(**columns), *options, code=1)["findings"][0]
+        self.assertAlmostEqual(finding["chance_bound"], 2 * 0.5 ** 40, delta=1e-12)  # 40 rows, two features, AUC 1
+        self.assertAlmostEqual(tool.chance_bound(0.9, 10), (0.9 ** 0.9 * 0.1 ** 0.1 * 2) ** -10, places=12)
+
+    def test_accepted_feature(self):
+        columns = clean()
+        columns["mass"] = columns["label"] * 6.0 + columns["x0"]
+        path = self.table(**columns, planted=1.0 * columns["label"])
+        report = self.run_tool("--events", path, *self.BASE, "--accept-features", "mass", code=1)
+        self.assertNotIn("mass", {f["feature"] for f in report["findings"]})
+        self.assertIn(("features", "implausibly-strong", "planted"), self.rules(report))
+        self.assertGreater(report["accepted_features"][0]["auc"], 0.99)
+        self.assertEqual(report["inputs"]["accept_features"], "mass")
+        self.assertIn("no features", self.run_tool("--events", path, *self.BASE, "--accept-features", "mas", code=2)["error"])
+
+    def test_a_class_without_weight_or_rows(self):
+        columns = clean()
+        columns["w"] = np.where(columns["label"] == 1, 0.0, 1.0)
+        columns["planted"] = columns["label"] + 0.1 * columns["x0"]
+        report = self.run_tool("--events", self.table(**columns), *self.BASE, "--weight-column", "w", "--skip", "sentinels", code=3)
+        self.assertEqual(report["not_run"], [{"check": "features", "reason": "class-without-weight"}])
+        self.assertEqual(report["checks"]["features"]["classes_without_weight"], ["1"])
+        columns = clean()
+        columns["label"][:5] = 2
+        report = self.run_tool("--events", self.table(**columns), *self.BASE, "--skip", "sentinels,features,permuted", code=3)
+        self.assertEqual((report["not_run"], report["checks"]["constant"]["classes_not_compared"]),
+                         ([{"check": "constant", "reason": "class-with-too-few-rows"}], ["2"]))
 
     def test_label_copy_with_three_classes(self):
         columns = clean()
@@ -320,6 +442,13 @@ class PermutedLabelTests(ToolCase):
         record, report = self.probe("--event-column", "id", **doubled)  # the event is the group: clean
         self.assertEqual((report["status"], record["permuted_units"]), ("ok", "events"))
         self.assertAlmostEqual(record["auc"], 0.5, delta=0.01)
+        doubled["id"] = np.arange(3000 + n_pairs)  # copies under ids of their own get labels of their own: not seen here
+        record, _ = self.probe("--event-column", "id", "--group-column", "group", **doubled, group=group)
+        self.assertAlmostEqual(record["auc"], 0.5, delta=0.01)
+        exact = {**doubled, "x3": np.concatenate([columns["x3"], columns["x3"][:n_pairs]])}  # but by the check duplicates
+        report = self.run_tool("--events", self.table(**exact, group=group), "--label-column", "label", "--event-column", "id",
+                               "--group-column", "group", code=1)
+        self.assertEqual([(f["check"], f["contents"]) for f in report["findings"]], [("duplicates", n_pairs)])
 
     def test_which_units_are_permuted(self):
         rng = np.random.default_rng(12)
@@ -384,16 +513,22 @@ class RecognitionTests(ToolCase):
     def test_split_manifest(self):
         columns = self.grouped()
         manifest = {"fold0": [], "fold1": [], "fold2": [], "groups": {}, "assignment": {"mode": "hash"}}
-        for i in range(1990):
+        for i in range(1985):
             manifest[f"fold{columns['run'][i] % 3}"].append(f"{i}.0" if i % 2 else i)
         path = self.dir / "splits.json"
         path.write_text(json.dumps(manifest))
         options = (*self.ONLY, "--group-column", "run", "--event-column", "id", "--ignore-columns", "part", "--split-manifest", path)
         report = self.run_tool("--events", self.table(**columns), *options, code=0)
         record = report["checks"]["split"]
-        self.assertEqual((record["rows_without_split"], [t["split"] for t in record["tests"]]), (10, ["fold0", "fold1", "fold2"]))
+        self.assertEqual((record["rows_without_split"], [t["split"] for t in record["tests"]]), (15, ["fold0", "fold1", "fold2"]))
         self.assertAlmostEqual(record["alpha_per_test"], 0.05 / 3)
         self.assertEqual({c.kwargs["alpha"] for c in self.split_test.call_args_list}, {0.05 / 3})
+        path.write_text(json.dumps({k: v[:-20] if k == "fold0" else v for k, v in manifest.items()}))  # 35 of 2,000 rows left out
+        report = self.run_tool("--events", self.table(**columns), *options, code=3)
+        self.assertEqual(report["not_run"], [{"check": "split", "reason": "rows-without-split"}])
+        self.assertEqual(report["checks"]["split"]["status"], "incomplete")
+        self.assertAlmostEqual(report["checks"]["split"]["share_without_split"], 0.0175)
+        self.assertEqual(len(report["checks"]["split"]["tests"]), 3)  # what can be compared is
         for text, message in (("[]", "not a split manifest"), ('{"a": 1}', "not a list"), ('{"a": ["z"]}', "none of its ids"),
                               ('{"a": [1], "b": [1]}', "in the splits"), ("{", "cannot read")):
             path.write_text(text)
@@ -423,9 +558,18 @@ class RecognitionTests(ToolCase):
         report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--group-column", "run", "--source-column", "file", code=0)
         record = report["checks"]["source"]
         self.assertEqual((record["status"], len(record["findings"])), ("reported-only", 1))
-        paths = [self.table(f"{p}.npz", **{k: v[process_names == p] for k, v in columns.items()}) for p in ("top", "qcd")]
-        report = self.run_tool("--events", *paths, *self.ONLY, "--ignore-columns", "file,run", code=0)
+        self.assertEqual(report["not_in_verdict"], [{"check": "source", "reason": "no-process-column"}])
+        with mock.patch.object(tool, "split_test", return_value=None):  # reported only, but nothing was compared
+            report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--group-column", "run", "--source-column", "file", code=3)
+        self.assertEqual(report["not_run"], [{"check": "source", "reason": "split-test-not-installed"}])
+        report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--group-column", "file", "--source-column", "file",
+                               "--ignore-columns", "run", code=3)
+        self.assertEqual(report["not_run"], [{"check": "source", "reason": "source-is-the-group"}])
+        halves = [self.table(f"{i}.npz", **{k: v[process_names == "top"][i::2] for k, v in columns.items()}) for i in range(2)]
+        halves.append(self.table("qcd.npz", **{k: v[process_names == "qcd"] for k, v in columns.items()}))
+        report = self.run_tool("--events", *halves, *self.ONLY, "--ignore-columns", "file,run", code=0)
         self.assertEqual((report["rows"], report["checks"]["source"]["status"]), (2000, "reported-only"))
+        self.assertEqual(report["checks"]["source"]["one_source_only"], [{"class": "0", "process": None}])
 
     def test_a_source_that_is_the_group(self):
         columns = self.sources()
@@ -436,9 +580,15 @@ class RecognitionTests(ToolCase):
     def test_one_file_per_process(self):
         columns = self.sources(shift=3.0)
         columns["file"] = columns["process"]
-        report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--group-column", "run", "--source-column", "file",
-                               "--process-column", "process", code=0)
-        self.assertEqual(report["checks"]["source"]["tests"], [])
+        path = self.table(**columns)
+        report = self.run_tool("--events", path, *self.ONLY, "--group-column", "run", "--source-column", "file", "--process-column",
+                               "process", code=3)  # the comparison was asked for, and there is none
+        self.assertEqual(report["not_run"], [{"check": "source", "reason": "one-source-per-process"}])
+        self.assertEqual(len(report["checks"]["source"]["one_source_only"]), 2)
+        paths = [self.table(f"{p}.npz", **{k: v[columns["file"] == p] for k, v in columns.items()}) for p in ("top", "qcd")]
+        report = self.run_tool("--events", *paths, *self.ONLY, "--process-column", "process", "--ignore-columns", "file,run", code=0)
+        self.assertEqual((report["checks"]["source"]["status"], report["not_in_verdict"]),
+                         ("nothing-to-compare", [{"check": "source", "reason": "one-source-per-process"}]))
 
     def test_missing_values_enter_as_mean_and_indicator(self):
         columns = self.grouped()
@@ -511,12 +661,19 @@ class ContractTests(ToolCase):
             "also a feature": (*base, "--features", "x0,label"),
             "no such folder": (*base, "--out", self.dir / "none" / "r.json"),
             "required": ("--events", path),
+            "are no features": (*base, "--accept-features", "id2"),
         }
         for message, arguments in cases.items():
             with self.subTest(message=message):
                 report = self.run_tool(*arguments, code=2)
                 self.assertEqual(report["status"], "rejected")
                 self.assertIn(message, report["error"])
+
+    def test_a_list_is_no_key(self):
+        lists = np.empty(100, dtype=object)
+        lists[:] = [np.arange(2)] * 100
+        with self.assertRaisesRegex(tool.InputError, "column 'hits' has a list per row"):
+            tool.key_texts(np, lists, "hits", False)
 
     def test_command_line(self):
         """As a user runs it: CSV with ids as text, the report file, the label, and the exit code."""
