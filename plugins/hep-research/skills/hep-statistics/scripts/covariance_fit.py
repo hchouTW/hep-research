@@ -389,6 +389,22 @@ def _verdict(fun, x):
     return hess, edm
 
 
+RANK_STEP = 1e-3   # difference step of _parameters_seen, in conditional errors
+RANK_TOL = 1e-9    # smallest singular value that counts, for a Jacobian whose columns are about one
+
+
+def _parameters_seen(pred, theta, cov, curvature) -> int:
+    """How many combinations of the parameters the prediction depends on, for the number of degrees of freedom: the rank
+    of its Jacobian per error of the data (cov) and per conditional error of each parameter, sqrt(2 / curvature) with the
+    diagonal of the Hessian of -2 ln L. Step, matrix and threshold have no unit, so the count is the same for a mass in
+    GeV and in eV; the threshold is not below the rounding of the difference quotient."""
+    low = np.linalg.cholesky(cov)
+    step = RANK_STEP * np.sqrt(2.0 / np.asarray(curvature, dtype=float))
+    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in np.diag(step)]).T / (2 * RANK_STEP)
+    rounding = 10 * np.finfo(float).eps * float(np.abs(np.linalg.solve(low, pred(theta))).max()) / RANK_STEP
+    return int(np.linalg.matrix_rank(jac, tol=max(RANK_TOL, rounding)))
+
+
 def _cov_at(cov_add, rel, mode, y, pred, f_scale=None, t0=None):
     if rel is None:
         return cov_add
@@ -557,9 +573,7 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
         chi2 = float(r @ np.linalg.solve(cr, r))
         cov_theta = 2.0 * np.linalg.inv(hess)
         extra = {}
-        jac = np.array([(q.T @ (f(theta + h) - f(theta - h))) / (2 * 1e-6) for h in np.eye(npar) * 1e-6]).T
-        seen = int(np.linalg.matrix_rank(jac, tol=1e-9 * max(1.0, float(np.abs(jac).max()))))
-        dof = info["rank_in_subspace"] - seen
+        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess))
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None

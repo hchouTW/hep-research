@@ -474,5 +474,62 @@ class ModelComparisonUnits(unittest.TestCase):
         self.assertGreater(out["p_value_asymptotic"], 0.49)
 
 
+class DegreesOfFreedom(unittest.TestCase):
+    """COVARIANCE-FIT-DOF-ABSOLUTE-STEP: the count of fitted parameters does not depend on their unit."""
+
+    def test_a_mass_in_every_unit(self):
+        # four masses with equal errors: chi2 = sum (y - mean)^2 / sigma^2 in exact fractions, n - 1 degrees of freedom
+        from scipy import stats
+        gev = [Fraction(91187, 1000), Fraction(91189, 1000), Fraction(91186, 1000), Fraction(91190, 1000)]
+        mean = sum(gev) / 4
+        chi2 = sum((v - mean) ** 2 for v in gev) / Fraction(2, 1000) ** 2
+        self.assertEqual(chi2, Fraction(5, 2))
+        for u in (1, 10 ** 3, 10 ** 6, 10 ** 9, 10 ** 12):
+            with self.subTest(unit=u):
+                doc = {"y": [float(v * u) for v in gev], "cov": np.diag([float(Fraction(2 * u, 1000) ** 2)] * 4).tolist(),
+                       "model": "constant"}
+                code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["dof"]), (0, 3))
+                self.assertAlmostEqual(out["p_value"], float(stats.chi2.sf(float(chi2), 3)), delta=1e-6)
+
+    def test_a_broken_power_law_of_every_size(self):
+        # four parameters: rank of the symbolic Jacobian (SymPy) at a rational point, in every unit of the flux
+        import sympy
+        a, g1, g2, b, v, k = sympy.symbols("a g1 g2 b v k")
+        s = sympy.Rational(1, 5)
+        flux = k * sympy.exp(a - g1 * (sympy.log(v) - b) - (g2 - g1) * s * sympy.log(1 + sympy.exp((sympy.log(v) - b) / s)))
+        x = [1, 2, 3, 5, 8, 12, 20, 40]
+        at = {a: 0, g1: sympy.Rational(27, 10), g2: 2, b: sympy.Rational(9, 5), k: 1}
+        jac = sympy.Matrix([[sympy.diff(flux, q).subs(at).subs(v, w).evalf(60) for q in (a, g1, g2, b)] for w in x])
+        jac = jac * sympy.diag(*[1 / jac[:, i].norm() for i in range(4)])
+        rank = sum(1 for e in np.linalg.svd(np.array(jac.tolist(), float), compute_uv=False) if e > 1e-8)
+        self.assertEqual(rank, 4)
+        y = np.array([float(flux.subs(at).subs(v, w)) for w in x])
+        for u in (1.0, 1e-4, 1e-8, 1e-10, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                doc = {"y": (y * u).tolist(), "cov": np.diag((0.01 * y * u) ** 2).tolist(), "x": x,
+                       "model": "smoothly-broken-power-law", "model_options": {"smoothness": 0.2},
+                       "start": [math.log(u), 2.7, 2.0, 1.8]}
+                code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["dof"]), (0, len(x) - rank))
+
+    def test_a_parameter_without_effect_is_not_counted(self):
+        # three points, two parameters, the second has no effect: one parameter counted, at every size of the errors
+        for u in (1.0, 1e-9, 1e9):
+            with self.subTest(unit=u):
+                n = cf._parameters_seen(lambda p: np.full(3, p[0]), np.array([5.0 * u, 1.0]), np.eye(3) * u * u,
+                                        np.array([6.0 / u ** 2, 1e-3]))
+                self.assertEqual(n, 1)
+
+    def test_negative_control_the_fixed_step_sees_no_mass_in_ev(self):
+        def fixed(pred, theta, cov, curvature):
+            jac = np.array([(pred(theta + e) - pred(theta - e)) / 2e-6 for e in np.eye(len(theta)) * 1e-6]).T
+            return int(np.linalg.matrix_rank(jac, tol=1e-9 * max(1.0, float(np.abs(jac).max()))))
+        doc = {"y": [91.187e9, 91.189e9, 91.186e9, 91.190e9], "cov": np.diag([4e12] * 4).tolist(), "model": "constant"}
+        with mock.patch.object(cf, "_parameters_seen", fixed, create=True):
+            code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+        self.assertEqual((code, out["dof"]), (0, 4))
+
+
 if __name__ == "__main__":
     unittest.main()
