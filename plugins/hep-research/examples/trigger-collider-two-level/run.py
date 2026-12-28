@@ -17,7 +17,7 @@ The plugin's scripts do the work: trigger_rate.py, trigger_selection_optimize.py
 They are imported, so that the tests can repeat the study with many seeds; the same inputs work on their command lines.
 
 Usage: python3 examples/trigger-collider-two-level/run.py [--out DIR] [--seed N]     about 20 s; needs NumPy and SciPy
-Writes results.json. Exit code 0 when every check in it passed, else 1."""
+Writes results.json, the design as a trigger-design artifact, and the records that it names. Exit code 0 when every check in it passed, else 1."""
 from __future__ import annotations
 
 import argparse
@@ -703,7 +703,7 @@ def measure_paths(rng, l1, hlt, size=400000):
         inside = np.logical_and.reduce([events[v] >= cut for v, cut in region.items()])
         samples = [fired[path][inside & fired[reference]], fired[path][inside & fired[second] & ~fired[reference]]]
         value, other = (x.mean() for x in samples)
-        uncertainty = math.hypot(*(math.sqrt(max(x.mean() * (1 - x.mean()), 1.0 / len(x)) / len(x)) for x in samples))
+        errors = [math.sqrt(max(x.mean() * (1 - x.mean()), 1.0 / len(x)) / len(x)) for x in samples]
         sizing = reference_sizing.reference_sizing({
             "width": "standard-deviation", "weight_inflation": 1, "background": {"estimate": "none"},
             "columns": [{"column": c, "prescale": PRESCALES[c].get(reference, 1)} for c in COLUMNS],
@@ -711,7 +711,8 @@ def measure_paths(rng, l1, hlt, size=400000):
                       "columns": [
                 {"column": c, "signal_probes": float((inside & fired[reference] & (column == i)).sum() * expected)} for i, c in enumerate(COLUMNS)]}]})
         out[path] = {"region_gev": region, "reference": reference, "second_reference": second, "efficiency": value,
-                     "bias_check": {"difference": other - value, "uncertainty": uncertainty}, "sizing": sizing["trigger_design_sizing"],
+                     "uncertainty": errors[0], "bias_check": {"difference": other - value, "uncertainty": math.hypot(*errors)},
+                     "sizing": sizing["trigger_design_sizing"],
                      "sizing_met": sizing["status"] == "ok"}
     return out
 
@@ -745,7 +746,7 @@ def stage_entries(columns, tables=None):
 
 
 def design_extension(study, variations, inputs, closure, paths_measured, files):
-    """The extension of the trigger-design artifact, form trigger-design/1-rc. files: {name: {ref, sha256}} for study, decision, exposure, search_run,
+    """The extension of the trigger-design artifact, form trigger-design/1. files: {name: {ref, sha256}} for study, decision, exposure, search_run,
     optimization and evaluation. Nothing is unknown."""
     l1, joint, report = study["l1"], study["joint"], study["report"]
     hlt = software_logic(joint["hlt_lepton"], joint["hlt_met"])
@@ -757,22 +758,29 @@ def design_extension(study, variations, inputs, closure, paths_measured, files):
             for p in menu["columns"][0]["stages"][1]["paths"]}
     paths = [{"id": p, "stage": "l1" if p in l1 else "hlt", "class": "event", "role": ROLES.get(p, "physics"), "logic": with_units(t),
               "seeds": [] if p in l1 else [SEEDS[p]], "streams": [] if p in l1 else ["reduced" if p == "jet_reduced" else "full"],
-              "probed_variables": sorted(variables_of(t)), **({"budget_share": 1.1 * peak[p] / SOFTWARE_BUDGET["rate_hz"]} if p in ROLES else {})}
+              "probed_variables": sorted(variables_of(t)), **({"prescale": 1} if p in l1 else {}),
+              **({"budget_share": 1.1 * peak[p] / SOFTWARE_BUDGET["rate_hz"]} if p in ROLES else {})}
              for p, t in logic.items()]
     done = {"status": "done", "file": files["study"]}
     one = closure["one_replica"]["nominal"]["bias_check"]
     lepton_check = {**done, "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
                     "result": {"difference": one["relative_shift"], "uncertainty": one["uncertainty"]}}
+    # Closure is measured at 40 GeV, below the chosen threshold; its last bin lies on the plateau of both. Its value stands for the path.
+    last = {m: {k: v[-1] for k, v in closure["one_replica"]["nominal"][m].items()} for m in METHODS}
+    pairs, reference = ({"value": e["value"], "uncertainty": 0.5 * (e["high"] - e["low"]),
+                         "process": f"leptons on the plateau, {PROBE_EDGES[-2]:g} to {PROBE_EDGES[-1]:g} GeV"} for e in (last[m] for m in METHODS))
     counted = "in both numbers: passed over all events of the reference"
     sizing = closure_model()["sizing"]
     plans = [{"id": "single_lepton_pairs", "path": "single_lepton", "method": "tag-and-probe", "reference_path": "single_lepton",
               "tag_and_probe": {"tag": "tight lepton above 45 GeV matched to single_lepton", "probe": "second lepton of the pair", "event_fired_by": "tag"},
-              "bias_check": lepton_check, "sizing": {"samples": ["calibration"], **sizing["tag_and_probe"]["at_the_prescales_used"]["trigger_design_sizing"]}},
+              "result": pairs, "bias_check": lepton_check, "sizing": {"samples": ["calibration"],
+                  **sizing["tag_and_probe"]["at_the_prescales_used"]["trigger_design_sizing"]}},
              {"id": "single_lepton_reference", "path": "single_lepton", "method": "orthogonal-reference", "reference_path": "met_reference",
-              "both_fired_rule": counted,
+              "both_fired_rule": counted, "result": reference,
               "bias_check": lepton_check, "sizing": {"samples": ["calibration"],
                                                      **sizing["orthogonal_reference"]["at_the_prescales_used"]["trigger_design_sizing"]}}]
     plans += [{"id": f"{p}_reference", "path": p, "method": "orthogonal-reference", "reference_path": m["reference"], "both_fired_rule": counted,
+               "result": {"value": m["efficiency"], "uncertainty": m["uncertainty"], "process": "top-quark pairs, offline region of the path"},
                "bias_check": {**done, "method": f"the same with {m['second_reference']}, on events that {m['reference']} did not take",
                               "result": m["bias_check"]},
                "sizing": {"samples": ["calibration"], **m["sizing"]}} for p, m in paths_measured.items()]
@@ -798,7 +806,7 @@ def design_extension(study, variations, inputs, closure, paths_measured, files):
     comparison = study["comparison"]["joint"]
     unlimited = {"rate_hz": "not-applicable", "bandwidth_Bps": "not-applicable"}
     return {
-        "schema": "trigger-design/1-rc", "mode": "new",
+        "schema": "trigger-design/1", "mode": "new",
         "conditions": {"variables": [{"name": "pileup", "unit": "1", "low": 20.0, "high": 65.0}],
                        "bins": [{"id": c, "intervals": interval[c], "wall_clock_s": time} for c, (_, _, time) in COLUMNS.items()]},
         "prescale_columns": [{"id": c, "intervals": interval[c], "prescales": {p: PRESCALES[c].get(p, 1) for p in SEEDS}} for c in COLUMNS],
@@ -832,7 +840,7 @@ def design_extension(study, variations, inputs, closure, paths_measured, files):
                          "optimism": {k: report["optimism"][k] for k in ("value", "uncertainty")},
                          "flatness": {"description": "largest relative change of the figure one level away in one gene, on the evaluation sample",
                                       "value": report["flatness"]["largest_relative_change"]},
-                         "figure_of_merit_uncertainty": comparison["uncertainty"]},
+                         "figure_of_merit_value": comparison["mean_significance"], "figure_of_merit_uncertainty": comparison["uncertainty"]},
         "online_inputs": {"data_model_agreement": [{"input": t["input"], "sample": "calibration",
                                                     "statistic": f"two-sample Kolmogorov-Smirnov distance, pileup column {t['column']}",
                                                     "value": t["distance"], "uncertainty": t["critical_distance"], "file": files["study"],
@@ -949,13 +957,12 @@ def results(seed):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "output",
-                        help="folder of results.json (default: output/ beside this file)")
+                        help="folder of the results and the artifacts (default: output/ beside this file)")
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args(argv)
     with repro.on():
-        out, _ = results(args.seed)
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "results.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+        out, parts = results(args.seed)
+        write_project(args.out, out, parts, args.seed)
     gain = out["comparison"]
     print(f"{LABEL}\njoint {out['joint_design']}\nsequential {out['sequential_design']['design']}\ngain in mean significance {gain['gain']:.3f} "
           f"+- {gain['paired_uncertainty']:.3f} (paired)\nchecks {out['checks']}")

@@ -5,8 +5,29 @@ order, first the trigger and then the cuts. It then checks budgets, turn-ons and
 is represented.
 
 ```bash
-python3 examples/trigger-collider-two-level/run.py          # from the plugin root, about 20 s; writes output/results.json
+python3 examples/trigger-collider-two-level/run.py          # from the plugin root, about 20 s; writes output/
 ```
+
+| File in `output/` | Content |
+| --- | --- |
+| `results.json` | every number of the study |
+| `artifacts/trigger_design.json` | the design in the form `trigger-design/1` |
+| `artifacts/search_run.json` | record of the search |
+| `decisions/objective.json` | the objective, registered before the search |
+| `records/exposure.json` | which samples were looked at, and when |
+| `samples/optimization.json`, `samples/evaluation.json` | seed and sizes of the two samples |
+
+The events themselves are not stored. `design_samples` in `run.py` makes them again from the seed; run the command above to get everything. On another
+machine the last digits can differ, and then the file hashes in the artifacts differ too.
+
+```bash
+OUT=examples/trigger-collider-two-level/output
+python3 contracts/trigger_design.py check --root $OUT --artifacts $OUT/artifacts          # checks the design and its records
+```
+
+The check gives `ok` with one warning, `td13_no_specification`: no measurement specification names this design, so nothing says which observables are
+blinded. The example ends before a measurement is specified, and its events are synthetic.
+`contracts/validate.py` on the single file gives two warnings that ask for the check above.
 
 The exit code is 0 when every entry of `checks` in `output/results.json` is true. NumPy and SciPy are needed.
 
@@ -35,7 +56,7 @@ joint design cannot lose on the events of the search. On the evaluation events i
 **Gain: 0.156 +- 0.073.** The uncertainty is paired: both designs are judged on the same events, so most fluctuations cancel. The uncertainties of
 the two figures, 0.13 and 0.14, would give 0.19 if they were combined as independent. One study of this size shows a gain at about two standard
 deviations.
-Over 1999 repetitions with other seeds the mean gain is 0.232, about 5 % of the significance, and the central 68 % of them lie between 0.135 and
+Over 2000 repetitions with other seeds the mean gain is 0.232, about 5 % of the significance, and the central 68 % of them lie between 0.136 and
 0.330. In 13 % both designs accept the same evaluation events, and the gain is zero. The spectra were chosen so that a gain exists; its size says nothing
 about a real experiment.
 

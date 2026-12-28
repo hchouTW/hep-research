@@ -141,6 +141,38 @@ then all at 0.50.
 | f_live identities of sections 6 and 10 | 501 | both sides equal to 1e-14 on a synthetic orbit | agrees |
 | P1 kernel 25.7 ms, peak 187 MB | 6 | median 40 ms, minimum 37 ms, peak 172 MB, in blocks of 65,536 events; 69 ms without blocks | other machine and other code: only the ratio matters |
 
+## Example trigger-streaming-reduction
+
+In `examples/`, run from any folder, each writes JSON to stdout. They import the model from the example and its test. No gate seed.
+
+| Script and result | Content |
+|---|---|
+| `trigger-streaming-reduction_ensembles.py`, `.json` | 4000 replicas each without a fault, with the weak and with the strong one: pulls, coverage, power, bias check; false-fail of C5 from 2000 gates |
+| `trigger-streaming-reduction_search_stability.py`, `.json` | 24 repetitions of the search with the variations: chosen design, optimism and its spread, largest use of a budget |
+
+## Example trigger-space-spectrometer
+
+In `examples/`, run from any folder. They use the example and the functions of `tests/examples/test_trigger_space_spectrometer_closure.py`. No gate seed.
+
+| Script and result | Content |
+|---|---|
+| `trigger-space-spectrometer_ensembles.py`, `_ensembles_objectives.json` | 10,000 replicas: chosen points and paired margins (E3) |
+| the same, `_ensembles_closure_nominal.json`, `_weak`, `_strong` | 4000, 2000 and 2000 replicas: pulls, coverage, bias check, C5 on blocks of 200 |
+| the same, `_ensembles_power.json` | expected shift and power of C5 |
+| `trigger-space-spectrometer_optimizer_runs.py`, `.json` | 240 pairs of samples through the optimizer: paired differences and the uncertainties it reports |
+
+## Example trigger-collider-two-level
+
+In `examples/`, run from any folder. They import the model from the example. No gate seed.
+
+| Script and result | Content |
+|---|---|
+| `trigger-collider-two-level_design_ensemble.py`, `.json` | 2000 whole studies: gain of the joint over the sequential design (E2), use of the budgets in every variation (E3), optimism, added path. About 25 minutes with 8 processes, in steps |
+| `trigger-collider-two-level_closure_ensembles.py`, `.json` | 50,000 replicas without a fault, 4000 with the weak and 2000 with the strong one: pulls, correlations, coverage, bias check, and C5 on blocks of 200. About 3 minutes |
+
+The registered design numbers are from 1999 studies: study 246 had no turn-on fit. The committed result was made after the fix of `efficiency.py`, with the
+same seeds, and holds 2000. The other studies are the same.
+
 ## Not reproducible or not attempted
 
 - The weights and band behind "-0.93/sqrt(N_eff)" and "1.8 %" (C1), and the excess of "15.87-15.91" at S = 10,000 (C6).

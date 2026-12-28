@@ -2,7 +2,9 @@
 
 The committed output is reproduced, the truth of the closure equals a direct count of generated events, the planted fault moves one reference only, both
 designs are judged alike, and the design fits its contract. The gates with 200 replicas are in test_trigger_collider_two_level_closure.py."""
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import sys
@@ -10,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+
+from tests._outputs import without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "trigger-collider-two-level" / "run.py"
@@ -40,6 +44,13 @@ def differences(a, b, place=""):
     if type(a) in (int, float) and type(b) in (int, float):
         return [] if math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9) else [f"{place}: {a} and {b}"]
     return [] if a == b else [f"{place}: {a!r} and {b!r}"]
+
+
+def without_hashes(document):
+    """The document without file hashes and without the versions that wrote it."""
+    if isinstance(document, dict):
+        return {k: without_hashes(v) for k, v in without_writer_versions(document).items() if k not in ("sha256", "output_hashes", "version")}
+    return [without_hashes(v) for v in document] if isinstance(document, list) else document
 
 
 @unittest.skipUnless(HAVE_DEPS, "NumPy and SciPy are required")
@@ -89,18 +100,31 @@ class Example(unittest.TestCase):
             self.assertAlmostEqual(column["rate_hz"], column["unique_rate_hz"], delta=1e-6 * column["rate_hz"])      # one added path: both are the same rate
         self.assertGreater(added["light_signal_efficiency"]["gain"], 0.0)
 
-    def test_the_design_fits_the_contract(self):
-        """The design, its records and its hashes as a project: no error and nothing open. A wrong total is found."""
+    def test_the_project_is_reproduced_and_fits_the_contract(self):
+        """Design, records and hashes written anew: they pass the project check, as the committed ones do, and hold the committed numbers."""
         from contracts import trigger_design, validate
+        from contracts.lineage import main as lineage
+        committed = SCRIPT.parent / "output"
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            fresh = Path(folder)
             with self.example.repro.on():
-                self.example.write_project(root, self.results, self.parts)
-            result = trigger_design.check_project(root, root / "artifacts")
-            findings = result["findings"] + [f for design in result["designs"] for f in design["findings"]]
-            self.assertEqual(len(result["designs"]), 1)
-            self.assertEqual({(f["severity"], f["code"]) for f in findings}, {("warning", "trigger_design.td13_no_specification")}, findings)
-            document = json.loads((root / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))
+                self.example.write_project(fresh, self.results, self.parts)
+            names = {p.relative_to(committed).as_posix() for p in committed.rglob("*") if p.is_file()}
+            self.assertEqual({p.relative_to(fresh).as_posix() for p in fresh.rglob("*") if p.is_file()}, names)
+            self.assertLessEqual(len(names), 10)
+            for name in sorted(names):
+                # Hashes are left out: on another machine the last digits of the results differ, and with them the hash of the file.
+                documents = [without_hashes(json.loads((root / name).read_text(encoding="utf-8"))) for root in (committed, fresh)]
+                self.assertEqual(differences(*documents), [], name)
+            for root in (committed, fresh):
+                result = trigger_design.check_project(root, root / "artifacts")
+                findings = result["findings"] + [f for design in result["designs"] for f in design["findings"]]
+                self.assertEqual(len(result["designs"]), 1)
+                self.assertEqual({(f["severity"], f["code"]) for f in findings}, {("warning", "trigger_design.td13_no_specification")}, findings)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(lineage(["decision", str(root / "decisions/objective.json"), "--exposure", str(root / "records/exposure.json")]), 0)
+        document = json.loads((committed / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))
+        self.assertEqual([f.code for f in validate.validate_artifact(document).findings], ["trigger_design.project_check_required"] * 2)
         document["extension"]["rate_estimate"]["columns"][2]["stages"][1]["or_rate_hz"] *= 1.01
         self.assertTrue(any(f.severity == "error" for f in validate.validate_artifact(document).findings))
 

@@ -893,6 +893,7 @@
    "reference": "met",
    "second_reference": "jet",
    "efficiency": 0.99982514,
+   "uncertainty": 6.18167871e-05,
    "bias_check": {
     "difference": 0.000124643637,
     "uncertainty": 7.96426684e-05
@@ -907,6 +908,7 @@
    "reference": "met",
    "second_reference": "jet",
    "efficiency": 0.999849556,
+   "uncertainty": 0.000150443809,
    "bias_check": {
     "difference": 0.000150443809,
     "uncertainty": 0.000359569749
@@ -920,6 +922,7 @@
    "reference": "met",
    "second_reference": "single_lepton",
    "efficiency": 0.99993168,
+   "uncertainty": 6.83200109e-05,
    "bias_check": {
     "difference": -5.91551314e-05,
     "uncertainty": 8.58812977e-05
@@ -933,6 +936,7 @@
    "reference": "single_lepton",
    "second_reference": "jet",
    "efficiency": 0.99995038,
+   "uncertainty": 4.96204039e-05,
    "bias_check": {
     "difference": 4.96204039e-05,
     "uncertainty": 0.000752951602
@@ -947,6 +951,7 @@
    "reference": "met_reference",
    "second_reference": "jet",
    "efficiency": 0.900397401,
+   "uncertainty": 0.00237846476,
    "bias_check": {
     "difference": -0.00102240112,
     "uncertainty": 0.00582565211
@@ -960,6 +965,7 @@
    "reference": "met_reference",
    "second_reference": "single_lepton",
    "efficiency": 1.0,
+   "uncertainty": 0.000187476565,
    "bias_check": {
     "difference": 0.0,
     "uncertainty": 0.000228364498
@@ -973,6 +979,7 @@
    "reference": "single_lepton",
    "second_reference": "jet",
    "efficiency": 1.0,
+   "uncertainty": 0.000110913931,
    "bias_check": {
     "difference": 0.0,
     "uncertainty": 0.00170429319

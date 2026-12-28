@@ -1,0 +1,51 @@
+{
+ "contract_version": "3.39.0",
+ "artifact_id": "synthetic-collider-two-level-search",
+ "artifact_type": "computational-run",
+ "objective": "SYNTHETIC: invented numbers, no experiment: search",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.39.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-12-27T09:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "input_manifest": [],
+  "tools": [
+   {
+    "name": "trigger_selection_optimize.py",
+    "version": "3.39.0"
+   }
+  ],
+  "commands": [
+   "python3 examples/trigger-collider-two-level/run.py"
+  ],
+  "environment": {
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
+  },
+  "seeds": {
+   "study": 20261227
+  },
+  "tolerances": {},
+  "exit_status": 0,
+  "output_hashes": {
+   "results.json": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+  }
+ }
+}

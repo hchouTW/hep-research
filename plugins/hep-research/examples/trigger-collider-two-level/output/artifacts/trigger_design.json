@@ -1,0 +1,5633 @@
+{
+ "contract_version": "3.39.0",
+ "artifact_id": "synthetic-collider-two-level-design",
+ "artifact_type": "trigger-design",
+ "objective": "SYNTHETIC: invented numbers, no experiment: design",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.39.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27T09:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "pileup",
+     "unit": "1",
+     "low": 20.0,
+     "high": 65.0
+    }
+   ],
+   "bins": [
+    {
+     "id": "low",
+     "intervals": {
+      "pileup": {
+       "low": 20.0,
+       "high": 35.0
+      }
+     },
+     "wall_clock_s": 2000000.0
+    },
+    {
+     "id": "middle",
+     "intervals": {
+      "pileup": {
+       "low": 35.0,
+       "high": 50.0
+      }
+     },
+     "wall_clock_s": 5000000.0
+    },
+    {
+     "id": "high",
+     "intervals": {
+      "pileup": {
+       "low": 50.0,
+       "high": 65.0
+      }
+     },
+     "wall_clock_s": 3000000.0
+    }
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "low",
+    "intervals": {
+     "pileup": {
+      "low": 20.0,
+      "high": 35.0
+     }
+    },
+    "prescales": {
+     "single_lepton": 1,
+     "dilepton": 1,
+     "jet": 1,
+     "met": 1,
+     "met_reference": 40,
+     "jet_reduced": 2
+    }
+   },
+   {
+    "id": "middle",
+    "intervals": {
+     "pileup": {
+      "low": 35.0,
+      "high": 50.0
+     }
+    },
+    "prescales": {
+     "single_lepton": 1,
+     "dilepton": 1,
+     "jet": 1,
+     "met": 1,
+     "met_reference": 200,
+     "jet_reduced": 4
+    }
+   },
+   {
+    "id": "high",
+    "intervals": {
+     "pileup": {
+      "low": 50.0,
+      "high": 65.0
+     }
+    },
+    "prescales": {
+     "single_lepton": 1,
+     "dilepton": 1,
+     "jet": 2,
+     "met": 1,
+     "met_reference": 400,
+     "jet_reduced": 8
+    }
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "l1",
+     "kind": "hardware",
+     "after": [],
+     "streaming": false,
+     "budget": {
+      "rate_hz": 66000.0,
+      "bandwidth_Bps": "not-applicable",
+      "headroom": 0.25
+     },
+     "dead_time": {
+      "model": "none"
+     },
+     "inputs": [
+      {
+       "name": "l1_jet",
+       "kind": "primitive",
+       "online_resolution": "20 GeV"
+      },
+      {
+       "name": "l1_lepton",
+       "kind": "primitive",
+       "online_resolution": "3 GeV"
+      },
+      {
+       "name": "l1_met",
+       "kind": "primitive",
+       "online_resolution": "3.25 GeV times sqrt(pileup)"
+      },
+      {
+       "name": "l1_second",
+       "kind": "primitive",
+       "online_resolution": "3 GeV"
+      }
+     ]
+    },
+    {
+     "id": "hlt",
+     "kind": "software",
+     "after": [
+      "l1"
+     ],
+     "streaming": false,
+     "budget": {
+      "rate_hz": 2500.0,
+      "bandwidth_Bps": 2300000000.0,
+      "headroom": 0.1
+     },
+     "dead_time": {
+      "model": "none"
+     },
+     "inputs": [
+      {
+       "name": "hlt_jet",
+       "kind": "object",
+       "online_resolution": "10 GeV"
+      },
+      {
+       "name": "hlt_lepton",
+       "kind": "object",
+       "online_resolution": "1.5 GeV"
+      },
+      {
+       "name": "hlt_met",
+       "kind": "object",
+       "online_resolution": "2.5 GeV times sqrt(pileup)"
+      },
+      {
+       "name": "hlt_second",
+       "kind": "object",
+       "online_resolution": "1.5 GeV"
+      }
+     ]
+    }
+   ],
+   "streams": [
+    {
+     "id": "full",
+     "event_content": "full event, size 0.8 MB plus 15 kB for each unit of pileup",
+     "event_size_bytes": 1503977.27273
+    },
+    {
+     "id": "reduced",
+     "event_content": "online objects only",
+     "event_size_bytes": 10000.0
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "l1_lepton",
+    "stage": "l1",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "l1_lepton",
+     "comparison": ">=",
+     "value": 22.0,
+     "unit": "GeV"
+    },
+    "seeds": [],
+    "streams": [],
+    "probed_variables": [
+     "l1_lepton"
+    ],
+    "prescale": 1
+   },
+   {
+    "id": "l1_dilepton",
+    "stage": "l1",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "l1_lepton",
+       "comparison": ">=",
+       "value": 14.0,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "l1_second",
+       "comparison": ">=",
+       "value": 10.0,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "seeds": [],
+    "streams": [],
+    "probed_variables": [
+     "l1_lepton",
+     "l1_second"
+    ],
+    "prescale": 1
+   },
+   {
+    "id": "l1_jet",
+    "stage": "l1",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "l1_jet",
+     "comparison": ">=",
+     "value": 120.0,
+     "unit": "GeV"
+    },
+    "seeds": [],
+    "streams": [],
+    "probed_variables": [
+     "l1_jet"
+    ],
+    "prescale": 1
+   },
+   {
+    "id": "l1_met",
+    "stage": "l1",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "l1_met",
+     "comparison": ">=",
+     "value": 70.0,
+     "unit": "GeV"
+    },
+    "seeds": [],
+    "streams": [],
+    "probed_variables": [
+     "l1_met"
+    ],
+    "prescale": 1
+   },
+   {
+    "id": "single_lepton",
+    "stage": "hlt",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "identified",
+       "comparison": ">=",
+       "value": 1.0,
+       "unit": "1"
+      },
+      {
+       "op": "threshold",
+       "variable": "hlt_lepton",
+       "comparison": ">=",
+       "value": 45.0,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "seeds": [
+     "l1_lepton"
+    ],
+    "streams": [
+     "full"
+    ],
+    "probed_variables": [
+     "hlt_lepton",
+     "identified"
+    ]
+   },
+   {
+    "id": "dilepton",
+    "stage": "hlt",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "identified",
+       "comparison": ">=",
+       "value": 1.0,
+       "unit": "1"
+      },
+      {
+       "op": "threshold",
+       "variable": "hlt_lepton",
+       "comparison": ">=",
+       "value": 18.0,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hlt_second",
+       "comparison": ">=",
+       "value": 12.0,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "seeds": [
+     "l1_dilepton"
+    ],
+    "streams": [
+     "full"
+    ],
+    "probed_variables": [
+     "hlt_lepton",
+     "hlt_second",
+     "identified"
+    ]
+   },
+   {
+    "id": "jet",
+    "stage": "hlt",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "hlt_jet",
+     "comparison": ">=",
+     "value": 300.0,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "l1_jet"
+    ],
+    "streams": [
+     "full"
+    ],
+    "probed_variables": [
+     "hlt_jet"
+    ]
+   },
+   {
+    "id": "met",
+    "stage": "hlt",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "hlt_met",
+     "comparison": ">=",
+     "value": 120.0,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "l1_met"
+    ],
+    "streams": [
+     "full"
+    ],
+    "probed_variables": [
+     "hlt_met"
+    ]
+   },
+   {
+    "id": "met_reference",
+    "stage": "hlt",
+    "class": "event",
+    "role": "reference",
+    "logic": {
+     "op": "threshold",
+     "variable": "hlt_met",
+     "comparison": ">=",
+     "value": 70.0,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "l1_met"
+    ],
+    "streams": [
+     "full"
+    ],
+    "probed_variables": [
+     "hlt_met"
+    ],
+    "budget_share": 0.0234206381488
+   },
+   {
+    "id": "jet_reduced",
+    "stage": "hlt",
+    "class": "event",
+    "role": "monitoring",
+    "logic": {
+     "op": "threshold",
+     "variable": "hlt_jet",
+     "comparison": ">=",
+     "value": 150.0,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "l1_jet"
+    ],
+    "streams": [
+     "reduced"
+    ],
+    "probed_variables": [
+     "hlt_jet"
+    ],
+    "budget_share": 0.269905691223
+   }
+  ],
+  "samples": [
+   {
+    "id": "optimization_rate_low",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "optimization_rate_middle",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "optimization_rate_high",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "optimization_electroweak",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "optimization_light",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "optimization_heavy",
+    "origin": "synthetic",
+    "roles": [
+     "optimization"
+    ],
+    "file": {
+     "ref": "samples/optimization.json",
+     "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+    },
+    "release_id": "optimization"
+   },
+   {
+    "id": "evaluation_rate_low",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation",
+     "rate"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "evaluation_rate_middle",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation",
+     "rate"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "evaluation_rate_high",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation",
+     "rate"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "evaluation_electroweak",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "evaluation_light",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "evaluation_heavy",
+    "origin": "synthetic",
+    "roles": [
+     "evaluation"
+    ],
+    "file": {
+     "ref": "samples/evaluation.json",
+     "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+    },
+    "release_id": "evaluation"
+   },
+   {
+    "id": "calibration",
+    "origin": "synthetic",
+    "roles": [
+     "reference-sizing",
+     "online-input"
+    ],
+    "file": {
+     "ref": "results.json",
+     "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+    },
+    "release_id": "calibration"
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "enhanced-bias-weighted",
+   "samples": [
+    "evaluation_rate_low",
+    "evaluation_rate_middle",
+    "evaluation_rate_high"
+   ],
+   "extrapolation": {
+    "form": "none: every column has its own sample",
+    "relative_uncertainty": 0.0
+   },
+   "columns": [
+    {
+     "column": "low",
+     "stages": [
+      {
+       "stage": "l1",
+       "or_rate_hz": 16342.465157,
+       "or_rate_uncertainty_hz": 276.456968701,
+       "bandwidth_Bps": 20006754044.1,
+       "bandwidth_uncertainty_Bps": 341903626.85,
+       "paths": [
+        {
+         "path": "l1_lepton",
+         "rate_hz": 6151.28247431,
+         "uncertainty_hz": 174.681673066,
+         "unique_rate_hz": 5808.44590298,
+         "unique_uncertainty_hz": 171.997565863
+        },
+        {
+         "path": "l1_dilepton",
+         "rate_hz": 303.765885015,
+         "uncertainty_hz": 43.7275711485,
+         "unique_rate_hz": 210.917458647,
+         "unique_uncertainty_hz": 39.8279256295
+        },
+        {
+         "path": "l1_jet",
+         "rate_hz": 5972.08520015,
+         "uncertainty_hz": 175.030524909,
+         "unique_rate_hz": 5680.84231705,
+         "unique_uncertainty_hz": 173.269947889
+        },
+        {
+         "path": "l1_met",
+         "rate_hz": 4493.67121775,
+         "uncertainty_hz": 120.825442994,
+         "unique_rate_hz": 4075.74928268,
+         "unique_uncertainty_hz": 118.391126461
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "l1_met"
+          ],
+          "rate_hz": 4075.74928268,
+          "bandwidth_Bps": 5005600875.6
+         },
+         {
+          "paths": [
+           "l1_jet"
+          ],
+          "rate_hz": 5680.84231705,
+          "bandwidth_Bps": 6940801655.28
+         },
+         {
+          "paths": [
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 217.433216017,
+          "bandwidth_Bps": 268617240.571
+         },
+         {
+          "paths": [
+           "l1_dilepton"
+          ],
+          "rate_hz": 210.917458647,
+          "bandwidth_Bps": 258208757.09
+         },
+         {
+          "paths": [
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 6.24040833027,
+          "bandwidth_Bps": 7716910.46609
+         },
+         {
+          "paths": [
+           "l1_lepton"
+          ],
+          "rate_hz": 5808.44590298,
+          "bandwidth_Bps": 7107939484.44
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_met"
+          ],
+          "rate_hz": 183.406722503,
+          "bandwidth_Bps": 225666987.163
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet"
+          ],
+          "rate_hz": 69.0370077997,
+          "bandwidth_Bps": 84102282.075
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 3.78482299046,
+          "bandwidth_Bps": 4679633.21067
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton"
+          ],
+          "rate_hz": 78.6243912902,
+          "bandwidth_Bps": 93548565.1066
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 6.99579045878,
+          "bandwidth_Bps": 8641566.50036
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet"
+          ],
+          "rate_hz": 0.926861517934,
+          "bandwidth_Bps": 1149568.21491
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 0.060974771292,
+          "bandwidth_Bps": 80518.3623735
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "hlt",
+       "or_rate_hz": 995.940974743,
+       "or_rate_uncertainty_hz": 27.0439967726,
+       "bandwidth_Bps": 498139843.198,
+       "bandwidth_uncertainty_Bps": 15333092.3147,
+       "paths": [
+        {
+         "path": "single_lepton",
+         "rate_hz": 68.8861359065,
+         "uncertainty_hz": 2.50001224766,
+         "unique_rate_hz": 64.215887743,
+         "unique_uncertainty_hz": 2.43581653692
+        },
+        {
+         "path": "dilepton",
+         "rate_hz": 28.8326851027,
+         "uncertainty_hz": 4.11129365759,
+         "unique_rate_hz": 25.5408358613,
+         "unique_uncertainty_hz": 4.07623990513
+        },
+        {
+         "path": "jet",
+         "rate_hz": 37.7438105215,
+         "uncertainty_hz": 3.11880262718,
+         "unique_rate_hz": 18.8193497246,
+         "unique_uncertainty_hz": 1.55918088414
+        },
+        {
+         "path": "met",
+         "rate_hz": 224.508842627,
+         "uncertainty_hz": 10.9071192669,
+         "unique_rate_hz": 216.545881508,
+         "unique_uncertainty_hz": 10.6311297212
+        },
+        {
+         "path": "met_reference",
+         "rate_hz": 53.2287230654,
+         "uncertainty_hz": 1.48397513745,
+         "unique_rate_hz": 47.2825850266,
+         "unique_uncertainty_hz": 1.45817120665
+        },
+        {
+         "path": "jet_reduced",
+         "rate_hz": 613.422025508,
+         "uncertainty_hz": 24.0857003858,
+         "unique_rate_hz": 593.063052602,
+         "unique_uncertainty_hz": 24.033775513
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "jet_reduced"
+          ],
+          "rate_hz": 1170.23322679,
+          "bandwidth_Bps": 11702332.2679,
+          "stream_bandwidth_Bps": {
+           "reduced": 11702332.2679
+          }
+         },
+         {
+          "paths": [
+           "met_reference"
+          ],
+          "rate_hz": 1883.153207,
+          "bandwidth_Bps": 2296669775.84,
+          "stream_bandwidth_Bps": {
+           "full": 2296669775.84
+          }
+         },
+         {
+          "paths": [
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 16.3003881202,
+          "bandwidth_Bps": 20164617.9425,
+          "stream_bandwidth_Bps": {
+           "full": 20001614.0613,
+           "reduced": 163003.881202
+          }
+         },
+         {
+          "paths": [
+           "met"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 221.175576387,
+          "bandwidth_Bps": 270133485.058,
+          "stream_bandwidth_Bps": {
+           "full": 270133485.058
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 1.84552724233,
+          "bandwidth_Bps": 2246467.06418,
+          "stream_bandwidth_Bps": {
+           "full": 2228011.79175,
+           "reduced": 18455.2724233
+          }
+         },
+         {
+          "paths": [
+           "jet"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 37.1869788328,
+          "bandwidth_Bps": 45797606.9935,
+          "stream_bandwidth_Bps": {
+           "full": 45425737.2051,
+           "reduced": 371869.788328
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.4633031962,
+          "bandwidth_Bps": 565692.675545,
+          "stream_bandwidth_Bps": {
+           "full": 561059.643583,
+           "reduced": 4633.031962
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.054490608711,
+          "bandwidth_Bps": 66904.2355993,
+          "stream_bandwidth_Bps": {
+           "full": 66359.3295122,
+           "reduced": 544.90608711
+          }
+         },
+         {
+          "paths": [
+           "dilepton"
+          ],
+          "rate_hz": 24.4443247785,
+          "bandwidth_Bps": 29784457.201,
+          "stream_bandwidth_Bps": {
+           "full": 29784457.201
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.14298251436,
+          "bandwidth_Bps": 167540.334115,
+          "stream_bandwidth_Bps": {
+           "full": 166110.508972,
+           "reduced": 1429.8251436
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 1.05130238523,
+          "bandwidth_Bps": 1237205.66549,
+          "stream_bandwidth_Bps": {
+           "full": 1237205.66549
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.140960411468,
+          "bandwidth_Bps": 167976.735891,
+          "stream_bandwidth_Bps": {
+           "full": 167976.735891
+          }
+         },
+         {
+          "paths": [
+           "single_lepton"
+          ],
+          "rate_hz": 60.6239329049,
+          "bandwidth_Bps": 74174567.2427,
+          "stream_bandwidth_Bps": {
+           "full": 74174567.2427
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.48714173879,
+          "bandwidth_Bps": 600538.991826,
+          "stream_bandwidth_Bps": {
+           "full": 595667.574438,
+           "reduced": 4871.4173879
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference"
+          ],
+          "rate_hz": 3.39774394079,
+          "bandwidth_Bps": 4181338.58678,
+          "stream_bandwidth_Bps": {
+           "full": 4181338.58678
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0729920542319,
+          "bandwidth_Bps": 89319.5233795,
+          "stream_bandwidth_Bps": {
+           "full": 88589.6028372,
+           "reduced": 729.920542319
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 1.19419033386,
+          "bandwidth_Bps": 1452792.24905,
+          "stream_bandwidth_Bps": {
+           "full": 1452792.24905
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0179820370056,
+          "bandwidth_Bps": 22120.130074,
+          "stream_bandwidth_Bps": {
+           "full": 21940.309704,
+           "reduced": 179.820370056
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.039037883816,
+          "bandwidth_Bps": 50093.8449306,
+          "stream_bandwidth_Bps": {
+           "full": 49703.4660924,
+           "reduced": 390.37883816
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton"
+          ],
+          "rate_hz": 2.77185611795,
+          "bandwidth_Bps": 3409117.0712,
+          "stream_bandwidth_Bps": {
+           "full": 3409117.0712
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 0.201143287843,
+          "bandwidth_Bps": 247687.917885,
+          "stream_bandwidth_Bps": {
+           "full": 247687.917885
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.0801156073025,
+          "bandwidth_Bps": 97031.0350974,
+          "stream_bandwidth_Bps": {
+           "full": 97031.0350974
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      }
+     ]
+    },
+    {
+     "column": "middle",
+     "stages": [
+      {
+       "stage": "l1",
+       "or_rate_hz": 28142.461117,
+       "or_rate_uncertainty_hz": 462.515602829,
+       "bandwidth_Bps": 40666193739.2,
+       "bandwidth_uncertainty_Bps": 672868816.125,
+       "paths": [
+        {
+         "path": "l1_lepton",
+         "rate_hz": 10273.6130022,
+         "uncertainty_hz": 282.380242776,
+         "unique_rate_hz": 9474.53650373,
+         "unique_uncertainty_hz": 275.609331805
+        },
+        {
+         "path": "l1_dilepton",
+         "rate_hz": 826.017166013,
+         "uncertainty_hz": 95.7127643139,
+         "unique_rate_hz": 543.458752841,
+         "unique_uncertainty_hz": 84.8165472773
+        },
+        {
+         "path": "l1_jet",
+         "rate_hz": 9777.48337817,
+         "uncertainty_hz": 282.021378113,
+         "unique_rate_hz": 9292.85083142,
+         "unique_uncertainty_hz": 279.427884228
+        },
+        {
+         "path": "l1_met",
+         "rate_hz": 8491.17569662,
+         "uncertainty_hz": 224.413034465,
+         "unique_rate_hz": 7627.24102943,
+         "unique_uncertainty_hz": 218.811643294
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "l1_met"
+          ],
+          "rate_hz": 7627.24102943,
+          "bandwidth_Bps": 11021298861.7
+         },
+         {
+          "paths": [
+           "l1_jet"
+          ],
+          "rate_hz": 9292.85083142,
+          "bandwidth_Bps": 13442293009.0
+         },
+         {
+          "paths": [
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 375.89825449,
+          "bandwidth_Bps": 545856347.274
+         },
+         {
+          "paths": [
+           "l1_dilepton"
+          ],
+          "rate_hz": 543.458752841,
+          "bandwidth_Bps": 775103762.566
+         },
+         {
+          "paths": [
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 29.3318610264,
+          "bandwidth_Bps": 42430019.5698
+         },
+         {
+          "paths": [
+           "l1_dilepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 0.0673855145523,
+          "bandwidth_Bps": 101285.028775
+         },
+         {
+          "paths": [
+           "l1_lepton"
+          ],
+          "rate_hz": 9474.53650373,
+          "bandwidth_Bps": 13688152395.4
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_met"
+          ],
+          "rate_hz": 438.333670413,
+          "bandwidth_Bps": 633859531.05
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet"
+          ],
+          "rate_hz": 103.324133574,
+          "bandwidth_Bps": 147604190.731
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 4.25952789364,
+          "bandwidth_Bps": 6083272.93202
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton"
+          ],
+          "rate_hz": 236.12462245,
+          "bandwidth_Bps": 339233948.829
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 15.9512988992,
+          "bandwidth_Bps": 22588547.345
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet"
+          ],
+          "rate_hz": 0.9905763286,
+          "bandwidth_Bps": 1455450.1131
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 0.0926689529272,
+          "bandwidth_Bps": 133117.555452
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "hlt",
+       "or_rate_hz": 1104.19904139,
+       "or_rate_uncertainty_hz": 28.501686267,
+       "bandwidth_Bps": 912292217.851,
+       "bandwidth_uncertainty_Bps": 32471587.8437,
+       "paths": [
+        {
+         "path": "single_lepton",
+         "rate_hz": 109.681747998,
+         "uncertainty_hz": 3.89127433567,
+         "unique_rate_hz": 100.348399649,
+         "unique_uncertainty_hz": 3.76532916043
+        },
+        {
+         "path": "dilepton",
+         "rate_hz": 46.7520622069,
+         "uncertainty_hz": 6.68637540229,
+         "unique_rate_hz": 39.7704710583,
+         "unique_uncertainty_hz": 6.62342227413
+        },
+        {
+         "path": "jet",
+         "rate_hz": 54.8785995515,
+         "uncertainty_hz": 4.32234524685,
+         "unique_rate_hz": 41.0340527829,
+         "unique_uncertainty_hz": 3.24076222355
+        },
+        {
+         "path": "met",
+         "rate_hz": 409.463769367,
+         "uncertainty_hz": 20.4144657226,
+         "unique_rate_hz": 404.47480597,
+         "unique_uncertainty_hz": 20.3097140544
+        },
+        {
+         "path": "met_reference",
+         "rate_hz": 17.1174902474,
+         "uncertainty_hz": 0.497715154036,
+         "unique_rate_hz": 14.9950362594,
+         "unique_uncertainty_hz": 0.486791459417
+        },
+        {
+         "path": "jet_reduced",
+         "rate_hz": 492.581717208,
+         "uncertainty_hz": 17.8560517565,
+         "unique_rate_hz": 477.557123199,
+         "unique_uncertainty_hz": 17.8221045826
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "jet_reduced"
+          ],
+          "rate_hz": 1882.24086733,
+          "bandwidth_Bps": 18822408.6733,
+          "stream_bandwidth_Bps": {
+           "reduced": 18822408.6733
+          }
+         },
+         {
+          "paths": [
+           "met_reference"
+          ],
+          "rate_hz": 2977.91105178,
+          "bandwidth_Bps": 4303862598.38,
+          "stream_bandwidth_Bps": {
+           "full": 4303862598.38
+          }
+         },
+         {
+          "paths": [
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 28.1282667994,
+          "bandwidth_Bps": 41403107.2592,
+          "stream_bandwidth_Bps": {
+           "full": 41121824.5912,
+           "reduced": 281282.667994
+          }
+         },
+         {
+          "paths": [
+           "met"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 404.686691223,
+          "bandwidth_Bps": 586683924.919,
+          "stream_bandwidth_Bps": {
+           "full": 586683924.919
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 2.42753528151,
+          "bandwidth_Bps": 3525545.59265,
+          "stream_bandwidth_Bps": {
+           "full": 3501270.23984,
+           "reduced": 24275.3528151
+          }
+         },
+         {
+          "paths": [
+           "jet"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 53.5179625502,
+          "bandwidth_Bps": 77448922.6269,
+          "stream_bandwidth_Bps": {
+           "full": 76913743.0014,
+           "reduced": 535179.625502
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 1.20010836892,
+          "bandwidth_Bps": 1748727.09705,
+          "stream_bandwidth_Bps": {
+           "full": 1736726.01336,
+           "reduced": 12001.0836892
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0603291876419,
+          "bandwidth_Bps": 86184.7485443,
+          "stream_bandwidth_Bps": {
+           "full": 85581.4566678,
+           "reduced": 603.291876419
+          }
+         },
+         {
+          "paths": [
+           "dilepton"
+          ],
+          "rate_hz": 38.4161800153,
+          "bandwidth_Bps": 56204622.6435,
+          "stream_bandwidth_Bps": {
+           "full": 56204622.6435
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.117665115423,
+          "bandwidth_Bps": 181527.835443,
+          "stream_bandwidth_Bps": {
+           "full": 180351.184289,
+           "reduced": 1176.65115423
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 1.21512753095,
+          "bandwidth_Bps": 1779227.19894,
+          "stream_bandwidth_Bps": {
+           "full": 1779227.19894
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0763689288044,
+          "bandwidth_Bps": 112866.549273,
+          "stream_bandwidth_Bps": {
+           "full": 112102.859985,
+           "reduced": 763.689288044
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.212005394699,
+          "bandwidth_Bps": 304745.219872,
+          "stream_bandwidth_Bps": {
+           "full": 304745.219872
+          }
+         },
+         {
+          "paths": [
+           "single_lepton"
+          ],
+          "rate_hz": 93.5086318646,
+          "bandwidth_Bps": 134818271.202,
+          "stream_bandwidth_Bps": {
+           "full": 134818271.202
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 2.22575617147,
+          "bandwidth_Bps": 3257319.93139,
+          "stream_bandwidth_Bps": {
+           "full": 3235062.36967,
+           "reduced": 22257.5617147
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference"
+          ],
+          "rate_hz": 5.14200647894,
+          "bandwidth_Bps": 7390986.42465,
+          "stream_bandwidth_Bps": {
+           "full": 7390986.42465
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0725684550716,
+          "bandwidth_Bps": 108319.931564,
+          "stream_bandwidth_Bps": {
+           "full": 107594.247013,
+           "reduced": 725.684550716
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 1.82752424916,
+          "bandwidth_Bps": 2630066.01718,
+          "stream_bandwidth_Bps": {
+           "full": 2630066.01718
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.090346111898,
+          "bandwidth_Bps": 131063.533071,
+          "stream_bandwidth_Bps": {
+           "full": 130160.071952,
+           "reduced": 903.46111898
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.10019944473,
+          "bandwidth_Bps": 145894.263013,
+          "stream_bandwidth_Bps": {
+           "full": 144892.268566,
+           "reduced": 1001.9944473
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton"
+          ],
+          "rate_hz": 6.19770044855,
+          "bandwidth_Bps": 8946375.44651,
+          "stream_bandwidth_Bps": {
+           "full": 8946375.44651
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0688950845803,
+          "bandwidth_Bps": 91991.6131886,
+          "stream_bandwidth_Bps": {
+           "full": 91302.6623428,
+           "reduced": 688.950845803
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 0.288781768982,
+          "bandwidth_Bps": 414597.748897,
+          "stream_bandwidth_Bps": {
+           "full": 414597.748897
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.15933791956,
+          "bandwidth_Bps": 229875.368225,
+          "stream_bandwidth_Bps": {
+           "full": 229875.368225
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      }
+     ]
+    },
+    {
+     "column": "high",
+     "stages": [
+      {
+       "stage": "l1",
+       "or_rate_hz": 39419.9040913,
+       "or_rate_uncertainty_hz": 643.323229943,
+       "bandwidth_Bps": 65833480966.7,
+       "bandwidth_uncertainty_Bps": 1079490063.28,
+       "paths": [
+        {
+         "path": "l1_lepton",
+         "rate_hz": 13325.9449404,
+         "uncertainty_hz": 376.644506191,
+         "unique_rate_hz": 12058.0042833,
+         "unique_uncertainty_hz": 362.000365085
+        },
+        {
+         "path": "l1_dilepton",
+         "rate_hz": 1088.42084728,
+         "uncertainty_hz": 130.185446129,
+         "unique_rate_hz": 676.200474658,
+         "unique_uncertainty_hz": 109.550451784
+        },
+        {
+         "path": "l1_jet",
+         "rate_hz": 12408.3653919,
+         "uncertainty_hz": 342.621974369,
+         "unique_rate_hz": 11443.6046721,
+         "unique_uncertainty_hz": 333.946484867
+        },
+        {
+         "path": "l1_met",
+         "rate_hz": 14691.7292956,
+         "uncertainty_hz": 390.269873724,
+         "unique_rate_hz": 13188.924497,
+         "unique_uncertainty_hz": 380.632434152
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "l1_met"
+          ],
+          "rate_hz": 13188.924497,
+          "bandwidth_Bps": 22070947840.2
+         },
+         {
+          "paths": [
+           "l1_jet"
+          ],
+          "rate_hz": 11443.6046721,
+          "bandwidth_Bps": 19070500082.3
+         },
+         {
+          "paths": [
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 757.101998194,
+          "bandwidth_Bps": 1264416830.91
+         },
+         {
+          "paths": [
+           "l1_dilepton"
+          ],
+          "rate_hz": 676.200474658,
+          "bandwidth_Bps": 1118903679.01
+         },
+         {
+          "paths": [
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 27.8987618755,
+          "bandwidth_Bps": 45127798.9594
+         },
+         {
+          "paths": [
+           "l1_dilepton",
+           "l1_jet"
+          ],
+          "rate_hz": 0.228746985193,
+          "bandwidth_Bps": 383671.097696
+         },
+         {
+          "paths": [
+           "l1_lepton"
+          ],
+          "rate_hz": 12058.0042833,
+          "bandwidth_Bps": 20150717402.4
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_met"
+          ],
+          "rate_hz": 682.824430626,
+          "bandwidth_Bps": 1143115174.42
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet"
+          ],
+          "rate_hz": 187.5421662,
+          "bandwidth_Bps": 313276659.224
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 13.4811965813,
+          "bandwidth_Bps": 23056768.3068
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton"
+          ],
+          "rate_hz": 356.336611106,
+          "bandwidth_Bps": 586948537.929
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_met"
+          ],
+          "rate_hz": 21.3496408381,
+          "bandwidth_Bps": 35950513.7777
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet"
+          ],
+          "rate_hz": 6.25784139332,
+          "bandwidth_Bps": 9883672.78429
+         },
+         {
+          "paths": [
+           "l1_lepton",
+           "l1_dilepton",
+           "l1_jet",
+           "l1_met"
+          ],
+          "rate_hz": 0.148770419584,
+          "bandwidth_Bps": 252335.304656
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      },
+      {
+       "stage": "hlt",
+       "or_rate_hz": 1172.34662592,
+       "or_rate_uncertainty_hz": 34.7710488668,
+       "bandwidth_Bps": 1415854139.19,
+       "bandwidth_uncertainty_Bps": 54696677.6271,
+       "paths": [
+        {
+         "path": "single_lepton",
+         "rate_hz": 151.612381652,
+         "uncertainty_hz": 5.29623298512,
+         "unique_rate_hz": 140.024786163,
+         "unique_uncertainty_hz": 5.17663177444
+        },
+        {
+         "path": "dilepton",
+         "rate_hz": 48.6369723471,
+         "uncertainty_hz": 7.14072531414,
+         "unique_rate_hz": 40.0610318239,
+         "unique_uncertainty_hz": 7.06491715125
+        },
+        {
+         "path": "jet",
+         "rate_hz": 36.6799759244,
+         "uncertainty_hz": 3.03191426754,
+         "unique_rate_hz": 31.9319399394,
+         "unique_uncertainty_hz": 2.65160099376
+        },
+        {
+         "path": "met",
+         "rate_hz": 610.644537529,
+         "uncertainty_hz": 31.1883487247,
+         "unique_rate_hz": 605.456468119,
+         "unique_uncertainty_hz": 31.1074322342
+        },
+        {
+         "path": "met_reference",
+         "rate_hz": 12.0507731237,
+         "uncertainty_hz": 0.346496199864,
+         "unique_rate_hz": 10.4839825274,
+         "unique_uncertainty_hz": 0.337481651548
+        },
+        {
+         "path": "jet_reduced",
+         "rate_hz": 331.439365962,
+         "uncertainty_hz": 12.134130904,
+         "unique_rate_hz": 325.925825829,
+         "unique_uncertainty_hz": 12.1156089424
+        }
+       ],
+       "pattern_table": {
+        "prescale_state": "raw",
+        "patterns": [
+         {
+          "paths": [
+           "jet_reduced"
+          ],
+          "rate_hz": 2520.5184746,
+          "bandwidth_Bps": 25205184.746,
+          "stream_bandwidth_Bps": {
+           "reduced": 25205184.746
+          }
+         },
+         {
+          "paths": [
+           "met_reference"
+          ],
+          "rate_hz": 4148.84644475,
+          "bandwidth_Bps": 6915169983.97,
+          "stream_bandwidth_Bps": {
+           "full": 6915169983.97
+          }
+         },
+         {
+          "paths": [
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 50.5207883543,
+          "bandwidth_Bps": 85429904.0752,
+          "stream_bandwidth_Bps": {
+           "full": 84924696.1916,
+           "reduced": 505207.883543
+          }
+         },
+         {
+          "paths": [
+           "met"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 603.91219423,
+          "bandwidth_Bps": 1008670020.55,
+          "stream_bandwidth_Bps": {
+           "full": 1008670020.55
+          }
+         },
+         {
+          "paths": [
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 3.44186885214,
+          "bandwidth_Bps": 5792479.04303,
+          "stream_bandwidth_Bps": {
+           "full": 5758060.3545,
+           "reduced": 34418.6885214
+          }
+         },
+         {
+          "paths": [
+           "jet"
+          ],
+          "rate_hz": 0.0,
+          "bandwidth_Bps": 0.0,
+          "stream_bandwidth_Bps": {
+           "full": 0.0
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 71.7540931217,
+          "bandwidth_Bps": 120064314.602,
+          "stream_bandwidth_Bps": {
+           "full": 119346773.671,
+           "reduced": 717540.931217
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 1.23628889062,
+          "bandwidth_Bps": 2068490.90716,
+          "stream_bandwidth_Bps": {
+           "full": 2056128.01825,
+           "reduced": 12362.8889062
+          }
+         },
+         {
+          "paths": [
+           "jet",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.1144534874,
+          "bandwidth_Bps": 191768.267923,
+          "stream_bandwidth_Bps": {
+           "full": 190623.733049,
+           "reduced": 1144.534874
+          }
+         },
+         {
+          "paths": [
+           "dilepton"
+          ],
+          "rate_hz": 39.2501356052,
+          "bandwidth_Bps": 65150352.4316,
+          "stream_bandwidth_Bps": {
+           "full": 65150352.4316
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.110649576049,
+          "bandwidth_Bps": 188292.437926,
+          "stream_bandwidth_Bps": {
+           "full": 187185.942166,
+           "reduced": 1106.49576049
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 0.657799548794,
+          "bandwidth_Bps": 1088101.0802,
+          "stream_bandwidth_Bps": {
+           "full": 1088101.0802
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0663633824834,
+          "bandwidth_Bps": 115848.274294,
+          "stream_bandwidth_Bps": {
+           "full": 115184.640469,
+           "reduced": 663.633824834
+          }
+         },
+         {
+          "paths": [
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.259799307304,
+          "bandwidth_Bps": 435895.232698,
+          "stream_bandwidth_Bps": {
+           "full": 435895.232698
+          }
+         },
+         {
+          "paths": [
+           "single_lepton"
+          ],
+          "rate_hz": 129.408287964,
+          "bandwidth_Bps": 215815333.428,
+          "stream_bandwidth_Bps": {
+           "full": 215815333.428
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 3.10289995163,
+          "bandwidth_Bps": 5182596.678,
+          "stream_bandwidth_Bps": {
+           "full": 5151567.67849,
+           "reduced": 31028.9995163
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference"
+          ],
+          "rate_hz": 7.6868663274,
+          "bandwidth_Bps": 12772210.3605,
+          "stream_bandwidth_Bps": {
+           "full": 12772210.3605
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.140005071829,
+          "bandwidth_Bps": 238673.912344,
+          "stream_bandwidth_Bps": {
+           "full": 237273.861626,
+           "reduced": 1400.05071829
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 2.71401436012,
+          "bandwidth_Bps": 4528098.88874,
+          "stream_bandwidth_Bps": {
+           "full": 4528098.88874
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "met",
+           "met_reference",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.0129667003919,
+          "bandwidth_Bps": 21350.9129198,
+          "stream_bandwidth_Bps": {
+           "full": 21221.2459159,
+           "reduced": 129.667003919
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "jet",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.255116349093,
+          "bandwidth_Bps": 420993.863487,
+          "stream_bandwidth_Bps": {
+           "full": 418442.699996,
+           "reduced": 2551.16349093
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton"
+          ],
+          "rate_hz": 7.35186933776,
+          "bandwidth_Bps": 12225489.0571,
+          "stream_bandwidth_Bps": {
+           "full": 12225489.0571
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "jet_reduced"
+          ],
+          "rate_hz": 0.240959358887,
+          "bandwidth_Bps": 406147.199302,
+          "stream_bandwidth_Bps": {
+           "full": 403737.605713,
+           "reduced": 2409.59358887
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met_reference"
+          ],
+          "rate_hz": 0.51015563857,
+          "bandwidth_Bps": 859771.56777,
+          "stream_bandwidth_Bps": {
+           "full": 859771.56777
+          }
+         },
+         {
+          "paths": [
+           "single_lepton",
+           "dilepton",
+           "met",
+           "met_reference"
+          ],
+          "rate_hz": 0.189240592085,
+          "bandwidth_Bps": 306917.46762,
+          "stream_bandwidth_Bps": {
+           "full": 306917.46762
+          }
+         }
+        ],
+        "prescale_model": "independent-random"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "efficiency_plan": [
+   {
+    "id": "single_lepton_pairs",
+    "path": "single_lepton",
+    "method": "tag-and-probe",
+    "reference_path": "single_lepton",
+    "tag_and_probe": {
+     "tag": "tight lepton above 45 GeV matched to single_lepton",
+     "probe": "second lepton of the pair",
+     "event_fired_by": "tag"
+    },
+    "result": {
+     "value": 0.903640059128,
+     "uncertainty": 0.00511452916382,
+     "process": "leptons on the plateau, 71 to 90 GeV"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
+     "result": {
+      "difference": 0.000866742593029,
+      "uncertainty": 0.00422120484494
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "sideband",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "36-38",
+       "target_sigma": 0.015,
+       "efficiency": 0.0272906196784,
+       "signal_probes": 3727.56631406,
+       "background_pass": 11.1284287639,
+       "background_fail": 814.635944753,
+       "required_reference_events": 137.898064039
+      },
+      {
+       "bin": "38-40",
+       "target_sigma": 0.015,
+       "efficiency": 0.237962688602,
+       "signal_probes": 3417.1232299,
+       "background_pass": 84.5500522309,
+       "background_fail": 631.286833572,
+       "required_reference_events": 971.470210467
+      },
+      {
+       "bin": "40-42",
+       "target_sigma": 0.015,
+       "efficiency": 0.656617412928,
+       "signal_probes": 3132.534792,
+       "background_pass": 203.187758211,
+       "background_fail": 417.355417917,
+       "required_reference_events": 1436.03256644
+      },
+      {
+       "bin": "42-44",
+       "target_sigma": 0.015,
+       "efficiency": 0.871648699879,
+       "signal_probes": 2871.64774664,
+       "background_pass": 234.352740699,
+       "background_fail": 303.582424527,
+       "required_reference_events": 1041.66758919
+      },
+      {
+       "bin": "44-47",
+       "target_sigma": 0.015,
+       "efficiency": 0.899443405239,
+       "signal_probes": 3865.3382443,
+       "background_pass": 303.854679603,
+       "background_fail": 371.808069611,
+       "required_reference_events": 926.062186318
+      },
+      {
+       "bin": "47-51",
+       "target_sigma": 0.015,
+       "efficiency": 0.899999889918,
+       "signal_probes": 4428.71064127,
+       "background_pass": 316.1936442,
+       "background_fail": 386.458988444,
+       "required_reference_events": 875.975866102
+      },
+      {
+       "bin": "51-56",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "signal_probes": 4555.3770057,
+       "background_pass": 287.142862446,
+       "background_fail": 350.952387434,
+       "required_reference_events": 820.22553726
+      },
+      {
+       "bin": "56-62",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "signal_probes": 4307.53149021,
+       "background_pass": 233.172069701,
+       "background_fail": 284.98808519,
+       "required_reference_events": 760.875008855
+      },
+      {
+       "bin": "62-71",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "signal_probes": 4679.92020814,
+       "background_pass": 206.654143361,
+       "background_fail": 252.57728633,
+       "required_reference_events": 694.384140712
+      },
+      {
+       "bin": "71-90",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "signal_probes": 5494.25032777,
+       "background_pass": 170.153182352,
+       "background_fail": 207.965000652,
+       "required_reference_events": 606.462116092
+      }
+     ],
+     "prescale": 1,
+     "sideband_width_ratio": 2.0
+    }
+   },
+   {
+    "id": "single_lepton_reference",
+    "path": "single_lepton",
+    "method": "orthogonal-reference",
+    "reference_path": "met_reference",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.902770517512,
+     "uncertainty": 0.00703540294051,
+     "process": "leptons on the plateau, 71 to 90 GeV"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
+     "result": {
+      "difference": 0.000866742593029,
+      "uncertainty": 0.00422120484494
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "36-38",
+       "target_sigma": 0.015,
+       "efficiency": 0.0272906196784,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 25314.2894817
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 95455.9691578
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 76383.9795563
+        }
+       ]
+      },
+      {
+       "bin": "38-40",
+       "target_sigma": 0.015,
+       "efficiency": 0.237962688602,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 23206.0382964
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 87506.1050989
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 70022.4889224
+        }
+       ]
+      },
+      {
+       "bin": "40-42",
+       "target_sigma": 0.015,
+       "efficiency": 0.656617412928,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 21273.3686957
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 80218.3299499
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 64190.8026182
+        }
+       ]
+      },
+      {
+       "bin": "42-44",
+       "target_sigma": 0.015,
+       "efficiency": 0.871648699879,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 19501.65771
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 73537.5029283
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 58844.7969242
+        }
+       ]
+      },
+      {
+       "bin": "44-47",
+       "target_sigma": 0.015,
+       "efficiency": 0.899443405239,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 26249.9129505
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 98984.0494162
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 79207.1535569
+        }
+       ]
+      },
+      {
+       "bin": "47-51",
+       "target_sigma": 0.015,
+       "efficiency": 0.899999889918,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 30075.8333343
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 113410.957918
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 90751.5828244
+        }
+       ]
+      },
+      {
+       "bin": "51-56",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 30936.0377536
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 116654.645504
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 93347.1854713
+        }
+       ]
+      },
+      {
+       "bin": "56-62",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 29252.8931501
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 110307.787557
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 88268.4222265
+        }
+       ]
+      },
+      {
+       "bin": "62-71",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 31781.8235597
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 119843.9629
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 95899.2810284
+        }
+       ]
+      },
+      {
+       "bin": "71-90",
+       "target_sigma": 0.015,
+       "efficiency": 0.9,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 37312.0238687
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 140697.427127
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 112586.247797
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "l1_lepton_reference",
+    "path": "l1_lepton",
+    "method": "orthogonal-reference",
+    "reference_path": "met",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.999825140434,
+     "uncertainty": 6.18167870684e-05,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with jet, on events that met did not take",
+     "result": {
+      "difference": 0.000124643637419,
+      "uncertainty": 7.96426684499e-05
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999814215772,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 1,
+         "signal_probes": 308605.0
+        },
+        {
+         "column": "middle",
+         "prescale": 1,
+         "signal_probes": 1203070.0
+        },
+        {
+         "column": "high",
+         "prescale": 1,
+         "signal_probes": 1004630.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "l1_dilepton_reference",
+    "path": "l1_dilepton",
+    "method": "orthogonal-reference",
+    "reference_path": "met",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.999849556191,
+     "uncertainty": 0.000150443809237,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with jet, on events that met did not take",
+     "result": {
+      "difference": 0.000150443809237,
+      "uncertainty": 0.00035956974904
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999774368231,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 1,
+         "signal_probes": 45870.0
+        },
+        {
+         "column": "middle",
+         "prescale": 1,
+         "signal_probes": 175340.0
+        },
+        {
+         "column": "high",
+         "prescale": 1,
+         "signal_probes": 144375.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "l1_jet_reference",
+    "path": "l1_jet",
+    "method": "orthogonal-reference",
+    "reference_path": "met",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.999931679989,
+     "uncertainty": 6.83200109312e-05,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with single_lepton, on events that met did not take",
+     "result": {
+      "difference": -5.91551314161e-05,
+      "uncertainty": 8.58812977491e-05
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999897526985,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 1,
+         "signal_probes": 99440.0
+        },
+        {
+         "column": "middle",
+         "prescale": 1,
+         "signal_probes": 386210.0
+        },
+        {
+         "column": "high",
+         "prescale": 1,
+         "signal_probes": 319385.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "l1_met_reference",
+    "path": "l1_met",
+    "method": "orthogonal-reference",
+    "reference_path": "single_lepton",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.999950379596,
+     "uncertainty": 4.96204039101e-05,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with jet, on events that single_lepton did not take",
+     "result": {
+      "difference": 4.96204039101e-05,
+      "uncertainty": 0.000752951601723
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999925573087,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 1,
+         "signal_probes": 136125.0
+        },
+        {
+         "column": "middle",
+         "prescale": 1,
+         "signal_probes": 527285.0
+        },
+        {
+         "column": "high",
+         "prescale": 1,
+         "signal_probes": 445005.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "dilepton_reference",
+    "path": "dilepton",
+    "method": "orthogonal-reference",
+    "reference_path": "met_reference",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 0.900397401123,
+     "uncertainty": 0.00237846476331,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with jet, on events that met_reference did not take",
+     "result": {
+      "difference": -0.00102240112282,
+      "uncertainty": 0.00582565211457
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.900372145831,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 111925.0
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 420750.0
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 339240.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "jet_reference",
+    "path": "jet",
+    "method": "orthogonal-reference",
+    "reference_path": "met_reference",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 1.0,
+     "uncertainty": 0.000187476565429,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with single_lepton, on events that met_reference did not take",
+     "result": {
+      "difference": 0.0,
+      "uncertainty": 0.000228364497995
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999906279288,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 40,
+         "signal_probes": 37235.0
+        },
+        {
+         "column": "middle",
+         "prescale": 200,
+         "signal_probes": 143330.0
+        },
+        {
+         "column": "high",
+         "prescale": 400,
+         "signal_probes": 112805.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "met_reference",
+    "path": "met",
+    "method": "orthogonal-reference",
+    "reference_path": "single_lepton",
+    "both_fired_rule": "in both numbers: passed over all events of the reference",
+    "result": {
+     "value": 1.0,
+     "uncertainty": 0.00011091393079,
+     "process": "top-quark pairs, offline region of the path"
+    },
+    "bias_check": {
+     "status": "done",
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "method": "the same with jet, on events that single_lepton did not take",
+     "result": {
+      "difference": 0.0,
+      "uncertainty": 0.00170429319308
+     }
+    },
+    "sizing": {
+     "samples": [
+      "calibration"
+     ],
+     "background_estimate": "none",
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "plateau",
+       "target_sigma": 0.005,
+       "efficiency": 0.999944549185,
+       "columns": [
+        {
+         "column": "low",
+         "prescale": 1,
+         "signal_probes": 59510.0
+        },
+        {
+         "column": "middle",
+         "prescale": 1,
+         "signal_probes": 240020.0
+        },
+        {
+         "column": "high",
+         "prescale": 1,
+         "signal_probes": 196350.0
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "lepton",
+    "variable": "offline_lepton",
+    "unit": "GeV",
+    "trigger_variables": [
+     "l1_lepton",
+     "hlt_lepton"
+    ],
+    "paths": [
+     "l1_lepton",
+     "l1_dilepton",
+     "single_lepton",
+     "dilepton"
+    ],
+    "analysis_range": {
+     "low": 25.0,
+     "high": 1000.0
+    },
+    "cut": {
+     "low": 49.0
+    },
+    "object_multiplicity": 1,
+    "plateau_threshold": {
+     "value": 48.5589316364,
+     "margin": 0.4
+    },
+    "turn_on": {
+     "model": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "bins": [
+      {
+       "bin": "pileup low",
+       "curve": [
+        {
+         "x": 24.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 37.2497754347,
+         "efficiency": 9.09565447846e-08
+        },
+        {
+         "x": 37.6795335902,
+         "efficiency": 4.17140059114e-07
+        },
+        {
+         "x": 38.1092917457,
+         "efficiency": 1.76292977588e-06
+        },
+        {
+         "x": 38.5390499012,
+         "efficiency": 6.86788996569e-06
+        },
+        {
+         "x": 38.9688080567,
+         "efficiency": 2.46715792726e-05
+        },
+        {
+         "x": 39.3985662122,
+         "efficiency": 8.17579671089e-05
+        },
+        {
+         "x": 39.8283243676,
+         "efficiency": 0.000250049520969
+        },
+        {
+         "x": 40.2580825231,
+         "efficiency": 0.000706192960216
+        },
+        {
+         "x": 40.6878406786,
+         "efficiency": 0.0018429088128
+        },
+        {
+         "x": 41.1175988341,
+         "efficiency": 0.00444735651677
+        },
+        {
+         "x": 41.5473569896,
+         "efficiency": 0.00993384313048
+        },
+        {
+         "x": 41.9771151451,
+         "efficiency": 0.0205603254324
+        },
+        {
+         "x": 42.4068733005,
+         "efficiency": 0.0394838764679
+        },
+        {
+         "x": 42.836631456,
+         "efficiency": 0.070467691442
+        },
+        {
+         "x": 43.2663896115,
+         "efficiency": 0.117110784808
+        },
+        {
+         "x": 43.696147767,
+         "efficiency": 0.181670392441
+        },
+        {
+         "x": 44.1259059225,
+         "efficiency": 0.263829593431
+        },
+        {
+         "x": 44.5556640779,
+         "efficiency": 0.359962891987
+        },
+        {
+         "x": 44.9854222334,
+         "efficiency": 0.463385178864
+        },
+        {
+         "x": 45.4151803889,
+         "efficiency": 0.565685558221
+        },
+        {
+         "x": 45.8449385444,
+         "efficiency": 0.658724153121
+        },
+        {
+         "x": 46.2746966999,
+         "efficiency": 0.736522725099
+        },
+        {
+         "x": 46.7044548554,
+         "efficiency": 0.796336650049
+        },
+        {
+         "x": 47.1342130108,
+         "efficiency": 0.838618560223
+        },
+        {
+         "x": 47.5639711663,
+         "efficiency": 0.866099258723
+        },
+        {
+         "x": 47.9937293218,
+         "efficiency": 0.882521063211
+        },
+        {
+         "x": 48.3671618987,
+         "efficiency": 0.890669249244
+        },
+        {
+         "x": 48.7458060939,
+         "efficiency": 0.895254816788
+        },
+        {
+         "x": 49.1755642494,
+         "efficiency": 0.897839408947
+        },
+        {
+         "x": 49.6053224049,
+         "efficiency": 0.898966538194
+        },
+        {
+         "x": 50.0350805603,
+         "efficiency": 0.899418465559
+        },
+        {
+         "x": 50.4648387158,
+         "efficiency": 0.899585065527
+        },
+        {
+         "x": 50.8945968713,
+         "efficiency": 0.899641531981
+        },
+        {
+         "x": 51.3243550268,
+         "efficiency": 0.899659127955
+        },
+        {
+         "x": 51.7541131823,
+         "efficiency": 0.899664169237
+        },
+        {
+         "x": 52.1838713377,
+         "efficiency": 0.899665497155
+        },
+        {
+         "x": 52.6136294932,
+         "efficiency": 0.899665818744
+        },
+        {
+         "x": 53.0433876487,
+         "efficiency": 0.899665890346
+        },
+        {
+         "x": 53.4731458042,
+         "efficiency": 0.899665905003
+        },
+        {
+         "x": 53.9029039597,
+         "efficiency": 0.899665907762
+        },
+        {
+         "x": 54.3326621152,
+         "efficiency": 0.899665908239
+        },
+        {
+         "x": 54.7624202706,
+         "efficiency": 0.899665908315
+        },
+        {
+         "x": 55.1921784261,
+         "efficiency": 0.899665908326
+        },
+        {
+         "x": 55.6219365816,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 56.0516947371,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 56.4814528926,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 56.9112110481,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 57.3409692035,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 57.770727359,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 58.2004855145,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 58.63024367,
+         "efficiency": 0.899665908328
+        },
+        {
+         "x": 1000.0,
+         "efficiency": 0.899665908328
+        }
+       ]
+      },
+      {
+       "bin": "pileup middle",
+       "curve": [
+        {
+         "x": 24.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 37.2503038952,
+         "efficiency": 1.72281515191e-07
+        },
+        {
+         "x": 37.680249253,
+         "efficiency": 7.29188042676e-07
+        },
+        {
+         "x": 38.1101946109,
+         "efficiency": 2.85912829616e-06
+        },
+        {
+         "x": 38.5401399687,
+         "efficiency": 1.03883149295e-05
+        },
+        {
+         "x": 38.9700853265,
+         "efficiency": 3.49878124142e-05
+        },
+        {
+         "x": 39.4000306844,
+         "efficiency": 0.000109273277496
+        },
+        {
+         "x": 39.8299760422,
+         "efficiency": 0.000316613089802
+        },
+        {
+         "x": 40.2599214001,
+         "efficiency": 0.000851503112154
+        },
+        {
+         "x": 40.6898667579,
+         "efficiency": 0.00212691605854
+        },
+        {
+         "x": 41.1198121158,
+         "efficiency": 0.00493780149657
+        },
+        {
+         "x": 41.5497574736,
+         "efficiency": 0.0106636891508
+        },
+        {
+         "x": 41.9797028315,
+         "efficiency": 0.0214444914258
+        },
+        {
+         "x": 42.4096481893,
+         "efficiency": 0.0402060547156
+        },
+        {
+         "x": 42.8395935472,
+         "efficiency": 0.0703845526631
+        },
+        {
+         "x": 43.269538905,
+         "efficiency": 0.115252656125
+        },
+        {
+         "x": 43.6994842628,
+         "efficiency": 0.1769107372
+        },
+        {
+         "x": 44.1294296207,
+         "efficiency": 0.255227560394
+        },
+        {
+         "x": 44.5593749785,
+         "efficiency": 0.347173660898
+        },
+        {
+         "x": 44.9893203364,
+         "efficiency": 0.446949422202
+        },
+        {
+         "x": 45.4192656942,
+         "efficiency": 0.547025531875
+        },
+        {
+         "x": 45.8492110521,
+         "efficiency": 0.639804473329
+        },
+        {
+         "x": 46.2791564099,
+         "efficiency": 0.719307179286
+        },
+        {
+         "x": 46.7091017678,
+         "efficiency": 0.782276300052
+        },
+        {
+         "x": 47.1390471256,
+         "efficiency": 0.828374731898
+        },
+        {
+         "x": 47.5689924835,
+         "efficiency": 0.859567715881
+        },
+        {
+         "x": 47.9989378413,
+         "efficiency": 0.879076906228
+        },
+        {
+         "x": 48.4288831991,
+         "efficiency": 0.890354911529
+        },
+        {
+         "x": 48.7513422175,
+         "efficiency": 0.895232392209
+        },
+        {
+         "x": 49.1812875754,
+         "efficiency": 0.898808817992
+        },
+        {
+         "x": 49.6112329332,
+         "efficiency": 0.900473826308
+        },
+        {
+         "x": 50.0411782911,
+         "efficiency": 0.901190283179
+        },
+        {
+         "x": 50.4711236489,
+         "efficiency": 0.901475233216
+        },
+        {
+         "x": 50.9010690068,
+         "efficiency": 0.90157998245
+        },
+        {
+         "x": 51.3310143646,
+         "efficiency": 0.901615573009
+        },
+        {
+         "x": 51.7609597225,
+         "efficiency": 0.901626749843
+        },
+        {
+         "x": 52.1909050803,
+         "efficiency": 0.901629993993
+        },
+        {
+         "x": 52.6208504381,
+         "efficiency": 0.901630864313
+        },
+        {
+         "x": 53.050795796,
+         "efficiency": 0.901631080114
+        },
+        {
+         "x": 53.4807411538,
+         "efficiency": 0.901631129569
+        },
+        {
+         "x": 53.9106865117,
+         "efficiency": 0.901631140045
+        },
+        {
+         "x": 54.3406318695,
+         "efficiency": 0.901631142095
+        },
+        {
+         "x": 54.7705772274,
+         "efficiency": 0.901631142466
+        },
+        {
+         "x": 55.2005225852,
+         "efficiency": 0.901631142529
+        },
+        {
+         "x": 55.6304679431,
+         "efficiency": 0.901631142538
+        },
+        {
+         "x": 56.0604133009,
+         "efficiency": 0.901631142539
+        },
+        {
+         "x": 56.4903586588,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 56.9203040166,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 57.3502493744,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 57.7801947323,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 58.2101400901,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 58.640085448,
+         "efficiency": 0.90163114254
+        },
+        {
+         "x": 1000.0,
+         "efficiency": 0.90163114254
+        }
+       ]
+      },
+      {
+       "bin": "pileup high",
+       "curve": [
+        {
+         "x": 24.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 37.2438432641,
+         "efficiency": 6.88679789747e-08
+        },
+        {
+         "x": 37.6739557349,
+         "efficiency": 3.25694179484e-07
+        },
+        {
+         "x": 38.1040682057,
+         "efficiency": 1.41678774518e-06
+        },
+        {
+         "x": 38.5341806764,
+         "efficiency": 5.67065372426e-06
+        },
+        {
+         "x": 38.9642931472,
+         "efficiency": 2.08904030749e-05
+        },
+        {
+         "x": 39.394405618,
+         "efficiency": 7.0863435782e-05
+        },
+        {
+         "x": 39.8245180888,
+         "efficiency": 0.000221444688095
+        },
+        {
+         "x": 40.2546305595,
+         "efficiency": 0.000637849208224
+        },
+        {
+         "x": 40.6847430303,
+         "efficiency": 0.00169459733396
+        },
+        {
+         "x": 41.1148555011,
+         "efficiency": 0.00415576435941
+        },
+        {
+         "x": 41.5449679719,
+         "efficiency": 0.00941625321682
+        },
+        {
+         "x": 41.9750804426,
+         "efficiency": 0.0197350303347
+        },
+        {
+         "x": 42.4051929134,
+         "efficiency": 0.0383108927527
+        },
+        {
+         "x": 42.8353053842,
+         "efficiency": 0.0690003849201
+        },
+        {
+         "x": 43.265417855,
+         "efficiency": 0.115532364574
+        },
+        {
+         "x": 43.6955303257,
+         "efficiency": 0.180281716631
+        },
+        {
+         "x": 44.1256427965,
+         "efficiency": 0.262969653986
+        },
+        {
+         "x": 44.5557552673,
+         "efficiency": 0.359880479549
+        },
+        {
+         "x": 44.9858677381,
+         "efficiency": 0.464118510878
+        },
+        {
+         "x": 45.4159802088,
+         "efficiency": 0.567015827829
+        },
+        {
+         "x": 45.8460926796,
+         "efficiency": 0.660235122668
+        },
+        {
+         "x": 46.2762051504,
+         "efficiency": 0.737740397066
+        },
+        {
+         "x": 46.7063176212,
+         "efficiency": 0.796880211187
+        },
+        {
+         "x": 47.1364300919,
+         "efficiency": 0.83829460192
+        },
+        {
+         "x": 47.5665425627,
+         "efficiency": 0.864910700659
+        },
+        {
+         "x": 47.9966550335,
+         "efficiency": 0.880609206031
+        },
+        {
+         "x": 48.3240474545,
+         "efficiency": 0.887559953977
+        },
+        {
+         "x": 48.7493518573,
+         "efficiency": 0.892549865793
+        },
+        {
+         "x": 49.1794643281,
+         "efficiency": 0.894910833757
+        },
+        {
+         "x": 49.6095767989,
+         "efficiency": 0.895920074353
+        },
+        {
+         "x": 50.0396892697,
+         "efficiency": 0.896315999219
+        },
+        {
+         "x": 50.4698017405,
+         "efficiency": 0.896458541025
+        },
+        {
+         "x": 50.8999142112,
+         "efficiency": 0.896505636691
+        },
+        {
+         "x": 51.330026682,
+         "efficiency": 0.896519916636
+        },
+        {
+         "x": 51.7601391528,
+         "efficiency": 0.896523890165
+        },
+        {
+         "x": 52.1902516236,
+         "efficiency": 0.896524904843
+        },
+        {
+         "x": 52.6203640943,
+         "efficiency": 0.896525142625
+        },
+        {
+         "x": 53.0504765651,
+         "efficiency": 0.896525193761
+        },
+        {
+         "x": 53.4805890359,
+         "efficiency": 0.896525203852
+        },
+        {
+         "x": 53.9107015067,
+         "efficiency": 0.89652520568
+        },
+        {
+         "x": 54.3408139774,
+         "efficiency": 0.896525205984
+        },
+        {
+         "x": 54.7709264482,
+         "efficiency": 0.89652520603
+        },
+        {
+         "x": 55.201038919,
+         "efficiency": 0.896525206037
+        },
+        {
+         "x": 55.6311513898,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 56.0612638605,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 56.4913763313,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 56.9214888021,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 57.3516012729,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 57.7817137436,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 58.2118262144,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 58.6419386852,
+         "efficiency": 0.896525206038
+        },
+        {
+         "x": 1000.0,
+         "efficiency": 0.896525206038
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "met",
+    "variable": "offline_met",
+    "unit": "GeV",
+    "trigger_variables": [
+     "l1_met",
+     "hlt_met"
+    ],
+    "paths": [
+     "l1_met",
+     "met"
+    ],
+    "analysis_range": {
+     "low": 100.0,
+     "high": 1500.0
+    },
+    "cut": {
+     "low": 168.0
+    },
+    "object_multiplicity": 1,
+    "plateau_threshold": {
+     "value": 162.999977986,
+     "margin": 5.0
+    },
+    "turn_on": {
+     "model": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "bins": [
+      {
+       "bin": "pileup low",
+       "curve": [
+        {
+         "x": 99.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 102.008532847,
+         "efficiency": 0.0851643497157
+        },
+        {
+         "x": 105.511813568,
+         "efficiency": 0.134681265089
+        },
+        {
+         "x": 109.015094289,
+         "efficiency": 0.201039183084
+        },
+        {
+         "x": 112.51837501,
+         "efficiency": 0.283898656957
+        },
+        {
+         "x": 116.021655731,
+         "efficiency": 0.380304227641
+        },
+        {
+         "x": 119.524936452,
+         "efficiency": 0.484817831411
+        },
+        {
+         "x": 123.028217173,
+         "efficiency": 0.590391194356
+        },
+        {
+         "x": 126.531497894,
+         "efficiency": 0.689759238404
+        },
+        {
+         "x": 130.034778615,
+         "efficiency": 0.776905728614
+        },
+        {
+         "x": 133.538059336,
+         "efficiency": 0.84811944721
+        },
+        {
+         "x": 137.041340057,
+         "efficiency": 0.902342975068
+        },
+        {
+         "x": 140.544620778,
+         "efficiency": 0.940812946744
+        },
+        {
+         "x": 144.047901499,
+         "efficiency": 0.966244068219
+        },
+        {
+         "x": 147.55118222,
+         "efficiency": 0.981908627379
+        },
+        {
+         "x": 150.592776615,
+         "efficiency": 0.99
+        },
+        {
+         "x": 153.681923482,
+         "efficiency": 0.994788141482
+        },
+        {
+         "x": 157.185204203,
+         "efficiency": 0.997658474507
+        },
+        {
+         "x": 160.688484924,
+         "efficiency": 0.999014873876
+        },
+        {
+         "x": 164.191765645,
+         "efficiency": 0.999612112937
+        },
+        {
+         "x": 167.695046366,
+         "efficiency": 0.999857139493
+        },
+        {
+         "x": 171.198327087,
+         "efficiency": 0.999950805357
+        },
+        {
+         "x": 174.701607808,
+         "efficiency": 0.999984167321
+        },
+        {
+         "x": 178.204888529,
+         "efficiency": 0.999995239235
+        },
+        {
+         "x": 181.70816925,
+         "efficiency": 0.999998662917
+        },
+        {
+         "x": 185.211449971,
+         "efficiency": 0.999999649338
+        },
+        {
+         "x": 188.714730693,
+         "efficiency": 0.999999914144
+        },
+        {
+         "x": 192.218011414,
+         "efficiency": 0.999999980379
+        },
+        {
+         "x": 195.721292135,
+         "efficiency": 0.999999995815
+        },
+        {
+         "x": 199.224572856,
+         "efficiency": 0.999999999167
+        },
+        {
+         "x": 202.727853577,
+         "efficiency": 0.999999999845
+        },
+        {
+         "x": 206.231134298,
+         "efficiency": 0.999999999973
+        },
+        {
+         "x": 209.734415019,
+         "efficiency": 0.999999999996
+        },
+        {
+         "x": 213.23769574,
+         "efficiency": 0.999999999999
+        },
+        {
+         "x": 216.740976461,
+         "efficiency": 1.0
+        },
+        {
+         "x": 1500.0,
+         "efficiency": 1.0
+        }
+       ]
+      },
+      {
+       "bin": "pileup middle",
+       "curve": [
+        {
+         "x": 99.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 101.998532446,
+         "efficiency": 0.131461502962
+        },
+        {
+         "x": 105.496522951,
+         "efficiency": 0.184164452957
+        },
+        {
+         "x": 108.994513456,
+         "efficiency": 0.248345045791
+        },
+        {
+         "x": 112.492503961,
+         "efficiency": 0.322827833555
+        },
+        {
+         "x": 115.990494466,
+         "efficiency": 0.405202104215
+        },
+        {
+         "x": 119.488484971,
+         "efficiency": 0.492020297362
+        },
+        {
+         "x": 122.986475475,
+         "efficiency": 0.579219683339
+        },
+        {
+         "x": 126.48446598,
+         "efficiency": 0.66268376808
+        },
+        {
+         "x": 129.982456485,
+         "efficiency": 0.738816138276
+        },
+        {
+         "x": 133.48044699,
+         "efficiency": 0.804995494084
+        },
+        {
+         "x": 136.978437495,
+         "efficiency": 0.859818031447
+        },
+        {
+         "x": 140.476428,
+         "efficiency": 0.903097215499
+        },
+        {
+         "x": 143.974418505,
+         "efficiency": 0.935657053513
+        },
+        {
+         "x": 147.47240901,
+         "efficiency": 0.959000691001
+        },
+        {
+         "x": 150.970399514,
+         "efficiency": 0.974949850952
+        },
+        {
+         "x": 154.468390019,
+         "efficiency": 0.985334454744
+        },
+        {
+         "x": 157.091882898,
+         "efficiency": 0.990459216471
+        },
+        {
+         "x": 160.589873403,
+         "efficiency": 0.994823858975
+        },
+        {
+         "x": 164.087863908,
+         "efficiency": 0.997313161289
+        },
+        {
+         "x": 167.585854412,
+         "efficiency": 0.998666132944
+        },
+        {
+         "x": 171.083844917,
+         "efficiency": 0.999366912787
+        },
+        {
+         "x": 174.581835422,
+         "efficiency": 0.999712817192
+        },
+        {
+         "x": 178.079825927,
+         "efficiency": 0.999875526312
+        },
+        {
+         "x": 181.577816432,
+         "efficiency": 0.999948463449
+        },
+        {
+         "x": 185.075806937,
+         "efficiency": 0.999979621209
+        },
+        {
+         "x": 188.573797442,
+         "efficiency": 0.99999230544
+        },
+        {
+         "x": 192.071787947,
+         "efficiency": 0.999997226312
+        },
+        {
+         "x": 195.569778451,
+         "efficiency": 0.999999045592
+        },
+        {
+         "x": 199.067768956,
+         "efficiency": 0.999999686561
+        },
+        {
+         "x": 202.565759461,
+         "efficiency": 0.999999901766
+        },
+        {
+         "x": 206.063749966,
+         "efficiency": 0.999999970623
+        },
+        {
+         "x": 209.561740471,
+         "efficiency": 0.999999991618
+        },
+        {
+         "x": 213.059730976,
+         "efficiency": 0.999999997718
+        },
+        {
+         "x": 216.557721481,
+         "efficiency": 0.999999999407
+        },
+        {
+         "x": 1500.0,
+         "efficiency": 1.0
+        }
+       ]
+      },
+      {
+       "bin": "pileup high",
+       "curve": [
+        {
+         "x": 99.0,
+         "efficiency": 0.0
+        },
+        {
+         "x": 102.03161451,
+         "efficiency": 0.151739830793
+        },
+        {
+         "x": 105.532890982,
+         "efficiency": 0.201490257943
+        },
+        {
+         "x": 109.034167454,
+         "efficiency": 0.259910933093
+        },
+        {
+         "x": 112.535443926,
+         "efficiency": 0.326019995774
+        },
+        {
+         "x": 116.036720398,
+         "efficiency": 0.398110841527
+        },
+        {
+         "x": 119.53799687,
+         "efficiency": 0.473868047794
+        },
+        {
+         "x": 123.039273342,
+         "efficiency": 0.550585204545
+        },
+        {
+         "x": 126.540549814,
+         "efficiency": 0.625451400685
+        },
+        {
+         "x": 130.041826286,
+         "efficiency": 0.695856441175
+        },
+        {
+         "x": 133.543102758,
+         "efficiency": 0.75966022606
+        },
+        {
+         "x": 137.04437923,
+         "efficiency": 0.815380573806
+        },
+        {
+         "x": 140.545655702,
+         "efficiency": 0.86227334034
+        },
+        {
+         "x": 144.046932174,
+         "efficiency": 0.900303007337
+        },
+        {
+         "x": 147.548208646,
+         "efficiency": 0.93002403216
+        },
+        {
+         "x": 151.049485118,
+         "efficiency": 0.952407613994
+        },
+        {
+         "x": 154.55076159,
+         "efficiency": 0.968652620159
+        },
+        {
+         "x": 158.052038062,
+         "efficiency": 0.980014092398
+        },
+        {
+         "x": 161.553314533,
+         "efficiency": 0.987671358004
+        },
+        {
+         "x": 164.179271887,
+         "efficiency": 0.991604386764
+        },
+        {
+         "x": 167.680548359,
+         "efficiency": 0.99511602629
+        },
+        {
+         "x": 171.181824831,
+         "efficiency": 0.997253696237
+        },
+        {
+         "x": 174.683101303,
+         "efficiency": 0.99850769018
+        },
+        {
+         "x": 178.184377775,
+         "efficiency": 0.99921657258
+        },
+        {
+         "x": 181.685654247,
+         "efficiency": 0.999602741053
+        },
+        {
+         "x": 185.186930719,
+         "efficiency": 0.999805464131
+        },
+        {
+         "x": 188.688207191,
+         "efficiency": 0.999908018273
+        },
+        {
+         "x": 192.189483663,
+         "efficiency": 0.999958013293
+        },
+        {
+         "x": 195.690760135,
+         "efficiency": 0.999981500083
+        },
+        {
+         "x": 199.192036607,
+         "efficiency": 0.999992132791
+        },
+        {
+         "x": 202.693313079,
+         "efficiency": 0.999996771393
+        },
+        {
+         "x": 206.194589551,
+         "efficiency": 0.999998721478
+        },
+        {
+         "x": 209.695866023,
+         "efficiency": 0.999999511506
+        },
+        {
+         "x": 213.197142495,
+         "efficiency": 0.999999819934
+        },
+        {
+         "x": 216.698418967,
+         "efficiency": 0.999999935969
+        },
+        {
+         "x": 1500.0,
+         "efficiency": 1.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "second",
+    "variable": "offline_second",
+    "unit": "GeV",
+    "trigger_variables": [
+     "l1_second",
+     "hlt_second"
+    ],
+    "paths": [
+     "l1_dilepton",
+     "dilepton"
+    ],
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.02,
+    "object_multiplicity": 1
+   },
+   {
+    "id": "jet",
+    "variable": "offline_jet",
+    "unit": "GeV",
+    "trigger_variables": [
+     "l1_jet",
+     "hlt_jet"
+    ],
+    "paths": [
+     "l1_jet",
+     "jet"
+    ],
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.02,
+    "object_multiplicity": 1
+   },
+   {
+    "id": "identification",
+    "variable": "offline_identification",
+    "unit": "1",
+    "trigger_variables": [
+     "identified"
+    ],
+    "paths": [
+     "single_lepton",
+     "dilepton"
+    ],
+    "turn_on_applied": true,
+    "shape_uncertainty": 0.02,
+    "object_multiplicity": 1
+   }
+  ],
+  "objective": {
+   "family": "multi-signal",
+   "figure_of_merit": "asimov-significance",
+   "aggregation": "weighted",
+   "signals": [
+    {
+     "id": "light",
+     "weight": 0.5
+    },
+    {
+     "id": "heavy",
+     "weight": 0.5
+    }
+   ],
+   "live_fraction": {
+    "included": false,
+    "notes": "no stage has dead time in this model"
+   },
+   "registration": {
+    "ref": "decisions/objective.json",
+    "sha256": "6aaedde21fee06510155cef48181c2df4998163a4bde0924f8907b0a59feef9e"
+   }
+  },
+  "optimization": {
+   "search_space": [
+    {
+     "name": "hlt_lepton",
+     "kind": "categorical",
+     "values": [
+      28.0,
+      30.0,
+      33.0,
+      36.0,
+      40.0,
+      45.0
+     ]
+    },
+    {
+     "name": "hlt_met",
+     "kind": "categorical",
+     "values": [
+      110.0,
+      120.0,
+      130.0,
+      140.0
+     ]
+    },
+    {
+     "name": "lepton_cut",
+     "kind": "categorical",
+     "values": [
+      30.0,
+      34.0,
+      37.0,
+      40.0,
+      44.0,
+      49.0
+     ]
+    },
+    {
+     "name": "met_cut",
+     "kind": "categorical",
+     "values": [
+      100.0,
+      130.0,
+      158.0,
+      168.0,
+      178.0,
+      188.0
+     ]
+    }
+   ],
+   "method": "grid",
+   "evaluations": 864,
+   "optimization_samples": [
+    "optimization_rate_low",
+    "optimization_rate_middle",
+    "optimization_rate_high",
+    "optimization_electroweak",
+    "optimization_light",
+    "optimization_heavy"
+   ],
+   "evaluation_samples": [
+    "evaluation_rate_low",
+    "evaluation_rate_middle",
+    "evaluation_rate_high",
+    "evaluation_electroweak",
+    "evaluation_light",
+    "evaluation_heavy"
+   ],
+   "search_run": {
+    "ref": "artifacts/search_run.json",
+    "sha256": "8dfdaaee8892295bb09c09fbac0437ed97b7541786c509ef3f983d4f45d51dc7"
+   },
+   "pareto_file": {
+    "ref": "results.json",
+    "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+   },
+   "selection_rule": "largest mean significance of the two signals within every limit",
+   "optimism": {
+    "value": -0.151373683655,
+    "uncertainty": 0.179765488947
+   },
+   "flatness": {
+    "description": "largest relative change of the figure one level away in one gene, on the evaluation sample",
+    "value": 0.0643884355571
+   },
+   "figure_of_merit_value": 4.70108428069,
+   "figure_of_merit_uncertainty": 0.128297214494
+  },
+  "online_inputs": {
+   "data_model_agreement": [
+    {
+     "input": "hlt_met",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column low",
+     "value": 0.0287653798002,
+     "uncertainty": 0.0457324655765,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.242; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_met",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column middle",
+     "value": 0.0129786298306,
+     "uncertainty": 0.0234036427254,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.386; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_met",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column high",
+     "value": 0.0186512086961,
+     "uncertainty": 0.025959181209,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.129; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_jet",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column low",
+     "value": 0.0260440109082,
+     "uncertainty": 0.0457324655765,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.351; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_jet",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column middle",
+     "value": 0.0104967189025,
+     "uncertainty": 0.0234036427254,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.657; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_jet",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column high",
+     "value": 0.0135719053404,
+     "uncertainty": 0.025959181209,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.46; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_lepton",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column low",
+     "value": 0.0245099868569,
+     "uncertainty": 0.0465696291453,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.449; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_lepton",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column middle",
+     "value": 0.00761738641858,
+     "uncertainty": 0.0233360926253,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.938; uncertainty: smallest distance flagged at 1 %"
+    },
+    {
+     "input": "hlt_lepton",
+     "sample": "calibration",
+     "statistic": "two-sample Kolmogorov-Smirnov distance, pileup column high",
+     "value": 0.00933003715407,
+     "uncertainty": 0.0258998578362,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     },
+     "notes": "p = 0.878; uncertainty: smallest distance flagged at 1 %"
+    }
+   ],
+   "emulator_agreement": [
+    {
+     "path": "single_lepton",
+     "agreeing_events": 19962,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    },
+    {
+     "path": "dilepton",
+     "agreeing_events": 19992,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    },
+    {
+     "path": "jet",
+     "agreeing_events": 20000,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    },
+    {
+     "path": "met",
+     "agreeing_events": 19999,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    },
+    {
+     "path": "met_reference",
+     "agreeing_events": 19995,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    },
+    {
+     "path": "jet_reduced",
+     "agreeing_events": 20000,
+     "events": 20000,
+     "file": {
+      "ref": "results.json",
+      "sha256": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+     }
+    }
+   ]
+  },
+  "robustness": [
+   {
+    "id": "background_rate_up",
+    "description": "all background rates 10 % higher",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 17976.7116727,
+        "or_rate_uncertainty_hz": 304.102665571,
+        "bandwidth_Bps": 22007429448.5,
+        "bandwidth_uncertainty_Bps": 376093989.535,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 6766.41072174,
+          "uncertainty_hz": 192.149840372,
+          "unique_rate_hz": 6389.29049328,
+          "unique_uncertainty_hz": 189.197322449
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 334.142473517,
+          "uncertainty_hz": 48.1003282633,
+          "unique_rate_hz": 232.009204511,
+          "unique_uncertainty_hz": 43.8107181925
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 6569.29372017,
+          "uncertainty_hz": 192.5335774,
+          "unique_rate_hz": 6248.92654876,
+          "unique_uncertainty_hz": 190.596942678
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 4943.03833953,
+          "uncertainty_hz": 132.907987294,
+          "unique_rate_hz": 4483.32421095,
+          "unique_uncertainty_hz": 130.230239107
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1095.53507222,
+        "or_rate_uncertainty_hz": 29.7483964499,
+        "bandwidth_Bps": 547953827.517,
+        "bandwidth_uncertainty_Bps": 16866401.5462,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 75.7747494971,
+          "uncertainty_hz": 2.75001347243,
+          "unique_rate_hz": 70.6374765173,
+          "unique_uncertainty_hz": 2.67939819061
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 31.7159536129,
+          "uncertainty_hz": 4.52242302335,
+          "unique_rate_hz": 28.0949194474,
+          "unique_uncertainty_hz": 4.48386389564
+         },
+         {
+          "path": "jet",
+          "rate_hz": 41.5181915737,
+          "uncertainty_hz": 3.4306828899,
+          "unique_rate_hz": 20.701284697,
+          "unique_uncertainty_hz": 1.71509897256
+         },
+         {
+          "path": "met",
+          "rate_hz": 246.95972689,
+          "uncertainty_hz": 11.9978311936,
+          "unique_rate_hz": 238.200469658,
+          "unique_uncertainty_hz": 11.6942426933
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 58.5515953719,
+          "uncertainty_hz": 1.63237265119,
+          "unique_rate_hz": 52.0108435293,
+          "unique_uncertainty_hz": 1.60398832732
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 674.764228059,
+          "uncertainty_hz": 26.4942704243,
+          "unique_rate_hz": 652.369357862,
+          "unique_uncertainty_hz": 26.4371530643
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "middle",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 30956.7072287,
+        "or_rate_uncertainty_hz": 508.767163112,
+        "bandwidth_Bps": 44732813113.1,
+        "bandwidth_uncertainty_Bps": 740155697.738,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 11300.9743025,
+          "uncertainty_hz": 310.618267053,
+          "unique_rate_hz": 10421.9901541,
+          "unique_uncertainty_hz": 303.170264985
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 908.618882614,
+          "uncertainty_hz": 105.284040745,
+          "unique_rate_hz": 597.804628126,
+          "unique_uncertainty_hz": 93.2982020051
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 10755.231716,
+          "uncertainty_hz": 310.223515924,
+          "unique_rate_hz": 10222.1359146,
+          "unique_uncertainty_hz": 307.370672651
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 9340.29326628,
+          "uncertainty_hz": 246.854337912,
+          "unique_rate_hz": 8389.96513237,
+          "unique_uncertainty_hz": 240.692807623
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1214.61894552,
+        "or_rate_uncertainty_hz": 31.3518548937,
+        "bandwidth_Bps": 1003521439.64,
+        "bandwidth_uncertainty_Bps": 35718746.628,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 120.649922797,
+          "uncertainty_hz": 4.28040176924,
+          "unique_rate_hz": 110.383239614,
+          "unique_uncertainty_hz": 4.14186207648
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 51.4272684275,
+          "uncertainty_hz": 7.35501294252,
+          "unique_rate_hz": 43.7475181641,
+          "unique_uncertainty_hz": 7.28576450154
+         },
+         {
+          "path": "jet",
+          "rate_hz": 60.3664595066,
+          "uncertainty_hz": 4.75457977153,
+          "unique_rate_hz": 45.1374580612,
+          "unique_uncertainty_hz": 3.5648384459
+         },
+         {
+          "path": "met",
+          "rate_hz": 450.410146304,
+          "uncertainty_hz": 22.4559122949,
+          "unique_rate_hz": 444.922286568,
+          "unique_uncertainty_hz": 22.3406854599
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 18.8292392721,
+          "uncertainty_hz": 0.547486669439,
+          "unique_rate_hz": 16.4945398854,
+          "unique_uncertainty_hz": 0.535470605358
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 541.839888929,
+          "uncertainty_hz": 19.6416569322,
+          "unique_rate_hz": 525.312835519,
+          "unique_uncertainty_hz": 19.6043150408
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 43361.8945004,
+        "or_rate_uncertainty_hz": 707.655552937,
+        "bandwidth_Bps": 72416829063.4,
+        "bandwidth_uncertainty_Bps": 1187439069.61,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 14658.5394345,
+          "uncertainty_hz": 414.30895681,
+          "unique_rate_hz": 13263.8047116,
+          "unique_uncertainty_hz": 398.200401593
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 1197.262932,
+          "uncertainty_hz": 143.203990742,
+          "unique_rate_hz": 743.820522124,
+          "unique_uncertainty_hz": 120.505496962
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 13649.2019311,
+          "uncertainty_hz": 376.884171806,
+          "unique_rate_hz": 12587.9651393,
+          "unique_uncertainty_hz": 367.341133353
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 16160.9022251,
+          "uncertainty_hz": 429.296861096,
+          "unique_rate_hz": 14507.8169467,
+          "unique_uncertainty_hz": 418.695677567
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1289.58128851,
+        "or_rate_uncertainty_hz": 38.2481537534,
+        "bandwidth_Bps": 1557439553.11,
+        "bandwidth_uncertainty_Bps": 60166345.3898,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 166.773619817,
+          "uncertainty_hz": 5.82585628363,
+          "unique_rate_hz": 154.02726478,
+          "unique_uncertainty_hz": 5.69429495189
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 53.5006695818,
+          "uncertainty_hz": 7.85479784555,
+          "unique_rate_hz": 44.0671350063,
+          "unique_uncertainty_hz": 7.77140886637
+         },
+         {
+          "path": "jet",
+          "rate_hz": 40.3479735168,
+          "uncertainty_hz": 3.33510569429,
+          "unique_rate_hz": 35.1251339333,
+          "unique_uncertainty_hz": 2.91676109314
+         },
+         {
+          "path": "met",
+          "rate_hz": 671.708991282,
+          "uncertainty_hz": 34.3071835972,
+          "unique_rate_hz": 666.002114931,
+          "unique_uncertainty_hz": 34.2181754576
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 13.2558504361,
+          "uncertainty_hz": 0.381145819851,
+          "unique_rate_hz": 11.5323807801,
+          "unique_uncertainty_hz": 0.371229816703
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 364.583302558,
+          "uncertainty_hz": 13.3475439944,
+          "unique_rate_hz": 358.518408412,
+          "unique_uncertainty_hz": 13.3271698366
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "mean significance relative to the nominal one",
+      "value": 1.0,
+      "minimum": 0.9
+     }
+    ]
+   },
+   {
+    "id": "met_scale_up",
+    "description": "online missing energy 2 % too high",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 16642.5254947,
+        "or_rate_uncertainty_hz": 278.966954814,
+        "bandwidth_Bps": 20373563391.0,
+        "bandwidth_uncertainty_Bps": 344981255.314,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 6151.28247431,
+          "uncertainty_hz": 174.681673066,
+          "unique_rate_hz": 5792.40828568,
+          "unique_uncertainty_hz": 171.892067823
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 303.765885015,
+          "uncertainty_hz": 43.7275711485,
+          "unique_rate_hz": 210.917458647,
+          "unique_uncertainty_hz": 39.8279256295
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 5972.08520015,
+          "uncertainty_hz": 175.030524909,
+          "unique_rate_hz": 5669.7960495,
+          "unique_uncertainty_hz": 173.247492443
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 4821.0008225,
+          "uncertainty_hz": 126.637180785,
+          "unique_rate_hz": 4375.80962033,
+          "unique_uncertainty_hz": 124.139297404
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1032.54033236,
+        "or_rate_uncertainty_hz": 27.4949264876,
+        "bandwidth_Bps": 542609348.656,
+        "bandwidth_uncertainty_Bps": 16481423.741,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 68.8861359065,
+          "uncertainty_hz": 2.50001224766,
+          "unique_rate_hz": 64.1104515772,
+          "unique_uncertainty_hz": 2.43548282995
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 28.8326851027,
+          "uncertainty_hz": 4.11129365759,
+          "unique_rate_hz": 25.5390544314,
+          "unique_uncertainty_hz": 4.07622963276
+         },
+         {
+          "path": "jet",
+          "rate_hz": 37.7438105215,
+          "uncertainty_hz": 3.11880262718,
+          "unique_rate_hz": 18.8193497246,
+          "unique_uncertainty_hz": 1.55918088414
+         },
+         {
+          "path": "met",
+          "rate_hz": 258.220240319,
+          "uncertainty_hz": 11.971088321,
+          "unique_rate_hz": 249.230966254,
+          "unique_uncertainty_hz": 11.6684757886
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 57.1635254929,
+          "uncertainty_hz": 1.57028085124,
+          "unique_rate_hz": 50.358778798,
+          "unique_uncertainty_hz": 1.54090316954
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 613.422025508,
+          "uncertainty_hz": 24.0857003858,
+          "unique_rate_hz": 592.966212635,
+          "unique_uncertainty_hz": 24.0335869998
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "middle",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 28633.9541919,
+        "or_rate_uncertainty_hz": 467.020908084,
+        "bandwidth_Bps": 41377898336.0,
+        "bandwidth_uncertainty_Bps": 679419455.594,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 10273.6130022,
+          "uncertainty_hz": 282.380242776,
+          "unique_rate_hz": 9403.45362607,
+          "unique_uncertainty_hz": 274.869817026
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 826.017166013,
+          "uncertainty_hz": 95.7127643139,
+          "unique_rate_hz": 543.344046582,
+          "unique_uncertainty_hz": 84.8165081073
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 9777.48337817,
+          "uncertainty_hz": 282.021378113,
+          "unique_rate_hz": 9265.36020115,
+          "unique_uncertainty_hz": 279.325284045
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 9088.1888356,
+          "uncertainty_hz": 234.64352854,
+          "unique_rate_hz": 8118.73410434,
+          "unique_uncertainty_hz": 228.180588501
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1160.3752448,
+        "or_rate_uncertainty_hz": 30.1493550601,
+        "bandwidth_Bps": 994155626.755,
+        "bandwidth_uncertainty_Bps": 35512158.4356,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 109.681747998,
+          "uncertainty_hz": 3.89127433567,
+          "unique_rate_hz": 100.229058912,
+          "unique_uncertainty_hz": 3.76488981567
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 46.7520622069,
+          "uncertainty_hz": 6.68637540229,
+          "unique_rate_hz": 39.7704710583,
+          "unique_uncertainty_hz": 6.62342227413
+         },
+         {
+          "path": "jet",
+          "rate_hz": 54.8785995515,
+          "uncertainty_hz": 4.32234524685,
+          "unique_rate_hz": 41.0248853006,
+          "unique_uncertainty_hz": 3.24074336954
+         },
+         {
+          "path": "met",
+          "rate_hz": 464.943898515,
+          "uncertainty_hz": 22.6575588796,
+          "unique_rate_hz": 459.363223438,
+          "unique_uncertainty_hz": 22.5413414078
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 18.4126419609,
+          "uncertainty_hz": 0.526815425702,
+          "unique_rate_hz": 16.0070010167,
+          "unique_uncertainty_hz": 0.514143357408
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 492.581717208,
+          "uncertainty_hz": 17.8560517565,
+          "unique_rate_hz": 477.430803977,
+          "unique_uncertainty_hz": 17.8219991056
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 40644.6405746,
+        "or_rate_uncertainty_hz": 660.763337183,
+        "bandwidth_Bps": 67863530174.7,
+        "bandwidth_uncertainty_Bps": 1108284306.72,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 13325.9449404,
+          "uncertainty_hz": 376.644506191,
+          "unique_rate_hz": 11999.1386442,
+          "unique_uncertainty_hz": 361.473304949
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 1088.42084728,
+          "uncertainty_hz": 130.185446129,
+          "unique_rate_hz": 676.200474658,
+          "unique_uncertainty_hz": 109.550451784
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 12408.3653919,
+          "uncertainty_hz": 342.621974369,
+          "unique_rate_hz": 11385.1868896,
+          "unique_uncertainty_hz": 333.563953568
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 16034.1013626,
+          "uncertainty_hz": 419.154707692,
+          "unique_rate_hz": 14413.6609803,
+          "unique_uncertainty_hz": 409.41966185
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1259.11247476,
+        "or_rate_uncertainty_hz": 37.6317962506,
+        "bandwidth_Bps": 1561763396.98,
+        "bandwidth_uncertainty_Bps": 59829304.9678,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 151.612381652,
+          "uncertainty_hz": 5.29623298512,
+          "unique_rate_hz": 139.67342329,
+          "unique_uncertainty_hz": 5.17516108289
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 48.6369723471,
+          "uncertainty_hz": 7.14072531414,
+          "unique_rate_hz": 40.0244870803,
+          "unique_uncertainty_hz": 7.06482263299
+         },
+         {
+          "path": "jet",
+          "rate_hz": 36.6799759244,
+          "uncertainty_hz": 3.03191426754,
+          "unique_rate_hz": 31.9169447807,
+          "unique_uncertainty_hz": 2.65157592715
+         },
+         {
+          "path": "met",
+          "rate_hz": 697.193756308,
+          "uncertainty_hz": 34.3488348383,
+          "unique_rate_hz": 691.364490861,
+          "unique_uncertainty_hz": 34.2600106309
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 12.912655113,
+          "uncertainty_hz": 0.363671324557,
+          "unique_rate_hz": 11.1265003023,
+          "unique_uncertainty_hz": 0.353254706811
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 331.439365962,
+          "uncertainty_hz": 12.134130904,
+          "unique_rate_hz": 325.902196772,
+          "unique_uncertainty_hz": 12.1155866537
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "mean significance relative to the nominal one",
+      "value": 1.0,
+      "minimum": 0.9
+     }
+    ]
+   },
+   {
+    "id": "lepton_scale_up",
+    "description": "online lepton momentum 1 % too high",
+    "must_hold": true,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 16679.1205199,
+        "or_rate_uncertainty_hz": 280.914724472,
+        "bandwidth_Bps": 20415724249.5,
+        "bandwidth_uncertainty_Bps": 347326433.703,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 6511.31461811,
+          "uncertainty_hz": 181.869136638,
+          "unique_rate_hz": 6145.10126582,
+          "unique_uncertainty_hz": 179.074815496
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 303.765885015,
+          "uncertainty_hz": 43.7275711485,
+          "unique_rate_hz": 206.965708284,
+          "unique_uncertainty_hz": 39.6961317455
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 5972.08520015,
+          "uncertainty_hz": 175.030524909,
+          "unique_rate_hz": 5671.89003438,
+          "unique_uncertainty_hz": 173.154990667
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 4493.67121775,
+          "uncertainty_hz": 120.825442994,
+          "unique_rate_hz": 4065.28897794,
+          "unique_uncertainty_hz": 118.273812564
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 997.807129706,
+        "or_rate_uncertainty_hz": 27.0490805569,
+        "bandwidth_Bps": 500371735.652,
+        "bandwidth_uncertainty_Bps": 15346226.44,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 70.9222937622,
+          "uncertainty_hz": 2.5564615484,
+          "unique_rate_hz": 66.082042706,
+          "unique_uncertainty_hz": 2.49161462639
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 28.8326851027,
+          "uncertainty_hz": 4.11129365759,
+          "unique_rate_hz": 25.508397717,
+          "unique_uncertainty_hz": 4.07611083399
+         },
+         {
+          "path": "jet",
+          "rate_hz": 37.7438105215,
+          "uncertainty_hz": 3.11880262718,
+          "unique_rate_hz": 18.7806802652,
+          "unique_uncertainty_hz": 1.55870128709
+         },
+         {
+          "path": "met",
+          "rate_hz": 224.508842627,
+          "uncertainty_hz": 10.9071192669,
+          "unique_rate_hz": 216.529282784,
+          "unique_uncertainty_hz": 10.631122182
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 53.2287230654,
+          "uncertainty_hz": 1.48397513745,
+          "unique_rate_hz": 47.2813845257,
+          "unique_uncertainty_hz": 1.4581709592
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 613.422025508,
+          "uncertainty_hz": 24.0857003858,
+          "unique_rate_hz": 593.063052602,
+          "unique_uncertainty_hz": 24.033775513
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "middle",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 28576.8224972,
+        "or_rate_uncertainty_hz": 468.022537146,
+        "bandwidth_Bps": 41303139254.2,
+        "bandwidth_uncertainty_Bps": 681174946.024,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 10700.7984105,
+          "uncertainty_hz": 290.538682235,
+          "unique_rate_hz": 9884.47923559,
+          "unique_uncertainty_hz": 283.705209339
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 850.435814378,
+          "uncertainty_hz": 98.7785586076,
+          "unique_rate_hz": 554.029476918,
+          "unique_uncertainty_hz": 87.464913656
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 9777.48337817,
+          "uncertainty_hz": 282.021378113,
+          "unique_rate_hz": 9292.80845306,
+          "unique_uncertainty_hz": 279.427881014
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 8491.17569662,
+          "uncertainty_hz": 224.413034465,
+          "unique_rate_hz": 7623.8928937,
+          "unique_uncertainty_hz": 218.797990569
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1108.57831194,
+        "or_rate_uncertainty_hz": 28.5256560633,
+        "bandwidth_Bps": 918488495.814,
+        "bandwidth_uncertainty_Bps": 32512746.6844,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 113.746186109,
+          "uncertainty_hz": 4.01373565309,
+          "unique_rate_hz": 104.074767489,
+          "unique_uncertainty_hz": 3.88821719917
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 47.4049649188,
+          "uncertainty_hz": 6.71817668506,
+          "unique_rate_hz": 40.1535375996,
+          "unique_uncertainty_hz": 6.65353915762
+         },
+         {
+          "path": "jet",
+          "rate_hz": 54.8785995515,
+          "uncertainty_hz": 4.32234524685,
+          "unique_rate_hz": 41.0340527829,
+          "unique_uncertainty_hz": 3.24076222355
+         },
+         {
+          "path": "met",
+          "rate_hz": 409.463769367,
+          "uncertainty_hz": 20.4144657226,
+          "unique_rate_hz": 404.429023803,
+          "unique_uncertainty_hz": 20.309700903
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 17.1174902474,
+          "uncertainty_hz": 0.497715154036,
+          "unique_rate_hz": 14.9939085886,
+          "unique_uncertainty_hz": 0.486791143214
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 492.581717208,
+          "uncertainty_hz": 17.8560517565,
+          "unique_rate_hz": 477.557123199,
+          "unique_uncertainty_hz": 17.8221045826
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 39939.7361862,
+        "or_rate_uncertainty_hz": 649.060199237,
+        "bandwidth_Bps": 66693958334.7,
+        "bandwidth_uncertainty_Bps": 1088920689.24,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 13870.834572,
+          "uncertainty_hz": 386.097406636,
+          "unique_rate_hz": 12553.6821856,
+          "unique_uncertainty_hz": 371.315503786
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 1112.57503985,
+          "uncertainty_hz": 132.407233197,
+          "unique_rate_hz": 683.676422452,
+          "unique_uncertainty_hz": 111.16421223
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 12408.3653919,
+          "uncertainty_hz": 342.621974369,
+          "unique_rate_hz": 11441.2503942,
+          "unique_uncertainty_hz": 333.938817326
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 14691.7292956,
+          "uncertainty_hz": 390.269873724,
+          "unique_rate_hz": 13159.215842,
+          "unique_uncertainty_hz": 380.439814519
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1178.45144749,
+        "or_rate_uncertainty_hz": 34.8713381286,
+        "bandwidth_Bps": 1426052196.93,
+        "bandwidth_uncertainty_Bps": 54876916.4538,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 155.401848251,
+          "uncertainty_hz": 5.41986399019,
+          "unique_rate_hz": 143.750178498,
+          "unique_uncertainty_hz": 5.30280684915
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 51.0164015785,
+          "uncertainty_hz": 7.52672847119,
+          "unique_rate_hz": 42.4404610553,
+          "unique_uncertainty_hz": 7.45484659943
+         },
+         {
+          "path": "jet",
+          "rate_hz": 36.6799759244,
+          "uncertainty_hz": 3.03191426754,
+          "unique_rate_hz": 31.9319399394,
+          "unique_uncertainty_hz": 2.65160099376
+         },
+         {
+          "path": "met",
+          "rate_hz": 610.644537529,
+          "uncertainty_hz": 31.1883487247,
+          "unique_rate_hz": 605.398537584,
+          "unique_uncertainty_hz": 31.1073984639
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 12.0507731237,
+          "uncertainty_hz": 0.346496199864,
+          "unique_rate_hz": 10.483376545,
+          "unique_uncertainty_hz": 0.337481558591
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 331.439365962,
+          "uncertainty_hz": 12.134130904,
+          "unique_rate_hz": 325.920446753,
+          "unique_uncertainty_hz": 12.1156077483
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "mean significance relative to the nominal one",
+      "value": 1.0,
+      "minimum": 0.9
+     }
+    ]
+   },
+   {
+    "id": "met_noise_up",
+    "description": "noise of the online missing energy 10 % larger",
+    "must_hold": false,
+    "columns": [
+     {
+      "column": "low",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 16638.6169568,
+        "or_rate_uncertainty_hz": 280.017658425,
+        "bandwidth_Bps": 20369341089.5,
+        "bandwidth_uncertainty_Bps": 346295390.081,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 6151.28247431,
+          "uncertainty_hz": 174.681673066,
+          "unique_rate_hz": 5787.49818454,
+          "unique_uncertainty_hz": 171.836797267
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 303.765885015,
+          "uncertainty_hz": 43.7275711485,
+          "unique_rate_hz": 211.140377738,
+          "unique_uncertainty_hz": 39.8285494698
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 5972.08520015,
+          "uncertainty_hz": 175.030524909,
+          "unique_rate_hz": 5667.79145061,
+          "unique_uncertainty_hz": 173.198188589
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 4823.21776863,
+          "uncertainty_hz": 129.0738538,
+          "unique_rate_hz": 4371.90108246,
+          "unique_uncertainty_hz": 126.482774763
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1008.44837043,
+        "or_rate_uncertainty_hz": 27.2658515783,
+        "bandwidth_Bps": 513078749.722,
+        "bandwidth_uncertainty_Bps": 15886135.5604,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 68.8861359065,
+          "uncertainty_hz": 2.50001224766,
+          "unique_rate_hz": 64.1866137428,
+          "unique_uncertainty_hz": 2.43570367108
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 28.8326851027,
+          "uncertainty_hz": 4.11129365759,
+          "unique_rate_hz": 25.5464088386,
+          "unique_uncertainty_hz": 4.07654085619
+         },
+         {
+          "path": "jet",
+          "rate_hz": 37.7438105215,
+          "uncertainty_hz": 3.11880262718,
+          "unique_rate_hz": 18.8214182149,
+          "unique_uncertainty_hz": 1.55918225622
+         },
+         {
+          "path": "met",
+          "rate_hz": 237.678331096,
+          "uncertainty_hz": 11.4432047137,
+          "unique_rate_hz": 229.334872574,
+          "unique_uncertainty_hz": 11.1537870378
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 52.9479348089,
+          "uncertainty_hz": 1.50687548737,
+          "unique_rate_hz": 46.6730668039,
+          "unique_uncertainty_hz": 1.47884803046
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 613.422025508,
+          "uncertainty_hz": 24.0857003858,
+          "unique_rate_hz": 593.01875786,
+          "unique_uncertainty_hz": 24.0335812279
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "middle",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 29063.5739926,
+        "or_rate_uncertainty_hz": 474.359183552,
+        "bandwidth_Bps": 41996763611.1,
+        "bandwidth_uncertainty_Bps": 690054924.179,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 10273.6130022,
+          "uncertainty_hz": 282.380242776,
+          "unique_rate_hz": 9345.45247611,
+          "unique_uncertainty_hz": 273.512462269
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 826.017166013,
+          "uncertainty_hz": 95.7127643139,
+          "unique_rate_hz": 541.942872045,
+          "unique_uncertainty_hz": 84.8040807029
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 9777.48337817,
+          "uncertainty_hz": 282.021378113,
+          "unique_rate_hz": 9207.8574835,
+          "unique_uncertainty_hz": 278.22875164
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 9633.88889909,
+          "uncertainty_hz": 251.640563661,
+          "unique_rate_hz": 8548.35390511,
+          "unique_uncertainty_hz": 242.846633497
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1124.36440394,
+        "or_rate_uncertainty_hz": 29.4935936539,
+        "bandwidth_Bps": 941491895.418,
+        "bandwidth_uncertainty_Bps": 34300839.9171,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 109.681747998,
+          "uncertainty_hz": 3.89127433567,
+          "unique_rate_hz": 100.357072556,
+          "unique_uncertainty_hz": 3.76529064822
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 46.7520622069,
+          "uncertainty_hz": 6.68637540229,
+          "unique_rate_hz": 39.770951443,
+          "unique_uncertainty_hz": 6.62342477059
+         },
+         {
+          "path": "jet",
+          "rate_hz": 54.8785995515,
+          "uncertainty_hz": 4.32234524685,
+          "unique_rate_hz": 41.0344550084,
+          "unique_uncertainty_hz": 3.24076558018
+         },
+         {
+          "path": "met",
+          "rate_hz": 429.610093676,
+          "uncertainty_hz": 21.7775354292,
+          "unique_rate_hz": 424.420924916,
+          "unique_uncertainty_hz": 21.6657048809
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 17.3358365755,
+          "uncertainty_hz": 0.516557091515,
+          "unique_rate_hz": 15.1140481166,
+          "unique_uncertainty_hz": 0.504606918335
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 492.581717208,
+          "uncertainty_hz": 17.8560517565,
+          "unique_rate_hz": 477.487214562,
+          "unique_uncertainty_hz": 17.8220183306
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "column": "high",
+      "stages": [
+       {
+        "stage": "l1",
+        "or_rate_hz": 41839.4369409,
+        "or_rate_uncertainty_hz": 684.027553128,
+        "bandwidth_Bps": 69855728854.0,
+        "bandwidth_uncertainty_Bps": 1147046836.02,
+        "paths": [
+         {
+          "path": "l1_lepton",
+          "rate_hz": 13325.9449404,
+          "uncertainty_hz": 376.644506191,
+          "unique_rate_hz": 11950.715425,
+          "unique_uncertainty_hz": 360.703291333
+         },
+         {
+          "path": "l1_dilepton",
+          "rate_hz": 1088.42084728,
+          "uncertainty_hz": 130.185446129,
+          "unique_rate_hz": 676.200474658,
+          "unique_uncertainty_hz": 109.550451784
+         },
+         {
+          "path": "l1_jet",
+          "rate_hz": 12408.3653919,
+          "uncertainty_hz": 342.621974369,
+          "unique_rate_hz": 11305.748948,
+          "unique_uncertainty_hz": 332.087615741
+         },
+         {
+          "path": "l1_met",
+          "rate_hz": 17356.6151343,
+          "uncertainty_hz": 456.63440512,
+          "unique_rate_hz": 15608.4573466,
+          "unique_uncertainty_hz": 445.993234459
+         }
+        ]
+       },
+       {
+        "stage": "hlt",
+        "or_rate_hz": 1215.17022764,
+        "or_rate_uncertainty_hz": 37.0528674526,
+        "bandwidth_Bps": 1487739075.43,
+        "bandwidth_uncertainty_Bps": 58730039.4777,
+        "paths": [
+         {
+          "path": "single_lepton",
+          "rate_hz": 151.612381652,
+          "uncertainty_hz": 5.29623298512,
+          "unique_rate_hz": 139.781542324,
+          "unique_uncertainty_hz": 5.17546905665
+         },
+         {
+          "path": "dilepton",
+          "rate_hz": 48.6369723471,
+          "uncertainty_hz": 7.14072531414,
+          "unique_rate_hz": 40.0611554062,
+          "unique_uncertainty_hz": 7.06491801486
+         },
+         {
+          "path": "jet",
+          "rate_hz": 36.6799759244,
+          "uncertainty_hz": 3.03191426754,
+          "unique_rate_hz": 31.9320524436,
+          "unique_uncertainty_hz": 2.65160290074
+         },
+         {
+          "path": "met",
+          "rate_hz": 653.676484724,
+          "uncertainty_hz": 33.7135785996,
+          "unique_rate_hz": 648.104355313,
+          "unique_uncertainty_hz": 33.6261684889
+         },
+         {
+          "path": "met_reference",
+          "rate_hz": 12.2268542703,
+          "uncertainty_hz": 0.358248989043,
+          "unique_rate_hz": 10.5528101187,
+          "unique_uncertainty_hz": 0.348058916344
+         },
+         {
+          "path": "jet_reduced",
+          "rate_hz": 331.439365962,
+          "uncertainty_hz": 12.134130904,
+          "unique_rate_hz": 325.892158636,
+          "unique_uncertainty_hz": 12.1155514476
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "name": "mean significance relative to the nominal one",
+      "value": 0.999211358266,
+      "minimum": 0.9
+     }
+    ]
+   }
+  ],
+  "exposure_record": {
+   "ref": "records/exposure.json",
+   "sha256": "21b6627b352a9f7c48addd1da4c4c0f7cc236c06be396d29cec0ea55712a7eba"
+  }
+ }
+}

@@ -788,6 +788,8 @@ The kernel compares with thresholds rounded to float32. A comparison in double p
 
 Written before any gate run. Model, sizes and strengths are constants of `run.py`; ensembles are in
 `tests/examples/test_trigger_space_spectrometer_closure.py` (`python3 -m tests.examples.test_trigger_space_spectrometer_closure ...`).
+Study scripts, in `evidence/examples/`: `trigger-space-spectrometer_ensembles.py` and `trigger-space-spectrometer_optimizer_runs.py`,
+results beside them (`.json`).
 
 ### Seeds
 | Use | Seed |
@@ -846,8 +848,8 @@ E2 does not apply (collider example only).
 
 ## T4: examples/trigger-streaming-reduction
 
-Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed): `.trigsel-work/tmp/t4-streaming/ensemble_study.py` and `search_study.py`,
-outputs beside them (`.txt`). All values are for the committed design: threshold 1.65 GeV, content `regional`, prescale 396 of the unreduced slices.
+Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed), in `evidence/examples/`:
+`trigger-streaming-reduction_ensembles.py` and `trigger-streaming-reduction_search_stability.py`, results beside them (`.json`). All values are for the committed design: threshold 1.65 GeV, content `regional`, prescale 396 of the unreduced slices.
 
 ### Data and estimators
 
@@ -914,8 +916,9 @@ intensity, nominal and in every variation that must hold; optimism with its unce
 
 ## T4: examples/trigger-collider-two-level
 
-Written 2026-12-28, before any gate run. Study scripts (truth ensembles, no gate seed), in `.trigsel-work/tmp/t4-collider/`: `ens_design.py`, `sum_design.py`,
-`ens_closure.py`, `more_nominal.py`, `sum_closure.py`. Model and functions: `run.py` of the example.
+Written 2026-12-28, before any gate run. Study scripts (truth ensembles, no gate seed), in `evidence/examples/`:
+`trigger-collider-two-level_design_ensemble.py` and `trigger-collider-two-level_closure_ensembles.py`, results beside them (`.json`). Model and functions:
+`run.py` of the example.
 
 ### Seeds
 
