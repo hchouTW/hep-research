@@ -244,7 +244,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/id"},
     "event_content": {"$ref": "#/$defs/text"},
-    "event_size_bytes": {"$comment": "mean size of an event in this stream; TD3 warns when a pattern table differs from it by more than a factor of 5", "$ref": "#/$defs/nonnegative"},
+    "event_size_bytes": {"$comment": "display only: mean size of an event in this stream; the bandwidths are stated and recomputed on their own", "$ref": "#/$defs/nonnegative"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "accidentals": {
