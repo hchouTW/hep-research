@@ -23967,6 +23967,375 @@
     "synthetic inputs only"
    ],
    "note": "core/ is not changed. VALIDATION HEPSTATS-ROLKE-CONVEX-MINIMUM. Advisory SFA-2026-144."
+  },
+  {
+   "id": "INTERVALS-PROFILE-STEP-TOO-COARSE",
+   "title": "core/stats/intervals.py: a conditional fit was accepted beside its minimum where the minimum in a constrained nuisance is narrower than the fitter's fixed finite-difference step, so profile printed a wrong upper end with exit 0 (n 18370, efficiency 0.38 +- 0.3797, CL 0.6827: 8.58e6 instead of 6.30e7). The bounded fit now measures the step error of the gradient, repeats the fit with a step scaled to the curvature, or refuses it (step_too_coarse). matrix_element.py and oscillation_stats.py use the same fits",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form",
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_a_stalled_search_never_gives_a_wrong_end",
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+    "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_negative_control_fits_without_the_step_check_give_a_wrong_end",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_ordinary_fits_are_not_repeated",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_step_error_of_the_gradient",
+    "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "the profile from scipy.stats Poisson and normal densities, minimized over ln e by scipy.optimize (bounded Brent), and its crossing of the chi2 quantile by brentq, for three inputs",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+     "basis": "third-party",
+     "detail": "the conditional best efficiency is the root SymPy solves from the derivative of the sympy.stats Poisson and normal log densities; the drop of that log density at the printed end is half the chi2 quantile, for three inputs",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "a83f0e32aa386f8fd12e87e5df70a471558acfa6",
+    "fix": "f9264e23b92491e778fa81973c2716c13c2851f0",
+    "follow_up": [
+     "9633610d43128aa1645bbee55c8a8332bb51813e",
+     "4c31ba3270dad84cb233af8fd91c3248a43d4133"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_a_stalled_search_never_gives_a_wrong_end",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_negative_control_fits_without_the_step_check_give_a_wrong_end",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_ordinary_fits_are_not_repeated",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_step_error_of_the_gradient",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-PROFILE-STEP",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "revert",
+     "detail": "the fit is not repeated or refused (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_a_stalled_search_never_gives_a_wrong_end",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "no refusal after the last refit",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "the refit keeps the fixed step",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "step of two standard deviations instead of 0.02",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "the refit's offsets are returned as coordinates",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "every fit is repeated",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_ordinary_fits_are_not_repeated"
+     ]
+    },
+    {
+     "function": "core/stats/fit_diagnostics.py::_verdict",
+     "mutation": "other",
+     "detail": "step error not computed",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_a_stalled_search_never_gives_a_wrong_end",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_step_error_of_the_gradient",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/fit_diagnostics.py::_verdict",
+     "mutation": "other",
+     "detail": "step error too small by a factor 1000",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_a_stalled_search_never_gives_a_wrong_end",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_step_error_of_the_gradient",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "core/stats/fit_diagnostics.py::_verdict",
+     "mutation": "other",
+     "detail": "an undefined doubled step counts as resolved",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "the curvature is not converted back",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_resolved_fit",
+     "mutation": "other",
+     "detail": "no finer unit after an undefined doubled step",
+     "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant on third-party densities",
+    "a kept fit can lie up to EDM_TOL (1e-5) in the NLL above the minimum; where the profile is almost level this moves an end by up to 1.1e-3 relative (2 of 3,955 inputs above 1e-3)",
+    "some flat profiles that had a wrong end now have none: the search stalls before it reaches the end (52 of 203 inputs); one end that was right to 4e-4 is also refused",
+    "direct callers of newton_fit get the measured step error (step_edm) but do not act on it",
+    "wald has its own finite differences and is not changed: its sigma can be off by more than 1% (7.7% at most in the inputs tried on the fix) where the conditional uncertainty of a nuisance is below about 1.3e-3, 13 steps (VALIDATION, open)",
+    "the rule U > 2000 sqrt(n) comes from the compared inputs and from the step of the fit; it is not proven",
+    "synthetic inputs only"
+   ],
+   "note": "S1: printed ends (exit 0) were wrong by factors up to 7.3, with no message. CORE_VERSION is not changed here. VALIDATION HEPSTATS-CORE-PROFILE-STEP. Advisory SFA-2026-146."
   }
  ],
  "documentation_fixes": [

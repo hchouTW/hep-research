@@ -5,6 +5,14 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0): `core/stats/intervals.py profile` no
+  longer accepts a conditional fit beside the minimum of a flat profile. **Changed results**: with a constrained efficiency or normalization factor
+  of the signal, an upper end above about 2000 sqrt(n) (n observed events) can have been too low with exit 0, by a factor up to 7.3 in the inputs
+  tried (n 26, efficiency 0.74 +- 0.7394, CL 0.6827: 44525 instead of 32455). Such an end is now right, or the run gives no end (`profile-bracketed`).
+  `matrix_element_likelihood.py` and `oscillation_stats.py` use the same fits (since 0.82.0). A Wald sigma from a refined fit can move too.
+  Run such older results again. Below that limit no
+  result changed in the 3,955 compared inputs, nor did any of 3,465 `rolke` intervals.
+- `rare_event_limits.py rolke`: the tool contract declares the output `replaced_fits`.
 - sci-fix ROLKE-FLAT-PROFILE-END (S1, advisory SFA-2026-141; affected since 0.82.0): `rare_event_limits.py rolke` no longer
   accepts a fit beside the minimum of a flat profile. **Changed results**, also printed ones with status ok: a Gaussian efficiency whose relative
   width is just below 1 / z (0.608 at CL 0.90, 0.510 at 0.95), for example an upper end of 333940.2 instead of 143254.6 (n 100, b 2, efficiency

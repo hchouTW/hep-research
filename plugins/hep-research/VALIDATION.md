@@ -9530,3 +9530,70 @@ Where the declared ensemble gives toys with equal counts with probability 1e-3 o
 cannot be seen (`not-checked`, with the probability). A run that stops prints no `replaced_fits`.
 Not tested: real data; coverage; the shared ensemble check with constant counts. Passing checks show software consistency, not
 physical validity.
+
+## HEPSTATS-CORE-PROFILE-STEP (2026-12-28, login node, E6): the core fit accepted a point beside a narrow minimum
+
+Parent `a83f0e32a`, fix `f9264e23b`, tests `9633610d4` and `4c31ba327`
+(INTERVALS-PROFILE-STEP-TOO-COARSE, advisory SFA-2026-146).
+
+Cause: `fit_diagnostics.newton_fit` takes derivatives with the step 1e-4 max(1, |x|). Far above the best fit the minimum in a constrained factor e
+has the width sqrt(n) / s. Once that is a few steps or less, the difference quotient vanishes beside the minimum, and the verdict (EDM at most
+1e-5) uses the same quotient, so it accepts that point. The profile is then too high and crosses the level too early.
+
+Change: the verdict already evaluated f at the doubled step. A third of the change of the gradient from h to 2h estimates its step error; its EDM is
+the new `FitResult.step_edm`. `intervals._bounded_fit` keeps a fit with `step_edm` at most 1e-5 unchanged. Otherwise it repeats the fit from its end
+with a step of 0.02 conditional standard deviations, at most three times, and refuses it (`step_too_coarse`) if it stays unresolved.
+
+| Upper ends, n ~ Pois(s e), seeded, 3,955 inputs (n 10 to 3e4; Gaussian and Poisson-form constraints) | Count |
+|---|---|
+| right on both, identical | 2,007 |
+| right on both (to 1e-3), changed by at most 9.7e-4 | 157, all above 2,174 sqrt(n) |
+| wrong -> right / wrong -> no end | 149 / 52 |
+| no end -> right / no end -> no end | 5 / 1,582 |
+| right to 4e-4 -> no end | 1 |
+| 1.1e-3 low on both: the fit is 6e-6 to 7e-6 above the minimum, inside the 1e-5 tolerance | 2 |
+
+All 203 wrong ends of the parent were too low, at worst 0.136 of the right value. "Right" means within 1e-3 of the closed form of the profile.
+A second scan (n to 1e5, with and without background, five CLs) measures the exact -ln L at the printed upper end: fix, 10,080 ends in four seeds,
+all within 1e-5 of the level; parent, 267 of 5,244 ends in two seeds beyond 2e-5, up to 0.034.
+
+Ordinary problems: 1,650 seeded models (counting, 5 to 20 bin shapes, a straight line; 0 to 3 Gaussian, log-normal or Poisson-form constraints; up
+to 1e6 events per bin) with their global fits, Wald and profile intervals. 1,649 are byte-identical; one end moved by 1.2e-6 relative (about 1e6
+events in the first bin). 33 additional Newton fits in 63,791. `rolke` without toys, 3,465 inputs: no interval changed; in 91 the count
+`replaced_fits` is lower. The fixtures of published and committed values in the test modules below are unchanged and pass.
+
+Tools with their own scan, one or more flat cases each:
+
+| Tool | Result |
+|---|---|
+| `matrix_element.py` | affected through `intervals.Problem` (n 66141: 2.59e7, expected 1.246e8; n 27012: 1.084e7, expected 1.323e7); now no end, and right |
+| `oscillation_stats.py` | affected through `_bounded_fit`: 6 of 60 conditional fits up to 0.008 above the minimum; now 0 |
+| `propagation_fit.py` | own least-squares profile: ends right. Other defect, open: see below |
+| `isotope_fraction.py` | own simplex profile: not affected (four cases, ends within 2e-4 of the level) |
+
+Evidence (E6; parent record / fix):
+
+| Test in `tests/core/test_intervals_flat_profile.py` | Parent | Fix |
+|---|---|---|
+| test_upper_end_against_scipy_densities (oracle, scipy.stats and scipy.optimize) | fail (assertion) | pass |
+| test_profile_at_the_end_against_sympy_stats (oracle, SymPy) | fail (assertion) | pass |
+| test_upper_end_against_the_closed_form | fail (assertion) | pass |
+| test_a_stalled_search_never_gives_a_wrong_end | fail (assertion) | pass |
+| test_the_end_does_not_depend_on_the_unit_of_the_nuisance (invariant) | fail (assertion) | pass |
+| test_matrix_element_interval_uses_the_same_fits | fail (assertion) | pass |
+| test_an_unresolved_fit_is_refused | fail (assertion) | pass |
+| test_negative_control_fits_without_the_step_check_give_a_wrong_end (emulates the parent) | pass | pass |
+| test_a_refused_fit_gives_no_end, test_ordinary_fits_are_not_repeated, test_step_error_of_the_gradient, test_a_minimum_beside_the_edge_of_the_domain_is_not_refused | error (new names) | pass |
+
+Mutants, one at a time: 11 of 11 killed, the revert among them. Grade C3 D3; S1 proposed. `CORE_VERSION` is not changed here.
+
+The negative control of ROLKE-FLAT-PROFILE-END (`test_pre_fix_emulation_prints_an_end_inside_the_interval`) emulated the old end through the core
+fit, which is now right; it switches off the core check as well.
+
+Open, not fixed:
+- `intervals.py wald` has its own finite differences with the same fixed step. Where the conditional uncertainty of a nuisance is below about 1.3e-3
+  the sigma can be off by more than 1%: 40 of 7,050 accepted random inputs, at most 7.7% (n 5589609, efficiency 0.44996 +- 82%); on the parent
+  up to 17%. No message.
+- `propagation_fit.py profile_interval` doubles its step 12 times and then reports the domain bound with the kind `bound-without-crossing`, although it
+  did not reach the bound: one datum 100 +- 1 = s e, e = 0.5 +- 0.4999, s in [0, 1e12] gives 1e12; the crossing is at 1.0e6.
+- Direct callers of `newton_fit` (background families, likelihood_limits, shapes, simulator inference and others) do not use `step_edm`.

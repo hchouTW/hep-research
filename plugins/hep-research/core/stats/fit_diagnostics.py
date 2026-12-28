@@ -10,7 +10,10 @@ Hessian are evaluated at the returned point and the fit is "converged" only if
 - the estimated distance to the minimum EDM = g^T H^-1 g / 2 is at most EDM_TOL.
 
 Otherwise it is "failed", with machine-readable reasons: invalid_domain, invalid_domain_nearby,
-hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled. A minimum on a boundary of the
+hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled. The differences use the fixed
+step 1e-4 max(1, |x|). A minimum narrower than a few steps is not resolved: the difference quotient then vanishes beside
+it. FitResult.step_edm is the EDM of that error of the gradient; intervals.py refits or refuses above EDM_TOL, other
+callers see the number only. A minimum on a boundary of the
 parameter space is not judged by this interior criterion: the caller checks it with the constrained (KKT) condition,
 see boundary_kkt().
 
@@ -117,6 +120,8 @@ class FitResult:
     stop: str = ""                    # why the search stopped: step_small, no_improvement, max_iterations, invalid_start
     warnings: list = field(default_factory=list)   # converged fits only: hessian_ill_conditioned
     hessian: dict | None = None       # hessian_report() of the free parameters at x (None when not evaluated)
+    step_edm: float | None = None     # expected NLL decrease for the step error of the gradient (converged fits only)
+    curvature: list | None = None     # diagonal of the finite-difference Hessian that step_edm was computed with
 
     @property
     def ok(self) -> bool:
@@ -237,12 +242,12 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     g, hess = _derivatives(f, x, free, fx)
     if not all(math.isfinite(v) for v in g) or not all(math.isfinite(v) for r in hess for v in r):
         reasons.append("invalid_domain_nearby")
-    edm = None
+    edm = step_edm = None
     report = None
     warnings = []
     if not reasons:
         # the noise of the finite-difference Hessian, measured: the same estimate at the doubled step
-        _, hess2 = _derivatives(f, x, free, fx, 2.0)
+        g2, hess2 = _derivatives(f, x, free, fx, 2.0)
         report = hessian_report(hess, _fd_noise(hess, hess2, fx, [1e-4 * max(1.0, abs(x[i])) for i in free]))
         try:
             cholesky(hess, "Hessian", error=FitError)
@@ -262,13 +267,21 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
                 reasons.append("gradient_not_small")
             if report["class"] in ("ill-conditioned", "singular"):
                 warnings.append("hessian_ill_conditioned")
+            # the gradient's truncation error is of order h^2: a third of its change from the step h to 2h
+            err = [(b - a) / 3.0 for a, b in zip(g, g2)]
+            if all(math.isfinite(v) for v in err):
+                step = solve(hess, [[v] for v in err], error=FitError, what="Hessian")
+                step_edm = 0.5 * sum(v * s[0] for v, s in zip(err, step))
+            else:   # f is not defined at the doubled step
+                step_edm = math.inf
     if reasons:
         if stop == "max_iterations":
             reasons.append("max_iterations")
         elif stop == "no_improvement":
             reasons.append("line_search_stalled")
     return FitResult(list(x), fx, "failed" if reasons else "converged", reasons, iterations, edm, stop,
-                     warnings if not reasons else [], report)
+                     warnings if not reasons else [], report, None if reasons else step_edm,
+                     None if reasons else [hess[a][a] for a in range(len(free))])
 
 
 def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: float = EDM_TOL) -> FitResult:

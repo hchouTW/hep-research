@@ -1,0 +1,95 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-146",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-PROFILE-STEP-TOO-COARSE"
+ ],
+ "summary": "core/stats/intervals.py profile: far above the best fit, the minimum in a constrained efficiency or normalization factor is narrower than the fixed finite-difference step of the fitter. The fit accepted a point beside the minimum, and the upper end was wrong with exit 0, by factors up to 7.3 in the inputs tried.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "intervals.py was added in this commit; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
+    "introduced_basis": "matrix_element.py, whose interval uses the fits of intervals.py, was added in this commit; the code before 0.93.0 was not run",
+    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "introduced_basis": "oscillation_stats.py, whose fits are those of intervals.py, was added in this commit; the code before 0.93.0 was not run",
+    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "upper end of the profile-likelihood interval",
+   "conditional -ln L of a fit far above the best fit"
+  ],
+  "bias": "in all examples the upper end is too low, so the interval is too short; matrix_element_likelihood showed a factor 4.8 in its interval function, oscillation_stats up to 0.008 in -ln L in one constructed case",
+  "trigger": "a nuisance that multiplies the signal, with a relative width near or above 1 / z (Gaussian constraint) or a wide Poisson-form constraint, so that the profile is almost level and the upper end lies above about 2000 sqrt(n) in units of the factor's own scale (n observed events)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py"
+   ],
+   "how_to_recognize": "a profile interval whose upper end U is above 2000 sqrt(n), n the observed events, with a constrained efficiency or normalization factor of the signal"
+  }
+ },
+ "remedy": "Run the interval again with the fixed version. If it then gives no end, write the factor in a unit in which its values stay above 1 over the scan (the step is then relative to the value), or use a Neyman construction.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/f9264e23b92491e778fa81973c2716c13c2851f0"
+ ]
+}
