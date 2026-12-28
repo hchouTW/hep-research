@@ -3,10 +3,12 @@
 Expected values come from the arrays of the test, from an enumeration, or from XGBoost called directly. All data are SYNTHETIC."""
 import base64
 import contextlib
+import csv
 import importlib.util
 import io
 import itertools
 import json
+import subprocess
 import sys
 import tempfile
 import types
@@ -120,11 +122,28 @@ class Reading(InFolder):
         self.assertEqual(bdt_inputs.feature_matrix(np, chunks, ["f0"], 5).tolist(), [[0.0], [1.0], [2.0], [3.0], [4.0]])
         self.assertEqual(chunks, [{}, {}])
 
-    def test_a_sentinel_is_the_declared_number_in_double_precision(self):
-        table = events(50)
-        table["f1"][:4] = [-999.9, float(np.float32(-999.9)), np.nan, -999.8]
-        gone = np.isnan(self.read(table, missing_values={"f1": -999.9})["x"])
-        self.assertEqual(np.argwhere(gone).tolist(), [[0, 1], [2, 1]])
+    def test_a_sentinel_may_stand_in_single_precision(self):
+        table, single = events(50), float(np.float32(-999.9))
+        table["f1"][:5] = [-999.9, single, np.nan, -999.8, np.nextafter(single, 0)]
+        for declared, stored in ((-999.9, single), (single, -999.9)):  # the second one was declared as a float32 column shows it
+            state = self.read(table, missing_values={"f1": declared})
+            self.assertEqual(np.argwhere(np.isnan(state["x"])).tolist(), [[0, 1], [1, 1], [2, 1]])
+            self.assertEqual(state["rounded_sentinels"], {"f1": {"declared": declared, "stored": stored, "rows": 1}})
+        self.assertEqual(self.read(table, missing_values={"f1": -5})["rounded_sentinels"], {})
+
+    def test_the_forms_of_a_sentinel_follow_the_rule_of_the_network_tools(self):
+        """The same values are missing as with training_data.is_sentinel, but for numbers that single precision cannot hold: there 0 is a value."""
+        import training_data
+        for value in (-999, -999.0, 0, 0.1, 1e-3, 99999999, 2 ** 30, -999.9, "-7", 1e300, 1e-50):
+            forms = bdt_inputs.sentinel_forms(np, value)
+            with self.subTest(value), np.errstate(over="ignore"):
+                self.assertEqual(forms[0], float(value))
+                if value in (1e300, 1e-50):
+                    self.assertEqual(forms, [value])
+                else:
+                    self.assertTrue(training_data.is_sentinel(np.array(forms), [value]).all())
+                    self.assertEqual(set(forms), {float(value), float(np.float32(float(value)))})
+        self.assertEqual(bdt_inputs.sentinel_forms(np, float(np.float32(-999.1))), [float(np.float32(-999.1)), -999.1])
 
     def test_numbers_as_text(self):
         table = events(50)
@@ -400,6 +419,64 @@ class Reading(InFolder):
                                                                                              "folds": 2}):
             state = self.read(table, ".parquet")
         self.assertEqual(state["columns"]["cell"], [None if i % 7 == 0 else i / 4 for i in range(50)])
+
+    def test_a_run_does_not_write_over_its_inputs(self):
+        table = events(60)
+        out = self.folder / "out"
+        for name, change, words in (
+                ("the data", lambda: ("out/scores.csv", None), "--data .* is .*scores.csv"),
+                ("the data by a link", lambda: ("events.csv", (out / "scores.csv").symlink_to(self.folder / "events.csv")), "--data .* is .*scores.csv"),
+                ("the data by a second name", lambda: ("events.csv", (out / "model_fold0.json").hardlink_to(self.folder / "events.csv")), "--data .* is"),
+                ("another file", lambda: ("events.csv", (out / "fold_manifest.json").symlink_to(self.folder / "other.json")), "is a link to .*other.json"),
+                ("a new file", lambda: ("events.csv", (out / "split_report.json").symlink_to(self.folder / "absent.json")), "is a link to .*absent.json"),
+                ("the configuration", lambda: ("events.csv", None), "--config .* is .*run_summary.json"),
+                ("the manifest", lambda: ("events.csv", None), "fold_manifest .* is .*fold_manifest.json")):
+            out.mkdir()
+            (self.folder / "other.json").write_text("mine")
+            for place in ("events.csv", "out/scores.csv") if name == "the data" else ("events.csv",):
+                write_table(self.folder / place, table)
+            data, _ = change()
+            config = dict(CONFIG)
+            if name == "the manifest":
+                splits = {f"fold{k}": [str(i) for i in range(60) if i % 2 == k] for k in range(2)}
+                (out / "fold_manifest.json").write_text(json.dumps({**splits, "groups": {str(i): str(i) for i in range(60)}}))
+                config.update(id="event", fold_manifest=str(out / "fold_manifest.json"), fold_group_columns=["event"])
+            place = out / "run_summary.json" if name == "the configuration" else self.folder / "bdt.json"
+            place.write_text(json.dumps(config))
+            before = {p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}
+            text = io.StringIO()
+            with self.subTest(name), contextlib.redirect_stdout(text), unittest.mock.patch.object(bdt_inputs, "read_events", side_effect=AssertionError):
+                code = train_bdt.main(["--data", str(self.folder / data), "--config", str(place), "--negative-weights", "reject", "--out-dir", str(out)])
+                self.assertEqual(code, 2)
+                self.assertRegex(json.loads(text.getvalue())["error"], words)
+                self.assertEqual({p: p.read_bytes() for p in self.folder.rglob("*") if p.is_file()}, before)
+            for path in out.iterdir():
+                path.unlink()
+            out.rmdir()
+        folder = self.folder / "parts.parquet"
+        folder.mkdir()
+        for place in (folder, folder / "run"):
+            with self.assertRaisesRegex(bdt_inputs.InputError, "parts of the table"):
+                bdt_inputs.keep_inputs(types.SimpleNamespace(data=str(folder), config="bdt.json", out_dir=str(place)), {})
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_inputs_beside_the_results_and_a_second_run_are_fine(self):
+        """Files of an earlier run are replaced as before; the inputs may lie in the output folder under other names."""
+        for _ in range(2):
+            write_table(self.folder / "events.npz", events())
+            self.assertEqual(self.train(None, out=".")[0], 0)
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_class_whose_weights_cancel_leaves_no_files(self):
+        """The refusal comes from the evaluation, after scores.csv, the manifest and the split report were written."""
+        table = events()
+        signal = np.flatnonzero(table["label"] == 1)
+        table["w"][signal] = np.where(np.arange(len(signal)) % 2, 1.0, -1.0)
+        table["w"][signal[-1]] *= len(signal) % 2 == 0
+        with unittest.mock.patch.object(train_bdt.bdt_records, "write_scores", side_effect=train_bdt.bdt_records.write_scores) as written:
+            code, out, folder = self.train(table)
+        self.assertEqual((code, written.call_count, folder.exists()), (2, 1, False), out)
+        self.assertIn("weight", out["error"])
 
     def test_damaged_and_absent_files_are_refused(self):
         for suffix in suffixes():
@@ -773,6 +850,110 @@ class Importance(InFolder):
             self.assertAlmostEqual(whole["tree_shap_mean_abs"][name], sizes[:, j].mean(), places=6)
             self.assertAlmostEqual(part["tree_shap_mean_abs"][name], used.mean(), places=6)
             self.assertAlmostEqual(part["tree_shap_standard_error"][name], used.std(ddof=1) / 1200 ** 0.5 * (1 - 1200 / 3000) ** 0.5, places=6)
+
+
+# ---------------------------------------------------------------- all lanes in one run (join JN-7)
+
+JOIN_SENTINEL = -999.9
+JOIN_FEATURES = ["f0", "gap", "f2"]
+ONLY_EVALUATION = {"working_point_efficiencies": [0.5, 0.8], "working_point_bins": {"column": "period", "edges": [8388607.5, 8388609.5, 8388611.5]},
+                   "training_sample_kind": "simulation", "mass_column": "mass"}
+
+
+def join_sample(n=2400, seed=2):
+    rng = np.random.default_rng(seed)
+    label = rng.integers(0, 2, n)
+    gap = np.where(rng.random(n) < 0.3, JOIN_SENTINEL, rng.normal(0.4 * label, 1)).astype(np.float32)
+    return {"id": np.array([f"run{i // 40}-{i}" for i in range(n)]), "event": np.arange(n), "run": np.arange(n) // 40, "label": label,
+            "w": np.where(rng.random(n) < 0.08, -0.4, 1.0) * rng.uniform(0.5, 1.5, n), "f0": rng.normal(0.8 * label, 1), "gap": gap,
+            "f2": rng.exponential(1.0, n), "period": 8388608 + np.arange(n) // 40 % 4, "mass": rng.gamma(4.0, 20.0, n)}
+
+
+def write_parts(table, folder, parts=3):
+    import pyarrow as pa
+    import pyarrow.parquet as parquet
+    folder.mkdir()
+    n = len(table["id"])
+    for number in range(parts):
+        rows = slice(number * n // parts, (number + 1) * n // parts)
+        parquet.write_table(pa.table({k: v[rows] for k, v in table.items()}), folder / f"part-{number}.parquet")
+
+
+@unittest.skipUnless(HAS_XGB, "xgboost not installed")
+class AllLanesInOneRun(unittest.TestCase):
+    """Bins (lane B1), grouped folds and resampling (B2), domain models (C2), and a folder of parts with sentinels in float32 (F2)."""
+
+    @classmethod
+    def setUpClass(cls):
+        top = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(top.cleanup)
+        cls.folder, cls.table = Path(top.name), join_sample()
+        if HAS_PARQUET:
+            write_parts(cls.table, cls.folder / "events.parquet")
+        else:
+            np.savez(cls.folder / "events.npz", **cls.table)
+        with open(cls.folder / "names.csv", "w", newline="", encoding="utf-8") as out:
+            csv.writer(out).writerows([["id", "run"], *zip(cls.table["id"], cls.table["run"])])
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts" / "make_grouped_splits.py"), str(cls.folder / "names.csv"), "--id-column", "id",
+                               "--group-column", "run", "--mode", "hash", "--salt", "join", "--folds", "3", "--out", str(cls.folder / "folds.json")],
+                              capture_output=True, text=True, timeout=300)
+        assert done.returncode == 0, done.stdout + done.stderr
+        cls.config = {"features": JOIN_FEATURES, "label": "label", "weight": "w", "event_number": "event", "id": "id", "folds": 3,
+                      "fold_manifest": str(cls.folder / "folds.json"), "missing_values": {"gap": JOIN_SENTINEL}, "resample_scale": "std",
+                      "resample_missing": {"gap": {"fill": 0.0, "indicator_distance": 3}}, "backend": "xgboost", "objective": "auc",
+                      "hyperparameters": {"max_depth": [2, 3], "learning_rate": [0.3], "n_estimators": [12]}}
+        cls.out, cls.summary = cls.train("all", **ONLY_EVALUATION)
+
+    @classmethod
+    def train(cls, name, data=None, **config):
+        data = data or ("events.parquet" if HAS_PARQUET else "events.npz")
+        (cls.folder / f"{name}.json").write_text(json.dumps({**cls.config, **config}))
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts" / "train_bdt.py"), "--data", str(cls.folder / data), "--config",
+                               str(cls.folder / f"{name}.json"), "--negative-weights", "resample", "--out-dir", str(cls.folder / name)],
+                              capture_output=True, text=True, timeout=600)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return json.loads(done.stdout), json.loads((cls.folder / name / "run_summary.json").read_text())
+
+    def scores(self, name="all"):
+        with open(self.folder / name / "scores.csv", newline="", encoding="utf-8") as rows:
+            return list(csv.DictReader(rows))
+
+    def test_the_scores_are_those_of_the_saved_models(self):
+        import xgboost
+        rows, splits = self.scores(), json.loads((self.folder / "folds.json").read_text())
+        self.assertEqual([r["id"] for r in rows], self.table["id"].tolist())
+        x = np.column_stack([self.table["f0"], np.where(self.table["gap"] == np.float32(JOIN_SENTINEL), np.nan, self.table["gap"]), self.table["f2"]])
+        self.assertGreater(np.isnan(x).sum(), 500)
+        for k in range(3):
+            own = [i for i, r in enumerate(rows) if r["fold"] == str(k)]
+            self.assertEqual({rows[i]["id"] for i in own}, set(splits[f"fold{k}"]))
+            model = xgboost.Booster(model_file=str(self.folder / f"all/model_fold{k}.json"))
+            expected = model.predict(xgboost.DMatrix(x[own].astype(np.float32), feature_names=JOIN_FEATURES))
+            np.testing.assert_allclose([float(rows[i]["score"]) for i in own], expected, atol=1e-6, rtol=0)
+
+    def test_what_only_evaluates_changes_no_score(self):
+        self.train("plain", domain_events=0)
+        for name in ("scores.csv", "fold_manifest.json", *(f"model_fold{k}.json" for k in range(3))):
+            self.assertEqual((self.folder / "plain" / name).read_bytes(), (self.folder / "all" / name).read_bytes(), name)
+
+    def test_the_form_of_the_table_changes_nothing(self):
+        """One .npz with the sentinel as declared, against parts with the sentinel in single precision."""
+        gap = self.table["gap"].astype(float)
+        np.savez(self.folder / "whole.npz", **{**self.table, "gap": np.where(self.table["gap"] == np.float32(JOIN_SENTINEL), JOIN_SENTINEL, gap)})
+        out, summary = self.train("whole", "whole.npz", **ONLY_EVALUATION)
+        self.assertEqual((self.folder / "whole/scores.csv").read_bytes(), (self.folder / "all/scores.csv").read_bytes())
+        self.assertEqual((out["model_hash"], out["working_points_per_bin"]), (self.out["model_hash"], self.out["working_points_per_bin"]))
+        self.assertNotIn("rounded_sentinels", summary)
+        self.assertEqual(self.summary["rounded_sentinels"]["gap"]["rows"], int((self.table["gap"] == np.float32(JOIN_SENTINEL)).sum()))
+
+    def test_each_part_left_its_record(self):
+        bins = self.out["working_points_per_bin"]
+        self.assertEqual([b["signal"]["rows"] + b["background"]["rows"] for b in bins["bins"]], [1200, 1200])  # 1, 2 and 3, 4 of the 4 periods
+        self.assertEqual({tuple(m["missing_features"]) for m in self.summary["domain_models"]}, {(), ("gap",)})
+        self.assertEqual(self.summary["missing_rates"]["gap"], float((self.table["gap"] == np.float32(JOIN_SENTINEL)).mean()))
+        self.assertEqual(self.summary["fold_manifest"]["path"], str((self.folder / "folds.json").resolve()))
+        self.assertEqual(self.summary["weights"]["negative_weight_treatment"], "resampled")
+        self.assertTrue(self.summary["preprocessing"][0]["single_precision"])
 
 
 if __name__ == "__main__":

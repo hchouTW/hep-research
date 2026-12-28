@@ -145,7 +145,8 @@ unblinding.
 
 `<plugin root>/skills/hep-ml/scripts/train_bdt.py` is the executable path (backends xgboost, or scikit-learn
 HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip command when missing). Read `--help`.
-- **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), so
+- **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), or from a
+  manifest (see "Resampled training weights and user-supplied folds"), so
   the fold manifest passes `check_split_integrity.py` and every event is scored by a model whose fit never used it.
   Integer keys are exact at any size, and a key gives the same fold whether the file stores it as 1, 1.0 or "1"; store
   numbers above 2^53 as integers, because a float column has already merged neighbours. Text in exponent notation
@@ -156,13 +157,12 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   include test-fold events, inform it (not nested cross-validation).
 - **Negative weights.** XGBoost refuses negative weights ("Weights must be positive values"; checked with xgboost
   3.4.1). `--negative-weights` has no default: `reject`, `abs-train-signed-eval` (train on |w|, which learns the
-  positive plus negative density) or `drop` (from training only, which learns the positive-weight density). Both
+  positive plus negative density) `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
   distort the learned density where negative weights matter, so either is acceptable only when you show the effect
   against a signed-weight or resampled training ([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights",
   options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points always use
   the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
-  apart. Resampling (`assets/hep_metrics.py` `cell_resample`) is the alternative that keeps positive weights without
-  |w|.
+  apart. `resample` keeps positive weights without |w| (see "Resampled training weights and user-supplied folds").
 - **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
   default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
   training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the
@@ -186,13 +186,11 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
 - **Overtraining.** Compare training and test score distributions with a distance and the effective entries
   n_eff = (sum w)^2 / sum w^2. A weighted Kolmogorov-Smirnov p-value is not a valid test with weighted or signed
   events and correlated folds; do not quote one.
-- **Importance.** Gain and cover from the boosters, TreeSHAP from `pred_contribs` on the test folds. Above 20,000 events
-  TreeSHAP comes from a random subsample, with the error of that draw; for a flag that is rarely set, or an order of
-  features within about two errors, set `"importance_events": "all"`.
+- **Importance.** Gain and cover from the boosters, TreeSHAP from `pred_contribs` on the test folds.
 - **Persistence.** `save_model` as JSON or UBJSON only; never pickle (it runs code on load). scikit-learn has no
   pickle-free format, so its models are hashed, not saved.
-- **Working points** come from the out-of-fold scores with physical weights on simulation; their efficiencies in data
-  are measured separately (tag-and-probe or control samples).
+- **Working points** come from the out-of-fold scores with physical weights on simulation, with uncertainties, and per
+  bin on request: see "Working points per bin"; their efficiencies in data are measured separately (tag-and-probe or control samples).
 - **Regression.** `"task": "regression"` (objective `rmse`) fits an energy or momentum calibration with the same
   folds; the test folds give the RMSE, the bias and the ml-artifact regression checks (response and resolution in bins
   of the true and of the predicted value, the outlier fraction; closure on another truth spectrum needs a second
@@ -244,7 +242,7 @@ classes there and their uncertainties; with `working_point_bins` also for each b
 ```
 
 - **The bin column** can be pT, energy, rigidity, a period number; it need not be a feature. A bin holds `low <= value < high`, the last
-  one also its upper edge; a column stored in single precision is compared with the edges in single precision. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
+  one also its upper edge; a column stored in single precision, unless it holds integers only, is compared with the edges in single precision. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
   `rows_outside` counts them and the run warns. The result is `working_points_per_bin`, in the output and in `run_summary.json`.
 - **Efficiency reached and target.** No cut divides rows with equal scores, and a small model gives few distinct scores, so
   `signal_efficiency` can lie well above the target. Quote the value reached. `signal_fraction_at_cut` is the share of the signal

@@ -26,7 +26,7 @@ VARIANTS = {
     "leaf name in the output": (INPUTS, "chunk = {name: found[leaf] for name, leaf in leaves.items()}", "chunk = {leaf: found[leaf] for name, leaf in leaves.items()}"),
     "dot of an RNTuple field as a path": (INPUTS, "            if ntuple:  #", "            if False:  #"),
     "chunks of an RNTuple from the start": (INPUTS, '"entry_start": start,', '"entry_start": 0,'),
-    "folder by file name": (INPUTS, "for fragment in table.fragments:", 'for fragment in sorted(table.fragments, key=lambda f: f.path.rpartition("/")[2]):'),
+    "folder by file name": (INPUTS, "        for fragment in table.fragments:", '        for fragment in sorted(table.fragments, key=lambda f: f.path.rpartition("/")[2]):'),
     "partitions of a folder lost": (INPUTS, "fragment.to_batches(schema=table.schema, columns=wanted", "fragment.to_batches(columns=wanted"),
     "used name twice accepted": (INPUTS, "for name in dict.fromkeys(names) if header.count(name) > 1]:", "for name in []]:"),
     "blank line is an error": (INPUTS, "            if not row:\n                continue\n", ""),
@@ -53,9 +53,8 @@ VARIANTS = {
     "chunks kept": (INPUTS, "        chunk.clear()\n", ""),
     "single precision features": (INPUTS, "np.empty((n, len(features))), 0", "np.empty((n, len(features)), dtype=np.float32), 0"),
     "every column kept": (INPUTS, 'if c in (label, cfg["weight"]))', "if True)"),
-    "sentinel in single precision": (INPUTS, 'x[x[:, j] == float(cfg["missing_values"][f]), j]',
-                                     'x[x[:, j].astype(np.float32) == np.float32(cfg["missing_values"][f]), j]'),
-    "sentinel ignored": (INPUTS, "    mark_missing(np, cfg, x)\n", ""),
+    "sentinel in single precision ignored": (INPUTS, "declared, *others = sentinel_forms(np, cfg[\"missing_values\"][f])", "declared, *others = float(cfg[\"missing_values\"][f]),"),
+    "sentinel ignored": (INPUTS, "    rounded = mark_missing(np, cfg, x)\n", "    rounded = {}\n"),
     "lengths not compared": (INPUTS, "if count != rows.get(label, count):", "if False:"),
     "label by value": (INPUTS, 'signal = (str(signal_label), str(float(signal_label)))', 'signal = (str(signal_label),)'),
     "negative zero is zero": (INPUTS, 'if kind and not (kind == "f" and (np.signbit(values) & (values == 0)).any()):', "if kind:"),
@@ -112,7 +111,7 @@ VARIANTS = {
 }
 
 
-def main():
+def main(variants=VARIANTS, modules=(MODULE,)):
     root, jobs = Path(sys.argv[1]).resolve(), int(sys.argv[3]) if len(sys.argv) > 3 else 4
 
     def run(item):
@@ -126,12 +125,12 @@ def main():
                 source = target.read_text(encoding="utf-8")
                 count = source.count(change[1])
                 target.write_text(source.replace(change[1], change[2]), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-B", "-m", "unittest", MODULE], cwd=copy, capture_output=True, text=True, timeout=1500,
+            done = subprocess.run([sys.executable, "-B", "-m", "unittest", *modules], cwd=copy, capture_output=True, text=True, timeout=1500,
                                   env={**os.environ, "OMP_NUM_THREADS": "1"})
         failing = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)))
         return name, {"places": count, "found_by": failing, "ran": bool(re.search(r"^Ran \d+ test", done.stderr, re.M))}
     with ThreadPoolExecutor(jobs) as pool:
-        report = dict(pool.map(run, [("unchanged", None), *VARIANTS.items()]))
+        report = dict(pool.map(run, [("unchanged", None), *variants.items()]))
     unchanged = report.pop("unchanged")
     bad = [name for name, r in report.items() if r["places"] != 1 or not r["found_by"] or not r["ran"]]
     good = not bad and unchanged["ran"] and not unchanged["found_by"]

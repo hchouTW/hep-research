@@ -14,7 +14,7 @@ for _folder in (_ASSETS, _ASSETS.parents[2]):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 from bdt_folds import fold_parts  # noqa: E402
-from bdt_inputs import InputError, numeric_column  # noqa: E402
+from bdt_inputs import InputError, numeric_column, sentinel_forms  # noqa: E402
 from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
 ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
@@ -435,20 +435,21 @@ def event_units(np, keys):
 
 
 def _bin_values(state: dict, column: str):
-    """The bin column as numbers; a value declared in missing_values, also as stored in single precision, becomes NaN."""
+    """The bin column as numbers; a value declared in missing_values becomes NaN, by the rule for features."""
     np, sentinels = state["np"], state["cfg"]["missing_values"]
     values = numeric_column(state, column)
     if column in sentinels:
-        sentinel = float(sentinels[column])
-        with np.errstate(over="ignore"):
-            values = np.where((values == sentinel) | (values == float(np.float32(sentinel))), np.nan, values)
+        values = np.where(np.isin(values, sentinel_forms(np, sentinels[column])), np.nan, values)
     return values
 
 
 def _comparable_edges(np, value, edges: list[float]) -> list[float]:
     """The edges, rounded to single precision when the column holds single-precision numbers only: 0.7 stored so lies below 0.7.
-    An integer edge, as for run numbers, stays."""
+    An integer edge, as for run numbers, stays, and so does every edge of a column of integers: rounded, the edge 8388607.5
+    would be 8388608."""
     finite = value[np.isfinite(value)]
+    if np.array_equal(finite, np.rint(finite)):
+        return edges
     with np.errstate(over="ignore"):
         single, rounded = finite.astype(np.float32), [e if e.is_integer() else float(np.float32(e)) for e in edges]
     if not len(finite) or not np.array_equal(single, finite):

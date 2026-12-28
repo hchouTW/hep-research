@@ -250,24 +250,13 @@ def write_domain_models(state: dict) -> dict:
 # ---------------------------------------------------------------- what a new sample is compared with
 
 def rounded_sentinels(state: dict) -> dict:
-    """Features that hold their declared sentinel rounded to single precision: the trainer compares exactly and took these
-    values for numbers."""
-    np, cfg, found = state["np"], state["cfg"], {}
-    for j, name in enumerate(cfg["features"]):
-        if name not in cfg["missing_values"]:
-            continue
-        declared = float(cfg["missing_values"][name])
-        with np.errstate(over="ignore"):
-            stored = float(np.float32(declared))
-        if stored != declared and math.isfinite(stored) and (rows := int((state["x"][:, j] == stored).sum())):
-            found[name] = {"declared": declared, "stored": stored, "rows": rows}
-    for name, value in found.items():
-        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, the sentinel {value['declared']!r} rounded to single "
-                "precision. They were trained as ordinary values, not as missing ones. Store the column as float64, or declare the "
-                "rounded value in missing_values")
+    """Features whose sentinels stood in another precision than declared: missing values as declared, but the user should know."""
+    for name, value in state["rounded_sentinels"].items():
+        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, the sentinel {value['declared']!r} in another precision. They were "
+                "taken as missing values")
         state["warnings"].append(text)
         print(f"WARNING: {text}", file=sys.stderr)
-    return found
+    return state["rounded_sentinels"]
 
 
 def add_sample_records(state: dict) -> None:
@@ -339,7 +328,8 @@ def write_summary(args, state: dict) -> None:
         "split_manifest": str(state["split_manifest"].resolve()), "split_manifest_sha256": state["split_manifest_sha256"],
         "split_check": {"tool": "check_split_integrity.py", "result": "pass", "report": str(state["split_report"].resolve())},
         "training_domain": domain,
-        "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"]}]
+        "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"],
+                            "single_precision": True}]
                           if cfg["missing_values"] else []),
         "weights": weights_record(args, state),
         "model_hash": state["model_hash"], "models": state["model_files"],

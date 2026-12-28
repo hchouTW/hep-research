@@ -28,7 +28,8 @@ Keys of state, by the stage that sets them (n events, K folds; masks are Boolean
   read_configuration   np (NumPy), cfg, defaults_used, modules, warnings, summary_additions, result_additions
   open_backend         backend
   read_events          columns (text: list; numbers: array of the stored type), n, ids (texts), regression (bool), x (n x features,
-                       float64, NaN = missing), y (classes: 1 signal, 0 background), w (signed physical weights), mass (or None)
+                       float64, NaN = missing), y (classes: 1 signal, 0 background), w (signed physical weights), mass (or None),
+                       rounded_sentinels (per feature: sentinels in another precision than declared, taken as missing)
   apply_policy         negative (mask), weights (the output's "weights"), training_weight (before the factors of a fold),
                        used_in_training (mask of the policy)
   assign_folds         n_folds, fold (0 to K-1 per event), fold_rule (method, key columns, forms), grouping_key,
@@ -45,7 +46,8 @@ Keys of state, by the stage that sets them (n events, K folds; masks are Boolean
   evaluate             test_metrics, regression_validation, overtraining, working_points, mass_sculpting
   add_importance       importance
   record_environment   environment (block of the run summary)
-  write_summary        model_hash, model_files, summary
+  save_models          model_hash, model_files
+  write_summary        summary
 
 bdt_folds.fold_parts(state, k) gives the masks of one fold: train, early_stopping, validation, test.
 """
@@ -54,6 +56,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 import sys
 import zipfile
 from contextlib import contextmanager
@@ -561,14 +564,61 @@ def class_labels(np, values, signal_label):
     return np.array([1.0 if str(v).strip() in signal else 0.0 for v in (values.tolist() if kind else values)])
 
 
-def mark_missing(np, cfg: dict, x) -> None:
-    """Sentinels become NaN. A value is one only when it equals the declared number in double precision."""
+def sentinel_forms(np, declared) -> list[float]:
+    """The numbers that stand for a declared sentinel: itself and its value in single precision, as in training_data.is_sentinel; and for a declared
+    number that is itself a single-precision one with a fraction, -999.0999755859375, its short decimal form, -999.1. A number that single
+    precision cannot hold (1e300, 1e-50) has no second form: it would be infinity or 0."""
+    value = float(declared)
+    with np.errstate(over="ignore", under="ignore"):
+        single = np.float32(value)
+    if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):
+        return [value]
+    other = float(single)
+    if other == value and not value.is_integer():
+        other = float(str(single))
+    return [value] if other == value else [value, other]
+
+
+def mark_missing(np, cfg: dict, x) -> dict:
+    """Sentinels become NaN. Returns, for each feature with values that only equal the second form of its sentinel, {declared, stored, rows}."""
+    rounded = {}
     for j, f in enumerate(cfg["features"]):
         if f in cfg["missing_values"]:
-            x[x[:, j] == float(cfg["missing_values"][f]), j] = np.nan
+            declared, *others = sentinel_forms(np, cfg["missing_values"][f])
+            x[x[:, j] == declared, j] = np.nan
+            for other in others:
+                if len(rows := np.flatnonzero(x[:, j] == other)):
+                    x[rows, j] = np.nan
+                    rounded[f] = {"declared": declared, "stored": other, "rows": len(rows)}
+    return rounded
 
 
-# ---------------------------------------------------------------- end of a run
+# ---------------------------------------------------------------- files of the user, end of a run
+
+# every file that a run writes into --out-dir
+RUN_FILES = re.compile(r"(fold_manifest|split_report|run_summary)\.json|scores\.csv|model_fold\d+\.(json|ubj)|domain_model_\d+\.json")
+
+
+def keep_inputs(args, cfg: dict) -> None:
+    """Refuses a run that would write over its own inputs, over a file outside --out-dir that a link there names, or into a folder of data."""
+    out_dir, manifest = Path(args.out_dir), cfg.get("fold_manifest")
+    inputs = {"--data": Path(args.data), "--config": Path(args.config),
+              **({"fold_manifest": Path(getattr(manifest, "path", manifest))} if manifest is not None else {})}
+    try:
+        written = [path for path in sorted(out_dir.iterdir()) if RUN_FILES.fullmatch(path.name)] if out_dir.is_dir() else []
+        for path in written:
+            for name, given in inputs.items():
+                if path.exists() and given.exists() and path.samefile(given):
+                    raise InputError(f"{name} {given} is {path}, a file that this run writes: it would be lost. Copy it to another folder, or choose "
+                                     "another --out-dir")
+            if path.is_symlink():
+                raise InputError(f"{path} is a link to {path.resolve()}: the run would write over that file. Remove the link, or choose another --out-dir")
+        data = inputs["--data"].resolve()
+        if data.is_dir() and data in (out_dir.resolve(), *out_dir.resolve().parents):
+            raise InputError(f"--out-dir {out_dir} lies in the folder {args.data} of the events: the files of the run would become parts of the table")
+    except (OSError, RuntimeError) as exc:  # RuntimeError: links in a circle
+        raise InputError(f"cannot read the output folder {out_dir}: {exc}") from exc
+
 
 @contextmanager
 def removes_new_files(out_dir, patterns):
@@ -639,14 +689,14 @@ def read_events(args, state: dict) -> None:
     except (TypeError, ValueError) as exc:
         raise InputError(f"a feature, weight or label value is not numeric: {exc}") from exc
     mass = numeric_column(state, cfg["mass_column"]) if cfg.get("mass_column") else None
-    mark_missing(np, cfg, x)
+    rounded = mark_missing(np, cfg, x)
     if not np.all(np.isfinite(w)):
         raise InputError("non-finite event weight")
     if reg and not np.all(np.isfinite(y)):
         raise InputError("non-finite regression target")
     if not reg and (y.sum() == 0 or y.sum() == n):
         raise InputError("both classes (signal_label and the rest) must be present")
-    state.update(x=x, y=y, w=w, mass=mass)
+    state.update(x=x, y=y, w=w, mass=mass, rounded_sentinels=rounded)
     if not reg:
         state["warnings"].extend(missing_in_one_class(np, x, y, features))
 

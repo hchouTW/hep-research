@@ -15,6 +15,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -292,6 +293,7 @@ def without_warning(text: bytes) -> bytes:
 
 def verdict(name, parent, changed, earlier):
     """(kind, faults). earlier: files of a run before this one in the same folder."""
+    changed = {k: re.sub(rb',\s*"single_precision": true', b"", v) if k in ("artifact", "file run_summary.json") else v for k, v in changed.items()}
     code, faults = (parent["exit code"], changed["exit code"]), []
     files = [{k: v for k, v in r.items() if k.startswith("file ")} for r in (parent, changed)]
     if code[1] != b"0" and (added := sorted(set(files[1]) - earlier)) and "split_report" not in changed["stdout"].decode():
