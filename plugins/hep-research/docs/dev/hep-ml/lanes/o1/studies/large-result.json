@@ -3,29 +3,43 @@
   "kind": "check",
   "file": "large.npz",
   "exit_code": 0,
-  "seconds": 29.3,
-  "peak_rss_mb": 975
+  "seconds": 34.9,
+  "peak_rss_mb": 971
+ },
+ {
+  "kind": "check-features",
+  "file": "large.npz",
+  "exit_code": 0,
+  "seconds": 7.8,
+  "peak_rss_mb": 536
+ },
+ {
+  "kind": "small-chunks",
+  "file": "narrow.root",
+  "rows": 1000000,
+  "seconds": 0.5,
+  "peak_rss_mb": 140
  },
  {
   "kind": "whole",
   "file": "narrow.csv",
   "rows": 1000000,
-  "seconds": 1.8,
-  "peak_rss_mb": 382
+  "seconds": 1.7,
+  "peak_rss_mb": 383
  },
  {
   "kind": "chunks",
   "file": "narrow.csv",
   "rows": 1000000,
   "seconds": 1.8,
-  "peak_rss_mb": 97
+  "peak_rss_mb": 96
  },
  {
   "kind": "whole",
   "file": "narrow.npz",
   "rows": 1000000,
   "seconds": 0.0,
-  "peak_rss_mb": 83
+  "peak_rss_mb": 82
  },
  {
   "kind": "chunks",
@@ -39,14 +53,14 @@
   "file": "narrow.parquet",
   "rows": 1000000,
   "seconds": 0.1,
-  "peak_rss_mb": 228
+  "peak_rss_mb": 224
  },
  {
   "kind": "chunks",
   "file": "narrow.parquet",
   "rows": 1000000,
   "seconds": 0.1,
-  "peak_rss_mb": 151
+  "peak_rss_mb": 149
  },
  {
   "kind": "whole",
@@ -59,7 +73,7 @@
   "kind": "chunks",
   "file": "narrow.root",
   "rows": 1000000,
-  "seconds": 1.1,
-  "peak_rss_mb": 156
+  "seconds": 0.3,
+  "peak_rss_mb": 142
  }
 ]

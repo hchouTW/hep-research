@@ -1,15 +1,16 @@
 unit: O1
-status: review round 1, fixes in work
+status: review round 1 fixed, gates submitted
 branch: task/hep-ml-o1
-product_commit: 57b9be1ef4f0ab87a888f202a0d6031b510d98bb   # later commits change this record folder only
+product_commit: 5ddeef3ee   # later commits change tests, the page, inventories and this record folder only
 reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their own
 interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, csv_time: unchanged}
-card_sha256: 81dae7ab9832b6d1fce15448fd2a15113c6e088d0168225652ae32aa4e87f528
+card_sha256: 4ad60d1f278fd849321de8d76ae63d2d2a82d5c7400d9a80d710fc89566a50af
 interfaces: {provides: [I1], uses: [I4, I5]}
-studies:
-  toys: {commit: 930475aa0, base_seed: 20261229, tasks: 8, toys: 3040, core_hours: 0.29, split_test_from: b8823a69a}
-  large: {commit: 930475aa0, core_hours: 0.05}
-  after_that: only names of variables changed in the tool; 5% of the toys were repeated at 69b031d2d and are identical
-broken_variants: {reader: "8 of 8 caught", tool: "20 of 20 caught", note: "two were caught only after their test was made stronger"}
+studies:   # round 1 of the review; the runs before it are in the history of this file
+  toys: {commit: 5ddeef3ee, base_seed: 20261229, tasks: 8, toys: 4320, split_test_from: b8823a69a}
+  large: {commit: 5ddeef3ee}
+  failed_first: "S6 at 54b937738 to 5 of 60 tables; rule changed, limit kept"
+broken_variants: {reader: "12 of 12 caught", tool: "46 of 46 caught", note: "six were caught only after their test was made stronger"}
+review: {round_1: "review-round1.json, review-dispositions.md"}
 joins: {JN-1: open, JN-3: open, JN-6: open}
-next_action: "review (W6)"
+next_action: "second look of the reviewer (W6)"

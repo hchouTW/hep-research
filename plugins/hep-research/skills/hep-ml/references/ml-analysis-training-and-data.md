@@ -146,6 +146,7 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   ones (a mass point, a particle code): look at such features yourself.
 - **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
   clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
+  1,000,000 rows with 20 features take about 35 s and 1 GB.
 - **Not covered:** a copy under another id that is not exact (rounded, in single precision, shifted by 1e-9); a leak that only a combination of
   features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers. An empty report is no proof of a clean table.
 - Do not run it on observed data of a blinded region: it prints values and fractions of the features.

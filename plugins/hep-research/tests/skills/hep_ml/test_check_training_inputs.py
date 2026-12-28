@@ -301,7 +301,15 @@ class FeatureTests(ToolCase):
         columns["label"] = (np.arange(4000) % 100 == 0).astype(int)
         columns["planted"] = np.where(columns["label"] == 1, 0, columns["planted"] + (columns["planted"] == 0))
         finding = self.run_tool("--events", self.table(**columns), *options, code=1)["findings"][0]
-        self.assertAlmostEqual(finding["chance_bound"], 2 * 0.5 ** 40, delta=1e-12)  # 40 rows, two features, AUC 1
+        self.assertAlmostEqual(finding["chance_bound"] / 0.5 ** 40, 2, places=6)  # 40 rows, two features, AUC 1
+        columns["w"] = np.where(np.arange(4000) == 0, 1e4, 1.0)  # one row has nearly all the weight of its class
+        report = self.run_tool("--events", self.table(**columns), *options, "--weight-column", "w", code=3)
+        self.assertEqual(report["not_run"], [{"check": "features", "reason": "separation-may-be-chance"}])
+        run = np.repeat(np.arange(16), 250)  # 8 runs of each class count as 8, not as 2,000 rows
+        columns = {"label": run % 2, "run": run, "y": clean()["x0"], "planted": np.where(run % 2, 0, columns["planted"] + (columns["planted"] == 0))}
+        options = ("--label-column", "label", "--group-column", "run", "--folds", "3", "--skip", "sentinels,constant,permuted,duplicates")
+        record = self.run_tool("--events", self.table(**columns), *options, code=3)["checks"]["features"]["separation_may_be_chance"][0]
+        self.assertAlmostEqual(record["chance_bound"], 2 * 0.5 ** 8, places=12)
         self.assertAlmostEqual(tool.chance_bound(0.9, 10), (0.9 ** 0.9 * 0.1 ** 0.1 * 2) ** -10, places=12)
 
     def test_accepted_feature(self):
@@ -585,6 +593,7 @@ class RecognitionTests(ToolCase):
         report = self.run_tool("--events", path, *self.ONLY, "--group-column", "run", "--source-column", "file", "--process-column",
                                "process", code=3)  # the comparison was asked for, and there is none
         self.assertEqual(report["not_run"], [{"check": "source", "reason": "one-source-per-process"}])
+        self.assertEqual((report["checks"]["source"]["status"], report["not_in_verdict"]), ("not-run", []))
         self.assertEqual(len(report["checks"]["source"]["one_source_only"]), 2)
         some = self.sources()
         some["file"] = np.where(some["process"] == "qcd", "c", some["file"])  # one file for qcd, two for top

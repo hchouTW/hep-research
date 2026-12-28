@@ -7,9 +7,9 @@ Entered by the orchestrator; the lane does not own these files.
 Remove the line of `scripts/check_training_inputs.py` from the list "in preparation" and add:
 
 - hep-ml: new `scripts/check_training_inputs.py` checks a training table before any training: sentinel values (-999, -1, clipped or repeated
-  values), constant and class-only features, single features that are implausibly strong, one event under several ids, groups in several
+  values), constant and class-only features, single features that are implausibly strong, with or without order, one event under several ids, groups in several
   splits, permuted labels, and whether the splits or the source files can be told apart by the features. It changes nothing, and says which
-  check could not run (exit 3).
+  check could not run or covers a part of the table only (exit 3).
 - hep-ml: `assets/table_reader.py` also reads Parquet and ROOT files (TTree and RNTuple). Ids keep their last digit, list columns come
   back unpadded, and a null is refused in an id column. CSV columns without a name (a pandas index) are left out, and a file with another
   suffix is read as CSV.

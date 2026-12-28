@@ -124,6 +124,170 @@
    "toys": 100,
    "limit": 0,
    "met": true
+  },
+  "S5 charge": {
+   "count": 0,
+   "toys": 60,
+   "limit": 0,
+   "met": true
+  },
+  "S5 layer": {
+   "count": 0,
+   "toys": 60,
+   "limit": 0,
+   "met": true
+  },
+  "S5 mass-points": {
+   "count": 0,
+   "toys": 60,
+   "limit": 0,
+   "met": true
+  },
+  "S5 particle-codes": {
+   "count": 0,
+   "toys": 60,
+   "limit": 0,
+   "met": true
+  },
+  "S6 ratio of counts": {
+   "count": 1,
+   "toys": 60,
+   "limit": 0.05,
+   "met": true
+  },
+  "S6 ratio of counts, unused tables": {
+   "count": 1,
+   "toys": 300,
+   "limit": 0.05,
+   "met": true
+  },
+  "S5 codes, unused tables": {
+   "count": 0,
+   "toys": 300,
+   "limit": 0,
+   "met": true
+  },
+  "L3b copies under other ids, permuted labels": {
+   "mean_difference": -7.913811597282105e-05,
+   "met": true
+  },
+  "L3b copies under other ids": {
+   "count": 40,
+   "toys": 40,
+   "at_least": 1,
+   "met": true
+  },
+  "L3b shifted copies, found by no check": {
+   "count": 0,
+   "toys": 40,
+   "limit": 0,
+   "met": true
+  },
+  "L7 unrelated features": {
+   "count": 0,
+   "toys": 300,
+   "limit": 0,
+   "met": true
+  },
+  "L7 mean separation, lognormal": {
+   "mean_difference": 0.00036547203208747714,
+   "largest": 0.5553208590820645,
+   "se": 0.001050333999380122,
+   "met": true
+  },
+  "L7 mean separation, cauchy": {
+   "mean_difference": -6.21491587859957e-07,
+   "largest": 0.5419692709136912,
+   "se": 0.0009760719632966935,
+   "met": true
+  },
+  "L7 mean separation, codes": {
+   "mean_difference": -0.0007742964106896011,
+   "largest": 0.5449079553861861,
+   "se": 0.0010917141856972114,
+   "met": true
+  },
+  "L7 mean separation, empty_or_not": {
+   "mean_difference": 0.0002893193692049545,
+   "largest": 0.5473649876993065,
+   "se": 0.0009020451985392528,
+   "met": true
+  },
+  "L7 mean separation, integers": {
+   "mean_difference": 0.0015995941304707273,
+   "largest": 0.5551741645218653,
+   "se": 0.0009632219755077497,
+   "met": true
+  },
+  "L7 mean separation, counts": {
+   "mean_difference": -0.0005978364245802226,
+   "largest": 0.5371103186375832,
+   "se": 0.0009441028441269399,
+   "met": true
+  },
+  "L7 mean separation, offset": {
+   "mean_difference": -0.00028356127375178675,
+   "largest": 0.5515037237506843,
+   "se": 0.0010160744197333566,
+   "met": true
+  },
+  "L7 mean separation, flag": {
+   "mean_difference": 0.00013821306987760185,
+   "largest": 0.5076368008695358,
+   "se": 0.00016230684160791604,
+   "met": true
+  },
+  "L8 mean separation at 0.985": {
+   "mean_difference": -0.0009597729148753675,
+   "mean_rank_auc": 0.5003688850935624,
+   "met": true
+  },
+  "L8 mean separation at 0.995": {
+   "mean_difference": -0.0006362796973923279,
+   "mean_rank_auc": 0.5000377648051317,
+   "met": true
+  },
+  "L8 flagged at 0.985": {
+   "count": 0,
+   "toys": 100,
+   "limit": 0.05,
+   "met": true
+  },
+  "L8 flagged at 0.995": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 0.95,
+   "met": true
+  },
+  "L9 code": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 1,
+   "met": true
+  },
+  "L9 continuous": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 1,
+   "met": true
+  },
+  "L10 separation of at least 0.7 by chance": {
+   "share": 0.032,
+   "tested": 20000,
+   "bound": 0.26806492882458044,
+   "met": true
+  },
+  "L10 separation of at least 0.8 by chance": {
+   "share": 0.0009,
+   "tested": 20000,
+   "bound": 0.04577962699109701,
+   "met": true
+  },
+  "L10 separation of at least 0.9 by chance": {
+   "share": 0.0,
+   "tested": 20000,
+   "bound": 0.0027696694038505097,
+   "met": true
   }
  },
  "mean_permuted_auc_of_clean_tables": {

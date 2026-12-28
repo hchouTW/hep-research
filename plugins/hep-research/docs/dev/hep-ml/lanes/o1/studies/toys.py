@@ -321,7 +321,7 @@ def judge(out_dir):
         rows[f"S5 {name}"] = at_most("codes-and-ratios", 0, lambda r: name in r["flagged"])
     rows["S6 ratio of counts"] = at_most("codes-and-ratios", 0.05, lambda r: "ratio" in r["flagged"])
     rows["S6 ratio of counts, unused tables"] = at_most("codes-and-ratios-again", 0.05, lambda r: "ratio" in r["flagged"])
-    rows["S5 codes, unused tables"] = at_most("codes-and-ratios-again", 0, lambda r: set(CODES) & set(r["flagged"]))
+    rows["S5 codes, unused tables"] = at_most("codes-and-ratios-again", 0, lambda r: bool(set(CODES) & set(r["flagged"])))
     other = records["copies-under-other-ids"]
     off = float(np.mean([r["permuted_auc"] for r in other])) - 0.5
     rows["L3b copies under other ids, permuted labels"] = {"mean_difference": off, "met": abs(off) <= 0.01}
