@@ -122,7 +122,7 @@ def reader_cases():
     arrow("small row groups", lambda t: {}, row_group=7, event_number=["period", "event"], id="row")
     arrow("list as key", lambda t: {"run": pa.array([[int(r), 1] for r in t["run"]])}, event_number=["run", "event"])
     arrow("list feature", lambda t: {"f1": pa.array([[1.0]] * 600)})
-    arrow("decimal feature", lambda t: {"f1": pa.array(np.round(100 * t["f1"]).astype(int)).cast(pa.decimal128(20, 2))})
+    arrow("decimal feature", lambda t: {"f1": pa.array(np.round(100 * t["f1"]).astype(int)).cast(pa.decimal128(38, 2))})
     arrow("date id", lambda t: {"row": pa.array(np.arange(600).astype("datetime64[D]"))}, id="row")
     arrow("null column", lambda t: {"f1": pa.nulls(600)})
     arrow("column that is not needed", lambda t: {"other": pa.array([{"a": 1}] * 600)})

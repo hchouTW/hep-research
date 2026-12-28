@@ -44,9 +44,14 @@ Method:
            The run warns when the lighter class of a fold keeps too little weight to be split off, and fails when a
            selected fold model has no split at all.
   checks   overtraining: the weighted Kolmogorov distance between the training and test score distributions per
-           class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Importance
-           (xgboost): gain, cover and TreeSHAP (mean |pred_contribs| on the test folds). Working points: score cuts
-           at the target signal efficiencies, from the out-of-fold scores with physical weights (simulation).
+           class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Working points: score
+           cuts at the target signal efficiencies, from the out-of-fold scores with physical weights (simulation).
+  importance (xgboost) gain, cover and TreeSHAP: the mean |pred_contribs| of the test-fold events, without weights. With more than
+           "importance_events" events it is estimated from a random subsample of that many (tree_shap_events), and
+           tree_shap_standard_error is the error of this draw against the value for all events. It covers nothing else: not
+           another training, nor the statistics of the simulated sample. When a conclusion rests on the order of features whose
+           values differ by less than about two errors, set "importance_events": "all"; it takes time in proportion.
+           Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
            error; "objective" must be "rmse" (the hyperparameter point with the lowest weighted validation RMSE is kept).
            The test folds give the RMSE, the mean bias and the ml-artifact regression checks: response (median of
@@ -61,7 +66,9 @@ Method:
            the sha256 of the tree node arrays. No pickle is written or read.
 Input:
   --data FILE    CSV (header row), .npz (one array per column; loaded without pickle), .parquet (pyarrow) or .root
-                 (uproot; config "tree")
+                 (uproot; config "tree"). Only the needed columns are read. NaN and a null in a feature count as missing; a
+                 null id, label, key or weight, a CSV row with another number of cells than the header, and a blank line
+                 between rows are refused. The xgboost backend refuses features that are infinite in single precision
   --config JSON  {"features": [...], "label": COL, "signal_label": 1, "weight": COL, "event_number": COL or [COLS],
                   "folds": K, "backend": "xgboost"|"sklearn", "hyperparameters": {"max_depth": [...],
                   "learning_rate": [...], "n_estimators": [...]}, "objective": "auc"|"asimov",
@@ -70,15 +77,19 @@ Input:
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
                   "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
                   "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none"),
-                  "asimov_min_background_neff" (not set)}
+                  "asimov_min_background_neff" (not set), "importance_events" (20000, or "all"),
+                  "device" (xgboost: "cpu"|"cuda"|"cuda:<n>"; the run ends when XGBoost finds no such GPU)}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
 policy's training density, when negative weights are present; a class with too little training weight;
-an Asimov cut with few background events).
-Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
+an Asimov cut with few background events). A run without a result removes the files that it added, except a split report
+with its manifest; files of an earlier run in the folder stay, but some may have been replaced.
+Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version. A GPU
+gives other models than the CPU; no GPU run of this tool has been tested.
 Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
-column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing
+column, bad config, missing --negative-weights, a fold or all validation parts too small, a training that the backend
+refuses); 3 incomplete (also: no GPU for "device") or a missing
 dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output gives the pip command; negative weights under
 reject; a leaky or incomplete fold manifest).
 Run: python3 <plugin root>/skills/hep-ml/scripts/train_bdt.py --data events.csv --config bdt.json \

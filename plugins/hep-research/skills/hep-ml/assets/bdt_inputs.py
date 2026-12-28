@@ -258,7 +258,7 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
             chunks = _chunks(path, suffix, tree, [*(c for c in stored if c not in with_nulls), *texts],
                              [c for c in numeric if c not in texts])
             for chunk in chunks:
-                chunk.update({c: _floats(c, chunk[c].tolist()) for c in texts})
+                chunk.update({c: _floats(c, chunk[c]) for c in texts})
     except table_reader.TableError as exc:
         raise InputError(str(exc)) from exc
     except table_reader.MissingDependency as exc:
