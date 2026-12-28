@@ -24,7 +24,7 @@ studies:
   large_sample: 1000000 rows, 20 bins, 3 targets in about 2 s and 0.27 GB
 review: {rounds: 1, critical: 0, major: 0, minor: 10, fixed: 9, open_findings: 1}  # files-after-exit-2 goes to F2 and JN-7
 joins_passed: []
-core_hours: 19.2
+core_hours: 20.9  # 19.2 charged and about 1.7 estimated for run 602
 open_points:
   - texts-for-other-files.md for F2, lane A and the README
 next_action: re-review of the changes, then the merge train
