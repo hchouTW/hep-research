@@ -22,7 +22,8 @@ Cramer-Rao covariance is Sigma = F^-1 (simcal works with D = -2 ln L and Sigma =
   The eigenvalues of F depend on the units (a yield of 1e4 and a mass in TeV give a ratio of 1e-10 or less without any
   degeneracy), so a matrix that fails the ratio is judged again, and inverted, in units of the conditional errors
   1 / sqrt(F_ii), where its diagonal is 1. eigen_screen does the same.
-- jacobian(): central differences with step h_i = step * max(1, |theta_i|), one-sided at a declared bound.
+- jacobian(): central differences with step h_i = step * max(1, |theta_i|), one-sided at a declared bound. A column that
+  changes by more than JACOBIAN_TOL when the step is halved is refused (a parameter in a unit far from its scale).
 - Comparison with toys (the R1 approximation rule of the hep-statistics plan, section R2): relative difference
   delta = sigma_forecast / sigma_toys - 1, sigma_comb = the relative standard error of the toy standard deviation by the
   delta method with the sample kurtosis, sqrt((m4 / m2^2 - 1) / (4 N)); fails when |delta| > tau + z_{1-alpha/(2m)}
@@ -41,6 +42,7 @@ from statistics import NormalDist
 import numpy as np
 
 DEGENERATE_EIG = 1e-10     # eigenvalue / largest eigenvalue below which a direction is degenerate (degeneracy.py's value)
+JACOBIAN_TOL = 0.01        # largest change of a Jacobian column between the step h and h / 2, relative to its largest entry
 SYMMETRY_TOL = 1e-12       # |C - C^T| <= SYMMETRY_TOL * max|C|
 BETA = 0.2                 # the plan's power convention (R2: beta = 0.2 [Proposal])
 
@@ -162,7 +164,21 @@ def scale_information(parts: dict, k: float) -> np.ndarray:
 
 
 def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndarray:
-    """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector."""
+    """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector.
+    Refuses a parameter whose column is not stable under halving of the step."""
+    out = _differences(func, theta, lower, upper, step)
+    half = _differences(func, theta, lower, upper, 0.5 * step)
+    if not (np.all(np.isfinite(out)) and np.all(np.isfinite(half))):
+        raise FisherError("the Jacobian has a non-finite entry at theta0")
+    for i in range(out.shape[1]):
+        if np.max(np.abs(out[:, i] - half[:, i])) > JACOBIAN_TOL * np.max(np.abs(out[:, i])):
+            raise FisherError(f"parameter {i}: the finite-difference step {step * max(1.0, abs(float(theta[i]))):.3g} does not "
+                              "resolve the derivative (it changes when the step is halved): give the parameter in a unit "
+                              "in which its error is between about 1e-3 and 1e6")
+    return out
+
+
+def _differences(func, theta, lower, upper, step: float) -> np.ndarray:
     th = np.array(theta, dtype=float)
     base = np.asarray(func(th), dtype=float)
     out = np.empty((base.size, th.size))
@@ -183,8 +199,6 @@ def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndar
             out[:, i] = (base - np.asarray(func(lo_t), dtype=float)) / h
         else:
             raise FisherError(f"parameter {i}: the bounds leave no room for a finite difference")
-    if not np.all(np.isfinite(out)):
-        raise FisherError("the Jacobian has a non-finite entry at theta0")
     return out
 
 
