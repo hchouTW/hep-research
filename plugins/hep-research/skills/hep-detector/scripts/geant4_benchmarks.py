@@ -261,6 +261,7 @@ REFERENCE_ERROR_FRACTION = 0.1
 # small for this in thin slabs. From memory, no source read; checked against a transport with the single-scattering
 # cross section (test_geant4_limits_oracles.Transport): within 25 % for charge 1 in water, Al, Si, Fe and Pb.
 E_SCATTER = ME * math.sqrt(4 * math.pi / K.constant("fine_structure_constant").value)  # MeV
+RANGE_TABLES = ("proton", "alpha")  # PSTAR and ASTAR, the references of the range benchmark
 SHORTEST_X0 = 5.6  # g/cm^2, below the radiation length of every element (core/constants: 5.68 for Cf, 6.00 for U)
 PATH_LENGTH = "primary_path_length"  # element_sim's semantic name (column map) of the per-element primary path
 # RMS of a unit Gaussian truncated to its central 98 %: sqrt(1 - 2 z phi(z) / (2 Phi(z) - 1)), z = Phi^-1(0.99),
@@ -602,7 +603,10 @@ def stopping_power_limit(b: dict, mass: float, z: int, mat: dict) -> tuple[str |
     _, _, bg = kinematics(b["energy_MeV"], mass)
     if not 0.1 <= bg <= 1000:
         return f"beta gamma = {bg:.4g} is outside 0.1 to 1000", {"reference_error_limit": limit}
-    way_out = "use a thinner slab, or the range benchmark"
+    if limit == 0:
+        return ("tolerance.reference_accuracy_relative is 0: the reference is an estimate (Bethe holds to a few percent) "
+                "and this benchmark needs an accuracy above 0"), {"reference_error_limit": limit}
+    way_out = "use a thinner slab" + (", or the range benchmark" if b["particle"] in RANGE_TABLES else "")
     err = reference_error(b["energy_MeV"], mass, z, mat, b["thickness_mm"])
     if err is None:
         return (f"the particle slows below beta gamma 0.1 in {b['thickness_mm']:g} mm, about its range or beyond: "
@@ -733,6 +737,10 @@ def material(study: dict, name: str, need: tuple = FULL_INPUTS) -> dict:
                 if k not in m:
                     raise BenchmarkError(f"study spec material {name}: {k} is required for this benchmark's "
                                          "reference inputs")
+            x0 = m.get("radiation_length_mm", 1.0)  # optional, but never a value that would lift a limit
+            if not isinstance(x0, (int, float)) or isinstance(x0, bool) or not math.isfinite(x0) or x0 <= 0:
+                raise BenchmarkError(f"study spec material {name}: radiation_length_mm must be a finite number above 0, "
+                                     f"not {x0!r}")
             if "sternheimer" in need:
                 for k in ("a", "k", "x0", "x1", "Cbar", "delta0"):
                     if k not in m["sternheimer"]:

@@ -15,11 +15,11 @@
   "input_manifest": [
    {
     "path": "study-sp.json",
-    "sha256": "e7735b1fa799ec353e3a164e929d0983a2c885a1f3574e5f1016d3b34bdba079"
+    "sha256": "255d496ef8fb3645c00a28b5df1b6003ee8498f0e6a74615b66229ed49dd2fd1"
    },
    {
     "path": "output/benchmarks-sp.json",
-    "sha256": "58c2e5f7461f394ce0dee9b00680408b3fd5dd9bb67f49a5eb5e13e96ff6bc4b"
+    "sha256": "f227418d64194b3969e62f5b8e9b96ed22cbaae4acaeecf059ed6b34369bbd23"
    },
    {
     "path": "output/convergence-sp.json",
@@ -102,7 +102,7 @@
       "status": "caught"
      },
      "reference": {
-      "source": "Bethe mean rate, PDG RPP 2024, Passage of particles through matter (pdg.lbl.gov/2024/reviews/rpp2024-rev-passage-particles-matter.pdf), eq. 34.5, with I, Z/A, density and Sternheimer parameters from the study spec (PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json); never from the Geant4 material dump)",
+      "source": "Bethe mean rate, PDG RPP 2024, Passage of particles through matter (pdg.lbl.gov/2024/reviews/rpp2024-rev-passage-particles-matter.pdf), eq. 34.5, with I, Z/A, density and Sternheimer parameters from the study spec (PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json), radiation length 21.82 g/cm2 / 2.329 g/cm3 (PDG 2024, core/constants/data/elements-ciaaw-pdg-2024.json); never from the Geant4 material dump)",
       "validity": "0.1 <~ beta gamma <~ 1000, accuracy a few percent",
       "version": "RPP 2024"
      },
@@ -136,10 +136,10 @@
       "loss_fraction": 0.004081690974861701,
       "loss_ratio_response": 0.9985040719627316,
       "mean_energy_error": 2.0711457904276642e-07,
-      "path_excess": 3.8803197131082346e-05,
-      "radiation_length_from_spec": false,
-      "radiation_length_g_cm2": 5.6,
-      "reference_error": 3.901031171012511e-05,
+      "path_excess": 9.958474362320893e-06,
+      "radiation_length_from_spec": true,
+      "radiation_length_g_cm2": 21.820401,
+      "reference_error": 1.016558894136366e-05,
       "reference_error_limit": 0.003,
       "relative_change": 0.001495309304538483
      },
@@ -326,7 +326,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "7e3a0d4dc98813c4"
+    "version": "fa1179f9579eaf4e"
    }
   ]
  },

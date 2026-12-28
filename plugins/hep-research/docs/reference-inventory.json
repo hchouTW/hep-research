@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 87,
-   "bytes": 1507319,
+   "bytes": 1507357,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2829,7 +2829,7 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 53627,
+   "bytes": 53665,
    "lines": 514,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -2854,7 +2854,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "837f1eaa7 2026-12-28"
+   "last_commit": "7ad0df5bb 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
