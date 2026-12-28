@@ -1503,6 +1503,16 @@ class TimeFitMinima(unittest.TestCase):
                 self.assertLess(nll(out["parameters"]["dm"] * u, out["parameters"]["S"]) - want.fun, 1e-6)
                 self.assertAlmostEqual(out["parameters"]["dm"] * u, want.x[0], delta=1e-4)
 
+    def test_the_window_is_the_range_that_was_scanned(self):
+        # a start far from 0: nothing between the point near 0 and start - 3 / tau is scanned
+        t, q = decays(1.5, 6.0, -0.5, 0.0, 700, 5)
+        for sign in (1.0, -1.0):
+            with self.subTest(sign=sign):
+                _, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 6.0 * sign, -0.5 * sign, 0.0), 12.0))
+                for got, want in zip(out["dm_search"]["window"], sorted((4.0 * sign, 8.0 * sign))):
+                    self.assertAlmostEqual(got, want, delta=1e-9)
+                self.assertAlmostEqual(out["dm_search"]["point_near_zero"], sign * 0.01 / 1.5, delta=1e-12)
+
     def test_negative_control_one_start_ends_elsewhere(self):
         found = 0
         with mock.patch.object(aa, "_dm_search", lambda nll, model, x0, first: (first, None)):

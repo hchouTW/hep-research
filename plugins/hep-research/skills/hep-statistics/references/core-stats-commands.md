@@ -2345,7 +2345,8 @@ imported when used) runs four inferences of flavour physics on supplied events; 
   Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
   the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
   (`uncertainty.calibration`). With `dm` and `S` or `C` free, `dm` is scanned over the start +- 3 / `tau` and the lowest
-  minimum is given; `dm_search` lists the others with their -ln L above it. If -ln L is lowest where no minimum exists
+  minimum found there is given; `dm_search` gives the scanned `window`, one more point `point_near_zero` (0.01 / `tau`, with `S` free) and
+  the other minima with their -ln L above it. If -ln L is lowest where no minimum exists
   (`dm` to 0 with `S` beyond all bounds) or parameters are degenerate, the fit fails (exit 1) without uncertainties:
   take `dm` out of `free` and give its known value.
 
