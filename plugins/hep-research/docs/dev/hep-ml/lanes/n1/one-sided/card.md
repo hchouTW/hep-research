@@ -80,3 +80,44 @@ give the same number.
 each sample instead of the binomial one. It would need its own study of the power for two samples in runs, because every rejection there would have to pass it.
 
 Broken variants of the new lines: 23 of 23 caught (`studies/broken_variants.py`).
+
+# Round 2: groups in both samples, clearly more of them in one (written before the code and the counted runs)
+
+## Fault
+Review 1 (critical): with groups in both samples the condition above is not applied. 2,500 events of 2 rows beside 40 runs, a flag of 2% shared by whole groups: `shift` for equal laws in 146 of 300, 26 of 300 in
+0.93.0. It starts well below that ratio: 28 of 150 for 100 beside 20 groups at 5%. The advice in the `inconclusive` result ("a group column for the other sample") leads into it.
+
+## Rule
+**Statistic.** The same likelihood ratio, with a free law of the group fractions for each sample: L(p) = max_b sum m_g log(1 + b (y_g - p)) + max_c sum n_h log(1 + c (p - z_h)), 0 <= b <= 1/p,
+0 <= c <= 1/(1 - p), minimised over the common p. The slope in p is c sum n - b sum m, and L is convex, so bisection finds the minimum. Same cuts, same Bonferroni factor, same places (distances, chi2, periods, test half of
+the classifier), needed in addition to the present tests; when only it does not reject, `inconclusive` with reason too-few-groups. With single rows as groups of one the second sum is the binomial term, so the rule of round 1 is the limit of this one.
+**Weights.** m_g is the weight share of the group times the effective number of groups 1 / sum share^2, and per cut not more than the variance of the weighted fraction allows. Events of a simulation carry weights that depend on
+their content, so counting each group once would compare the wrong means. The rule of round 1 (one side in groups) is not touched: there each group counts once.
+
+**From which ratio on.** The present tests see the spread of the larger number M of groups. A value of the fraction h that whole groups share, shown there and missed by all G groups of the other sample, is h / sqrt(h (1 - h) / M) = sqrt(h M) standard
+errors: a test of the level a rejects from h M = z^2 on, z the two-sided normal limit for a. All G groups miss it with the probability exp(-h G) = exp(-z^2 G / M). This is at most the level a of the test itself when
+M / G <= z^2 / ln(1 / a): 1.36, 1.42, 1.49, 1.57 for a = 0.025, 0.0125, 0.005, 0.001. **The condition applies from 1.5 on.** So a missed value alone keeps each test at about its own level below the limit, and not only the sum over all tests at 5%, which two features would allow up to 2.1
+and which several flags would exceed. The largest rate over h, from the rejection limits of the script for the flag alone (exploration, exact binomial sums): 20, 40, 100 groups: ratio 1.5: 0.9% to 1.6% at a = 1.25%; 2: 2.0% to 2.7%; 3: 5.2% to 7.0%; at a = 0.5%
+0.4% to 0.6%, 0.8% to 1.2%. The limit 3 of the review would leave rates above the level.
+M and G are effective numbers (1 / sum share^2), of the whole samples, or of a period and the reference for a period; the classifier uses those of the whole samples, so both tests decide alike.
+
+**Price, known from the exploration** (30 toys, 40 runs of 50, seeds 5551): shift of 0.3 with offsets of 0.3 between runs: 40 beside 40: 28 to 17 (not applied there), 60: 29 to 17, 80: 27 to 20, 120: 30 to 26; shift of 0.5, or 0.3 without offsets: 30 to 29 or 30.
+So there is a step at 1.5 for weak shifts. It is not hidden: the text names the condition, both numbers of groups, their ratio and the limit.
+**The text for groups in one sample** now asks for the smallest independent unit as group. A user who follows it gets the rule of this round. Merged groups (files) would not: see below.
+
+**Not covered.** Similar numbers of groups of different kinds: a flag in 2% of the rows of every simulation file beside a flag of 2% of the runs. The numbers of groups do not show it, and the output for similar numbers is not to change. The rate is measured; the remedy is to give the
+smallest independent unit (events, not files), for which the condition applies.
+
+## Conditions
+`studies/both_sided_study.py`, base seed 20261701, pilot + 100000 (not counted). Two features, alpha 0.05; "present" is 6ddf54874 (the same as 9f94bc441 for two grouped samples).
+
+| Row | Cases | Toys | Pass |
+| --- | --- | --- | --- |
+| Shared value, size | few side 10, 20, 40, 100 groups; ratio 1.4, 1.6, 3, 12, 60; flag in 1/G or 3/G (1% to 30%), and 0.5% of 100; some with the few side as reference; 40 and 40 | 240 each | `shift` at most 22 (5% + 3 standard deviations) |
+| Other shapes, size | ratio 3 and 62.5 beside 40 groups: rare value of a continuous feature, spike, rare category, two and five flags, BDT, unequal groups, flag in 80% of the rows, weights, offsets 0.3 and 1, tight heavy-tailed groups; ratio 1.4 with two and five flags; event weights that depend on the content | 240 each | the same |
+| Power | shift 0.5 with offsets 0.3, flag 1% to 4%, loss of 30%, correlation 0.5 for 2,500 events beside 40 runs; the shift and the correlation also for 60 and 120 beside 40; loss of 10% for 5,000 events beside 100 runs; few side as reference; weighted events | 100 each | `shift` at least 90 |
+| Power, reported | shift 0.3 with offsets 0.3 at the ratios 1.4, 1.5, 2, 3, 62.5; 20 runs; flag 4% to 1% (undecidable, 0.97^40) | 100 each | no limit |
+| Outside the assumptions, reported | groups with the flag 3, 5, 10 times larger, one and two samples in groups; files beside runs | 240 each | no limit |
+| Unchanged | the cases of `same_output.py` against 6ddf54874 | 8 per case | identical without the condition (for groups in one sample but for the advice text); otherwise only `shift` to `inconclusive` |
+
+Cost: about 18,000 toys of 0.6 s = 3 h, comparison 0.5 h, broken variants 0.5 h; together at most 5 core-hours.
