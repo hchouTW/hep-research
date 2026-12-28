@@ -50,11 +50,16 @@ All tolerances are fixed here, before the first run.
 | L1 | Label warning with shared ids names the two samples with the number per pair, and how many events left and entered | exact counts | by hand |
 | L2 | Texts: a sample without any row in the varied files (help and page); option names of a prior change; `--disco-lambda` | text | review |
 | L3 | Tests of JN-2 with runs that have domain models | pass; the full model checked events in every scored sample | behavioral |
+| M3 | Bias left after the map, from real files of `calibration.py`, two and three classes: `inference.py` warns when the log-odds after the map are significantly biased (verdict of that file) and the size matters: a significant offset above a factor of 1.25, a significant bin above a factor of 2, or an ECE above twice its floor [Proposal]; the text names class and size | biased maps (evaluation sample with 3 times the signal, 20,000 events): all warned; 1.5 times: at least 90% | injection |
+| M4 | False warnings of M3 and of every other text on a calibration, for good maps: true odds inside the family of the map, 100 maps for each of 20,000 events, 4,000 events, and 20,000 events with a tenth of signal; Platt, temperature, isotonic (two classes), temperature, vector (three) | at most 5% of the 300 maps of each kind; the rate per sample size is reported | toys |
+| T5 | Record of training events: also the numbers in the test part and in no part; "checked" without a single listed id gives a warning that names an independent sample as the good reason; none for declared data | exact counts; train + val + test + unlisted = rows | by hand |
+| S2 | `is_sentinel` by the rule of `bdt_inputs.sentinel_forms` (F2): the declared number, its float32 form only within 2^-24 relative, the short decimal form of a float32 number with a fraction | common table of cases, exact; the function of F2 gives the same | by hand |
 | R1 | CSV tables that were read before (6 cases of D2) | run, not skipped | behavioral |
 
 - Broken variants for every changed line; each must be caught by a named test.
 - Gates G1 to G9 and ACC.
 - Core-hours: 15 (G1 1.5, G2 5, G3 1.5, study 1, repeats the rest).
+- Budget after review round 1: 32 core-hours in all, a hard limit. Rows M3, M4, T5 and S2 were added then, before their first run.
 - Fix rounds: at most three; after that stop and report.
 
 ## Validation
