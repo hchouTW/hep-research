@@ -258,7 +258,7 @@ class RootTests(Folder):
         self.refused("no tree 'h'", self.dir / "h.root", tree="h")
 
     def test_a_colon_in_the_path(self):
-        self.assertEqual(reader.read_table(self.root({"x": [1.0]}, "run:7.root"))["x"].tolist(), [1.0])
+        self.assertEqual(reader.read_table(self.root({"x": [1.0]}, "run.root:7.root"))["x"].tolist(), [1.0])
 
     def test_damaged_files(self):
         whole = self.root({"x": np.random.default_rng(0).normal(size=2000)}).read_bytes()

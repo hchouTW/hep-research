@@ -112,7 +112,31 @@ final binned result belong to hep-statistics.
 
 ## Input checks before training
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` looks for sentinel values, leakage and duplicated events. Until it is built, a valid call returns `incomplete`.
+Run `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` on the training table before any trainer (`.csv`, `.npz`, `.parquet` or
+`.root`). It reports and changes nothing. Exit code 0: every requested check ran and found nothing; 1: something was found; 3: a check
+could not run. Give `--group-column`, `--event-column` and the split; without them the checks that need them are `not-requested`.
+
+| Finding | What it means | What to do |
+| --- | --- | --- |
+| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
+| `repeated-extreme`, `repeated-value` | One exact value is far more frequent than the values next to it: clipping, a filled-in zero, a saturated channel | Look at its origin. If it is real (an isolation of exactly 0), declare it with `--real-values` |
+| `constant`, `class-only` | A feature that does not vary, or does not vary within one class, such as a variable that only simulation fills | Remove it |
+| `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause |
+| `equal-features-under-different-events` | One event under several ids, which every split by id lets through | Remove the copies, or give them one id |
+| `event-in-several-groups`, `group-in-several-splits` | The group is not the unit that carries the correlation, or the split breaks it | Choose the group again, then split again |
+| `permuted-labels-are-learned` | A classifier learns labels that carry no information, because copies of a row are in both the training and the test folds | As above |
+| `split-recognized-from-features` | The splits do not have the same distribution. A split by time does this for a good reason | Split again, or state the difference |
+| `source-recognized-from-features` | Files of one class and one process differ: another generator setting, calibration or selection | Settle which file is right before training on both |
+
+- **Permuted labels are permuted by whole group** when each group has one class, and otherwise by whole event over the sample. A permutation
+  within groups keeps the class fraction of each group, so a clean table then gives an AUC above 0.5.
+- **Files are compared only within one class and one declared process** (`--process-column`). Without it the comparison is reported and does
+  not enter the verdict, since files of different processes differ for good reason.
+- **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
+  splits. A file that is itself the group cannot be judged.
+- **Not covered:** near-duplicates, a leak that only a combination of features shows, and a default inside the range of a feature of small whole
+  numbers. An empty report is no proof of a clean table.
+- Do not run it on observed data of a blinded region: it prints values and fractions of the features.
 
 ## Running a hyperparameter search
 
