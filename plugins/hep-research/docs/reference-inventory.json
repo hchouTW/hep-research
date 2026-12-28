@@ -20,12 +20,12 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1530197,
+   "bytes": 1531490,
    "uncited": 0
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 238150,
+   "bytes": 239356,
    "uncited": 0
   },
   "hep-ml": {
@@ -3984,8 +3984,8 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 24714,
-   "lines": 314,
+   "bytes": 26007,
+   "lines": 326,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -4466,8 +4466,8 @@
   {
    "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
    "owner": "hep-measurement",
-   "bytes": 21580,
-   "lines": 259,
+   "bytes": 22786,
+   "lines": 268,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/trigger-system-design.md",

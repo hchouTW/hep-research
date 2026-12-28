@@ -70,11 +70,10 @@
   "objective.signals[0].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
   "objective.signals[1].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
   "objective.signals[2].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
-  "objective.signals[3].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
-  "optimization.method: known, but not in the list of the schema: a gradient search with adaptive moments (gap S10)"
+  "objective.signals[3].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -635,9 +634,7 @@
     "class": "event",
     "role": "physics",
     "logic": {
-     "op": "external",
-     "signal": "pass-through with streaming",
-     "cut_variables": []
+     "op": "accept"
     },
     "seeds": [
      "exclusive_lines"
@@ -645,11 +642,10 @@
     "streams": [
      "turbo_disk"
     ],
-    "probed_variables": [],
     "evidence_ids": [
      "arxiv:2506.20309"
     ],
-    "notes": "No selection, so there is nothing to probe."
+    "notes": "Pass-through with streaming: no selection."
    },
    {
     "id": "offline_calibration_reduction",
@@ -802,7 +798,8 @@
    "notes": "First stage only. The source minimises the weighted sum over channels of (1 - efficiency / best single-channel efficiency) squared; the efficiency is scaled down when the output rate is above its limit. Each signal here is a group of channels."
   },
   "optimization": {
-   "method": "unknown",
+   "method": "other",
+   "method_description": "gradient descent with adaptive moments, then a search of neighbouring grid points",
    "search_space": [
     {
      "name": "single-track line threshold",
@@ -825,7 +822,7 @@
    "evidence_ids": [
     "arxiv:2502.09557"
    ],
-   "notes": "The method is known but not in the list of the schema: gradient descent with adaptive moments, then a search of neighbouring grid points. The source names no separate evaluation sample. Two of the tuned thresholds are listed."
+   "notes": "The source names no separate evaluation sample. Two of the tuned thresholds are listed."
   }
  }
 }

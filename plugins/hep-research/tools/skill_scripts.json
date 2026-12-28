@@ -2421,7 +2421,7 @@
   {
    "skill": "hep-measurement",
    "name": "reference_sizing.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:183",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:191",
    "matches": []
   },
   {
@@ -2439,7 +2439,7 @@
   {
    "skill": "hep-measurement",
    "name": "trigger_emulation_check.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:172",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:180",
    "matches": []
   },
   {

@@ -24,7 +24,7 @@
  ],
  "unresolved_inputs": [],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -176,6 +176,7 @@
     "stage": "hardware",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "logic": {
      "op": "threshold",
      "variable": "online_muon_pt",
@@ -195,6 +196,7 @@
     "stage": "hardware",
     "class": "time-window-multiplicity",
     "role": "physics",
+    "prescale": 1,
     "streams": [
      "main"
     ],
@@ -241,6 +243,7 @@
     "stage": "hardware",
     "class": "periodic-random",
     "role": "unbiased",
+    "prescale": 1,
     "streams": [
      "monitor"
     ],
@@ -258,6 +261,7 @@
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -283,6 +287,7 @@
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -331,6 +336,7 @@
     "stage": "software",
     "class": "event",
     "role": "reference",
+    "prescale": 1,
     "seeds": [
      "hw_random"
     ],

@@ -1,4 +1,4 @@
-"""trigger-design/1-rc: every limit of rules TD0 to TD13 on both sides, each part of a rule on its own, and each part of
+"""trigger-design/1: every limit of rules TD0 to TD13 on both sides, each part of a rule on its own, and each part of
 the project check. The passing design and the project builder are in trigger_design_fixtures.py. A case is a mutation of
 the passing design and the complete list of findings it must give, as 'severity code' without the prefix
 'trigger_design.' and without the project-check reminders."""
@@ -122,7 +122,8 @@ def sized_behind_seeds(share: float, *seeds: int, own: int = 1, stated: tuple = 
 
 def other_random(ext: dict) -> None:
     """sw_jet behind a second random trigger, so that a change of hw_random does not reach it."""
-    ext["paths"].append({"id": "other_random", "stage": "hardware", "class": "periodic-random", "role": "monitoring", "logic": {"op": "random", "rate_hz": 1.0}})
+    ext["paths"].append({"id": "other_random", "stage": "hardware", "class": "periodic-random", "role": "monitoring", "prescale": 1,
+                         "logic": {"op": "random", "rate_hz": 1.0}})
     path(ext, "sw_jet")["seeds"] = ["other_random"]
     silent_seeds(ext, "other_random")
 
@@ -252,7 +253,7 @@ def backup_seeds(reference: float, of_reference: list, of_path: list):
         for name, values in (("sw_muon_loose", of_reference), ("sw_muon_tight", of_path)):
             path(ext, name)["seeds"] = ["hw_muon" if v == 20.0 else f"hw_muon_{v:g}" for v in values]
         for value in sorted({*of_reference, *of_path} - {20.0}):
-            ext["paths"].append({"id": f"hw_muon_{value:g}", "stage": "hardware", "class": "event", "role": "monitoring", "streams": ["main"],
+            ext["paths"].append({"id": f"hw_muon_{value:g}", "stage": "hardware", "class": "event", "role": "monitoring", "prescale": 1, "streams": ["main"],
                                  "logic": threshold("online_muon_pt", value)})
             silent_seeds(ext, f"hw_muon_{value:g}")
     return extension(edit)
@@ -279,7 +280,8 @@ def seed_with_a_score(point: dict):
     def edit(doc: dict, ext: dict) -> None:
         cut = threshold("network_score", 0.5, "1")
         scored(dict(NETWORK, **point), dict(NETWORK, **point), cut)(doc, ext)
-        ext["paths"].append({"id": "hw_score", "stage": "hardware", "class": "event", "role": "monitoring", "streams": ["main"], "logic": dict(cut),
+        ext["paths"].append({"id": "hw_score", "stage": "hardware", "class": "event", "role": "monitoring", "prescale": 1,
+                             "streams": ["main"], "logic": dict(cut),
                              "score": dict({"model": "network 2", "working_point": 0.5}, **point)})
         silent_seeds(ext, "hw_score")
         path(ext, "sw_muon_loose")["seeds"] = ["hw_muon", "hw_score"]
@@ -467,7 +469,7 @@ def on_in_standby(ext: dict) -> None:
 def seed_not_measured(role: str, both: bool = False):
     """sw_muon behind a hardware seed of this role that cuts on a variable of its own; both: it seeds the reference too."""
     def edit(ext: dict) -> None:
-        ext["paths"].append({"id": "hw_tower", "stage": "hardware", "class": "event", "role": role, "logic": threshold("tower_et", 5.0)})
+        ext["paths"].append({"id": "hw_tower", "stage": "hardware", "class": "event", "role": role, "prescale": 1, "logic": threshold("tower_et", 5.0)})
         silent_seeds(ext, "hw_tower")
         path(ext, "sw_muon")["seeds"] = ["hw_muon", "hw_tower"]
         if both:
@@ -480,7 +482,7 @@ def spare_readout(ext: dict, *off: int) -> None:
     """A self-triggered stage of its own whose only path is off in these columns; it keeps no unreduced sample."""
     stage(ext, "front_end")["after"] = []
     ext["graph"]["stages"].append({"id": "spare", "kind": "front-end-self-trigger", "after": [], "budget": "not-applicable", "dead_time": {"model": "none"}})
-    ext["paths"].append({"id": "spare_hits", "stage": "spare", "class": "self-trigger-channel", "role": "monitoring", "streams": ["monitor"],
+    ext["paths"].append({"id": "spare_hits", "stage": "spare", "class": "self-trigger-channel", "role": "monitoring", "prescale": 1, "streams": ["monitor"],
                          "logic": threshold("spare_charge", 1.0)})
     for i in off:
         ext["prescale_columns"][i]["prescales"]["spare_hits"] = 0
@@ -530,6 +532,7 @@ NETWORK = {"model": "network 1", "working_point": 0.5}
 SCORE_CUT = threshold("network_score", 0.5, "1")
 NOT_COUNTED = "warning td1_column_not_counted"
 OPEN_RUN = {"unresolved td8_input_unknown"}
+NO_PARTS, SHARED = {"warning td1_subsystems_not_stated"}, "warning td1_shared_seed_not_measured"
 RANDOM_OFF = {"warning td2_column_not_measured", "error td3_switched_off_path_fires"}
 
 CASES = {
@@ -584,8 +587,9 @@ CASES = {
     # TD1
     "no probed variable": (drop(lambda e: path(e, "hw_coincidence"), "probed_variables"), {"error td1_probed_variables_missing"}),
     "cut that is not probed": (put(lambda e: path(e, "sw_muon"), probed_variables=["other"]), {"warning td1_cut_not_probed", "warning td1_probed_not_cut"}),
-    **{f"{m}, independent reference": (method(m, "sw_jet"), set()) for m in REFERENCE_METHODS},
-    **{f"{m}, reference cuts on the probed variable": (method(m, "sw_muon_loose"), {"error td1_reference_not_independent"})
+    **{f"{m}, independent reference": (method(m, "sw_jet"), NO_PARTS if m == "subsystem-orthogonal" else set()) for m in REFERENCE_METHODS},
+    **{f"{m}, reference cuts on the probed variable": (method(m, "sw_muon_loose"), {"error td1_reference_not_independent"} | (
+        NO_PARTS if m == "subsystem-orthogonal" else set()))
        for m in REFERENCE_METHODS},
     "listed cut variable of an opaque reference": (put(lambda e: path(e, "sw_jet"), logic={"op": "external", "signal": "x", "cut_variables": ["online_muon_pt"]}),
                                                    {"error td1_reference_not_independent"}),
@@ -593,7 +597,7 @@ CASES = {
     "opaque seed of a reference": (extension(lambda e: (path(e, "sw_jet").update(seeds=["hw_coincidence"]), coincidence(e).pop("cut_variables"))),
                                    {"unresolved td1_reference_cuts_not_stated", "unresolved td1_path_cuts_not_stated", "unresolved td5_binding_not_linked"}),
     **{f"opaque reference: {op}": (put(lambda e: path(e, "sw_jet"), logic=node), {"unresolved td1_reference_cuts_not_stated"} | more)
-       for op, node, more in (("score", {"op": "score"}, {PARAMETER}), ("window-multiplicity", {"op": "window-multiplicity"}, {PARAMETER}),
+       for op, node, more in (("score", {"op": "score"}, {PARAMETER}), ("window-multiplicity", {"op": "window-multiplicity"}, {PARAMETER, STATED}),
                               ("inside and", {"op": "and", "terms": [threshold("online_jet_et", 100.0), {"op": "external", "signal": "x"}]}, set()))},
     "reference left out": (drop(muon, "reference_path"), {"error td1_reference_missing", "unresolved td2_path_not_sized"}),
     "path as its own reference": (put(muon, reference_path="sw_muon"), {"error td1_reference_missing", "unresolved td2_path_not_sized"}),
@@ -618,7 +622,7 @@ CASES = {
         24.5, tight=24.0), put(lambda e: path(e, "sw_muon_loose"), seeds=["hw_muon"])), {LOOSER}),
     "seed tighter than the path, one of several of the reference": (all_of(put(lambda e: path(e, "hw_muon")["logic"], value=26.0), bootstrap(
         24.5, tight=24.0), put(lambda e: path(e, "sw_muon_loose"), seeds=[])), set()),
-    "alternative seeds, one above the path": (backup_seeds(10.0, [5.0, 20.0, 40.0], [20.0, 40.0]), set()),
+    "alternative seeds, one above the path": (backup_seeds(10.0, [5.0, 20.0, 40.0], [20.0, 40.0]), {SHARED}),
     "alternative seeds, the reference between path and backup seed": (backup_seeds(35.0, [20.0], [20.0, 40.0]), {LOOSER, MISSED}),
     "low seed of the reference switched off in one column": (seed_by_column(0), {LOOSER, MISSED, OPEN_SHARE}),
     "low seed of the reference and the path switched off in one column": (seed_by_column(0, "sw_muon_tight"), {
@@ -632,7 +636,7 @@ CASES = {
         LOOSER, MISSED, OPEN_SHARE}),
     "scores of two models where the sizing counts nothing": (all_of(scored(NETWORK, dict(NETWORK, model="network 2")), bootstrap_counts(
         low_intensity=4.0e5)), {FAR, UNDECIDED, NOT_COUNTED}),
-    "low seed of the reference prescaled in one column": (seed_by_column(5), {OPEN_SHARE, "warning td2_prescale_assumed"}),
+    "low seed of the reference prescaled in one column": (seed_by_column(5), {OPEN_SHARE}),
     "the same score in both paths": (scored(NETWORK, NETWORK), {FAR}),
     "scores of two models": (scored(NETWORK, dict(NETWORK, model="network 2")), {FAR, UNDECIDED}),
     "scores at two working points": (scored(NETWORK, dict(NETWORK, working_point=0.9)), {FAR, UNDECIDED}),
@@ -655,7 +659,7 @@ CASES = {
     "reference that misses events in the chain variable, which is not probed": (all_of(bootstrap(35.0), put(
         lambda e: path(e, "sw_muon_tight"), probed_variables=["online_iso"])),
         {LOOSER, MISSED, "warning td1_cut_not_probed", "warning td1_probed_not_cut"}),
-    "alternative seeds and a measured non-nested term": (all_of(backup_seeds(10.0, [5.0, 20.0, 40.0], [20.0, 40.0]), NOT_NESTED), set()),
+    "alternative seeds and a measured non-nested term": (all_of(backup_seeds(10.0, [5.0, 20.0, 40.0], [20.0, 40.0]), NOT_NESTED), {SHARED}),
     "reference above one alternative of the path": (alternatives(threshold("online_muon_pt", 50.0)), {MISSED, FAR}),
     "reference below every alternative of the path": (alternatives(threshold("online_muon_pt", 15.0)), {FAR}),
     "reference above one alternative, with its measured term": (all_of(alternatives(threshold("online_muon_pt", 50.0)), NOT_NESTED), {FAR}),
@@ -700,7 +704,7 @@ CASES = {
                                              {"warning td1_bias_check_significant"}),
     "bias at three times a rounded uncertainty": (put(lambda e: muon(e)["bias_check"], result={"difference": 0.9, "uncertainty": 0.3}), set()),
     "cut of a seed that no plan measures": (seed_not_measured("monitoring"), {NOT_PROBED}),
-    "cut of a seed that the reference shares": (seed_not_measured("monitoring", both=True), {NOT_PROBED}),
+    "cut of a seed that the reference shares": (seed_not_measured("monitoring", both=True), {NOT_PROBED, SHARED}),
     "cut of a seed that only names its probes": (all_of(seed_not_measured("monitoring"), put(lambda e: path(e, "hw_tower"), probed_variables=["tower_et"])),
                                                  {NOT_PROBED}),
     "cut of a seed that a plan of its own measures": (all_of(seed_not_measured("monitoring"), extension(lambda e: (path(e, "hw_tower").update(
@@ -741,7 +745,7 @@ CASES = {
     "prescale at the sized fraction": (all_of(bins("unreduced_fraction", 0.001), put(lambda e: path(e, "sw_jet"), prescale=1000)), set()),
     "prescale above the sized fraction": (all_of(bins("unreduced_fraction", 0.001), put(lambda e: path(e, "sw_jet"), prescale=1001)), {SHARE}),
     "prescale at the sized prescale": (all_of(bins("prescale", 1000), put(lambda e: path(e, "sw_jet"), prescale=1000)), set()),
-    "prescale above the sized one in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_jet=2)), {SHARE, "warning td2_prescale_assumed"}),
+    "prescale above the sized one in one column": (extension(lambda e: e["prescale_columns"][0]["prescales"].update(sw_jet=2)), {SHARE}),
     "seed of a reference switched off": (extension(lambda e: seeded(e, "sw_jet", 0)), {OFF, "error td3_switched_off_path_fires"}),
     "unbiased path that no plan uses switched off": (extension(lambda e: (
         e["efficiency_plan"].remove(plan(e, "coincidence_unbiased")), path(e, "hw_random").update(prescale=0), other_random(e))),
@@ -1002,7 +1006,7 @@ CASES = {
     "independence test without a result": (drop(lambda e: coincidence(e)["channel_independence"]["test"], "result"), {STATED}),
     **{f"veto without {key}": (all_of(fixtures.veto, drop(coincidence, key)), {STATED}) for key in ("random_veto_loss", "veto_self_inefficiency")},
     "coincidence that is off in every column": (extension(coincidence_off), {"warning td1_physics_path_switched_off"}),
-    "coincidence inside an or": (extension(nested_coincidence), {STATED}),
+    "majority inside an or, without a window": (extension(nested_coincidence), {"warning td7_window_not_stated"}),
     "coincidence written as and": (all_of(extension(coincidence_as_and), extension(lambda e: e["offline_binding"].pop(1))), {
         "warning td7_window_without_coincidence", PROBED}),
     # TD8
@@ -1462,7 +1466,8 @@ PROJECT = {  # case -> (arguments of build_project, all findings of the design t
          "unresolved dependency.source_unresolved"}),
     "signal region seen by the evaluation sample": ({"exposure": lambda r: r["entries"][1].update(seen=["sealed-value"]),
                                                      "spec": lambda s: s["extension"].update(blinding={"blinded": False})}, set()),
-    "origin of a sample unknown": ({"design": lambda d, e: (d["unresolved_inputs"].append("origin"), e["samples"][0].update(origin="unknown"))},
+    "origin of a sample unknown": ({"design": lambda d, e: (d["unresolved_inputs"].append("$.extension.samples[0].origin"),
+                                                              e["samples"][0].update(origin="unknown"))},
                                    {"unresolved td13_input_unknown", "unresolved input_unresolved", "unresolved dependency.source_unresolved"}),
 }
 
@@ -1578,7 +1583,7 @@ class EveryCodeIsTested(unittest.TestCase):
         expected.add(short(PROJECT_CHECK))
         expected |= {short(c) for _, _, cs in fixtures.PROJECT_CASES.values() for c in cs}
         text = "".join((ROOT / "tests" / "contracts" / f"test_trigger_design{part}.py").read_text(encoding="utf-8")
-                       for part in ("", "_limits", "_omissions"))
+                       for part in ("", "_limits", "_omissions", "_accepted_designs"))
         self.assertGreater(len(codes), 110)
         self.assertEqual({c for c in codes - expected if not re.search(rf"\b{c}\b", text)}, set())
 

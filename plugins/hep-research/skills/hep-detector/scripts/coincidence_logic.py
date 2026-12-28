@@ -586,9 +586,9 @@ def run_accidentals(inputs, args):
               "rate_hz": rate, "treatment": treatment, "relative_bound": bound,
               "contract": {"accidentals": {
                   "rate_hz": UNKNOWN if rate is None else rate, "treatment": treatment, "window_convention": convention,
-                  "window_s": float(widths[0]) if one_width else UNKNOWN, "retriggering": True, "validity_variable": size,
+                  "window_s": float(widths[0]) if one_width else widths.tolist(), "retriggering": True, "validity_variable": size,
                   "within_validity": bool(inside), "relative_bound": UNKNOWN if bound is None else bound,
-                  "notes": f"{notes}; {RETRIGGERING}" + ("" if one_width else "; the channels have different widths, " + str(widths.tolist()) + " s")},
+                  "notes": f"{notes}; {RETRIGGERING}" + ("" if one_width else "; the channels have different widths, given by channel")},
                   "channel_independence": independence}}
     return result, warnings
 

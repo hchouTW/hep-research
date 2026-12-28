@@ -24,7 +24,7 @@
  ],
  "unresolved_inputs": [],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -161,6 +161,7 @@
     "stage": "hardware",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "logic": {
      "op": "threshold",
      "variable": "online_muon_pt",
@@ -177,6 +178,7 @@
     "stage": "hardware",
     "class": "time-window-multiplicity",
     "role": "physics",
+    "prescale": 1,
     "streams": [
      "main"
     ],
@@ -220,6 +222,7 @@
     "stage": "hardware",
     "class": "periodic-random",
     "role": "unbiased",
+    "prescale": 1,
     "streams": [
      "monitor"
     ],
@@ -234,6 +237,7 @@
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -256,6 +260,7 @@
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -298,6 +303,7 @@
     "stage": "software",
     "class": "event",
     "role": "reference",
+    "prescale": 1,
     "seeds": [
      "hw_random"
     ],
@@ -1032,6 +1038,7 @@
     "description": "yield 1 GeV from the optimum, relative to the optimum",
     "value": 0.99
    },
+   "figure_of_merit_value": 1.0,
    "figure_of_merit_uncertainty": 0.01
   },
   "online_inputs": {

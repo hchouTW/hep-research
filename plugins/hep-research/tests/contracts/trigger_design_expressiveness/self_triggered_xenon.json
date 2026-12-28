@@ -27,7 +27,6 @@
  ],
  "unresolved_inputs": [
   "graph.stages[0].budget.headroom: the source states no headroom",
-  "graph.stages[0].dead_time.model: the source describes inhibition by a full memory and by a veto, which is none of the models of the schema",
   "graph.stages[1].budget.headroom: the source states no headroom",
   "graph.stages[1].budget.rate_hz: the source states no limit of this readout",
   "graph.stages[1].budget.bandwidth_Bps: the source states no limit of this readout",
@@ -61,7 +60,6 @@
   "rate_estimate.columns[4].stages[0].pattern_table: the source gives no overlap of the paths",
   "rate_estimate.columns[5].stages[0].bandwidth_Bps: the source gives the average event size and the largest event rate, not the bandwidth",
   "rate_estimate.columns[5].stages[0].pattern_table: one path runs, but its bandwidth is not stated",
-  "efficiency_plan[0].injection.rate_hz: does not apply to simulated waveforms; the schema has no other value",
   "efficiency_plan[0].bias_check.result.difference: shown in a figure, not given as a number",
   "efficiency_plan[0].bias_check.result.uncertainty: shown in a figure, not given as a number",
   "efficiency_plan[0].bias_check.file: the source is a paper and names no file",
@@ -69,7 +67,7 @@
   "offline_binding[0].analysis_range.high: the source states no upper end"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -266,7 +264,7 @@
       "notes": "bandwidth_Bps: largest readout rate of the complete system. latency_s: input delay of the digitizers, within which the high-energy veto must decide."
      },
      "dead_time": {
-      "model": "unknown",
+      "model": "throttled",
       "evidence_ids": [
        "arxiv:1906.00819"
       ],
@@ -736,7 +734,7 @@
     "injection": {
      "what": "simulated waveforms of the delayed signal at several depths",
      "where": "input of the software trigger, in simulation",
-     "rate_hz": "unknown",
+     "rate_hz": "not-applicable",
      "evidence_ids": [
       "arxiv:1906.00819"
      ],

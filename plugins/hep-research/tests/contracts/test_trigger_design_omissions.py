@@ -1,4 +1,4 @@
-"""trigger-design/1-rc: what a design leaves out, does not link, repeats or only averages is never silent. CASES holds one
+"""trigger-design/1: what a design leaves out, does not link, repeats or only averages is never silent. CASES holds one
 defect each, with the complete list of its findings (as in test_trigger_design_limits.py). EveryInputIsRead removes every
 field and list item of every passing fixture and renames every string, one at a time: each change gives a finding, or the
 field is in REVIEWED with the reason why no rule needs it. docs/dev/trigger-selection/rule-inputs.md has the inputs per rule."""
@@ -27,6 +27,7 @@ UNDECIDED = "unresolved td1_chain_not_decided"
 DEPENDENT = "error td1_reference_not_independent"
 OFF_FIRES = "error td3_switched_off_path_fires"
 VETO = {"op": "external", "signal": "veto counter", "cut_variables": []}
+VETO_LOSSES = {"random_veto_loss": 0.01, "veto_self_inefficiency": 0.001}
 
 
 def without_pattern(ext: dict, name: str = "sw_jet") -> None:
@@ -63,9 +64,9 @@ def two_sources(given: float, written: float):
         for name, after in (("second_hardware", ["front_end"]), ("collector", ["hardware", "second_hardware"])):
             ext["graph"]["stages"].append({"id": name, "kind": "hardware", "after": after, "budget": "not-applicable", "dead_time": {"model": "none"}})
         ext["paths"] += [
-            {"id": "second_random", "stage": "second_hardware", "class": "periodic-random", "role": "monitoring", "streams": ["monitor"],
+            {"id": "second_random", "stage": "second_hardware", "class": "periodic-random", "role": "monitoring", "prescale": 1, "streams": ["monitor"],
              "logic": {"op": "random", "rate_hz": 500.0}},
-            {"id": "collected", "stage": "collector", "class": "external", "role": "monitoring", "streams": ["monitor"],
+            {"id": "collected", "stage": "collector", "class": "external", "role": "monitoring", "prescale": 1, "streams": ["monitor"],
              "seeds": ["hw_random", "second_random"], "logic": {"op": "external", "signal": "both", "cut_variables": []}}]
         for i, column in enumerate(ext["rate_estimate"]["columns"]):
             for name, name_of_path, rate in (("second_hardware", "second_random", 500.0), ("collector", "collected", written + 1000.0 * i)):
@@ -98,7 +99,7 @@ def behind(*stages: list, named: bool = False, sized: int = 1, stated: float | N
                 rows = [{"id": f"filter_{i}_{j}", "role": "monitoring", "logic": copy.deepcopy(cut), "prescale": prescale, "seeds": []}
                         for j, (cut, prescale) in enumerate(menu)]
                 menus.append([row["id"] for row in rows])
-            ext["paths"] += [{"stage": stage_id, "class": "event", "streams": ["monitor"], **row} for row in rows]
+            ext["paths"] += [{"stage": stage_id, "class": "event", "streams": ["monitor"], "prescale": 1, **row} for row in rows]
             on = [row["id"] for row in rows if row.get("prescale", 1) != 0]
             rate = 0.0 if rows and not on else rate / 10.0
             for column in ext["rate_estimate"]["columns"] if rows else []:
@@ -203,7 +204,7 @@ def swapped_rates(ext: dict) -> None:
 
 def score_path(ext: dict) -> dict:
     """A monitoring path that cuts on the output of a network."""
-    row = {"id": "sw_score", "stage": "software", "class": "score", "role": "monitoring", "seeds": ["hw_muon"], "streams": ["monitor"],
+    row = {"id": "sw_score", "stage": "software", "class": "score", "role": "monitoring", "prescale": 1, "seeds": ["hw_muon"], "streams": ["monitor"],
            "logic": {"op": "score", "variable": "network_score", "comparison": ">=", "value": 0.5},
            "score": {"model": "network 1", "working_point": 0.5, "rate_stability_check": "rate against intensity"}}
     ext["paths"].append(row)
@@ -277,11 +278,15 @@ CASES = {
     "veto on k-of-n without its losses": (put(coincidence, veto=VETO), {"error td7_statement_missing"}),
     "veto on k-of-n with one loss": (put(coincidence, veto=VETO, random_veto_loss=0.01), {"error td7_statement_missing"}),
     "veto on k-of-n with both losses": (put(coincidence, veto=VETO, random_veto_loss=0.01, veto_self_inefficiency=0.001), set()),
-    **{f"veto on '{op}'": (put(lambda e: path(e, "sw_muon"), logic={**node, "veto": VETO}), {"error td0_veto_not_allowed"}) for op, node in (
+    "veto on 'random'": (put(lambda e: path(e, "sw_muon"), logic={"op": "random", "rate_hz": 1.0, "veto": VETO}), {"error td0_veto_not_allowed"}),
+    "veto on 'threshold' without seeds": (put(lambda e: path(e, "hw_muon"), logic={**threshold("online_muon_pt", 20.0), "veto": VETO, **VETO_LOSSES}),
+                                          {"error td0_veto_not_allowed"}),
+    **{f"veto on '{op}' with seeds{end}": (put(lambda e: path(e, "sw_muon"), logic={**node, "veto": VETO, **losses}), codes) for end, losses, codes in (
+        (", losses missing", {}, {"error td7_statement_missing"}), ("", VETO_LOSSES, set())) for op, node in (
         ("and", {"op": "and", "terms": [threshold("online_muon_pt", 24.0)]}), ("or", {"op": "or", "terms": [threshold("online_muon_pt", 24.0)]}),
         ("threshold", threshold("online_muon_pt", 24.0)), ("external", {"op": "external", "signal": "x", "cut_variables": ["online_muon_pt"]}),
-        ("random", {"op": "random", "rate_hz": 1.0}),
-        ("window-multiplicity", {"op": "window-multiplicity", "minimum_multiplicity": 2, "window_s": 1.0, "cut_variables": ["online_muon_pt"]}))},
+        ("window-multiplicity", {"op": "window-multiplicity", "minimum_multiplicity": 2, "window_s": 1.0,
+                                 "cut_variables": ["online_muon_pt"], "accidentals": {"rate_hz": 0.0, "treatment": "measured-off-time"}}))},
     "veto on a term of an or": (put(lambda e: path(e, "sw_jet"), logic={"op": "or", "terms": [dict(threshold("online_jet_et", 100.0), veto=VETO)]}),
                                 {"error td0_veto_not_allowed"}),
     # F5: one file under two ids
@@ -402,7 +407,7 @@ CASES = {
     "nested chain, unselected events reach both": (extension(lambda e: (stage(e, "software")["after"].append("front_end"), [
         path(e, k).update(seeds=[]) for k in ("sw_muon_tight", "sw_muon_loose")])), {FAR}),
     "nested chain, a gate of every seed, with unselected events beside them": (extension(gate_beside_unselected), {
-        UNDECIDED, "warning td1_cut_not_probed", FAR}),
+        UNDECIDED, "warning td1_cut_not_probed", FAR, "warning td1_shared_seed_not_measured"}),
     "nested chain, measured path behind another path of the same seed": (put(lambda e: path(e, "sw_muon_tight"), seeds=["sw_muon"]), set()),
     "reference with seeds [] behind a muon path that one column switches off": (all_of(behind([(MUON, 1), (RANDOM, 1)]), extension(
         lambda e: e["prescale_columns"][0]["prescales"].update(filter_0_0=0))), {DEPENDENT, OPEN_SHARE, OFF_FIRES}),
@@ -465,7 +470,10 @@ CASES = {
     "external trigger without its signal": (put(lambda e: path(e, "sw_jet"), logic={"op": "external", "cut_variables": []}),
                                             {"warning td0_logic_parameter_not_stated"}),
     "window multiplicity without its window": (put(lambda e: path(e, "sw_jet"), logic={
-        "op": "window-multiplicity", "minimum_multiplicity": 2, "cut_variables": []}), {"warning td0_logic_parameter_not_stated"}),
+        "op": "window-multiplicity", "minimum_multiplicity": 2, "cut_variables": [],
+        "accidentals": {"rate_hz": 0.0, "treatment": "measured-off-time"}}), {"warning td0_logic_parameter_not_stated"}),
+    "window multiplicity without its accidentals": (put(lambda e: path(e, "sw_jet"), logic={
+        "op": "window-multiplicity", "minimum_multiplicity": 2, "window_s": 1.0, "cut_variables": []}), {"error td7_statement_missing"}),
     "terms that do not match n": (put(coincidence, terms=[threshold("time_difference", 1.0, "s")] * 3), {"warning td0_terms_incomplete"}),
     "coincidence of one signal": (all_of(fixtures.veto, extension(lambda e: coincidence(e)["terms"].pop())), {"warning td0_terms_incomplete"}),
     "veto of a majority": (all_of(fixtures.veto, extension(lambda e: coincidence(e).update(terms=[{
@@ -694,7 +702,7 @@ REVIEWED = {  # edit (a regular expression for the whole name) -> why no finding
     r"renamed graph\.stages\.hardware\.inputs\.muon segments\.name": LABEL,
     r"(renamed|without) .*\.unit": "a label: one unit per variable is required where two thresholds share the variable",
     r"renamed efficiency_plan\..*\.bin|renamed offline_binding\..*\.bins\.[^.]+\.bin": LABEL,
-    r"renamed efficiency_plan\.(coincidence_unbiased|hardware_tag_and_probe|tight_bootstrap)\.id":
+    r"renamed efficiency_plan\.(coincidence_unbiased|coincidence_simulation|hardware_tag_and_probe|tight_bootstrap|tight_from_looser)\.id":
         "only a stage's sizing_plan and a measurement-spec name a plan; both references are resolved",
     r"renamed (offline_binding|robustness|objective\.signals)\.[^.]+\.id|renamed robustness\..*\.name": LABEL,
     r"renamed offline_binding\.[^.]+\.variable": "the offline name; the link to the trigger is trigger_variables, which is compared with the cuts",
@@ -703,6 +711,8 @@ REVIEWED = {  # edit (a regular expression for the whole name) -> why no finding
     r"renamed samples\.[^.]+\.(observables_read\.[^.]+\.variable|regions_read\..*)":
         "only the measurement-spec names the blinded variables and regions; the project check compares the two",
     r"renamed .*\.ref": "a file name; the project check opens every file the design names",
+    r"renamed (efficiency_plan\.[^.]+\.result\.process|optimization\.method_description)": FREE_TEXT,
+    r"renamed paths\.[^.]+\.subsystems\.[^.]+": "a detector part is compared by its name only; the design has no list of all parts",
     # what is never read
     r"(renamed|without) .*\.verdict|(renamed|without|renamed key) experiment_fields.*|without .*overlap_matrix.*": IGNORED,
     r"without graph\.streams\.[^.]+\.event_size_bytes": "the bandwidths are stated and recomputed directly",
@@ -710,12 +720,15 @@ REVIEWED = {  # edit (a regular expression for the whole name) -> why no finding
     # defaults and statements that hold without the field
     r"without .*\.intervals\.(instantaneous_intensity\.(low|high)|season)": SAME,
     r"without (rate_estimate|robustness\..*)\.columns\.[^.]+\.source_class|without rate_estimate\.declared_rounding": SAME,
+    r"without paths\.hw_random\.purpose": SAME,
+    r"without prescale_columns\.[^.]+\.prescales\.[^.]+": "the path's own prescale holds in a column that gives none",
+    r"without efficiency_plan\.(coincidence_simulation|tight_from_looser)": "a second plan of a path that another plan measures",
+    r"without efficiency_plan\.[^.]+\.result": "an efficiency that is planned has no value yet",
     r"without offline_binding\.muon_pt\.delta_plateau": "the default is the stricter value",
     r"without offline_binding\.[^.]+\.paths": SAME,
     r"without prescale_columns\.[^.]+\.kept_shares.*": "the share of a path with one seed follows from the prescales; with several it is unresolved",
     r"without graph\.stages\.software\.streaming": "a stage behind another reads what that one accepted; a first software stage gets a warning",
     r"without graph\.stages\.software\.budget\.cpu_s_per_event": "farm_cores limits the same usage",
-    r"without paths\.sw_score\.prescale": "the default 1; a prescale that only some columns state is a warning, and a rate-table file states all",
     r"without paths\.hw_coincidence\.logic\.window_s": "accidentals.window_s is required, and compared when both are given",
     r"without offline_binding\.muon_pt\.object_multiplicity": "the combination is judged when it is stated; without both a warning",
     r"without offline_binding\.muon_pt\.plateau_end": "needed when the trigger cuts from both sides, then unresolved",

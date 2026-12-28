@@ -5,11 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version stays
+  3.39.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
+  (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
+  `purpose` of a path; budget `averaged_over_columns` and `threads_per_core`; dead-time models `measured` and `throttled`; source class
+  `online-monitoring`; plan method `simulation` and `result`; search methods `none` and `other`, `figure_of_merit_value`; prescales that are no
+  integers; `window_s` by channel; `veto` on a path with seeds; window convention `sliding-window` and test `control-count` for a window
+  multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
+  unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
+  and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
   detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
-  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refuse today has a test.
+  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refused then has a test.
 - trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
   event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
   `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
@@ -45,7 +54,7 @@ Software checks establish contract consistency only, not physical validity.
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
-  Contracts 3.39.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint
+  Contracts 3.39.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
   trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
   efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
   disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget

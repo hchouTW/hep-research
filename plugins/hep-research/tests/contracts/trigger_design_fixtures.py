@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -92,7 +93,7 @@ def extension(refs=file_ref) -> dict:
         return {"samples": ["sample_a"], "prescale": 1, "weight_inflation": 1.0, "bins": [
             {"bin": "all", "target_sigma": 0.005, "efficiency": 0.95, "signal_probes": 1.0e4, "required_reference_events": 5000}], **extra}
     return {
-        "schema": "trigger-design/1-rc", "mode": "new",
+        "schema": "trigger-design/1", "mode": "new",
         "conditions": {"variables": [{"name": "instantaneous_intensity", "unit": "arbitrary", "low": 0.0, "high": 20.0}],
                        "bins": [{"id": "low", "intervals": {"instantaneous_intensity": {"low": 0.0, "high": 10.0}}, "wall_clock_s": 1.0e6},
                                 {"id": "high", "intervals": {"instantaneous_intensity": {"low": 10.0, "high": 20.0}}, "wall_clock_s": 1.0e6}]},
@@ -111,20 +112,20 @@ def extension(refs=file_ref) -> dict:
             "streams": [{"id": "main", "event_content": "full event", "event_size_bytes": 1000.0},
                         {"id": "monitor", "event_content": "reduced event", "event_size_bytes": 1000.0}]},
         "paths": [
-            {"id": "hw_muon", "stage": "hardware", "class": "event", "role": "physics", "logic": threshold("online_muon_pt", 20.0),
+            {"id": "hw_muon", "stage": "hardware", "class": "event", "role": "physics", "prescale": 1, "logic": threshold("online_muon_pt", 20.0),
              "probed_variables": ["online_muon_pt"]},
-            {"id": "hw_coincidence", "stage": "hardware", "class": "time-window-multiplicity", "role": "physics", "streams": ["main"],
+            {"id": "hw_coincidence", "stage": "hardware", "class": "time-window-multiplicity", "role": "physics", "prescale": 1, "streams": ["main"],
              "logic": {"op": "k-of-n", "k": 2, "n": 8, "window_s": 1e-7, "cut_variables": ["time_difference"], "accidentals": accidentals(),
                        "channel_independence": independence(refs)}, "probed_variables": ["time_difference"]},
-            {"id": "hw_random", "stage": "hardware", "class": "periodic-random", "role": "unbiased", "streams": ["monitor"],
+            {"id": "hw_random", "stage": "hardware", "class": "periodic-random", "role": "unbiased", "prescale": 1, "streams": ["monitor"],
              "logic": {"op": "random", "rate_hz": 10.0}, "budget_share": 0.01},
-            {"id": "sw_muon", "stage": "software", "class": "event", "role": "physics", "seeds": ["hw_muon"], "streams": ["main"],
+            {"id": "sw_muon", "stage": "software", "class": "event", "role": "physics", "prescale": 1, "seeds": ["hw_muon"], "streams": ["main"],
              "logic": threshold("online_muon_pt", 24.0), "probed_variables": ["online_muon_pt"]},
-            {"id": "sw_muon_tight", "stage": "software", "class": "event", "role": "physics", "seeds": ["hw_muon"], "streams": ["main"],
+            {"id": "sw_muon_tight", "stage": "software", "class": "event", "role": "physics", "prescale": 1, "seeds": ["hw_muon"], "streams": ["main"],
              "logic": threshold("online_muon_pt", 28.0), "probed_variables": ["online_muon_pt"]},
             {"id": "sw_muon_loose", "stage": "software", "class": "event", "role": "reference", "seeds": ["hw_muon"], "streams": ["monitor"],
              "logic": threshold("online_muon_pt", 10.0), "budget_share": 0.3},
-            {"id": "sw_jet", "stage": "software", "class": "event", "role": "reference", "seeds": ["hw_random"], "streams": ["monitor"],
+            {"id": "sw_jet", "stage": "software", "class": "event", "role": "reference", "prescale": 1, "seeds": ["hw_random"], "streams": ["monitor"],
              "logic": threshold("online_jet_et", 100.0), "budget_share": 0.02}],
         "samples": [
             {"id": "sample_a", "origin": "data", "roles": ["rate", "optimization", "reference-sizing", "online-input"], "file": refs("samples_a.json"),
@@ -177,7 +178,7 @@ def extension(refs=file_ref) -> dict:
                          "search_run": {"ref": "artifacts/search_run.json", "sha256": "0" * 64}, "pareto_file": refs("pareto.json"),
                          "selection_rule": "largest yield within every budget", "optimism": {"value": 0.01, "uncertainty": 0.005},
                          "flatness": {"description": "yield 1 GeV from the optimum, relative to the optimum", "value": 0.99},
-                         "figure_of_merit_uncertainty": 0.01},
+                         "figure_of_merit_value": 1.0, "figure_of_merit_uncertainty": 0.01},
         "online_inputs": {"data_model_agreement": [{"input": "online_muon_pt", "sample": "sample_a", "statistic": "Kolmogorov distance",
                                                     "value": 0.01, "uncertainty": 0.01, "file": refs("bias_check.json")}],
                           "emulator_agreement": [{"path": "sw_muon", "agreeing_events": 999, "events": 1000, "file": refs("bias_check.json")}]},
@@ -188,8 +189,26 @@ def extension(refs=file_ref) -> dict:
         "exposure_record": {"ref": "records/exposure.json", "sha256": "0" * 64}}
 
 
+def open_places(node, place: str = "$.extension") -> list:
+    """The full path of every 'unknown' of an extension."""
+    if node == "unknown":
+        return [place]
+    pairs = node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ()
+    return [p for key, child in pairs for p in open_places(child, f"{place}[{key}]" if isinstance(node, list) else f"{place}.{key}")]
+
+
+def list_open(doc: dict) -> dict:
+    """Replaces each entry of unresolved_inputs that is only the name of a field by the full paths of the unknown fields of this name."""
+    named = {re.sub(r"(\[\d+\])+$", "", p).rsplit(".", 1)[-1]: [] for p in open_places(doc["extension"])}
+    for p in open_places(doc["extension"]):
+        named[re.sub(r"(\[\d+\])+$", "", p).rsplit(".", 1)[-1]].append(p)
+    doc["unresolved_inputs"] = [p for entry in doc["unresolved_inputs"] for p in named.get(entry, [entry])]
+    return doc
+
+
 def trigger_design(mutate=None, status=("synthetic", "unvalidated"), unresolved=()) -> dict:
-    """The passing trigger-design; mutate(document, extension) edits it in place to make one defect."""
+    """The passing trigger-design; mutate(document, extension) edits it in place to make one defect. An open input may be listed by the
+    name of its field: list_open() writes the full paths."""
     doc = {"contract_version": CONTRACTS_VERSION, "artifact_id": "fixture-synthetic-trigger-design", "artifact_type": "trigger-design",
            "objective": SYN, "bindings": {"experiments": [], "theory": []},
            "versions": {"plugin": "0.89.0", "contracts": CONTRACTS_VERSION, "profiles": {}},
@@ -197,7 +216,7 @@ def trigger_design(mutate=None, status=("synthetic", "unvalidated"), unresolved=
            "inputs": [], "outputs": [], "status": list(status), "unresolved_inputs": list(unresolved), "extension": extension()}
     if mutate:
         mutate(doc, doc["extension"])
-    return doc
+    return list_open(doc)
 
 
 def by_id(rows: list, name: str) -> dict:
@@ -323,7 +342,9 @@ def complete(doc: dict, ext: dict) -> None:
     ext["conditions"]["bins"][0]["intervals"]["season"] = {"values": ["summer", "winter"]}
     for column, share in zip(ext["prescale_columns"], (0.1, 0.05)):
         column["kept_shares"] = {"sw_muon_loose": share}
-    stage(ext, "hardware")["budget"].update(buffer_s=1.0, buffer_bytes=1.0e6, storage_or_downlink_Bps=4.0e6, verdict="ignored")
+    stage(ext, "hardware")["budget"].update(buffer_s=1.0, buffer_bytes=1.0e6, storage_or_downlink_Bps=2.5e6, verdict="ignored",
+                                            averaged_over_columns=["storage_or_downlink_Bps"])  # the mean is 1.65e6 B/s at most, 2e6 are allowed
+    stage(ext, "software")["budget"].update(threads_per_core=2.0, farm_cores=25.0)
     stage(ext, "hardware")["dead_time"] = {"model": "simulated", "live_fraction_target": 0.95}
     stage(ext, "software")["streaming"] = False
     sample = stage(ext, "front_end")["unreduced_sample"]
@@ -333,7 +354,10 @@ def complete(doc: dict, ext: dict) -> None:
         "id": "sw_score", "stage": "software", "class": "score", "role": "monitoring", "seeds": ["hw_muon"], "prescale": 2, "streams": ["monitor"],
         "logic": {"op": "or", "terms": [
             {"op": "score", "variable": "network_score", "comparison": ">=", "value": 0.5},
-            {"op": "window-multiplicity", "minimum_multiplicity": 5, "window_s": 1e-6, "cut_variables": ["hit_count"]}]},
+            {"op": "window-multiplicity", "minimum_multiplicity": 5, "window_s": 1e-6, "cut_variables": ["hit_count"],
+             "accidentals": {"rate_hz": 0.1, "treatment": "simulated", "window_convention": "sliding-window"},
+             "channel_independence": {"assumption": "Poisson hits", "test": {
+                 "method": "control-count", "result": 1.02, "uncertainty": 0.03, "file": file_ref("control_count.json")}}}]},
         "score": {"model": "network 1", "working_point": 0.5, "rate_stability_check": "rate against intensity"}})
     ext["rate_estimate"]["declared_rounding"] = 1e-9
     for block in (ext["rate_estimate"], *ext["robustness"]):
@@ -350,6 +374,18 @@ def complete(doc: dict, ext: dict) -> None:
             row["live_fraction"] = 0.96
     ext["robustness"][0]["verdict"] = "ignored"
     plan(ext, "tight_bootstrap")["chain"].update(nested=False, non_nested_term={"value": 0.01, "uncertainty": 0.001})
+    path(ext, "hw_random")["purpose"] = "efficiency"
+    path(ext, "sw_jet").update(seeds=[], subsystems=["calorimeter"])  # the analysis takes it with the random trigger only
+    path(ext, "sw_muon")["subsystems"] = ["muon_chambers"]
+    plan(ext, "muon_orthogonal").update(method="subsystem-orthogonal", required_seeds={"sw_jet": ["hw_random"], "sw_muon": ["hw_muon"]})
+    binding(ext)["required_seeds"] = {"sw_muon": ["hw_muon"]}
+    ext["efficiency_plan"] += [
+        {**copy.deepcopy(plan(ext, "tight_bootstrap")), "id": "tight_from_looser", "method": "unbiased-stream",
+         "implied_reference": {"inefficiency": 0.01, "uncertainty": 0.002}},
+        {**copy.deepcopy(plan(ext, "coincidence_injection")), "id": "coincidence_simulation", "method": "simulation",
+         "result": {"value": 0.9, "uncertainty": 0.004, "process": "signal"}}]
+    del plan(ext, "tight_from_looser")["chain"], plan(ext, "coincidence_simulation")["injection"]
+    plan(ext, "coincidence_simulation")["bias_check"]["samples"] = ["sample_b"]
     plan(ext, "coincidence_unbiased")["combination"] = {"built_from": "event-level-measurement"}
     sizing = plan(ext, "hardware_tag_and_probe")["sizing"]
     del sizing["prescale"], sizing["sideband_width_ratio"], sizing["bins"][0]["signal_probes"]
@@ -360,6 +396,7 @@ def complete(doc: dict, ext: dict) -> None:
         for c in ext["prescale_columns"]])
     binding(ext).update(cut={"low": 32.0, "high": 180.0}, plateau_end={"value": 190.0, "margin": 5.0}, trigger_matching="within a cone")
     ext["objective"].update(family="multi-signal", aggregation="weighted", evaluator=file_ref("evaluator.json"))
+    ext["optimization"].update(method="other", method_description="gradient search with restarts")
     ext["optimization"]["search_space"].append({"name": "isolation", "kind": "categorical", "values": ["loose", "tight"]})
     ext["experiment_fields"] = {"synthetic:operator": "night shift"}
 
