@@ -443,6 +443,21 @@ class ClassBalancing:
             for f in factors:  # equal sums S/2 each: the ratio of the factors is the inverse ratio of the class sums
                 self.assertAlmostEqual(f["signal"] / f["background"] / 1e4, 1.0, delta=0.1)
 
+    def test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant(self):
+        """The class factors undo a factor on one class, in the training and in the early-stopping weights, so the scores
+        and the number of trees stay the same."""
+        got = []
+        for signal in (1.0, 1e-4):
+            with tempfile.TemporaryDirectory() as d:
+                code, out, folder = train(d, shifted_gaussians(n=3000, signal=signal), backend=self.backend,
+                                          class_balancing="equal-sum", early_stopping_rounds=5, hyperparameters={
+                                              "max_depth": [3], "learning_rate": [0.3], "n_estimators": [100]})
+                self.assertEqual(code, 0, out)
+                got.append((out["rounds_per_fold"], [float(r["score"]) for r in read_scores(folder)]))
+        self.assertEqual(got[0][0], got[1][0])
+        self.assertLess(max(got[0][0]), 100)  # early stopping did act
+        self.assertLess(max(abs(a - b) for a, b in zip(got[0][1], got[1][1])), 1e-6)
+
     def test_the_default_is_none(self):
         with tempfile.TemporaryDirectory() as d:
             code, out, folder = train(d, shifted_gaussians(n=600), backend=self.backend)
