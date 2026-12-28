@@ -9091,7 +9091,7 @@ Toys at 5% nominal without groups: a correlation of 0.1 in one pair at 20,000 ro
 
 ## DOMAIN-SHIFT-GROUPS-AS-ROWS (2026-12-28, E6): sci-fix, domain_shift_report.py, p-values on grouped data and with ties
 
-Parent `b4d2a2920`, fix `6f98cec3a`, advisory SFA-2026-138. SYNTHETIC data only. The test of a flag in single rows also fails by assertion on the released script
+Parent `b4d2a2920`, fix `b9c889c09`, advisory SFA-2026-138. SYNTHETIC data only. The test of a flag in single rows also fails by assertion on the released script
 (`33407bfa9`).
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
@@ -9105,6 +9105,9 @@ Parent `b4d2a2920`, fix `6f98cec3a`, advisory SFA-2026-138. SYNTHETIC data only.
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one` | invariant or behavioral | pass | pass | no | E6 |
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
 | `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum` | independent-implementation | error (the function does not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
 
 - mutant (revert), row-level p-values on grouped data: killed by 3 listed test(s)
 - mutant (other), group bootstrap without the row-level condition: killed by 1 listed test(s)
@@ -9114,8 +9117,15 @@ Parent `b4d2a2920`, fix `6f98cec3a`, advisory SFA-2026-138. SYNTHETIC data only.
 - mutant (other), resamples not centred: killed by 1 listed test(s)
 - mutant (other), change of the distribution without leaving the group out: killed by 1 listed test(s)
 - mutant (other), minimum degrees of freedom not applied: killed by 1 listed test(s)
+- mutant (revert), distances without the test for missed groups: killed by 2 listed test(s)
+- mutant (revert), split test without the test for missed groups: killed by 2 listed test(s)
+- mutant (other), rows counted instead of groups: killed by 1 listed test(s)
+- mutant (other), laws of the groups limited to the fractions seen: killed by 1 listed test(s)
+- mutant (other), an undecided distance counts as no shift: killed by 1 listed test(s)
 
-In all, 63 of 63 broken variants of the script are caught by its test module. False alarms at 5% nominal, limit 10%:
+On `9f94bc441`, the version before, the test of a value that whole groups share fails by assertion (18, 13 and 13 false alarms of 40, limit 8).
+
+In all, 63 of 63 broken variants of the script are caught by its test module (at `6e656c4fe`), and 23 of 23 of the lines for groups in one sample only. False alarms at 5% nominal, limit 10%:
 
 | Case | Result |
 |---|---|
@@ -9123,12 +9133,16 @@ In all, 63 of 63 broken variants of the script are caught by its test module. Fa
 | runs of unequal size, 22 cases; one run with 18% to 30% of the rows, 16 cases | 0 to 30 and 7 to 21 of 1,000 |
 | heavy weights, 22 cases; rare value, 6 cases | 0 to 44 and 9 to 42 of 1,000 |
 | features with ties, 80 cases | 2 to 32 of 500 |
-| **not met:** both samples weighted alike, rows of a flag 50 and 100 times heavier | 12.5% and 13.0% (single rows), 10.5% and 11.8% (runs) of 400 |
-| **not met:** a flag with heavy rows in one weighted sample beside an unweighted one, 20 to 200 times heavier | 4% to 83% of 400; marked by the remark when the distances see it |
+| groups in one sample only, a value shared by whole groups; 53 cases (21,200 comparisons) | 0 to 3 of 400; before the test for missed groups 11 to 336; no decision in 10 to 336 |
+| the three diagnosed cases: 2% of 40, 5% of 40, 1% of 100 groups | 0, 0, 0 of 120; before 50, 24, 40; release 0.93.0 11, 44, 2 |
+| **not met:** flag in 4% of the single rows, 1% of the rows of 40 groups, at least 180 of 200 asked | 1 of 200, 199 without a decision: 40 groups miss 3% of all groups with a probability of 30% |
+| **not covered:** both samples in groups, 2,500 events of two rows beside 40 runs, flag shared by 2% and 5% | 146 and 49 of 300; release 0.93.0 26 and 93 |
+| **not met:** both samples weighted alike, rows of a flag 50 and 100 times heavier | 12.5% and 13.0% (single rows) of 400; none with 20 runs in one sample |
+| **not met:** a flag with heavy rows in one weighted sample beside an unweighted one, 20 to 200 times heavier | 0% to 81% of 400; marked by the remark when the distances see it |
 
-The two rows that are not met are limits of the method and stand on the reference page. For the second one the released script gives 2% to 4% when either
+The rows that are not met or not covered are limits of the method and stand on the reference page. Without groups in exactly one sample the output of `6f98cec3a` and its follow-up is unchanged, byte by byte, in 1,456 comparisons; with them the verdict changed in 91 of 800, always from `shift` to `inconclusive`. For the second one the released script gives 2% to 4% when either
 sample is in runs, and 11% to 56% for 800 single weighted rows. The remark needs the distances: for a heavy tail of a continuous feature 15 of 60 comparisons were
-shifts, 8 of them by the classifier test alone, and 6 had a remark (toys of the last review).
+shifts, 8 of them by the classifier test alone, and 6 had a remark (toys of the last review, before the test for missed groups).
 
 ## MODEL-COMPARISON-TEST-SAMPLE (2026-12-28, E6): the finite test sample in compare_model_runs.py
 

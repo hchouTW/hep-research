@@ -66,3 +66,17 @@ same limit. Nothing else was changed after the pilot.
 
 The formula for L is derived, not quoted: `test_ratio_equals_the_direct_maximum` maximises the likelihood over laws on a fine grid of [0, 1] and has to
 give the same number.
+
+## Results (code of b9c889c09, runs at 3b954bcc0; `results.json`)
+| Row | Result |
+| --- | --- |
+| Shared value, size; other shapes, size | met in 53 of 53 cases: `shift` in 0 to 3 of 400; the present version 11 to 336 |
+| Diagnosed cases | met: 0, 0, 0 of 120; present 50, 24, 40; release 0.93.0 11, 44, 2 |
+| Power | met in 9 of 10 rows, 199 or 200 of 200. **Not met**: "flag 1% to 4% of single rows, reference 40 groups", 1 of 200, as explained above |
+| Unchanged | met: 1,456 of 1,456 outputs identical; 800 one-sided ones, 91 changed, all from `shift` to `inconclusive` |
+| Outside the assumptions | groups with the flag twice as large: 0 and 0 of 300. Both in groups: 40 and 40: 7, 100 and 40: 12, **2,500 events of 2 rows and 40 runs: 146 and 49 of 300** |
+
+**Open: two grouped samples with very different numbers of groups.** The output there was not to change in this unit. The same likelihood ratio could cover it, with a term sum log(1 + b (y - p)) for
+each sample instead of the binomial one. It would need its own study of the power for two samples in runs, because every rejection there would have to pass it.
+
+Broken variants of the new lines: 23 of 23 caught (`studies/broken_variants.py`).
