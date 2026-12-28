@@ -256,7 +256,7 @@ LANES = {"B1": {"bdt_evaluation.py": EVALUATION}, "B2": {"bdt_folds.py": FOLDS, 
 def patched(root, top, lanes):
     """A copy of the plugin in which only the files of these lanes differ."""
     copy = Path(top, "-".join(lanes) or "unchanged")
-    for part in ("skills/hep-ml", "core", "contracts"):
+    for part in ("skills/hep-ml", "core", "contracts", ".claude-plugin"):
         shutil.copytree(root / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
     for lane in lanes:
         for file, code in LANES[lane].items():
@@ -366,7 +366,7 @@ def main():
                 code, out, summary = train(tool, folder, "records", features=["f0", "gappy"], training_sample_kind="simulation")
                 problems = checks.fold_record_problems(summary) + checks.applied_run_problems(summary, folder / "out/records")
                 expect(lane, f"interface I2 with domain models {problems}", code == 0 and not problems and out["domain_models"] == 2)
-                artifacts = folder / "out/records"  # written beside the other files, then the whole folder is validated
+                artifacts = folder / "out/records"
                 wrote = subprocess.run([sys.executable, "-B", str(tool / "skills/hep-ml/scripts/write_ml_artifact.py"), "--run-summary",
                                         str(artifacts / "run_summary.json"), "--output-semantics", "score", "--status", "synthetic",
                                         "--out", str(artifacts / "ml.json")], capture_output=True, text=True, timeout=600)
