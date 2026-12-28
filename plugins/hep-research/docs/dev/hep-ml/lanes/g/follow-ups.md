@@ -74,7 +74,22 @@ code before and after give the same objectives, model hashes, difference, interv
   level: counted too often, never too rarely.
 - Someone who deletes both the record and the folder of a confirmation, or plans the same search in another folder, hides it. The page says both.
 
-@R3@
+**Results after review 3** (commit ef8954041; all numbers SYNTHETIC)
+
+| Id | Result |
+|---|---|
+| K5, K6 | 126 rows, 300 toys each: 3 of 37,800 independent tables refused, never more than 1 of 300 in a row (limit 3) |
+| K7 | 81 rows, 100 toys each: 8,100 of 8,100 tables with copies refused |
+| K12 | 110 rows (11 sets of runs, 5 laws, the same law in all runs or another one in each), 100 toys each: 0 of 11,000 refused |
+| K11, K13 | met, in the test module |
+| Broken variants, changed lines | 24 of 24 killed. Before that, "one neighbour only" survived as first written (it offered only the neighbour that the first comparison leaves out); it now offers the one of the old code |
+
+**Notes on review 3**
+
+- Fewer than ten copied events, fewer than about 100 of one run, and copies in tables whose rows repeat inside groups are reported, not refused. The limit 0.001 and
+  the cut at 10 values of the same groups are [Proposal].
+- The PyTorch part of G3 was not repeated on this head; it is left to the merge train.
+- The large table was not run again: the content check takes 16 s for 1,000,000 against 1,000,000 rows, 19 s before.
 
 **Found in `compare_model_runs.py`** (not a file of this lane; not changed)
 
