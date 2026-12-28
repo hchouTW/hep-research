@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, corrections of the tools (phase T6). `trigger_emulation_check.py online-inputs` recognises single precision written with 7, 8 or 9
+  digits, and whole numbers above 2^24, so the same digitized numbers are no longer flagged as different. `trigger_rate.py` stops early on menus with
+  too many kept patterns, where it needed half a minute and 0.9 GB, and its help says which copies of events are noticed. The warning of
+  `trigger_selection_optimize.py` says when `best_judged_design` exceeds a limit on the evaluation sample. The rules of `trigger-design/1` count the
+  settings of the conditions for each prescale column on their own, so a large menu no longer leaves a later column undecided. The warning on a plateau
+  bound of `efficiency.py turn-on` names the x at which `--range` must end.
 - trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
   design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
   hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
