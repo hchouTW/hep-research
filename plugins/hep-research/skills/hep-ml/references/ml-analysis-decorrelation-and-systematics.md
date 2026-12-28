@@ -85,3 +85,15 @@ A model trained on simulation is applied to data whose input distributions diffe
 - **Domain-adversarial training:** makes the representation indistinguishable between simulation and data (Ganin et
   al., arXiv:1505.07818). It can hide a real mismodeling and puts data into the training. It still needs the
   control-region validation above and must respect blinding: no signal-region data in training.
+
+## Systematic variations as templates
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/score_systematics.py` turns variations scored by one frozen model into templates. Until it is built, a valid call returns `incomplete`.
+
+## Correcting simulated inputs to data
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` corrects simulated features to a control sample in data. Until it is built, a valid call returns `incomplete`.
+
+## Training labels from data
+
+In preparation: contaminated control samples, sWeights and tag-and-probe samples as training labels.

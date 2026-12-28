@@ -109,3 +109,19 @@ new decision record (`supersedes` the old one), not an edit. Example: `assets/pr
 This skill covers the classifier training, weight clipping and calibration, the ensemble over seeds, and bootstrap
 resampling of data for the statistical uncertainty. Choosing the regularization, coverage and bias tests, and the
 final binned result belong to hep-statistics.
+
+## Input checks before training
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` looks for sentinel values, leakage and duplicated events. Until it is built, a valid call returns `incomplete`.
+
+## Running a hyperparameter search
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/search_hyperparameters.py` plans the trials of a search and collects their records. Until it is built, a valid call returns `incomplete`.
+
+## Null and injection tests
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py` tests whether a selection makes a bump, and what it can find. Until it is built, a valid call returns `incomplete`.
+
+## OmniFold training tool
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/omnifold_train.py` trains the two reweighting steps and writes per-event weights. Until it is built, a valid call returns `incomplete`.

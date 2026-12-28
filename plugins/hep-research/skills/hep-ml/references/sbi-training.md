@@ -60,3 +60,7 @@ on 2026-10-13. For a review of the field, see Cranmer, Brehmer, Louppe, PNAS 117
    cannot detect a wrong simulator; this check can.
 6. **The handover:** these diagnostics, the training domain, and the ensemble spread go to hep-statistics in the
    `ml-artifact`. The coverage claim for the final interval is made there, with toys through the full pipeline.
+
+## Diagnostics from files
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/sbi_diagnostics.py` checks posterior samples and ratio estimates of any framework. Until it is built, a valid call returns `incomplete`.

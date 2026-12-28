@@ -210,3 +210,15 @@ only); the systematic-variation stability check; seeds and library versions; the
 training-versus-deployment score comparison; for a regression, the loss and its match to the use, the closure in bins
 of true and reconstructed value and on a sample with a different truth spectrum (or recorded as not run), and how
 the correction's uncertainty is propagated.
+
+## Working points per bin
+
+In preparation: cuts per bin of a declared column, with the uncertainty of each efficiency.
+
+## Resampled training weights and user-supplied folds
+
+In preparation: cell resampling of negative training weights per fold, and folds from a manifest.
+
+## Applying a cross-trained BDT to other samples
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/apply_bdt.py` scores any sample with the fold models of a training run. Until it is built, a valid call returns `incomplete`.

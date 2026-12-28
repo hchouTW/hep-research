@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-ml, in preparation: ten new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
+  `reason: not-implemented` (exit 3).
+  - `scripts/apply_bdt.py`: scores a systematic variation, another background or data with the fold models and the fold rule of a training run.
+  - `scripts/score_systematics.py`: turns variations scored by one frozen model into templates with signed weights.
+  - `scripts/check_training_inputs.py`: looks for sentinel values, leakage and duplicated events.
+  - `scripts/search_hyperparameters.py`: plans the trials of a search as shell commands and collects their records.
+  - `scripts/correct_inputs.py`: corrects simulated features to a control sample in data.
+  - `scripts/omnifold_train.py`: trains the reweighting steps and writes per-event weights.
+  - `scripts/generative_report.py`: compares a generated sample with full simulation and states the power of the comparison.
+  - `scripts/sbi_diagnostics.py`: checks the posterior samples or ratio estimates of any framework.
+  - `scripts/weak_supervision_tests.py`: tests whether the selection makes a bump, and what it can find.
+  - `scripts/compare_quantized_scores.py`: compares the scores of a model and its quantized version.
+  - `references/detector-signal-ml.md`: machine learning on waveforms, clusters and particle identification, with the asset
+    `assets/waveform_regressor.py`.
+- hep-ml: `assets/train_classifier.py` is split into `training_data.py`, `training_models.py` (`build_model`, `register_model`) and
+  `training_loop.py` (`fit`, which takes the loss as an argument), so that other code can train its own model class. The numbers of
+  its runs do not change.
+- hep-ml: new assets `table_reader.py` (CSV and `.npz`; ids come back as stored) and `fold_rules.py` (event and group hashes). A split
+  manifest may hold the record `assignment`; `check_split_integrity.py` accepts it.
 - sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
   of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
   applied twice under two spellings (`efficiency`, `Efficiency`) is not comparable; before, the gate said nothing. Signed off by the maintainer on 2026-12-28.

@@ -1130,6 +1130,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/apply_bdt.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/benchmark_model.py",
    "depth": 3,
    "skills": [
@@ -1165,7 +1172,28 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/check_training_inputs.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/compare_model_runs.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/compare_quantized_scores.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/correct_inputs.py",
    "depth": 3,
    "skills": [
     "hep-ml"
@@ -1207,6 +1235,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/generative_report.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/inspect_checkpoint.py",
    "depth": 3,
    "skills": [
@@ -1221,7 +1256,35 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/omnifold_train.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/profile_dataloader.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/sbi_diagnostics.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/score_systematics.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/search_hyperparameters.py",
    "depth": 3,
    "skills": [
     "hep-ml"
@@ -1244,6 +1307,13 @@
   },
   {
    "path": "skills/hep-ml/scripts/train_emulator.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
+   "path": "skills/hep-ml/scripts/weak_supervision_tests.py",
    "depth": 3,
    "skills": [
     "hep-ml"
@@ -2730,8 +2800,8 @@
   }
  ],
  "counts": {
-  "scripts": 278,
+  "scripts": 288,
   "unresolved": 108,
-  "named_without_main": 51
+  "named_without_main": 52
  }
 }
