@@ -12,15 +12,18 @@ any other. Every other column is numeric and comes back in `dtype` (default floa
 that is no number is refused with its column and row. An integer type is read exactly: 1.7, "nan" and a number outside
 the type are refused. "nan" and "inf" are numbers here: the caller decides about non-finite values.
 
-Nothing is repaired or dropped: a CSV row with too many or too few cells, a repeated or empty column name, a column
+Nothing is repaired or dropped: a CSV row with too many or too few cells, a repeated column name, a column
 that is missing and an .npz array that needs pickle, has no rows axis or another length are refused. A blank CSV
 line is refused, except after the last row of a table with several columns. There is no comment syntax: a line that starts
-with "#" is the header or a row like any other. A table without rows gives empty arrays.
+with "#" is the header or a row like any other. A table without rows gives empty arrays. CSV columns without a name (the
+index column of pandas, a comma at the end of the header) are left out: they are not listed, converted or available by name,
+but their cells count.
 
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
 array may have more axes, for example rows x particles); .parquet (package pyarrow) and .root (package uproot; a TTree
 or an RNTuple, the leaves of a split branch as "branch/leaf"). iter_table reads CSV, Parquet and ROOT as a stream; an
-.npz array is loaded whole, column by column, and handed out in slices. Any other suffix raises TableError. tree names the
+.npz array is loaded whole, column by column, and handed out in slices. Any other suffix
+(.txt, .dat, none) is read as CSV, and a file that is no text is refused. tree names the
 tree of a ROOT file, needed when the file has several, and is refused for the other formats.
 
 List columns (Parquet, ROOT; also of fixed length) come back as an object array with one array per row, not padded.
@@ -39,6 +42,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 FORMATS = (".csv", ".npz", ".parquet", ".root")
+NO_TEXT = "it is no text in UTF-8; every file with a suffix other than .npz, .parquet and .root is read as CSV"
 _COLUMNAR = (".parquet", ".root")
 _TREES = ("TTree", "TNtuple", "TNtupleD", "ROOT::RNTuple")
 # what NumPy and zipfile raise for a file that is no archive, cut, corrupted, encrypted or packed in an unknown way
@@ -68,9 +72,10 @@ def _numpy():
 
 
 def _table_format(path, tree=None) -> str:
+    """One of FORMATS; every other suffix is a CSV file, as the tools of this skill always read it."""
     suffix = Path(path).suffix.lower()
     if suffix not in FORMATS:
-        raise TableError(f"{path}: unsupported table format {suffix!r} (supported: {', '.join(FORMATS)})")
+        suffix = ".csv"
     if tree is not None and suffix != ".root":
         raise TableError(f"{path}: tree={tree!r} applies to ROOT files only")
     return suffix
@@ -102,8 +107,13 @@ def _csv_chunks(path, columns, chunk_rows):
             header = next(reader, None)
             if not header:
                 raise TableError(f"{path}: no header row")
-            _check_names(path, header)
-            wanted = _select(path, header, columns)
+            if any("\0" in name for name in header):
+                raise TableError(f"cannot read {path}: {NO_TEXT}")
+            named = [name for name in header if name]  # an index column or a comma at the end has no name
+            if not named:
+                raise TableError(f"{path}: no named column in the header")
+            _check_names(path, named)
+            wanted = _select(path, named, columns)
             places = [header.index(c) for c in wanted]
             first, count, cells, blank = 0, 0, [[] for _ in wanted], None
             for row in reader:
@@ -123,7 +133,9 @@ def _csv_chunks(path, columns, chunk_rows):
                     first, count, cells = first + count, 0, [[] for _ in wanted]
             if count or first == 0:
                 yield first, dict(zip(wanted, cells))
-    except (OSError, UnicodeDecodeError, csv.Error) as exc:
+    except UnicodeDecodeError as exc:
+        raise TableError(f"cannot read {path}: {NO_TEXT} ({exc})") from exc
+    except (OSError, csv.Error) as exc:
         raise TableError(f"cannot read {path}: {exc}") from exc
 
 
