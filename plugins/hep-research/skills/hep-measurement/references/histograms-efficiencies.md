@@ -79,7 +79,7 @@ standard deviation of the weights relative to their mean; "failing x30" means th
   found at least 0.687 at the level 0.6827 and 0.951 at 0.95, where the default fell to 0.06 and 0.08. Declared three times too
   large, W also covered.
 - **Only the levels 0.6827 and 0.95 were studied.** Above 0.95 the interval covers less than its level (0.9954 at 0.9973 for 3000
-  events of weight 1 and on average 5 of weight 100), so the tool refuses it. Do not quote one end alone as a limit: at 0.95
+  events of weight 1 and on average 5 of weight 100), so the tool refuses it; the wider limits it then gives under `not_used` have no judged study yet. Do not quote one end alone as a limit: at 0.95
   one end can miss in up to about 0.05 of the cases, twice the nominal 0.025 (0.0445 with 1e6 events, 0.049 with 1e8). The
   two-sided coverage at these points was 0.955 and 0.951. It falls slightly below 0.95 with 1e7 events or more (lowest found: 0.949 with
   1e7, 0.948 with 1e8, 0.946 with 1e10).
