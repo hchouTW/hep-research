@@ -85,6 +85,41 @@ class TableReaderTests(unittest.TestCase):
                 list(reader.iter_table(self.csv(text), chunk_rows=1))
         self.assertEqual(reader.read_table(self.csv("a,b\n1,2\n\n\n"))["a"].tolist(), [1.0])  # only after the last row
 
+    def test_unnamed_columns(self):
+        """The index column of pandas and commas at the end of the header: left out, not converted, but counted."""
+        path = self.csv(",id,x,,\nrow a,007,1.5,,?\nrow b,8,2,,?\n")
+        self.assertEqual(reader.table_columns(path), ["id", "x"])
+        for size in (1, None):
+            chunks = list(reader.iter_table(path, as_stored="id", chunk_rows=size))
+            self.assertEqual({tuple(c) for c in chunks}, {("id", "x")})
+            self.assertEqual(np.concatenate([c["x"] for c in chunks]).tolist(), [1.5, 2.0])
+        self.assertEqual(reader.read_cells(path), {"id": ["007", "8"], "x": ["1.5", "2"]})
+        self.assertEqual(list(reader.read_table(path, ["x"])), ["x"])
+        for arguments in ({"columns": ["x", ""]}, {"columns": ""}, {"as_stored": ["id", ""]}):
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(reader.TableError, r"\[''\] not found"):
+                reader.read_table(path, **arguments)
+        with self.assertRaisesRegex(reader.TableError, "row 1 has 2 cells, the header 3"):
+            reader.read_table(self.csv(",id,x\n007,1\n"))
+        with self.assertRaisesRegex(reader.TableError, "no named column"):
+            reader.table_columns(self.csv(",,\n1,2,3\n"))
+        with self.assertRaisesRegex(reader.TableError, "repeated"):
+            reader.table_columns(self.csv(",a,a\n1,2,3\n"))
+
+    def test_other_suffixes_are_read_as_csv(self):
+        for name in ("t.txt", "t.dat", "t.CSV", "t.csv.bak", "table"):
+            with self.subTest(name=name):
+                path = self.csv("id,x\n007,1\n", name)
+                self.assertEqual((reader.table_columns(path), reader.read_cells(path)["id"]), (["id", "x"], ["007"]))
+                self.assertEqual(reader.read_table(path, "x")["x"].tolist(), [1.0])
+        hint = r"no text.*other than \.npz, \.parquet and \.root is read as CSV"
+        for name, content in (("t.h5", b"\x89HDF\r\n\x1a\n"), ("t.bin", b"a,b\x00\n1,2\n"), ("late.txt", b"a\n" + b"1\n" * 50000 + b"\xff\n")):
+            (self.dir / name).write_bytes(content)
+            for read in (reader.read_table, reader.read_cells):
+                with self.subTest(name=name), self.assertRaisesRegex(reader.TableError, hint):
+                    read(self.dir / name)
+        with self.assertRaisesRegex(reader.TableError, "ROOT files only"):
+            reader.read_table(path, tree="events")
+
     def test_no_comment_syntax(self):
         table = reader.read_table(self.csv("id,x\n#7,1\n"), as_stored="id")
         self.assertEqual(table["id"].tolist(), ["#7"])
@@ -107,6 +142,19 @@ class TableReaderTests(unittest.TestCase):
         for dtype in ("bool", "str", "complex128", "nonsense"):
             with self.subTest(dtype=dtype), self.assertRaisesRegex(reader.TableError, "dtype"):
                 reader.read_table(self.csv("n\n1\n"), dtype=dtype)
+
+    def test_flags_in_every_type(self):
+        path = self.archive(b=np.array([True, False]))
+        for dtype in ("float32", "int8", "uint8", "int64", "uint64"):
+            column = reader.read_table(path, dtype=dtype)["b"]
+            self.assertEqual((column.tolist(), column.dtype), ([1, 0], np.dtype(dtype)))
+
+    def test_text_with_a_nul_character(self):
+        """An array would drop a NUL at the end, and two ids would become one."""
+        path = self.csv("id,x\na\0,1\na,2\n")
+        with self.assertRaisesRegex(reader.TableError, "column 'id' has a text with a NUL"):
+            reader.read_table(path, as_stored="id")
+        self.assertEqual(reader.read_cells(path, "id"), {"id": ["a\0", "a"]})
 
     def test_damaged_archives(self):
         whole = self.archive(id=np.array(["007", "8"]), x=np.arange(200.0)).read_bytes()
@@ -136,7 +184,6 @@ class TableReaderTests(unittest.TestCase):
             "single value": self.archive("scalar.npz", a=np.float64(1)),
             "not numbers": self.archive("text.npz", a=np.array(["x"])),
             "cannot read column": self.archive("pickle.npz", a=np.array([{"x": 1}], dtype=object)),
-            "unsupported table format": self.csv("a\n1\n", "t.txt"),
             "cannot read": self.dir / "missing.csv",
         }
         (self.dir / "no.npz").write_text("no archive")

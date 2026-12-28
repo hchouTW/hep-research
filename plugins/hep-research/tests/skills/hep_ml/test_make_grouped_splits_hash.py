@@ -241,7 +241,7 @@ class UnchangedManifestTests(unittest.TestCase):
             with self.subTest(name):
                 code, manifest, shown = run_case(mgs, file_name, content, options)
                 warned = "warnings" in json.loads(shown)
-                self.assertEqual((code, warned), (0, name in ("pandas index", "blank and ragged lines")))
+                self.assertEqual((code, warned), (0, name == "blank and ragged lines"))
                 if not warned:
                     self.assertEqual(shown, as_before(shown))
                 self.assertEqual((digest(manifest), digest(as_before(shown))), UNCHANGED[name])
