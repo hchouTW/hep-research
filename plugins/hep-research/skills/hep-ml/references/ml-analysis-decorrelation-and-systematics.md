@@ -248,9 +248,9 @@ eff_two = ((1 - c1) * e2 - c2 * e1) / (1 - c1 - c2)
 ### sWeights as training weights
 
 The weights belong to hep-statistics
-([likelihood-fitting.md](../../hep-statistics/references/likelihood-fitting.md#weighted-unbinned-fits-and-sweights)): `sweighted_fit.py`
-states the conditions and tests them for one variable; the function `sweights` in
-`<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py` returns the weights per event from the fitted densities.
+([likelihood-fitting.md](../../hep-statistics/references/likelihood-fitting.md#weighted-unbinned-fits-and-sweights)).
+`<plugin root>/skills/hep-statistics/scripts/sweighted_fit.py` states the conditions and tests them for one variable; the function
+`sweights` in `<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py` returns the weights per event from the fitted densities.
 
 **1. Test the independence, in every component.** Absence of a linear correlation is not enough (Dembinski et al., NIM A 1040 (2022) 167270,
 arXiv:2112.04574, sec. II, read 2026-12-28). For the background, take the sidebands in data; write the low and the high one to two tables,
