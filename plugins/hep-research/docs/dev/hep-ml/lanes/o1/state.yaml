@@ -7,7 +7,7 @@ interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, c
 card_sha256: 4ad60d1f278fd849321de8d76ae63d2d2a82d5c7400d9a80d710fc89566a50af
 interfaces: {provides: [I1], uses: [I4, I5]}
 studies:   # round 1 of the review; the runs before it are in the history of this file
-  toys: {commit: 5ddeef3ee, base_seed: 20261229, tasks: 8, toys: 4320, split_test_from: b8823a69a}
+  toys: {commit: 5ddeef3ee, base_seed: 20261229, tasks: 8, toys: 4220, split_test_from: b8823a69a}
   large: {commit: 5ddeef3ee}
   failed_first: "S6 at 54b937738 to 5 of 60 tables; rule changed, limit kept"
 broken_variants: {reader: "12 of 12 caught", tool: "46 of 46 caught", note: "six were caught only after their test was made stronger"}
