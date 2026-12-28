@@ -4,6 +4,7 @@ from the tools. Tolerances were fixed before the runs."""
 import contextlib
 import copy
 import io
+import itertools
 import json
 import math
 import sys
@@ -95,6 +96,10 @@ def best(fit, unit):
     return p["D0"]["best_fit"] / unit, p["delta"]["best_fit"]
 
 
+# the fit and the scans of a tabulated grid without the search from cell to cell (GRID-FIT-KINK), for negative controls
+WITHOUT_CELLS = mock.patch.object(dg, "settle_in_cells", lambda f, x, val, *a, **k: (val, x), create=True)
+
+
 class GridFitUnits(unittest.TestCase):
     """GRID-FIT-AXIS-UNIT: D0 in cm^2/s on a linear axis (values near 3e28)."""
     UNITS = (1e28, 1e10, 1e-7, 1e-26)
@@ -149,10 +154,136 @@ class GridFitUnits(unittest.TestCase):
                 self.assertAlmostEqual(fit["chi2"], base["chi2"], delta=1e-5)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True):
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
             d0, _ = best(cf.grid_fit(grid_doc(1e28))["fits"][0], 1e28)
         self.assertGreater(abs(d0 - self.scipy_fit().x[0]), 0.05)
         self.assertIn(round(d0, 9), [round(v, 9) for v in D0_AXIS])    # it stays on a node
+
+
+class GridKinks(unittest.TestCase):
+    """GRID-FIT-KINK: a tabulated grid is interpolated linearly in every cell, so chi2 has kinks at the nodes; with
+    correlated parameters the optimizer stopped at one, above the minimum."""
+    SEEDS = (2, 15, 17, 28, 33, 47)          # curved tables
+    EXACT = (56, 265, 357, 363, 411)         # tables in integers
+
+    @staticmethod
+    def interpolate(corners, w, skip=None):
+        """Value at the point w of a cell, or its derivative in coordinate skip; corners: shape (2,) * k + (n,)."""
+        for j, x in enumerate(w):
+            corners = corners[1] - corners[0] if j == skip else corners[0] * (1 - x) + corners[1] * x
+        return corners
+
+    @staticmethod
+    def tables(axes, values):
+        """(lower nodes, widths, corner values) of every cell."""
+        for cell in itertools.product(*[range(len(a) - 1) for a in axes]):
+            yield (np.array([a[i] for a, i in zip(axes, cell)]), np.array([a[i + 1] - a[i] for a, i in zip(axes, cell)]),
+                   values[tuple(slice(i, i + 2) for i in cell)])
+
+    def lowest(self, axes, values, y, e, held=None):
+        """Lowest chi2 over all cells, bounded least squares in each; held = (coordinate, value)."""
+        k, best = len(axes), math.inf
+        for low, width, corners in self.tables(axes, values):
+            w, free = np.full(k, 0.5), list(range(k))
+            if held:
+                w[held[0]] = (held[1] - low[held[0]]) / width[held[0]]
+                free.remove(held[0])
+                if not -1e-9 <= w[held[0]] <= 1 + 1e-9:
+                    continue
+
+            def at(z, w=w, free=free):
+                q = w.copy()
+                q[free] = z
+                return q
+            r = optimize.least_squares(
+                lambda z: (self.interpolate(corners, at(z)) - y) / e, np.full(len(free), 0.5), bounds=(0, 1), xtol=1e-14, ftol=1e-14,
+                gtol=1e-12, jac=lambda z: np.array([self.interpolate(corners, at(z), j) / e for j in free]).T)
+            best = min(best, 2 * r.cost)
+        return best
+
+    @staticmethod
+    def sample(seed):
+        """Two parameters with nearly the same effect on seven points, on uneven axes."""
+        rng = np.random.default_rng([92, seed])
+        axes = [np.sort(np.concatenate([[0, 1], rng.uniform(0.05, 0.95, 4)])) for _ in range(2)]
+        slope = rng.normal(size=7)
+        slope = np.array([slope, -slope + 10 ** rng.uniform(-2.5, -1) * rng.normal(size=7)])
+        return rng, axes, slope, 10 ** rng.uniform(-2, -1)
+
+    def curved(self, seed):
+        rng, axes, slope, e = self.sample(seed)
+        values = np.array([[5 * np.exp((a * slope[0] + b * slope[1]) / 2) for b in axes[1]] for a in axes[0]])
+        return axes, values, 5 * np.exp(rng.uniform(0.3, 0.7, 2) @ slope / 2) + e * rng.normal(size=7), e
+
+    def additive(self, seed):
+        """Tables of the form f(p) + g(q), in integers: chi2 is a quadratic form in every cell."""
+        rng, axes, slope, e = self.sample(seed)
+        e /= 10
+        table = [np.round(1e4 * np.sinh(1.5 * a)[:, None] * s) for a, s in zip(axes, slope)]
+        axes = [np.round(a * 1e4) for a in axes]
+        y = np.round(1e4 * (np.sinh(1.5 * rng.uniform(0.3, 0.7, 2)) @ slope + e * rng.normal(size=7)))
+        return axes, table[0][:, None, :] + table[1][None, :, :], y, float(np.round(1e4 * e)) or 1.0
+
+    def exact(self, axes, values, y, e):
+        """Lowest chi2 over the inside, the edges and the corners of every cell, in fractions."""
+        best = None
+        for _, _, c in self.tables(axes, values):
+            r0 = [Fraction(int(v)) for v in y - c[0, 0]]
+            g = [[Fraction(int(v)) for v in c[1, 0] - c[0, 0]], [Fraction(int(v)) for v in c[0, 1] - c[0, 0]]]
+
+            def dot(a, b):
+                return sum(u * v for u, v in zip(a, b))
+            aa, ab, bb, ra, rb, rr = dot(g[0], g[0]), dot(g[0], g[1]), dot(g[1], g[1]), dot(r0, g[0]), dot(r0, g[1]), dot(r0, r0)
+            points = [(Fraction(i), Fraction(j)) for i in (0, 1) for j in (0, 1)]
+            points += [((ra - j * ab) / aa, Fraction(j)) for j in (0, 1)] + [(Fraction(i), (rb - i * ab) / bb) for i in (0, 1)]
+            det = aa * bb - ab * ab
+            points.append(((ra * bb - rb * ab) / det, (rb * aa - ra * ab) / det))
+            for s, t in points:
+                if 0 <= s <= 1 and 0 <= t <= 1:
+                    v = rr - 2 * s * ra - 2 * t * rb + s * s * aa + 2 * s * t * ab + t * t * bb
+                    best = v if best is None else min(best, v)
+        return float(best) / e ** 2
+
+    def fit(self, axes, values, y, e, start=None, scan=None):
+        grid = cf._Grid.__new__(cf._Grid)
+        grid.axes, grid.V = axes, values
+        grid.lo, grid.hi = np.array([a[0] for a in axes]), np.array([a[-1] for a in axes])
+        names = [f"p{i}" for i in range(len(axes))]
+        return cf._grid_one(grid, names, ["linear"] * len(axes), y, np.eye(len(y)) * e * e, None, start, {}, {},
+                            dg.parse_scan(scan, names) if scan else None)
+
+    def test_fit_against_scipy_in_every_cell(self):
+        for seed in self.SEEDS:
+            with self.subTest(seed=seed):
+                case = self.curved(seed)
+                self.assertLess(abs(self.fit(*case)["chi2"] - self.lowest(*case)), 1e-6)
+
+    def test_fit_against_exact_fractions_in_every_cell(self):
+        for seed in self.EXACT:
+            with self.subTest(seed=seed):
+                case = self.additive(seed)
+                want = self.exact(*case)
+                self.assertLess(abs(self.fit(*case)["chi2"] - want), 1e-6 * (1 + want))
+
+    def test_scan_against_scipy_in_every_cell(self):
+        for seed in self.SEEDS:
+            with self.subTest(seed=seed):
+                axes, values, y, e = self.curved(seed)
+                out = self.fit(axes, values, y, e, scan={"parameter": "p0", "points": 9})
+                for p in out["profile_scans"][0]["points"]:
+                    want = self.lowest(axes, values, y, e, held=(0, p["scan_value"]))
+                    self.assertLess(abs(p["delta_m2ll"] + out["chi2"] - want), 1e-5 * (1 + want))
+
+    def test_the_start_does_not_matter(self):
+        axes, values, y, e = self.curved(self.SEEDS[0])
+        for start in ([0.1, 0.1], [0.9, 0.9], [0.1, 0.9]):
+            with self.subTest(start=start):
+                self.assertAlmostEqual(self.fit(axes, values, y, e, start=np.array(start))["chi2"], self.lowest(axes, values, y, e), delta=1e-6)
+
+    def test_negative_control_without_the_cells_it_stops_early(self):
+        case = self.curved(self.SEEDS[0])
+        with WITHOUT_CELLS:
+            self.assertGreater(self.fit(*case)["chi2"] - self.lowest(*case), 1e-3)
 
 
 class ProfileScanUnits(unittest.TestCase):
@@ -211,7 +342,7 @@ class ProfileScanUnits(unittest.TestCase):
                     self.assertAlmostEqual(entries[0]["valid_range"]["x"]["max"] / u, 5.0, delta=0.05)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True):
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
             points = self.scan(1e28, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
         self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
 

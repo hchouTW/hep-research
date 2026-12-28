@@ -65,6 +65,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -85,6 +86,10 @@ INVOLVED = 0.1             # |component| of a unit flat direction above which a 
 MOVES = 0.1                # |slope| on the pivot above which a profiled parameter moves with it
 THRESHOLD = 1.0            # delta -2 ln L within which the profile counts as flat (one-parameter 68% level)
 PENALTY = 1e4              # weight of the box penalty in a direction scan (squared distance outside, in box spans)
+MAX_CELLS = 200     # steps of settle_in_cells from cell to cell
+NODE_STARTS = 16     # lowest nodes from which lowest_in_cells starts as well
+MAX_NODES = 5000     # with more nodes it starts from the end of the search only
+NEAR = 1e-7          # distance from a node, in widths of the axis, that counts as on it
 
 
 class ScanInputError(ValueError):
@@ -283,8 +288,81 @@ def _minimize_in_units(objective, starts, bounds, units):
     return val, back(z), how
 
 
-def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows):
-    """Profile at each row of fixed values (fit coordinates) of the coordinates fixed_idx; warm-started along the scan."""
+def settle_in_cells(objective, x, val, bounds, nodes, seen=None, plane=None):
+    """(value, point): from x down to a point that is lowest in every grid cell it touches. A function interpolated
+    between nodes has kinks there, and L-BFGS-B, which expects a smooth function, can stop at one above the minimum (two
+    correlated parameters); inside a cell it is smooth. nodes: the sorted nodes per coordinate, None where there are none;
+    seen: the minima of the cells already searched for this objective, kept between calls; plane: (d, c) keeps d . x = c
+    (SLSQP instead of L-BFGS-B)."""
+    x, seen = np.array(x, dtype=float), {} if seen is None else seen
+
+    def lowest(cell):
+        """Minimum in one cell (its lower node per coordinate), from x and from the centre, in units of the cell."""
+        at = [(b[0], None) if a is None else (a[i], a[i + 1] - a[i]) for i, a, b in zip(cell, nodes, bounds)]
+
+        def back(z):
+            return np.array([v if w is None else min(max(l + w * v, l), a[i + 1])
+                             for v, (l, w), i, a in zip(z, at, cell, nodes)])
+        start = np.array([v if w is None else min(max((v - l) / w, 0.0), 1.0) for v, (l, w) in zip(x, at)])
+        centre = np.array([v if w is None else 0.5 for v, (_, w) in zip(start, at)])
+        box = [b if w is None else (0.0, 1.0) for b, (_, w) in zip(bounds, at)]
+        if plane is None:
+            got = _minimize(lambda z: objective(back(z)), [start, centre], box)
+            return got[0], back(got[1])
+        d, c = plane
+        size = float(np.sum(np.abs(d) * [1.0 if a is None else a[-1] - a[0] for a in nodes]))
+        ends = []
+        for z in (start, centre):
+            res = optimize.minimize(lambda z: objective(back(z)), z, method="SLSQP", bounds=box, options={"ftol": 1e-13, "maxiter": 500},
+                                    constraints={"type": "eq", "fun": lambda z: (float(d @ back(z)) - c) / size})
+            q = back(res.x)
+            if np.all(np.isfinite(q)) and abs(float(d @ q) - c) <= 1e-9 * size:     # else the plane misses this cell
+                ends.append((float(objective(q)), q))
+        return min(ends, key=lambda e: e[0], default=(np.inf, x))
+    for _ in range(MAX_CELLS):
+        touched = [[None] if a is None else [i for i in range(len(a) - 1) if a[i] - NEAR * (a[-1] - a[0]) <= v
+                                             <= a[i + 1] + NEAR * (a[-1] - a[0])] for v, a in zip(x, nodes)]
+        best = (val, x)
+        for cell in itertools.product(*touched):
+            if cell not in seen:
+                seen[cell] = lowest(cell)
+            if seen[cell][0] < best[0]:
+                best = seen[cell]
+        gain = val - best[0]
+        val, x = best
+        if gain <= 1e-9 * (1.0 + abs(val)):
+            break
+    return val, x
+
+
+def lowest_in_cells(objective, x, val, bounds, nodes, plane=None):
+    """settle_in_cells from x and from the NODE_STARTS lowest points with every coordinate on a node (on the plane: all but
+    the one with the largest component); a coordinate without nodes stays at x. The end from x unless another is lower."""
+    seen: dict = {}
+    val, x = settle_in_cells(objective, x, val, bounds, nodes, seen, plane)
+    size = np.array([1.0 if a is None else a[-1] - a[0] for a in nodes])
+    pivot = None if plane is None else int(np.argmax(np.abs(plane[0]) * size))
+    at = [[v] if a is None or i == pivot else list(a) for i, (v, a) in enumerate(zip(x, nodes))]
+    if math.prod(map(len, at)) > MAX_NODES:
+        return val, x
+    points = []
+    for q in itertools.product(*at):
+        q = np.array(q, dtype=float)
+        if pivot is not None:
+            q[pivot] += (plane[1] - float(plane[0] @ q)) / plane[0][pivot]
+            if not bounds[pivot][0] <= q[pivot] <= bounds[pivot][1]:
+                continue
+        points.append((float(objective(q)), q))
+    for v, q in sorted(points, key=lambda e: e[0])[:NODE_STARTS]:
+        v, q = settle_in_cells(objective, q, v, bounds, nodes, seen, plane)
+        if v < val - 1e-9 * (1.0 + abs(val)):
+            val, x = v, q
+    return val, x
+
+
+def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows, nodes=None):
+    """Profile at each row of fixed values (fit coordinates) of the coordinates fixed_idx; warm-started along the scan.
+    nodes: lowest_in_cells, for a tabulated model."""
     ntot = len(p_hat)
     free = [j for j in range(ntot) if j not in fixed_idx]
     fb = [bounds[j] for j in free]
@@ -304,12 +382,14 @@ def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows):
         starts = [np.array([min(max(x, lo if lo is not None else -np.inf), hi if hi is not None else np.inf)
                             for x, (lo, hi) in zip(s, fb)]) for s in starts]
         val, z, how = _minimize_in_units(lambda z: m2ll(full(z)), starts, fb, units)
+        if nodes is not None:
+            val, z = lowest_in_cells(lambda z: m2ll(full(z)), z, val, fb, [nodes[j] for j in free])
         prev = z
         out.append((val, full(z), how))
     return out
 
 
-def _direction_points(m2ll, p_hat, bounds, k, d, ts):
+def _direction_points(m2ll, p_hat, bounds, k, d, ts, nodes=None):
     """Profile on the line p_hat + t d (grid coordinates; d a unit vector), the orthogonal complement and the
     remaining (nuisance) coordinates free; the box is kept by a penalty (the model is never evaluated outside)."""
     ntot = len(p_hat)
@@ -342,7 +422,12 @@ def _direction_points(m2ll, p_hat, bounds, k, d, ts):
         prev = z
         q = full(z)
         inside = bool(np.all(q[:k] >= lo - 1e-9 * span) and np.all(q[:k] <= hi + 1e-9 * span))
-        out.append((val, np.concatenate([np.clip(q[:k], lo, hi), q[k:]]), how if inside else None))
+        q = np.concatenate([np.clip(q[:k], lo, hi), q[k:]])
+        if nodes is not None and inside:
+            whole = np.append(d, np.zeros(ntot - k))
+            val, q = lowest_in_cells(m2ll, q, val, bounds, nodes, plane=(whole, float(whole @ p_hat) + t))
+            prev = np.concatenate([np.linalg.lstsq(comp, q[:k] - p_hat[:k] - t * d, rcond=None)[0], q[k:]])
+        out.append((val, q, how if inside else None))
     return out
 
 
@@ -421,9 +506,10 @@ def _one_d(points, s_values, k, names, scales, threshold, m_ref, best):
     return deltas, path, vr, (s_lo, s_hi), (kind_lo, kind_hi), hi_i > lo_i
 
 
-def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=()):
+def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=(), nodes=None):
     """Level 2. m2ll(theta) on the full fit vector (grid coordinates first, then any free nuisance); p_hat the best fit;
-    bounds per coordinate ((lo, hi), None for unbounded); scan from parse_scan. Returns (entries, scans, warnings)."""
+    bounds per coordinate ((lo, hi), None for unbounded); scan from parse_scan; nodes: those of a
+    tabulated model (lowest_in_cells). Returns (entries, scans, warnings)."""
     k = len(names)
     lo = np.array([b[0] for b in bounds[:k]], dtype=float)
     hi = np.array([b[1] for b in bounds[:k]], dtype=float)
@@ -447,7 +533,7 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
         if kind == "parameter":
             i = what
             s_vals = _axis_values(i, scan.get("values"), scan.get("points"), lo, hi, scales, names)
-            pts = _profile_points(m2ll, p_hat, bounds, [i], [[s] for s in s_vals])
+            pts = _profile_points(m2ll, p_hat, bounds, [i], [[s] for s in s_vals], nodes)
             rec.update(parameter=names[i], coordinate=_coord(names[i], scales[i]))
             pivot = i
         elif kind == "direction":
@@ -467,7 +553,7 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
                                          f"lie in [{t_lo:.6g}, {t_hi:.6g}]")
             else:
                 s_vals = np.linspace(t_lo, t_hi, scan["points"])
-            pts = _direction_points(m2ll, p_hat, bounds, k, d, s_vals)
+            pts = _direction_points(m2ll, p_hat, bounds, k, d, s_vals, nodes)
             rec.update(direction={_coord(nm, sc): float(c) for nm, sc, c in zip(names, scales, d)},
                        coordinate="distance along the unit direction in the fit coordinates, from the best fit")
             pivot = int(np.argmax(np.abs(d)))
@@ -477,7 +563,7 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
             va = _axis_values(i, (scan.get("values") or [None, None])[0], pts_ax[0], lo, hi, scales, names)
             vb = _axis_values(j, (scan.get("values") or [None, None])[1], pts_ax[1], lo, hi, scales, names)
             rows = [[a, b] for a in va for b in vb]
-            pts = _profile_points(m2ll, p_hat, bounds, [i, j], rows)
+            pts = _profile_points(m2ll, p_hat, bounds, [i, j], rows, nodes)
             rec.update(plane=[names[i], names[j]])
             pivot = i
         unconverged = sum(1 for _, _, how in pts if how is None)

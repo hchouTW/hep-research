@@ -1458,13 +1458,21 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         r = solve_triangular(chol, y - pred, lower=True)
         return float(r @ r) + (float(p[k]) ** 2 if nz else 0.0)
 
+    # chi2 at the nodes, the nuisance at its best value there
+    white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
+    if nz:
+        wu = solve_triangular(chol, (grid.V.reshape(-1, n) * u).T, lower=True)
+        wu = np.sum(white * wu, axis=0) ** 2 / (1.0 + np.sum(wu * wu, axis=0))
+    vals = (np.sum(white * white, axis=0) - wu).reshape([len(a) for a in grid.axes])
+
+    def node(i):
+        return np.array([a[j] for a, j in zip(grid.axes, i)])
+    lowest = sorted(np.ndindex(*vals.shape), key=lambda i: vals[i])[:_deg.NODE_STARTS]
     if start is None:
         # start at the best node; among nodes tied with it (a flat valley) the one nearest the grid centre
-        nodes = [np.array([a[i] for a, i in zip(grid.axes, node)]) for node in np.ndindex(*[len(a) for a in grid.axes])]
-        vals = np.array([m2ll(np.append(t, [0.0] * nz)) for t in nodes])
-        tied = np.flatnonzero(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
+        tied = np.argwhere(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
         centre = 0.5 * (grid.lo + grid.hi)
-        start = min((nodes[i] for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
+        start = min((node(i) for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
     p0 = np.append(start, [0.0] * nz)
     bounds = [(lo, hi) for lo, hi in zip(grid.lo, grid.hi)] + [(None, None)] * nz
     opts = {"ftol": 1e-14, "gtol": 1e-10, "maxiter": 2000}
@@ -1490,6 +1498,16 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         convergence.update(restarted=True, optimizer_after_restart=str(res.message))
     p = back(np.asarray(res.x, dtype=float))
     chi2 = m2ll(p)
+    nodes = list(grid.axes) + [None] * nz
+    if np.isfinite(chi2):
+        # the interpolation has kinks at the nodes, where the optimizer can stop too early: from its end and from the
+        # lowest nodes on to a point that is lowest in every cell it touches; the end of the search unless one is lower
+        seen: dict = {}
+        for i in [None] + lowest:
+            q = p if i is None else np.append(node(i), [0.0] * nz)
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
+                chi2, p = low, q
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
     at_edge = []
@@ -1602,6 +1620,12 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         sig = None if along else float(math.sqrt(max(g @ pinv @ g, 0.0)))
         combos.append({"name": text, "value": float(math.exp(ln_val)), "ln_value": float(ln_val), "sigma_ln": sig,
                        "constrained": not along})
+    kinks = [names[j] for j in range(k) if names[j] not in at_edge and np.min(np.abs(grid.axes[j] - p[j]))
+             <= _deg.NEAR * (grid.hi[j] - grid.lo[j])]
+    if kinks:
+        warnings.append(f"the best fit lies on a grid node of {', '.join(kinks)}, where the interpolated model has a kink: "
+                        "the errors use the mean slope over the cells on both sides; a finer grid there shows how far they "
+                        "and the value depend on the interpolation")
     for nm in at_edge:
         warnings.append(f"the best fit lies on the grid edge of {nm} along a flat direction; its position there is not "
                         "a measurement")
@@ -1621,7 +1645,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if nz:
         out["normalization_nuisance"] = float(p[k])
     if scan is not None:    # level 2 (degeneracy.py): only on request, so the outputs without a scan are unchanged
-        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate)
+        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes)
         out["degeneracies"] = _deg.screen_objects(degenerate, names, scales) + level2
         warnings += scan_warn
     return out
