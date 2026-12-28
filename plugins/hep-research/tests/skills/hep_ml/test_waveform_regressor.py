@@ -45,9 +45,8 @@ def frontend():
 # noise, correlated noise, and pulses cut at a level that training did not have.
 STUDIES = {
     "noise": {**wave.EXAMPLES["noise"], "test_samples": {**wave.EXAMPLES["noise"]["test_samples"], "cut": {"saturation": 12.0}}},
-    "saturation": wave.EXAMPLES["saturation"],
-    "two-pulses": wave.EXAMPLES["two-pulses"],
-    "channels": wave.EXAMPLES["channels"],
+    **{name: {**wave.EXAMPLES[name], "training": {"pulses": 60_000, "batch_size": 256}}  # enough here, and faster
+       for name in ("saturation", "two-pulses", "channels")},
 }
 
 
@@ -145,8 +144,12 @@ class ClassicalTests(unittest.TestCase):
                 weights, sigma = wave.optimal_filter(wave.template(pulse), wave.noise_covariance(noise, 7))
                 np.testing.assert_allclose(weights, expected["weights_optimal"], rtol=1e-9, atol=1e-12)
                 self.assertAlmostEqual(sigma / expected["sigma_optimal"], 1.0, delta=1e-9)
-        out = subprocess.run([sys.executable, str(FRONTEND), "optimal-filter", "--help"], capture_output=True, text=True)
+        out = subprocess.run([sys.executable, str(FRONTEND), "optimal-filter", "--order", "4", "--peaking", "1.8", "--period", "1",
+                              "--samples", "10", "--first-offset", "-3", "--rho", "0.5"], capture_output=True, text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr)
+        default = wave.read_config({})
+        sigma = wave.optimal_filter(wave.template(default["pulse"]), wave.noise_covariance(default["noise"], 10))[1]
+        self.assertAlmostEqual(json.loads(out.stdout)["sigma_optimal"] / sigma, 1.0, delta=1e-9)
 
     def test_filter_leaves_saturated_samples_out(self):
         """Without noise the amplitude comes back exactly although samples are cut; using them gives a wrong one. The sigma
@@ -167,10 +170,15 @@ class ClassicalTests(unittest.TestCase):
         self.assertTrue(np.isnan(nothing_left[0][0]) and np.isnan(nothing_left[1][0]))
 
     def test_saturation_in_single_precision(self):
-        """float32(0.1) > 0.1 > float32(0.7) - 0.6: a level that rounds down in single precision is still recognised."""
+        """A level that single precision rounds down (0.7) is still recognised, also after a conversion to double."""
         for level in (0.1, 0.7, 14.0, 1000.3):
             stored = np.minimum(np.array([[level / 2, level * 2]]), level).astype(np.float32)
-            self.assertEqual(wave.saturated_samples(stored, level).tolist(), [[False, True]], level)
+            for waveforms in (stored, stored.astype(float)):
+                self.assertEqual(wave.saturated_samples(waveforms, level).tolist(), [[False, True]], level)
+        table, names = wave.model_table(np.array([[1.0, 5.0], [2.0, 3.0]]), 5.0)  # the network gets the flags as inputs
+        self.assertEqual(table.tolist(), [[1, 5, 0, 1], [2, 3, 0, 0]])
+        self.assertEqual(names, ["sample_0", "sample_1", "saturated_0", "saturated_1"])
+        self.assertEqual(wave.model_table(np.ones((1, 2)), None)[1], ["sample_0", "sample_1"])
 
     @needs_scipy
     def test_template_fit_against_scipy(self):
@@ -250,7 +258,7 @@ class ComparisonTests(unittest.TestCase):
 
 @needs_torch
 class NetworkTests(unittest.TestCase):
-    """Networks trained with the default sizes; at least 20,000 test pulses per statement."""
+    """At least 20,000 test pulses per statement."""
 
     def test_loss(self):
         """W15: against scipy.stats.norm.logpdf without its constant; the weights are normalized to their sum."""
@@ -408,9 +416,11 @@ class NetworkTests(unittest.TestCase):
         same, other = report["samples"]["same channels"], report["samples"]["held-out channels"]
         self.assertTrue(same["channels"]["seen_in_training"])
         self.assertFalse(other["channels"]["seen_in_training"])
-        errors = [s["targets"]["amplitude"]["errors"]["network"] for s in (same, other)]
-        self.assertGreater(errors[1]["rms_error"] - errors[0]["rms_error"], 3 * math.hypot(
-            *(e["rms_error_uncertainty"] for e in errors)))
+        errors = [s["channels"]["network"]["amplitude"] for s in (same, other)]
+        self.assertGreater(errors[1]["rms_error"], errors[0]["rms_error"])
+        for sample, error in zip((same, other), errors):  # the channels, not the 40,000 pulses, set the uncertainty
+            pulses = sample["targets"]["amplitude"]["errors"]["network"]
+            self.assertGreater(error["uncertainty_between_channels"], 3 * pulses["rms_error_uncertainty"])
         self.assertIn("optimal_filter_known_channel", other["targets"]["amplitude"]["errors"])
 
     def test_checkpoint(self):

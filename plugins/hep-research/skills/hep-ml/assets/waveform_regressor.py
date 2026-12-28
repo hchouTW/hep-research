@@ -20,6 +20,8 @@ the spread divided by the slope of the response, and network and filter are comp
 inside the training range. For one pulse of known shape in Gaussian noise no estimator can beat the filter in this
 quantity; a network that does has seen the truth. The reference uses the covariance of the sample under test, and the
 ranges the network was trained on where it has free parameters. The predicted sigma describes pulses like those of training.
+Channels count as single trials: the result on held-out channels has the uncertainty of their number, not of the pulses.
+How close the network comes to the ideal shrinkage at the edges depends on the number of training pulses.
 A saturated pulse keeps its estimate and is flagged; without a saturation level nothing is checked, and the output says so.
 
 CLI: python3 waveform_regressor.py --example single-pulse --out-dir out/
@@ -81,7 +83,7 @@ DEFAULTS = {
     "channels": None,
     "targets": ["amplitude"],
     "network": {"kind": "conv", "filters": 16, "kernel": 3, "hidden": 64},
-    "training": {"pulses": 60000, "validation_pulses": 20000, "epochs": 30, "batch_size": 256, "learning_rate": 0.005},
+    "training": {"pulses": 200000, "validation_pulses": 20000, "epochs": 30, "batch_size": 512, "learning_rate": 0.005},
     "test_pulses": 40000,
     "bins": 20,
     "fit_grid": 61,  # points of the time scan of the template fit, per free time
@@ -96,8 +98,8 @@ EXAMPLES = {
     "saturation": {"noise": WHITE, "saturation": 14.0},
     "two-pulses": {"noise": WHITE, "second_pulse": {}},
     "noise": {"noise": WHITE, "test_samples": {"nominal": {}, "correlated": {"noise": {"sigma": 1.0, "correlation": 0.7}}}},
-    "channels": {"amplitude": [0.0, 50.0], "channels": {}, "test_samples": {"same channels": {},
-                                                                            "held-out channels": {"channels": {"set": 1}}}},
+    "channels": {"amplitude": [0.0, 50.0], "channels": {}, "test_samples": {
+        "same channels": {}, "held-out channels": {"channels": {"set": 1, "number": 200}}}},
 }
 
 
@@ -650,13 +652,22 @@ def pull_summary(pull) -> dict:
 
 
 def _error_summary(error) -> dict | None:
-    """RMS error with its statistical error, and bias; None without pulses."""
+    """RMS error with its uncertainty from the number of pulses (not of channels), and bias; None without pulses."""
     if not len(error):
         return None
     square = error ** 2
     rms = math.sqrt(square.mean())
     return {"rms_error": rms, "rms_error_uncertainty": float(square.std() / math.sqrt(len(error)) / (2 * rms)) if rms else 0.0,
             "bias": float(error.mean())}
+
+
+def _channel_summary(error, channel) -> dict:
+    """RMS error with every channel counted once, and its uncertainty from the differences between channels. With few
+    channels this is much larger than the statistical error of the pulses; None for a single channel."""
+    square = np.array([np.mean(error[channel == c] ** 2) for c in np.unique(channel)])
+    rms = math.sqrt(square.mean())
+    spread = float(square.std(ddof=1) / math.sqrt(len(square)) / (2 * rms)) if len(square) > 1 else None
+    return {"rms_error": rms, "uncertainty_between_channels": spread, "largest_rms_error": math.sqrt(square.max())}
 
 
 def classical_estimates(config: dict, sample: dict, pulses: dict, saturated) -> tuple[dict, dict]:
@@ -755,14 +766,9 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
                 for a, b in zip(edges[:-1], edges[1:]) for rows in [(delay >= a) & (delay < b)]]
         report["targets"][name] = part
     if sample["channels"]:
-        first = config["targets"][0]
-        per_channel = [math.sqrt(np.mean((found["value"][rows, 0] - shift[first][rows]) ** 2))
-                       for rows in (pulses["channel"] == c for c in range(sample["channels"]["number"])) if rows.any()]
-        report["channels"] = {
-            "number": sample["channels"]["number"],
-            "seen_in_training": config["channels"] == sample["channels"],
-            "network_rms_error_per_channel": {"mean": float(np.mean(per_channel)),
-                                              "standard_deviation": float(np.std(per_channel))}}
+        report["channels"] = {"number": sample["channels"]["number"], "seen_in_training": config["channels"] == sample["channels"],
+                              "network": {name: _channel_summary(found["value"][:, k] - shift[name], pulses["channel"])
+                                          for k, name in enumerate(config["targets"])}}
     return report
 
 
@@ -842,6 +848,8 @@ def main(argv=None) -> int:
     parser.add_argument("--seed", type=int, default=0, help="seed of pulses, channels and training (default 0)")
     parser.add_argument("--threads", type=int, default=1, help="CPU threads of PyTorch (default 1)")
     parser.add_argument("--out-dir", help="new or empty folder for checkpoint.pt and report.json")
+    parser.add_argument("--status", choices=("synthetic",), default="synthetic",
+                        help="status label of the output; the pulses are generated, so there is no other")
     parser.add_argument("--print-config", action="store_true", help="print the complete configuration and stop")
     args = parser.parse_args(argv)
     try:

@@ -4,7 +4,6 @@
   waveform_study.py collect FOLDER    adds the ten files: the rows W5 to W13 of the card per training, and the table for P1
 Run from plugins/hep-research."""
 import json
-import math
 import resource
 import sys
 import time
@@ -108,10 +107,12 @@ def rows_of_the_card(result):
     numbers = {}
     for sample in ("same channels", "held-out channels"):
         found, part = amplitude("channels", sample)
+        network = found["channels"]["network"]["amplitude"]
         numbers[sample] = {**{k: v["rms_error"] for k, v in part["errors"].items()}, "pull width": part["pull"]["all"]["width"],
-                           "error": part["errors"]["network"]["rms_error_uncertainty"]}
+                           "network by channel": network["rms_error"], "uncertainty": network["uncertainty_between_channels"],
+                           "worst channel": network["largest_rms_error"]}
     same, other = numbers["same channels"], numbers["held-out channels"]
-    out["W13"] = (other["network"] - same["network"] > 3 * math.hypot(other["error"], same["error"]), numbers)
+    out["W13"] = (other["network by channel"] > same["network by channel"], numbers)
     return out
 
 

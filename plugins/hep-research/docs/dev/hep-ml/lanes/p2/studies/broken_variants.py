@@ -31,13 +31,14 @@ VARIANTS = {  # name: (text, replacement, test classes to run)
         "    return {\"waveforms\": waveforms, \"truth\": truth,",
         "    waveforms[:, 0] += 0.5 * truth[\"amplitude\"]\n    return {\"waveforms\": waveforms, \"truth\": truth,", NETWORKS),
     "sigma read as variance": ('"sigma": np.exp(outputs[:, k:])', '"sigma": np.exp(outputs[:, k:] / 2)', NETWORKS),
-    "loss without log(sigma) factor": ("(0.5 * pull ** 2 + log_sigma)", "(pull ** 2 + log_sigma)", NETWORKS),
+    "loss without the factor one half": ("(0.5 * pull ** 2 + log_sigma)", "(pull ** 2 + log_sigma)", NETWORKS),
     "reference always with training noise": ('covariance = noise_covariance(sample["noise"]', 'covariance = noise_covariance(config["noise"]',
                                              NETWORKS),
     "network without saturation flags": ("flags = saturated_samples(waveforms, level)\n",
-                                         "flags = 0 * saturated_samples(waveforms, level)\n", NETWORKS),
-    "one scale per sample, not centred": ("centre, scale = x.mean(axis=0, dtype=float).tolist(), float(x.std(dtype=float))",
-                                          "centre, scale = [0.0] * samples, float(x.std(dtype=float))", NETWORKS),
+                                         "flags = 0 * saturated_samples(waveforms, level)\n", FAST),
+    "uncertainty of the channels from the pulses": (
+        "spread = float(square.std(ddof=1) / math.sqrt(len(square)) / (2 * rms)) if len(square) > 1 else None",
+        "spread = rms / math.sqrt(2 * len(error))", NETWORKS),
     "saturated pulses not flagged": ('"saturated": None if level is None else saturated_samples(waveforms, level).any(axis=1)',
                                      '"saturated": None if level is None else saturated_samples(waveforms, level).all(axis=1)', NETWORKS),
 }
