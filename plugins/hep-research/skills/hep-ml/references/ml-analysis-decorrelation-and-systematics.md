@@ -195,7 +195,7 @@ and only the third one changes the inputs.
 
 **Chained quantile regression** replaces a value y by Q_data(F_sim(y | c) | c): the value that has the same rank in data, at equal
 conditions c (kinematics, pileup). The features form a chain, and each one is also conditional on those before it, so that
-correlations are corrected as well. CMS used it for the shower-shape and isolation inputs of its photon identification, derived with
+correlations are corrected as well. A Higgs-to-two-photons analysis used it for the shower-shape and isolation inputs of its photon identification, derived with
 tag-and-probe electrons from Z → ee and 21 quantile BDTs per variable (arXiv:2208.12279, Section 4.2.3; the chain of regressors
 goes back to arXiv:1211.6581). **Normalizing flows** do the same for all features at once: a flow with a boolean condition is trained on
 simulation and data, and its inverse is evaluated with the condition switched (Daumann et al., Comput. Softw. Big Sci. 8 (2024) 15,
@@ -224,7 +224,19 @@ The tool is `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` (extra `bdt`
 | `does-not-close` | At least one is above, its error included | 1 |
 | `inconclusive` | The samples are too small for this tolerance, or simulation and data still differ in the conditions. This is no agreement | 3 |
 
-@RATES@
+**How many rows a tolerance needs.** Share of 200 synthetic experiments with verdict `closes` (two features, two conditions, rows per
+sample before the split; no false `closes` occurred in any of them):
+
+| Rows, weights | tolerance 0.03 | 0.05 | 0.07 | 0.10 | true largest difference after the correction (median; 95% below) |
+| --- | --- | --- | --- | --- | --- |
+| 2,000, equal | 0 | 0 | 0 | 1% | 0.060; 0.104 |
+| 10,000, equal | 0 | 8% | 49% | 93% | 0.025; 0.046 |
+| 10,000, 20% negative | 0 | 0 | 7% | 62% | 0.028; 0.050 |
+| 40,000, equal | 25% | 97% | 100% | 100% | 0.013; 0.025 |
+| 40,000, 20% negative | 1% | 71% | 97% | 100% | 0.015; 0.026 |
+
+@C1@ Groups that share an offset, more features and spread weights cost further rows. Set the tolerance by the effect
+on the result, before the run; loosening it until the verdict is `closes` makes the verdict worthless.
 
 **What the verdict does not see.** A dependence among three or more variables; differences inside a kinematic bin (name
 `condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction

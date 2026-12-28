@@ -624,7 +624,7 @@ class RunTests(unittest.TestCase):
                        id_column=["event", "photon"]) as work:
             rng = np.random.default_rng(33)
             for name, table in work.tables.items():
-                share, rows = (0.5 if "target" in name else 0.3), len(table["energy"])
+                share, rows = (0.3 if "target" in name else 0.5), len(table["energy"])     # rows leave the spike: these use the number
                 table.update(isolation=np.where(rng.random(rows) < share, 0, rng.exponential(1, rows)).astype(np.float32),
                              event=np.arange(rows) // 2 + 2 ** 53, photon=np.arange(rows) % 2)
             order = rng.permutation(6000)
@@ -634,7 +634,7 @@ class RunTests(unittest.TestCase):
             with np.load(work.folder / "out" / "other.corrected.npz") as one, np.load(work.folder / "out" / "shuffled.corrected.npz") as two:
                 np.testing.assert_array_equal(one["isolation"][order], two["isolation"])
                 np.testing.assert_array_equal(one["event"], work.tables["other"]["event"])
-                self.assertAlmostEqual((one["isolation"] == 0).mean(), 0.5, delta=0.04)
+                self.assertAlmostEqual((one["isolation"] == 0).mean(), 0.3, delta=0.04)
             del work.tables["other"]["photon"]
             work.config["id_column"] = "event"
             code, answer = work.save().fit("--apply", work.folder / "other.npz", out="again")
