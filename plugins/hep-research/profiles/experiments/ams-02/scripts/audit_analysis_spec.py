@@ -19,17 +19,23 @@ scanned; register every AMS-specific number in `parameters`.
 
 Usage (from the skill directory):
   python3 profiles/experiments/ams-02/scripts/audit_analysis_spec.py SPEC.json|SPEC.yaml [--claims evidence/claims.json | --no-claims]
-                                         [--markdown] [--low-count-threshold N] [--strict]
+                                         [--trigger-design DESIGN.json] [--markdown] [--low-count-threshold N] [--strict]
+--trigger-design reads a trigger-design artifact (schema trigger-design/1). It is refused (error) when it is not a valid
+one, when its SHA-256 is not the one in the specification's trigger_design_ref, when the efficiency of a physics path is
+not measured with the method unbiased-stream on a path of role unbiased, or when such a plan has no rule for events that
+fire both the physics and the unbiased trigger. Its open inputs are reported as unresolved. The warnings of the contract
+and the files that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
 The low-count threshold (default 20 expected counts in the smallest bin) is a triage
 [Proposal], not a statistical result; toy validation is the real criterion.
 A `.yaml` or `.yml` file is read with the strict YAML subset of scripts/yaml_subset.py (anything
 outside the subset is exit 2, not a guess); every other suffix is read as JSON.
 Exit codes: 0 no errors (warnings allowed unless --strict); 1 errors; 2 file unreadable
-or not a JSON/YAML object. Standard library only. Importable: audit_spec(spec, claims, threshold).
+or not a JSON/YAML object. Standard library only. Importable: audit_spec(spec, claims, threshold, trigger_design).
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -54,6 +60,8 @@ PROVENANCE = {"documented", "general_method", "proposal", "user_supplied", "unkn
 LABELS = {"Documented", "General method", "Proposal", "Unknown/needs input"}
 GAUSSIAN_LIKE = {"gaussian", "wilks", "asymptotic", "s_over_sqrt_b"}
 SEVERITIES = ("error", "warning", "proposal", "unresolved")
+NO_RULE = {"", "unknown", "undefined", "none", "tbd", "n/a", "not applicable", "not-applicable"}  # a both_fired_rule that states nothing
+SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER_IN_RULE = re.compile(r"[<>≤≥]=?\s*\d|\d\s*[<>≤≥]|=\s*\d")
 
 
@@ -384,8 +392,95 @@ def _evidence(spec: dict, claims: dict | None, a: Audit) -> None:
         a.add("unresolved", "input.unresolved", f"unresolved_inputs[{i}]", str(text))
 
 
-def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshold: float = 20) -> dict:
-    """Audit a parsed specification. `claims` is the parsed claims.json list (or an id->claim dict)."""
+def _design_ref(spec: dict, given: bytes | None, a: Audit) -> None:
+    """The trigger_design_ref of the specification, {ref, sha256}, against the file given."""
+    path = "trigger_design_ref"
+    if path not in spec:
+        if given is not None:
+            a.add("warning", "trigger_design.not_named", path, "a trigger design is given, but the specification does not name it",
+                  "Add trigger_design_ref with ref and sha256 of the design this analysis uses")
+        return
+    ref = spec[path]
+    if ref == "unknown":
+        a.add("unresolved", "trigger_design.ref_unknown", path, "the trigger design of this analysis is unknown")
+    elif not (isinstance(ref, dict) and isinstance(ref.get("ref"), str) and ref["ref"].strip()
+              and isinstance(ref.get("sha256"), str) and SHA256.fullmatch(ref["sha256"])):
+        a.add("error", "trigger_design.bad_ref", path, "trigger_design_ref needs ref (the path of the file) and sha256 (64 lower-case hex digits)")
+    elif given is None:
+        a.add("unresolved", "trigger_design.not_read", path, f"the trigger design '{ref['ref']}' was not read", "Give the file with --trigger-design")
+    elif hashlib.sha256(given).hexdigest() != ref["sha256"]:
+        a.add("error", "trigger_design.hash_mismatch", path,
+              f"the file given is not the design '{ref['ref']}' that the specification names: the SHA-256 differs",
+              "Give the file the specification names, or review the new design and update sha256")
+
+
+def _measured_at(paths: dict, path_id: str, seen: frozenset = frozenset()) -> set:
+    """Where the loss of events of a path is measured: the path itself or, when it accepts all its named seeds pass on, those seeds."""
+    path = _d(paths.get(path_id))
+    seeds = [s for s in _l(path.get("seeds")) if s not in seen]
+    if _d(path.get("logic")).get("op") != "accept" or not seeds:
+        return {path_id}
+    return set().union(*(_measured_at(paths, s, seen | {path_id}) for s in seeds))
+
+
+def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
+    """The trigger design of the analysis: valid, the one the specification names, with its physics triggers measured on an unbiased trigger."""
+    _design_ref(spec, given, a)
+    if given is None:
+        return
+    design = parse_design(given)
+    if design.get("artifact_type") != "trigger-design":
+        a.add("error", "trigger_design.wrong_type", "trigger_design",
+              f"the file is no trigger-design artifact: artifact_type is {design.get('artifact_type')!r}")
+        return
+    from contracts.validate import validate_artifact
+    found = validate_artifact(design).findings
+    for severity, code, what in (("error", "trigger_design.invalid", "the design does not validate"),
+                                 ("unresolved", "trigger_design.open_inputs", "the design has open inputs")):
+        rows = [f"{f.code} at {f.path}" for f in found if f.severity == severity]
+        if rows:
+            more = f" and {len(rows) - 5} more" if len(rows) > 5 else ""
+            a.add(severity, code, "trigger_design", f"{what}: {'; '.join(rows[:5])}{more}", "See contracts/validate.py on the design for each finding")
+    if any(f.code.startswith("schema.") and f.code != "schema.min_length" for f in found):
+        return  # the checks below rely on the fields and types of the schema
+    ext = design["extension"]
+    paths, plans = {p["id"]: p for p in ext["paths"]}, ext.get("efficiency_plan", [])
+    physics = [k for k, p in paths.items() if p["role"] == "physics"]
+    if not physics:
+        a.add("error", "trigger_design.no_physics_path", "trigger_design.paths",
+              "no path has the role physics: the design states no physics trigger to measure")
+    unbiased = [p for p in plans if p["method"] == "unbiased-stream"]
+    for path_id in sorted(set().union(*(_measured_at(paths, k) for k in physics))):
+        if not any(p["path"] == path_id for p in unbiased):
+            methods = sorted({p["method"] for p in plans if p["path"] == path_id})
+            a.add("error", "trigger_design.not_unbiased_stream", f"trigger_design.paths.{path_id}",
+                  f"the efficiency of the physics trigger '{path_id}' is not measured with unbiased-stream (methods: {', '.join(methods) or 'none'})",
+                  "Add an efficiency plan of method unbiased-stream; other methods may stay as cross-checks (C255)")
+    for plan in unbiased:
+        where, reference = f"trigger_design.efficiency_plan.{plan['id']}", plan.get("reference_path")
+        role = _d(paths.get(reference)).get("role")
+        if role != "unbiased":
+            a.add("error", "trigger_design.reference_not_unbiased", where,
+                  f"the reference '{reference}' of an unbiased-stream plan is not a path of role unbiased (role: {role})")
+        if str(plan.get("both_fired_rule", "")).strip().lower() in NO_RULE:
+            a.add("error", "trigger_design.no_both_fired_rule", where,
+                  f"no rule for events that fire both '{plan['path']}' and '{reference}': it is open whether they count with "
+                  "weight one or with the prescale",
+                  "State both_fired_rule: how such an event is counted and which prescale applies (C256: a case where it was undefined)")
+
+
+def parse_design(given: bytes) -> dict:
+    """The JSON object in the bytes of a trigger-design file; ValueError when there is none."""
+    design = json.loads(given.decode("utf-8"))
+    if not isinstance(design, dict):
+        raise ValueError("a trigger design must be a JSON object")
+    return design
+
+
+def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshold: float = 20,
+               trigger_design: bytes | None = None) -> dict:
+    """Audit a parsed specification. `claims` is the parsed claims.json list (or an id->claim dict); `trigger_design` the
+    bytes of a trigger-design file (ValueError when they hold no JSON object)."""
     a = Audit()
     lookup = {c["id"]: c for c in claims} if isinstance(claims, list) else claims
     if lookup is not None:  # a bare ID (C31) is the short form of the namespaced one (ams02:C31)
@@ -396,6 +491,7 @@ def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshol
         step(spec, a)
     _inference(spec, low_count_threshold, a)
     _evidence(spec, lookup, a)
+    _trigger_design(spec, trigger_design, a)
     counts = {s: sum(1 for f in a.findings if f["severity"] == s) for s in SEVERITIES}
     verdict = "blocked" if counts["error"] else ("needs work" if counts["warning"] else "acceptable with open inputs")
     order = {s: i for i, s in enumerate(SEVERITIES)}
@@ -433,6 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--claims", type=Path, default=ROOT / "evidence" / "claims.json", help="claim ledger used to resolve claim_ids")
     group.add_argument("--no-claims", action="store_true", help="skip claim-ID resolution")
+    parser.add_argument("--trigger-design", type=Path, metavar="FILE", help="trigger-design artifact of this analysis, checked with the specification")
     parser.add_argument("--markdown", action="store_true", help="print a verdict-first markdown draft instead of JSON")
     parser.add_argument("--low-count-threshold", type=float, default=20.0)
     parser.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
@@ -443,10 +540,13 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(spec, dict):
             raise ValueError("top level must be a JSON or YAML mapping (object)")
         claims = None if args.no_claims else json.loads(args.claims.read_text(encoding="utf-8"))
+        design = None if args.trigger_design is None else args.trigger_design.read_bytes()
+        if design is not None:
+            parse_design(design)
     except (OSError, ValueError) as exc:
         print(json.dumps({"verdict": "unreadable", "error": str(exc)}, indent=2))
         return 2
-    report = audit_spec(spec, claims, args.low_count_threshold)
+    report = audit_spec(spec, claims, args.low_count_threshold, design)
     print(render_markdown(report, _d(spec.get("measurement")).get("title", "")) if args.markdown else json.dumps(report, indent=2))
     if report["counts"]["error"] or (args.strict and report["counts"]["warning"]):
         return 1

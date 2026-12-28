@@ -14,3 +14,5 @@ Data rates, buffer sizes and computing models are not in the profile. Software e
 ## General method
 
 Front-end electronics, digitization and readout belong to hep-detector (`<plugin root>/skills/hep-detector/references/front-end-electronics-and-signal-processing.md`, `<plugin root>/skills/hep-detector/references/readout-digitization-and-overlay.md`).
+
+The design of a streaming data reduction is a `trigger-design` artifact, owned by hep-measurement (`<plugin root>/skills/hep-measurement/references/trigger-and-selection-design.md`): its self-triggered channels are paths of the class `self-trigger-channel`, and rule TD8 asks every reduction stage to keep a sized fraction of unreduced or randomly triggered data.

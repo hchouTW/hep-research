@@ -48,9 +48,12 @@ Top-level keys (all present unless marked *if applicable*). The complete minimal
 | `validation` | `name`, `kind` (`closure`, `stress`, `stability`, `control`), `metric`, `threshold`, `action` |
 | `parameters` | `name`, `value`, `unit`, `provenance`, `claim_ids` |
 | `ams_claims` | statements about AMS practice: `text`, `label` (`Documented`, `General method`, `Proposal`, `Unknown/needs input`), `claim_ids` |
+| `trigger_design_ref` *(with a trigger design)* | `ref` (path of the `trigger-design` artifact) and `sha256` of that file, or `"unknown"`; the auditor reads the file given with `--trigger-design` and compares the hash |
 | `unresolved_inputs` | list of strings |
 
 Rules that the schema encodes: a correction appears once (`effect_id` is unique across categories); `response.includes` and `estimator.applies` must not overlap; `tail_estimates` may not use `gaussian_core`; a scale or resolution systematic is applied through `migration` (or a nuisance/alternate sample), never `final_value`; a ratio lists each effect it assumes to cancel with a correlation model.
+
+With `--trigger-design FILE` the auditor also refuses a design that does not validate (`<plugin root>/contracts/validate.py`), that is not the one `trigger_design_ref` names, whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role `unbiased` (every physics path needs such a plan; other methods may stay as cross-checks), or whose plan has no `both_fired_rule`: how an event that fires both the physics and the unbiased trigger is counted, and with which prescale. Public AMS cases: C255 (unbiased events weighted with their prescale), C256 (events with two unbiased triggers, whose prescale was undefined). It does not open the files the design names; `<plugin root>/contracts/trigger_design.py` `check` does.
 
 ## Artifact templates
 
@@ -94,7 +97,7 @@ Run from the skill directory. Exit codes: 0 no errors, 1 diagnostics reported er
 | `<plugin root>/core/stats/validate_response.py` | Axes and edges, normalization under the declared convention, lost probability, empty bins, transpose, double counting, identifiability, optional closure pulls |
 | `<plugin root>/core/evidence/ledger.py` | IDs, references, states, supersession, over-strong claims, stale verification |
 | `<plugin root>/core/evidence/render_index.py` | Render or check the tables in `evidence/index.md` from the JSON ledger |
-| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown |
+| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown; `--trigger-design FILE` checks the trigger design with it |
 | `<plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py` | Strict YAML-subset reader used for YAML specifications (`<plugin root>/profiles/experiments/ams-02/tests/fixtures/spec_valid.yaml` is the worked example); `python3 <plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py FILE.yaml` prints the parsed JSON |
 
 A YAML specification is read with a strict subset: mappings, lists, quoted or plain scalars, comments, one-line `[ ]` and `{ }`, and `|`/`>` block scalars. Anchors, aliases, tags, multiple documents, multi-line flow or quoted scalars, tab indentation and duplicate keys are rejected with a line number (exit 2), never guessed; dates stay strings and `yes`/`no` stay strings, so write booleans as `true`/`false` and quote any plain text containing `: `.
