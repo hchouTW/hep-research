@@ -18,7 +18,6 @@ sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-statistics" / "scripts"))
 
 from core.stats import intervals as iv  # noqa: E402
-from core.stats import minima  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 
 try:
@@ -175,6 +174,15 @@ class LowestMinimum(unittest.TestCase):
             self.assertAlmostEqual(2.0 * (second.lowest(out["interval"][key], [hat]) - least), 3.8414588, delta=2e-3)
         self.assertAlmostEqual(out["interval"]["lower"], 1.11554, delta=2e-5)
 
+    def test_the_scan_goes_on_from_an_end_that_is_not_on_the_lowest_branch(self):
+        """Oracle: the second likelihood. The scan first ends at 0.1367, where the lowest branch rises by less than the level."""
+        problem, second = iv.Problem(ms.from_document(CARDS["branch"])), Second(CARDS["branch"])
+        glob = problem.fit(None)
+        end = iv.profile_interval(problem, glob, 0.95, "unified", 0.005)["lower"]
+        self.assertAlmostEqual(end, 0.13506, delta=1e-4)
+        rise = second.lowest(end, [problem.profile(None, end, glob).x]) - second.lowest(None, [glob.x])
+        self.assertAlmostEqual(2.0 * rise, 3.8414588, delta=0.002)
+
     def test_likelihood_ratio_takes_the_lowest_conditional_fit(self):
         """Oracle: the second likelihood. The old t at 0.25 was 16.2, above the one at 0.30."""
         second, t = Second(CARDS["lrt"]), []
@@ -211,6 +219,8 @@ class LowestMinimum(unittest.TestCase):
         fit = engine.fit()
         self.assertTrue(fit.ok)
         self.assertAlmostEqual(fit.x[0], 0.0100, delta=1e-4)
+        model = ms.from_document(CARDS["close"])
+        self.assertAlmostEqual(ub.Engine(model).fit().nll, iv.Problem(model).fit(None).nll, places=9)
         width = engine.profile_width(fit.x, fit.nll, {}, 0.0008)
         self.assertAlmostEqual(width["up"], 0.00085, delta=2e-5)
         self.assertAlmostEqual(width["down"], 0.00078, delta=2e-5)
@@ -261,6 +271,19 @@ class Invariants(unittest.TestCase):
                 self.assertTrue(got.ok)
                 self.assertAlmostEqual(got.x[0], 1.0, places=5)
 
+    def test_a_search_that_ends_in_a_higher_minimum_is_not_believed(self):
+        """Two true minima; the search leaves the lower one, where it started, for the other."""
+        def f(x):
+            return 5.0 * (x[0] ** 2 - 1.0) ** 2 + x[0]
+        ends = [-1.0, 1.0]                       # Newton's method on f' = 20 x^3 - 20 x + 1
+        for _ in range(20):
+            ends = [x - (20.0 * x ** 3 - 20.0 * x + 1.0) / (60.0 * x ** 2 - 20.0) for x in ends]
+        low, high = ends
+        with mock.patch.object(iv, "_active_set_fit", lambda *a, **k: iv.Fit([high], f([high]), True)):
+            got = iv._bounded_fit(f, [-1.0], [0], [None], [None])
+        self.assertTrue(got.ok)
+        self.assertAlmostEqual(got.x[0], low, places=5)
+
     def test_a_refused_start_that_ends_lower_refuses_the_fit(self):
         def fake(_f, x0, *_rest):
             return iv.Fit([1.0], 5.0, True) if x0[0] > 0 else iv.Fit([-1.0], low, False, ["max_iterations"])
@@ -296,6 +319,7 @@ class Warned(unittest.TestCase):
 
     def test_normalizations_alone_need_no_search(self):
         """Expected counts linear in the parameters: one minimum, no further start."""
+        from core.stats import minima
         doc = one_bin(1.05, 0.95, (10500, 10500))
         for sample in doc["samples"]:
             sample["modifiers"] = [m if m["type"] == "poi" else {"type": m["type"], "parameter": "t"} for m in sample["modifiers"]]
