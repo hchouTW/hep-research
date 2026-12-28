@@ -2,6 +2,17 @@
 
 A policy is one entry of POLICIES; the command line, the warning, the output and the run summary read the table. What a policy
 does with the events of one fold goes into fold_weights. How the parts work together: bdt_inputs.py.
+
+Policy "resample" (classification): cell_resample of hep_metrics.py, for each class on its own, once in the training rows and once in
+the validation rows of each fold, so no cell joins two parts. The resampled validation weights serve early stopping only;
+the selection and the metrics use the signed weights. Keys of the configuration:
+  resample_scale    required: {feature: positive number} for every feature, or "std", the standard deviation of the feature over
+                    the training rows of the fold (without weights). The distance of two events is that of feature / scale.
+  resample_missing  {feature: {"fill": number, "indicator_distance": positive number}} for features with missing values: in the
+                    distance the value is replaced by fill, and an event that has the feature is further away by
+                    indicator_distance (in units of the scale) from one that lacks it. Without it missing values are refused.
+A negative weight that is left ends the run as incomplete. Where the weights of a cell sum to zero, rounding can leave a tiny negative
+number: one below 1e-12 of the event's own weight becomes zero, and "rounded_to_zero" counts these events.
 """
 from __future__ import annotations
 
@@ -13,7 +24,7 @@ _ASSETS = Path(__file__).resolve().parent
 if str(_ASSETS) not in sys.path:
     sys.path.insert(0, str(_ASSETS))
 from bdt_folds import fold_parts  # noqa: E402
-from bdt_inputs import InputError, Stop  # noqa: E402
+from bdt_inputs import InputError, Stop, need  # noqa: E402
 
 DEFAULTS = {"class_balancing": "none", "training_weight_scale": "mean-one"}
 # refuses: a negative weight ends the run. absolute: train on |w|. keeps: negative-weight events stay in training.
@@ -32,7 +43,12 @@ POLICIES = {
              "density": "the positive-weight density (negative-weight events left out of training)",
              "description": "physical weights; negative-weight events left out of training",
              "treatment": "dropped", "treatment_without": "none-present", "treatment_in_training": "dropped"},
+    "resample": {"refuses": False, "absolute": False, "keeps": True, "density": None,
+                 "description": "physical weights after cell resampling within each class, separately in the training and in the "
+                                "validation part of each fold",
+                 "treatment": "resampled", "treatment_without": "none-present", "treatment_in_training": "resampled"},
 }
+ROUNDING = 1e-12  # far above the rounding error of a sum over a cell, relative to the summed |w|
 TRAINING_DENSITY = {name: policy["density"] for name, policy in POLICIES.items() if policy["density"]}
 
 
@@ -43,7 +59,20 @@ def policy_names() -> str:
 
 
 def check_config(cfg: dict) -> None:
-    """Checks of new keys go here; those of class_balancing and training_weight_scale are in bdt_inputs.check_config."""
+    """The keys of the resampling, which the other policies ignore; those of class_balancing and training_weight_scale are in
+    bdt_inputs.check_config."""
+    scale, missing, features = cfg.get("resample_scale"), cfg.get("resample_missing"), cfg["features"]
+    if scale is not None and scale != "std" and not (isinstance(scale, dict) and set(scale) == set(features)
+                                                     and all(_number(v) and v > 0 for v in scale.values())):
+        raise InputError('resample_scale must be "std" or give a positive number for every feature and for nothing else')
+    if missing is not None and not (isinstance(missing, dict) and set(missing) <= set(features) and all(
+            isinstance(m, dict) and set(m) == {"fill", "indicator_distance"} and all(map(_number, m.values()))
+            and m["indicator_distance"] > 0 for m in missing.values())):
+        raise InputError('resample_missing must map features to {"fill": number, "indicator_distance": positive number}')
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) <= sys.float_info.max
 
 
 def needed_columns(cfg: dict) -> list[str]:
@@ -101,11 +130,84 @@ def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) ->
             f"may not be able to split that class off, and the separation is then lost; {remedy}"]
 
 
+def check_resampling(state: dict) -> None:
+    """Refuses, before anything is written, what the resampling can not work on."""
+    np, cfg, x = state["np"], state["cfg"], state["x"]
+    if state["regression"]:
+        raise InputError("--negative-weights resample applies to a classifier only: it moves weight between events with different targets")
+    if cfg.get("resample_scale") is None:
+        raise InputError('--negative-weights resample needs resample_scale, the scale of each feature in the distance between events: '
+                         '{feature: number} or "std"')
+    declared = cfg.get("resample_missing") or {}
+    for j, name in enumerate(cfg["features"]):
+        if np.isinf(x[:, j]).any():
+            raise InputError(f"feature {name!r} holds infinity: --negative-weights resample has no distance for it")
+        if name not in declared and np.isnan(x[:, j]).any():
+            raise InputError(f"feature {name!r} has missing values: --negative-weights resample needs resample_missing for it (a fill value and "
+                             "the distance between an event that has the feature and one that lacks it)")
+    need("scipy")
+
+
+def resampling_distance(state: dict, train) -> tuple:
+    """The coordinates in which cells are formed, for all events, and the scale of each feature. "std" uses the rows of train."""
+    np, cfg, x = state["np"], state["cfg"], state["x"]
+    declared, scale, columns = cfg.get("resample_missing") or {}, {}, []
+    for j, name in enumerate(cfg["features"]):
+        values, lacking = np.asarray(x[:, j], dtype=float), np.isnan(x[:, j])
+        if cfg["resample_scale"] == "std":
+            known = values[train & ~lacking]
+            scale[name] = float(np.std(known)) if len(known) else 0.0
+            if not 0 < scale[name] < math.inf or np.ptp(known) == 0:
+                raise InputError(f'feature {name!r} has no finite, positive standard deviation in a training part: give numbers in resample_scale')
+        else:
+            scale[name] = float(cfg["resample_scale"][name])
+        if name in declared:
+            values = np.where(lacking, float(declared[name]["fill"]), values)
+            columns.append(lacking * float(declared[name]["indicator_distance"]))
+        with np.errstate(over="ignore"):
+            columns.append(values / scale[name])
+    points = np.column_stack(columns)
+    if not np.isfinite(points).all() or np.abs(points).max() > 1e150:  # squared distances must stay finite
+        raise InputError("feature / resample_scale is too large for a distance")
+    return points, scale
+
+
+def resampled_weights(state: dict, signed, train, validation):
+    """The signed weights after cell resampling in the training and in the validation rows of one fold, class by class."""
+    from hep_metrics import cell_resample  # here, not at the top: it imports NumPy, and --help must work without it
+    np, y, changed, cells = state["np"], state["y"], signed.copy(), []
+    points, scale = resampling_distance(state, train)
+    for part, mask in (("training", train), ("validation", validation)):
+        for cls, name in ((1, "signal"), (0, "background")):
+            rows = np.flatnonzero(mask & (y == cls))
+            negative = int((signed[rows] < 0).sum())
+            report = {"cells": 0, "median_cell_size": 0.0, "max_cell_size": 0, "cells_still_negative": 0, "n_negative_after": 0}
+            rounded = 0
+            if negative:
+                changed[rows], found = cell_resample(points[rows], signed[rows])
+                noise = (changed[rows] < 0) & (changed[rows] >= -ROUNDING * np.abs(signed[rows]))
+                changed[rows[noise]], rounded = 0.0, int(noise.sum())
+                report = {**{key: found[key] for key in report}, "n_negative_after": int((changed[rows] < 0).sum())}
+            cells.append({"part": part, "class": name, "rows": len(rows), "n_negative_before": negative, **report, "rounded_to_zero": rounded})
+    state["resampling"]["folds"].append({"scale": scale, "cells": cells})
+    left = [c for c in cells if c["n_negative_after"]]
+    if left:
+        state["weights"]["resampling"] = state["resampling"]
+        raise Stop("incomplete", weights=state["weights"], reason=(
+            f"negative weights remain after the resampling for test fold {len(state['resampling']['folds']) - 1}: "
+            + ", ".join(f"{c['n_negative_after']} {c['class']} event(s) of the {c['part']} part" for c in left)
+            + ". Either the weights of the class sum to less than zero there, or an event with a negative weight has a copy at the same "
+            "point (cell_resample then can leave it negative): use more events per fold, or remove or merge the copies"))
+    return changed
+
+
 def fold_weights(args, state: dict, train, validation):
     """The training weights of one fold, an array over all events: the policy's weights times the class factors, divided by
     the mean |w|. train and validation are masks: the rows that are fitted, and the rows for early stopping, which take the
     same factors. Only these rows are used. The selection, the metrics and the test fold use the physical weights."""
     np, cfg, y, wk = state["np"], state["cfg"], state["y"], state["training_weight"]
+    if args.negative_weights == "resample":
+        wk = resampled_weights(state, wk, train, validation)
     if cfg["class_balancing"] == "equal-sum":
         factors = class_factors(y[train], wk[train])
         state["class_factors_per_fold"].append(factors)
@@ -124,7 +226,8 @@ def weights_record(args, state: dict) -> dict:
             "class_balancing": state["cfg"]["class_balancing"], "used_in": ["loss", "metrics"],
             "training": {"negative_weight_treatment": policy["treatment_in_training"] if neg.any() else "none-present",
                          "n_negative": int(neg.sum()) if policy["keeps"] else 0, "description": out["training_weights"],
-                         "scale": out["training_weight_scale"], "class_factors_per_fold": out["class_factors_per_fold"]},
+                         "scale": out["training_weight_scale"], "class_factors_per_fold": out["class_factors_per_fold"],
+                         **({"resampling": out["resampling"]} if "resampling" in out else {})},
             "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
                            "negative_sum": out["negative_sum"]}}
 
@@ -140,8 +243,10 @@ def apply_policy(args, state: dict) -> None:
     if policy["refuses"] and neg.any():
         raise Stop("incomplete", reason=(f"{int(neg.sum())} negative weights (fraction {neg.mean():.3g}, sum "
                                          f"{w[neg].sum():.6g}) under --negative-weights reject; XGBoost refuses "
-                                         "negative weights since 1.3.0. Choose abs-train-signed-eval or drop, or remove "
-                                         "them locally first (hep_metrics.cell_resample)"), weights=weights_out)
+                                         "negative weights since 1.3.0. Choose resample, abs-train-signed-eval or drop"),
+                   weights=weights_out)
+    if args.negative_weights == "resample":
+        check_resampling(state)
     weights_out["training_weights"] = policy["description"]
     if warning := negative_weight_warning(args.negative_weights, int(neg.sum())):
         state["warnings"].append(warning)
@@ -151,7 +256,9 @@ def apply_policy(args, state: dict) -> None:
 
 def weigh_folds(args, state: dict) -> None:
     np, cfg, y = state["np"], state["cfg"], state["y"]
-    state.update(fold_weights=[], class_sums=[], class_factors_per_fold=[], training_weight_scales=[])
+    state.update(fold_weights=[], class_sums=[], class_factors_per_fold=[], training_weight_scales=[],
+                 resampling={"method": "cell_resample of hep_metrics.py", "scale": cfg.get("resample_scale"),
+                             "missing": cfg.get("resample_missing"), "folds": []})
     for k in range(state["n_folds"]):
         parts = fold_parts(state, k)
         train = parts["train"]
@@ -164,3 +271,5 @@ def weigh_folds(args, state: dict) -> None:
     state["weights"].update(class_balancing=cfg["class_balancing"], class_factors_per_fold=state["class_factors_per_fold"] or None,
                             training_weight_scale={"option": cfg["training_weight_scale"],
                                                    "factor_per_fold": state["training_weight_scales"]})
+    if state["resampling"]["folds"]:
+        state["weights"]["resampling"] = state["resampling"]
