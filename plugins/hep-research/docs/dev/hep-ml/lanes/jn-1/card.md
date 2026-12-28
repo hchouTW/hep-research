@@ -1,0 +1,67 @@
+# Join the BDT chain: split, train, apply, check (join JN-1)
+
+## Background
+The split tool (O2), the trainer (B2, C2), the scoring tool (C1) and the reader (O1) were built against fixtures of each other. A training with events without a group (`--null-group-policy own-group`) cannot be applied at all, and the reviews left small faults on a list.
+
+## Objective
+The rows of WP-C and the row "Folds" of WP-B hold with the real output of all sides, no training event is scored by a model that saw it, and every item of the list is repaired with a test or answered with a reason.
+
+## Scope
+
+### In Scope
+- New tests: `tests/skills/hep_ml/test_join_bdt_chain.py` (with xgboost) and `tests/skills/hep_ml/test_join_bdt_chain_formats.py` (Parquet, ROOT); their entries in the backend job and in `tools/optional_modules.json`.
+- `scripts/apply_bdt.py`: events without a group, the statement for group names alone, the tolerance for event keys and ids, the expected flagged fraction. `assets/table_reader.py`: one optional argument for nulls in a group column.
+- `assets/bdt_folds.py`: the manifest of the user is never overwritten. `assets/bdt_weights.py`: no refusal for a validation part that nothing uses.
+- `scripts/check_split_integrity.py`, `scripts/make_grouped_splits.py`: the three minor findings of review 2 of O2, and a huge number in a record. `scripts/check_training_inputs.py`: the four minor findings of review 3 of O1.
+- The pages of these tools, and tests in the modules of the lanes.
+
+### Out of Scope
+- `scripts/train_bdt.py`, `assets/bdt_inputs.py`, `assets/bdt_backends.py` (lane F2), `assets/bdt_evaluation.py` (lane B1), `scripts/score_systematics.py` (JN-2). What they need is written down for JN-7.
+
+## Repository Context
+- `interfaces.md`: I1, I2, I3, I4, I9. The lanes' own test modules hold the fixtures.
+
+## Technical Approach
+1. Run the chain with the installed programs on SYNTHETIC toys. Count from the manifest of the split tool alone which event is in which fold; show by a second training with changed events of one fold that the model of this fold does not depend on them.
+2. Each repair: a test that fails on the parent, then the change, then a broken variant.
+3. An event without a group is the group `<null>:ID` in the manifest. The scoring tool forms the same name from the same id column, so the rule of the manifest gives a training event its own fold and a new event a fold by the same rule. Without that column, or for a training without such events, the call is refused and names the way out.
+
+## Deliverables
+- The tests and repairs; `studies/broken_variants.py`; `state.yaml`, `changelog.md`, `todo-answers.md`.
+
+## Acceptance Criteria
+All tolerances are fixed here, before the first run.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| C1 | Identity: training sample through `apply_bdt.py`, hash manifest of one and of two group columns, early stopping on | id, fold and score equal `scores.csv` as text; 0 differences | other tool |
+| C2 | Not seen: fold in the output against the manifest of the split tool; score against the saved model of that fold, xgboost alone; training repeated with other values for all events of fold j | 0 events in another fold; scores equal exactly; the file of model j is byte-identical and the others change | manifest, xgboost, intervention |
+| C3 | Round trip: new runs, data and simulation; fold against `hashlib` | 0 differences | closed form |
+| C4 | `--id-column event`: training events with another run number | refused, exit 1, count exact; unchanged sample accepted | behavioral |
+| C5 | Leakage: average of simulated training events refused (exit 1); data events with the same numbers accepted for a run declared as trained on simulation | exit codes | behavioral |
+| C6 | Unknown groups with a run-based manifest without a hash: 4,000 new events against 4,000 out-of-fold scores, no shift | Kolmogorov-Smirnov p > 0.001; fold of every new event = SHA-256 of its key mod K | closed form |
+| C7 | Key types: training sample written with float run numbers, as CSV, `.npz`, Parquet, ROOT | folds and scores identical as text; mixed keys rejected, exit 2 | behavioral |
+| C8 | Bias shown: 2 folds, depth 6, 300 trees, 8,000 training events, target 10%, cut from 100,000 independent signal events, tested on another 100,000 | own fold within 3 standard deviations of both samples; average more than 10 below | independent events |
+| C9 | Wrong model: one byte changed gives exit 1; a moved run folder gives the same scores | exact | behavioral |
+| F1 | Folds: leaky and altered hash manifests refused; hash manifest of 40 runs, and 10 signal-only and 10 background-only groups in 5 stratified folds, accepted; validation groups by the written rule with `hashlib` | no group in two parts of any fold; exact | closed form |
+| N1 | Null groups, `own-group`, one and two group columns, CSV, `.npz`, Parquet, ROOT where the format has them: identity; new events with and without a group | 0 differences; fold = rule of the manifest on `<null>:ID`, exact | closed form |
+| N2 | Null groups: id column missing; training without null groups (`drop`); a training event that lost its group | exit 2, 2 and 1, message names the way out, nothing written | behavioral |
+| S1 | Every accepted manifest of the chain passes `check_split_integrity.py --strict`; so does the manifest that the run wrote | exit 0 | other tool |
+| R1 | Group names alone: statement on stderr and in `not_checked` when `compared_by` is `["group"]`, absent when an id is compared | text | review |
+| R2 | Event keys and ids that are time stamps: 100,000 new stamps in the period of 1,000 training stamps, microseconds | accepted; before the change rejected. Single-precision copies of the training stamps still rejected | by hand |
+| R3 | Manifest of the user at a path that the run writes, also through a link | exit 2, file unchanged byte for byte; the same manifest elsewhere is accepted | behavioral |
+| R4 | `class-only` with groups: 60 tables with 5 flags per run that have no relation to the class, 8, 12, 20 and 40 one-class runs | no finding in any; a variable that varies within a run and is filled in one class only is a finding also with 2 runs | by construction |
+
+- Repairs without a row here have a test each; the list is in `todo-answers.md`.
+- Every changed line that decides something has a broken variant that a named test kills, and an unchanged copy passes.
+- A call that worked in the parent still works, except: a manifest that would be overwritten (R3).
+- Gates G1 to G9 and ACC. Core-hours: 15 (G1 1.5, G2 6, G3 1.5, variants 2, repeats the rest).
+
+## Validation
+- The two new modules, the modules of the changed tools, the broken variants, and G1 to G3 as Slurm jobs.
+
+## Open Questions
+- None that blocks.
+
+## References
+- Task file: Joins, WP-B "Folds", WP-C, WP-O, D1. Reviews: C1 round 4, B2 round 1, O1 round 3, O2 round 2.
