@@ -364,6 +364,21 @@ class BootstrapTests(Workdir):
         spread = change(np.random.default_rng(16).poisson(1.0, (REPLICAS, len(there)))).std(ddof=1)
         self.assertLess(abs(found["error"] / spread - 1), 0.10)
 
+    def test_working_point_efficiency_independent(self):
+        """E1 for two productions, where the fluctuation of the denominator matters."""
+        rng = np.random.default_rng(17)
+        tables = [event_table(rng, 4000, 500) for _ in range(2)]
+        nominal, _ = (write_sample(self.folder / f"production{i}.csv", t) for i, t in enumerate(tables))
+        source = rescored("tune", "production1.csv", events="independent")
+        report, _ = self.run_tool(nominal, configuration([source], working_point=0.5))
+        found = report["diagnostics"]["tune"]["signal"]["up"]["working_point_efficiency"]
+        replicas = []
+        for table in tables:
+            weight = np.where(table["label"] == 1, table["weight"], 0.0)
+            times = rng.poisson(1.0, (REPLICAS, len(weight)))
+            replicas.append(times @ (weight * (table["score"] >= 0.5)) / (times @ weight))
+        self.assertLess(abs(found["error"] / (replicas[1] - replicas[0]).std(ddof=1) - 1), 0.10)
+
 
 class WorkspaceTests(Workdir):
     EDGES = [0.0, 0.3, 0.6, 1.0]
@@ -547,6 +562,10 @@ class RefusalTests(Workdir):
             with self.subTest(key):
                 report, _ = self.run_tool(self.pair(**changed), configuration([rescored("scale", "scale_up.csv")]), code=2)
                 self.assertIn(key, report["error"])
+
+    def test_absent_and_null_fallback(self):
+        """fold_rule.fallback may be null or absent; both say that there is none."""
+        self.run_tool(self.pair(fold_rule={**HASHES["fold_rule"], "fallback": None}), configuration([rescored("scale", "scale_up.csv")]))
 
     def test_input_files(self):
         good = configuration([rescored("scale", "scale_up.csv")])

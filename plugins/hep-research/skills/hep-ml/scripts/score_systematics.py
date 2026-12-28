@@ -263,6 +263,11 @@ def sidecar_of(path: Path) -> dict:
     return side
 
 
+def without_nulls(value):
+    """The interface allows a null and an absent key for the same statement (fold_rule.fallback)."""
+    return {k: v for k, v in value.items() if v is not None} if isinstance(value, dict) else value
+
+
 class SampleReader:
     """Reads scored samples of one template set and refuses the first one that does not belong to it."""
 
@@ -277,7 +282,7 @@ class SampleReader:
         if self.reference is None:
             self.reference = path, side
         first, wanted = self.reference
-        different = [k for k in SAME_IN_SET if side[k] != wanted[k]]
+        different = [k for k in SAME_IN_SET if without_nulls(side[k]) != without_nulls(wanted[k])]
         if different:
             raise InputError(f"{path} and {first} differ in {', '.join(different)}: templates of one set need one frozen "
                              "model, one calibration and one fold rule")

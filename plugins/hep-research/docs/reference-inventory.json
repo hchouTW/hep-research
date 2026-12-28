@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 213063,
+   "bytes": 217103,
    "uncited": 0
   },
   "hep-review": {
@@ -4434,7 +4434,8 @@
     "tests/skills/hep_measurement/test_dis_measurements.py",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_ml/test_lane_q3.py",
-    "tests/skills/hep_statistics/test_project_uncertainty.py"
+    "tests/skills/hep_statistics/test_project_uncertainty.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
@@ -4805,8 +4806,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 7596,
-   "lines": 100,
+   "bytes": 11636,
+   "lines": 153,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -4815,10 +4816,11 @@
     "skills/hep-ml/references/robustness-and-distribution-shift.md",
     "skills/hep-ml/scripts/correct_inputs.py",
     "skills/hep-ml/scripts/score_systematics.py",
-    "tests/skills/hep_ml/test_lane_q3.py"
+    "tests/skills/hep_ml/test_lane_q3.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "0666f06fd 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
