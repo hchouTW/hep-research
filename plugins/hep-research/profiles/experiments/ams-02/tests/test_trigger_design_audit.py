@@ -145,14 +145,42 @@ class RefusedDesignTests(unittest.TestCase):
     def test_placeholders_are_no_rule(self):
         for text in ("to be decided", "TODO", "todo: ask the trigger group", "-", "?", "none.", "not defined", "Not  yet defined!", "To be determined",
                      "No rule", "no rule yet", "N.A.", "null", "undefined", "not applicable", "unbekannt", "noch nicht festgelegt", "wird noch festgelegt",
-                     "nicht definiert", "keine Regel", "未定", "尚未決定", "尚未决定", "沒有規則", "目前未知。", "weight 1", "計一次"):
+                     "nicht definiert", "keine Regel", "未定", "尚未決定", "尚未决定", "沒有規則", "目前未知。",
+                     "to be decided by the trigger group", "weight one, as long as the group has not agreed otherwise", "decision pending", "稍後決定"):
             self.assertEqual(found(change("ions", both_fired_rule=text)).get("trigger_design.no_both_fired_rule"), "error", text)
 
     def test_rules_in_several_languages_are_accepted(self):
-        for text in ("counted once", "none is dropped: weight one", "not applicable to the numerator; weight one in the denominator",
+        for text in ("counted once", "weight one", "weight 1", "計一次", "none is dropped: weight one",
+                     "not applicable to the numerator; weight one in the denominator",
                      "Ereignisse mit beiden Triggern zählen einmal mit Gewicht 1", "兩個觸發都有的事例以權重1計一次", "权重为一",
-                     "undefined prescales do not occur: both count once"):
+                     "undefined prescales do not occur: both count once",
+                     "each event is counted once, by the first trigger that fires; events with a later second trigger get no extra weight"):
             self.assertEqual(found(change("ions", both_fired_rule=text)), {}, text)
+
+    def test_text_that_does_not_say_how_to_count_is_a_warning(self):
+        for text in ("the usual convention", "les deux déclenchements sont traités ensemble"):
+            self.assertEqual(found(change("ions", both_fired_rule=text)), {"trigger_design.both_fired_rule_unclear": "warning"}, text)
+
+    def test_every_rule_is_printed_for_the_reader(self):
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
+
+        def left_out(design):
+            del plan(design, "ions")["both_fired_rule"]
+
+        def invalid(design):
+            design["extension"]["paths"][0]["pass_name"] = "x"
+        for edit, rule in ((change("ions", both_fired_rule="weight one"), "weight one"), (change("ions", both_fired_rule="稍後決定"), "稍後決定"),
+                           (left_out, None), (both(invalid, change("ions", both_fired_rule="weight two")), "weight two")):
+            design = json.loads(DESIGN.read_text(encoding="utf-8"))
+            edit(design)
+            report = aas.audit_spec(spec, CLAIMS, trigger_design=as_bytes(design))
+            listed = report["trigger_design"]["both_fired_rules"]
+            self.assertEqual([(r["path"], r["both_fired_rule"]) for r in listed],
+                             [("single_charge", plan(design, "single_charge")["both_fired_rule"]), ("ions", rule)])
+            self.assertIn("cannot judge whether a rule makes sense", report["trigger_design"]["confirm"])
+            text = aas.render_markdown(report)
+            self.assertIn("## Rules to confirm", text)
+            self.assertIn("no rule" if rule is None else f'"{rule}"', text)
 
     def test_the_missing_rule_does_not_cite_the_case_of_two_unbiased_triggers(self):
         design = json.loads(DESIGN.read_text(encoding="utf-8"))
@@ -225,10 +253,19 @@ class SwitchedOffAndOverlapTests(unittest.TestCase):
     def test_physics_path_that_is_off_everywhere_is_a_warning(self):
         def drop(design):
             design["extension"]["efficiency_plan"].remove(plan(design, "ions"))
-        for name, edit in {"with a plan": change("ions", method="simulation"), "without a plan": drop}.items():
-            report = found(both(edit, switched_off("ions")))
-            self.assertEqual(report.get(self.OFF), "warning", name)
-            self.assertNotIn("trigger_design.not_unbiased_stream", report, name)
+
+        def rates(design):  # no event has the path
+            stage = design["extension"]["rate_estimate"]["columns"][0]["stages"][0]
+            stage["pattern_table"]["patterns"] = [p for p in stage["pattern_table"]["patterns"] if "ions" not in p["paths"]]
+            stage.update(or_rate_hz=102.0, bandwidth_Bps=102000.0)
+        off = both(switched_off("ions"), rates)
+        self.assertEqual(found(off), {self.OFF: "warning"})
+        self.assertEqual(found(both(off, change("ions", method="emulation-on-unbiased"))), {self.OFF: "warning"})
+        self.assertEqual(found(both(off, drop)), {self.OFF: "warning", "trigger_design.invalid": "error"})  # the contract asks for the plan
+        design = json.loads(DESIGN.read_text(encoding="utf-8"))
+        both(off, drop)(design)
+        rows = aas.audit_spec(json.loads(SPEC.read_text(encoding="utf-8")), CLAIMS, trigger_design=as_bytes(design))["findings"]
+        self.assertIn("td1_plan_missing at $.extension.paths.ions", next(f["message"] for f in rows if f["code"] == "trigger_design.invalid"))
 
     def test_physics_path_that_is_on_in_one_column_is_measured(self):
         def edit(design):
@@ -245,8 +282,9 @@ class SwitchedOffAndOverlapTests(unittest.TestCase):
         ruled = [change(k, both_fired_rule=rule) for k in ("ions", "single_charge")]
         self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), *ruled)))
         self.assertEqual(found(both(second_unbiased(), ruled[0])).get(self.OVERLAP), "warning")  # one of the two plans is open
-        named = [change(k, both_fired_rule="counted once, also when unbiased_em fired") for k in ("ions", "single_charge")]
-        self.assertEqual(found(both(second_unbiased(), *named)).get(self.OVERLAP), "warning")
+        for text in ("counted once, also when unbiased_em fired", "counted once with weight 1; unbiased_em is ignored", "weight 1 with unbiased_em too"):
+            named = [change(k, both_fired_rule=text) for k in ("ions", "single_charge")]
+            self.assertEqual(found(both(second_unbiased(), *named)).get(self.OVERLAP), "warning", text)
 
     def test_unbiased_triggers_that_do_not_fire_together(self):
         self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), switched_off("unbiased_em"))))
@@ -391,12 +429,29 @@ class UnbiasedTriggerClaimTests(unittest.TestCase):
     BY_ID = {c["id"]: c for c in CLAIMS}
 
     def test_the_claims_follow_the_words_of_their_sources(self):
+        """Full phrases with their numbers, as read in the sources: '1/100' alone is also part of '1/1000'."""
         proton, thesis = self.BY_ID["ams02:C255"], self.BY_ID["ams02:C256"]
-        for text in ("at least 3 TOF planes", "1/100", "due to the limited statistics of the unbiased sample"):
+        for text in ("1/100 of the events with a coincidence of signals from at least 3 TOF planes are tagged as unbiased", "N_phys / (N_phys + 100 N_unb)",
+                     "constant above 20 GV within 1%", "systematic error of 1% is due to the limited statistics of the unbiased sample"):
             self.assertIn(text, proton["claim"])
-        for text in ("either via the unbiased charged trigger", "undefined", "90.99"):
+        for text in ("either via the unbiased charged trigger (TOF, prescaled by 100) or via the unbiased EM trigger (ECAL, prescaled by 1000)",
+                     "otherwise the prescaling factor to use is undefined", "1/f = 1/100 + 1/1000 - 1/(100 x 1000), f about 90.99",
+                     "N_phys / (N_phys + sum of f N over the three classes of unbiased events)"):
             self.assertIn(text, thesis["claim"])
         self.assertEqual({c["support_kind"] for c in (proton, thesis)}, {"third_party_context"})  # tier-3 sources
+        for text in ("Section 4.5.2, p. 95, eqs. (4.18)-(4.19)", "Section 3.8, pp. 40-41"):
+            self.assertIn(text, thesis["location"])
+        self.assertEqual((thesis["scope"]["range"], thesis["scope"]["data_period"]), ("0.5-1000 GeV (time-averaged fluxes)", "2011-05-20 to 2017-11-12"))
+
+    def test_the_sources_of_the_claims(self):
+        sources = {s["id"]: s for s in json.loads((ROOT / "evidence" / "sources.json").read_text(encoding="utf-8"))}
+        for claim, source, arxiv, dois in (("ams02:C255", "ams02:S82", "1402.0467", []),
+                                           ("ams02:C256", "ams02:S83", "2006.13210", ["10.18154/RWTH-2020-02650"])):
+            row = sources[source]
+            self.assertEqual(self.BY_ID[claim]["source_ids"], [source])
+            self.assertEqual((row["arxiv_ids"], row["url"], row["dois"]), ([arxiv], f"https://arxiv.org/abs/{arxiv}", dois))
+            self.assertIn(f"arXiv:{arxiv}", row["locator_text"])
+            self.assertTrue(row["title"].endswith(f"arXiv:{arxiv}"))
 
     def test_the_combined_prescale_of_the_thesis_follows_from_its_two_prescales(self):
         self.assertAlmostEqual(1 / (1 / 100 + 1 / 1000 - 1 / (100 * 1000)), 90.99, places=2)

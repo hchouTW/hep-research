@@ -88,6 +88,7 @@
    "tests": [
     "tests/test_analysis_spec.py",
     "tests/test_trigger_design_audit.py",
+    "tests/test_both_fired_rule.py",
     "tests/test_yaml_subset.py"
    ]
   },
