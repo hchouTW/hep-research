@@ -137,6 +137,7 @@ TABLE_TOL = 1e-12               # run-time calibration against the registered ta
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
 EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
 IMPOSSIBLE_NLL = 1e300          # stands for +inf at probability 0 (n > 0, s = b = 0): the engine takes finite values only
+CONSTANT_AUX = 1e-6             # toys with equal auxiliary counts at least this probable do not decide the ensemble check
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
@@ -573,6 +574,42 @@ class RolkeSetup:
         """True when n events have probability 0 at the signal s: no signal and a known background of 0."""
         return n > 0 and s == 0 and self.bkg[0] == "known" and self.bkg[1] == 0
 
+    def ensemble_undecidable(self, declared: str, aux, generation) -> str | None:
+        """Why toys of the declared kind cannot show it (the shared ensemble-consistency condition), or None when the check
+        decides. Where the generation points or the auxiliary counts vary between the toys, it always decides. Constant
+        ones are what conditional-fluctuated-aux gives when every toy has the same counts with a probability of at least
+        CONSTANT_AUX (e = 1 with k = m, a background of 0, nothing auxiliary), and unconditional-prior when no nuisance is
+        uncertain. Constant counts that the declared kind would not give still fail."""
+        if not aux or not generation or any(r != aux[0] for r in aux) or any(r != generation[0] for r in generation):
+            return None
+        if declared == "unconditional-prior" and self.bkg[0] == self.eff[0] == "known":
+            return ("the background and the efficiency are known: unconditional-prior draws nothing, and its toys cannot be "
+                    "told from those of the other ensembles")
+        if declared != "conditional-fluctuated-aux":
+            return None
+        if len(aux) * self._ln_aux(aux[0], generation[0]) < math.log(CONSTANT_AUX):
+            return None
+        return ("the auxiliary counts of the toys do not vary at this generation point (for example an efficiency of 1 with "
+                "all trials passed): redrawn and fixed counts cannot be told apart")
+
+    def _ln_aux(self, aux, th) -> float:
+        """ln of the probability of the auxiliary counts of one toy at th = (s, b, e); -inf for a Gaussian one, which never
+        repeats. A toy without a passed trial is not generated."""
+        total = 0.0
+        if self.bkg[0] == "poisson":
+            total -= _pois_nll(aux[0], self.bkg[2] * th[1])
+        elif self.bkg[0] == "gaussian":
+            return -math.inf
+        if self.eff[0] == "gaussian":
+            return -math.inf
+        if self.eff[0] == "binomial":
+            k, m, e = aux[1], self.eff[2], th[2]
+            if e >= 1:
+                return total if k == m else -math.inf
+            total += (math.lgamma(m + 1) - math.lgamma(k + 1) - math.lgamma(m - k + 1) + k * math.log(e)
+                      + (m - k) * math.log1p(-e) - math.log(-math.expm1(m * math.log1p(-e))))
+        return total
+
     def limit_at_infinite_s(self):
         """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
         fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2, the efficiency term at e = 0; None when
@@ -815,6 +852,17 @@ class _DomainRun(iv.Run):
         self.reg = iv.xp.registry()
         self.model, self.prob = model, prob
         self.ensemble_sample = []
+
+    def context(self, op: str) -> applicability.Context:
+        """intervals.Run.context whose ensemble check knows where the auxiliary counts cannot vary."""
+        ctx = super().context(op)
+        shared = ctx.ensemble
+
+        def ensemble(declared, aux=None, generation=None, conditional=None):
+            return shared(declared, aux, generation, conditional,
+                          undecidable=self.prob.setup.ensemble_undecidable(declared, aux, generation))
+        ctx.ensemble = ensemble   # type: ignore[method-assign]
+        return ctx
 
 
 class _Profile:

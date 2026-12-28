@@ -919,6 +919,92 @@ class Rolke(unittest.TestCase):
             self.assertEqual((setup.rows[1]["role"], setup.rows[1]["init"]), ("nuisance", 1e-3))
         self.assertEqual(R.RolkeSetup(5, b=0.0).rows[1]["init"], 0.0)
 
+    # sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX: toys whose auxiliary counts cannot vary failed the ensemble check
+    def _ensemble_item(self, *extra, ensemble, toys="60"):
+        code, out = main_in_process("rolke", "--n", "3", *extra, "--cl", "0.9", "--toys", toys, "--seed", "5", "--ensemble",
+                                    ensemble, "--poi-range", "0", "10", "--points", "3")
+        return code, out, ledger(out)["ensemble-consistency"]
+
+    def test_ensemble_check_with_auxiliary_counts_that_cannot_vary(self):
+        """200 of 200 trials (e = 1: every toy has 200 passed), no OFF event at s = 0 fitted as b = 0, and a known background
+        and efficiency (nothing auxiliary): the declared ensemble was generated, but its toys cannot show it. The check is
+        not-checked with the reason and the run keeps its status; before, it failed the run."""
+        for extra, ensemble in ((("--b", "1", "--eff-trials", "200", "--eff-passed", "200"), "conditional-fluctuated-aux"),
+                                (("--b", "1"), "conditional-fluctuated-aux"), (("--b", "1"), "unconditional-prior")):
+            code, out, item = self._ensemble_item(*extra, ensemble=ensemble)
+            self.assertEqual((code, out["status"], item["result"]), (0, "ok", "not-checked"), (extra, ensemble, item))
+            self.assertIn("cannot be told", item["note"])
+
+    def test_ensemble_check_passes_where_the_counts_vary(self):
+        """Negative control: with failed trials or an OFF count the toys show the ensemble, and the check still decides."""
+        for extra in (("--b", "1", "--eff-trials", "50", "--eff-passed", "40"), ("--off", "4", "--tau", "2")):
+            for ensemble in ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior"):
+                _, _, item = self._ensemble_item(*extra, ensemble=ensemble)
+                self.assertEqual(item["result"], "pass", (extra, ensemble, item))
+
+    def test_ensemble_mismatch_still_fails(self):
+        """Negative control: toys generated as conditional-fixed-aux but declared conditional-fluctuated-aux (or the reverse,
+        or a prior) fail the run where the counts would vary."""
+        real = R.iv.te.run_model
+
+        def generated_as(kind):
+            def run_model(spec, model, theta, evaluate, *args, **kwargs):
+                other = R.iv.te.EnsembleSpec(kind=kind, seed=spec.seed, n_toys=spec.n_toys)
+                return real(other, model, theta, evaluate, *args, **kwargs)
+            return run_model
+        cases = (("conditional-fluctuated-aux", "conditional-fixed-aux", "40"), ("conditional-fixed-aux",
+                 "conditional-fluctuated-aux", "40"), ("conditional-fluctuated-aux", "unconditional-prior", "50"))
+        for declared, used, passed in cases:
+            with mock.patch.object(R.iv.te, "run_model", generated_as(used)):
+                code, out, item = self._ensemble_item("--b", "1", "--eff-trials", "50", "--eff-passed", passed,
+                                                      ensemble=declared)
+            self.assertEqual((code, out["status"], item["result"]), (1, "failed", "fail"), (declared, used, item))
+
+    def test_ensemble_check_against_the_scipy_probability(self):
+        """Oracle (third party): no event, all m trials passed, toys at s = lo. The profiled efficiency is min(1, m / lo), and
+        scipy.stats' binomial gives the probability that 50 toys all have m passed. Where it is above 0.9 the check cannot
+        decide (the parent failed the run); below 1e-6 the counts vary and it passes."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        for m, lo, decided in ((3, 1.0, False), (3, 3.0003, False), (200, 200.002, False), (3, 6.0, True), (200, 230.0, True)):
+            same = stats.binom.pmf(m, m, min(1.0, m / lo)) ** 50
+            self.assertTrue(same < 1e-6 if decided else same > 0.9, (m, lo, same))
+            code, out = main_in_process("rolke", "--n", "0", "--b", "1", "--eff-trials", str(m), "--eff-passed", str(m),
+                                        "--toys", "50", "--seed", "5", "--ensemble", "conditional-fluctuated-aux",
+                                        "--poi-range", str(lo), str(lo + 2.0), "--points", "2")
+            item = ledger(out)["ensemble-consistency"]
+            self.assertEqual(item["result"], "pass" if decided else "not-checked", (m, lo, item))
+            self.assertNotEqual((code, out["status"]), (1, "failed"), (m, lo))
+
+    def test_constant_auxiliary_probability(self):
+        """The probability of equal counts in 50 toys against scipy.stats' Poisson and binomial (without 0 passed, which is
+        no toy), with the limit of 1e-6; at 200 of 200, toys held at a count the declared ensemble cannot give (199) are
+        decidable and fail."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        seen = set()
+        for m, k in ((1, 1), (3, 3), (50, 50), (200, 200)):
+            for e in (0.3, 0.9, 0.99, 0.999, 0.99999):
+                for tau_b, off in ((0.0, 0), (0.01, 0), (0.2, 0), (2.0, 2)):
+                    setup = R.RolkeSetup(3, off=off, tau=2.0, eff_trials=m, eff_passed=k)
+                    one = stats.poisson.pmf(off, tau_b) * stats.binom.pmf(k, m, e) / stats.binom.sf(0, m, e)
+                    expected = bool(one ** 50 >= 1e-6)
+                    found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[float(off), float(k)]] * 50,
+                                                       [[0.0, 0.5 * tau_b, e]] * 50)
+                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 50))
+                    seen.add(expected)
+        self.assertEqual(seen, {True, False})
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=200, eff_passed=200)
+        point = [[0.0, 1.0, 1.0]] * 50
+        self.assertIsNotNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, point))
+        self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 199.0]] * 50, point))
+        drawn = [[0.0, 1.0, 1.0 - 1e-12 * i] for i in range(50)]   # points drawn from a prior: the check decides (a mismatch)
+        self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, drawn))
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
