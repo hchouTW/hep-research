@@ -22250,6 +22250,7 @@
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_perfect_run_is_judged_only_where_the_reference_is_right",
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_slab_beyond_the_range_is_not_applicable",
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_mean_energy_error_against_scipy",
+    "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths",
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_the_own_transport",
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_declared_accuracy_decides",
     "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run",
@@ -22259,21 +22260,21 @@
    ],
    "oracle_kinds": [
     "independent-implementation",
-    "invariant"
+    "invariant",
+    "published"
    ],
    "correctness": "C2",
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "the path-excess part has no oracle that counts as independent under the ledger rule: test_a_perfect_run_is_judged_only_where_the_reference_is_right and test_path_excess_against_the_own_transport use a Monte Carlo transport written by the same assistant from memory (different method, no radiation length, no angle formula). C2 rests on the mean-energy part (SciPy)",
+    "the constant of the scattering estimate belongs to a radiation length with the logarithm of the scattering itself; with the PDG's (Tsai's) X0 the estimate is 0.98 to 1.23 times the integrated cross section for charge 1 in water, Al, Si, Fe and Pb and up to 1.36 times for alphas of 100 MeV (Pb)",
+    "both oracles of the path excess rest on formulas transcribed from sources that restate the original work: Rossi and Greisen 1941, Rossi 1952, Moliere 1948, Bethe 1953, Highland 1975 and Lynch and Dahl 1991 were not read (to verify). The step from the scattering angle to the longer path, <theta^2> / 2, is checked by the transport only",
     "one tenth of the declared accuracy is a choice (maintainer decision pending); it is not taken from a source",
-    "the constant of the scattering estimate (Rossi's 21.2 MeV for the mean square of all angles) and the single-scattering cross section of the test's transport (Rutherford, Moliere's screening angle, nuclear cut-off) are from memory, no source read; the two were written independently and agree within 25 % for charge 1 in water, Al, Si, Fe and Pb (for alphas the estimate is up to 36 % too high in Pb)",
-    "the Sternheimer parameters of water, Al, Fe and Pb in the tests are typed close to the PDG tables, not read from them; script and oracle get the same numbers",
     "no straggling in the transport of the test (estimated separately with a second-order moment equation: at most 0.02 % at a loss of 0.25 for muons of 10 MeV); no Geant4 run in a thick or heavy slab was made",
     "without radiation_length_mm in the study spec the shortest radiation length of all elements is assumed; that refuses more slabs (100 MeV muons in silicon above a loss of 0.06 instead of 0.17 at 3 %)",
     "path_excess is a first-order estimate; far beyond the limit it is too small (10 MeV muons in Pb at a loss of 0.5: 7.2 % for 7.7 %)"
    ],
-   "note": "Perfect physics from the own transport, accuracy 3 %: at a loss of 0.29 of the energy in lead the reference was off by 4.2 % for muons of 10 MeV (verdict fail), 2.5 % for 100 MeV, 2.7 % for pions of 30 MeV; by 1.7, 1.0 and 1.1 % at 0.14. Without scattering: 7 % for protons of 1 GeV in silicon at 0.9. Largest loss fraction judged now at 3 %: 100 MeV protons 0.35 in Si, 0.18 in Pb; 100 MeV muons 0.17 and 0.045; 10 MeV muons 0.12 and 0.024; 5 GeV protons 0.62 and 0.59. Many slabs beyond that had a right verdict and get none now (exit 3). The decision comes from the study spec, so the nominal and its controls get the same one. The first version of this fix on the same branch (837f1eaa7, a fixed loss fraction of 0.30, never released) is replaced: it let the light particles in heavy material through and refused good slabs at high energy. Parent records are against the commit before that version. Present since 0.19.0.",
+   "note": "Perfect physics from the own transport, accuracy 3 %: at a loss of 0.29 of the energy in lead the reference was off by 4.2 % for muons of 10 MeV (verdict fail), 2.5 % for 100 MeV, 2.8 % for pions of 30 MeV; by 1.7, 1.0 and 1.2 % at 0.14. Without scattering: 7 % for protons of 1 GeV in silicon at 0.9. Largest loss fraction judged now at 3 %: 100 MeV protons 0.35 in Si, 0.18 in Pb; 100 MeV muons 0.17 and 0.045; 10 MeV muons 0.12 and 0.024; 5 GeV protons 0.62 and 0.59. Many slabs beyond that had a right verdict and get none now (exit 3). The decision comes from the study spec, so the nominal and its controls get the same one. The first version of this fix on the same branch (837f1eaa7, a fixed loss fraction of 0.30, never released) is replaced: it let the light particles in heavy material through and refused good slabs at high energy. Parent records are against the commit before that version. Present since 0.19.0.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -22289,6 +22290,47 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "published",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths",
+     "basis": "locator",
+     "detail": "scattering lengths of water, Al and Pb and their ratio to X0 as printed by Gottschalk, arXiv:0908.1413v1, Table 2, in his eq. (24), integrated over the slab by SciPy: the reported path excess over that is the printed ratio within 0.5 %",
+     "source_id": "scifix:S2530",
+     "locator_id": "scifix:C2549",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "printed"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_the_own_transport",
+     "basis": "locator",
+     "detail": "Monte Carlo transport without a radiation length or an angle formula; its scattering is SciPy's integral of the single-scattering cross section of the Geant4 Physics Reference Manual 11.5, eqs. (9.15), (9.57), (9.60) and (9.61), with the projectile's charge in Moliere's screening angle",
+     "source_id": [
+      "scifix:S2532",
+      "scifix:S2531"
+     ],
+     "locator_id": [
+      "scifix:C2551",
+      "scifix:C2552",
+      "scifix:C2550"
+     ],
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
     }
    ],
    "commits": {
@@ -22296,7 +22338,9 @@
     "fix": "7ad0df5bb7218d97e94058e10250257b8787bf1b",
     "follow_up": [
      "5073052ae9a01af260b0e7979214ebc918095672",
-     "3391aded87c60c1d055dbbd87cf7bcf5068b6386"
+     "3391aded87c60c1d055dbbd87cf7bcf5068b6386",
+     "dde4bf182ea9469bba52f921e58a1be826ec8edf",
+     "93ef8f6e57011c259015cfca8d21ac381af62712"
     ]
    },
    "parent_records": [
@@ -22353,6 +22397,23 @@
     },
     {
      "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_mean_energy_error_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -22560,6 +22621,31 @@
      "detail": "controls planned for a benchmark that is not applicable",
      "killed_by": [
       "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_a_slab_beyond_the_range_is_not_applicable"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::E_SCATTER",
+     "mutation": "other",
+     "detail": "Highland's 13.6 MeV per plane",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::E_SCATTER",
+     "mutation": "other",
+     "detail": "the constant of the plane angle",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths",
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_the_own_transport"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/geant4_benchmarks.py::reference_error",
+     "mutation": "other",
+     "detail": "scattering at the energy of entry",
+     "killed_by": [
+      "tests/skills/hep_detector/test_geant4_limits_oracles.py::MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths"
      ]
     }
    ]

@@ -3252,5 +3252,195 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2545",
+  "claim": "The scale energy E_s = sqrt(4 pi / alpha) m_e c^2 is 21.2052 MeV; the Moliere radius is R_M = X0 E_s / E_c.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2529"
+  ],
+  "location": "Table 34.1, p. 2; eq. (34.37), p. 28",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2546",
+  "claim": "The width with 13.6 MeV and a logarithm is that of a Gaussian approximation for the central 98 % of the plane angle; theta_plane rms is theta_space rms / sqrt(2).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2529"
+  ],
+  "location": "eqs. (34.15) and (34.16), p. 16",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2547",
+  "claim": "The tabulated radiation length is Tsai's: 1/X0 = 4 alpha r_e^2 (N_A / A) {Z^2 [L_rad - f(Z)] + Z L'_rad}, L_rad = ln(184.15 Z^(-1/3)) and L'_rad = ln(1194 Z^(-2/3)) for Z > 4.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2529"
+  ],
+  "location": "eq. (34.25), p. 18; Table 34.2, p. 19",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2548",
+  "claim": "Rossi's mean square angle: the Rutherford cross section cut at chi_1 = 1.13 alpha Z^(1/3) m_e c^2 / (p c) (screening) and chi_2 = 2 m_e c^2 / (alpha A^(1/3) p c) (nuclear size), integrated with chi^2, gives (E_s / (p v))^2 / X0 per path, with E_s = sqrt(2 pi / alpha) m_e c^2 = 15.0 MeV for the plane angle.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2530"
+  ],
+  "location": "eqs. (14)-(20), pp. 7-8 of the PDF",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2549",
+  "claim": "With the cross section levelling off as 1/(chi^2 + chi_1^2)^2 the scattering power of protons of 3 to 300 MeV is (E_s / (p v))^2 / X_S, E_s = 15.0 MeV, with a scattering length X_S larger than X0: 46.88, 28.75 and 6.62 g/cm2 in water, Al and Pb, X_S / X0 = 1.299, 1.197 and 1.040.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2530"
+  ],
+  "location": "eqs. (22)-(24), p. 8; Table 2, p. 9",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2550",
+  "claim": "Moliere's screening angle is chi_a^2 = chi_0^2 (1.13 + 3.76 (alpha z Z / beta)^2), chi_0 = hbar / (p 0.885 a_0 Z^(-1/3)); replacing Z^2 by Z (Z + 1) is Bethe's way to include the scattering by the atomic electrons.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2531"
+  ],
+  "location": "eqs. (12)-(16), p. 11; p. 12",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2551",
+  "claim": "Wentzel's single-scattering cross section is (z e^2 / (p beta c))^2 Z (Z + 1) / (2 A + 1 - cos theta)^2 with 2 A = (hbar / (p R))^2 (1.13 + 3.76 (alpha Z / beta)^2) / 2 and R = 0.885 Z^(-1/3) r_B; the part of the electrons ends at the largest angle of scattering off electrons.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2532"
+  ],
+  "location": "sec. 9.2.1 and 9.2.2, eqs. (9.15) and (9.16), pp. 99-100",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2552",
+  "claim": "The finite nuclear size multiplies the cross section by the form factor squared, for instance F = [1 + (q r_n / hbar)^2 / 12]^(-2) with r_n = 1.27 A^0.27 fm.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2532"
+  ],
+  "location": "eqs. (9.57), (9.60) and (9.61), p. 113",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2553",
+  "claim": "Rossi and Greisen's mean square scattering angle by integration of the Rutherford cross section is d<theta^2>/dz = E_s^2 / (p^2 beta^2 X0) with E_s = 21.2 MeV/c; the plane angle has <theta^2> / 2.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2533"
+  ],
+  "location": "sec. I, eqs. (1) and (2)",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2554",
+  "claim": "Density, Z / A or atomic mass, mean excitation energy, Sternheimer parameters a, k, x0, x1, Cbar, delta0 and radiation length of liquid water, Al, Si, Fe and Pb.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2534"
+  ],
+  "location": "header of each muon table (muE_*.pdf); radiation length on each HTML page",
+  "scope": {
+   "text": "geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
  }
 ]
