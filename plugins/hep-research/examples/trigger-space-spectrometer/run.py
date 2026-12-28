@@ -30,6 +30,7 @@ import functools
 import hashlib
 import itertools
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -71,8 +72,8 @@ SIGNAL_HZ = np.full(BINS, 0.05)                                   # rare negativ
 PLANES, PLANE_EFFICIENCY = 4, 0.97
 WINDOW_S, PAIR_SPREAD_S, VETO_WIDTH_S = 1.0e-7, 4.0e-9, 1.0e-6
 DEAD_TIME_S = 3.0e-4                                              # non-paralyzable, after every accept
-# Rate of the side_pair events (a side pair and another hit) in the generated samples. It counts a coincidence of two side pairs more than once and lies up to
-# 5 % above expected_accidentals(), which changes the input rate by 0.04 %. The samples are registered, so it stays.
+# Rate of the side_pair events (a side pair and another hit) in the generated samples. It counts a coincidence of two side pairs more than once: in the first
+# bin it is 5 % above expected_accidentals() and 7 % above simulated hits, 0.05 % of the input rate. The samples are registered, so it stays.
 ACCIDENTAL_HZ = 2 * SIDE_PAIR_HZ * SINGLES_HZ * (2 * WINDOW_S - PAIR_SPREAD_S)
 
 # species: (rate, probability to fire the veto itself, probability of an online charge below 1.5, calorimeter probability)
@@ -247,8 +248,12 @@ def finish(table: dict, first_event: int, weight, orbit_weight) -> dict:
 
 # ---- The tools of the plugin.
 
+ONE_THREAD = dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"), "1")
+
+
 def tool(command: list, allowed=(0,)) -> dict:
-    finished = subprocess.run([sys.executable, "-B", *map(str, command)], capture_output=True, text=True, timeout=600)
+    """The report of a tool. One thread for linear algebra: the last digits of a sum depend on their number, and hashes of unrounded numbers with them."""
+    finished = subprocess.run([sys.executable, "-B", *map(str, command)], capture_output=True, text=True, timeout=600, env={**os.environ, **ONE_THREAD})
     if finished.returncode not in allowed:
         raise RuntimeError(f"{Path(command[0]).name} ended with {finished.returncode}: {finished.stdout[-1500:]} {finished.stderr[-1500:]}")
     return json.loads(finished.stdout)
@@ -284,7 +289,8 @@ def hit_stream(rng, c: int, seconds: float) -> list:
 
 def expected_accidentals(c: int) -> dict:
     """Leading-order rates of three planes in a window for the hits of hit_stream(), by origin. Each hit belongs to one origin, so nothing counts twice.
-    One pair in six covers the same two planes as the one before it and gives no third plane; the spread of the second pair is left out."""
+    One pair in six covers the same two planes as the one before it and gives no third plane; the spread of the second pair is left out. Where the rate is
+    highest, the sum is about 2 % above simulated hits."""
     random_hz, pair_hz = SINGLES_HZ[c] - 0.5 * SIDE_PAIR_HZ[c], SIDE_PAIR_HZ[c]
     return {"side_pair_and_random_hit": 2 * pair_hz * random_hz * (2 * WINDOW_S - PAIR_SPREAD_S), "two_side_pairs": 5 / 6 * pair_hz ** 2 * WINDOW_S,
             "three_random_hits": 12 * random_hz ** 3 * WINDOW_S ** 2}

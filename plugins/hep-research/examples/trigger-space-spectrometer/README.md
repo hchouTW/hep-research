@@ -11,8 +11,10 @@ python3 examples/trigger-space-spectrometer/run.py --out FOLDER --with-samples  
 python3 contracts/trigger_design.py check --root FOLDER --artifacts FOLDER/artifacts --decisions FOLDER/decisions --exposure FOLDER/exposure.json
 ```
 
-Exit 0 when every criterion passes, 1 otherwise. Needs NumPy and SciPy. Numbers are rounded, so a second run on the same machine gives
-the same numbers. The hash of the search input changes, because that file names the folder of the run.
+Exit 0 when every criterion passes, 1 otherwise. Needs NumPy and SciPy. A second run on the same machine gives the same files, in any folder. On another
+type of processor the numbers agree up to rounding, but some hashes can differ: `draft_sha256` and the hashes of `pareto.json` and of the cut flow in
+`computational_run.json`, and with them those that `trigger_design.json` quotes. The optimizer takes them from unrounded numbers, whose last digits depend
+on the linear-algebra library.
 
 | File in `output/` | Content |
 |---|---|
@@ -84,8 +86,9 @@ loss is zero, and it belongs to the efficiency of the offline selection.
 ## Limits
 
 - The offline selection has no background, and the veto acts on it only through the trigger. A real rare signal needs the tools for background.
-- The purely random coincidences (68 Hz at the lowest cutoff, at most 1 % of the input rate) are not in the event samples. The side pairs with another
-  hit are, at a rate up to 5 % above that of the hits, because it counts a coincidence of two pairs more than once; the input rate changes by 0.04 %.
+- The purely random coincidences (68 Hz at the lowest cutoff by the leading-order formula, at most 1 % of the input rate) are not in the event
+  samples. The side pairs with another hit are, at a rate that counts a coincidence of two pairs more than once. At the lowest cutoff it is 5 % above the
+  leading-order formula and 7 % above simulated hits; the input rate changes by 0.05 %.
 - The turn-on curve is calculated from the resolution of the online score in the model (0.15), not fitted. `results.json` holds both under `turn_on`, with the
   mean difference of online and offline score in the simulated signal. That number checks the simulation only; no data are compared with it.
 - One design and one orbit: the size of the losses above is a property of this model.
