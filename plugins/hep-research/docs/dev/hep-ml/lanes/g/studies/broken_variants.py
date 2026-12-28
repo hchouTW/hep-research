@@ -25,7 +25,7 @@ DEFECTS = [
     ("missing trials ignored", 'and not missing\n', '\n', [STUB]),
     ("failures not counted", '**counts, "missing"', '"ok": counts["ok"], "missing"', [STUB]),
     ("record of a failed trial not written", 'record.update(status=exc.status, reason=str(exc))', 'raise InputError(str(exc))', [STUB]),
-    ("timeout not applied", 'process.communicate(timeout=timeout)', 'process.communicate(timeout=None)', [STUB]),
+    ("timeout not applied", 'trainer_run.communicate(timeout=timeout)', 'trainer_run.communicate(timeout=None)', [STUB]),
     ("undefined objective accepted", 'if not is_number(value):', 'if False:', [STUB]),
     ("recorded trials trained again", 'again = set(missing) |', 'again = {t["id"] for t in trials} |', [STUB]),
     ("record of another trial accepted", 'elif any(record.get(k) != v for k, v in trial.items()):', 'elif False:', [STUB]),

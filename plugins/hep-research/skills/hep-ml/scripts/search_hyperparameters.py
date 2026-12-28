@@ -106,7 +106,7 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 
 TRAIN_BDT, TRAIN_NETWORK = HERE / "train_bdt.py", HERE.parent / "assets" / "train_classifier.py"
 COMPARE, SPLIT_CHECK = HERE / "compare_model_runs.py", HERE / "check_split_integrity.py"
-CAMPAIGN = PLUGIN / "adapters" / "batch-schedulers" / "batch_campaign.py"
+CAMPAIGN = "<plugin root>/adapters/batch-schedulers/batch_campaign.py"  # printed for the user, never loaded or started
 PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search-round/1", "hep-ml-search-trial/1"
 BIASED = "optimization-biased"
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
@@ -616,20 +616,20 @@ def call(arguments: list, timeout, cwd=None, threads=1) -> subprocess.CompletedP
     and does not follow the machine, so that --jobs trainings share it and a sum comes out the same everywhere."""
     limits = {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
     try:
-        process = subprocess.Popen([str(a) for a in arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+        trainer_run = subprocess.Popen([str(a) for a in arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
                                    text=True, errors="replace", cwd=cwd, start_new_session=True, env={**os.environ, **limits})
     except OSError as exc:
         raise TrialError(f"cannot start {arguments[0]}: {exc}") from exc
     try:
-        out, err = process.communicate(timeout=timeout)
+        out, err = trainer_run.communicate(timeout=timeout)
     except BaseException as exc:
         with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGKILL)
-        process.communicate()
+            os.killpg(trainer_run.pid, signal.SIGKILL)
+        trainer_run.communicate()
         if isinstance(exc, subprocess.TimeoutExpired):
             raise TrialError(f"stopped after trial_timeout_s = {timeout:g}", "timed-out") from None
         raise
-    return subprocess.CompletedProcess(arguments, process.returncode, out, err)
+    return subprocess.CompletedProcess(arguments, trainer_run.returncode, out, err)
 
 
 def call_trainer(arguments: list, timeout, work: Path, threads=1) -> None:
@@ -967,7 +967,7 @@ def batch_commands(path: Path, number: int) -> dict:
                        "--start", "{start}", "--stop", "{stop}", "--out", "{out}"])
     campaign = campaign_file(path.parent, number)
     return {"campaign_manifest": str(campaign), "worker_command": worker,
-            "plan_command": " ".join(["python3", shlex.quote(str(CAMPAIGN)), "plan", "--config", "<your batch configuration>", "--manifest",
+            "plan_command": " ".join(["python3", shlex.quote(CAMPAIGN), "plan", "--config", "<your batch configuration>", "--manifest",
                                       shlex.quote(str(campaign)), "--cmd", shlex.quote(worker)]),
             "note": "one campaign_dir per round; submit only with batch_campaign.py and your approval; then collect --campaign "
                     "<campaign_dir>. Do not use its merge: it would add objectives up"}
@@ -1068,7 +1068,7 @@ def run(args) -> tuple[str, dict]:
         raise InputError("--jobs must be at least 1")
     check_inputs(document, folder)
     rounds = range(len(document["schedule"])) if args.round is None else [args.round]
-    records, new = [], 0
+    records, trained = [], 0
     for number in rounds:
         trials = plan_round(document, folder, number) if args.round is None and not round_file(folder, number).exists() \
             else load_round(document, folder, number)
@@ -1082,10 +1082,10 @@ def run(args) -> tuple[str, dict]:
         again = set(missing) | ({r["id"] for r in done if r["status"] != "ok"} if args.retry_failed else set())
         todo = [t for t in trials if t["id"] in again]
         in_parallel(lambda t: write_whole(record_file(folder, t), run_trial(document, folder, t)), todo, args.jobs)
-        new += len(todo)
+        trained += len(todo)
         done, _ = stored_records(document, folder, trials)
         records += done
-    report = {"manifest": str(args.manifest), "rounds": list(rounds), "trials_run_now": new, **counted(records, [])}
+    report = {"manifest": str(args.manifest), "rounds": list(rounds), "trials_run_now": trained, **counted(records, [])}
     if args.out is not None:  # the chunk is done when its trials are recorded, failed ones too
         write_whole(Path(args.out), {"format": "hep-ml-search-chunk/1", "plan": document["plan"], "round": args.round, "trials": records})
         return "ok", report
@@ -1106,7 +1106,7 @@ def take_campaign(document: dict, folder: Path, campaign: Path) -> int:
                    and read_json(campaign_file(folder, r), "campaign manifest").get("manifest_hash") == digest), None)
     if number is None:
         raise InputError(f"{campaign} is no campaign of a round of this search")
-    trials, new = load_round(document, folder, number), 0
+    trials, copied = load_round(document, folder, number), 0
     for path in sorted((campaign / "chunks").glob("*.json")):
         chunk = read_json(path, "chunk")
         result = chunk.get("result") if isinstance(chunk, dict) else None
@@ -1121,10 +1121,10 @@ def take_campaign(document: dict, folder: Path, campaign: Path) -> int:
             target = record_file(folder, trial)
             if not target.exists():
                 write_whole(target, record)
-                new += 1
+                copied += 1
             elif without_time(check_record(read_json(target, "trial record"), trial, document["plan"], target)) != without_time(record):
                 raise InputError(f"{path} and {target} hold different results of {trial['id']}")
-    return new
+    return copied
 
 
 def without_time(record: dict) -> dict:
@@ -1195,7 +1195,7 @@ def at_edge(cfg: dict, params: dict) -> list[str]:
 
 def collect(args) -> tuple[str, dict]:
     document, folder = load_plan(args.manifest), Path(args.manifest).resolve().parent
-    new = take_campaign(document, folder, Path(args.campaign)) if args.campaign else 0
+    copied = take_campaign(document, folder, Path(args.campaign)) if args.campaign else 0
     if args.missing_as_failed:
         for number in range(len(document["schedule"])):
             if round_file(folder, number).is_file():
@@ -1210,7 +1210,7 @@ def collect(args) -> tuple[str, dict]:
     return status, {"status_labels": list(dict.fromkeys([args.status, BIASED])),
                     "note": "the objective of a winner is the largest of many trials on the events that chose it: it is too good on "
                             "average and is not the performance of the model. confirm gives that, on events that no trial used",
-                    **({"records_from_campaign": new} if args.campaign else {}), **report}
+                    **({"records_from_campaign": copied} if args.campaign else {}), **report}
 
 
 # ---------------------------------------------------------------- confirm

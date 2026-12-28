@@ -168,13 +168,13 @@ class SearchWithAStub(Workspace):
         whole = self.call("collect", "--manifest", manifest)
         shutil.move(self.folder / "out", self.folder / "first")
         self.planned(self.halving())
-        process = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
-                                   env={**os.environ, "STUB_SLEEP": "0.2"}, stdout=subprocess.DEVNULL, start_new_session=True)
+        search_run = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
+                                      env={**os.environ, "STUB_SLEEP": "0.2"}, stdout=subprocess.DEVNULL, start_new_session=True)
         deadline = time.monotonic() + 60
         while len(list((self.folder / "out").glob("trials/*.json"))) < 5 and time.monotonic() < deadline:
             time.sleep(0.02)
-        os.killpg(process.pid, signal.SIGKILL)
-        process.wait()
+        os.killpg(search_run.pid, signal.SIGKILL)
+        search_run.wait(timeout=60)
         before = len(list((self.folder / "out").glob("trials/*.json")))
         self.assertTrue(5 <= before < 39, before)
         self.assertEqual(self.call("collect", "--manifest", manifest, code=3)["counts"]["missing"], 27 - before)
@@ -519,7 +519,7 @@ class SearchOfABdt(Workspace):
                       "hyperparameters": {"max_depth": [2], "n_estimators": [10]}, **({"asimov_scale": 3.0} if objective == "asimov" else {})}
             done = subprocess.run([sys.executable, "-B", str(tool.TRAIN_BDT), "--data", str(self.folder / objective / "samples" / "all.npz"),
                                    "--config", str(self.configuration(config, "bdt.json")), "--negative-weights", "abs-train-signed-eval",
-                                   "--out-dir", str(self.folder / "by-hand")], capture_output=True, text=True)
+                                   "--out-dir", str(self.folder / "by-hand")], capture_output=True, text=True, timeout=300)
             reported = json.loads(done.stdout)["metrics"]["test"]
             if objective == "auc":
                 np.testing.assert_allclose(trial["fold_objectives"], reported["auc_weighted_per_fold"], rtol=1e-9)
@@ -604,7 +604,7 @@ class SearchOfABdt(Workspace):
         (self.folder / "blocked").mkdir()
         (self.folder / "blocked" / "xgboost.py").write_text("raise ImportError('blocked in this test')")
         done = subprocess.run([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest)], capture_output=True, text=True,
-                              env={**os.environ, "PYTHONPATH": str(self.folder / "blocked")})
+                              env={**os.environ, "PYTHONPATH": str(self.folder / "blocked")}, timeout=300)
         self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (3, "missing-dependency"), done.stdout + done.stderr)
         self.assertIn("pip install", json.loads(done.stdout)["install"])
         self.assertEqual(list((self.folder / "out").glob("trials/*")), [])
