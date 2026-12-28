@@ -16,7 +16,6 @@ import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
-from unittest import mock
 
 import numpy as np
 
@@ -290,7 +289,7 @@ class ClassicalTests(unittest.TestCase):
             values, step = fitted(config, waveforms, covariance, saturated, 121)
             values["second_amplitude"][:1000 if steps == 61 else 0] = 0.0
             return values, step
-        with mock.patch.object(wave, "_fitted", blind), self.assertRaisesRegex(wave.InputError, "RMS error of second_amplitude"):
+        with unittest.mock.patch.object(wave, "_fitted", blind), self.assertRaisesRegex(wave.InputError, "RMS error of second_amplitude"):
             wave.classical_estimates({**only, "fit_grid": 61}, config, pulses, None)
         covariance = wave.noise_covariance(noise, 10)
         tau, u = 1.8, np.maximum((np.arange(10) - 1.2 - 2.0) / 1.8, 1e-300)  # a pulse that starts 2 later
