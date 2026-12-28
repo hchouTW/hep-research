@@ -128,7 +128,7 @@ class Oracle(unittest.TestCase):
         out = ll.shape_limit(d, 0.95, 0, 1)
         self.assertEqual(out["fit_diagnostics"]["observed"]["failed"], 0)
         self.assertEqual(out["status"], "ok")
-        self.assertEqual(out["asymptotic_observed_upper_limit"], 4.741938550901152)
+        self.assertAlmostEqual(out["asymptotic_observed_upper_limit"] / 4.741938550901152, 1.0, delta=1e-9)   # the search end
 
 
 try:
