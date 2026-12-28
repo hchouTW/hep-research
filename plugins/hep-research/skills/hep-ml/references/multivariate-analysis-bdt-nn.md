@@ -247,13 +247,20 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   session. For data, stdout holds counts but no statistics of the scores.
 - **Domain.** Every event is compared with the training range of each feature, and `--domain-events` events (default
   10,000, or `all`) with the full domain model, if the run has one. In `out_of_domain`, 1 is a failed check, 0 all checks
-  passed, and empty not checked with the full model. The full model flags about 1% of training-like events by construction,
-  so do not cut on the flag, and expect `--on-out-of-domain reject` to refuse a large sample. Compare the flagged
-  fraction with 1% instead. A different rate of missing values gives a warning.
+  passed, and empty not checked. The full model flags about 1% of training-like events by construction, so do not cut on
+  the flag, and expect `--on-out-of-domain reject` to refuse a large sample. Compare one fraction with this 1%:
+  `domain.full_model.flagged / domain.full_model.checked`. `domain.out_of_domain / domain.checked` is larger, because its
+  denominator leaves out most events that passed the range check. `domain.range_failures` counts among all events; judge it
+  against `rows`. A different rate of missing values gives a warning.
 - **Output.** A CSV file (id, fold, score, calibrated score, domain flag, kept columns) and a record beside it
   (`FILE.csv.json`) with the model hash, the calibration, the fold rule and the declared region. Name every column that a
   later step needs in `--keep-columns`: label, weights, weight variations, the fitted observable, the bin variable. Files
   whose records differ in model, calibration or fold rule do not belong in one set of templates.
 - **Refusals** write no score: a model, manifest or domain model with another hash, a calibration of another model, a
   training event in the wrong fold, a key that does not fit the recorded form, a repeated id. A run folder may be moved.
+- **Training events.** Each event is looked up in the training manifest by event key and by id. A training event whose run or
+  event number changed, so that it would get another fold, is refused with both fold rules. This needs the training ids:
+  give the training configuration an `id` that names the event, not the row, and name it here with `--id-column`.
+  `compared_by` and `not_checked` say which comparison was possible. Other events that repeat the numbers of the training
+  sample are refused too; give them numbers of their own.
 - **Older runs** lack some records. Read `not_checked` in the output, and train again if one of them matters.

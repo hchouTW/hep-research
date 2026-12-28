@@ -15,17 +15,24 @@ samples".
            sample may hold training events: simulation whose key or group is in the training manifest, and data unless the
            run declares training_sample_kind "simulation". Never mix the two rules in one analysis.
   checks   before a score is computed: the hashes of the models, the manifest and the domain models, the feature names,
-           the recorded fold rule against every entry of the training manifest, unique ids, and simulated events whose
-           fold differs from the one the training manifest gives them. Files are looked for next to run_summary.json
-           first, then at the recorded path, so a run folder may move; the hash decides.
+           the recorded fold rule against every entry of the training manifest, and unique ids. Files are looked for
+           next to run_summary.json first, then at the recorded path, so a run folder may move; the hash decides.
+  overlap  every event is looked up in the training manifest by its event key and by its id. A training event whose fold is
+           not that of the training, because its run or event number changed, is refused with both fold rules: a model
+           that has seen it would score it. Applies to simulation, and to data unless the run was trained on simulation; an
+           undeclared kind of the run gives a warning. "compared_by" in the output names what was compared, and
+           "not_checked" what could not be: no id column, ids of the run that are row numbers (a match then means
+           nothing), or ids that are not the event keys when the folds follow groups.
   region   --region is required for data: control, sideband or unblinded. It is your declaration, written to the output,
            not a check. A blinded signal region is no accepted value. For data the output on stdout holds no statistics of
            the scores.
   domain   every event is compared with the training range of each feature (in single precision, as the model sees it), and
            --domain-events events, drawn at random with --domain-seed, with the full domain model of the training run.
            out_of_domain is 1 when a check fails, 0 when all checks of the run pass, and empty when the full model was not
-           applied to the event or does not exist for its pattern of missing features. A full model flags about 1% of
-           training-like events by construction. An event with an infinite input gets no score.
+           applied to the event or does not exist for its pattern of missing features, or a feature has no range and no
+           model. domain.full_model gives the events checked and flagged by the full model: only this fraction compares
+           with the 1% it flags of training-like events by construction. domain.range_failures counts the events outside a
+           range, among all events. An event with an infinite input gets no score.
   missing  the sentinels of the run become missing values. The rates of missing values and the fractions of the folds are
            compared with those of the training sample; a difference above 0.02 and 3 standard deviations gives a warning.
   older runs of train_bdt.py lack some fields. The key forms are then taken from the manifest, the number of trees from
@@ -36,11 +43,13 @@ Input: --run-summary FILE of a run with the xgboost backend; --events, a table t
   The id is --id-column, or the column "id" if there is one, otherwise the event key; it must be unique.
 Output: --out FILE.csv (id, fold, score, calibrated_score with --calibration, out_of_domain, ood_reasons, then the columns
   of --keep-columns with their values as stored; flags as 1 and 0) and FILE.csv.json with the hashes and the rule. Neither
-  may exist before, and both appear only when every check has passed. One JSON object on stdout with "status" and
-  "status_label" (--status, default unvalidated).
+  is ever replaced, and both appear only when every check has passed. SIGTERM and SIGINT end the run without output
+  (incomplete, exit 3). A hard kill (SIGKILL, power loss) can leave hidden files .FILE.csv.<random>.part and
+  .FILE.csv.json.<random>.part with a part of the scores, or a record without its CSV file: delete them.
+  One JSON object on stdout with "status" and "status_label" (--status, default unvalidated).
 Exit codes: 0 ok; 1 refused (a file whose hash or content does not fit the run, a sample that holds training events, events
-  outside the domain with --on-out-of-domain reject); 2 bad input; 3 numpy, scipy, xgboost or a reader package missing, or a
-  numerical failure of the domain model.
+  outside the domain with --on-out-of-domain reject); 2 bad input; 3 numpy, scipy, xgboost or a reader package missing, a
+  numerical failure of the domain model, or a run ended by a signal.
 Memory: the sample is read twice, in chunks of --chunk-rows; about 20 bytes per event stay in memory. The reader loads an
   .npz file whole.
 Run: python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events data.csv \\
@@ -67,7 +76,10 @@ import hashlib
 import json
 import math
 import os
+import shutil
+import signal
 import sys
+import uuid
 from array import array
 from pathlib import Path
 
@@ -107,6 +119,10 @@ class Unfinished(Exception):
     def __init__(self, status, **fields):
         super().__init__(fields.get("error"))
         self.status, self.fields = status, fields
+
+
+class Interrupted(BaseException):
+    """SIGTERM or SIGINT: the part files are removed on the way out."""
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -271,12 +287,13 @@ class TrainingRun:
         groups = manifest["groups"]
         self.training_ids: dict[str, int] = {}  # normalized id -> fold
         self.training_groups: dict[str, int] = {}  # event key (folds by formula) or text of the group -> fold
-        texts, folds = [], []
+        events, texts, folds = [], [], []
         for k, name in enumerate(names):
             for event in manifest[name]:
                 if str(event) not in groups:
                     raise InputError(f"the training manifest names no group for {event!r}")
-                self.training_ids[canonical_key(event, self.case_sensitive)] = k
+                events.append(canonical_key(event, self.case_sensitive))
+                self.training_ids[events[-1]] = k
                 texts.append(groups[str(event)])
                 folds.append(k)
         if self.by_formula:
@@ -296,9 +313,44 @@ class TrainingRun:
         else:
             wrong = [g for g, k in self.training_groups.items()
                      if self.by_group_hash and fold_rules.group_fold(g, self.salt, self.k) != k]
+        self._judge_training_ids(events, texts)
         if wrong:
             raise Refused(f"the recorded fold rule ({self.method}) does not give the folds of the training manifest, for "
                           f"example for {wrong[0]!r}; new events cannot be assigned. Train again with the present train_bdt.py")
+
+    def _judge_training_ids(self, events, texts):
+        """Which of its two names, id and event key, a new event can be looked up by in the manifest."""
+        ids_are_the_keys = self.by_formula and events == [canonical_key(t, self.case_sensitive) for t in texts]
+        # train_bdt.py numbers the rows when its configuration names no id
+        self.ids_are_rows = not ids_are_the_keys and set(events) == {str(i) for i in range(len(events))}
+        # with folds from the key, the manifest holds the key of every event; otherwise only its ids can be event keys
+        self.ids_can_be_keys = not self.by_formula and bool(self.key_columns) and all(map(self._is_key, events))
+        if self.ids_are_rows:
+            self.not_checked.append("the ids of the training manifest are the numbers 0 to n-1, taken as row numbers: an equal id does not "
+                                    "show that an event was in the training sample")
+        if not self.by_formula and not self.ids_can_be_keys:
+            self.not_checked.append("the training manifest holds no event keys (its ids have another form): a training event whose "
+                                    "group changed can be recognized by its id only")
+        elif not self.by_formula and len(self.key_columns) == 1:
+            self.not_checked.append(f"the run does not record whether the ids of its manifest are values of {self.key_columns[0]!r}: event "
+                                    "key and id are both compared with them, but the key shows a training event whose group changed only "
+                                    "if they are")
+
+    def _is_key(self, name) -> bool:
+        parts = [name]
+        if len(self.key_columns) > 1:
+            try:
+                parts = json.loads(name)
+            except ValueError:
+                return False
+            if not isinstance(parts, list) or len(parts) != len(self.key_columns):
+                return False
+        try:
+            for part, form in zip(parts, self.key_forms, strict=True):
+                fold_rules.keys_in_form([part], form)
+        except ValueError:
+            return False
+        return True
 
     def _read_key_columns(self, keys):
         """Key columns and their forms: recorded, or for an older run from the grouping key and the keys themselves."""
@@ -421,14 +473,29 @@ def stored_text(value) -> str:
     return value if isinstance(value, str) else repr(int(value) if isinstance(value, bool) else value)
 
 
-def chunks(path, columns, stored, args):
-    """Chunks of the table with the row number of the first row; every column has one value per row."""
+def check_exact_numbers(path, name, values):
+    """A float column names events or groups only below the precision limit of its own type: 2^24 in single precision."""
+    import numpy as np
+    if values.dtype.kind == "f":
+        limit = 2.0 ** (np.finfo(values.dtype).nmant + 1)
+        if (np.abs(values) >= limit).any():
+            raise InputError(f"{path}: column {name!r} of type {values.dtype} holds values of {limit:.0f} or more, where this type no "
+                             "longer tells neighboring numbers apart: the event is not known. Write the column as integers")
+
+
+def chunks(path, columns, stored, args, names=()):
+    """Chunks of the table with the row number of the first row; every column has one value per row. names: the columns
+    that name an event or a group."""
     first = 0
     for chunk in table_reader.iter_table(path, columns, as_stored=[c for c in columns if c in stored],
                                          chunk_rows=args.chunk_rows, tree=args.tree):
         for name, values in chunk.items():
             if values.ndim != 1 or values.dtype.kind == "O":
                 raise InputError(f"{path}: column {name!r} has more than one value per row")
+            if name in stored and values.dtype.kind == "f" and values.dtype.itemsize > 8:
+                raise InputError(f"{path}: column {name!r} has the type {values.dtype}; write it in double precision")
+            if name in names:
+                check_exact_numbers(path, name, values)
         yield first, chunk
         first += len(chunk[columns[0]])
 
@@ -440,15 +507,26 @@ class Sample:
         self.run, self.args = run, args
         self.id_column = args.id_column or ("id" if "id" in header else None)
         needs_key = run.by_formula or run.fallback is not None or self.id_column is None
-        self.key_columns = run.key_columns if needs_key else []
+        absent = [c for c in run.key_columns if c not in header]
+        self.key_columns = run.key_columns if needs_key or run.ids_can_be_keys and not absent else []
         if self.id_column is None and not self.key_columns:
             raise InputError("the table has no column 'id': name the id with --id-column")
+        self.look_up_key = run.ids_can_be_keys and bool(self.key_columns)
+        self.look_up_id = self.id_column is not None and not (run.by_formula and run.ids_are_rows)
+        self.compared_by = ([] if run.by_formula else ["group"]) + (["event key"] if run.by_formula or self.look_up_key else []) \
+            + (["id"] if self.look_up_id else [])
+        self.not_checked = []
+        if self.id_column is None:
+            self.not_checked.append("the sample has no id column: a training event whose event key changed cannot be recognized; "
+                                    "name the column that holds the ids of the training with --id-column")
+        if run.ids_can_be_keys and not self.key_columns:
+            self.not_checked.append(f"the table lacks the key column(s) {absent}: training events are looked up by group and id only")
         self.columns = list(dict.fromkeys([*self.key_columns, *run.group_columns, *([self.id_column] if self.id_column else [])]))
         self.folds, self.id_hashes = array("i"), array("q")
         self.rows = self.fallback_rows = self.training_events = self.moved_events = 0
         self.moved_example = None
         self.group_cache: dict[tuple, str] = {}
-        for first, chunk in chunks(args.events, self.columns, self.columns, args):
+        for first, chunk in chunks(args.events, self.columns, self.columns, args, self.columns):
             try:
                 self._add({name: values.tolist() for name, values in chunk.items()})
             except InputError:
@@ -495,18 +573,15 @@ class Sample:
                     keys = self._keys(cells)
                     self.fallback_rows += folds.count(None)
                     folds = [fold_rules.event_fold(key, run.k) if k is None else k for key, k in zip(keys, folds)]
-            # an id tells more than the group: the event itself was in the training sample
-            if self.id_column:
-                for name, k in zip(ids, folds):
-                    trained = run.training_ids.get(canonical_key(name, run.case_sensitive))
-                    if trained is not None and trained != k:
-                        self.moved_events += 1
-                        self.moved_example = self.moved_example or name
-        if run.by_formula or not self.id_column:
-            self.training_events += sum(g in run.training_groups for g in groups)
-        else:
-            self.training_events += sum(g in run.training_groups or canonical_key(name, run.case_sensitive) in run.training_ids
-                                        for g, name in zip(groups, ids))
+        # an event has two names, its key and its id; either one can show that it was in the training sample
+        lookups = ([self._keys(cells)] if self.look_up_key else []) + ([ids] if self.look_up_id else [])
+        for row, (group, k) in enumerate(zip(groups, folds)):
+            trained = {run.training_ids.get(canonical_key(names[row], run.case_sensitive)) for names in lookups} - {None}
+            if group in run.training_groups or trained and not run.ids_are_rows:
+                self.training_events += 1
+            if trained - {k}:
+                self.moved_events += 1
+                self.moved_example = self.moved_example or ids[row]
         self.folds.extend(folds)
         self.id_hashes.extend(int.from_bytes(hashlib.blake2b(i.encode(), digest_size=8).digest(), "big", signed=True) for i in ids)
         self.rows += len(ids)
@@ -534,10 +609,14 @@ class Sample:
                           training_events=self.training_events)
         if not self.moved_events:
             return
-        text = (f"{self.moved_events} event(s) have the id of a training event but another fold than the training manifest gives, "
-                f"for example {self.moved_example!r}: a model that has seen them would score them")
+        text = (f"{self.moved_events} event(s) have the event key or id of a training event but another fold than the training "
+                f"manifest gives, for example {self.moved_example!r}: a model that has seen them would score them")
+        if run.ids_are_rows:
+            warnings.append(text + ", if the numbers 0 to n-1 of the manifest are event numbers and not row numbers")
+            return
         if args.sample_kind == "simulation" or run.sample_kind in ("data", "mixed"):
-            raise Refused(text + ". If the ids only repeat between samples, name a unique column with --id-column",
+            raise Refused(text + ". Restore the numbers of the training. If these are other events that only repeat them, give them "
+                          "numbers of their own, name another --id-column, or train with a key that also holds the run number",
                           moved_events=self.moved_events)
         if run.sample_kind is None:
             warnings.append(text + ", if the run was trained on data; it does not declare its training_sample_kind")
@@ -585,7 +664,7 @@ class Scorer:
                 self.full_check[rng.choice(sample.rows, size=int(args.domain_events), replace=False)] = True
         self.missing = dict.fromkeys(run.features, 0)
         self.sentinel_like = {}
-        self.full_checked = self.no_pattern = self.no_score = 0
+        self.full_checked = self.full_flagged = self.range_failures = self.no_pattern = self.no_score = 0
 
     def feature_matrix(self, chunk, first):
         np = self.np
@@ -642,6 +721,7 @@ class Scorer:
                 lo, hi = (np.float32(v) for v in run.ranges[name])
                 for i in np.flatnonzero((single[:, j] < lo) | (single[:, j] > hi)):
                     reasons[i].append(f"outside:range:{name}")
+        self.range_failures += sum(map(bool, reasons))
         absent = np.isnan(x)
         infinite = np.isinf(single).any(axis=1)
         for i in np.flatnonzero(infinite):
@@ -649,7 +729,7 @@ class Scorer:
         for pattern in np.unique(absent[~infinite], axis=0):
             rows = np.flatnonzero((absent == pattern).all(axis=1) & ~infinite)
             if run.domain_models is None:  # an older run: the ranges are the whole check, for complete rows
-                if not pattern.any():
+                if not pattern.any() and set(run.features) <= set(run.ranges):
                     for i in rows:
                         flags[i] = "0"
                 continue
@@ -664,6 +744,7 @@ class Scorer:
             for i, status, why in zip(rows, *model.classify(x[np.ix_(rows, ~pattern)])):
                 flags[i] = "0"
                 if status != "inside":
+                    self.full_flagged += 1
                     reasons[i].append(f"{status}:" + "; ".join(why))
         return ["1" if why else flag for flag, why in zip(flags, reasons)], [" | ".join(why) for why in reasons]
 
@@ -743,6 +824,47 @@ def output_paths(text) -> tuple[Path, Path]:
     return out, sidecar
 
 
+def place(part, final_path):
+    """Give a finished file its name; an existing file is never replaced."""
+    try:
+        os.link(part, final_path)
+    except FileExistsError:
+        raise InputError(f"{final_path} appeared during the run; scores are never overwritten") from None
+    except OSError:  # a file system without hard links
+        try:
+            target = open(final_path, "xb")
+        except FileExistsError:
+            raise InputError(f"{final_path} appeared during the run; scores are never overwritten") from None
+        try:
+            with target, open(part, "rb") as source:
+                shutil.copyfileobj(source, target)
+        except BaseException:
+            Path(final_path).unlink(missing_ok=True)
+            raise
+
+
+def publish(part, part_sidecar, out, sidecar):
+    """The scores last: they never stand without their record. Without the scores the record goes again."""
+    ignore_signals()
+    place(part_sidecar, sidecar)
+    try:
+        place(part, out)
+    except BaseException:
+        sidecar.unlink(missing_ok=True)
+        raise
+
+
+def ignore_signals():
+    """From here to the end the run takes no time: a signal must not leave half of the output or a part file."""
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, signal.SIG_IGN)
+
+
+def interrupt(number, frame):
+    ignore_signals()
+    raise Interrupted(signal.Signals(number).name)
+
+
 def run(args) -> tuple[str, dict]:
     defaults_used = check_arguments(args)
     existing_file(args.run_summary)
@@ -774,7 +896,7 @@ def run(args) -> tuple[str, dict]:
     score_columns = ["score"]
     calibrated_columns = ["calibrated_score"] if calibration else []
     stored = list(dict.fromkeys([*sample.columns, *kept]))
-    part, part_sidecar = (path.with_name(f".{path.name}.{os.getpid()}.part") for path in (out, sidecar))
+    part, part_sidecar = (path.with_name(f".{path.name}.{uuid.uuid4().hex[:12]}.part") for path in (out, sidecar))
     flags = {"0": 0, "1": 0, "": 0}
     flagged_ids: list[str] = []
     try:
@@ -809,15 +931,17 @@ def run(args) -> tuple[str, dict]:
                           "reason": args.reason.strip() if average else None, "fallback": training.fallback},
             **({"fallback_rows": sample.fallback_rows} if training.fallback else {}),
             "sample_kind": args.sample_kind, "region": args.region,
-            "domain": {"checked": flags["0"] + flags["1"], "out_of_domain": flags["1"], "not_checked": flags[""]},
+            "domain": {"checked": flags["0"] + flags["1"], "out_of_domain": flags["1"], "not_checked": flags[""],
+                       "full_model": {"checked": scorer.full_checked, "flagged": scorer.full_flagged},
+                       "range_failures": scorer.range_failures},
             "status_label": args.status}
         with open(part_sidecar, "x", encoding="utf-8") as handle:
             handle.write(json.dumps(record, indent=1, allow_nan=False) + "\n")
         events_hash = file_digest(events)
         missing_rates = missing_rate_report(training, scorer, sample.rows, warnings)
-        for path, final_path in ((part_sidecar, sidecar), (part, out)):  # the scores last: they never stand without their record
-            path.replace(final_path)
+        publish(part, part_sidecar, out, sidecar)
     finally:
+        ignore_signals()
         for path in (part, part_sidecar):
             path.unlink(missing_ok=True)
     if training.fallback and sample.fallback_rows:
@@ -834,9 +958,11 @@ def run(args) -> tuple[str, dict]:
         "scores": str(out), "sidecar": str(sidecar), **{key: v for key, v in record.items() if key != "status_label"},
         "id": sample.id_column or f"event key ({', '.join(sample.key_columns)})",
         "key_columns": dict(zip(training.key_columns, training.key_forms)), "group_columns": training.group_columns,
-        "rounds_per_fold": training.rounds, "training_manifest_matches": sample.training_events, "fold_fractions": fractions,
+        "rounds_per_fold": training.rounds,
+        "training_manifest_matches": sample.training_events,
+        "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events, "fold_fractions": fractions,
         "missing_rates": missing_rates,
-        "domain_check": {"ranges": sample.rows, "full_model": scorer.full_checked, "pattern_without_model": scorer.no_pattern,
+        "domain_check": {"pattern_without_model": scorer.no_pattern,
                          "domain_events": args.domain_events, "domain_seed": args.domain_seed},
         "inputs": {"events": {"path": str(events), "sha256": events_hash},
                    "run_summary": {"path": str(args.run_summary), "sha256": training.summary_hash,
@@ -844,7 +970,7 @@ def run(args) -> tuple[str, dict]:
                    "split_manifest_sha256": training.manifest_hash, "files_used": training.files,
                    "calibration": {"path": str(args.calibration), **calibration.record} if calibration else None},
         "settings": {name: getattr(args, name) for name in DEFAULTS}, "defaults_used": defaults_used,
-        "not_checked": training.not_checked, "warnings": warnings}
+        "not_checked": training.not_checked + sample.not_checked, "warnings": warnings}
 
 
 def main(argv=None) -> int:
@@ -869,8 +995,11 @@ def main(argv=None) -> int:
     parser.add_argument("--threads", type=int, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
     args = parser.parse_args(argv)
+    earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
     try:
         status, report = run(args)
+    except Interrupted as exc:
+        status, report = "incomplete", {"reason": f"ended by {exc}; no scores written"}
     except Refused as exc:
         status, report = "refused", {"reason": str(exc), **exc.fields}
     except Unfinished as exc:
@@ -881,6 +1010,9 @@ def main(argv=None) -> int:
         status, report = "rejected", {"error": str(exc)}
     except RuntimeError as exc:  # NumericalFailure of the domain model
         status, report = "incomplete", {"error": f"numerical failure: {exc}"}
+    finally:
+        for name, earlier_action in earlier.items():
+            signal.signal(name, earlier_action)
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)
 

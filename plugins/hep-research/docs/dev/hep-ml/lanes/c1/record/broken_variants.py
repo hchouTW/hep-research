@@ -38,18 +38,31 @@ VARIANTS = [
     ("region not required", 'args.sample_kind == "data" and args.region is None', "False",
      ARGUMENTS + "test_region_is_declared_for_data_and_never_blinded"),
     ("any region accepted", '"--region", choices=REGIONS', '"--region"', ARGUMENTS + "test_region_is_declared_for_data_and_never_blinded"),
-    ("scores written under their final name before the last check", 'path.with_name(f".{path.name}.{os.getpid()}.part") for path',
+    ("scores written under their final name before the last check", 'path.with_name(f".{path.name}.{uuid.uuid4().hex[:12]}.part") for path',
      "path for path", RULES + "test_unusable_tables"),
     ("temporary file left behind", "path.unlink(missing_ok=True)", "pass", RULES + "test_domain_flags"),
     ("sentinels not replaced", "x[x[:, j] == sentinel, j] = np.nan", "pass", REAL + "test_training_sample_gets_its_out_of_fold_scores"),
     ("domain by the ranges only", "for i, status, why in zip(rows,", 'for i, status, why in zip(rows, ["inside"] * len(rows), rows) if rows is None else (\n                    (i, "inside", why) for i, _, why in zip(rows,',
      RULES + "test_domain_flags"),
-    ("moved training events not seen", "if trained is not None and trained != k:", "if False:",
+    ("moved training events not seen", "if trained - {k}:", "if False:",
      RULES + "test_simulated_training_event_with_another_fold"),
     ("kept columns pass through float", "return value if isinstance(value, str) else", "return repr(float(value)) if value.isdigit() else value if isinstance(value, str) else",
      RULES + "test_ids_and_kept_columns"),
     ("prior shift ignored", "self.logit(scores) + self.shift", "self.logit(scores)", RULES + "test_calibration_maps"),
     ("repeated ids accepted", "if not suspects:", "if True:", RULES + "test_repeated_and_empty_ids"),
+    ("event key not looked up", "([self._keys(cells)] if self.look_up_key else [])", "[]",
+     RULES + "test_changed_run_number_with_event_keys_as_manifest_ids"),
+    ("id not looked up", "([ids] if self.look_up_id else [])", "[]", RULES + "test_changed_event_number_with_the_id_kept"),
+    ("row numbers taken for ids", "self.ids_are_rows = not ids_are_the_keys and", "self.ids_are_rows = False and",
+     RULES + "test_row_numbers_as_manifest_ids_say_nothing"),
+    ("event numbers taken for row numbers", "self.ids_are_rows = not ids_are_the_keys and", "self.ids_are_rows =",
+     RULES + "test_event_numbers_as_ids_of_a_formula_run"),
+    ("one precision limit for all float types", "limit = 2.0 ** (np.finfo(values.dtype).nmant + 1)", "limit = 2.0 ** 53",
+     RULES + "test_float_columns_that_no_longer_name_an_event"),
+    ("range failures counted as flags of the full model", '"flagged": scorer.full_flagged', '"flagged": flags["1"]', RULES + "test_domain_flags"),
+    ("existing output replaced", "os.link(part, final_path)", "os.replace(part, final_path)", RULES + "test_two_runs_with_one_output"),
+    ("signals not handled", "{name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}", "{}",
+     RULES + "test_a_signal_leaves_nothing"),
     ("rule not compared with the manifest", "        if wrong:\n", "        if False:\n", RULES + "test_recorded_rule_must_fit_the_manifest"),
 ]
 
@@ -72,7 +85,7 @@ def main():
         if name == "domain by the ranges only":
             text = text.replace("*model.classify(x[np.ix_(rows, ~pattern)])):", "*model.classify(x[np.ix_(rows, ~pattern)]))):")
         if name.startswith("scores written under"):
-            text = text.replace("path.unlink(missing_ok=True)", "pass").replace("path.replace(final_path)", "pass")
+            text = text.replace("path.unlink(missing_ok=True)", "pass").replace("publish(part, part_sidecar, out, sidecar)", "pass")
         compile(text, name, "exec")
         script.write_text(text)
         tests = [catcher] if catcher else sorted({v[3] for v in VARIANTS[1:]})
