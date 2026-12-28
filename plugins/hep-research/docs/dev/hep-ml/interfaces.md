@@ -1,5 +1,7 @@
-# Interfaces, version 3
+# Interfaces, version 4
 
+Version 4: the reader accepts what the tools read before (unnamed columns, other suffixes, I1; O1), a sentinel also matches in single
+precision, names of the indicators, `parameterization` (I7; D1, D2).
 Version 3: a `hash` record in a manifest is verified (I4; producer O2, consumer B2). No valid manifest changes.
 Version 2 (before any lane that uses them started): a null in `read_cells` comes back as `None` (I1); lane B2 writes `folds.validation_salt`
 (I2); class probabilities of other tools are `probability` (I3); rows with a non-finite particle at inference and 0/1 masks (I7).
@@ -110,7 +112,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 
 | Argument | Meaning |
 | --- | --- |
-| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError` |
+| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
 | `columns` | The wanted columns, also the order of the result; null: all |
 | `as_stored` | Columns that come back as stored: ids, event numbers, groups, class names |
 | `dtype` | Float or integer type of all other columns, for example `"float32"`; any other type is refused. An integer type is read exactly (2^53 + 1 keeps its last digit); 1.7, `nan` or a number outside the type is refused |
@@ -122,6 +124,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   Never through float: `007` stays text and 9007199254740993 keeps its last digit.
 - A list column (Parquet, ROOT) comes back as an object array with one float array per row. It is not padded.
 - `read_cells` returns Python lists of the stored values and needs only the standard library for CSV.
+- Unnamed CSV columns (the index column of pandas, a comma at the end of the header) are accepted. `table_columns` and a call without
+  `columns` leave them out; their cells are not converted, but every row still needs the same number of cells. An unnamed column can not be asked for.
 - Non-finite numbers are returned, not refused (float types). An empty CSV cell in a numeric column is refused.
 - A blank CSV line is refused; only after the last row of a table with several columns it is no row. With one column an empty cell is
   written `""`.
@@ -311,6 +315,13 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
 list and are not standardized; `standardize` names only the features.
+
+**Sentinels.** A value is a sentinel s when it equals s or `float32(s)`, because a table may hold single precision. The rule is one function,
+`training_data.is_sentinel(values, sentinels)` (D1), which training, filling and the missing rates of D2 share. The entries of `indicators`
+are the names of the new columns, `<feature>_missing`, in the order of `features`.
+
+**`parameterization`** (object, optional, D1): `columns`, `seed` and `range` (parameter to [smallest, largest] value in training). The range is
+part of the training domain: D2 flags a row with a parameter outside it as `out_of_domain`, with its own reason, and still scores it.
 
 **Values of the domain check.** Event-level values, of a table and of the event features of a set model, enter `domain_record` (D1) and
 the domain check (D2) after the step `missing-values`, with the sentinel replaced by its fill value and without the indicator columns, and
