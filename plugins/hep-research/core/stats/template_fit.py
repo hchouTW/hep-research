@@ -264,6 +264,7 @@ def _hessian_cov(ll, y, scale: float = 1.0):
     return inv
 
 
+FLOOR_YIELD = 1e-6        # a yield up to this is reported as at its boundary
 COVARIANCE_TOL = 0.02     # change of an error between two Hessian steps above which the errors are not trusted
 
 
@@ -271,20 +272,21 @@ def _covariance_unstable(ll, y, cov, k: int) -> bool:
     """Whether an error of the first k values of y changes by more than COVARIANCE_TOL when the Hessian is taken again with
     0.7 times the steps. Similar templates magnify the rounding of ll, which is large when the data are far from the model,
     and the curvature within a step. Only tried when two estimates are correlated by more than 0.99. A yield above 0 whose
-    quarter changes ll by less than 1e-7 leaves no step that resolves its error."""
+    quarter changes ll by less than 1e-7 leaves no step that resolves its error. A yield on its floor has no error, and neither its row nor its error is compared."""
     if _covariance_quality(cov) != "ok":
         return False
-    top = ll(y)
-    for j in range(k):
-        around = [ll([v + d * y[j] if i == j else v for i, v in enumerate(y)]) for d in (0.25, -0.25)]
-        if y[j] > 1e-6 and abs(around[0] - 2.0 * top + around[1]) < 1e-7:
-            return True
-    if max((abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j])
-                                                for i in range(len(cov)) for j in range(i)), default=0.0) < 0.99:
+    above = [j for j in range(len(y)) if j >= k or y[j] > FLOOR_YIELD]
+    for j in above:
+        if j < k:
+            around = [ll([v + d * y[j] if i == j else v for i, v in enumerate(y)]) for d in (0.25, -0.25)]
+            if abs(around[0] - 2.0 * ll(y) + around[1]) < 1e-7:
+                return True
+    if max((abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j]) for i in above for j in above if j < i),
+           default=0.0) < 0.99:
         return False
     again = _hessian_cov(ll, y, 0.7)
     return again is None or any(not again[j][j] > 0 or abs(math.sqrt(again[j][j] / cov[j][j]) - 1.0) > COVARIANCE_TOL
-                                for j in range(k))
+                                for j in above if j < k)
 
 
 def _unsupported_bins(data, m) -> list[int]:
@@ -310,7 +312,7 @@ def _diagnostics(infos, ll_max, cov, y, unsupported, unstable: bool = False) -> 
     converged = all(i.get("converged", False) for i in infos)
     valid = math.isfinite(ll_max) and ll_max > NEG / 2 and not unsupported
     covq = "unstable" if unstable else _covariance_quality(cov)
-    boundary = [j for j, v in enumerate(y) if v <= 1e-6]
+    boundary = [j for j, v in enumerate(y) if v <= FLOOR_YIELD]
     if not valid:
         outcome = "infeasible"
     elif not converged:
