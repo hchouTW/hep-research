@@ -536,8 +536,8 @@ class OnlineInputs(Folder):
                         for files in ((text, same), (same, text)):
                             code, out = run("online-inputs", "--recorded", files[0], "--emulation", files[1], "--input", "pt", *self.REQUIRED)
                             self.assertEqual((code, out["tests"][0]["distance"], out["tests"][0]["flagged"]), (0, 0.0, False))
-                        test = run("online-inputs", "--recorded", text, "--emulation", other, "--input", "pt", *self.REQUIRED)[1]["tests"][0]
-                        self.assertAlmostEqual(test["distance"], 0.05, places=9)
+                        shifted = run("online-inputs", "--recorded", text, "--emulation", other, "--input", "pt", *self.REQUIRED)[1]["tests"][0]
+                        self.assertAlmostEqual(shifted["distance"], 0.05, places=9)
                         self.assertEqual(tool._precision(np.array([float(t) for t in texts]))[0], np.float32)
         text = self.write("text.csv", "pt\n" + "".join(f"{v:.7g}\n" for v in (steps / 3).astype(np.float32).tolist()))
         warning = next(w for w in run("online-inputs", "--recorded", text, "--emulation", binary["f8"][0], "--input", "pt", *self.REQUIRED)[1]["warnings"] if "precision" in w)

@@ -371,6 +371,14 @@ class SampleTests(unittest.TestCase):
                 equal = report(first, second)
                 self.assertEqual((equal["status"], equal["columns"][0]["stages"][0]["or_rate_hz"]), ("ok", rate_hz))
                 self.assertEqual(len([w for w in equal["warnings"] if "samples x and y have equal contents" in w]), 1)
+            (base / "again.json").write_text(json.dumps({"a": [1, 0], "b": [0, 1]}))
+            (base / "more.csv").write_text("a,b,c\n1,0,5\n0,1,5\n")
+            for other in ("again.json", "more.csv"):  # a limit that the help states
+                again = report({"file": "r1.csv"}, {"file": other})
+                self.assertEqual((again["columns"][0]["stages"][0]["or_rate_hz"], [w for w in again["warnings"] if "equal contents" in w]), (4 / 4, []), other)
+            text = " ".join(rate.__doc__.split())
+            self.assertIn("A warning is given for a byte-for-byte copy of a file", text)
+            self.assertIn("The same events saved again, in another format or with other columns are not noticed", text)
             for first, second in (({"file": "r1.csv"}, {"file": "r1.csv"}), ({"file": "r1.csv"}, {"file": "./r1.csv"}), ({"file": "r1.csv"}, {"file": "link.csv"}),
                                   ({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "run1"}), ({"file": "f.root", "tree": "run1"}, {"file": "f.root", "tree": "run1;1"})):
                 with self.assertRaisesRegex(rate.InputError, "x and y read the same file.*count twice"):
@@ -823,6 +831,37 @@ class ZeroEventTests(unittest.TestCase):
         many = [f"s{i}" for i in range(13)]
         found = limits(many, {"h": many, "k": ["s0"]}, {**dict.fromkeys(many, 2), "h": 3, "k": 5})
         np.testing.assert_allclose(found, [1 - 0.5 ** 13, 1 / 3 + 1 / 10, 1 / 3, 1 / 10], rtol=1e-12)
+
+    def test_the_limit_of_bits_taken_after_the_prescales(self):
+        """Such bits hold the prescale already: the limit is -ln(0.05)/T and not that over the prescale. Raw bits have the prescale in the limit."""
+        for bits, share in (("after-prescale", 1), ("raw", 1 / 4)):
+            recording = {"trigger": "menu", "bits": bits, "prescales": {"a": 4}, "prescale_model": "coherent"}
+            if bits == "raw":
+                recording = {"trigger": "random", "prescale": 1}
+            stage = only_stage(menu_document({"a": []}, recording, {"a": 4}, "coherent", 2.0, {"a": ["main"]}))
+            expected = -math.log(0.05) / 2.0 * share
+            for found in (stage["or_rate_upper_limit_95_hz"], stage["paths"][0]["upper_limit_95_hz"], stage["paths"][0]["unique_upper_limit_95_hz"], stage["bandwidth_upper_limit_95_Bps"] / STREAMS["main"]):
+                self.assertAlmostEqual(found, expected, delta=1e-12, msg=bits)
+
+    def test_the_limit_behind_two_stages_of_prescaled_seeds_stops_early(self):
+        """found in review: 10 and 10 prescaled paths before a stage without events gave 2^20 patterns, 28 s and 850 MB, before the bound was used"""
+        first, second = [f"a{i}" for i in range(10)], [f"b{i}" for i in range(10)]
+        columns = {**{p: [int(i in (0, 1)), 0] for i, p in enumerate(first)}, **{p: [int(i == 0), 0] for i, p in enumerate(second)}, "last": [0, 0]}
+        doc = menu_document(columns, {"trigger": "random", "prescale": 1, "later_stage_bits": "every-event"}, {**dict.fromkeys([*first, *second], 2), "last": 3}, live_time=2.0)
+        doc["stages"] = [{"id": "one", "event_size": {"bytes": 1}, "paths": [{"id": p, "streams": []} for p in first]},
+                         {"id": "two", "event_size": {"bytes": 1}, "paths": [{"id": p, "streams": [], "seeds": []} for p in second]},
+                         {"id": "three", "paths": [{"id": "last", "streams": ["main"], "seeds": []}]}]
+        sizes = []
+        original = rate.subset_shares
+
+        def counted(*arguments):
+            found = original(*arguments)
+            sizes.append(len(found))
+            return found
+        with mock.patch.object(rate, "subset_shares", counted):
+            stage = rate.trigger_rates(doc)["columns"][0]["stages"][2]
+        self.assertAlmostEqual(stage["or_rate_upper_limit_95_hz"], -math.log(0.05) / 2.0 / 3, delta=1e-12)  # the bound: the prescale of the last path alone
+        self.assertLess(sum(sizes), 100_000)
 
     def test_a_recording_menu_gives_a_limit_only_with_one_weight(self):
         for prescales, model, weight in (((1, 1), "independent-random", 1), ((4, 4), "coherent", 4), ((4, 0), "independent-random", 4), ((4, 4), "independent-random", None), ((1, 2), "coherent", 1)):  # the last: b never fires without a, which keeps every event

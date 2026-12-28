@@ -472,9 +472,9 @@ class VetoAndDeadTime(unittest.TestCase):
             self.assertLess(abs(blocked / groups * (1 - load) - 1), 0.08)
 
     def test_limit_with_a_few_full_buffers_and_a_dead_time(self):
-        """the Poisson limit is added to the loss from the dead time alone, 3.0 groups for none seen and 4.7 for one"""
-        for groups, mean in ((0, 2.995732), (1, 4.743865), (19, 27.879239)):
-            with mock.patch.object(tool, "simulate_live_fraction", lambda *a: (0.25 + groups * 1e-6, 1e-9, 100_000, groups, groups)):
+        """the Poisson limit is added to the loss from the dead time alone, 3.0 groups for none seen and 4.7 for one, however many full buffers they hold"""
+        for blocked, groups, mean in ((0, 0, 2.995732), (1, 1, 4.743865), (5, 1, 4.743865), (40, 19, 27.879239)):
+            with mock.patch.object(tool, "simulate_live_fraction", lambda *a: (0.25 + groups * 1e-6, 1e-9, 100_000, blocked, groups)):
                 row = self.live("simulated", [1.0], dead_time_s=0.25, buffer_depth=3, readout_time_s=0.5, readout_distribution="exponential")["bins"][0]
             load = 0.5 / (1.25 + groups * 1e-6)
             self.assertAlmostEqual(row["lost_fraction_upper_limit_95"], 0.2 + mean * 1e-5 * load / (1 - load), places=9)
