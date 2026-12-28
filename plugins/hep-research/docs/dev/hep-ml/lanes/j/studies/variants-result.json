@@ -1,12 +1,84 @@
 {
- "commit": "369ce142f",
- "variants": 30,
- "caught": 30,
+ "commit": "8196497ce",
+ "variants": 41,
+ "caught": 41,
  "control_passes": true,
  "results": {
   "control, unchanged": {
    "exit": 0,
    "tests": []
+  },
+  "equal expected counts": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_different_numbers_of_draws",
+    "test_list_columns",
+    "test_nominal_levels_and_shares_count_ranks",
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "box from the true values alone": {
+   "exit": 1,
+   "tests": [
+    "test_box_does_not_single_out_the_true_value"
+   ]
+  },
+  "neighbours against the width of the whole sample": {
+   "exit": 1,
+   "tests": [
+    "test_two_modes_and_no_noise",
+    "test_widths_that_vary_from_simulation_to_simulation"
+   ]
+  },
+  "column fixed by a wide posterior alone": {
+   "exit": 1,
+   "tests": [
+    "test_columns_that_are_not_data",
+    "test_wide_posterior_is_miscalibrated_and_its_column_used"
+   ]
+  },
+  "power without equal values": {
+   "exit": 1,
+   "tests": [
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "expected autocorrelation taken as zero": {
+   "exit": 1,
+   "tests": [
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_honest_draws_are_not_refused",
+    "test_known_faults_have_the_right_shape",
+    "test_list_columns",
+    "test_local_fault_and_prior",
+    "test_power_is_that_of_the_input",
+    "test_rounded_input_is_checked_too",
+    "test_whole_numbers",
+    "test_wide_posterior_is_miscalibrated_and_its_column_used"
+   ]
+  },
+  "average only without a word": {
+   "exit": 1,
+   "tests": [
+    "test_local_fault_and_prior"
+   ]
+  },
+  "zero ratio in p1 accepted": {
+   "exit": 1,
+   "tests": [
+    "test_faulty_ratios_and_mixed_up_columns"
+   ]
+  },
+  "strict ranks, equal values never counted": {
+   "exit": 1,
+   "tests": [
+    "test_equal_values_get_uniform_ranks"
+   ]
   },
   "no correction for the number of tests": {
    "exit": 1,
@@ -21,22 +93,48 @@
     "test_small_samples_are_inconclusive"
    ]
   },
-  "columns from draws or truth accepted": {
+  "bins of the true value": {
    "exit": 1,
    "tests": [
-    "test_columns_that_are_not_data"
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_different_numbers_of_draws",
+    "test_false_alarms_of_the_whole_report",
+    "test_list_columns",
+    "test_small_samples_are_inconclusive"
    ]
   },
-  "dependence ignored": {
+  "one order of the draws for each parameter": {
    "exit": 1,
    "tests": [
-    "test_draws_that_are_not_independent_are_noticed"
+    "test_two_modes_and_no_noise"
    ]
   },
-  "average only without a word": {
+  "weights without a word": {
    "exit": 1,
    "tests": [
-    "test_local_fault_and_prior"
+    "test_weights_are_mentioned"
+   ]
+  },
+  "low power not in the verdict": {
+   "exit": 1,
+   "tests": [
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "first draws instead of a random choice": {
+   "exit": 1,
+   "tests": [
+    "test_different_numbers_of_draws"
+   ]
+  },
+  "identity tested in spite of the tail": {
+   "exit": 1,
+   "tests": [
+    "test_a_tail_seen_only_in_the_other_sample_counts",
+    "test_rare_large_ratios_give_no_verdict"
    ]
   },
   "missing values accepted": {
@@ -45,7 +143,7 @@
     "test_bad_input_is_rejected"
    ]
   },
-  "strict ranks, equal values never counted": {
+  "equal values counted in full": {
    "exit": 1,
    "tests": [
     "test_equal_values_get_uniform_ranks"
@@ -61,69 +159,45 @@
     "test_small_samples_are_inconclusive"
    ]
   },
-  "power for 2,000 simulations": {
+  "columns from draws or truth accepted": {
    "exit": 1,
    "tests": [
-    "test_all_tests_are_corrected_for",
-    "test_chains_are_thinned",
     "test_columns_that_are_not_data",
+    "test_rounded_input_is_checked_too",
+    "test_two_modes_and_no_noise",
+    "test_whole_numbers",
+    "test_widths_that_vary_from_simulation_to_simulation"
+   ]
+  },
+  "equal rows of whole numbers reported": {
+   "exit": 1,
+   "tests": [
+    "test_whole_numbers"
+   ]
+  },
+  "few short chains accepted": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned"
+   ]
+  },
+  "shift of the power in the wrong place": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
     "test_command_line",
     "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
     "test_different_numbers_of_draws",
-    "test_draws_that_are_not_independent_are_noticed",
-    "test_false_alarms_of_the_whole_report",
-    "test_honest_draws_are_not_refused",
-    "test_known_faults_have_the_right_shape",
-    "test_local_fault_and_prior",
-    "test_one_row_per_draw_gives_the_same_ranks",
-    "test_power_is_that_of_the_input",
-    "test_shared_parameter_points_are_mentioned",
-    "test_small_samples_are_inconclusive"
-   ]
-  },
-  "expected autocorrelation taken as zero": {
-   "exit": 1,
-   "tests": [
-    "test_command_line",
-    "test_correct_posterior_passes",
-    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
-    "test_honest_draws_are_not_refused",
-    "test_known_faults_have_the_right_shape",
+    "test_list_columns",
     "test_local_fault_and_prior",
     "test_power_is_that_of_the_input"
    ]
   },
-  "identity tested in spite of the tail": {
+  "shapes exchanged": {
    "exit": 1,
    "tests": [
-    "test_a_tail_seen_only_in_the_other_sample_counts",
-    "test_rare_large_ratios_give_no_verdict"
-   ]
-  },
-  "equal values counted in full": {
-   "exit": 1,
-   "tests": [
-    "test_equal_values_get_uniform_ranks"
-   ]
-  },
-  "smaller of two p-values not calibrated": {
-   "exit": 1,
-   "tests": [
-    "test_correct_posterior_passes",
-    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
-    "test_p_value_is_valid_for_few_simulations"
-   ]
-  },
-  "power without equal values": {
-   "exit": 1,
-   "tests": [
-    "test_power_is_that_of_the_input"
-   ]
-  },
-  "first draws instead of a random choice": {
-   "exit": 1,
-   "tests": [
-    "test_different_numbers_of_draws"
+    "test_known_faults_have_the_right_shape"
    ]
   },
   "tail from the own sample only": {
@@ -138,28 +212,40 @@
     "test_nominal_levels_and_shares_count_ranks"
    ]
   },
-  "ranks against sample quantiles": {
+  "smaller of two p-values not calibrated": {
    "exit": 1,
    "tests": [
-    "test_chains_are_thinned",
-    "test_command_line",
-    "test_correct_posterior_passes",
     "test_coverage_in_bins_of_the_true_value_has_no_verdict",
-    "test_different_numbers_of_draws",
-    "test_equal_values_get_uniform_ranks",
-    "test_false_alarms_of_the_whole_report",
-    "test_known_faults_have_the_right_shape",
-    "test_power_is_that_of_the_input",
-    "test_small_samples_are_inconclusive"
+    "test_p_value_is_valid_for_few_simulations"
    ]
   },
-  "low power not in the verdict": {
+  "one draw equal to the true value ends the column check": {
    "exit": 1,
    "tests": [
-    "test_small_samples_are_inconclusive"
+    "test_rounded_input_is_checked_too",
+    "test_whole_numbers"
    ]
   },
-  "shapes exchanged": {
+  "rounded draws taken for copies": {
+   "exit": 1,
+   "tests": [
+    "test_honest_draws_are_not_refused",
+    "test_rounded_input_is_checked_too"
+   ]
+  },
+  "width from standard deviations": {
+   "exit": 1,
+   "tests": [
+    "test_width_against_the_prior"
+   ]
+  },
+  "chains not thinned": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned"
+   ]
+  },
+  "narrow and wide exchanged": {
    "exit": 1,
    "tests": [
     "test_known_faults_have_the_right_shape"
@@ -179,13 +265,7 @@
     "test_nominal_levels_and_shares_count_ranks"
    ]
   },
-  "box from the true values alone": {
-   "exit": 1,
-   "tests": [
-    "test_box_does_not_single_out_the_true_value"
-   ]
-  },
-  "shift of the power in the wrong place": {
+  "ranks against sample quantiles": {
    "exit": 1,
    "tests": [
     "test_chains_are_thinned",
@@ -193,14 +273,68 @@
     "test_correct_posterior_passes",
     "test_coverage_in_bins_of_the_true_value_has_no_verdict",
     "test_different_numbers_of_draws",
-    "test_local_fault_and_prior",
-    "test_power_is_that_of_the_input"
+    "test_equal_values_get_uniform_ranks",
+    "test_false_alarms_of_the_whole_report",
+    "test_known_faults_have_the_right_shape",
+    "test_list_columns",
+    "test_power_is_that_of_the_input",
+    "test_small_samples_are_inconclusive"
    ]
   },
-  "narrow and wide exchanged": {
+  "one draw equal to the true value ends the search for copies": {
    "exit": 1,
    "tests": [
-    "test_known_faults_have_the_right_shape"
+    "test_rounded_input_is_checked_too",
+    "test_whole_numbers"
+   ]
+  },
+  "checks that were not made left out": {
+   "exit": 1,
+   "tests": [
+    "test_whole_numbers"
+   ]
+  },
+  "power for 2,000 simulations": {
+   "exit": 1,
+   "tests": [
+    "test_all_tests_are_corrected_for",
+    "test_chains_are_thinned",
+    "test_columns_that_are_not_data",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_different_numbers_of_draws",
+    "test_draws_that_are_not_independent_are_noticed",
+    "test_false_alarms_of_the_whole_report",
+    "test_honest_draws_are_not_refused",
+    "test_known_faults_have_the_right_shape",
+    "test_list_columns",
+    "test_local_fault_and_prior",
+    "test_one_row_per_draw_gives_the_same_ranks",
+    "test_power_is_that_of_the_input",
+    "test_rounded_input_is_checked_too",
+    "test_shared_parameter_points_are_mentioned",
+    "test_small_samples_are_inconclusive",
+    "test_two_modes_and_no_noise",
+    "test_weights_are_mentioned",
+    "test_whole_numbers",
+    "test_wide_posterior_is_miscalibrated_and_its_column_used",
+    "test_width_against_the_prior",
+    "test_widths_that_vary_from_simulation_to_simulation"
+   ]
+  },
+  "dependence ignored": {
+   "exit": 1,
+   "tests": [
+    "test_draws_that_are_not_independent_are_noticed",
+    "test_rounded_input_is_checked_too"
+   ]
+  },
+  "width of the prior ignored": {
+   "exit": 1,
+   "tests": [
+    "test_all_tests_are_corrected_for",
+    "test_correct_posterior_passes",
+    "test_width_against_the_prior"
    ]
   },
   "one-sided binomial": {
@@ -208,47 +342,6 @@
    "tests": [
     "test_binomial_bound",
     "test_rare_large_ratios_give_no_verdict"
-   ]
-  },
-  "equal expected counts": {
-   "exit": 1,
-   "tests": [
-    "test_chains_are_thinned",
-    "test_command_line",
-    "test_correct_posterior_passes",
-    "test_different_numbers_of_draws",
-    "test_nominal_levels_and_shares_count_ranks",
-    "test_power_is_that_of_the_input"
-   ]
-  },
-  "bins of the true value": {
-   "exit": 1,
-   "tests": [
-    "test_chains_are_thinned",
-    "test_command_line",
-    "test_correct_posterior_passes",
-    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
-    "test_different_numbers_of_draws",
-    "test_false_alarms_of_the_whole_report",
-    "test_small_samples_are_inconclusive"
-   ]
-  },
-  "chains not thinned": {
-   "exit": 1,
-   "tests": [
-    "test_chains_are_thinned"
-   ]
-  },
-  "width of the prior ignored": {
-   "exit": 1,
-   "tests": [
-    "test_correct_posterior_passes"
-   ]
-  },
-  "zero ratio in p1 accepted": {
-   "exit": 1,
-   "tests": [
-    "test_faulty_ratios_and_mixed_up_columns"
    ]
   }
  }

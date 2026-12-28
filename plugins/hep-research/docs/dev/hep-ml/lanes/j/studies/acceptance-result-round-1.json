@@ -1,0 +1,377 @@
+{
+ "commit": "8196497ce",
+ "rows": "N1 with 100 draws (run on the login node), N2, F2, F3, M2, D1; the other rows: acceptance-result.json, commit 369ce142f",
+ "rows_failed": 0,
+ "results": [
+  {
+   "row": "N1",
+   "case": "100 draws",
+   "counts": {
+    "seconds": 293.1,
+    "runs": 200,
+    "verdict no-problem-found": 194,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 6
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 19 false alarms": true,
+    "draws never called dependent": true,
+    "column never refused": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "three parameters",
+   "counts": {
+    "seconds": 474.3,
+    "runs": 400,
+    "verdict no-problem-found": 388,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 12
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "binary",
+   "counts": {
+    "seconds": 264.0,
+    "runs": 400,
+    "verdict inconclusive": 380,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 20
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "counts",
+   "counts": {
+    "seconds": 249.9,
+    "runs": 400,
+    "verdict no-problem-found": 383,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 17
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "point mass at the bound",
+   "counts": {
+    "seconds": 258.0,
+    "runs": 400,
+    "verdict no-problem-found": 373,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 27
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "50 simulations",
+   "counts": {
+    "seconds": 56.1,
+    "runs": 400,
+    "verdict miscalibrated": 12,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict inconclusive": 388
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "7 draws",
+   "counts": {
+    "seconds": 77.9,
+    "runs": 400,
+    "verdict no-problem-found": 382,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 18
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "98 draws",
+   "counts": {
+    "seconds": 198.2,
+    "runs": 400,
+    "verdict no-problem-found": 386,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 14
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "Student 2",
+   "counts": {
+    "seconds": 207.5,
+    "runs": 400,
+    "verdict no-problem-found": 385,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 15
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "float32",
+   "counts": {
+    "seconds": 206.6,
+    "runs": 400,
+    "verdict no-problem-found": 383,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 17
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "N2",
+   "case": "float32 draws only",
+   "counts": {
+    "seconds": 208.9,
+    "runs": 400,
+    "verdict no-problem-found": 384,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "verdict miscalibrated": 16
+   },
+   "conditions": {
+    "all runs": true,
+    "at most 33 false alarms": true
+   }
+  },
+  {
+   "row": "F2",
+   "case": "region",
+   "counts": {
+    "seconds": 67.0,
+    "runs": 100,
+    "verdict miscalibrated": 100,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "average silent": 99,
+    "found in the region": 100
+   },
+   "conditions": {
+    "all runs": true,
+    "average silent in 90": true,
+    "region found in 95": true
+   }
+  },
+  {
+   "row": "F3",
+   "case": "average",
+   "counts": {
+    "seconds": 39.2,
+    "runs": 100,
+    "verdict uninformative": 96,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "width 1 within 0.03": 100,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true,
+    "width 1 within 0.03": true,
+    "uninformative in 90": true
+   }
+  },
+  {
+   "row": "F3",
+   "case": "bins",
+   "counts": {
+    "seconds": 66.1,
+    "runs": 100,
+    "verdict miscalibrated": 100,
+    "dependence noticed": 0,
+    "column refused": 0,
+    "width 1 within 0.03": 100
+   },
+   "conditions": {
+    "all runs": true,
+    "width 1 within 0.03": true,
+    "found in bins in 95": true
+   }
+  },
+  {
+   "row": "M2",
+   "case": "chains 0.5",
+   "counts": {
+    "seconds": 34.2,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "dependence noticed": 50,
+    "column refused": 0
+   },
+   "conditions": {
+    "all runs": true,
+    "noticed in all": true
+   }
+  },
+  {
+   "row": "M2",
+   "case": "chains 0.9",
+   "counts": {
+    "seconds": 34.0,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "dependence noticed": 50,
+    "column refused": 0
+   },
+   "conditions": {
+    "all runs": true,
+    "noticed in all": true
+   }
+  },
+  {
+   "row": "M2",
+   "case": "resampled",
+   "counts": {
+    "seconds": 42.6,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "dependence noticed": 50,
+    "column refused": 0
+   },
+   "conditions": {
+    "all runs": true,
+    "noticed in all": true
+   }
+  },
+  {
+   "row": "M2",
+   "case": "shared numbers",
+   "counts": {
+    "seconds": 15.8,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "dependence noticed": 50,
+    "column refused": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "noticed in all": true
+   }
+  },
+  {
+   "row": "D1",
+   "case": "mean",
+   "counts": {
+    "seconds": 17.9,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "dependence noticed": 0,
+    "column refused": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D1",
+   "case": "median",
+   "counts": {
+    "seconds": 18.8,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "dependence noticed": 0,
+    "column refused": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D1",
+   "case": "function of the mean",
+   "counts": {
+    "seconds": 18.2,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "dependence noticed": 0,
+    "column refused": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D1",
+   "case": "true value",
+   "counts": {
+    "seconds": 17.3,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "dependence noticed": 0,
+    "column refused": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D1",
+   "case": "function of the true value",
+   "counts": {
+    "seconds": 17.4,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "dependence noticed": 0,
+    "column refused": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  }
+ ]
+}
