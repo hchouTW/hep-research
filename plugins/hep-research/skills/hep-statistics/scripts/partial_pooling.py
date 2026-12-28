@@ -197,7 +197,7 @@ def reml_tau(y, s) -> dict:
         return out
     lo, hi = float(taus[max(k - 1, 0)] ** 2), float(taus[k + 1] ** 2)
     res = optimize.minimize_scalar(lambda t2: -reml_loglik(y, s2, t2), bounds=(lo, hi), method="bounded",
-                                   options={"xatol": 1e-12 * max(1.0, hi)})
+                                   options={"xatol": 1e-12 * hi})
     t2 = float(res.x)
     if -float(res.fun) < ll[k]:
         t2 = float(taus[k] ** 2)

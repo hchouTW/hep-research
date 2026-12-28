@@ -27,6 +27,7 @@ import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
 import look_elsewhere as le  # noqa: E402
 import model_comparison as mc  # noqa: E402
+import partial_pooling as pp  # noqa: E402
 import sweighted_fit as sw  # noqa: E402
 from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
 
@@ -844,6 +845,47 @@ class CombinedLikelihoodUnits(unittest.TestCase):
             code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(1e-12))
         self.assertEqual((code, out["status"]), (0, "ok"))
         self.assertGreater(abs(out["value"] / 1e-12 - value), 1e-3)
+
+
+class PoolingUnits(unittest.TestCase):
+    """PARTIAL-POOLING-REML-TOLERANCE: the spread between groups for fluxes and efficiencies of any size."""
+    SE = (0.1, 0.12, 0.1, 0.15, 0.2)
+
+    def test_tau_against_scipy(self):
+        for f in (0.5, 0.6, 0.8, 1.0):
+            y, s = 1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * f, np.array(self.SE)
+
+            def score(t2):     # d ln L_REML / d tau^2, written with matrices (Harville 1977): y^T P P y - tr P
+                w = np.diag(1 / (s ** 2 + t2))
+                p = w - w @ np.ones((5, 5)) @ w / w.sum()
+                return float(y @ p @ p @ y - np.trace(p))
+            want = math.sqrt(optimize.brentq(score, 0.0, 1.0, xtol=1e-15))
+            for u in (1.0, 1e-3, 1e-5, 1e-6, 1e-8, 1e-45, 1e6):
+                with self.subTest(spread=f, unit=u):
+                    doc = {"groups": [{"name": f"g{i}", "estimate": float(a * u), "se": float(b * u)}
+                                      for i, (a, b) in enumerate(zip(y, s))]}
+                    code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                    self.assertEqual(code, 0)
+                    self.assertAlmostEqual(out["tau"]["estimate"] / u / want, 1.0, delta=1e-5)
+
+    def test_equal_errors_in_closed_form(self):
+        # equal standard errors: tau^2 = sample variance - s^2 = 4 - 1 in exact numbers
+        for u in (1.0, 1e-6, 1e-12, 1e6):
+            with self.subTest(unit=u):
+                doc = {"groups": [{"name": n, "estimate": v * u, "se": u} for n, v in zip("abc", (8.0, 10.0, 12.0))]}
+                code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                self.assertEqual(code, 0)
+                self.assertAlmostEqual(out["tau"]["estimate"] / u, math.sqrt(3), delta=1e-6)
+
+    def test_negative_control_a_tolerance_of_absolute_size(self):
+        real = optimize.minimize_scalar
+
+        def coarse(fun, bounds, method, options):
+            return real(fun, bounds=bounds, method=method, options={"xatol": 1e-12 * max(1.0, bounds[1])})
+        y, s = (1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * 0.6) * 1e-6, np.array(self.SE) * 1e-6
+        good = math.sqrt(pp.reml_tau(y, s)["tau2"])
+        with mock.patch.object(optimize, "minimize_scalar", coarse):
+            self.assertGreater(abs(math.sqrt(pp.reml_tau(y, s)["tau2"]) / good - 1), 5e-3)
 
 
 if __name__ == "__main__":
