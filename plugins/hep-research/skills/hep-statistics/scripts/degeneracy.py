@@ -241,6 +241,13 @@ def axis_units(lo, hi):
     return np.where((span >= UNIT_SPANS[0]) & (span <= UNIT_SPANS[1]) | ~np.isfinite(span) | (span <= 0), 1.0, span)
 
 
+def _units(bounds):
+    """axis_units for a list of (lo, hi) with None for an open side (unit 1)."""
+    lo = np.array([-np.inf if b[0] is None else b[0] for b in bounds], dtype=float)
+    hi = np.array([np.inf if b[1] is None else b[1] for b in bounds], dtype=float)
+    return axis_units(lo, hi)
+
+
 def _minimize(objective, starts, bounds):
     """Lowest L-BFGS-B minimum over the starts; an abnormal stop is restarted once from where it stopped, and counts
     as converged when the restart does not move it (a stall at the minimum)."""
@@ -262,11 +269,24 @@ def _minimize(objective, starts, bounds):
     return best
 
 
+def _minimize_in_units(objective, starts, bounds, units):
+    """_minimize with the optimizer working in x / units (axis_units)."""
+    if np.all(units == 1.0):
+        return _minimize(objective, starts, bounds)
+    val, z, how = _minimize(lambda z: objective(z * units), [np.asarray(s, dtype=float) / units for s in starts],
+                            [tuple(None if b is None else b / u for b in bd) for bd, u in zip(bounds, units)])
+    # z * units can leave the box by one rounding
+    x = np.array([min(max(v, -np.inf if lo is None else lo), np.inf if hi is None else hi)
+                  for v, (lo, hi) in zip(z * units, bounds)])
+    return val, x, how
+
+
 def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows):
     """Profile at each row of fixed values (fit coordinates) of the coordinates fixed_idx; warm-started along the scan."""
     ntot = len(p_hat)
     free = [j for j in range(ntot) if j not in fixed_idx]
     fb = [bounds[j] for j in free]
+    units = _units(bounds)[free]
     out, prev = [], None
     for row in fixed_rows:
         def full(z, row=row):
@@ -281,7 +301,7 @@ def _profile_points(m2ll, p_hat, bounds, fixed_idx, fixed_rows):
         starts = [np.array(p_hat, dtype=float)[free]] + ([prev] if prev is not None else [])
         starts = [np.array([min(max(x, lo if lo is not None else -np.inf), hi if hi is not None else np.inf)
                             for x, (lo, hi) in zip(s, fb)]) for s in starts]
-        val, z, how = _minimize(lambda z: m2ll(full(z)), starts, fb)
+        val, z, how = _minimize_in_units(lambda z: m2ll(full(z)), starts, fb, units)
         prev = z
         out.append((val, full(z), how))
     return out
@@ -294,8 +314,11 @@ def _direction_points(m2ll, p_hat, bounds, k, d, ts):
     lo = np.array([b[0] for b in bounds[:k]], dtype=float)
     hi = np.array([b[1] for b in bounds[:k]], dtype=float)
     span = hi - lo
-    q_full = np.linalg.svd(d.reshape(1, -1))[2]
-    comp = q_full[1:].T                      # k x (k-1) orthonormal complement of d
+    units = axis_units(lo, hi)
+    # the plane orthogonal to d in the fit coordinates: d . (units * y) = 0, with a basis that is orthonormal in y, so
+    # that every step of the optimizer is of the size of the box (units 1: the orthonormal complement of d)
+    q_full = np.linalg.svd((d * units).reshape(1, -1))[2]
+    comp = q_full[1:].T * units[:, None]     # k x (k-1)
     extra = list(range(k, ntot))
     out, prev = [], None
     for t in ts:
@@ -328,15 +351,16 @@ def _slope(x, y):
     return float(xm @ (y - y.mean()) / den) if den > 0 else 0.0
 
 
-def _objects_from_path(path, pivot, names, scales, valid_range, broken_by):
-    """Entries (evidence profile-scan) for each parameter that moves with the pivot along the flat path."""
+def _objects_from_path(path, pivot, names, scales, valid_range, broken_by, units):
+    """Entries (evidence profile-scan) for each parameter that moves with the pivot along the flat path; units per
+    coordinate (axis_units), in which a slope is judged."""
     scales_of = dict(zip(names, scales))
     objs = []
     for j in range(len(names)):
         if j == pivot:
             continue
         s = _slope(path[:, pivot], path[:, j])          # d coord(j) / d coord(pivot)
-        if abs(s) < MOVES:
+        if abs(s) * units[pivot] / units[j] < MOVES:
             continue
         a, b = (j, pivot) if j < pivot else (pivot, j)
         r = s if j < pivot else 1.0 / s                 # d coord(a) = r d coord(b)
@@ -407,14 +431,16 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
         elif kind == "direction":
             d = what / np.linalg.norm(what)
             span = hi - lo
+            rel = np.abs(d) / span               # a component far below the largest one never reaches its bound first
             with np.errstate(divide="ignore"):
                 t_lo = max(((lo[j] - p_hat[j]) / d[j]) if d[j] > 0 else ((hi[j] - p_hat[j]) / d[j])
-                           for j in range(k) if abs(d[j]) > 1e-12 * span[j])
+                           for j in range(k) if rel[j] > 1e-12 * rel.max())
                 t_hi = min(((hi[j] - p_hat[j]) / d[j]) if d[j] > 0 else ((lo[j] - p_hat[j]) / d[j])
-                           for j in range(k) if abs(d[j]) > 1e-12 * span[j])
+                           for j in range(k) if rel[j] > 1e-12 * rel.max())
             if scan.get("values") is not None:
                 s_vals = np.array(scan["values"], dtype=float)
-                if np.any(s_vals < t_lo - 1e-9) or np.any(s_vals > t_hi + 1e-9) or np.any(np.diff(s_vals) <= 0):
+                tol = 1e-9 * float(axis_units([t_lo], [t_hi])[0])
+                if np.any(s_vals < t_lo - tol) or np.any(s_vals > t_hi + tol) or np.any(np.diff(s_vals) <= 0):
                     raise ScanInputError(f"degeneracy_scan.values (distances along the direction) must increase and "
                                          f"lie in [{t_lo:.6g}, {t_hi:.6g}]")
             else:
@@ -478,7 +504,8 @@ def profile_scan(m2ll, p_hat, bounds, names, scales, scan, m2ll_min, degenerate=
                             "concluded from it")
             rec["degenerate"] = False
         elif wide:
-            objs = _objects_from_path(path, pivot, names, scales, vr, scan.get("broken_by"))
+            objs = _objects_from_path(path, pivot, names, scales, vr, scan.get("broken_by"),
+                                      axis_units(lo, hi))
             if not objs:
                 warnings.append(f"the profile is flat along {names[pivot]} without another parameter moving with it: "
                                 f"{names[pivot]} is unconstrained in its flat interval, not degenerate with another "

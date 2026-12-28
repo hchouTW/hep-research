@@ -141,5 +141,66 @@ class GridFitUnits(unittest.TestCase):
         self.assertIn(round(d0, 9), [round(v, 9) for v in D0_AXIS])    # it stays on a node
 
 
+class ProfileScanUnits(unittest.TestCase):
+    """DEGENERACY-SCAN-AXIS-UNIT: the profiled parameters of a scan follow the data in every unit."""
+    DELTAS = (0.55, 0.57, 0.6)
+
+    def scan(self, unit, spec):
+        fit = cf.grid_fit(grid_doc(unit, scan=spec))["fits"][0]
+        return fit["profile_scans"][0]
+
+    def test_profiled_parameter_against_scipy(self):
+        values = [GridFitUnits.scipy_fit(d) for d in self.DELTAS]
+        low = GridFitUnits.scipy_fit().fun
+        for u in GridFitUnits.UNITS:
+            points = self.scan(u, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
+            for ref, point in zip(values, points):
+                with self.subTest(unit=u, delta=point["scan_value"]):
+                    self.assertAlmostEqual(point["parameters"]["D0"] / u, ref.x[0], delta=2e-4)
+                    self.assertAlmostEqual(point["delta_m2ll"], ref.fun - low, delta=2e-3)
+
+    def test_profile_of_a_linear_model_is_the_exact_parabola(self):
+        # the profile of a linear Gaussian model is a parabola whose curvature is the inverse variance (exact fractions)
+        import sympy
+        y, cov = grid_data(linear)
+        q = lambda v: sympy.Rational(Fraction(float(v)))  # noqa: E731
+        w = sympy.Matrix(7, 7, [q(v) for v in cov.ravel()]).inv()
+        design = sympy.Matrix([[q(0.3), q(x)] for x in np.log(R / 10.0) / 3.0])
+        f = design.T * w * design
+        t = f.LUsolve(design.T * w * sympy.Matrix([q(v) - 2 for v in y]))
+        curvature = f[1, 1] - f[0, 1] ** 2 / f[0, 0]
+        for u in GridFitUnits.UNITS:
+            fit = cf.grid_fit(grid_doc(u, linear, scan={"parameter": "delta", "values": [0.4, 0.5, 0.65]}))["fits"][0]
+            for point in fit["profile_scans"][0]["points"]:
+                with self.subTest(unit=u, delta=point["scan_value"]):
+                    d = q(point["scan_value"]) - t[1]
+                    self.assertAlmostEqual(point["delta_m2ll"], float(curvature * d * d), delta=2e-3)
+                    self.assertAlmostEqual(point["parameters"]["D0"] / u, float(t[0] - f[0, 1] / f[0, 0] * d), delta=1e-3)
+
+    @staticmethod
+    def valley(unit, spec):
+        """-2 ln L that depends on x / unit - y only (a flat direction), scanned."""
+        def m2ll(p):
+            return ((p[0] / unit - p[1]) / 0.05) ** 2
+        return dg.profile_scan(m2ll, np.array([3.0 * unit, 3.0]), [(1.0 * unit, 5.0 * unit), (1.0, 5.0)], ["x", "y"],
+                               ["linear", "linear"], dg.parse_scan(spec, ["x", "y"]), 0.0)
+
+    def test_a_flat_direction_is_found_in_every_unit(self):
+        for u in (1.0,) + GridFitUnits.UNITS:
+            for spec in ({"parameter": "y", "points": 9}, {"direction": {"x": u, "y": 1.0}, "points": 9}):
+                with self.subTest(unit=u, spec=spec):
+                    entries, scans, warnings = self.valley(u, spec)
+                    self.assertTrue(scans[0]["degenerate"])
+                    self.assertEqual(len(entries), 1, warnings)
+                    self.assertEqual(scans[0]["unconverged_points"], 0)
+                    self.assertLess(max(p["delta_m2ll"] for p in scans[0]["points"]), 1e-6)
+                    self.assertAlmostEqual(entries[0]["valid_range"]["x"]["max"] / u, 5.0, delta=0.05)
+
+    def test_negative_control_the_raw_coordinate_does_not_move(self):
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True):
+            points = self.scan(1e28, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
+        self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
+
+
 if __name__ == "__main__":
     unittest.main()
