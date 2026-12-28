@@ -46,9 +46,10 @@
    "how_to_recognize": "an output of weighted or weighted-bootstrap without the item largest-weight-declared in assumption_ledger"
   }
  },
- "remedy": "Find the largest weight that an event of the population can have. If it is larger than the weights in the sample and all weights are positive, run weighted again with --max-weight at a level up to 0.95. With signed weights, or above 0.95, measure the coverage with toys that use the analysis' own weights.",
+ "remedy": "Find the largest weight that an event of the population can have. If it is larger than the weights in the sample and all weights are positive, run weighted again with --max-weight at a level up to 0.95. Use both ends together: at 0.95 one end alone can miss in up to about 0.05 of the cases, twice the nominal 0.025. With signed weights, or above 0.95, measure the coverage with toys that use the analysis' own weights.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
-  "https://github.com/hchouTW/hep-research/commit/eab42307944196a6488901437208f85dab197ec4"
+  "https://github.com/hchouTW/hep-research/commit/eab42307944196a6488901437208f85dab197ec4",
+  "https://github.com/hchouTW/hep-research/commit/d740b15150e17226aa3ebdb9eaa0af0ce4e891d3"
  ]
 }

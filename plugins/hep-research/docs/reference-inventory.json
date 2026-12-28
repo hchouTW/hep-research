@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 219520,
+   "bytes": 219757,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 630670,
+   "bytes": 630685,
    "uncited": 0
   },
   "hep-theory": {
@@ -2854,7 +2854,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "837f1eaa7 2026-12-28"
+   "last_commit": "7ad0df5bb 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -4251,8 +4251,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 11720,
-   "lines": 117,
+   "bytes": 11957,
+   "lines": 119,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5771,7 +5771,7 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 245578,
+   "bytes": 245593,
    "lines": 2518,
    "linked_from_skill_md": true,
    "cited_by": [

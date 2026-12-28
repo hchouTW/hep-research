@@ -80,7 +80,9 @@ standard deviation of the weights relative to their mean; "failing x30" means th
   large, W also covered.
 - **Only the levels 0.6827 and 0.95 were studied.** Above 0.95 the interval covers less than its level (0.9954 at 0.9973 for 3000
   events of weight 1 and on average 5 of weight 100), so the tool refuses it. Do not quote one end alone as a limit: at 0.95
-  one end can miss in up to 0.04 of the cases instead of 0.025.
+  one end can miss in up to about 0.05 of the cases, twice the nominal 0.025 (0.0445 with 1e6 events, 0.049 with 1e8). The
+  two-sided coverage at these points was 0.955 and 0.951. It falls slightly below 0.95 with 1e7 events or more (lowest found: 0.949 with
+  1e7, 0.948 with 1e8, 0.946 with 1e10).
 - The price is width. Median and largest ratio to the default width in the study (without unit weights), W declared correctly:
 
 | Events | median, 0.6827 | largest, 0.6827 | median, 0.95 | largest, 0.95 |

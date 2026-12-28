@@ -21,8 +21,8 @@ weighted           weighted events (--input JSON {"passed": [0/1 ...], "weights"
                    With --max-weight W, the largest weight any event of the population can have (from the generator or the
                    weight formula, not from the sample), the method is gamma-max-weight, which allows for one unseen event
                    of weight W on either side. Studied at the levels 0.6827 and 0.95; above 0.95 it covers too little and
-                   the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to 0.04 of
-                   the cases instead of 0.025. Without --max-weight every run of weighted and weighted-bootstrap warns
+                   the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to about
+                   0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and weighted-bootstrap warns
                    that classes missing from the sample are not covered.
 weighted-bootstrap event-level Poisson bootstrap percentile interval (signed weights allowed; never clipped to [0, 1]).
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
@@ -349,7 +349,8 @@ def gamma_max_weight(p, w, cl: float, max_weight: float) -> tuple[float, float]:
     Hunsberger, arXiv:1904.05416, section 7). With all weights equal to W this is Clopper-Pearson. No proof of
     coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95; above, it covers less than its level
     (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
-    to 0.04 of the cases instead of 0.025."""
+    to about 0.05 of the cases, twice the nominal 0.025: 0.0445 with 1e6 events (two-sided coverage 0.955), 0.049 with 1e8
+    (0.951). The two-sided coverage falls slightly below 0.95 with 1e7 events or more (lowest found 0.949, 0.946 with 1e10)."""
     if isinstance(max_weight, bool) or not isinstance(max_weight, (int, float)) or not (math.isfinite(max_weight) and max_weight > 0):
         raise EfficiencyError(f"--max-weight must be a positive finite number, got {max_weight}")
     if not np.all(w > 0):
@@ -381,7 +382,7 @@ def weighted(p, w, cl: float = DEFAULT_CL, method: str | None = None, max_weight
                 "method_note": "gamma limits of the passing and failing weight sums, one unseen event of the declared largest "
                                "weight added to the sum that pulls each end outwards; valid only if no event can weigh more. "
                                "Studied at the levels 0.6827 and 0.95 as a two-sided interval: at 0.95 one end alone can miss in "
-                               "up to 0.04 of the cases instead of 0.025, so do not quote one end as a limit"}
+                               "up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as a limit"}
     s = weighted_summary(p, w)
     eps, n_eff = s["estimate"], s["n_eff"]
     n_used = n_eff
@@ -736,6 +737,16 @@ def _check_rarer_outcome(ctx, s: dict) -> None:
     ctx.check("rarer-outcome-effective-count", min(counts.values()), evidence=counts)
 
 
+def _warn_missing_class(ctx, w, cl: float) -> None:
+    """Warn in every run without a declared largest weight; advise --max-weight only where the tool accepts it."""
+    advice = ""
+    if cl <= MAX_WEIGHT_LEVEL and np.all(w >= 0):
+        advice = ("; with a known largest weight of all possible events use weighted --max-weight (studied with 30 to 3000 events, "
+                  "a rare class of up to 250 times the common weight, and the levels 0.6827 and 0.95)"
+                  + ("" if np.all(w > 0) else ", without the events of weight zero"))
+    ctx.check("largest-weight-declared", False, message=ctx.conditions["largest-weight-declared"]["reason"] + advice)
+
+
 def run_weighted_bootstrap(a, opts, p=None, w=None):
     ctx = _context("weighted-bootstrap", opts)
     if p is None:
@@ -747,9 +758,7 @@ def run_weighted_bootstrap(a, opts, p=None, w=None):
     ctx.check("interval-inside-unit", bool(lo >= 0 and hi <= 1),
               evidence={"interval": out["interval"]})
     _check_rarer_outcome(ctx, out)
-    advice = "" if np.any(w < 0) else ("; with a known largest weight use weighted --max-weight instead"
-                                       + ("" if np.all(w > 0) else " (leave out the events of weight zero)"))
-    ctx.check("largest-weight-declared", False, message=ctx.conditions["largest-weight-declared"]["reason"] + advice)
+    _warn_missing_class(ctx, w, a.cl)
     return ctx.finish(out)
 
 
@@ -767,7 +776,7 @@ def run_weighted(a, opts):
     if ctx.fired.get("event-weights-positive") == "route":
         return _merge(ctx, run_weighted_bootstrap(a, opts, p, w))
     _check_rarer_outcome(ctx, s)
-    ctx.check("largest-weight-declared", False)
+    _warn_missing_class(ctx, w, a.cl)
     return ctx.finish(weighted(p, w, a.cl, a.method))
 
 

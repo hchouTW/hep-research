@@ -9158,7 +9158,7 @@ passed (below).
 | equal weights | equal to SciPy's exact binomial interval within 1e-9 |
 | `test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap` and `test_every_run_without_a_declared_maximum_warns` on the parent | fail by assertion (0.156 again for the first) |
 | the same tests after the review | pass |
-| mutants after the review, by hand | 14 of 14 killed (3 of the warnings, 11 of the new method) |
+| mutants after the review, by hand | 16 of 16 killed (5 of the warnings, 11 of the new method) |
 
 **Registered study** (Slurm job 9168463, 31 tasks, 0.74 core-hours, commit `6f2e7bc81`, seed 20261228, 20,000 toys at each of 148 points, 7 exact
 points with 60 sets of class probabilities each). Result: `docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_result.json`. The status line of
@@ -9181,11 +9181,27 @@ The interval is conservative, most of all with few events. The points are synthe
 | Finding | Result | Change |
 |---|---|---|
 | levels above 0.95, exact sums, W declared correctly | coverage 0.9954 at 0.9973 (3000 events, weight 100), 0.9888 at 0.99 and 0.9933 at 0.9973 (10000 events, weight 250) | refused above 0.95, numbers under `not_used` |
-| one end alone at 0.95, numeric sums | misses in up to 0.040 of the cases instead of 0.025 (1e6 events, weight 10000); two-sided coverage at least 0.9546 | stated in help, contract, output and guides |
+| one end alone at 0.95, numeric sums | misses in up to about 0.05 of the cases, twice the nominal 0.025 (second review, below) | stated in help, contract, output and guides |
 | signed weights, and `weighted-bootstrap` | no warning | both warn in every run; no advice to declare a weight if weights are signed |
 | W above about 1e154 times the weights | division by zero | correct limits for any ratio; other ends change by less than 1e-15 in 3,000 random samples |
 
 The tool file therefore differs from the one of the registered study (hash in its result file). The study was not repeated.
+
+**Second review** (2026-12-28), changes in `d740b1515`. The first text gave 0.04 for one end alone, which is not an upper limit. Level 0.95, heavy events fail:
+
+| Events | weight, mean number of heavy events, efficiency of the light ones | one end misses | two-sided coverage | function |
+|---|---|---|---|---|
+| 1e5 | 5623, 3.2, 0.5 | 0.0403 | 0.9596 | shipped |
+| 1e6 | 31623, 3.1, 0.5 | 0.0445 | 0.9551 | shipped |
+| 1e8 | 1e6, 3.0, 0.5 | 0.0489 | 0.9509 | copy |
+| 1e10 | 1e7, 3.0, 0.5 | 0.0498 | 0.9499 | copy |
+| 1e7 | 57544, 3.05, 0.9 | 0.0465 | 0.9493 | copy |
+| 1e8 | 398107, 3.05, 0.9 | 0.0474 | 0.9484 | copy |
+| 1e10 | 1e7, 3.0, 0.9 | 0.0498 | 0.9464 | copy |
+
+The copy is a vectorised form of the function; it agrees with it at the two samples compared. The two-sided coverage thus falls slightly below 0.95 with
+1e7 events or more, far outside the registered study (30 to 3000 events). Above the level 0.95 the warnings no longer advise
+`--max-weight`; the new test fails by assertion on `eab423079`, and its two mutants are killed.
 
 Known limits: coverage for unequal weights is not proven. Only the levels 0.6827 and 0.95 were studied. A declared weight that is
 too small brings the failure back. For signed weights the tool only warns. Synthetic data only. Passing checks show software
