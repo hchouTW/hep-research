@@ -88,7 +88,15 @@ class Resample(unittest.TestCase):
 
     def test_a_large_offset_keeps_small_differences(self):
         """Times near 1e9 that differ by milliseconds: the tolerance is the rounding of the data, not 1e-12 of them."""
-        self.assertEqual(p_value([1e9 + 0.001 * v for v in (1, 2, 3, 4)], [1e9 + 0.001 * v for v in (11, 12, 13, 14)]), 2 / 70)
+        self.assertEqual(p_value([1e9 + 0.001 * v for v in (1, 2, 3, 4)], [1e9 + 0.001 * v for v in (5, 6, 7, 8)]), 2 / 70)
+
+    def test_ties_behind_a_large_offset(self):
+        """Oracle (exhaustive): the same enumeration with 1e6 added to each value, where the rounding of the values is far
+        above 1e-12 of the difference."""
+        a, b = [f"{1000000 + v:.2f}" for v in A], [f"{1000000 + v:.2f}" for v in B]
+        for alternative in ("two-sided", "greater", "less"):
+            with self.subTest(alternative):
+                self.assertEqual(p_value([float(v) for v in a], [float(v) for v in b], alternative), exact_p(a, b, alternative))
 
     def test_negative_control_fixed_tolerance(self):
         with mock.patch.object(rs, "tie_tolerance", lambda t, a, b: 1e-12 * max(1.0, abs(t)), create=True):

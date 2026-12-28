@@ -148,6 +148,28 @@ def _contents(gradient, at, known, start):
     return float(root[0]), float(root[1])
 
 
+@unittest.skipIf(np is None, "needs numpy")
+class SmallYield(unittest.TestCase):
+    def test_a_yield_far_below_its_error(self):
+        """A yield of 0.3 next to a template of similar shape, and data the model does not describe (ln L near -750): the
+        error is 1e4 times the Poisson error of the yield, so the usual step changes ln L by less than its rounding.
+        Expected: the inverse of J diag(n / nu^2) J^T, exact for the naive likelihood at any point."""
+        x = (np.arange(BINS) + 0.5) / BINS
+        shapes = np.array([np.exp(-2.0 * x), np.exp(-2.2 * x), 1.0 + x])
+        shapes /= shapes.sum(axis=1)[:, None]
+        yields = [0.3, 2.1e4, 1.3e4]
+        nu = np.array(yields) @ shapes
+        data = nu * (1.0 + 0.3 * np.cos(40.0 * x))
+        rows = [[float(v) for v in row] for row in shapes * 1e7]
+        total = [math.fsum(row) for row in rows]
+        got = tf._hessian_cov(lambda y: tf._ll_naive([float(v) for v in data], rows, total, y, True), yields)
+        want = np.linalg.inv((shapes * data / nu ** 2) @ shapes.T)
+        self.assertGreater(want[0, 0] ** 0.5, 1e4)
+        self.assertIsNotNone(got)
+        for j in range(3):
+            self.assertAlmostEqual(got[j][j] / want[j, j], 1.0, delta=0.05)
+
+
 class Offset(unittest.TestCase):
     def test_the_offset_is_a_constant(self):
         """ln L with and without `offset` differ by the same number at every point, for every likelihood."""
