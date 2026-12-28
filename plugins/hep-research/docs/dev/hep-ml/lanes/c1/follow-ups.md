@@ -6,3 +6,4 @@
 - `scores.csv` of a run is not read: the summary records no hash of it, and no check needs it.
 - `inference.py` and `apply_bdt.py` apply the same calibration file; the maps come from `calibration.py` in the latter, and are written
   again in the former. Q2 or D2 could use one function.
+- A failing comparison of thousands of folds in `test_apply_bdt.py` takes unittest about 20 minutes to print its difference. A passing run is not affected.

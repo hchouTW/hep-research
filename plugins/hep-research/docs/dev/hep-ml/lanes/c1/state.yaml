@@ -1,0 +1,18 @@
+unit: C1
+package: WP-C, the tool (items 1 to 4, 5 on the reading side, 6, 8, 9)
+status: gates-passed        # waits for REVIEW
+branch: task/hep-ml-c1
+base: e53f68aa4
+head: dde7722cfbedfa3269a402875a61a5ac3f36d294                    # later commits change only this folder
+card_sha256: a017634ef2c5fb119a09f8af262954617e3569896006af87c24afb8d845cf1c1
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # all at head; G9: no publication cited
+jobs: {G1: 129, G2: 132, G3: [136, 139], variants: [142, 119], large: 107}
+studies:
+  broken_variants: {commit: dde7722cfbedfa3269a402875a61a5ac3f36d294, variants: 22, caught: 22, note: "four of them ran at 9fe356e80, before two renames"}
+  large_sample: {commit: c08e7bc4c, rows: 1000000, features: 20, folds: 10, seconds: [30.4, 29.1], chunk_rows: [20000, 100000], peak_rss_mb: [255, 571]}
+  bias: {seed: 12, in: test_apply_bdt.py}
+earlier_failures: "round at 9fe356e80: G1 (seven forbidden names) and G2 (test_pyproject: xgboost marker in the format tests); both fixed"
+reviews: {rounds: 0}
+joins: {JN-1: open, JN-2: open}
+core_hours: 5.5
+next_action: review (W6)
