@@ -65,5 +65,5 @@ if __name__ == "__main__":
             wanted = [("check", "large.npz")] + [(k, f"narrow.{s}") for s in ("csv", "npz", "parquet", "root") for k in ("whole", "chunks")]
             lines = [subprocess.run([sys.executable, __file__, kind, str(Path(folder) / name)], capture_output=True, text=True, check=True).stdout
                      for kind, name in wanted]
-        (Path(sys.argv[1]) / "large.jsonl").write_text("".join(lines))
+        (Path(sys.argv[1]) / "large.json").write_text(json.dumps([json.loads(line) for line in lines], indent=1))
         print("".join(lines))
