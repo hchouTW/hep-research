@@ -20,6 +20,10 @@ python3 examples/trigger-collider-two-level/run.py          # from the plugin ro
 The events themselves are not stored. `design_samples` in `run.py` makes them again from the seed; run the command above to get everything. On another
 machine the last digits can differ, and then the file hashes in the artifacts differ too.
 
+The times in the decision, the exposure record and the two artifacts are invented. They only give the order: objective, optimization sample, evaluation
+sample, records. With `--seed N` the records name that seed. With `--out DIR` the files go to another folder; the recorded command does not name it, so add
+it when you repeat such a run, or the committed output is replaced.
+
 ```bash
 OUT=examples/trigger-collider-two-level/output
 python3 contracts/trigger_design.py check --root $OUT --artifacts $OUT/artifacts          # checks the design and its records

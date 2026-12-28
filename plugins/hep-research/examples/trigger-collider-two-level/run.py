@@ -933,30 +933,32 @@ def design_extension(study, variations, inputs, lepton_measured, paths_measured,
 
 
 ANALYSIS = "synthetic-collider-two-level"
-DECIDED, SEARCHED = "2026-12-27T08:00:00Z", "2026-12-27T09:00:00Z"       # the objective is registered before the search
+# Invented times, in the order of the code: the objective is registered before the optimization sample is opened at 09:00. The evaluation sample is opened at
+# 10:00 for the design that was chosen. The records of the run and of the design are written after that, because results.json holds both.
+DECIDED, RECORDED = "2026-12-27T08:00:00Z", "2026-12-27T11:00:00Z"
 
 
-def exposure_record():
+def exposure_record(seed):
     return {"record_version": "1.0.0", "analysis": ANALYSIS, "previous_sha256": None,
-            "source": {"snapshot_id": "SEED of run.py", "sha256": hashlib.sha256(str(SEED).encode()).hexdigest()},
+            "source": {"snapshot_id": f"seed {seed} of run.py", "sha256": hashlib.sha256(str(seed).encode()).hexdigest()},
             "entries": [{"seq": i, "release_id": release, "via": {"kind": "session", "id": "run.py"}, "seen": ["synthetic"],
                          "time": f"2026-12-27T{hour}:00:00Z", "actor": "example script"}
                         for i, (release, hour) in enumerate((("calibration", "07"), ("optimization", "09"), ("evaluation", "10")), 1)]}
 
 
-def objective_decision():
+def objective_decision(seed):
     return {"record_version": "1.0.0", "decision_id": "objective", "analysis": ANALYSIS, "category": "selection",
             "decision": "largest mean Asimov significance of the two signals, weights " + ", ".join(f"{s} {w}" for s, w in SIGNALS.items())
                         + ", with every budget held in every pileup column",
             "actor": {"kind": "agent", "id": "example script"}, "time": DECIDED,
-            "seen": {"through_seq": 1, "entries_sha256": entries_digest(exposure_record(), 1)}, "artifacts": []}
+            "seen": {"through_seq": 1, "entries_sha256": entries_digest(exposure_record(seed), 1)}, "artifacts": []}
 
 
 def envelope(kind, name, skill, extension):
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     return {"contract_version": CONTRACTS_VERSION, "artifact_id": f"{ANALYSIS}-{name}", "artifact_type": kind, "objective": f"{LABEL}: {name}",
             "bindings": {"experiments": [], "theory": []}, "versions": {"plugin": version, "contracts": CONTRACTS_VERSION, "profiles": {}},
-            "provenance": {"producer_skill": skill, "created": SEARCHED, "evidence_ids": []}, "inputs": [], "outputs": [],
+            "provenance": {"producer_skill": skill, "created": RECORDED, "evidence_ids": []}, "inputs": [], "outputs": [],
             "status": ["synthetic", "unvalidated"], "unresolved_inputs": [], "extension": extension}
 
 
@@ -968,15 +970,16 @@ def write_project(out, content, parts, seed=SEED):
         text = (json.dumps(document, indent=1) + "\n").encode("utf-8")
         path.write_bytes(text)
         return {"ref": name, "sha256": hashlib.sha256(text).hexdigest()}
-    files = {"study": write("results.json", content), "exposure": write("records/exposure.json", exposure_record()),
-             "decision": write("decisions/objective.json", objective_decision())}
+    files = {"study": write("results.json", content), "exposure": write("records/exposure.json", exposure_record(seed)),
+             "decision": write("decisions/objective.json", objective_decision(seed))}
     for role in ("optimization", "evaluation"):     # the events are made again from the seed, not stored
         files[role] = write(f"samples/{role}.json", {"status": ["synthetic"], "made_by": "design_samples in run.py", "role": role, "seed": seed,
                                                      "events": EVENTS})
     files["search_run"] = write("artifacts/search_run.json", envelope("computational-run", "search", "hep-computing", {
-        "input_manifest": [], "tools": [{"name": "trigger_selection_optimize.py", "version": CONTRACTS_VERSION}],
-        "commands": ["python3 examples/trigger-collider-two-level/run.py"], "environment": repro.environment(), "seeds": {"study": seed,
-            "single_lepton_efficiency": MEASUREMENT_SEED}, "tolerances": {},
+        "input_manifest": [{"path": files[role]["ref"], "sha256": files[role]["sha256"]} for role in ("optimization", "evaluation")],
+        "tools": [{"name": "trigger_selection_optimize.py", "version": CONTRACTS_VERSION}],
+        "commands": ["python3 examples/trigger-collider-two-level/run.py" + (f" --seed {seed}" if seed != SEED else "")],
+        "environment": repro.environment(), "seeds": {"study": seed, "single_lepton_efficiency": MEASUREMENT_SEED}, "tolerances": {},
         "exit_status": 0, "output_hashes": {files["study"]["ref"]: files["study"]["sha256"]}}))
     return write("artifacts/trigger_design.json", envelope("trigger-design", "design", "hep-measurement", plain(design_extension(**parts, files=files), 12)))
 

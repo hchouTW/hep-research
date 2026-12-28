@@ -3,16 +3,19 @@
 The committed output is reproduced, the truth of the closure equals a direct count of generated events, the planted fault moves one reference only, both
 designs are judged alike, and the design fits its contract. The gates with 200 replicas are in test_trigger_collider_two_level_closure.py."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import math
+import shlex
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from contracts.lineage import entries_digest
 from tests._outputs import without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
@@ -336,6 +339,37 @@ class Example(unittest.TestCase):
             self.assertGreater(column["bandwidth_Bps"], 0.0)
             self.assertAlmostEqual(column["rate_hz"], column["unique_rate_hz"], delta=1e-6 * column["rate_hz"])      # one added path: both are the same rate
         self.assertGreater(added["light_signal_efficiency"]["gain"], 0.0)
+
+    def test_the_records_follow_the_seed(self):
+        """A run with another seed: its records name this seed, and the recorded command repeats the run. The study itself is not made again here."""
+        for seed, options in ((self.example.SEED, []), (77001, ["--seed", "77001"])):
+            with self.subTest(seed=seed), tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(self.example, "results", return_value=(self.results, self.parts)) as study:
+                self.assertEqual(self.example.main(["--out", folder, *options]), 0)
+                study.assert_called_once_with(seed)
+                run, exposure, decision = (json.loads((Path(folder) / name).read_text(encoding="utf-8")) for name in
+                                           ("artifacts/search_run.json", "records/exposure.json", "decisions/objective.json"))
+                command, = run["extension"]["commands"]
+                self.assertEqual(shlex.split(command), ["python3", "examples/trigger-collider-two-level/run.py", *options])
+                study.reset_mock()
+                self.example.main([*shlex.split(command)[2:], "--out", folder])
+                study.assert_called_once_with(seed)
+                self.assertEqual(run["extension"]["seeds"]["study"], seed)
+                self.assertEqual(exposure["source"], {"snapshot_id": f"seed {seed} of run.py", "sha256": hashlib.sha256(str(seed).encode()).hexdigest()})
+                self.assertEqual(decision["seen"]["entries_sha256"], entries_digest(exposure, 1))
+
+    def test_the_record_of_the_run_names_its_inputs_and_follows_them(self):
+        """The hashed results hold numbers from both samples: both are inputs with their hashes, and the record is dated after they were opened."""
+        committed = SCRIPT.parent / "output"
+        run, design, exposure, decision = (json.loads((committed / name).read_text(encoding="utf-8")) for name in (
+            "artifacts/search_run.json", "artifacts/trigger_design.json", "records/exposure.json", "decisions/objective.json"))
+        self.assertEqual(run["extension"]["input_manifest"], [{"path": f"samples/{role}.json", "sha256": hashlib.sha256(
+            (committed / f"samples/{role}.json").read_bytes()).hexdigest()} for role in ("optimization", "evaluation")])
+        opened = {entry["release_id"]: entry["time"] for entry in exposure["entries"]}
+        times = [opened["calibration"], decision["time"], opened["optimization"], opened["evaluation"], run["provenance"]["created"]]
+        self.assertEqual(times, sorted(set(times)))
+        self.assertGreaterEqual(design["provenance"]["created"], run["provenance"]["created"])
+        self.assertIn("The times in the decision, the exposure record and the two artifacts are invented", readme_text())
 
     def test_the_project_is_reproduced_and_fits_the_contract(self):
         """Design, records and hashes written anew: they pass the project check, as the committed ones do, and hold the committed numbers."""
