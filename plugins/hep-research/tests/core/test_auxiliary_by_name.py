@@ -70,6 +70,35 @@ class Values(unittest.TestCase):
                 self.assertAlmostEqual(m.nll(POINT), expected(AUX), delta=1e-6)
         self.assertEqual(accepted, 4)     # a list in the order of the implementation keeps working
 
+    def test_a_list_of_expected_values_gives_the_generated_point(self):
+        """Oracle (analytic, general result): when the counts and the auxiliary values equal their expectations at one
+        parameter point, the maximum-likelihood estimates are that point (Cowan, Cranmer, Gross and Vitells,
+        arXiv:1007.1727v3, sec. 3.2, eqs. (23)-(25), p. 10). With 100 times the yields the counts at POINT are the
+        integers 2260 and 1856, and the auxiliary values, listed in the order of the constraints, are alpha = 1 and
+        beta = -1: an accepted list must put the minimum of -ln L at POINT (steps of 0.01 in every parameter go up).
+        Negative control: with other auxiliary values (both 0) the minimum is elsewhere."""
+        steps = [(p, d) for p in POINT for d in (0.01, -0.01)]
+
+        def at_minimum(m):
+            here = m.nll(POINT)
+            return all(m.nll({**POINT, p: POINT[p] + d}) > here for p, d in steps)
+        accepted = 0
+        for implementation, first, order in CARDS:
+            doc = card(implementation, first, order)
+            for sample in doc["samples"]:
+                sample["yields"] = [100.0 * y for y in sample["yields"]]
+            doc["channels"][0]["observed"] = [2260, 1856]
+            with self.subTest(implementation=implementation, signal_first=first, constraints=order):
+                try:
+                    m = ms.from_document(doc, dataset={"aux": [POINT[p] for p in order]})
+                except ms.ModelSpecError as exc:
+                    self.assertIn("by name", str(exc))
+                    continue
+                accepted += 1
+                self.assertTrue(at_minimum(m), m.aux_obs())
+                self.assertFalse(at_minimum(ms.from_document(doc, dataset={"aux": [0.0, 0.0]})))
+        self.assertEqual(accepted, 4)
+
     def test_values_by_name(self):
         for implementation, first, order in CARDS:
             with self.subTest(implementation=implementation, signal_first=first, constraints=order):
