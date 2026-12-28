@@ -330,6 +330,18 @@ class GridKinks(unittest.TestCase):
         got, c = self.scanned(case, d, t)
         self.assertLess(abs(got - self.on_the_line(*case, d, c)), 1e-4)
 
+    def test_every_point_of_a_direction_scan_is_found(self):
+        # also where the first search leaves the box: the lowest point of the line is then on an edge of the grid
+        for seed in self.SEEDS:
+            axes, values, y, e = case = self.curved(seed)
+            out = self.fit(*case, scan={"direction": {"p0": 0.6, "p1": -0.8}, "points": 9})
+            best, d = [p["best_fit"] for p in out["parameters"]], np.array([0.6, -0.8])
+            for p in out["profile_scans"][0]["points"]:
+                with self.subTest(seed=seed, distance=p["scan_value"]):
+                    self.assertIsNotNone(p["converged_by"])
+                    want = self.on_the_line(*case, d, d @ best + p["scan_value"])
+                    self.assertLess(abs(p["delta_m2ll"] + out["chi2"] - want), 1e-5 * (1 + want))
+
     def test_negative_control_a_scan_from_the_lowest_nodes_only(self):
         case, d, t = self.narrow_line()
         real = dg.lowest_in_cells

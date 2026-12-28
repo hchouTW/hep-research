@@ -88,6 +88,7 @@ THRESHOLD = 1.0            # delta -2 ln L within which the profile counts as fl
 PENALTY = 1e4              # weight of the box penalty in a direction scan (squared distance outside, in box spans)
 MAX_CELLS = 200     # steps of settle_in_cells from cell to cell
 NODE_STARTS = 16     # lowest nodes from which lowest_in_cells starts as well
+NO_VALUE = 1e300    # every point is below it
 MAX_NODES = 5000     # with more nodes it starts from the end of the search only
 NEAR = 1e-7          # distance from a node, in widths of the axis, that counts as on it
 
@@ -435,10 +436,17 @@ def _direction_points(m2ll, p_hat, bounds, k, d, ts, nodes=None, below=None):
         q = full(z)
         inside = bool(np.all(q[:k] >= lo - 1e-9 * span) and np.all(q[:k] <= hi + 1e-9 * span))
         q = np.concatenate([np.clip(q[:k], lo, hi), q[k:]])
+        whole = np.append(d, np.zeros(ntot - k))
+        plane = (whole, float(whole @ p_hat) + t)
+        if below and not inside:        # the search left the box: the lowest point of the cells on the plane instead
+            found = below(NO_VALUE, q, plane=plane)
+            if found:
+                q, how, inside = found[0], None, True
+                val = float(m2ll(q))
         if nodes is not None and inside:
-            whole = np.append(d, np.zeros(ntot - k))
-            plane = (whole, float(whole @ p_hat) + t)
             val, q = lowest_in_cells(m2ll, q, val, bounds, nodes, plane, below and (lambda v, q: below(v, q, plane=plane)))
+            if below:       # lowest in every cell it touches, and no cell has a lower estimate
+                how = how or "cells"
             prev = np.concatenate([np.linalg.lstsq(comp, q[:k] - p_hat[:k] - t * d, rcond=None)[0], q[k:]])
         out.append((val, q, how if inside else None))
     return out
