@@ -288,6 +288,34 @@ class YellinPaper(unittest.TestCase):
             self.assertGreaterEqual(R.optimum_interval_limit(u, 0.9, cal)["upper_limit"], 2.3026)
 
 
+def _lambert_w(x, branch):
+    """The real w with w e^w = x for -1/e < x < 0, by bisection: branch 0 in (-1, 0), branch -1 below -1."""
+    inner, outer = -1.0, 0.0 if branch == 0 else -2.0
+    while branch == -1 and outer * math.exp(outer) < x:   # w e^w rises to 0 as w -> -inf
+        outer *= 2.0
+    for _ in range(200):
+        mid = 0.5 * (inner + outer)
+        if mid * math.exp(mid) < x:
+            inner = mid
+        else:
+            outer = mid
+    return 0.5 * (inner + outer)
+
+
+def _rolke_ends_closed_form(n, b, eff, cl):
+    """Known b and efficiency, n > b: 2 [mu - n + n ln(n / mu)] = z^2 at the ends of mu = eff s + b, so
+    mu = -n W(-exp(-1 - z^2 / (2 n))) on both real branches of the Lambert W function; the lower s is 0 at least."""
+    z = statistics.NormalDist().inv_cdf((1 + cl) / 2)
+    x = -math.exp(-1.0 - z * z / (2.0 * n))
+    return tuple(max((-n * _lambert_w(x, k) - b) / eff, 0.0) for k in (0, -1))
+
+
+def _rolke_ends(n, b, eff, cl):
+    out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff), cl, None)
+    asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+    return asym["lower"], asym["upper"]
+
+
 class Rolke(unittest.TestCase):
     def test_known_background_endpoints(self):
         """Known b and efficiency: the ends solve 2 [(s + b) - n ln(s + b) - (n - n ln n)] = z^2 (z = 1.6449 at 90%)."""
@@ -859,6 +887,17 @@ class Rolke(unittest.TestCase):
                 self.assertAlmostEqual(second.nll - first.nll, rise(s2) - rise(s1), delta=2e-5)
                 self.assertAlmostEqual(second.x[2] * s2 / (first.x[2] * s1), 1.0, delta=0.01)
 
+    def test_pre_fix_emulation_prints_an_end_inside_the_interval(self):
+        """Negative control emulating the pre-fix code (no converged fit is replaced): OFF 200 at tau 0.5, 1 of 1 trials,
+        n 30000, CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
+        setup = R.RolkeSetup(30000, off=200, tau=0.5, eff_trials=1, eff_passed=1)
+        with mock.patch.object(R, "EDM_TOL", math.inf, create=True):
+            out, _ = R.rolke(setup, 0.99999, None)
+        end = out["not_used"]["rolke_asymptotic"]["upper"]
+        prob = R._RolkeProblem(setup.model(), setup)
+        rise = 2.0 * (prob.exact_minimum(None, end).nll - prob.exact_minimum().nll)
+        self.assertLess(rise, statistics.NormalDist().inv_cdf(1 - 5e-6) ** 2 - 1.0)
+
     def test_converged_fits_are_kept(self):
         """Negative control: where the numerical fit is right it is used as it is, and no fit is replaced."""
         for extra in ({"b": 10.0, "sigma_b": 3.0}, {"off": 20, "tau": 2.0, "eff_trials": 50, "eff_passed": 49},
@@ -918,6 +957,43 @@ class Rolke(unittest.TestCase):
             setup = R.RolkeSetup(5, **extra)
             self.assertEqual((setup.rows[1]["role"], setup.rows[1]["init"]), ("nuisance", 1e-3))
         self.assertEqual(R.RolkeSetup(5, b=0.0).rows[1]["init"], 0.0)
+
+    def _check_closed_form(self, backgrounds):
+        for b in backgrounds:
+            for n, eff, cl in ((1, 1.0, 0.9), (3, 0.5, 0.9), (20, 1.0, 0.95), (20, 0.1, 0.999)):
+                for found, expected in zip(_rolke_ends(n, b, eff, cl), _rolke_ends_closed_form(n, b, eff, cl)):
+                    # the scan stops at 1e-7 max(1, s); 0.001 / eff, the shift of the defect, is more than 50 times that
+                    self.assertAlmostEqual(found, expected, delta=3e-7 * max(1.0, expected), msg=str((n, b, eff, cl)))
+
+    def test_small_known_background_ends_closed_form(self):
+        """Oracle (analytic): Rolke, Lopez and Conrad's interval ends where -2 ln(lambda) rises by the chi-square percentile
+        (arXiv:physics/0403059v5 sec. 2.1 p. 4, claim scifix:C2538). With b and the efficiency known this is solved by the
+        Lambert W function (_rolke_ends_closed_form, evaluated here by bisection)."""
+        for x, branch, expected in ((-math.log(2) / 2, 0, -math.log(2)), (-math.log(2) / 2, -1, -2 * math.log(2))):
+            self.assertAlmostEqual(_lambert_w(x, branch), expected, delta=1e-12)   # W(-ln(2) / 2) = -ln 2 and -2 ln 2
+        self._check_closed_form((0.0, 1e-4, 5e-4))
+
+    def test_known_background_from_the_floor_on_closed_form(self):
+        """Negative control: from b = 0.001 on the floor never acted, and the same closed form holds with and without it."""
+        self._check_closed_form((1e-3, 2e-3, 0.5))
+
+    def test_ends_in_the_mean_do_not_depend_on_the_known_background(self):
+        """Invariant: the count depends on s only through mu = e s + b, so the ends in mu are the same for every b below the
+        lower end. Before, they moved by 0.001 - b."""
+        for n, eff, cl in ((3, 0.5, 0.9), (20, 1.0, 0.95)):
+            ends = [[eff * s + b for s in _rolke_ends(n, b, eff, cl)] for b in (0.0, 1e-5, 1e-4, 5e-4, 1e-3, 0.02, 0.5)]
+            for row in ends[1:]:
+                for found, first in zip(row, ends[0]):
+                    self.assertAlmostEqual(found, first, delta=6e-7 * max(1.0, first), msg=str((n, eff, cl)))
+
+    def test_pre_fix_emulation_shifts_the_ends_by_the_floor(self):
+        """Negative control emulating the pre-fix code: with the model's b held at 0.001 although 0 was given, both ends lie
+        0.001 / eff below the closed form."""
+        setup = R.RolkeSetup(20, b=0.0, eff=0.5)
+        setup.rows[1]["init"] = 1e-3
+        out, _ = R.rolke(setup, 0.95, None)
+        for side, expected in zip(("lower", "upper"), _rolke_ends_closed_form(20, 0.0, 0.5, 0.95)):
+            self.assertAlmostEqual(expected - out["interval"][side], 0.002, delta=3e-5)
 
     # sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX: toys whose auxiliary counts cannot vary failed the ensemble check
     def _ensemble_item(self, *extra, ensemble, toys="60"):
