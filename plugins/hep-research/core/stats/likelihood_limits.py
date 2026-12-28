@@ -136,6 +136,7 @@ from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
 from core.stats.fit_diagnostics import (DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit,
                                         resolved_fit)
+from core.stats.shapes import erfcx
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -363,12 +364,15 @@ def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int,
 
 # ------------------------------------------------------------- asymptotic CLs and expected bands
 BANDS = (("-2sigma", -2), ("-1sigma", -1), ("median", 0), ("+1sigma", 1), ("+2sigma", 2))
+CLS_TAIL_SIGMA = 4.0        # below it 1 - Phi keeps CLs to 1e-11
 
 
 def _cls_asymptotic(q: float, qa: float) -> float:
     """Asymptotic CLs = p_mu / (1 - p_b) for the one-sided q-tilde (Cowan, Cranmer, Gross, Vitells 2011; the
     distribution of q-tilde under mu and under mu' = 0 is arXiv:1007.1727v3 eqs. (69)-(70)):
-    q is q-tilde on the data, qa on the background-only Asimov data set."""
+    q is q-tilde on the data, qa on the background-only Asimov data set. For data more than CLS_TAIL_SIGMA below the
+    background both probabilities are upper tails that 1 - Phi loses to rounding; there the ratio is taken in closed
+    form, Q(x) = exp(-x^2 / 2) erfcx(x / sqrt 2) / 2, the difference of the two exponents being q / 2."""
     nd = NormalDist()
     if qa <= 0.0:
         return 1.0
@@ -376,6 +380,8 @@ def _cls_asymptotic(q: float, qa: float) -> float:
     if q <= qa:
         r = math.sqrt(max(q, 0.0))
         p_mu, one_minus_pb = 1.0 - nd.cdf(r), nd.cdf(ra - r)
+    elif (low := (q - qa) / (2.0 * ra)) > CLS_TAIL_SIGMA:
+        return math.exp(-0.5 * q) * erfcx((low + ra) / math.sqrt(2.0)) / erfcx(low / math.sqrt(2.0))
     else:
         p_mu, one_minus_pb = 1.0 - nd.cdf((q + qa) / (2.0 * ra)), 1.0 - nd.cdf((q - qa) / (2.0 * ra))
     return p_mu / one_minus_pb if one_minus_pb > 0.0 else 1.0
