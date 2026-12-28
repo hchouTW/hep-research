@@ -302,6 +302,32 @@ class CoarseScan(unittest.TestCase):
             end = optimize.brentq(lambda d: GridFitUnits.scipy_fit(d).fun - low.fun - 1.0, low.x[1], low.x[1] + away, xtol=1e-6)
             self.assertAlmostEqual(scan["flat_interval"][key], end, delta=4e-4)       # sigma 0.0026; not quite a parabola
 
+    def test_interval_against_exact_roots(self):
+        # the profile of x is (x - best)^2 / sigma^2 for every correlation: the roots of Delta = 1 in exact fractions
+        import sympy
+        x = sympy.symbols("x")
+        for values in ([-0.5, 0.0, 0.2, 0.4, 0.9], [0.25, 0.36]):
+            for rho in (-0.8, 0.3):
+                for best, sigma in ((0.31, 0.02), (0.3, 0.035)):
+                    with self.subTest(values=values, rho=rho, best=best):
+                        roots = sorted(sympy.solve(((x - sympy.Rational(str(best))) / sympy.Rational(str(sigma))) ** 2 - 1, x))
+                        iv = self.quadratic(values, rho, (best, -0.2), (sigma, 0.05))[1][0]["flat_interval"]
+                        self.assertAlmostEqual(iv["min"], float(roots[0]), delta=1e-5)
+                        self.assertAlmostEqual(iv["max"], float(roots[1]), delta=1e-5)
+
+    def test_the_interval_is_the_same_in_every_unit(self):
+        for u in (1e-12, 1e-3, 1e28):
+            values = [-0.5, 0.0, 0.2, 0.4, 0.9]
+            m2ll = (lambda p, u=u: ((p[0] / u - 0.31) / 0.02) ** 2 + ((p[1] + 0.2) / 0.05) ** 2)
+            spec = dg.parse_scan({"parameter": "x", "values": [v * u for v in values]}, ["x", "y"])
+            iv = dg.profile_scan(m2ll, np.array([0.31 * u, -0.2]), [(-u, u), (-1.0, 1.0)], ["x", "y"], ["linear"] * 2, spec, 0.0)[1][0]
+            self.assertAlmostEqual(iv["flat_interval"]["min"] / u, 0.29, delta=1e-5)
+            self.assertAlmostEqual(iv["flat_interval"]["max"] / u, 0.33, delta=1e-5)
+
+    def test_negative_control_the_points_below_the_threshold_give_no_interval(self):
+        delta = [((v - 0.31) / 0.02) ** 2 for v in (-0.5, 0.0, 0.2, 0.4, 0.9)]
+        self.assertGreater(min(delta), 1.0)      # the interval made of these points is empty
+
     def test_the_interval_is_ordered_and_holds_the_best_fit(self):
         rng = np.random.default_rng(11)
         for _ in range(60):
@@ -1468,6 +1494,28 @@ class CovarianceInputs(unittest.TestCase):
                 with self.subTest(kind=kind, unit=u):
                     code, out = run(sp, ["smooth", "--input", "@i"], i=doc(self.matrix(kind, u), u))
                     self.assertEqual(code, want, str(out)[:300])
+
+    def test_random_matrices_against_exact_minors(self):
+        # a covariance: symmetric with no negative principal minor, decided in exact fractions
+        rng, seen = np.random.default_rng(42), {True: 0, False: 0}
+        for _ in range(60):
+            a, b, c = (Fraction(int(v), 10) for v in rng.integers(-10, 11, 3))
+            other = b if rng.uniform() < 0.7 else b + Fraction(int(rng.integers(1, 5)), 10)
+            least = min(1 - a * a, 1 - b * b, 1 - c * c, 1 + 2 * a * b * c - a * a - b * b - c * c)
+            if least == 0:
+                continue                # singular: rounding decides
+            want = other == b and least > 0
+            seen[want] += 1
+            r = np.array([[1, a, b], [a, 1, c], [other, c, 1]], dtype=float)
+            size = 10.0 ** rng.uniform(-9, -1.5, 3)
+            m = (r * np.outer(size, size)).tolist()
+            code, out = run(ef, ["corrected-yield", "--input", "@i"], i={"efficiency_covariance": m, "bins": [
+                {"n_obs": 100, "efficiency": 0.5}, {"n_obs": 80, "efficiency": 0.4}, {"n_obs": 70, "efficiency": 0.3}]})
+            self.assertEqual(code == 0, want, (r.tolist(), size.tolist(), str(out)[:200]))
+            splits = [{"id": k, "values": (np.array([1.0, 2.0, f]) * size).tolist(), "covariance": m} for k, f in (("a", 1.0), ("b", 1.1))]
+            code, out = run(sc, ["--input", "@i"], i={"splits": splits})
+            self.assertEqual(code == 0, want, (r.tolist(), size.tolist(), str(out)[:200]))
+        self.assertGreater(min(seen.values()), 10)
 
 
 class ConstantRatio(unittest.TestCase):
