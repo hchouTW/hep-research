@@ -15,8 +15,9 @@ Software checks establish contract consistency only, not physical validity.
   `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
 - **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
   specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
-  `unbiased`, and one without a rule for events that fire both triggers. It refuses undecided wording (`scripts/both_fired_rule.py`), warns when a
-  rule does not say how to count, and prints every rule for the reader to confirm: it cannot judge whether a rule makes sense. The specification names the design in the new optional field
+  `unbiased`, and one without a rule for events that fire both triggers. A rule with a marker for later work (TBD,
+  "to be decided", 待定) is refused, too. Every other rule stays an open item for a reader, so a specification with such a plan is at best "acceptable
+  with open inputs". The specification names the design in the new optional field
   `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
   Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
   but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.

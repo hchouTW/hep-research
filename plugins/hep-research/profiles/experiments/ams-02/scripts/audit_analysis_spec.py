@@ -23,13 +23,15 @@ Usage (from the skill directory):
 --trigger-design reads a trigger-design artifact (schema trigger-design/1). It is refused (error) when it is not a valid
 one, when its SHA-256 is not the one in the specification's trigger_design_ref, when the efficiency of a physics path is
 not measured with the method unbiased-stream on a path of role unbiased, or when such a plan states no rule for events that
-fire both the physics and the unbiased trigger. The audit finds rules that are missing or still undecided by their wording
-(scripts/both_fired_rule.py); it cannot judge whether a rule makes sense, and another wording can pass. It therefore prints
-every rule (trigger_design.both_fired_rules in the report) for the reader to confirm. A path that accepts everything is
-measured at the physics seeds that cut. Warnings: a rule without a word on counting, weights or samples, a physics path that
-is off in every prescale column (without a plan the contract refuses it), and two unbiased triggers that can fire together
-without a stated prescale for such events. Its open inputs are reported as unresolved. The warnings of the
-contract are counted (trigger_design.contract_warnings in the report); they and the files
+fire both the physics and the unbiased trigger, that is, when both_fired_rule is missing, is no text, has no letter or digit,
+or contains a marker for later work such as TBD, "to be decided" or 待定 (the page modules/methods/analysis-artifacts.md lists
+them all). A real rule that contains a marker is refused, too, and must be reworded. Every other rule is an open item
+(unresolved) for a reader, who alone can tell whether it is decided and right; no field closes it, so a correct
+specification with such a plan is at best "acceptable with open inputs". A path that accepts everything is measured at
+the physics seeds that cut. Warnings: a physics path that is off in every prescale column (without a plan the contract
+refuses it), and two unbiased triggers that can fire together when the rule does not mention a prescale for such events.
+The open inputs of the design are reported as unresolved. The warnings of the contract are counted
+(trigger_design.contract_warnings in the report); they and the files
 that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
 The low-count threshold (default 20 expected counts in the smallest bin) is a triage
 [Proposal], not a statistical result; toy validation is the real criterion.
@@ -46,6 +48,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import sys as _sys
@@ -55,7 +58,6 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 if str(_PLUGIN_ROOT) not in _sys.path:  # make core/ and contracts/ importable when run as a script
     _sys.path.insert(0, str(_PLUGIN_ROOT))
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
-import both_fired_rule as bfr  # noqa: E402  (wording of a both_fired_rule)
 import yaml_subset  # noqa: E402  (strict YAML subset, standard library only)
 
 ROOT = Path(__file__).resolve().parents[1]  # the ams-02 profile folder
@@ -68,8 +70,15 @@ PROVENANCE = {"documented", "general_method", "proposal", "user_supplied", "unkn
 LABELS = {"Documented", "General method", "Proposal", "Unknown/needs input"}
 GAUSSIAN_LIKE = {"gaussian", "wilks", "asymptotic", "s_over_sqrt_b"}
 SEVERITIES = ("error", "warning", "proposal", "unresolved")
-CONFIRM_RULES = ("Read each rule and confirm that it says how an event that fires both triggers is counted. The audit finds missing and "
-                 "undecided rules by their wording; it cannot judge whether a rule makes sense.")
+# markers for later work in a both_fired_rule; modules/methods/analysis-artifacts.md prints these lists
+MARKER_WORDS = ("TBD", "TBC", "TBA", "TODO", "to do", "FIXME", "XXX", "placeholder", "undecided", "decide later", "decided later")
+MARKER_STARTS = ("to be", "not yet", "yet to be")  # each before one of the next words
+MARKER_VERBS = ("decided", "defined", "determined", "agreed", "confirmed", "specified", "discussed")
+MARKERS_ZH = ("待定", "待決定", "待决定", "待確認", "待确认", "待討論", "待讨论", "尚未決定", "尚未决定", "稍後決定", "稍后决定", "稍後再決定", "稍后再决定", "未定")
+MARKERS_ALONE = ("n/a", "none", "unknown")  # only as the whole text
+MARKER = re.compile(r"(?<![a-z0-9])(?:" + "|".join([*MARKER_WORDS, f"(?:{'|'.join(MARKER_STARTS)}) (?:{'|'.join(MARKER_VERBS)})"]).lower()
+                    + r")(?![a-z0-9])|" + "|".join(MARKERS_ZH) + "(?![義义])")  # 未定義 (undefined) is no marker
+PRESCALE_WORD = re.compile(r"pre-?scal|vorskal|預縮|预缩|預除|预除|分頻|分频")
 CONTRACT_CHECK = "run contracts/validate.py on the design, and contracts/trigger_design.py check on its project"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER_IN_RULE = re.compile(r"[<>≤≥]=?\s*\d|\d\s*[<>≤≥]|=\s*\d")
@@ -91,7 +100,6 @@ class Audit:
     def __init__(self) -> None:
         self.findings: list[dict] = []
         self.contract_warnings: int | None = None  # of the trigger design; None: no design was read
-        self.stated_rules: list[dict] = []  # the both_fired_rule of every unbiased-stream plan
 
     def add(self, severity: str, code: str, path: str, message: str, remedy: str = "") -> None:
         self.findings.append({"severity": severity, "code": code, "path": path, "message": message, "remedy": remedy})
@@ -463,10 +471,35 @@ def _fire_together(rules, first: str, second: str) -> bool:
             and not _behind(rules, first, second) and not _behind(rules, second, first))
 
 
-def _stated_rules(design: dict) -> list:
-    """Every unbiased-stream plan with its both_fired_rule as written (None: left out), for the reader to confirm."""
-    return [{"plan": p.get("id"), "path": p.get("path"), "reference_path": p.get("reference_path"), "both_fired_rule": p.get("both_fired_rule")}
-            for p in map(_d, _l(_d(design.get("extension")).get("efficiency_plan"))) if p.get("method") == "unbiased-stream"]
+def _plain(text: str) -> str:
+    """One form of each character, no case, single spaces, and a space for a hyphen."""
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().replace("-", " ").split())
+
+
+def _rule_problem(rule) -> str | None:
+    """Why a both_fired_rule is none: missing, no text, empty, or with a marker for later work. None: a reader has to judge it."""
+    if rule is None:
+        return "it is missing"
+    if not isinstance(rule, str):
+        return "it is no text"
+    if not any(c.isalnum() for c in rule):
+        return "it is empty"
+    plain = _plain(rule)
+    alone = re.sub(r"^[\W_]+|[\W_]+$", "", plain)
+    marker = MARKER.search(plain)
+    words = marker.group() if marker else alone if alone in MARKERS_ALONE else None
+    return f"it contains the marker '{words}'" if words else None
+
+
+def _mentions_prescale(rule, path_id: str) -> bool:
+    """Whether one sentence of a rule without a marker has the id of the path and, outside it, the word prescale. No more is checked."""
+    if _rule_problem(rule) is not None:
+        return False
+    for sentence in re.split(r"[;；。\n]|\.(?=\s|$)", rule):
+        rest = re.sub(rf"(?<![\w-]){re.escape(path_id)}(?![\w-])", " ", sentence)
+        if rest != sentence and PRESCALE_WORD.search(unicodedata.normalize("NFKC", rest).casefold()):
+            return True
+    return False
 
 
 def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
@@ -488,7 +521,6 @@ def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
         if rows:
             more = f" and {len(rows) - 5} more" if len(rows) > 5 else ""
             a.add(severity, code, "trigger_design", f"{what}: {'; '.join(rows[:5])}{more}", "See contracts/validate.py on the design for each finding")
-    a.stated_rules = _stated_rules(design)
     a.contract_warnings = sum(1 for f in found if f.severity == "warning")
     if any((f.code.startswith("schema.") and f.code != "schema.min_length") or f.code == "number.non_finite" for f in found):
         return  # the checks below rely on the fields and types of the schema
@@ -527,21 +559,22 @@ def _measured_on_unbiased(rules, a: Audit) -> None:
             a.add("error", "trigger_design.reference_not_unbiased", where,
                   f"the reference '{reference}' of an unbiased-stream plan is not a path of role unbiased (role: {role})")
         both = f"events that fire both '{plan['path']}' and '{reference}'"
-        if not bfr.states_a_rule(rule):
-            words = bfr.undecided_wording(rule)
-            why = f"it contains the undecided wording '{words}'" if words else "it is missing, a placeholder or only points elsewhere"
-            a.add("error", "trigger_design.no_both_fired_rule", where, f"no rule for {both}: {why}; both_fired_rule is {rule!r}",
-                  "State both_fired_rule: how such an event is counted and which weight or prescale applies")
-        elif not bfr.says_how_to_count(rule):
-            a.add("warning", "trigger_design.both_fired_rule_unclear", where,
-                  f"the rule for {both} has no word on counting, weights or samples that the audit knows; both_fired_rule is {rule!r}",
-                  "Check that it says how such an event is counted, or write it so, such as 'counted once, with weight one'")
+        problem = _rule_problem(rule)
+        if problem:
+            a.add("error", "trigger_design.no_both_fired_rule", where, f"no rule for {both}: {problem}; both_fired_rule is {rule!r}",
+                  "State both_fired_rule: how such an event is counted, with which weight or prescale. Write a real rule without the marker")
+        else:
+            a.add("unresolved", "trigger_design.both_fired_rule_to_confirm", where,
+                  f"the rule for {both} is {rule!r}. A reader must answer: how is such an event counted, with which weight or prescale?",
+                  "Read the rule: it must be decided and right. The audit does not judge it, and this item always stays open")
         open_pairs = [k for k, p in paths.items() if role == p["role"] == "unbiased" and k != reference
-                      and _fire_together(rules, reference, k) and not bfr.names_prescale(rule or "", k)]
+                      and _fire_together(rules, reference, k) and not _mentions_prescale(rule, k)]
         if open_pairs:
             a.add("warning", "trigger_design.no_unbiased_overlap_rule", where,
-                  f"'{reference}' and {open_pairs} are unbiased triggers that can fire together, and both_fired_rule does not name the prescale of such events",
-                  "Name the other unbiased path in both_fired_rule with the prescale of events that have both (C256: a case where it was undefined)")
+                  f"'{reference}' and {open_pairs} are unbiased triggers that can fire together, and no sentence of both_fired_rule "
+                  "names the other one with a prescale (or the rule is open)",
+                  "Name the other unbiased path in both_fired_rule with the prescale of events that have both (C256: a case where it was undefined). "
+                  "The audit only sees that a prescale is mentioned")
 
 
 def _unique_keys(pairs: list) -> dict:
@@ -582,8 +615,7 @@ def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshol
     report = {"verdict": verdict, "counts": counts, "findings": a.findings,
               "note": "A clean audit shows internal completeness and consistency, not that the physics is right."}
     if a.contract_warnings is not None:
-        report["trigger_design"] = {"contract_warnings": a.contract_warnings, "see": CONTRACT_CHECK,
-                                    "both_fired_rules": a.stated_rules, "confirm": CONFIRM_RULES}
+        report["trigger_design"] = {"contract_warnings": a.contract_warnings, "see": CONTRACT_CHECK}
     return report
 
 
@@ -595,12 +627,7 @@ def render_markdown(report: dict, title: str = "") -> str:
     out = [f"# Analysis review{': ' + title if title else ''}", "", "## Verdict", f"**{report['verdict']}**: {why}.", ""]
     if "trigger_design" in report:
         design = report["trigger_design"]
-        out += [f"The contract has {design['contract_warnings']} warning(s) on the trigger design, not counted here: {design['see']}.", "",
-                "## Rules to confirm", design["confirm"]]
-        out += [f"- `{r['plan']}` (`{r['path']}` on `{r['reference_path']}`): "
-                + ("no rule" if r["both_fired_rule"] is None else json.dumps(r["both_fired_rule"], ensure_ascii=False))
-                for r in design["both_fired_rules"]] or ["No unbiased-stream plan."]
-        out.append("")
+        out += [f"The contract has {design['contract_warnings']} warning(s) on the trigger design, not counted here: {design['see']}.", ""]
     for sev, head in (("error", "Defects (errors)"), ("warning", "Gaps (warnings)"), ("proposal", "Proposals"), ("unresolved", "Unresolved inputs")):
         rows = [x for x in f if x["severity"] == sev]
         out.append(f"## {head}")

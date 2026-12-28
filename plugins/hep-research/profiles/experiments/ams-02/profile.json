@@ -84,11 +84,10 @@
   {
    "name": "analysis-spec-audit",
    "status": "tested-in-declared-environment",
-   "scope": "Internal completeness and consistency of a JSON or strict-YAML AMS analysis specification and, with --trigger-design, of the trigger design it names (physics-trigger efficiency measured with unbiased-stream, a rule for events that fire both); a clean audit is not physical validity",
+   "scope": "Internal completeness and consistency of a JSON or strict-YAML AMS analysis specification and, with --trigger-design, of the trigger design it names (physics-trigger efficiency measured with unbiased-stream, a rule without a marker for later work for events that fire both; the rule itself is left to a reader); a clean audit is not physical validity",
    "tests": [
     "tests/test_analysis_spec.py",
     "tests/test_trigger_design_audit.py",
-    "tests/test_both_fired_rule.py",
     "tests/test_yaml_subset.py"
    ]
   },

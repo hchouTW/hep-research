@@ -19,6 +19,7 @@ from contracts.validate import validate_artifact  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 SPEC, DESIGN = FIX / "spec_valid.json", FIX / "trigger_design_unbiased_stream.json"
+TO_CONFIRM, NO_RULE = "trigger_design.both_fired_rule_to_confirm", "trigger_design.no_both_fired_rule"
 CLAIMS = json.loads((ROOT / "evidence" / "claims.json").read_text(encoding="utf-8"))
 
 
@@ -27,7 +28,13 @@ def as_bytes(design) -> bytes:
 
 
 def found(edit=None, edit_spec=None):
-    """{code: severity} of the trigger-design findings, for the valid design and specification after the edits."""
+    """{code: severity} of the trigger-design findings, for the valid design and specification after the edits. The rules that
+    a reader has to confirm are always there and are left out here; RuleTests reads them."""
+    return {f["code"]: f["severity"] for f in rows(edit, edit_spec) if f["code"] != TO_CONFIRM}
+
+
+def rows(edit=None, edit_spec=None):
+    """The trigger-design findings of the valid design and specification after the edits."""
     design = json.loads(DESIGN.read_text(encoding="utf-8"))
     if edit is not None:
         edit(design)
@@ -37,7 +44,7 @@ def found(edit=None, edit_spec=None):
     if edit_spec is not None:
         edit_spec(spec)
     report = aas.audit_spec(spec, CLAIMS, trigger_design=raw)
-    return {f["code"]: f["severity"] for f in report["findings"] if f["code"].startswith("trigger_design.")}
+    return [f for f in report["findings"] if f["code"].startswith("trigger_design.")]
 
 
 def plan(design, path):
@@ -142,51 +149,78 @@ class RefusedDesignTests(unittest.TestCase):
                 path["role"] = "monitoring"
         self.assertEqual(found(edit).get("trigger_design.no_physics_path"), "error")
 
-    def test_placeholders_are_no_rule(self):
-        for text in ("to be decided", "TODO", "todo: ask the trigger group", "-", "?", "none.", "not defined", "Not  yet defined!", "To be determined",
-                     "No rule", "no rule yet", "N.A.", "null", "undefined", "not applicable", "unbekannt", "noch nicht festgelegt", "wird noch festgelegt",
-                     "nicht definiert", "keine Regel", "未定", "尚未決定", "尚未决定", "沒有規則", "目前未知。",
-                     "to be decided by the trigger group", "weight one, as long as the group has not agreed otherwise", "decision pending", "稍後決定"):
-            self.assertEqual(found(change("ions", both_fired_rule=text)).get("trigger_design.no_both_fired_rule"), "error", text)
 
-    def test_rules_in_several_languages_are_accepted(self):
-        for text in ("counted once", "weight one", "weight 1", "計一次", "none is dropped: weight one",
-                     "not applicable to the numerator; weight one in the denominator",
-                     "Ereignisse mit beiden Triggern zählen einmal mit Gewicht 1", "兩個觸發都有的事例以權重1計一次", "权重为一",
-                     "undefined prescales do not occur: both count once",
-                     "each event is counted once, by the first trigger that fires; events with a later second trigger get no extra weight"):
-            self.assertEqual(found(change("ions", both_fired_rule=text)), {}, text)
+class RuleTests(unittest.TestCase):
+    """The audit finds a missing rule and the listed markers; every other text is an open item for a reader."""
 
-    def test_text_that_does_not_say_how_to_count_is_a_warning(self):
-        for text in ("the usual convention", "les deux déclenchements sont traités ensemble"):
-            self.assertEqual(found(change("ions", both_fired_rule=text)), {"trigger_design.both_fired_rule_unclear": "warning"}, text)
+    def of_ions(self, text, *edits):
+        design_rows = rows(both(change("ions", both_fired_rule=text), *edits))
+        return [f for f in design_rows if f["path"].endswith(".ions_from_unbiased") and f["code"] in (NO_RULE, TO_CONFIRM)]
 
-    def test_every_rule_is_printed_for_the_reader(self):
+    def test_a_marker_is_an_error_wherever_it_stands(self):
+        for text, marker in (("TBD", "tbd"), ("The weight of events that fire both triggers is TBD.", "tbd"),
+                             ("weight one (tbc)", "tbc"), ("TBA", "tba"),
+                             ("權重TBD", "tbd"), ("ＴＯＤＯ: ask the trigger group", "todo"), ("counted once; to do", "to do"), ("FIXME weight", "fixme"), ("xxx", "xxx"),
+                             ("placeholder for the rule", "placeholder"), ("still undecided", "undecided"), ("we decide later", "decide later"),
+                             ("If an event fires both triggers the weight is to be agreed.", "to be agreed"), ("Not  yet\ndefined!", "not yet defined"),
+                             ("weight one, to-be-confirmed", "to be confirmed"), ("the weight is yet to be determined", "yet to be determined"),
+                             ("兩個觸發都有的事例權重待定", "待定"), ("計一次，待確認", "待確認"), ("权重尚未决定", "尚未决定"), ("稍後再決定", "稍後再決定"),
+                             ("權重未定", "未定"), ("N/A", "n/a"), (" none. ", "none"), ("Unknown", "unknown"),
+                             ("events whose charge is not yet defined are counted once", "not yet defined")):  # a real rule: reword it
+            found_rows = self.of_ions(text)
+            self.assertEqual([(f["code"], f["severity"]) for f in found_rows], [(NO_RULE, "error")], text)
+            self.assertIn(f"the marker '{marker}'", found_rows[0]["message"])
+            self.assertIn(f"both_fired_rule is {text!r}", found_rows[0]["message"])
+
+    def test_every_listed_marker_works_and_is_printed_in_the_page(self):
+        page = (ROOT / "modules" / "methods" / "analysis-artifacts.md").read_text(encoding="utf-8")
+        for marker in (*aas.MARKER_WORDS, *aas.MARKERS_ZH, *(f"{a} {b}" for a in aas.MARKER_STARTS for b in aas.MARKER_VERBS)):
+            self.assertIn("marker", aas._rule_problem(f"weight one, {marker}, for both"), marker)
+        for marker in aas.MARKERS_ALONE:
+            self.assertIn("marker", aas._rule_problem(marker))
+            self.assertIsNone(aas._rule_problem(f"{marker} is lost, weight one"))
+        simplified = str.maketrans("决确认讨论后", "決確認討論後")
+        for word in (*aas.MARKER_WORDS, *aas.MARKER_STARTS, *aas.MARKER_VERBS, *aas.MARKERS_ALONE, *(m.translate(simplified) for m in aas.MARKERS_ZH)):
+            self.assertIn(word, page)
+
+    def test_no_text_is_an_error(self):
+        for text in ("", "  ", "-", "?!", "……"):
+            found_rows = self.of_ions(text)
+            self.assertEqual([f["code"] for f in found_rows], [NO_RULE], text)
+            self.assertIn("it is empty", found_rows[0]["message"])
+        self.assertEqual([aas._rule_problem(x) for x in (None, 1, ["once"])], ["it is missing", "it is no text", "it is no text"])
+
+    def test_every_other_text_is_an_open_item_with_the_full_rule(self):
+        long_rule = "an event that fires both is counted once, " + "and so on, " * 100 + "with weight one"
+        for text in ("weight one", "counted once", "計一次", "compté une fois", "未定義觸發位元的事例先排除；兩者皆有者權重為一", "Weight one; no event is missing.", long_rule,
+                     "events with a veto do not count, all others have weight one",  # no "to do": whole words
+                     "we decide the weight later", "the prescale is pending", "Counted once, I think.",
+                     "可能計一次", "see the analysis note", "no rule"):  # open, unlisted
+            found_rows = self.of_ions(text)
+            self.assertEqual([(f["code"], f["severity"]) for f in found_rows], [(TO_CONFIRM, "unresolved")], text)
+            for part in (repr(text), "'ions'", "'unbiased'", "how is such an event counted, with which weight or prescale?"):
+                self.assertIn(part, found_rows[0]["message"])
+
+    def test_one_item_for_each_plan_that_is_asked_for_a_rule(self):
+        def cross_check(design):
+            design["extension"]["efficiency_plan"].append(dict(plan(design, "ions"), id="cross_check", method="simulation", both_fired_rule="TBD"))
+        for edit, plans in ((None, ["ions_from_unbiased", "single_charge_from_unbiased"]), (cross_check, ["ions_from_unbiased", "single_charge_from_unbiased"]),
+                            (switched_off("ions"), ["single_charge_from_unbiased"])):
+            listed = [f["path"].rsplit(".", 1)[1] for f in rows(edit) if f["code"] in (NO_RULE, TO_CONFIRM)]
+            self.assertEqual(sorted(listed), plans)
+
+    def test_a_correct_specification_keeps_the_open_items(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))
-
-        def left_out(design):
-            del plan(design, "ions")["both_fired_rule"]
-
-        def invalid(design):
-            design["extension"]["paths"][0]["pass_name"] = "x"
-        for edit, rule in ((change("ions", both_fired_rule="weight one"), "weight one"), (change("ions", both_fired_rule="稍後決定"), "稍後決定"),
-                           (left_out, None), (both(invalid, change("ions", both_fired_rule="weight two")), "weight two")):
-            design = json.loads(DESIGN.read_text(encoding="utf-8"))
-            edit(design)
-            report = aas.audit_spec(spec, CLAIMS, trigger_design=as_bytes(design))
-            listed = report["trigger_design"]["both_fired_rules"]
-            self.assertEqual([(r["path"], r["both_fired_rule"]) for r in listed],
-                             [("single_charge", plan(design, "single_charge")["both_fired_rule"]), ("ions", rule)])
-            self.assertIn("cannot judge whether a rule makes sense", report["trigger_design"]["confirm"])
-            text = aas.render_markdown(report)
-            self.assertIn("## Rules to confirm", text)
-            self.assertIn("no rule" if rule is None else f'"{rule}"', text)
+        spec["trigger_design_ref"] = {"ref": DESIGN.name, "sha256": hashlib.sha256(DESIGN.read_bytes()).hexdigest()}
+        before = aas.audit_spec(json.loads(SPEC.read_text(encoding="utf-8")), CLAIMS)["counts"]
+        report = aas.audit_spec(spec, CLAIMS, trigger_design=DESIGN.read_bytes())
+        self.assertEqual((report["verdict"], report["counts"]), ("acceptable with open inputs", dict(before, unresolved=before["unresolved"] + 2)))
+        text = aas.render_markdown(report)
+        rule = plan(json.loads(DESIGN.read_text(encoding="utf-8")), "ions")["both_fired_rule"]
+        self.assertIn(repr(rule), text[text.index("## Unresolved inputs"):])
 
     def test_the_missing_rule_does_not_cite_the_case_of_two_unbiased_triggers(self):
-        design = json.loads(DESIGN.read_text(encoding="utf-8"))
-        change("ions", both_fired_rule="unknown")(design)
-        rows = aas.audit_spec(json.loads(SPEC.read_text(encoding="utf-8")), CLAIMS, trigger_design=as_bytes(design))["findings"]
-        row = next(f for f in rows if f["code"] == "trigger_design.no_both_fired_rule")
+        row = self.of_ions("unknown")[0]
         self.assertNotIn("C256", row["message"] + row["remedy"])
 
 
@@ -282,9 +316,14 @@ class SwitchedOffAndOverlapTests(unittest.TestCase):
         ruled = [change(k, both_fired_rule=rule) for k in ("ions", "single_charge")]
         self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), *ruled)))
         self.assertEqual(found(both(second_unbiased(), ruled[0])).get(self.OVERLAP), "warning")  # one of the two plans is open
-        for text in ("counted once, also when unbiased_em fired", "counted once with weight 1; unbiased_em is ignored", "weight 1 with unbiased_em too"):
+        for text in ("counted once, also when unbiased_em fired", "counted once with weight 1; unbiased_em is ignored", "weight 1 with unbiased_em too",
+                     "with unbiased_em the weight is 90.99", "weight one with unbiased_em. The prescale is 90.99.", "the prescale with unbiased_em2 is 90.99",
+                     "weight one; for events with unbiased_em too the prescale is TBD", "the prescale is 90.99 with unbiased_em; rest to be decided"):
             named = [change(k, both_fired_rule=text) for k in ("ions", "single_charge")]
             self.assertEqual(found(both(second_unbiased(), *named)).get(self.OVERLAP), "warning", text)
+        for text in ("與 unbiased_em 同時觸發者，預縮放為 90.99", "weight one. With unbiased_em the prescale is 90.99."):
+            named = [change(k, both_fired_rule=text) for k in ("ions", "single_charge")]
+            self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), *named)), text)
 
     def test_unbiased_triggers_that_do_not_fire_together(self):
         self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), switched_off("unbiased_em"))))
