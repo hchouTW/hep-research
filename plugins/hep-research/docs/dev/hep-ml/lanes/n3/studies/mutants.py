@@ -26,4 +26,4 @@ def run(i):
     if a: (d / S).write_text(text.replace(a, b))
     p = subprocess.run([sys.executable, "-B", "-m", "unittest", T[:-3].replace("/", ".")], cwd=d, capture_output=True, text=True)
     return f"{name:18s} {kind:42s} rc {p.returncode} killed by: " + (", ".join(sorted({x + ' (' + w + ')' for w, x in re.findall(r"^(FAIL|ERROR): (\w+)", p.stderr, re.M)})) or "-")
-with ThreadPoolExecutor(4) as ex: print("\n".join(ex.map(run, range(len(M)))))
+with ThreadPoolExecutor(4) as pool: print("\n".join(pool.map(run, range(len(M)))))

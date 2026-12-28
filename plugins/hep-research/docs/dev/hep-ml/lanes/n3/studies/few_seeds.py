@@ -12,11 +12,11 @@ import numpy as np
 sys.path.insert(0, "skills/hep-ml/scripts")
 import compare_model_runs as cmr
 CASES = [(a, b, r) for a, b in ((2, 2), (3, 3), (2, 10)) for r in (3, 1, 0.5, 0.3, 0.15)]
-SLOPE = math.exp(-0.25) / math.sqrt(2 * math.pi) / math.sqrt(2); SE = 0.01483; y = np.arange(2000) % 2; res = {}
+SLOPE = math.exp(-0.25) / math.sqrt(2 * math.pi) / math.sqrt(2); STANDARD_ERROR = 0.01483; y = np.arange(2000) % 2; res = {}
 jobs = [(c, i) for i in range(2000) for c in range(len(CASES))]
 for c, i in jobs[int(os.environ["HEPML_TASK"])::int(os.environ["HEPML_NTASKS"])]:
     a, b, ratio = CASES[c]; rng = np.random.default_rng(np.random.SeedSequence([20261229, c, i]))
-    tau = SE / ratio / math.sqrt(1 / a + 1 / b) / SLOPE; arms = []                                  # seed SE = SE / ratio
+    tau = STANDARD_ERROR / ratio / math.sqrt(1 / a + 1 / b) / SLOPE; arms = []                                  # seed SE = SE / ratio
     for n in (a, b):
         z = rng.normal(size=2000); d = {"id": np.arange(2000), "label": y}
         d.update({f"score_{s}": z + y * (1 + rng.normal(0, tau)) for s in range(n)}); arms.append(d)
