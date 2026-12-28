@@ -97,8 +97,32 @@ def unchanged_cases():
     ]
 
 
+def refused_cases():
+    """The same for invocations that were refused already."""
+    rows = run_rows(12)
+    gaps = [{**r, "run": ""} if k < 2 else r for k, r in enumerate(rows)]
+    timed = (*KEYS, "--mode", "temporal")
+    return [
+        ("null group", "t.csv", gaps, KEYS),
+        ("missing column", "t.csv", rows, ("--id-column", "event", "--group-column", "sector")),
+        ("missing column in JSON", "t.json", rows, ("--id-column", "number", "--group-column", "run")),
+        ("repeated ID", "t.csv", [*rows, rows[0]], KEYS),
+        ("no rows", "t.csv", "event,run\n", KEYS),
+        ("no JSON", "t.json", "{", KEYS),
+        ("sum of the fractions", "t.csv", rows, (*KEYS, "--fractions", "0.6", "0.6", "0.2")),
+        ("one split", "t.csv", rows, (*KEYS, "--fractions", "1", "0", "0")),
+        ("one fold", "t.csv", rows, (*KEYS, "--folds", "1")),
+        ("too many folds", "t.csv", rows, (*KEYS, "--folds", "20")),
+        ("temporal without times", "t.csv", rows, timed),
+        ("temporal folds", "t.csv", rows, (*timed, "--time-column", "time", "--folds", "3")),
+        ("temporal strata", "t.csv", rows, (*timed, "--time-column", "time", "--stratify-column", "period")),
+        ("text as time", "t.csv", rows, (*timed, "--time-column", "label")),
+        ("empty class", "t.csv", [{**r, "label": "s" if r["run"] == "run3" else "b"} for r in rows], (*KEYS, "--label-column", "label")),
+        ("flag as group", "t.json", [{**r, "run": True} for r in rows], KEYS)]
+
+
 def run_case(module, file_name, content, options):
-    """(exit code, bytes of the manifest, stdout without the output path) of one call of a version of the script."""
+    """(exit code, bytes of the manifest, stdout without the paths) of one call of a version of the script."""
     with tempfile.TemporaryDirectory() as td:
         table, out, shown = Path(td) / file_name, Path(td) / "splits.json", io.StringIO()
         if isinstance(content, str):
@@ -110,7 +134,17 @@ def run_case(module, file_name, content, options):
             write_table(table, content)
         with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(io.StringIO()):
             code = module.main([str(table), "--out", str(out), *options])
-        return code, out.read_bytes(), shown.getvalue().replace(str(out), "OUT")
+        text = shown.getvalue().replace(str(out), "OUT").replace(str(table), "TABLE")
+        return code, out.read_bytes() if out.exists() else b"", text
+
+
+def as_before(text):
+    """Stdout without the additions: `warnings` for a CSV file the shared reader refuses, `status_label` of a refusal, and
+    the mode hash in the refusal of temporal folds."""
+    report = json.loads(text.replace("--mode random-groups or hash only", "--mode random-groups only"))
+    if report["status"] == "ok":
+        return json.dumps({k: v for k, v in report.items() if k != "warnings"}, indent=1) + "\n"
+    return json.dumps({k: v for k, v in report.items() if k != "status_label"}) + "\n"
 
 
 def digest(*parts):
@@ -137,6 +171,31 @@ UNCHANGED = {
     "blank and ragged lines": ("0af50ca5b6940380", "7f7382c40120c1fc"),
     "other suffix": ("5fda366c4cecdbf4", "906ecf954f8c1bf4"),
 }
+
+# name: digest of stdout, written by the version before
+REFUSED = {
+    "null group": "2636d261d8fcdb80",
+    "missing column": "69a7b26d7c24c5fb",
+    "missing column in JSON": "0348864cf4059039",
+    "repeated ID": "b7909b694587eaa9",
+    "no rows": "7ddf7a05c80fe422",
+    "no JSON": "d74112d0a2239c9c",
+    "sum of the fractions": "aa61380c510cdf15",
+    "one split": "b0e9d5943b789d15",
+    "one fold": "158ae720e7681f49",
+    "too many folds": "33865f2b7b3abcde",
+    "temporal without times": "808923e11797e701",
+    "temporal folds": "bfc3d820b7811f19",
+    "temporal strata": "9082b904640cfccd",
+    "text as time": "c1274882dc105f6e",
+    "empty class": "63bd023f1ca0a847",
+    "flag as group": "6d793425bef6c90f",
+}
+CHECKER_REPORTS = "02f76cdf227f9652"  # digest of ten reports of check_split_integrity.py, written by the version before
+# the long options of the version before; every prefix that named one of them must still do so
+EARLIER_OPTIONS = ("--id-column", "--group-column", "--time-column", "--label-column", "--allow-empty-class", "--stratify-column",
+                   "--mode", "--fractions", "--folds", "--seed", "--null-group-policy", "--case-sensitive", "--format", "--status",
+                   "--out", "--help")
 
 
 class SplitCase(unittest.TestCase):
@@ -181,13 +240,37 @@ class UnchangedManifestTests(unittest.TestCase):
         for name, file_name, content, options in unchanged_cases():
             with self.subTest(name):
                 code, manifest, shown = run_case(mgs, file_name, content, options)
-                report = json.loads(shown)
-                self.assertEqual((code, "warnings" in report), (0, name in ("pandas index", "blank and ragged lines")))
-                if "warnings" in report:  # the one addition: why the shared reader refuses this file
-                    del report["warnings"]
-                    shown = json.dumps(report, indent=1) + "\n"
-                self.assertEqual((digest(manifest), digest(shown)), UNCHANGED[name])
+                warned = "warnings" in json.loads(shown)
+                self.assertEqual((code, warned), (0, name in ("pandas index", "blank and ragged lines")))
+                if not warned:
+                    self.assertEqual(shown, as_before(shown))
+                self.assertEqual((digest(manifest), digest(as_before(shown))), UNCHANGED[name])
                 self.assertNotIn("assignment", json.loads(manifest))
+
+    def test_refused_calls_differ_by_the_status_label_only(self):
+        for name, file_name, content, options in refused_cases():
+            with self.subTest(name):
+                code, manifest, shown = run_case(mgs, file_name, content, options)
+                self.assertEqual((code, manifest, json.loads(shown)["status_label"]), (2, b"", "unvalidated"))
+                self.assertEqual(digest(as_before(shown)), REFUSED[name])
+
+    def test_every_earlier_abbreviation_still_names_its_option(self):
+        parser = mgs.build_parser()
+        checked = 0
+        for option in EARLIER_OPTIONS:
+            for end in range(3, len(option) + 1):
+                prefix = option[:end]
+                if [o for o in EARLIER_OPTIONS if o.startswith(prefix)] != [option] or option == "--help":
+                    continue
+                values = {"--fractions": ["0.5", "0.3", "0.2"], "--mode": ["temporal"], "--folds": ["3"], "--seed": ["4"],
+                          "--format": ["json"], "--status": ["synthetic"], "--null-group-policy": ["drop"],
+                          "--allow-empty-class": [], "--case-sensitive": []}.get(option, ["value"])
+                required = [x for o in ("--id-column", "--group-column", "--out") for x in (o, "first")]
+                with self.subTest(prefix), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(vars(parser.parse_args(["t.csv", *required, prefix, *values])),
+                                     vars(parser.parse_args(["t.csv", *required, option, *values])))
+                checked += 1
+        self.assertGreater(checked, 100)
 
 
 class HashModeTests(SplitCase):
@@ -240,6 +323,17 @@ class HashModeTests(SplitCase):
                 self.assertAlmostEqual(entry["fraction_standard_deviation"], of_rows, places=12)
                 self.assertEqual(entry["requested_fraction"], fraction)
 
+    def test_few_or_unequal_groups_give_a_warning(self):
+        """The standard deviation of a fraction f is sqrt(f (1 - f) sum n^2) / sum n; the limit is a quarter of f. For equal
+        groups and f = 0.2 that is 64 groups."""
+        def equal(count, large=1):
+            return [{"event": f"e{g}_{i}", "run": str(g)} for g in range(count) for i in range(large if g == 0 else 1)]
+        for rows, warned in ((equal(63), True), (equal(65), False), (equal(300), False), (equal(300, 60), True)):
+            report = self.made(rows, "--mode", "hash")[0]
+            self.assertEqual(any("uncertain" in w for w in report.get("warnings", [])), warned, len(rows))
+        self.assertIn("['val', 'test']", self.made(equal(63), "--mode", "hash")[0]["warnings"][0])
+        self.assertNotIn("warnings", self.split(equal(20))[1])
+
     def test_a_group_is_hashed_after_normalization_with_the_recorded_case_rule(self):
         written = [("7", 7.0), ("RunA ", "runa"), ("12", " 12.0")]
         rows = [{"event": f"e{k}{v}", "run": pair[v]} for k, pair in enumerate(written) for v in (0, 1)]
@@ -271,7 +365,7 @@ class HashModeTests(SplitCase):
                 ("--seed has no effect", ("--seed", "3")), ("--stratify-column does not go", ("--stratify-column", "label")),
                 ("non-empty --salt", ("--salt", "")), ("either --folds or --fractions", ("--folds", "3", "--fractions", "1", "0", "0")),
                 ("must sum to exactly 1", ("--fractions", "0.7999999", "0.2", "0")), ("at least 2", ("--folds", "1")),
-                ("--allow-removed-rows", ("--allow-removed-rows",))):
+                ("--drop-removed-rows", ("--drop-removed-rows",))):
             self.refused(pattern, rows, "--mode", "hash", *options)
         self.refused("--salt works with --mode hash only", rows, "--salt", "s")
         self.refused("received no group.*--folds", rows[:60], "--mode", "hash", "--folds", "15")
@@ -309,6 +403,67 @@ class ExtensionTests(SplitCase):
         self.split(equal[:800], "--folds", "5", name="old.json")
         report = self.extended(equal, "--folds", "5")[0]
         self.assertEqual({s["groups"] for s in report["splits"].values()}, {140})
+
+    def test_unequal_old_folds_are_filled_up(self):
+        """Old folds of 100, 10 and 10 rows and 18 new groups of 10 rows: 100 rows in each fold."""
+        def group(name, size):
+            return [{"event": f"{name}_{i}", "run": name} for i in range(size)]
+        rows = [*group("a", 100), *group("b", 10), *group("c", 10)]
+        old = {"fold0": [r["event"] for r in rows[:100]], "fold1": [r["event"] for r in rows[100:110]],
+               "fold2": [r["event"] for r in rows[110:]], "groups": {r["event"]: r["run"] for r in rows}}
+        (self.folder / "old.json").write_text(json.dumps(old), encoding="utf-8")
+        report = self.extended([*rows, *(r for g in range(18) for r in group(f"late{g}", 10))], "--folds", "3")[0]
+        self.assertEqual([report["splits"][f"fold{k}"]["rows"] for k in range(3)], [100, 100, 100])
+
+    def test_each_stratum_is_filled_up_on_its_own(self):
+        """Old fractions 0.4/0.3/0.3, new ones 0.6/0.2/0.2: every stratum reaches the new fractions within one group."""
+        rows = [{"event": f"e{r}_{i}", "run": str(r), "period": "P1" if r % 4 == 0 else "P2"} for r in range(800) for i in range(3)]
+        strata = ("--stratify-column", "period")
+        self.split(rows[:1200], *strata, "--fractions", "0.4", "0.3", "0.3", name="old.json")
+        report = self.extended(rows, *strata, "--fractions", "0.6", "0.2", "0.2")[0]
+        for stratum, groups in (("p1", 200), ("p2", 600)):
+            for name, wanted in zip(SPLITS, (0.6, 0.2, 0.2)):
+                self.assertLessEqual(abs(report["strata"][stratum]["splits"][name] / 3 - wanted * groups), 1, (stratum, name))
+        self.split(rows[:1200], *strata, "--folds", "4", name="old.json")
+        report = self.extended(rows, *strata, "--folds", "4")[0]
+        self.assertEqual([set(report["strata"][s]["splits"].values()) for s in ("p1", "p2")], [{150}, {450}])
+
+    def test_fractions_and_folds_come_from_the_old_record(self):
+        equal = [{"event": f"e{r}", "run": str(r)} for r in range(140)]
+        chosen = ("--fractions", "0.8", "0.1", "0.1")
+        self.split(equal[:100], *chosen, name="legacy.json")
+        first = self.made(equal[:120], *chosen, "--extend", str(self.folder / "legacy.json"), name="old.json")[0]
+        self.assertNotIn("warnings", first)
+        report, manifest = self.extended(equal)
+        self.assertEqual([report["splits"][n]["groups"] for n in SPLITS], [112, 14, 14])
+        self.assertEqual(manifest["assignment"]["fractions"], [0.8, 0.1, 0.1])
+        self.assertEqual((report["taken_from_old_manifest"], report["defaults_used"]), (["--fractions"], ["--mode", "--seed"]))
+        self.assertNotIn("warnings", report)
+        report = self.extended(equal, "--fractions", "0.6", "0.2", "0.2")[0]  # an explicit value wins and is reported
+        self.assertEqual(report["assignment"]["fractions"], [0.6, 0.2, 0.2])
+        self.assertRegex(" ".join(report["warnings"]), r"made with fractions \[0.8, 0.1, 0.1\]")
+        report = self.made(equal, "--extend", str(self.folder / "legacy.json"))[0]  # no record: the default, with a warning
+        self.assertRegex(" ".join(report["warnings"]), "no record of its fractions.*0.6 0.2 0.2")
+        self.assertEqual((report["assignment"]["fractions"], report["defaults_used"]), ([0.6, 0.2, 0.2], ["--mode", "--seed", "--fractions"]))
+        self.split(equal[:100], "--folds", "4", name="legacy.json")
+        self.made(equal[:120], "--folds", "4", "--extend", str(self.folder / "legacy.json"), name="old.json")
+        report = self.extended(equal)[0]
+        self.assertEqual((report["folds"], report["taken_from_old_manifest"]), (4, ["--folds"]))
+        self.assertEqual({entry["groups"] for entry in report["splits"].values()}, {35})
+        self.refused("has the splits", equal, *chosen, "--extend", str(self.folder / "old.json"))
+
+    def test_a_hash_manifest_is_extended_by_its_own_rule(self):
+        rows = run_rows(200)
+        for options in (("--folds", "3"), ("--fractions", "0.5", "0.3", "0.2")):
+            self.made(rows[:300], "--mode", "hash", "--salt", "abc", *options, name="old.json")
+            anew = self.made(rows, "--mode", "hash", "--salt", "abc", *options)[1]
+            report, manifest = self.extended(rows, "--mode", "hash")
+            self.assertEqual(manifest["assignment"].pop("extended_from"), checks.sha256_of(self.folder / "old.json"))
+            self.assertEqual(manifest, anew)
+            self.assertEqual(report["taken_from_old_manifest"], [options[0], "--salt"])
+            for other in (("--salt", "b"), ("--fractions", "0.4", "0.4", "0.2"), ("--folds", "3", "--salt", "b")):
+                self.refused("--extend: (with --mode hash|the old manifest has the splits)", rows, "--mode", "hash", *other,
+                             "--extend", str(self.folder / "old.json"))
 
     def test_a_split_that_is_too_large_already_gets_no_new_group(self):
         equal = [{"event": f"e{r}", "run": str(r)} for r in range(110)]
@@ -354,13 +509,14 @@ class ExtensionTests(SplitCase):
         self.assertEqual(record["extended_from"], checks.sha256_of(self.folder / "old.json"))
         self.assertEqual(report["extension"]["old_manifest_sha256"], record["extended_from"])
         self.assertEqual(report["defaults_used"], ["--mode", "--fractions"])
+        self.assertEqual(report["taken_from_old_manifest"], [])
 
     def test_rows_that_are_gone_need_a_word(self):
         rows = run_rows(60)
         before = placed(self.split(rows, name="old.json")[2])
         old = ("--extend", str(self.folder / "old.json"))
         self.refused(r"\d+ ID\(s\) of the old manifest", rows[20:], *old)
-        report, manifest = self.made(rows[20:], *old, "--allow-removed-rows")
+        report, manifest = self.made(rows[20:], *old, "--drop-removed-rows")
         self.assertEqual(report["extension"]["rows_removed"], 20)
         self.assertEqual(placed(manifest), {i: before[i] for i in placed(manifest)})
 
@@ -369,7 +525,7 @@ class ExtensionTests(SplitCase):
         old = ("--extend", str(self.folder / "old.json"))
         timed = ("--mode", "temporal", "--time-column", "time")
         self.split(rows, name="old.json")
-        self.refused("not needed with --mode hash", rows, *old, "--mode", "hash")
+        self.refused("made with --mode random-groups, not hash", rows, *old, "--mode", "hash")
         self.refused("made with --mode random-groups, not temporal", rows, *old, *timed)
         self.refused("has the splits", rows, *old, "--folds", "3")
         self.refused("has the splits", rows, *old, "--fractions", "0.5", "0.5", "0")
@@ -377,7 +533,7 @@ class ExtensionTests(SplitCase):
         self.refused("another group than in the old", moved, *old)
         self.refused("another group than in the old", rows, *old, keys=("--id-column", "event", "--group-column", "run", "lumi"))
         self.split(rows, "--mode", "hash", "--salt", "abc", name="old.json")
-        self.refused("--salt 'abc'", rows, *old)
+        self.refused("add --mode hash, which takes the salt", rows, *old)
         self.split(rows, *timed, name="old.json")
         self.refused("made with --mode temporal, not random-groups", rows, *old)
         extended = self.made(run_rows(61), *old, *timed, name="second.json")[1]
@@ -397,6 +553,8 @@ class ExtensionTests(SplitCase):
             "must be a list of IDs": {**good, "assignmnt": {}},
             "is a JSON object": [good],
             "must be an object": {**good, "assignment": []},
+            "record: unknown mode 'banana'": {**good, "assignment": {"mode": "banana"}},
+            "fractions 'half'": {**good, "assignment": {"mode": "random-groups", "folds": None, "fractions": "half"}},
             "need at least two splits": {}}
         for pattern, content in broken.items():
             with self.subTest(pattern):
@@ -490,18 +648,90 @@ class InputFormatTests(SplitCase):
             result = subprocess.run([sys.executable, "-B", "-c", block, str(SCRIPT), str(self.folder / table), *KEYS,
                                      "--mode", "hash", "--out", str(out)], capture_output=True, text=True, timeout=300)
             self.assertEqual((result.returncode, checks_json(result.stdout)["status"]), (code, status), result.stderr)
-            self.assertEqual((out.exists(), result.stderr), (code == 0, ""))
+            self.assertEqual((out.exists(), "Traceback" in result.stderr), (code == 0, False))
         self.assertRegex(checks_json(result.stdout)["install"], "numpy")
 
 
-class CheckerTests(unittest.TestCase):
-    def test_the_record_must_be_an_object_also_when_it_is_empty(self):
+class CheckerTests(SplitCase):
+    """check_split_integrity.py verifies the record of a hash manifest (I4, version 3)."""
+
+    def verdict(self, manifest, *options):
+        """(exit code, report) of the check as a program; the text output must agree with the report."""
+        path = self.folder / "checked.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        command = [sys.executable, "-I", "-B", str(SCRIPT.with_name("check_split_integrity.py")), str(path), *options]
+        shown = subprocess.run([*command, "--json"], capture_output=True, text=True, timeout=300)
+        text = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        self.assertEqual((text.returncode, shown.stderr, text.stderr), (shown.returncode, "", ""))
+        self.assertEqual("FAIL  assignment record" in text.stdout,
+                         bool(checks_json(shown.stdout).get("assignment_check", {}).get("problems")))
+        return shown.returncode, checks_json(shown.stdout)
+
+    def test_manifests_that_follow_their_rule_pass(self):
+        rows = run_rows(80)
+        cased = [{**r, "run": r["run"].upper() if int(r["run"][3:]) % 2 else r["run"]} for r in rows]
+        lanes = ("--id-column", "event", "--group-column", "run", "lumi")
+        made = [self.made(rows, "--mode", "hash", "--folds", "5")[1], self.made(rows, "--mode", "hash")[1],
+                self.made(cased, "--mode", "hash", "--case-sensitive")[1], self.made(rows, "--mode", "hash", keys=lanes)[1]]
+        self.made(rows[:200], "--mode", "hash", name="old.json")
+        old = ("--extend", str(self.folder / "old.json"))
+        made.append(self.made(rows, "--mode", "hash", *old)[1])
+        for manifest in made:
+            code, report = self.verdict(manifest, "--strict")
+            self.assertEqual((code, report["assignment_check"]), (0, {
+                "mode": "hash", "verified": True, "problems": [], "groups_in_wrong_split": 0, "first_groups": []}))
+        self.split(rows[:200], name="old.json")
+        code, report = self.verdict(self.made(rows, *old)[1], "--strict")
+        self.assertEqual((code, report["assignment_check"]["mode"], report["assignment_check"]["verified"]), (0, "random-groups", False))
+
+    def test_manifests_that_do_not_follow_their_rule_fail(self):
+        good = self.made(run_rows(200), "--mode", "hash", "--salt", "s")[1]
+        record = good["assignment"]
+        lost = good["groups"][good["train"][0]]
+        members = [i for i in good["train"] if good["groups"][i] == lost]
+        exchanged = {**good, "train": good["test"], "test": good["train"]}
+        one_moved = {**good, "train": [i for i in good["train"] if i not in members], "val": good["val"] + members}
+        for manifest in (exchanged, one_moved, {**good, "assignment": {**record, "salt": "t"}}):
+            for options in ((), ("--strict",)):
+                code, report = self.verdict(manifest, *options)
+                self.assertEqual((code, report["status"], report["failure_kind"]), (1, "failed", ["assignment-rule"]))
+                found = report["assignment_check"]
+                self.assertEqual(len(found["first_groups"]), min(10, found["groups_in_wrong_split"]))
+                if manifest is exchanged:
+                    moved = {good["groups"][i] for i in good["train"] + good["test"]}
+                    self.assertEqual(found["groups_in_wrong_split"], len(moved))
+                if manifest is one_moved:
+                    self.assertEqual(found["first_groups"], [{"group": lost, "split": "val", "split_by_rule": "train"}])
+
+    def test_unusable_records_fail(self):
+        good = self.made(run_rows(80), "--mode", "hash")[1]
+        record = good["assignment"]
+        wrong = [("unknown mode 'banana'", {**record, "mode": "banana"}), ("unknown mode 'banana'", {"mode": "banana", "folds": -3}),
+                 ("unknown mode None", {}), ("unknown mode", {**record, "mode": ["hash"]}), ("salt", {**record, "salt": None}),
+                 ("case_sensitive", {**record, "case_sensitive": "no"}), ("either folds or fractions", {**record, "folds": 3}),
+                 ("either folds or fractions", {**record, "fractions": None}),
+                 ("folds must be", {**record, "folds": 1, "fractions": None}), ("fractions must be", {**record, "fractions": [0.5, 0.5]}),
+                 ("fractions must be", {**record, "fractions": [0.6, 0.6, 0.2]}), ("fractions must be", {**record, "fractions": "all"})]
+        for pattern, content in wrong:
+            with self.subTest(content):
+                code, report = self.verdict({**good, "assignment": content})
+                self.assertEqual((code, report["failure_kind"]), (1, ["assignment-rule"]))
+                self.assertRegex(" ".join(report["assignment_check"]["problems"]), pattern)
+
+    def test_a_record_that_is_no_object_is_refused_and_null_is_no_record(self):
         splits = {"train": ["a"], "test": ["b"], "groups": {"a": "1", "b": "2"}}
         for record in ([], "", 0, False, "hash", ["hash"]):
             with self.assertRaisesRegex(ValueError, "assignment"):
                 check_split_integrity.check({**splits, "assignment": record})
-        for record in ({}, None, {"mode": "hash"}):
-            self.assertTrue(check_split_integrity.check({**splits, "assignment": record}, strict=True)["passed"])
+        self.assertEqual(check_split_integrity.check({**splits, "assignment": None}), check_split_integrity.check(splits))
+
+    def test_manifests_without_a_record_give_the_same_report_as_before(self):
+        splits = {"train": ["a", "b"], "test": ["c"], "groups": {"a": "1", "b": "2", "c": "3"}}
+        cases = [splits, {**splits, "groups": {"a": "1", "b": "2", "c": "1"}}, {**splits, "groups": {"a": "1"}},
+                 {**splits, "test": ["c", "a"]}, {**splits, "timestamps": {"a": 1, "b": 5, "c": 3}, "temporal_order": ["train", "test"]}]
+        shown = [json.dumps([check_split_integrity.check(c, strict=strict), check_split_integrity._format(
+            check_split_integrity.check(c, strict=strict))]) for c in cases for strict in (False, True)]
+        self.assertEqual(digest(*shown), CHECKER_REPORTS)
 
     def test_split_manifest_fixture(self):
         """The split manifest this lane writes (I4)."""

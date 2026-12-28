@@ -38,15 +38,15 @@ def main():
     results = {}
     with tempfile.TemporaryDirectory() as folder:
         parent = parent_module(args.parent, folder)
-        for name, *case in lane_tests.unchanged_cases():
+        for name, *case in lane_tests.unchanged_cases() + lane_tests.refused_cases():
             before, after = (lane_tests.run_case(module, *case) for module in (parent, lane_tests.mgs))
-            reports = [json.loads(run[2]) for run in (before, after)]
-            warnings = reports[1].pop("warnings", [])
-            results[name] = {"manifest_identical": before[1] == after[1], "report_identical": reports[0] == reports[1],
-                             "stdout_identical": before[2] == after[2], "warnings": warnings,
-                             "pinned": lane_tests.UNCHANGED[name] == tuple(map(lane_tests.digest, before[1:]))}
-    passed = all(r["manifest_identical"] and r["report_identical"] and r["pinned"] and (r["stdout_identical"] or r["warnings"])
-                 for r in results.values())
+            results[name] = {
+                "exit_code": before[0], "same_exit_code": before[0] == after[0], "manifest_identical": before[1] == after[1],
+                "report_identical": before[2] == lane_tests.as_before(after[2]), "stdout_identical": before[2] == after[2],
+                "added_keys": sorted(set(json.loads(after[2])) - set(json.loads(before[2]))),
+                "pinned": lane_tests.UNCHANGED.get(name, lane_tests.REFUSED.get(name)) in (
+                    tuple(map(lane_tests.digest, before[1:])), lane_tests.digest(before[2]))}
+    passed = all(r["same_exit_code"] and r["manifest_identical"] and r["report_identical"] and r["pinned"] for r in results.values())
     Path(args.report).write_text(json.dumps({"passed": passed, "cases": results}, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"passed": passed, "cases": len(results)}))
     return 0 if passed else 1

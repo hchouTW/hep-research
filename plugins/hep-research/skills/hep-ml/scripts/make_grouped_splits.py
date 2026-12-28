@@ -19,7 +19,8 @@ as run and luminosity block: a group is then one combination of values), and ass
                         later move no other group. Nothing is balanced, so the fractions scatter; the summary gives
                         the standard deviation expected for the group sizes. Use one salt for the life of a data set,
                         and another one to split a part of it again (with the same salt all of "train" would land in
-                        "train" again). --seed, --stratify-column and --extend do not apply;
+                        "train" again). --seed and --stratify-column do not apply; the summary warns when the standard
+                        deviation of a fraction exceeds a quarter of the requested fraction (few or unequal groups);
   --folds K             (random-groups and hash) K grouped folds instead: shuffled groups are placed largest first into
                         the fold with the fewest rows; fold i is evaluated by the model trained on the other folds.
   --stratify-column C   (random-groups only) split each stratum of C (for example the class label or a period) on its
@@ -29,15 +30,19 @@ as run and luminosity block: a group is then one combination of values), and ass
                         anyway and listed under "strata_too_few_groups" (it cannot reach every split). The manifest
                         carries "strata" (ID -> stratum), from which check_split_integrity.py reports the coverage of
                         each stratum. A row without a stratum value is refused.
-  --extend OLD          (random-groups and temporal) every group of the manifest OLD keeps its split, and only new groups
-                        are assigned. The table holds the old rows and the new ones; old rows that it lacks are
-                        refused unless --allow-removed-rows. random-groups: new groups, shuffled with --seed, fill
-                        the rows each split lacks to reach its fraction of the new total, or go, largest first, to
-                        the smallest fold (per stratum with --stratify-column). temporal: the time boundaries of OLD
-                        hold: a group goes to the last split that begins no later than the group, so data after the
-                        old test split join the test split, and --fractions only names the splits. Refused: OLD made
-                        in another mode, with other group columns, case rule or splits, OLD with a group in two
-                        splits or an ID without a group, and an old row whose group has changed.
+  --extend OLD          every group of the manifest OLD keeps its split, and only new groups are assigned. The table
+                        holds the old rows and the new ones; old rows that it lacks are refused unless
+                        --drop-removed-rows. Without --fractions and --folds those of the record "assignment" of OLD
+                        are used; an OLD without a record gives the default fractions and a warning, and so do options
+                        that differ from the record. random-groups: new groups, shuffled with --seed, fill the rows
+                        each split lacks to reach its fraction of the new total, or go, largest first, to the smallest
+                        fold (per stratum with --stratify-column). temporal: the time boundaries of OLD hold: a group
+                        goes to the last split that begins no later than the group, so data after the old test split
+                        join the test split, and --fractions only names the splits. hash: the salt is that of OLD, and
+                        the result is that of a new hash split; other salts, folds or fractions are refused, because
+                        old groups would move. Refused: OLD made in another mode, with other group columns, case rule
+                        or splits, OLD with a group in two splits, an ID without a group or a record that its splits
+                        do not follow, and an old row whose group has changed.
 Without --mode hash or --extend, adding a group shuffles all of them anew: rows a model was trained on can end up in the
 new test split.
 Group and ID values are compared the way check_split_integrity.py compares them (same function): surrounding whitespace
@@ -88,7 +93,6 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import csv
 import hashlib
-import importlib
 import json
 import math
 import random
@@ -97,7 +101,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_split_integrity import canonical_key, check, parse_timestamp  # noqa: E402  (one normalization for both tools)
+from check_split_integrity import canonical_key, check, load_asset, parse_timestamp, split_by_hash  # noqa: E402  (shared by both tools)
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
@@ -106,6 +110,7 @@ SPLITS = ("train", "val", "test")
 NULL_MARKERS = {"", "nan", "null", "none", "na"}
 DEFAULT_FRACTIONS = (0.6, 0.2, 0.2)
 DEFAULT_SALT = "hep-ml"
+LARGE_SCATTER = 0.25  # hash mode: warn when the standard deviation of a fraction exceeds this part of the fraction
 FORMATS = {".csv": "csv", ".jsonl": "jsonl", ".ndjson": "jsonl", ".npz": "npz", ".parquet": "parquet", ".root": "root"}
 
 
@@ -114,14 +119,10 @@ class InputError(ValueError):
 
 
 def _asset(name):
-    """A shared module of assets/, loaded only when it is needed: the script also runs as a copy outside the plugin."""
-    folder = str(Path(__file__).resolve().parents[1] / "assets")
-    if folder not in sys.path:
-        sys.path.append(folder)
     try:
-        return importlib.import_module(name)
-    except ImportError as exc:
-        raise InputError(f"this input or option needs {name}.py of the hep-ml assets folder: {exc}") from exc
+        return load_asset(name)
+    except ValueError as exc:
+        raise InputError(str(exc)) from exc
 
 
 def tool_version():
@@ -324,17 +325,10 @@ def _fill_up(ordered, groups, fractions, placed):
 def _by_hash(ordered, fractions, folds, salt):
     """The split of every group from its text and the salt alone (assets/fold_rules.py)."""
     rules = _asset("fold_rules")
-    if folds is not None:
-        out = {f"fold{i}": [] for i in range(folds)}
-        for group in ordered:
-            out[f"fold{rules.group_fold(group, salt, folds)}"].append(group)
-        return out
-    train, val, _ = fractions
-    out = {name: [] for name in SPLITS}
+    out = {name: [] for name in ([f"fold{i}" for i in range(folds)] if folds is not None else SPLITS)}
     for group in ordered:
-        place = rules.group_fraction(group, salt)
-        out["train" if place < train else "val" if place < train + val else "test"].append(group)
-    return {name: gs for name, gs in out.items() if fractions[SPLITS.index(name)] > 0}
+        out[split_by_hash(rules, group, salt, folds, fractions)].append(group)
+    return {name: gs for name, gs in out.items() if folds is not None or fractions[SPLITS.index(name)] > 0}
 
 
 def read_old_manifest(path, case_sensitive=False):
@@ -351,6 +345,7 @@ def read_old_manifest(path, case_sensitive=False):
     faults += [f"conflicting {name}" for name, ids in report["normalization_conflicts"].items() if ids]
     if not report["groups_checked"]:
         faults.append(f"{len(report['group_coverage']['missing_ids'])} ID(s) without a group")
+    faults += [f"record: {problem}" for problem in report.get("assignment_check", {}).get("problems", ())]
     if faults:
         raise InputError(f"--extend: {path} is no sound split: {', '.join(faults)} (see check_split_integrity.py; pass "
                          "--case-sensitive if the manifest was made with it)")
@@ -366,11 +361,21 @@ def read_old_manifest(path, case_sensitive=False):
             "timestamps": {key(i): t for i, t in (payload.get("timestamps") or {}).items()}}
 
 
+def division_of_old(old):
+    """(folds, fractions) of the record of an old manifest; (None, None) when it has none."""
+    folds, fractions = old["record"].get("folds"), old["record"].get("fractions")
+    if folds is not None and (isinstance(folds, bool) or not isinstance(folds, int)):
+        raise InputError(f"--extend: the old manifest has a record with folds {folds!r}")
+    if fractions is not None and not (isinstance(fractions, list) and len(fractions) == 3 and all(
+            isinstance(f, (int, float)) and not isinstance(f, bool) for f in fractions)):
+        raise InputError(f"--extend: the old manifest has a record with fractions {fractions!r}")
+    return folds, None if fractions is None or folds is not None else tuple(map(float, fractions))
+
+
 def _check_same_rule(old, mode, names, group_columns, case_sensitive):
     """Refuse an extension whose options would mix two rules in one manifest."""
     if old["mode"] != mode:
-        salt = old["record"].get("salt")
-        hint = f"; run --mode hash --salt {salt!r} on the new table, which moves no group" if old["mode"] == "hash" else ""
+        hint = "; add --mode hash, which takes the salt of the old manifest" if old["mode"] == "hash" else ""
         raise InputError(f"--extend: the old manifest was made with --mode {old['mode']}, not {mode}{hint}")
     if set(old["splits"]) != set(names):
         raise InputError(f"--extend: the old manifest has the splits {list(old['splits'])}, these options give {names}")
@@ -379,13 +384,13 @@ def _check_same_rule(old, mode, names, group_columns, case_sensitive):
             raise InputError(f"--extend: the old manifest has {name} {old['record'][name]!r}, these options give {value!r}")
 
 
-def _placed_groups(old, groups, group_of, allow_removed):
+def _placed_groups(old, groups, group_of, drop_removed):
     """({split: old groups that are still there, in the old order}, number of old IDs the table lacks)."""
     removed = [i for i in old["groups"] if i not in group_of]
-    if removed and not allow_removed:
+    if removed and not drop_removed:
         raise InputError(f"--extend: {len(removed)} ID(s) of the old manifest get no split from this table (e.g. "
                          f"{removed[:3]}); give the table with the old rows and the new ones, or pass "
-                         "--allow-removed-rows to leave them out")
+                         "--drop-removed-rows to leave them out")
     changed = [i for i, g in old["groups"].items() if group_of.get(i, g) != g]
     if changed:
         raise InputError(f"--extend: {len(changed)} ID(s) have another group than in the old manifest (e.g. "
@@ -436,7 +441,7 @@ def _strata(rows, id_col, stratify_col, groups, case_sensitive):
 
 def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2), seed=0, mode="random-groups",
                 folds=None, null_policy=None, case_sensitive=False, label_col=None, allow_empty_class=False,
-                stratify_col=None, salt=None, old=None, allow_removed=False):
+                stratify_col=None, salt=None, old=None, drop_removed=False):
     """Return (manifest, summary); raises InputError on bad input. old: read_old_manifest() of the manifest to extend."""
     if mode not in ("random-groups", "temporal", "hash"):
         raise InputError(f"unknown mode {mode!r}")
@@ -446,8 +451,6 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
         if stratify_col is not None:
             raise InputError("--stratify-column does not go with --mode hash: the split of a group would depend on the "
                              "other groups of its stratum (--label-column reports the classes per split)")
-        if old is not None:
-            raise InputError("--extend is not needed with --mode hash: the same salt gives every old group its old split")
     elif salt is not None:
         raise InputError("--salt works with --mode hash only")
     if mode == "temporal" and time_col is None:
@@ -478,7 +481,10 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
     if old is not None:
         names = [f"fold{i}" for i in range(folds)] if folds else [n for n, f in zip(SPLITS, fractions) if f > 0]
         _check_same_rule(old, mode, names, _group_columns(group_col), case_sensitive)
-        placed, removed = _placed_groups(old, groups, group_of, allow_removed)
+        if mode == "hash" and (salt, folds, None if folds else tuple(fractions)) != (old["record"]["salt"], *division_of_old(old)):
+            raise InputError("--extend: with --mode hash the salt, folds and fractions must be those of the old manifest "
+                             f"(salt {old['record']['salt']!r}); others would move old groups")
+        placed, removed = _placed_groups(old, groups, group_of, drop_removed)
         settled = {g for gs in placed.values() for g in gs}
         keys = [g for g in keys if g not in settled]  # from here on the new groups
     row_stratum, strata_report, too_few, mixed = None, None, [], []
@@ -492,7 +498,8 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
 
     def assign(order, there=placed):
         if mode == "hash":
-            return _by_hash(order, fractions, folds, salt)
+            found = _by_hash(order, fractions, folds, salt)
+            return {name: sorted([*there.get(name, ()), *gs]) for name, gs in found.items()}
         if folds is not None:
             return _folds(order, groups, folds, there)
         if old is None:
@@ -548,12 +555,18 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
     total = sum(len(ids) for ids in groups.values())
     per_split = {name: {"groups": len(gs), "rows": len(manifest[name]),
                         "fraction": len(manifest[name]) / total} for name, gs in assignment.items()}
+    warnings = []
     if mode == "hash":
         squares = sum(len(ids) ** 2 for ids in groups.values())
         for name, entry in per_split.items():
             wanted = 1 / folds if folds else fractions[SPLITS.index(name)]
             entry["requested_fraction"] = wanted
             entry["fraction_standard_deviation"] = math.sqrt(wanted * (1 - wanted) * squares) / total
+        few = [n for n, e in per_split.items() if e["fraction_standard_deviation"] > LARGE_SCATTER * e["requested_fraction"]]
+        if few:
+            warnings.append(f"the fractions of {few} are uncertain: with {len(groups)} groups of these sizes (as good as "
+                            f"{total ** 2 / squares:.3g} equal ones) their standard deviation is more than {LARGE_SCATTER:g} of "
+                            "the requested fraction; compare the achieved fractions, or use --mode random-groups")
     empty_class = []
     if label_col is not None:
         label_of = {}
@@ -595,6 +608,8 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
         "note": ("groups span overlapping time ranges, so check_split_integrity.py will report a temporal violation"
                  if overlapping_time else "check the manifest with check_split_integrity.py --strict"),
     }
+    if warnings:
+        summary["warnings"] = warnings
     if "assignment" in manifest:
         summary["assignment"] = manifest["assignment"]
     if old is not None:
@@ -604,14 +619,15 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
     return manifest, summary
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("table", help="CSV, JSON-lines, or JSON list of rows")
     ap.add_argument("--id-column", required=True)
     ap.add_argument("--group-column", required=True, nargs="+",
                     help="run, event, period, seed, parameter point, ...; several columns form a composite key "
                     "(e.g. --group-column run lumi)")
-    ap.add_argument("--time-column", help="time or period order (required by --mode temporal): numbers or ISO-8601 "
+    # --t: this abbreviation was unique before --tree came
+    ap.add_argument("--time-column", "--t", metavar="TIME_COLUMN", help="time or period order (required by --mode temporal): numbers or ISO-8601 "
                     "dates (2024-01-10); anything else is refused")
     ap.add_argument("--label-column", help="class label: report class counts per split and refuse a split that has "
                     "no events of a class")
@@ -626,7 +642,7 @@ def main(argv=None) -> int:
                     "for the life of a data set")
     ap.add_argument("--extend", metavar="OLD_MANIFEST", help="keep every group of this manifest in its split and assign "
                     "only the new groups of the table")
-    ap.add_argument("--allow-removed-rows", action="store_true",
+    ap.add_argument("--drop-removed-rows", action="store_true",
                     help="with --extend: leave out rows of the old manifest that the table no longer has "
                     "(a group that is left out and comes back later counts as new)")
     ap.add_argument("--null-group-policy", choices=("own-group", "drop"),
@@ -638,32 +654,60 @@ def main(argv=None) -> int:
     ap.add_argument("--status", default="unvalidated", choices=STATUSES,
                     help="status label of the input data, echoed as status_label in the output (default unvalidated)")
     ap.add_argument("--out", required=True, help="where to write the split manifest (JSON)")
-    args = ap.parse_args(argv)
-    mode, fractions = args.mode or "random-groups", tuple(args.fractions or DEFAULT_FRACTIONS)
+    return ap
+
+
+def _division(args, old, warnings):
+    """(folds, fractions, which of them came from the old manifest or None): explicit options, the record, the default."""
+    folds, fractions = args.folds, None if args.fractions is None else tuple(args.fractions)
+    recorded = (None, None) if old is None else division_of_old(old)
+    if folds is None and fractions is None:
+        if recorded != (None, None):
+            return recorded[0], recorded[1] or DEFAULT_FRACTIONS, "--folds" if recorded[0] else "--fractions"
+        if old is not None:
+            warnings.append("the old manifest has no record of its fractions; the default "
+                            f"{' '.join(map(str, DEFAULT_FRACTIONS))} is used (give --fractions or --folds)")
+    elif recorded != (None, None) and recorded != (folds, fractions):
+        warnings.append(f"the old manifest was made with {'folds' if recorded[0] else 'fractions'} "
+                        f"{recorded[0] or list(recorded[1])}; the new groups follow the options given now")
+    return folds, fractions or DEFAULT_FRACTIONS, None
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    mode = args.mode or "random-groups"
     stable = mode == "hash" or args.extend is not None
-    salt = args.salt if args.salt is not None or mode != "hash" else DEFAULT_SALT
     warnings = []
     try:
         if stable and args.folds is not None and args.fractions is not None:
             raise InputError("give either --folds or --fractions")
         if mode == "hash" and args.seed is not None:
             raise InputError("--seed has no effect with --mode hash; choose the split with --salt")
-        if args.allow_removed_rows and args.extend is None:
-            raise InputError("--allow-removed-rows works with --extend only")
+        if args.drop_removed_rows and args.extend is None:
+            raise InputError("--drop-removed-rows works with --extend only")
         needed = [args.id_column, *args.group_column, args.time_column, args.label_column, args.stratify_column]
         rows = read_rows(args.table, args.format, list(dict.fromkeys(c for c in needed if c is not None)), args.tree,
                          strict=stable, warnings=warnings)
         old = None if args.extend is None else read_old_manifest(args.extend, args.case_sensitive)
+        folds, fractions, from_old = _division(args, old, warnings)
+        salt = args.salt
+        if mode == "hash" and salt is None:
+            salt = (old["record"].get("salt") if old else None) or DEFAULT_SALT
         group_col = args.group_column[0] if len(args.group_column) == 1 else args.group_column
         manifest, summary = make_splits(rows, args.id_column, group_col, args.time_column,
-                                        fractions, args.seed or 0, mode, args.folds,
+                                        fractions, args.seed or 0, mode, folds,
                                         args.null_group_policy, args.case_sensitive, args.label_column,
                                         args.allow_empty_class, args.stratify_column, salt, old,
-                                        args.allow_removed_rows)
+                                        args.drop_removed_rows)
         if stable:
-            taken = {"--mode": args.mode is None, "--fractions": args.fractions is None and args.folds is None,
-                     "--seed": args.seed is None and mode == "random-groups", "--salt": args.salt is None and mode == "hash"}
+            taken = {"--mode": args.mode is None, "--seed": args.seed is None and mode == "random-groups",
+                     "--fractions": args.fractions is None and args.folds is None and from_old is None,
+                     "--salt": args.salt is None and mode == "hash" and old is None}
             summary["defaults_used"] = [name for name, default in taken.items() if default]
+            if old is not None:
+                summary["taken_from_old_manifest"] = [from_old] * (from_old is not None) + \
+                    ["--salt"] * (args.salt is None and mode == "hash")
+        warnings += summary.pop("warnings", [])
         if warnings:
             summary["warnings"] = warnings
         text = json.dumps(manifest, indent=1, allow_nan=False)
