@@ -232,7 +232,7 @@ def _profile(f, theta, bounds, scale, k, err):
             continue
         start = theta[others].copy()
         try:
-            ends.append(float(optimize.brentq(prof, min(a, b), max(a, b), xtol=1e-6 * max(1.0, abs(err)))))
+            ends.append(float(optimize.brentq(prof, min(a, b), max(a, b), xtol=1e-6 * abs(err))))
         except ValueError:
             # the refitted profile is not monotonic between the bracket ends (another local minimum of the other
             # parameters): the interval is not established; the fit is reported as failed and counted, never dropped

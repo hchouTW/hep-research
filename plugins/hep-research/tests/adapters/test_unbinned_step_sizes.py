@@ -199,5 +199,92 @@ class SweightsCovariance(unittest.TestCase):
         self.assertGreater(abs(fd.sum() / exact.sum() - 1), 0.01)
 
 
+def peak_sample(seed, n_sig=300, n_bkg=300, mu=5.0, sigma=0.4, slope=-0.1):
+    rng = np.random.default_rng(seed)
+    b = rng.uniform(0, 10, 20 * n_bkg)
+    b = b[rng.uniform(0, 1, b.size) < np.exp(slope * b)][:n_bkg]
+    x = np.concatenate([rng.normal(mu, sigma, n_sig), b])
+    return x[(x > 0) & (x < 10)], {"n_sig": float(n_sig), "n_bkg": float(n_bkg), "mu": mu, "sigma": sigma, "slope": slope}
+
+
+def in_units(x, start, unit):
+    """The same sample with x in another unit: mu and sigma scale with it, the slope with its inverse."""
+    return x * unit, dict(start, mu=start["mu"] * unit, sigma=start["sigma"] * unit, slope=start["slope"] / unit)
+
+
+def scipy_profile(x, start, k):
+    """Profile interval of parameter k on x in [0, 10], from scipy.stats densities and Nelder-Mead plus brentq."""
+    p0 = np.array([start[n] for n in ("n_sig", "n_bkg", "mu", "sigma", "slope")])
+    size = np.array([10.0, 10.0, 0.02, 0.02, 0.02])
+
+    def nll(p):
+        if p[3] <= 0 or min(p[:2]) <= 0:
+            return 1e30
+        g = stats.norm.pdf(x, p[2], p[3]) / (stats.norm.cdf(10, p[2], p[3]) - stats.norm.cdf(0, p[2], p[3]))
+        e = np.exp(p[4] * x) * p[4] / np.expm1(10 * p[4])
+        return p[0] + p[1] - np.log(p[0] * g + p[1] * e).sum()
+
+    def minimum(free, p):
+        def f(z):
+            q = p.copy()
+            q[free] = p[free] + z * size[free]
+            return nll(q)
+        z = np.zeros(len(free))
+        for _ in range(3):
+            z = optimize.minimize(f, z, method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-10, "maxiter": 20000}).x
+        q = p.copy()
+        q[free] = p[free] + z * size[free]
+        return q, f(z)
+    best, low = minimum(list(range(5)), p0)
+    rest = [i for i in range(5) if i != k]
+
+    def rise(v):
+        q = best.copy()
+        q[k] = v
+        return minimum(rest, q)[1] - low - 0.5
+    d = 0.03 if k > 1 else 25.0
+    return best, [optimize.brentq(rise, best[k] - 2 * d, best[k], xtol=1e-6 * d), optimize.brentq(rise, best[k], best[k] + 2 * d, xtol=1e-6 * d)]
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class ProfileEnds(unittest.TestCase):
+    """The ends of a profile interval are located to a fraction of the parameter's error, in every unit."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load()
+
+    def test_quadratic_profile_closed_form(self):
+        # -log L = (t - m)^T C^-1 (t - m) / 2 has the profile interval m_k +- sqrt(C_kk)
+        rho = np.array([[1, .3, 0, .2, 0], [.3, 1, 0, .1, 0], [0, 0, 1, .4, 0], [.2, .1, .4, 1, 0], [0, 0, 0, 0, 1]])
+        for unit in (1.0, 1e-3, 1e-6, 1e-9):
+            s = np.array([20.0, 20.0, 0.03 * unit, 0.03 * unit, 0.05 / unit])
+            m = np.array([300.0, 300.0, 5 * unit, 0.4 * unit, -0.1 / unit])
+            inv = np.linalg.inv(rho)
+            bounds = list(zip(m - 50 * s, m + 50 * s))
+            for k in (0, 2, 3):
+                with self.subTest(unit=unit, parameter=k):
+                    lo, hi = self.tool._profile(lambda t: float(0.5 * ((t - m) / s) @ inv @ ((t - m) / s)), m, bounds, s, k, 0.7 * s[k])
+                    self.assertAlmostEqual((lo - m[k]) / s[k], -1.0, delta=1e-4)
+                    self.assertAlmostEqual((hi - m[k]) / s[k], 1.0, delta=1e-4)
+
+    def test_sigma_interval_in_small_units_against_scipy(self):
+        x, start = peak_sample(3)
+        _, want = scipy_profile(x, start, 3)
+        for unit in (1.0, 1e-3, 2e-4):
+            with self.subTest(unit=unit):
+                xu, su = in_units(x, start, unit)
+                out = self.tool.fit(xu, 0.0, 10.0 * unit, su, "sigma")
+                self.assertEqual(out["problems"], [])
+                width = want[1] - want[0]
+                for got, ref in zip(out["profile_interval"]["sigma"], want):
+                    self.assertAlmostEqual((got / unit - ref) / width, 0.0, delta=2e-3)
+
+    def test_control_a_fixed_tolerance_loses_the_end(self):
+        # negative control: brentq with the old xtol 1e-6 on a parabola whose error is 1e-7 stops far from the root
+        root = optimize.brentq(lambda v: (v / 1e-7) ** 2 - 1, 0.5e-7, 3e-7, xtol=1e-6)
+        self.assertGreater(abs(root / 1e-7 - 1), 0.1)
+
+
 if __name__ == "__main__":
     unittest.main()
