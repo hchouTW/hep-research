@@ -383,6 +383,21 @@ class GroupedData(unittest.TestCase):
         code, out = report(runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3, shift=0.6), "--group-column", "run")
         self.assertEqual((code, out["drivers"], out["resamples"]), (1, ["x0"], 2000))
 
+    def test_resamples_have_mean_zero_and_the_delete_one_group_variance(self):
+        """Explicit deletion of each group gives the variance; the factor of a draw multiplies it by f / (f - 2), the
+        variance of Student's t. One group holds 14% of the rows and 39% of the ones. 200,000 draws give the mean to 0.003
+        and the variance to about 1%."""
+        sizes, ones = np.array([60] + [20] * 19), np.array([48] + [4] * 19)
+        cells = np.concatenate([np.arange(n) >= k for n, k in zip(sizes, ones)]).astype(int)
+        total, share = sizes.sum(), sizes / sizes.sum()
+        f = (share ** 2).sum() ** 2 / (share ** 4).sum() - 1
+        self.assertGreater(f, 6)
+        resampler = dsr._Resampler(cells, np.ones(total), np.repeat(np.arange(20), sizes), 2, np.random.default_rng(86))
+        draws = np.concatenate([resampler.deviations(2000)[:, 0] for _ in range(100)])
+        variance = 19 * np.var((ones.sum() - ones) / (total - sizes))
+        self.assertLess(abs(draws.mean()), 0.02 * math.sqrt(variance))
+        self.assertAlmostEqual(draws.var() / (variance * f / (f - 2)), 1, delta=0.05)
+
     def test_output_records_groups_blocks_and_cells(self):
         x = self.rng.normal(size=(6000, 1))
         reference, target = columns(x[:4000], run=np.arange(4000) // 2), columns(x[4000:].round(1), run=np.arange(2000) // 100)

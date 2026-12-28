@@ -35,14 +35,18 @@ threshold, by distance) and `pair_drivers` (the pairs with the largest change of
 done about a shift (`--outcome`, with `--nuisance` for bounded-by-nuisance or uncorrected) is the analyst's declaration.
 
 **Classifier test.** A classifier is trained on half of the groups (`--group-column`; without it each row is a group)
-and its AUC on the other half is compared with 0.5. The error of the AUC comes from sums over the test groups, and the
-quantile from Student's t with Welch-Satterthwaite degrees of freedom, so 10 data runs count as 10 even beside a million
-simulated events. The result depends on the split, so fix `--seed` before looking.
+and its AUC on the other half is compared with 0.5. The error of the AUC comes from leaving out one test group at a time,
+and the quantile from Student's t with Welch-Satterthwaite degrees of freedom from the weight shares of the groups, so 10
+data runs count as 10 at most, even beside a million simulated events, and as fewer when one run holds much of the data.
+The result depends on the split, so fix `--seed` before looking.
 - The default logistic fit uses the features, their squares and the products of pairs. It sees shifted means, widths and
-  correlations. It does not see higher moments, non-linear dependence, or dependence among three or more features; the
-  output repeats this in `blind_to`. `--classifier bdt` (extra `bdt`) sees part of the rest, with less power for a
-  small change of correlation.
-- It needs 8 groups per sample and 10 training rows per column. With F features there are 1 + 2F + F(F - 1)/2 columns.
+  correlations. It does not see higher moments, non-linear dependence, or dependence among three or more features, and
+  heavy tails (log-normal, Cauchy) hide a change of correlation: transform such features first, for example with the
+  logarithm. The output repeats this in `blind_to`. `--classifier bdt` (extra `bdt`) sees part of the rest, with less
+  power for a small change of correlation.
+- It needs 8 effective groups per sample (below), 10 training rows per column counted over both samples together, and one
+  per column in each sample alone (`n_train_rows_per_sample`): a large simulation can carry a small data sample over the
+  first limit, and the test then has little power. With F features there are 1 + 2F + F(F - 1)/2 columns.
   Above 50 features, name the products with `--pairs a:b,a:c` or use the BDT; no pair is dropped silently.
 
 **Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the
@@ -51,8 +55,11 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   names differ or only one sample is grouped (simulation without runs). Rows without a group column count as one group
   each. Two different names mean different kinds of group: equal labels are then unrelated.
 - Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
-- Below 8 groups in a grouped sample neither test runs, and a period with fewer than 8 groups shows its distance
-  without a p-value.
+- What counts is the effective number of groups, 1 / sum of the squared weight shares: 20 equal runs count as 20, but 20
+  runs of which one holds half of the rows count as 4. Below 8 in a grouped sample neither test runs, and a period below
+  8 shows its distance without a p-value. Splitting a long run into pieces does not help: its rows still move together.
+- More than 1,024 groups are merged at random into 1,024 blocks, and a feature is compared on at most 1,024 cells; the
+  output gives the numbers used (`groups`, `ks.cells`) and the `limits`.
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
@@ -74,11 +81,17 @@ Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-ru
 | Equal samples | False alarms |
 |---|---|
 | no groups; 2, 5, 20 features (2,000, 2,000, 5,000 rows per sample) | 3.8%, 6.8%, 5.0% of 400 |
-| 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 3.7% to 7.3% of 1,000 in 18 cases |
-| the same with 8 runs in both samples, offsets 0.3 and 1 | 9.0%, 6.3% of 400 |
+| 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 2.4% to 5.0% of 1,000 in 18 cases |
+| 8 runs of 100 rows in both samples; offsets 0.3, 1 | 2.2%, 3.5% of 400 |
+| 8 runs of 100 rows beside 20,000 ungrouped rows; offsets 0.3, 1 | 2.8%, 4.8% of 1,000 |
+| 20 runs of unequal size, log-normal of width 0.5; both samples in runs, or beside 20,000 ungrouped rows | 1.4% to 3.0% of 1,000 in 4 cases |
+| the same, width 1 and 1.5 | 0% to 0.9%; no decision in 21% to 40% and 74% to 93% |
+| the same, one run with 50% or 80% of the rows | no decision in any of 8,000 |
 
-So with few runs the test is somewhat too liberal. A correlation of 0.1 in one pair at 20,000 rows per sample was found
-in 100 of 100 cases with 2 and with 5 features, in 76 with 20 features, and in 75 with 2 features and the BDT.
+Unequal runs make the test conservative, and often there is no decision: more runs help, more rows in the long run do not.
+A correlation of 0.1 in one pair at 20,000 rows per sample was found in 100 of 100 cases with 2 and with 5 features, in 76
+with 20 features, and in 75 with 2 features and the BDT. A shift of half a width in 20 runs with offsets of 0.3 was found
+in 100 of 100 cases with equal runs and in 84 with sizes of width 0.5.
 
 Without groups the binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or
 uniformly weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
