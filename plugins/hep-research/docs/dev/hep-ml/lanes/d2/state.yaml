@@ -1,0 +1,27 @@
+unit: D2
+status: review round 1 fixed, gates passed, waits for REVIEW
+branch: task/hep-ml-d2
+head: d5890b0ee3148eac3923a4586d01fe9d0bb8fc7d  # commit of the gates; last change of inference.py: e009ac682
+card_sha256: df392f9c4ac4c491132e3b632d98a4fbc55d26d2a30fec9b40d08527ad4b4b63
+interfaces: "version 4"
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: pass}
+studies:  # all at head, seeds in the scripts
+  compare_with_parent:
+    {parent: e53f68aa4, cases: 10, raw_scores: identical, calibrated_scores_within: 1.4e-7, script_of: 746e6563e}
+    # the first run at e009ac682 reported "not ok" for one reason: without --status the rows count as data, which adds the warning on the
+    # missing region (review finding D2-8). The script now compares with the label synthetic, where everything must be equal, and with
+    # the default label, where exactly this warning is added. No tolerance changed.
+  broken_variants: {defects: 39, caught: 39}
+  largest_input:
+    - {input: "1,000,000 rows of 10 features, npz", seconds: 29.0, peak_mb: 558}
+    - {input: "200,000 rows of 10 features, csv", seconds: 8.6, peak_mb: 354}
+    - {input: "200,000 sets of up to 64 particles with 4 features, npz", seconds: 7.5, peak_mb: 941}
+reviews: {rounds: 1, record: review-round1.json}
+joins: {JN-2: open, JN-3: open}
+core_hours: 8.5
+open_points:
+  - "JN-3: test_text_tables_that_were_read_before skips its six cases until table_reader.py of I1 version 4 (lane O1) is merged. With that reader (57b9be1ef) and the trainer modules of lane D1 (33a452376) in place, all 29 tests pass and none is skipped."
+  - "JN-3: remove the copy of is_sentinel in inference.py and the stand-in fill_missing_by_the_interface in the test when training_data has them (lane D1)."
+  - "inference.py writes the optional domain counts of I3 only for a parameterized model with a domain model. The shared check accepts them since d5890b0ee; lane C1 drops its workaround in JN-1."
+  - a regression with several outputs has no form in I3 and is refused by --scored-sample; --output writes it
+next_action: review

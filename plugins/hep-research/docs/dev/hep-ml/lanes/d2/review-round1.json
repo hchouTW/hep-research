@@ -1,0 +1,100 @@
+{
+ "commit": "7d435d1d0f1ae1bf7b915e4967e737424e4ed9e1",
+ "reviewer": "reviewer-d2-1",
+ "worker": "worker-d2",
+ "critical": 0,
+ "major": 3,
+ "minor": 5,
+ "findings": [
+  {
+   "id": "D2-1",
+   "severity": "major",
+   "where": "skills/hep-ml/assets/inference.py:278 (declared_sentinels)",
+   "title": "Missing-value rate is reported as 0 for sentinels stored in single precision",
+   "problem": "declared_sentinels compares exactly (np.isin(x, sentinels)). The step that really fills them (training_data._is_sentinel of lane D1) also matches float32(sentinel). For a float32 column with -999.9 the values are filled and the scores are right, but missing_values says rate 0.0, without a warning. I7: 'Because a filled value looks like an ordinary one ... D2 reports the rate of its sample beside it'; this report is the only sign of a changed rate, and it is wrong.",
+   "reproduction": "join.py / join.txt: D1 trainer at 70b180470, O1 reader at 69b031d2d, 5% of met = -999.9 as float32: rate 0.0 against training_rate 0.051 for PFN, ParT-lite and the MLP regression. -999.0 is exact in float32 and hides it, and so does the stand-in in the test, which follows the letter of I7.",
+   "fix": "Use one shared rule: take the mask from training_data (_is_sentinel, made public), not a second comparison; add a float32 case with a sentinel such as -999.9; write the single-precision rule into I7.",
+   "disposition": "Fixed. training_data.is_sentinel when it exists, else a copy of the I7 rule, removed in JN-3. Test with -999.9 in float32."
+  },
+  {
+   "id": "D2-2",
+   "severity": "major",
+   "where": "skills/hep-ml/assets/inference.py:187 (input_columns), docs/dev/hep-ml/lanes/d2/changelog.md",
+   "title": "Calls that gave right results are refused, and the CHANGELOG does not say so",
+   "problem": "D3: 'Existing invocations keep working.' Two refusals are not in the 'Now refused' list: (a) a CSV with an unnamed column that the model does not use, for example the index column that pandas to_csv writes by default (header ',id,x00,...'), or a header that ends with a comma; (b) a CSV file whose name does not end in .csv (.txt, .dat, no suffix). I1 lists 'missing or repeated column' and 'unknown format' for TableError, not an empty name of an unused column. The parent scored all of these correctly. C1 and the study compare well-formed .csv files only.",
+   "reproduction": "old_new.py / old_new.txt: cases 'unnamed index column', 'trailing comma incl header', 'txt suffix', 'tsv suffix': parent exit 0, head exit 2.",
+   "fix": "(a) Accept an empty name of a column nobody asks for (reader, with lane O1; still refuse it when all columns are wanted), or list it as refused with the remedy. (b) Read an unknown suffix as CSV as before, or list it. In both cases a test on the parent's behaviour. The disclosed refusals (blank line inside, ragged row, repeated name, temperature <= 0, output onto an input) are right: they follow I1/I8 or prevent a wrong result.",
+   "disposition": "Unnamed columns and other suffixes: read again with the table reader of I1 version 4 (lane O1). Test of the earlier behaviour, skipped until that reader is merged; it passes with it. The other refusals are listed in changelog.md with the remedy."
+  },
+  {
+   "id": "D2-3",
+   "severity": "major",
+   "where": "skills/hep-ml/assets/inference.py:788 (main), also run()",
+   "title": "Bad checkpoint or calibration ends in a traceback with exit 1, which is documented as 'out-of-domain rows'",
+   "problem": "G8: 'Bad input gives exit 2 without a traceback.' main catches InputError, OSError, KeyError and ValueError only; TypeError, AttributeError, OverflowError and RuntimeError escape. A caller that reads exit 1 as the domain verdict gets a wrong one. Partly inherited from the parent; the G8 evidence tests a junk file only.",
+   "reproduction": "hostile.py / hostile.txt: metadata a list or null; model_state_dict null or with text; training_domain, model or preprocessing null; domain model as text; hidden_dim 10^9 (RuntimeError). old_new.txt: prior_ratio_change [2], temperature 10^400. All: traceback, exit 1.",
+   "fix": "Validate the types of the metadata keys that are used (or turn these exceptions into InputError around loading, model building and reading the calibration) and add the cases to the test.",
+   "disposition": "Fixed. The metadata, weights, calibration and split manifest are checked before use; errors of the libraries become exit 2. All cases of the reviewer and more are tests."
+  },
+  {
+   "id": "D2-4",
+   "severity": "minor",
+   "where": "skills/hep-ml/assets/inference.py:429",
+   "title": "prior_ratio_change NaN or infinite is applied: the scored sample holds 'nan' as calibrated score, which breaks I3",
+   "reproduction": "old_new.txt 'cal prior nan'; rest.txt last line (scored_sample_problems)",
+   "fix": "Require a finite positive number, as for the other parameters.",
+   "disposition": "Fixed. A finite positive number is required."
+  },
+  {
+   "id": "D2-5",
+   "severity": "minor",
+   "where": "skills/hep-ml/assets/inference.py:498",
+   "title": "Checkpoints with a legacy domain record: reasons and n_outside of rows with a non-finite value changed, not disclosed",
+   "reproduction": "old_new.txt 'legacy': 'non-finite;range:x02' became 'non-finite', n_outside 2 became 1. Scores and flags are the same.",
+   "fix": "Say it in the CHANGELOG, or keep the range reasons.",
+   "disposition": "Fixed. The range reasons are kept, as before."
+  },
+  {
+   "id": "D2-6",
+   "severity": "minor",
+   "where": "skills/hep-ml/assets/inference.py:608-622",
+   "title": "--output is left behind when --scored-sample cannot be written",
+   "reproduction": "old_new.txt last line: folder of the scored sample missing, exit 2, --output exists",
+   "fix": "Check the folders in output_requests, or write both to temporary files first.",
+   "disposition": "Fixed. Every output path is checked before scoring."
+  },
+  {
+   "id": "D2-7",
+   "severity": "minor",
+   "where": "skills/hep-ml/assets/inference.py:698,747",
+   "title": "With --external-scores an output still replaces an input, although the CHANGELOG says such a path is refused",
+   "reproduction": "rest.txt: --output onto the score file or the feature table, exit 0, input overwritten",
+   "fix": "Same check in run_external, or limit the CHANGELOG sentence to checkpoints.",
+   "disposition": "Fixed. The same check with --external-scores, also for --run-summary-out."
+  },
+  {
+   "id": "D2-8",
+   "severity": "minor",
+   "where": "skills/hep-ml/assets/inference.py:631",
+   "title": "Observed data are scored without any declaration of the region",
+   "problem": "WP-C requires --region for data and accepts no blinded region; Section 4.2 forbids blinded data. inference.py asks nothing, also with --status observed, and writes sample_kind null and region null. I3 allows this null, so it is no breach of the interface, but the committed lane E (3abf3e722) then builds templates from it with the warning 'taken as simulation'.",
+   "reproduction": "rest.txt: --status observed, lane E status ok",
+   "fix": "At least a warning with --status observed; better the optional --sample-kind and --region of apply_bdt.py (I3 change by the orchestrator). Lane E has a refusal of the label observed in its uncommitted work.",
+   "disposition": "Fixed. --sample-kind and --region; required for data with --scored-sample, a warning otherwise."
+  }
+ ],
+ "checked_without_finding": [
+  "parent against head on a real checkpoint: identical rows, flags and exit codes for well-formed input",
+  "real D1 trainer: scores equal test_scores.csv within 6e-8 for PFN, ParT-lite with event features and an MLP regression",
+  "event alone equals event in the sample; 96 bad rows at start, middle and end with batch size 7, and all rows bad: ids, order, empty scores and counts right",
+  "Parquet list columns through the O1 reader; null list refused, null inside a list gives an empty score",
+  "20 tests of the lane pass with D1's and O1's modules in place of the stand-ins",
+  "weights_only: planted code is not run; cut, empty and random files exit 2",
+  "calibration of another model or class count refused; I3 check and lane E's reader accept the files"
+ ],
+ "notes": [
+  "A flipped byte in the weights loads without an error (flip.txt); only model_hash in the summary shows it, and there is no option to name the expected hash. No requirement asks for one.",
+  "JN-3: D1 writes the optional metadata 'parameterization' with the range of the parameter; inference.py does not compare it. It is not in I7 version 3.",
+  "I7 does not say whether 'indicators' holds feature names (D2's stand-in) or new column names such as met_missing (D1). inference.py does not depend on it."
+ ]
+}
