@@ -72,6 +72,7 @@
  "remedy": "Repeat the refused runs, and every use of core-newton, with the fixed version. Accepted intervals of data_driven_background.py need no repeat.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/e7fe078ebba8fce3e669a69c71d160e8603e16e6",
-  "https://github.com/hchouTW/hep-research/commit/256a41b14f6b493225abe097394052af335aa616"
+  "https://github.com/hchouTW/hep-research/commit/256a41b14f6b493225abe097394052af335aa616",
+  "https://github.com/hchouTW/hep-research/commit/f20fac72794a20fe6fcdea51e5077b2c0b9f3883"
  ]
 }

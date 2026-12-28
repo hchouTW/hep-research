@@ -113,10 +113,24 @@ class Maximum(unittest.TestCase):
             one = TF.bb_fit(doc)["naive"]
         self.assertEqual(TF.bb_fit(doc)["naive"], one)
 
+    def test_an_ordinary_fit_costs_what_one_start_costs(self):
+        """The other starts and the last search are for ends that are not the maximum: 0.93.0 needed 540 and 611 evaluations
+        of ln L for these two fits, the first correction 1,397 and 1,449."""
+        for doc, before in (({"data": [30, 42, 55, 41, 28, 19], "templates": {"a": [100, 300, 500, 300, 100, 50],
+                                                                             "b": [400, 380, 360, 340, 320, 300]}}, 540),
+                            ({"data": [120, 180, 260, 310, 250, 160, 90, 60],
+                              "templates": {"a": [5, 20, 80, 150, 90, 30, 8, 2],
+                                            "b": [300, 310, 290, 260, 230, 190, 150, 120]}}, 611)):
+            calls = []
+            with mock.patch.object(TF, "_ll_naive", lambda *a, _f=TF._ll_naive: calls.append(1) or _f(*a)), \
+                    mock.patch.object(TF, "_ll_bb", lambda *a, _f=TF._ll_bb: calls.append(1) or _f(*a)):
+                TF.bb_fit(doc)
+            self.assertLess(len(calls), 1.2 * before)
+
     def test_negative_control_one_start(self):
         doc = case("five")
-        with mock.patch.object(TF, "_fit_naive", lambda fit, total: fit(None), create=True), \
-                mock.patch.object(TF, "_polish", lambda ll, x, data, probs: x, create=True):
+        with mock.patch.object(TF, "_fit_naive", lambda fit, *rest: fit(None), create=True), \
+                mock.patch.object(TF, "_polish", lambda ll, x, *rest: x, create=True):
             self.assertLess(log_l(doc, naive(doc)), log_l(doc, list(YIELDS["five"].values())) - 0.1)
 
 

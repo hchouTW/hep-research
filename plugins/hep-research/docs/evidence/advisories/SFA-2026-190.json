@@ -7,7 +7,7 @@
  "ledger": [
   "CALO-SHAPE-SMALL-FLAT-TERM"
  ],
- "summary": "Shape fits of calorimeter_resolution.py with a flat term printed a shifted floor, or a floor of 0, with exit 0, or were refused.",
+ "summary": "Shape fits of calorimeter_resolution.py with a floor constrained by a control sample could print a wrong floor, mostly 0, with exit 0. With a free floor the wrong values carried a failed status and exit 1, or the fit was refused.",
  "affected": [
   {
    "paths": [
@@ -35,8 +35,8 @@
    "c or c_r and its uncertainty",
    "N_s, the core width and the tail parameters of the same fit"
   ],
-  "bias": "floor off by 0.05 to 3 of its errors, or 0 without an uncertainty; the core width by up to about 1 of its errors",
-  "trigger": "gauss_plus_const or gauss_late_tail_const with a free or constrained floor, mostly below 1e-2 of the entries per core width; any model with more than about 1e7 entries"
+  "bias": "constrained floor: 0 without an uncertainty, or off by up to 54 of its errors; free floor: off by 0.05 to 3 of its errors, or 0; the core width by up to about 1 of its errors",
+  "trigger": "gauss_plus_const or gauss_late_tail_const with a free or constrained floor, mostly below 1e-2 of the entries per core width"
  },
  "applies_to": {
   "artifact_types": [],
@@ -44,11 +44,12 @@
    "producer": [
     "skills/hep-detector/scripts/calorimeter_resolution.py"
    ],
-   "how_to_recognize": "a --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was free or constrained; or a result of any model with more than 1e7 entries"
+   "how_to_recognize": "a --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was constrained (also with exit 0) or free (exit 1); as a precaution, a result of any model with more than 1e7 entries"
   }
  },
- "remedy": "Repeat the fit with the fixed version. Refused fits can be repeated. A fit with a fixed floor is not affected below 1e7 entries.",
+ "remedy": "Repeat the fit with the fixed version. Refused fits can be repeated. Fits with a fixed floor or without one were right in 990 random tests with up to 2e8 entries.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/9767174329b6362b4ce9e973ed465cd52c49ee4d"
+  "https://github.com/hchouTW/hep-research/commit/9767174329b6362b4ce9e973ed465cd52c49ee4d",
+  "https://github.com/hchouTW/hep-research/commit/f20fac72794a20fe6fcdea51e5077b2c0b9f3883"
  ]
 }

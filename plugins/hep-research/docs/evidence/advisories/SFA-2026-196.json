@@ -7,7 +7,7 @@
  "ledger": [
   "SHAPE-LIMIT-SIGNAL-UNIT"
  ],
- "summary": "likelihood_limits.py shape-significance, shape-limit and contour: with signal yields below about 1e-5 events per unit strength the significance could be near 0 with exit 0 (0.0016 instead of 0.73); for other yields far from one the fits were reported as failed.",
+ "summary": "likelihood_limits.py shape-significance, shape-limit and contour: with signal yields below about 1e-5 events per unit strength the significance could be near 0 with exit 0 (0.0016 instead of 0.73); with yields above about 1e4 the best fit was wrong (1.374 instead of 1.304 at 1.6e6), while the significance moved by at most 0.004; for other yields far from one the fits were reported as failed.",
  "affected": [
   {
    "paths": [
@@ -36,8 +36,8 @@
    "best-fit signal strength",
    "limits and contours that start from this fit"
   ],
-  "bias": "the significance is too small (near 0) and the best fit too close to 0",
-  "trigger": "signal yields of 1e-5 events or less per unit strength (a cross-section unit)"
+  "bias": "small yields: the significance is too small (near 0) and the best fit too close to 0; large yields: the best fit is off in both directions",
+  "trigger": "signal yields of 1e-5 events or less, or of about 1e4 events or more, per unit strength (a cross-section unit)"
  },
  "applies_to": {
   "artifact_types": [],
@@ -45,7 +45,7 @@
    "producer": [
     "core/stats/likelihood_limits.py"
    ],
-   "how_to_recognize": "a shape-significance, shape-limit or contour result whose signal yields sum to less than 1e-4 events per unit strength"
+   "how_to_recognize": "a shape-significance, shape-limit or contour result whose signal yields sum to less than 1e-4 or to more than 1e3 events per unit strength"
   }
  },
  "remedy": "Repeat the command with the fixed version, or scale the signal yields to about one event.",

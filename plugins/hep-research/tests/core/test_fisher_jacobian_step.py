@@ -77,8 +77,7 @@ class Step(unittest.TestCase):
                 np.testing.assert_allclose(got, exact, rtol=0.01)
 
     def test_a_slope_below_the_rounding(self):
-        """A linear yield s per unit on a background of 1e4: right within 2%, refused, or zero (then the information is
-        zero and the direction is reported as degenerate)."""
+        """A linear yield s per unit on a background of 1e4: right within 2%, or refused; never a silent 0."""
         for s in (1e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 1e-3, 1.0):
             with self.subTest(s):
                 try:
@@ -86,7 +85,7 @@ class Step(unittest.TestCase):
                 except FI.FisherError:
                     self.assertLess(s, 1e-4)
                     continue
-                self.assertTrue(got == 0.0 or abs(got / s - 1.0) < 0.02, got)
+                self.assertLess(abs(got / s - 1.0), 0.02)
 
     def test_a_weak_slope_on_a_large_mean(self):
         """Oracle (analytic): the slope of a mean 1e6 + s x. The rounding of the mean hides a step of 1e-5; a larger one
@@ -104,6 +103,21 @@ class Step(unittest.TestCase):
         h = 1e-5
         want = (f([50.0 + 50.0 * h, 0.3]) - f([50.0 - 50.0 * h, 0.3])) / (2.0 * 50.0 * h)
         self.assertEqual(FI.jacobian(f, [50.0, 0.3])[:, 0].tolist(), want.tolist())
+
+    def test_a_slope_lost_in_a_large_mean(self):
+        """Oracle (analytic): at a mean of 1.2e9 a slope of 1.9e-6 changes nothing at the step; it is refused, not 0."""
+        for mean, s in ((1.2e9, 1.9e-6), (1e8, 1e-6), (1e6, 1e-6), (3e4, 1e-7)):
+            with self.subTest(mean=mean, s=s):
+                try:
+                    got = FI.jacobian(lambda t, mean=mean, s=s: np.array([mean + s * t[0]]), [1.0])[0, 0]
+                except FI.FisherError:
+                    continue
+                self.assertLess(abs(got / s - 1.0), 0.02)
+
+    def test_a_right_zero_stays(self):
+        """Oracle (analytic): a stationary point, and a threshold beyond the step but within the larger ones."""
+        for f in (lambda t: np.array([5.0 + (t[0] - 1.0) ** 2]), lambda t: np.array([5.0 + max(t[0] - 1.004, 0.0)])):
+            self.assertEqual(FI.jacobian(f, [1.0])[0, 0], 0.0)
 
     def test_a_parameter_without_effect(self):
         self.assertEqual(FI.jacobian(lambda t: np.array([3.0, 4.0]) * t[0], [1.0, 2.0])[:, 1].tolist(), [0.0, 0.0])

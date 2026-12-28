@@ -117,7 +117,7 @@ from typing import Any
 
 from core import trace
 from core.stats import _caps, applicability
-from core.stats._linalg import solve
+from core.stats._linalg import jacobi_eigh, solve
 from core.stats.fit_diagnostics import FitError, bounded_minimum
 from core.protected.guard import guard, protected_main
 from core.stats.statistical_toys import ToyError, _num, _seed, _std, _toys, poisson_draw
@@ -228,11 +228,13 @@ def _ll_bb(data, m, mc, y, offset: bool = False) -> float:
 HESSIAN_MIN_CHANGE = 1e-5      # the change of ln L a Hessian step should make: far above its rounding, still a parabola
 
 
-def _hessian_cov(ll, y, scale: float = 1.0):
+def _hessian_cov(ll, y, scale: float = 1.0, detail: dict | None = None):
     """The inverse of minus the matrix of second differences of ll at y, or None when it is singular. The steps are 1e-3 of
     the parameter or of its Poisson error; a step that changes ll by less than HESSIAN_MIN_CHANGE (a small yield under a
     large background or a similar template, whose error is far above sqrt(yield)) is enlarged, to at most a quarter of the
-    parameter. ll should not carry large constants (`offset` of the likelihoods above). scale multiplies the final steps."""
+    parameter. ll should not carry large constants (`offset` of the likelihoods above). scale multiplies the final steps.
+    detail receives the matrix and, from the same values of ll, the slopes, the steps, the slopes above y alone, and
+    whether every step reached a change of ll that can be measured."""
     k = len(y)
     h = [max(1e-3 * abs(v), 1e-3 * math.sqrt(abs(v) + 1.0), 1e-6) for v in y]
     hess = [[0.0] * k for _ in range(k)]
@@ -243,20 +245,27 @@ def _hessian_cov(ll, y, scale: float = 1.0):
         for idx, d in da:
             z[idx] += d
         return ll(z)
+    seen = [0.0] * k
     for a in range(k):
         for _ in range(4):
-            change = abs(shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0))
+            change = seen[a] = abs(shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0))
             room = 0.25 * abs(y[a]) / h[a]
             if change >= 0.25 * HESSIAN_MIN_CHANGE or room <= 1.0:
                 break
             h[a] *= min(max(math.sqrt(HESSIAN_MIN_CHANGE / max(change, 1e-9)), 2.0), room)
     h = [scale * v for v in h]
+    slope, above = [0.0] * k, [0.0] * k
     for a in range(k):
-        hess[a][a] = (shifted([(a, h[a])], 0) - 2 * f0 + shifted([(a, -h[a])], 0)) / h[a] ** 2
+        up, down = shifted([(a, h[a])], 0), shifted([(a, -h[a])], 0)
+        hess[a][a] = (up - 2 * f0 + down) / h[a] ** 2
+        slope[a], above[a] = (up - down) / (2 * h[a]), (up - f0) / h[a]
         for b in range(a + 1, k):
             v = (shifted([(a, h[a]), (b, h[b])], 0) - shifted([(a, h[a]), (b, -h[b])], 0)
                  - shifted([(a, -h[a]), (b, h[b])], 0) + shifted([(a, -h[a]), (b, -h[b])], 0)) / (4 * h[a] * h[b])
             hess[a][b] = hess[b][a] = v
+    if detail is not None:
+        detail.update(matrix=hess, slope=slope, above=above, step=h,
+                      resolved=[change >= 0.25 * HESSIAN_MIN_CHANGE for change in seen])
     try:
         inv = _solve([[-hess[i][j] for j in range(k)] for i in range(k)], [[1.0 if i == j else 0.0 for j in range(k)] for i in range(k)])
     except ToyError:
@@ -264,27 +273,30 @@ def _hessian_cov(ll, y, scale: float = 1.0):
     return inv
 
 
+FLOOR_YIELD = 1e-6        # a yield up to this is reported as at its boundary
 COVARIANCE_TOL = 0.02     # change of an error between two Hessian steps above which the errors are not trusted
 
 
-def _covariance_unstable(ll, y, cov, k: int) -> bool:
+def _covariance_unstable(ll, y, cov, k: int, resolved=None) -> bool:
     """Whether an error of the first k values of y changes by more than COVARIANCE_TOL when the Hessian is taken again with
     0.7 times the steps. Similar templates magnify the rounding of ll, which is large when the data are far from the model,
     and the curvature within a step. Only tried when two estimates are correlated by more than 0.99. A yield above 0 whose
-    quarter changes ll by less than 1e-7 leaves no step that resolves its error."""
+    quarter changes ll by less than 1e-7 leaves no step that resolves its error (resolved: the yields whose smaller step
+    already changed ll by more). A yield on its floor has no error, and neither its row nor its error is compared."""
     if _covariance_quality(cov) != "ok":
         return False
-    top = ll(y)
-    for j in range(k):
-        around = [ll([v + d * y[j] if i == j else v for i, v in enumerate(y)]) for d in (0.25, -0.25)]
-        if y[j] > 1e-6 and abs(around[0] - 2.0 * top + around[1]) < 1e-7:
-            return True
-    if max((abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j])
-                                                for i in range(len(cov)) for j in range(i)), default=0.0) < 0.99:
+    above = [j for j in range(len(y)) if j >= k or y[j] > FLOOR_YIELD]
+    for j in above:
+        if j < k and not (resolved and resolved[j]):
+            around = [ll([v + d * y[j] if i == j else v for i, v in enumerate(y)]) for d in (0.25, -0.25)]
+            if abs(around[0] - 2.0 * ll(y) + around[1]) < 1e-7:
+                return True
+    if max((abs(cov[i][j]) / math.sqrt(cov[i][i]) / math.sqrt(cov[j][j]) for i in above for j in above if j < i),
+           default=0.0) < 0.99:
         return False
     again = _hessian_cov(ll, y, 0.7)
     return again is None or any(not again[j][j] > 0 or abs(math.sqrt(again[j][j] / cov[j][j]) - 1.0) > COVARIANCE_TOL
-                                for j in range(k))
+                                for j in above if j < k)
 
 
 def _unsupported_bins(data, m) -> list[int]:
@@ -310,7 +322,7 @@ def _diagnostics(infos, ll_max, cov, y, unsupported, unstable: bool = False) -> 
     converged = all(i.get("converged", False) for i in infos)
     valid = math.isfinite(ll_max) and ll_max > NEG / 2 and not unsupported
     covq = "unstable" if unstable else _covariance_quality(cov)
-    boundary = [j for j, v in enumerate(y) if v <= 1e-6]
+    boundary = [j for j, v in enumerate(y) if v <= FLOOR_YIELD]
     if not valid:
         outcome = "infeasible"
     elif not converged:
@@ -335,12 +347,17 @@ FAILED_OUTCOMES = {"infeasible", "not-converged"}
 POLISH_MIN_GAIN = 1e-4      # a rise of ln L (0.014 standard deviations) below which the end point of the search is kept
 
 
-def _polish(ll, x, observed, probs):
+def _polish(ll, x, observed, probs, detail=None):
     """The maximum of ll near x (the yields, then any nuisance values) by fit_diagnostics.bounded_minimum when ll is
     higher there than at x by more than POLISH_MIN_GAIN, else x itself. A search whose steps and tolerance suit the large
     yields can stop far from the best value of a yield of a few events. The unit of a yield is 50 times its error with the
-    others held; probs: the bin contents of each template for a unit yield."""
+    others held; probs: the bin contents of each template for a unit yield. With the slopes and the Hessian at x (detail of
+    _hessian_cov) and no yield rising from its floor, Newton steps come first: they cost a fifth of that search."""
     k = len(probs)
+    if detail:
+        y = _newton_rise(ll, x, k, detail)
+        if y is not None:
+            return y if ll(y) > ll(x) + POLISH_MIN_GAIN else x
     nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(observed))]
     info = [sum(n * (p[i] / v) ** 2 for i, (n, v) in enumerate(zip(observed, nu)) if n > 0 and v > 0) for p in probs]
     unit = [50.0 / math.sqrt(v) if v > 0 else max(1.0, y) for v, y in zip(info, x)] + [1.0] * (len(x) - k)
@@ -360,8 +377,90 @@ def _polish(ll, x, observed, probs):
     return best if ll(best) > ll(x) + POLISH_MIN_GAIN else x
 
 
-def _fit_yields_full(data, m, mc, kind: str, start=None):
-    """(yields, covariance or None, ll_max, diagnostics) for kind 'naive' or 'bb'."""
+def _newton_rise(ll, x, k: int, detail):
+    """x after Newton steps of ll, each of which gives at least half of the rise that it promises, until less than
+    0.1 POLISH_MIN_GAIN is left; None when a yield leaves or reaches its floor, or a step fails."""
+    for _ in range(3):
+        slope, matrix = detail["slope"], detail["matrix"]
+        floored = [a for a in range(k) if x[a] <= detail["step"][a]]
+        free = [a for a in range(len(x)) if a not in floored]
+        if not free or any(detail["above"][a] > 0 for a in floored):
+            return None
+        unit = [math.sqrt(-matrix[a][a]) if matrix[a][a] < 0 else 0.0 for a in free]
+        if not all(unit) or not all(map(math.isfinite, unit)):
+            return None
+        try:
+            move = solve([[-matrix[a][b] / (p * q) for b, q in zip(free, unit)] for a, p in zip(free, unit)],
+                         [[slope[a] / p] for a, p in zip(free, unit)], error=FitError, what="Hessian")
+        except FitError:
+            return None
+        y = list(x)
+        for a, p, (v,) in zip(free, unit, move):
+            y[a] += v / p
+        promised = 0.5 * sum(slope[a] * (y[a] - x[a]) for a in free)
+        if any(y[a] <= 0.5 * x[a] for a in free if a < k) or not promised > 0 or not ll(y) - ll(x) >= 0.5 * promised:
+            return None
+        x, detail = y, {}
+        if promised <= 0.1 * POLISH_MIN_GAIN:
+            return x
+        _hessian_cov(ll, x, detail=detail)
+        if _expected_gain(detail["slope"], detail["above"], detail["matrix"],
+                          [a for a in range(k) if x[a] <= detail["step"][a]], [[1.0] * k] * k) <= 0.1 * POLISH_MIN_GAIN:
+            return x
+    return None
+
+
+def _information(x, observed, probs) -> list:
+    """The matrix of sum_i n_i p_ai p_bi / nu_i^2 of the yields x[:k] when the templates are exact."""
+    k = len(probs)
+    nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(observed))]
+    part = [n / v / v if n > 0 and v > 0 else 0.0 for n, v in zip(observed, nu)]
+    return [[sum(q * a * b for q, a, b in zip(part, probs[i], probs[j])) for j in range(k)] for i in range(k)]
+
+
+def _expected_gain(slope, above, matrix, floored, info) -> float:
+    """The rise of ln L to its maximum expected from the slopes and the matrix of second derivatives (minus a covariance
+    inverse) of the parameters off their floor, and for a yield on its floor from the slope above it: that of one event,
+    or with a tenth of `info`, its information for exact templates; inf when ln L is not concave there."""
+    free = [a for a in range(len(slope)) if a not in floored]
+    gain = sum(max(above[a], above[a] ** 2 / (0.2 * info[a][a])) if info[a][a] > 0 else math.inf
+               for a in floored if above[a] > 0)
+    unit = [math.sqrt(-matrix[a][a]) if matrix[a][a] < 0 else 0.0 for a in free]
+    if not all(unit) or not all(map(math.isfinite, unit)):
+        return math.inf
+    if free:
+        w, v = jacobi_eigh([[-matrix[a][b] / (p * q) for b, q in zip(free, unit)] for a, p in zip(free, unit)])
+        if not min(w) > 1e-9:
+            return math.inf
+        gain += sum(0.5 * sum(v[r][m] * slope[a] / unit[r] for r, a in enumerate(free)) ** 2 / w[m] for m in range(len(free)))
+    return gain
+
+
+def _end_point(ll, x, observed, probs):
+    """(x, covariance or None, unstable) at the end of a search. The values of ll that give the Hessian give the slopes
+    too, so the search of _polish and a second Hessian are paid for only when a rise of ln L is expected."""
+    k, detail = len(probs), {}
+    cov = _hessian_cov(ll, x, detail=detail)
+    floored = [a for a in range(k) if x[a] <= detail["step"][a]]
+    if not _expected_gain(detail["slope"], detail["above"], detail["matrix"], floored,
+                          _information(x, observed, probs)) <= POLISH_MIN_GAIN:
+        better = _polish(ll, x, observed, probs, detail)
+        if better is not x:
+            x, detail = better, {}
+            cov = _hessian_cov(ll, x, detail=detail)
+    return x, cov, _covariance_unstable(ll, x, cov, k, detail["resolved"])
+
+
+def _same_end(y, value: float, known) -> bool:
+    """Whether a search ended at the maximum already known (yields, covariance, ln L): within 0.3 errors, and not higher."""
+    yields, cov, best = known
+    return (cov is not None and value <= best + BB_START_MARGIN and value >= best - 0.5
+            and all(cov[j][j] > 0 and abs(a - b) <= 0.3 * math.sqrt(cov[j][j]) for j, (a, b) in enumerate(zip(y, yields))))
+
+
+def _fit_yields_full(data, m, mc, kind: str, start=None, known=None):
+    """(yields, covariance or None, ll_max, diagnostics) for kind 'naive' or 'bb'. None when `known` (_same_end) is a
+    result of another start and the search ends there again."""
     k = len(m)
     ll_fn = _ll_naive if kind == "naive" else _ll_bb
     total = max(sum(data), 1.0)
@@ -376,16 +475,16 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
     x, val = _nelder_mead(neg, x0, steps, info=i1)
     x, val = _nelder_mead(neg, x, [0.05 * max(v, 1.0) for v in x], info=i2)
     y = [max(v, 1e-9) for v in x]
-    better = _polish(lambda z: ll_fn(data, m, mc, z, True), y, data, [[c / t for c in row] for row, t in zip(m, mc)])
-    if better is not y:
-        y, val = better, neg(better)
+    if known and _same_end(y, -val, known):
+        return None
 
     def top(z):
         return ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True)
-    cov = _hessian_cov(top, y)
+    y, cov, unstable = _end_point(top, y, data, [[c / t for c in row] for row, t in zip(m, mc)])
+    val = neg(y)
     # only the naive fit can be infeasible: Barlow-Beeston lets a template's true content be positive where its MC has none
     return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [],
-                                      _covariance_unstable(top, y, cov, k))
+                                      unstable)
 
 
 # Public names for callers outside core/stats (hep-statistics R5b; hep-detector charge_confusion_rate.py used the
@@ -501,12 +600,28 @@ def _more_starts(yn, total: float) -> list:
     return starts
 
 
-def _fit_naive(fit, total: float):
+def _naive_maximum_found(y, observed, probs) -> bool:
+    """Whether y is the maximum of ln L with exact templates and no nuisance, which is concave in the yields: from its exact
+    slopes sum_i n_i p_i / nu_i - 1 and information, without another search."""
+    nu = [sum(v * p[i] for v, p in zip(y, probs)) for i in range(len(observed))]
+    if any(n > 0 and not v > 0 for n, v in zip(observed, nu)) or any(v < 0 for p in probs for v in p):
+        return False
+    info = _information(y, observed, probs)
+    slope = [sum((n / v if n > 0 else 0.0) * q for n, v, q in zip(observed, nu, p)) - sum(p) for p in probs]
+    floored = [a for a, v in enumerate(y) if v <= FLOOR_YIELD]
+    return _expected_gain(slope, slope, [[-v for v in row] for row in info], floored, info) <= 0.1 * BB_START_MARGIN
+
+
+def _fit_naive(fit, total: float, observed, probs, nuisances: bool = False):
     """The naive result fit(start) (ln L and the diagnostics last) from the equal split of the data (start None), and from
     _more_starts when they reach a higher maximum: the search can stop with a yield at its floor although ln L, which is
     concave in the yields, still rises away from it (a small signal, similar templates). Another start replaces the first
-    only when its ln L is higher by more than BB_START_MARGIN."""
+    only when its ln L is higher by more than BB_START_MARGIN. No other start is needed where the first is proven to be
+    the maximum, or with nuisance parameters when no yield is at its floor."""
     best = fit(None)
+    if best[-1]["outcome"] not in FAILED_OUTCOMES and (
+            min(best[0]) > FLOOR_YIELD if nuisances else _naive_maximum_found(best[0], observed, probs)):
+        return best
     for start in _more_starts(best[0], total):
         cand = fit(start)
         if cand[-1]["outcome"] not in FAILED_OUTCOMES and cand[-2] > best[-2] + BB_START_MARGIN:
@@ -515,7 +630,8 @@ def _fit_naive(fit, total: float):
 
 
 def _fit_naive_yields(counts, m, mc):
-    return _fit_naive(lambda start: _fit_yields_full(counts, m, mc, "naive", start), max(sum(counts), 1.0))
+    return _fit_naive(lambda start: _fit_yields_full(counts, m, mc, "naive", start), max(sum(counts), 1.0),
+                      counts, [[c / t for c in row] for row, t in zip(m, mc)])
 
 
 def _fit_bb(counts, m, mc, yn):
@@ -525,8 +641,8 @@ def _fit_bb(counts, m, mc, yn):
     for start in _more_starts(yn, total):
         if start == list(yn):
             continue
-        cand = _fit_yields_full(counts, m, mc, "bb", start)
-        if cand[3].get("outcome") not in FAILED_OUTCOMES and cand[2] > best[2] + BB_START_MARGIN:
+        cand = _fit_yields_full(counts, m, mc, "bb", start, best[:3])
+        if cand and cand[3].get("outcome") not in FAILED_OUTCOMES and cand[2] > best[2] + BB_START_MARGIN:
             best = cand
     return best
 
@@ -739,7 +855,7 @@ def _joint_min(f, x0, scales, k: int, info: dict):
 
 
 def _fit_from_naive(fit, naive, total: float):
-    """The result of fit(start), a fit started at the yields of the naive fit (`naive`, its result tuple with the
+    """The result of fit(start, known), a fit started at the yields of the naive fit (`naive`, its result tuple with the
     diagnostics last), and from more starts when they reach a higher maximum. The likelihood of finite MC can have
     several maxima, and a yield that the naive fit puts at 0 holds the search there. The starts are _more_starts and,
     after a naive search that went on with yields held at the floor (_joint_min) also the point where it first stalled.
@@ -751,7 +867,9 @@ def _fit_from_naive(fit, naive, total: float):
         if start is None or start in seen:
             continue
         seen.append(start)
-        found = fit(start)
+        found = fit(start, None if best is None or best[-1]["outcome"] in FAILED_OUTCOMES else (best[0], best[2], best[3]))
+        if found is None:
+            continue
         found[-1].pop("stalled_yields", None)
         failed = found[-1]["outcome"] in FAILED_OUTCOMES
         if best is None or (not failed and (best[-1]["outcome"] in FAILED_OUTCOMES
@@ -962,7 +1080,7 @@ def _fit_w(data, w, t_tot, c, nuis, kind, start=None):
     return _fit_w_full(data, w, t_tot, c, nuis, kind, start)[:4]
 
 
-def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
+def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None, known=None):
     k, nth = len(w), len(nuis)
     # nominal start: Nelder-Mead on the yields with the nuisances fixed at zero
     total = max(sum(data), 1.0)
@@ -982,25 +1100,26 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
     else:
         full = full0
     top = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True)  # noqa: E731
-    full = _polish(top, full, data, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind)
-    inv = _hessian_cov(top, full)
+    if known and _same_end(full[:k], ll(full), known):
+        return None
+    full, inv, unstable = _end_point(top, full, data, [[v / t for v in row] for row, t in zip(w, t_tot)])
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     unsupported = [i for i, n in enumerate(data) if n > 0 and all(row[i] <= 0 for row in w)
                    and not any(d["kind"] == "shape" and d["up"][i] + d["down"][i] > 0 for d in nuis)] if kind == "naive" else []
-    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], unsupported,
-                                                      _covariance_unstable(top, full, inv, k))
+    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], unsupported, unstable)
 
 
 def _fit_w_naive(observed, w, t_tot, c, nuis):
     """The naive fit of the weighted model, _fit_naive."""
-    return _fit_naive(lambda start: _fit_w_full(observed, w, t_tot, c, nuis, "naive", start), max(sum(observed), 1.0))
+    return _fit_naive(lambda start: _fit_w_full(observed, w, t_tot, c, nuis, "naive", start), max(sum(observed), 1.0),
+                      observed, [[v / t for v in row] for row, t in zip(w, t_tot)], bool(nuis))
 
 
 def _fit_w_bb(observed, w, t_tot, c, nuis, naive):
     """The Barlow-Beeston fit of the weighted model, _fit_from_naive."""
-    return _fit_from_naive(lambda y: _fit_w_full(observed, w, t_tot, c, nuis, "bb", y), naive, max(sum(observed), 1.0))
+    return _fit_from_naive(lambda y, known: _fit_w_full(observed, w, t_tot, c, nuis, "bb", y, known), naive, max(sum(observed), 1.0))
 
 
 def wbb_fit(doc: dict) -> dict:
@@ -1374,7 +1493,7 @@ def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=(), offset: bool = False):
     return total
 
 
-def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
+def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None, known=None):
     """(yields, nuisance values, yield covariance or None, ll, diagnostics) of the effective-likelihood fit."""
     k, nth = len(w), len(nuis)
     total = max(sum(counts), 1.0)
@@ -1390,12 +1509,13 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
         full, _ = _joint_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         infos = [i3]
     top = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True)  # noqa: E731
-    full = _polish(top, full, counts, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
-    inv = _hessian_cov(top, full)
+    if known and _same_end(full[:k], ll(full), known):
+        return None
+    full, inv, unstable = _end_point(top, full, counts, [[v / t for v in row] for row, t in zip(w, t_tot)])
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
-    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [], _covariance_unstable(top, full, inv, k))
+    return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [], unstable)
 
 
 def _naive_signed(counts, w, t_tot, nuis, start=None):
@@ -1491,7 +1611,7 @@ def eff_fit_loaded(inp: dict, mc_bootstrap: int = 0, seed: int | None = None) ->
                               "mc_handling": _eff_report(inp)}
     yn, thn, cn, _, dn = naive = _naive_signed(counts, w, t_tot, nuis)
     ye, the, ce, _, de = _fit_from_naive(
-        lambda y: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y), naive, max(sum(counts), 1.0))
+        lambda y, known: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y, known), naive, max(sum(counts), 1.0))
     rn, re_ = _report(names, yn, cn, dn), _report(names, ye, ce, de)
     infl = {nme: (re_[nme]["error"] / rn[nme]["error"] if re_[nme]["error"] and rn[nme]["error"] else None) for nme in names}
     result.update({"naive": rn, "effective_likelihood": re_, "error_inflation_eff_over_naive": infl,
@@ -1566,7 +1686,7 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
     toys, seed = _toys(toys, 20), _seed(seed)
     if true is None:
         true = dict(zip(names, _fit_from_naive(
-            lambda y: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y),
+            lambda y, known: _fit_eff_full(counts, w, s2, t_tot, nuis, set(inp["empty"]), y, known),
             _naive_signed(counts, w, t_tot, nuis), max(sum(counts), 1.0))[0]))
     if not isinstance(true, dict) or set(true) != set(names):
         raise ToyError("true_yields must give a yield for every template")
@@ -1611,7 +1731,7 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
             continue
         yn, _, cn, _, dn = naive = _naive_signed(dt, wt, t_tot, nuis)
         ye, _, ce, _, de = _fit_from_naive(
-            lambda y, _dt=dt, _wt=wt, _st=st, _e=empty_t: _fit_eff_full(_dt, _wt, _st, t_tot, nuis, _e, y), naive,
+            lambda y, known, _dt=dt, _wt=wt, _st=st, _e=empty_t: _fit_eff_full(_dt, _wt, _st, t_tot, nuis, _e, y, known), naive,
             max(sum(dt), 1.0))
         for kind, y, cv, dg in (("naive", yn, cn, dn), ("effective_likelihood", ye, ce, de)):
             if dg["outcome"] in FAILED_OUTCOMES:

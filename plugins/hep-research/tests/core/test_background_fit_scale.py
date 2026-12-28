@@ -1,6 +1,7 @@
 """Background-function fits in any unit of the variable and with many events (follow-up of sci-fix
 BACKGROUND-YIELD-ERROR-ROUNDING): the fits ran with steps of 1e-4 max(1, |parameter|), so a Landau peak at 0.003 GeV and
 sums of exponentials above 1e7 events ended as not converged although the minimum had been found."""
+import itertools
 import math
 import sys
 import unittest
@@ -67,6 +68,62 @@ class FitScale(unittest.TestCase):
         best = optimize.minimize(nll, [8.5, 3.0, -1.2], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-7})
         here = [got["theta"][0], 1e3 * got["theta"][1], got["theta"][2] + math.log(1e3)]
         self.assertLess(np.max(np.abs((np.array(here) - best.x) / [0.014, 0.007, 0.017])), 0.01)
+
+    def test_yield_beside_the_background_with_many_events(self):
+        """Oracle (by construction): contents equal to a member of the family plus a signal of 0.07 sqrt(N) events, about
+        a fifth of its error, have their minimum there. The first correction ended at a yield of 0 and called it converged."""
+        x = np.linspace(100.0, 300.0, 41)
+        power = lambda q: np.diff(x ** (1.0 - q) / (1.0 - q))  # noqa: E731
+        shapes = {"power-law": (2, power(3.0)), "expo-poly": (2, -np.diff(np.exp(-0.01 * x))),
+                  "bernstein": (3, np.diff(x - 0.001 * (x - 100.0) ** 2)), "landau": (0, None),
+                  "exp-sum": (2, -np.diff(135.0 * np.exp(-0.02 * x) + 200.0 * np.exp(-0.005 * x)))}
+        for (family, (order, shape)), events in itertools.product(shapes.items(), (1e6, 3e8, 1e10)):
+            with self.subTest(family=family, events=events):
+                model = bf.Model({"family": family, "order": order}, x.tolist())
+                model.signal = np.diff(stats.norm.cdf(x, 200.0, 6.0))
+                shape = model.background([0.0, 160.0, 2.0]) if shape is None else shape
+                got = bf.fit(model, shape * events / shape.sum() + 0.07 * math.sqrt(events) * model.signal, "free")
+                self.assertTrue(got["converged"], got["verdict"])
+                self.assertAlmostEqual(got["mu"] / math.sqrt(events), 0.07, delta=1e-4)
+
+    def test_signal_at_other_masses_against_least_squares(self):
+        """Oracle (independent implementation): with 3e8 events the maximum likelihood is the weighted least squares of a
+        polynomial of degree 3 plus the signal, linear in all parameters, to 1e-3 of the error."""
+        x = np.linspace(100.0, 300.0, 41)
+        shape = np.diff(x - 0.001 * (x - 100.0) ** 2)
+        shape *= 3e8 / shape.sum()
+        counts = shape + 0.0675 * math.sqrt(3e8) * np.diff(stats.norm.cdf(x, 200.0, 6.0))
+        for mass, expected in ((180.0, -269.5), (200.0, 1169.1), (220.0, -234.9)):
+            with self.subTest(mass=mass):
+                t = (x - 200.0) / 100.0
+                columns = [np.diff(t ** (j + 1)) for j in range(4)] + [np.diff(stats.norm.cdf(x, mass, 6.0))]
+                rows = np.array(columns).T / np.sqrt(counts)[:, None]
+                size = np.linalg.norm(rows, axis=0)
+                want = np.linalg.lstsq(rows / size, np.sqrt(counts), rcond=None)[0][4] / size[4]
+                error = math.sqrt(np.linalg.inv((rows / size).T @ (rows / size))[4, 4]) / size[4]
+                got = self.fitted({"family": "bernstein", "order": 3}, x.tolist(), counts, (mass, 6.0))
+                self.assertAlmostEqual(want, expected, delta=0.5)
+                self.assertLess(abs(got["mu"] - want), 1e-3 * error)
+                self.assertAlmostEqual(math.sqrt(got["cov"][-1][-1]) / error, 1.0, delta=1e-3)
+
+    def test_landau_whose_lower_tail_vanishes(self):
+        """Oracle (independent implementation): a narrow peak far above the lowest bins, whose means underflow to 0 for the
+        first steps of the fit; Fisher scoring with the bin contents of scipy."""
+        x = np.linspace(100.0, 300.0, 41)
+        node, weight = np.polynomial.legendre.leggauss(16)
+        at = 0.5 * (x[1:] + x[:-1])[:, None] + 2.5 * node
+        content = lambda p: math.exp(p[0]) * (stats.landau.pdf((at - p[1]) / p[2]) / p[2] * 2.5 * weight).sum(axis=1)  # noqa: E731
+        counts = np.round(content((math.log(7e5), 180.0, 6.0)))
+        got = self.fitted(LANDAU, x.tolist(), counts)
+        p = np.array([math.log(7e5), 180.0, 6.0])
+        for _ in range(8):
+            jac = np.array([(content(p + d) - content(p - d)) / 2e-4 for d in 1e-4 * np.eye(3)]).T
+            mean = np.maximum(content(p), 1e-200)
+            info = (jac / mean[:, None]).T @ jac
+            p = p + np.linalg.solve(info, jac.T @ (counts / mean - 1.0))
+        error = np.sqrt(np.diag(np.linalg.inv(info)))
+        here = np.array([got["theta"][0], got["theta"][1], math.exp(got["theta"][2])])
+        self.assertLess(np.max(np.abs((here - p) / error)), 0.01)
 
     def test_exponentials_with_many_events(self):
         """Oracle (analytic): the zero of the exact score of the closed-form bin contents, found by Fisher scoring."""

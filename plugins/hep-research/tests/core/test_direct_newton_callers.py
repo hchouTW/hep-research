@@ -110,6 +110,21 @@ class SmallFlatTerm(unittest.TestCase):
             for name in ref:
                 self.assertAlmostEqual((got[name][0] - ref[name][0]) / ref[name][1], 0.0, delta=5e-3, msg=f"{name}, start {start}")
 
+    def test_floor_is_not_left_at_zero(self):
+        # expected counts again: a floor of 10 to 100 entries in 200 bins under a large peak, free or with a control floor
+        edges = np.linspace(0, 2, 201)
+        for ns, nf in ((1e4, 10.0), (1e6, 20.0), (3e7, 100.0)):
+            counts = (ns * np.diff(stats.norm.cdf((edges - 1.0) / 0.02)) + nf * np.diff(edges) / 2).tolist()
+            control = {"source": "control", "control": {"edges": np.linspace(3, 5, 41).tolist(), "counts": [25.0] * 40}, "range": [3.0, 5.0],
+                       "scale_factor": nf / 1000, "scale_factor_unc": 0.0, "outside_fitted_distribution": True,
+                       "use": {"constraint_sigma": 0.2 * nf / 2}}
+            for floor in ({"source": "free"}, control):
+                for start in ({}, {"c": 0.0}):
+                    with self.subTest(signal=ns, floor=nf, source=floor["source"], start=start):
+                        got = self.fitted(shape_fit(self.tool, histogram={"edges": edges.tolist(), "counts": counts}, floor=floor, start=start))
+                        self.assertIsNotNone(got["c"][1])
+                        self.assertAlmostEqual((got["c"][0] - nf / 2) / got["c"][1], 0.0, delta=5e-3)
+
     def test_control_the_fixed_step_is_wider_than_the_floor(self):
         # negative control: 40 entries among 2040, 0.02 / 2 of the range per core width: the internal value and its error
         value = 40 / 2040 * 0.02 / 2.0
@@ -168,6 +183,25 @@ class LargeCounts(unittest.TestCase):
                 width = got["interval"][1] - got["interval"][0]
                 self.assertAlmostEqual((got["estimate"] - (a - b * c / d) / 1000) / width, 0.0, delta=1e-3)
 
+    def test_fake_factor_closed_form(self):
+        # F (N - p) with N = 4e7, F = 0.1 (1e-4) and p = 1e6 (1e-3): error to first order
+        for n in (4e5, 4e7, 4e8):
+            with self.subTest(anti=n):
+                got = self.run_tool("fake-factor", "--n-anti", str(int(n)), "--fake-factor", "0.1", "--fake-factor-rel-unc", "0.0001",
+                                    "--prompt", repr(n / 40), "--prompt-rel-unc", "0.001", key="estimate")
+                want, err = 0.1 * n * 39 / 40, math.sqrt(0.01 * n + (1e-4 * 0.1 * n * 39 / 40) ** 2 + (1e-4 * n / 40) ** 2)
+                self.assertAlmostEqual((got["estimate"] - want) / err, 0.0, delta=5e-3)
+                for sign, end in zip((-1, 1), got["interval"]):
+                    self.assertAlmostEqual((end - want) / err, sign * stats.norm.ppf(0.5 + 0.6827 / 2), delta=5e-3)
+
+    def test_matrix_method_end_within_rounding(self):
+        # the end of the search is 2e-9 of its step from the rounding of the yield: refused for a time, accepted by 0.93.0
+        real, fake, tight, loose = 0.8629997806953853, 0.3716240091733862, 27380162, 27453632
+        got = self.run_tool("matrix-method", "--n-tight", str(tight), "--n-loose-not-tight", str(loose), "--real-eff",
+                            f"{real!r},4.1704043644760785e-05", "--fake-eff", f"{fake!r},4.1704043644760785e-05", key="estimate")
+        want = fake * ((real - 1) * tight + real * loose) / (real - fake)
+        self.assertAlmostEqual((got["estimate"] - want) / (got["interval"][1] - got["interval"][0]), 0.0, delta=5e-3)
+
     def test_control_rounding_and_step(self):
         # negative control: -ln L = lam - n ln lam at 1e8 events has a rounding of 2e-7 and, in ln lam, the width 1e-4
         n = 1e8
@@ -212,6 +246,25 @@ class CoreNewton(unittest.TestCase):
                 got = self.minimize(f, [15.0 / y, 0.0])["x"][0] * y
                 ref = ref or got
                 self.assertAlmostEqual(got, ref, delta=2e-3)
+
+    def test_narrow_log_cosh_valley(self):
+        # sum of ln cosh of k + 1 projections, 0 at the centre c, with widths of 1e-8 to 1e3
+        g = np.random.default_rng(2)
+        for _ in range(400):
+            k = int(g.integers(1, 4))
+            width, c = 10 ** g.uniform(-8, 3, k), g.normal(size=k) * 10 ** g.uniform(-3, 3, k)
+            a = g.normal(size=(k + 1, k))
+            a = a / np.sqrt((a ** 2).sum(0)) / width
+
+            def f(z, a=a, c=c):
+                u = a @ (np.array(z) - c)
+                return float(np.sum(np.logaddexp(u, -u) - math.log(2)))
+            start = (c + width * g.normal(size=k) * g.choice([1, 10])).tolist()
+            try:
+                got = self.minimize(f, start)["x"]
+            except xp.ExtensionError:
+                continue
+            self.assertLess(f(got), 1e-4, (width.tolist(), c.tolist()))
 
     def test_a_failed_fit_gives_no_point(self):
         with self.assertRaises(xp.ExtensionError):
