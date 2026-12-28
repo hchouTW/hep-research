@@ -1592,8 +1592,18 @@ def likelihood_ratio_test(prob: Problem, glob: Fit, mu0: float, sides: str) -> d
 def p_reference(q: float, reference: str) -> float:
     if q <= 0:
         return 1.0 if reference == "chi2-1" else 0.5
-    tail = 2.0 * (1.0 - _ND.cdf(math.sqrt(q)))   # P(chi2_1 >= q)
+    tail = math.erfc(math.sqrt(0.5 * q))   # P(chi2_1 >= q)
     return tail if reference == "chi2-1" else 0.5 * tail
+
+
+def z_reference(q: float, reference: str) -> float | None:
+    """One-sided significance of p_reference, finite also where p underflows; None for p = 1."""
+    p = p_reference(q, reference)
+    if p > 1e-300:
+        return 0.0 - _ND.inv_cdf(p) if p < 1.0 else None
+    from core.stats.poisson_diagnostics import z_from_log_p
+    from core.stats.shapes import erfcx
+    return z_from_log_p(math.log(erfcx(math.sqrt(0.5 * q)) * (1.0 if reference == "chi2-1" else 0.5)) - 0.5 * q)
 
 
 # ----------------------------------------------------------------------------- norm of a Gaussian vector (FUP4-DOM1)
@@ -2464,7 +2474,7 @@ def run_likelihood_ratio(run: Run) -> dict:
         res["route"] = {"to": "lrt-toys", "run": True, "conditions": routed}
         return res
     out["p_asymptotic"] = p_reference(r["q"], out["reference"])
-    out["z_asymptotic"] = _ND.inv_cdf(1.0 - out["p_asymptotic"]) if 0 < out["p_asymptotic"] < 1 else None
+    out["z_asymptotic"] = z_reference(r["q"], out["reference"])
     out["method"] = ("asymptotic: chi2(1)" if out["reference"] == "chi2-1" else
                      "asymptotic: half chi2(0) + half chi2(1) (Chernoff, one parameter on its bound)"
                      if r["mu0_on_bound"] else

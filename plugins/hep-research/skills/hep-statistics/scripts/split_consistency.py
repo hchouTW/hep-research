@@ -179,7 +179,8 @@ def analyse(splits, cross, toys=0, seed=None):
     p_min = min(p["p_asymptotic"] for p in pairs)
     overall = {"chi2": chi2, "ndf": ndf, "p_asymptotic": float(stats.chi2.sf(chi2, ndf)), "p_toys": None, "toys": 0,
                "common_value": mu.tolist()}
-    pg = {"p_min": p_min, "n_pairs": m, "p_sidak": 1.0 - (1.0 - p_min) ** m, "p_toys": None}
+    p_sidak = 1.0 if p_min >= 1.0 else -math.expm1(m * math.log1p(-p_min))
+    pg = {"p_min": p_min, "n_pairs": m, "p_sidak": p_sidak, "p_toys": None}
     if toys:
         rng = np.random.default_rng(seed)
         lj = np.linalg.cholesky(joint)

@@ -664,12 +664,14 @@ def response(model: Model, x, counts, free_mu: bool):
 # ============================================================================ tests between functions
 def f_test(dev_small: float, dev_large: float, k_small: int, k_large: int, n_bins: int) -> dict:
     """F = ((D_s - D_l) / (k_l - k_s)) / (D_l / (n - k_l)) with Poisson deviances; p = P(F' >= F), F' ~ F(dk, n - k_l)."""
-    from core.stats.distributions import f_cdf
+    from core.stats.tail_estimation import betainc
     dk, dof = k_large - k_small, n_bins - k_large
     if dk <= 0 or dof <= 0 or dev_large <= 0:
         return {"statistic": None, "p_value": None, "dof": [dk, dof]}
     f = max(0.0, (dev_small - dev_large) / dk) / (dev_large / dof)
-    return {"statistic": f, "p_value": 1.0 - f_cdf(f, dk, dof) if f > 0 else 1.0, "dof": [dk, dof]}
+    # the upper tail itself (1 - f_cdf rounds to 0 below 1e-16)
+    p = betainc(dof / 2.0, dk / 2.0, dof / (dk * f + dof)) if f > 0 else 1.0
+    return {"statistic": f, "p_value": p, "dof": [dk, dof]}
 
 
 def wilks(dev_small: float, dev_large: float, k_small: int, k_large: int) -> dict:

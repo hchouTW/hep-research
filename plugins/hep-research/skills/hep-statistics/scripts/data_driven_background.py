@@ -669,7 +669,7 @@ def kappa_from_cells(w: dict, s: dict, counts: dict | None, cl: float, level: fl
     else:
         zt = math.log(k) / sig if sig > 0 else math.inf
         kappa_test = {"method": "Wald test of ln kappa = 0 (weighted yields, delta-method variance)",
-                "p_value": 2 * NormalDist().cdf(-abs(zt))}
+                "p_value": math.erfc(abs(zt) / math.sqrt(2.0))}
     kappa_test["level"] = level
     kappa_test["rejects"] = kappa_test["p_value"] < level
     return {"value": k, "sigma_log": sig, "interval": [k * math.exp(-z * sig), k * math.exp(z * sig)], "cl": cl,
