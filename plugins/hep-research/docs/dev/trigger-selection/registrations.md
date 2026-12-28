@@ -1010,6 +1010,9 @@ and in the three variations that must hold; all four variations are in the outpu
 | met noise +10 % | 0.940 | 0.897 |
 
 - Every budget held in all 1999 studies. HLT rate: at most 0.64 of the allowed value. The figure of merit in a variation never fell below 0.999 of the nominal one (500 studies).
+  - Correction of 2026-12-28, after the gate runs: this number is wrong. The variation "all background rates 10 % higher" changed the trigger rates only, not the
+    offline background, so its figure of merit stayed at 1. With the background scaled there too, the same 500 studies give 0.9535 for it (0.95349 to 0.95350); the
+    other three variations stay at 0.9992 or above. The target of 0.90 is unchanged and met. No budget, seed, limit or gate number changes.
 - Optimism: mean 0.030 +- 0.004, spread 0.166, reported uncertainty 0.168.
 - Incremental path: added in 500 of 500 studies, budgets held in all.
 - The L1 limit was raised from 60 to 66 kHz while the model was built: with 60 kHz the variation of +10 % failed in 5 % of 112 studies. All numbers above are for 66 kHz.
@@ -1021,3 +1024,14 @@ in this way, the gate has failed and is reported so; no other seed replaces it.
 
 Note after the registration, before any gate run: the cause was a limit of 30 steps in the last search of `efficiency.py turn-on`, reached for a plateau within
 1e-5 of 1. It is raised, with a test on this fit. The rule above and all numbers stay.
+
+### Corrections of 2026-12-28, after the gate runs
+
+No registered value, seed or limit changes, and the gates were not run again.
+
+- The closure at 40 GeV tests the method. The committed design has a threshold of 45 GeV, and its plans of `single_lepton` quoted the bins, sizing and bias check of
+  the closure. They now come from a simulated measurement at the threshold of the design (seed 641001, 2.5e5 s, bins shifted by the same 5 GeV).
+- The efficiency gain of the added path left out the jet path. It now counts it with its prescale: 0.877 to 0.971 instead of 0.872 to 0.970 in the committed output.
+- A pull with a sigma from the data has a bias of about 0.006 here. With 200 replicas C5 does not see it; with 20,000 replicas it fails, and the pull with the sigma
+  of the model passes (8 of 8 seeds each). A test shows this with the seed 640032.
+- New seeds, all outside the gates: 641001 (output), 640011 to 640013 and 640032 (tests), 640021 to 640024 (trial of the gate code), 640033 to 640039 (the 8 seeds above).

@@ -11,7 +11,7 @@ The story, in the order of the code:
 5. The gain of the joint design on events that chose neither, with its paired uncertainty.
 6. The chosen menu: rates, bandwidth and unique rates, variations of the conditions, and one path added to the fixed menu (incremental mode).
 7. Closure: the efficiency of the single-lepton path from tag-and-probe (sideband subtracted) and from an orthogonal reference, against the
-   known truth; the bias check compares the two. The hidden variable of the planted fault is the pileup: see CLOSURE below.
+   known truth, at a threshold of 40 GeV; the bias check compares the two. The hidden variable of the planted fault is the pileup: see CLOSURE below.
 
 The plugin's scripts do the work: trigger_rate.py, trigger_selection_optimize.py, reference_sizing.py, trigger_emulation_check.py, efficiency.py.
 They are imported, so that the tests can repeat the study with many seeds; the same inputs work on their command lines.
@@ -258,8 +258,9 @@ def gene(name):
     return {"gene": name}
 
 
-def problem(name, samples, l1, space, offline, figure, *, signals=SIGNALS, headroom=SEARCH_HEADROOM, hlt=None, added=None):
-    """An input of trigger_selection_optimize.py. hlt: software conditions, by default with the two thresholds open; added: a further path."""
+def problem(name, samples, l1, space, offline, figure, *, signals=SIGNALS, headroom=SEARCH_HEADROOM, hlt=None, added=None, background=1.0):
+    """An input of trigger_selection_optimize.py. hlt: software conditions, by default with the two thresholds open; added: a further path;
+    background: factor on the rate of the offline background."""
     hlt = hlt or software_logic(gene("hlt_lepton"), gene("hlt_met"))
     paths = [{"id": p, "role": ROLES.get(p, "physics"), "logic": all_of(l1[SEEDS[p]], logic), "streams": ["reduced" if p == "jet_reduced" else "full"]}
              for p, logic in hlt.items()] + ([added] if added else [])
@@ -275,7 +276,7 @@ def problem(name, samples, l1, space, offline, figure, *, signals=SIGNALS, headr
         "streams": {"full": {"column": "event_bytes"}, "reduced": {"bytes": REDUCED_EVENT_BYTES}}, "paths": paths, "menu": names, "offline": offline,
         "search_space": [{"name": n, "type": "levels", "levels": levels} for n, levels in space.items()],
         "processes": [{"id": p, "kind": "signal" if p in signals else "background", 
-                       "rate_per_live_second": {c: PROCESSES[p]["rate"] * r for c, r in rate.items()}}
+                       "rate_per_live_second": {c: PROCESSES[p]["rate"] * r * (1.0 if p in signals else background) for c, r in rate.items()}}
                       for p in (*processes, *signals)],
         "samples": [s for s in samples if s["kind"] == "rate" or s["process"] in (*processes, *signals)],
         "objective": {"figure_of_merit": figure, **({"aggregation": "weighted", "weights": signals} if len(signals) > 1 else {})},
@@ -349,12 +350,12 @@ def wider_met_noise(events):
     return {**events, **{n: events["met"] + 1.1 * (events[n] - events["met"]) for n in MET_NOISE}}
 
 
-# name: (description, change of the rate events, change of the other events, must the budgets hold)
+# name: (description, change of the rate events, change of the other events, factor on the offline background, must the budgets hold)
 VARIATIONS = {
-    "background_rate_up": ("all background rates 10 % higher", scaled(1.10, "weight"), lambda e: e, True),
-    "met_scale_up": ("online missing energy 2 % too high", scaled(1.02, *MET_NOISE), scaled(1.02, *MET_NOISE), True),
-    "lepton_scale_up": ("online lepton momentum 1 % too high", scaled(1.01, "l1_lepton", "hlt_lepton"), scaled(1.01, "l1_lepton", "hlt_lepton"), True),
-    "met_noise_up": ("noise of the online missing energy 10 % larger", wider_met_noise, wider_met_noise, False)}
+    "background_rate_up": ("all background rates 10 % higher", scaled(1.10, "weight"), lambda e: e, 1.10, True),
+    "met_scale_up": ("online missing energy 2 % too high", scaled(1.02, *MET_NOISE), scaled(1.02, *MET_NOISE), 1.0, True),
+    "lepton_scale_up": ("online lepton momentum 1 % too high", scaled(1.01, "l1_lepton", "hlt_lepton"), scaled(1.01, "l1_lepton", "hlt_lepton"), 1.0, True),
+    "met_noise_up": ("noise of the online missing energy 10 % larger", wider_met_noise, wider_met_noise, 1.0, False)}
 MINIMUM_RELATIVE_FIGURE = 0.90                      # target of every variation: the figure keeps this part of its nominal value
 
 
@@ -368,12 +369,12 @@ def all_hold(report):
     return all(b["holds"] is True for column in budgets(report).values() for b in column.values())
 
 
-def figure_of(samples, l1, turn_on, design, change=lambda e: e, rate_change=lambda e: e):
+def figure_of(samples, l1, turn_on, design, change=lambda e: e, rate_change=lambda e: e, background=1.0):
     """Figure of a fixed design on changed evaluation events. No search: the events only carry the role that the optimizer reads first."""
     samples = [{**s, "role": "optimization", "events": (rate_change if s["kind"] == "rate" else change)(s["events"])} for s in samples
                if s["role"] == "evaluation"]
     offline = offline_cuts(turn_on, {"lepton": gene("lepton_cut"), "met": gene("met_cut")})
-    document = problem("fixed-design", samples, l1, FULL_SPACE, offline, "asimov-significance")
+    document = problem("fixed-design", samples, l1, FULL_SPACE, offline, "asimov-significance", background=background)
     read = optimizer.Problem(document, ".")
     return optimizer.evaluate(read, optimizer.read_events(document, read, ".")[0]["optimization"], design)["figure"]
 
@@ -387,9 +388,9 @@ def vary(study):
     l1, design = study["l1"], study["joint"]
     events, hlt = rate_events_of(study["samples"], "evaluation"), software_logic(design["hlt_lepton"], design["hlt_met"])
     nominal, rows = study["comparison"]["joint"]["mean_significance"], []
-    for name, (description, rate_change, change, must_hold) in VARIATIONS.items():
+    for name, (description, rate_change, change, background, must_hold) in VARIATIONS.items():
         report = menu_rates({c: rate_change(e) for c, e in events.items()}, l1, hlt)
-        relative = figure_of(study["samples"], l1, study["turn_on"], design, change, rate_change) / nominal
+        relative = figure_of(study["samples"], l1, study["turn_on"], design, change, rate_change, background) / nominal
         rows.append({"id": name, "description": description, "must_hold": must_hold, "budgets": budgets(report), "budgets_hold": all_hold(report),
                      "rates": report["columns"], "relative_figure": relative, "minimum_relative_figure": MINIMUM_RELATIVE_FIGURE,
                      "target_met": relative >= MINIMUM_RELATIVE_FIGURE})
@@ -431,14 +432,17 @@ def add_path(study):
                                    "unique_rate_hz": unique}
     signal = next(s["events"] for s in study["samples"] if s["id"] == "evaluation_light")
     inside = (signal["lepton"] >= ADDED_REGION["lepton"]) & (signal["met"] >= ADDED_REGION["met"])
-    physics = [p for p in fixed if ROLES.get(p, "physics") == "physics" and p != "jet"]          # the jet path is prescaled in one column: left out here
-    kept_before = np.logical_or.reduce([fires(all_of(l1[SEEDS[p]], fixed[p]), signal) for p in physics])[inside]
-    kept_after = kept_before | fires(all_of(path["logic"]["terms"][0], condition(chosen["added_lepton"], chosen["added_met"])), signal)[inside]
-    gained = kept_after.mean() - kept_before.mean()
+    # Probability that the menu keeps each event: the physics paths, the jet path with its prescale. The reference and the reduced stream do not count.
+    lost = np.ones(int(inside.sum()))
+    for p in (p for p in fixed if ROLES.get(p, "physics") == "physics"):
+        prescale = in_column(signal["pileup"][inside], {c: PRESCALES[c].get(p, 1) for c in COLUMNS})
+        lost *= 1.0 - fires(all_of(l1[SEEDS[p]], fixed[p]), signal)[inside] / prescale
+    gained = lost * fires(all_of(path["logic"]["terms"][0], condition(chosen["added_lepton"], chosen["added_met"])), signal)[inside]
     return {"path": ADDED_PATH, "added": True, "seeds": ADDED_SEEDS, "thresholds_gev": chosen, "offline_region_gev": ADDED_REGION, "cost": cost,
             "bandwidth_taken_from_existing_Bps": 0.0, "budgets": budgets(after), "budgets_hold": all_hold(after),
-            "light_signal_efficiency": {"menu": kept_before.mean(), "menu_and_path": kept_after.mean(), "gain": gained,
-                                        "paired_uncertainty": math.sqrt(gained * (1.0 - gained) / inside.sum())}}
+            "light_signal_efficiency": {"menu": 1.0 - lost.mean(), "menu_and_path": 1.0 - lost.mean() + gained.mean(), "gain": gained.mean(),
+                                        "paired_uncertainty": gained.std(ddof=1) / math.sqrt(len(gained)),
+                                        "paths_of_the_menu": [p for p in fixed if ROLES.get(p, "physics") == "physics"]}}
 
 
 def check_online_inputs(rng, l1, design):
@@ -459,7 +463,7 @@ def check_online_inputs(rng, l1, design):
 
 
 # ---------------------------------------------------------------------------------------------------- 7. closure
-# CLOSURE. The efficiency of the single-lepton path in ten bins of offline lepton momentum, twice:
+# CLOSURE of the method. The efficiency of a single-lepton path at 40 GeV in ten bins of offline lepton momentum, twice:
 #   tag-and-probe: lepton pairs recorded by the tag; a flat background under the pair mass is subtracted with a sideband twice as wide;
 #   orthogonal reference: leptons in events that the path met_reference recorded, with its prescales; passed / all.
 # The hidden variable is the pileup. Nominally the efficiency does not depend on it. The planted fault (coupling > 0) makes the online identification lose
@@ -474,6 +478,9 @@ BACKGROUND_SHARE, BACKGROUND_IDENTIFIED, SIDEBAND_RATIO = 0.15, 0.45, 2.0
 TARGET_SIGMA = 0.015                                # of the efficiency in every bin, for both methods
 CHECK_LEVEL = 0.01                                  # two-sided, of the bias check
 ONE_SIGMA = 0.682689492137086
+# The closure tests the method, at a threshold of 40 GeV. The path of the chosen design is measured apart, at its own threshold, with the bins shifted along.
+MEASUREMENT_SEED = 641001                           # of that measurement, for every study; no gate seed
+MEASUREMENT_TIME = 2.5e5                            # s; with 2.0e5 s one bin of the reference would miss TARGET_SIGMA at 45 GeV (0.0160)
 PILEUP_GRID = np.linspace(20.0, 65.0, 901)
 METHODS = ("tag_and_probe", "orthogonal_reference")
 
@@ -494,10 +501,10 @@ def pass_probability(momentum, pileup, threshold, coupling=0.0, identified=IDENT
     return identified * (1.0 - coupling * pileup_offset(pileup)) * turn_on
 
 
-def bin_average(threshold, scale, identified):
+def bin_average(threshold, scale, identified, edges=PROBE_EDGES):
     """(share of the spectrum, mean pass probability) in every bin, by numerical integration at the mean pileup."""
     nodes, weights = np.polynomial.legendre.leggauss(60)
-    edges = np.array(PROBE_EDGES)
+    edges = np.array(edges)
     momentum = 0.5 * (edges[:-1, None] * (1 - nodes) + edges[1:, None] * (1 + nodes))
     density = np.exp(-(momentum - edges[0]) / scale) * weights * 0.5 * np.diff(edges)[:, None]
     passing = (density * pass_probability(momentum, mean_analysis_pileup(), threshold, 0.0, identified)).sum(axis=1)
@@ -518,24 +525,30 @@ def in_column(pileup, values):
                                                           len(COLUMNS) - 1)]
 
 
-def closure_model(threshold=CLOSURE_THRESHOLD):
-    """Expected numbers, truth and predicted uncertainties of the closure. Nothing random."""
-    share, truth = bin_average(threshold, PROBE_SCALE, IDENTIFIED)
-    background_share, background_pass = bin_average(threshold, BACKGROUND_SCALE, BACKGROUND_IDENTIFIED)
+def spectrum_in(edges, scale):
+    """Part of an exponential spectrum (start 0) between the first and the last edge."""
+    return math.exp(-edges[0] / scale) - math.exp(-edges[-1] / scale)
+
+
+def closure_model(threshold=CLOSURE_THRESHOLD, edges=PROBE_EDGES, live_time=CALIBRATION_TIME):
+    """Expected numbers, truth and predicted uncertainties of a measurement with both methods. Nothing random. By default that of the closure."""
+    share, truth = bin_average(threshold, PROBE_SCALE, IDENTIFIED, edges)
+    background_share, background_pass = bin_average(threshold, BACKGROUND_SCALE, BACKGROUND_IDENTIFIED, edges)
     total = sum(t for _, _, t in COLUMNS.values())
-    seconds = {c: CALIBRATION_TIME * t / total for c, (_, _, t) in COLUMNS.items()}
+    seconds = {c: live_time * t / total for c, (_, _, t) in COLUMNS.items()}
     density = in_column(PILEUP_GRID, {c: seconds[c] / (high - low) for c, (low, high, _) in COLUMNS.items()}) * PILEUP_GRID         # s per pileup, times pileup
     grid = PILEUP_GRID[1] - PILEUP_GRID[0]
-    pairs = PAIR_RATE * CALIBRATION_TIME * sum(t * 0.5 * (low + high) for low, high, t in COLUMNS.values()) / total
+    pairs = PAIR_RATE * live_time * sum(t * 0.5 * (low + high) for low, high, t in COLUMNS.values()) / total      # in PROBE_EDGES
+    background = BACKGROUND_SHARE * pairs * (spectrum_in(edges, BACKGROUND_SCALE) / spectrum_in(PROBE_EDGES, BACKGROUND_SCALE)) * background_share
+    pairs = pairs * (spectrum_in(edges, PROBE_SCALE) / spectrum_in(PROBE_EDGES, PROBE_SCALE))
     electroweak = PROCESSES["electroweak"]
-    in_range = math.exp(-(PROBE_EDGES[0] - electroweak["lepton"][1]) / PROBE_SCALE) - math.exp(-(PROBE_EDGES[-1] - electroweak["lepton"][1]) / PROBE_SCALE)
+    in_range = spectrum_in([e - electroweak["lepton"][1] for e in edges], PROBE_SCALE)
     prescale = in_column(PILEUP_GRID, {c: PRESCALES[c]["met_reference"] for c in COLUMNS})
     recorded = electroweak["rate"] * in_range * density * reference_acceptance(electroweak["met"][2]) * grid
     # A lepton pair can be in the reference sample too: it has no true met, and one of its leptons, taken at random, is used.
     pair_in_reference = 0.5 * reference_acceptance(PROCESSES["jets"]["met"][2]) / prescale
     shared = float(np.average(pair_in_reference, weights=density))
     columns = {c: recorded[(PILEUP_GRID >= low) & (PILEUP_GRID < high)].sum() for c, (low, high, _) in COLUMNS.items()}
-    background = BACKGROUND_SHARE * pairs * background_share
     sizing = {
         "tag_and_probe": {"background": {"estimate": "sideband", "sideband_width_ratio": SIDEBAND_RATIO}, "columns": [{"column": "all", "prescale": 1}],
                           "bins": [
@@ -549,7 +562,7 @@ def closure_model(threshold=CLOSURE_THRESHOLD):
     for method, plan in sizing.items():
         plan.update(width="standard-deviation", weight_inflation=1)
         for i, (entry, eff) in enumerate(zip(plan["bins"], truth, strict=True)):
-            entry.update(bin=f"{PROBE_EDGES[i]:g}-{PROBE_EDGES[i + 1]:g}", efficiency=float(eff), target_sigma=TARGET_SIGMA)
+            entry.update(bin=f"{edges[i]:g}-{edges[i + 1]:g}", efficiency=float(eff), target_sigma=TARGET_SIGMA)
             entry["columns"] = [{k: v if isinstance(v, str) else float(v) for k, v in c.items()} for c in entry["columns"]]
         reports[method] = reference_sizing.reference_sizing(plan)
         reports[method]["at_the_prescales_used"] = reference_sizing.reference_sizing(
@@ -557,28 +570,28 @@ def closure_model(threshold=CLOSURE_THRESHOLD):
                                  for c in plan["columns"]]})
     used = [reports[m]["at_the_prescales_used"]["bins"] for m in METHODS]
     kept = recorded / prescale
-    return {"threshold": threshold, "truth": np.tile(truth, 2), "sigma": np.array([b["predicted_sigma"] for bins in used for b in bins]),
+    return {"threshold": threshold, "edges": edges, "truth": np.tile(truth, 2), "sigma": np.array([b["predicted_sigma"] for bins in used for b in bins]),
             "probes": np.array([b["kept_signal_probes"] for bins in used for b in bins]), "share": share, "pairs": pairs, "background": background,
             "kept": kept, "pair_in_reference": pair_in_reference, "shared_probes": shared * pairs, "sizing": reports,
             "reference_mean_offset": float(np.average(pileup_offset(PILEUP_GRID), weights=kept))}
 
 
-def truncated_exponential(rng, size, scale):
-    first, last = PROBE_EDGES[0], PROBE_EDGES[-1]
+def truncated_exponential(rng, size, scale, edges):
+    first, last = edges[0], edges[-1]
     return first - scale * np.log1p(-rng.random(size) * -math.expm1((first - last) / scale))
 
 
 def closure_counts(rng, model, replicas, coupling=0.0):
     """Counts of independent replicas, event by event. Arrays (replicas, bins): passed, all, and those of the sideband for tag-and-probe."""
-    bins, threshold = len(PROBE_EDGES) - 1, model["threshold"]
+    bins, threshold, edges = len(model["edges"]) - 1, model["threshold"], model["edges"]
 
     def table(replica, momentum, chosen):
-        place = replica * bins + np.searchsorted(PROBE_EDGES, momentum, side="right") - 1
+        place = replica * bins + np.searchsorted(edges, momentum, side="right") - 1
         return np.bincount(place[chosen], minlength=replicas * bins).reshape(replicas, bins).astype(float)
 
     def leptons(expected, scale, pileup_of, identified, coupling):
         size = rng.poisson(expected, replicas)
-        replica, momentum, pileup = np.repeat(np.arange(replicas), size), truncated_exponential(rng, size.sum(), scale), pileup_of(size.sum())
+        replica, momentum, pileup = np.repeat(np.arange(replicas), size), truncated_exponential(rng, size.sum(), scale, edges), pileup_of(size.sum())
         return replica, momentum, pileup, rng.random(size.sum()) < pass_probability(momentum, pileup, threshold, coupling, identified)
 
     def reference_pileup(size):
@@ -681,6 +694,28 @@ def show_closure(rng, model):
 
 
 # ---------------------------------------------------------------------------------------------------- 8. the design as an artifact
+def measure_lepton_path(design):
+    """The single-lepton path of the chosen design, measured once with both methods at its own threshold: bins, sizing, bias check and the efficiency above
+    the offline cut (bins weighted with the spectrum)."""
+    threshold = design["hlt_lepton"]
+    model = closure_model(threshold, [e + threshold - CLOSURE_THRESHOLD for e in PROBE_EDGES], MEASUREMENT_TIME)
+    found = estimate(closure_counts(np.random.default_rng(MEASUREMENT_SEED), model, 1))
+    check = bias_check(model, found)
+    weight = np.where(np.array(model["edges"][:-1]) >= design["lepton_cut"], model["share"], 0.0)
+    weight = weight / weight.sum()
+    rows = {}
+    for i, method in enumerate(METHODS):
+        value, variance, low, high, sigma, probes = (np.split(np.ravel(v), 2)[i] for v in (*(found[k] for k in ("value", "variance", "low", "high")),
+                                                                                         model["sigma"], model["probes"]))
+        rows[method] = {"value": value, "low": low, "high": high, "predicted_sigma": sigma, "expected_probes": probes,
+                        "above_offline_cut": {"value": weight @ value, "uncertainty": math.sqrt(weight ** 2 @ variance)}}
+    used = {m: r["at_the_prescales_used"] for m, r in model["sizing"].items()}
+    return {"threshold_gev": threshold, "offline_cut_gev": design["lepton_cut"], "probe_bin_edges_gev": model["edges"], "seed": MEASUREMENT_SEED,
+            "live_time_s": MEASUREMENT_TIME, "target_sigma": TARGET_SIGMA, "methods": rows,
+            "bias_check": {"relative_shift": check["relative_shift"][0], "uncertainty": check["uncertainty"][0], "flagged": bool(check["flagged"][0])},
+            "sizing": {m: r["trigger_design_sizing"] for m, r in used.items()}, "sizing_met": all(r["status"] == "ok" for r in used.values())}
+
+
 # Every other physics path is measured with an orthogonal reference; the bias check repeats it with a second one, on events that the first did not take.
 # path: (offline region in GeV, on the plateau; reference; second reference)
 REFERENCES = {"l1_lepton": ({"lepton": 29.0}, "met", "jet"), "l1_dilepton": ({"lepton": 25.0, "second": 20.0}, "met", "jet"),
@@ -745,7 +780,7 @@ def stage_entries(columns, tables=None):
     return [{"column": c["column"], "stages": [entry(c["column"], s) for s in c["stages"]]} for c in columns]
 
 
-def design_extension(study, variations, inputs, closure, paths_measured, files):
+def design_extension(study, variations, inputs, lepton_measured, paths_measured, files):
     """The extension of the trigger-design artifact, form trigger-design/1. files: {name: {ref, sha256}} for study, decision, exposure, search_run,
     optimization and evaluation. Nothing is unknown."""
     l1, joint, report = study["l1"], study["joint"], study["report"]
@@ -762,23 +797,24 @@ def design_extension(study, variations, inputs, closure, paths_measured, files):
               **({"budget_share": 1.1 * peak[p] / SOFTWARE_BUDGET["rate_hz"]} if p in ROLES else {})}
              for p, t in logic.items()]
     done = {"status": "done", "file": files["study"]}
-    one = closure["one_replica"]["nominal"]["bias_check"]
-    lepton_check = {**done, "method": "tag-and-probe against the orthogonal reference in ten momentum bins; relative shift",
-                    "result": {"difference": one["relative_shift"], "uncertainty": one["uncertainty"]}}
-    # Closure is measured at 40 GeV, below the chosen threshold; its last bin lies on the plateau of both. Its value stands for the path.
-    last = {m: {k: v[-1] for k, v in closure["one_replica"]["nominal"][m].items()} for m in METHODS}
-    pairs, reference = ({"value": e["value"], "uncertainty": 0.5 * (e["high"] - e["low"]),
-                         "process": f"leptons on the plateau, {PROBE_EDGES[-2]:g} to {PROBE_EDGES[-1]:g} GeV"} for e in (last[m] for m in METHODS))
+    threshold, cut, shift = lepton_measured["threshold_gev"], lepton_measured["offline_cut_gev"], lepton_measured["bias_check"]
+    lepton_check = {**done, "result": {"difference": shift["relative_shift"], "uncertainty": shift["uncertainty"]},
+                    "method": f"tag-and-probe against the orthogonal reference for this path at {threshold:g} GeV, in ten momentum bins; relative shift"}
+    pairs, reference = ({**lepton_measured["methods"][m]["above_offline_cut"], "process": f"leptons above the offline cut, {cut:g} to "
+                         f"{lepton_measured['probe_bin_edges_gev'][-1]:g} GeV"} for m in METHODS)
+    closure_note = (f"Measured at the threshold of the path, {threshold:g} GeV. The method is closed against the known truth at another threshold, "
+                    f"{CLOSURE_THRESHOLD:g} GeV: closure in results.json.")
     counted = "in both numbers: passed over all events of the reference"
-    sizing = closure_model()["sizing"]
+    sizing = lepton_measured["sizing"]
     plans = [{"id": "single_lepton_pairs", "path": "single_lepton", "method": "tag-and-probe", "reference_path": "single_lepton",
-              "tag_and_probe": {"tag": "tight lepton above 45 GeV matched to single_lepton", "probe": "second lepton of the pair", "event_fired_by": "tag"},
+              "tag_and_probe": {"tag": f"tight lepton above {cut:g} GeV matched to single_lepton", "probe": "second lepton of the pair",
+                                "event_fired_by": "tag"},
               "result": pairs, "bias_check": lepton_check, "sizing": {"samples": ["calibration"],
-                  **sizing["tag_and_probe"]["at_the_prescales_used"]["trigger_design_sizing"]}},
+                  **sizing["tag_and_probe"]}, "notes": closure_note},
              {"id": "single_lepton_reference", "path": "single_lepton", "method": "orthogonal-reference", "reference_path": "met_reference",
               "both_fired_rule": counted, "result": reference,
               "bias_check": lepton_check, "sizing": {"samples": ["calibration"],
-                                                     **sizing["orthogonal_reference"]["at_the_prescales_used"]["trigger_design_sizing"]}}]
+                                                     **sizing["orthogonal_reference"]}, "notes": closure_note}]
     plans += [{"id": f"{p}_reference", "path": p, "method": "orthogonal-reference", "reference_path": m["reference"], "both_fired_rule": counted,
                "result": {"value": m["efficiency"], "uncertainty": m["uncertainty"], "process": "top-quark pairs, offline region of the path"},
                "bias_check": {**done, "method": f"the same with {m['second_reference']}, on events that {m['reference']} did not take",
@@ -896,7 +932,8 @@ def write_project(out, content, parts, seed=SEED):
                                                      "events": EVENTS})
     files["search_run"] = write("artifacts/search_run.json", envelope("computational-run", "search", "hep-computing", {
         "input_manifest": [], "tools": [{"name": "trigger_selection_optimize.py", "version": CONTRACTS_VERSION}],
-        "commands": ["python3 examples/trigger-collider-two-level/run.py"], "environment": repro.environment(), "seeds": {"study": seed}, "tolerances": {},
+        "commands": ["python3 examples/trigger-collider-two-level/run.py"], "environment": repro.environment(), "seeds": {"study": seed,
+            "single_lepton_efficiency": MEASUREMENT_SEED}, "tolerances": {},
         "exit_status": 0, "output_hashes": {files["study"]["ref"]: files["study"]["sha256"]}}))
     return write("artifacts/trigger_design.json", envelope("trigger-design", "design", "hep-measurement", plain(design_extension(**parts, files=files), 12)))
 
@@ -932,6 +969,7 @@ def results(seed):
     variations = vary(study)
     measured = measure_paths(path_rng, study["l1"], software_logic(joint["hlt_lepton"], joint["hlt_met"]))
     closure = show_closure(closure_rng, closure_model())
+    lepton = measure_lepton_path(joint)
     inputs = check_online_inputs(input_rng, study["l1"], joint)
     out = {
         "label": LABEL, "seed": seed, "l1": {"chosen": study["l1_menu"], "menus": study["l1_table"]},
@@ -944,14 +982,15 @@ def results(seed):
                      "bandwidth_Bps": s["bandwidth_Bps"], "bandwidth_uncertainty_Bps": s["bandwidth_uncertainty_Bps"],
                      "paths": {p["path"]: {"rate_hz": p["rate_hz"], "unique_rate_hz": p["unique_rate_hz"]} for p in s["paths"]}} for c, s in by_tool.items()},
         "budgets": budgets(menu), "variations": [{k: v for k, v in row.items() if k != "rates"} for row in variations], "incremental": add_path(study),
-        "online_inputs": inputs, "path_efficiencies": {p: {k: v for k, v in m.items() if k != "sizing"} for p, m in measured.items()}, "closure": closure}
+        "online_inputs": inputs, "path_efficiencies": {p: {k: v for k, v in m.items() if k != "sizing"} for p, m in measured.items()},
+        "single_lepton_efficiency": {k: v for k, v in lepton.items() if k != "sizing"}, "closure": closure}
     out["checks"] = {
         "budgets_hold": all_hold(menu), "variations_that_must_hold": all(v["budgets_hold"] and v["target_met"] for v in variations if v["must_hold"]),
         "both_tools_give_the_same_bandwidth": all(math.isclose(chosen[c]["bandwidth_Bps"], by_tool[c]["bandwidth_Bps"], rel_tol=1e-9) for c in COLUMNS),
         "joint_not_worse": comparison["gain"] >= -2.6 * comparison["paired_uncertainty"] - 1e-9,      # equal events, other rounding
         "cuts_on_the_plateau": all(b["margin_gev"] >= 0 for rows in margins(study["turn_on"], joint).values() for b in rows.values()),
-        "reference_sizing_met": closure["sizing_meets_target"] and all(m["sizing_met"] for m in measured.values())}
-    return plain(out), {"study": study, "variations": variations, "inputs": inputs, "closure": closure, "paths_measured": measured}
+        "reference_sizing_met": closure["sizing_meets_target"] and lepton["sizing_met"] and all(m["sizing_met"] for m in measured.values())}
+    return plain(out), {"study": study, "variations": variations, "inputs": inputs, "lepton_measured": lepton, "paths_measured": measured}
 
 
 def main(argv=None) -> int:

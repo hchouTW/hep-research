@@ -61,6 +61,7 @@ class Example(unittest.TestCase):
         with cls.example.repro.on():
             cls.results, cls.parts = cls.example.results(cls.example.SEED)
         cls.study = cls.parts["study"]
+        cls.artifact = json.loads((SCRIPT.parent / "output/artifacts/trigger_design.json").read_text(encoding="utf-8"))["extension"]
 
     def test_output_is_reproduced_and_every_check_passed(self):
         committed = json.loads((SCRIPT.parent / "output" / "results.json").read_text(encoding="utf-8"))
@@ -92,6 +93,61 @@ class Example(unittest.TestCase):
             failed = run.vary(self.study)
         self.assertEqual([v["id"] for v in failed], list(run.VARIATIONS))
         self.assertFalse(any(v["budgets_hold"] for v in failed))
+
+    def test_more_background_lowers_the_figure_of_merit(self):
+        """All background rates 10 % higher: the offline background too. Compared with the Asimov significance of the nominal yields."""
+        yields = self.study["report"]["chosen"]["evaluation"]["yields"]
+
+        def mean_significance(background):
+            total = [yields[s] + background for s in self.example.SIGNALS]
+            return np.mean([math.sqrt(2 * (n * math.log(n / background) - (n - background))) for n in total])
+        expected = mean_significance(1.1 * yields["electroweak"]) / mean_significance(yields["electroweak"])
+        self.assertLess(expected, 0.96)
+        found = {v["id"]: v["relative_figure"] for v in self.results["variations"]}
+        self.assertAlmostEqual(found["background_rate_up"], expected, delta=1e-6)
+
+    def test_the_lepton_path_is_measured_at_the_threshold_of_the_design(self):
+        """Bins, sizing, bias check and result of both plans belong to the chosen path, not to the path of the closure."""
+        run, measured = self.example, self.results["single_lepton_efficiency"]
+        design = self.results["joint_design"]
+        threshold, cut = design["hlt_lepton"], design["lepton_cut"]
+        self.assertNotEqual(threshold, run.CLOSURE_THRESHOLD)
+        self.assertEqual((measured["threshold_gev"], self.results["closure"]["threshold_gev"]), (threshold, run.CLOSURE_THRESHOLD))
+        edges = measured["probe_bin_edges_gev"]
+        _, truth = run.bin_average(threshold, run.PROBE_SCALE, run.IDENTIFIED, edges)
+        plans = {p["id"]: p for p in self.artifact["efficiency_plan"]}
+        for name, method in (("single_lepton_pairs", "tag_and_probe"), ("single_lepton_reference", "orthogonal_reference")):
+            plan, found = plans[name], measured["methods"][method]
+            np.testing.assert_allclose([b["efficiency"] for b in plan["sizing"]["bins"]], truth, rtol=1e-6)
+            self.assertEqual([b["bin"] for b in plan["sizing"]["bins"]], [f"{a:g}-{b:g}" for a, b in zip(edges, edges[1:])])
+            self.assertLessEqual(max(found["predicted_sigma"]), measured["target_sigma"])
+            self.assertLess(np.abs((np.array(found["value"]) - truth) / found["predicted_sigma"]).max(), 4.0)
+            self.assertAlmostEqual(plan["result"]["value"], found["above_offline_cut"]["value"], delta=1e-8)
+            self.assertLess(abs(plan["result"]["value"] - truth[np.array(edges[:-1]) >= cut].mean()), 4.0 * plan["result"]["uncertainty"])
+            self.assertAlmostEqual(plan["bias_check"]["result"]["difference"], measured["bias_check"]["relative_shift"], delta=1e-8)
+            self.assertIn(f"{threshold:g} GeV", plan["bias_check"]["method"])
+            self.assertIn(f"{run.CLOSURE_THRESHOLD:g} GeV", plan["notes"])
+        self.assertFalse(measured["bias_check"]["flagged"])
+
+    def test_the_gain_of_the_added_path_counts_every_physics_path(self):
+        """The jet path too, with its prescale: an event that only this path keeps counts with the probability that it is kept."""
+        run, l1, design, added = self.example, self.study["l1"], self.study["joint"], self.results["incremental"]
+        events = next(s["events"] for s in self.study["samples"] if s["id"] == "evaluation_light")
+        inside = (events["lepton"] >= run.ADDED_REGION["lepton"]) & (events["met"] >= run.ADDED_REGION["met"])
+        paths = run.software_logic(design["hlt_lepton"], design["hlt_met"])
+        fired = {p: run.fires(run.all_of(l1[run.SEEDS[p]], paths[p]), events) for p in ("single_lepton", "dilepton", "met", "jet")}
+        never_prescaled = fired["single_lepton"] | fired["dilepton"] | fired["met"]
+        self.assertEqual([run.PRESCALES[c].get("jet", 1) for c in run.COLUMNS], [1, 1, 2])
+        kept = np.where(never_prescaled, 1.0, fired["jet"] * np.where(events["pileup"] >= 50.0, 0.5, 1.0))[inside]
+        chosen = added["thresholds_gev"]
+        joined = (run.fires(l1["l1_lepton"], events) | run.fires(l1["l1_met"], events)) & (events["identified"] > 0)
+        joined &= (events["hlt_lepton"] >= chosen["added_lepton"]) & (events["hlt_met"] >= chosen["added_met"])
+        gained = (1.0 - kept) * joined[inside]
+        found = added["light_signal_efficiency"]
+        self.assertGreater(kept.mean(), never_prescaled[inside].mean())
+        for name, expected in (("menu", kept.mean()), ("menu_and_path", (kept + gained).mean()), ("gain", gained.mean()),
+                               ("paired_uncertainty", gained.std(ddof=1) / math.sqrt(len(gained)))):
+            self.assertAlmostEqual(found[name], expected, delta=1e-8, msg=name)
 
     def test_the_added_path_costs_what_no_other_path_kept(self):
         added = self.results["incremental"]

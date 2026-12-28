@@ -16,6 +16,7 @@ PLUGIN = Path(__file__).resolve().parents[2]
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 GATE_SEEDS = {"nominal": 62001, "weak": 62002, "strong": 62003, "design": 62004}      # registered, for the slow tier only
 FAST_SEEDS = {"nominal": 640011, "weak": 640012, "strong": 640013}
+SIGMA_SEED = 640032                                 # of the test on pulls with a sigma from the data
 COUPLINGS = {"nominal": 0.0, "weak": 0.006153, "strong": 0.067816}                    # registered, rounded
 REPLICAS, MOST_FALSE_FLAGS, FEWEST_FLAGS = 200, 6, 198
 E2_SIGMA = 2.6
@@ -168,6 +169,25 @@ class PlantedMistakes(unittest.TestCase):
         with mock.patch(f"{__name__}.closure_gate", side_effect=closure_gate) as judge:
             closure_run(self.example, "nominal", FAST_SEEDS["nominal"], 5)
         np.testing.assert_array_equal(judge.call_args.args[2], self.example.closure_model()["sigma"])
+
+    def test_sigma_from_the_data_fails_the_closure(self):
+        """Such pulls have a bias of about 0.006, because sigma falls when the efficiency fluctuates up. The registered 200 replicas are too few to show it, so
+        counts for 20,000 replicas are drawn from their law. The pulls with the sigma of the model pass on the same counts."""
+        run, model, generator = self.example, self.example.closure_model(), np.random.default_rng(SIGMA_SEED)
+        _, background_pass = run.bin_average(run.CLOSURE_THRESHOLD, run.BACKGROUND_SCALE, run.BACKGROUND_IDENTIFIED)
+        signal, reference = model["probes"].reshape(2, -1)
+
+        def counts(expected, efficiency):
+            passed, failed = (generator.poisson(expected * e, (20_000, len(expected))) for e in (efficiency, 1.0 - efficiency))
+            return np.array([passed, passed + failed], dtype=float)
+        truth, background = model["truth"][:10], model["background"]
+        found = run.estimate({"tag_and_probe": {"window": counts(signal, truth) + counts(background, background_pass),
+                                                "sideband": counts(run.SIDEBAND_RATIO * background, background_pass)},
+                              "orthogonal_reference": {"window": counts(reference, truth)}})
+        of_the_model, of_the_data = (closure_gate(found["value"], model["truth"], sigma, found["low"], found["high"])
+                                     for sigma in (model["sigma"], np.sqrt(found["variance"])))
+        self.assertTrue(of_the_model["passed"], of_the_model)
+        self.assertFalse(of_the_data["clauses"]["bias"], of_the_data)
 
     def test_sideband_that_is_not_subtracted_fails_the_closure(self):
         make_counts = self.example.closure_counts

@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.0",
+  "plugin": "0.92.1",
   "contracts": "3.39.0",
   "profiles": {}
  },
@@ -40,12 +40,13 @@
    "platform": "reproducible run (not recorded)"
   },
   "seeds": {
-   "study": 20261227
+   "study": 20261227,
+   "single_lepton_efficiency": 641001
   },
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "results.json": "022207fa0b4117e8565284e4ae102d6819fdd1a916e4b75245146a596a8f5a2c"
+   "results.json": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
   }
  }
 }

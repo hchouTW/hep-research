@@ -67,18 +67,25 @@ follows it down.
 ## What to take from it
 
 - **Search with more headroom than the design needs.** The search leaves 25 % of the bandwidth free, the design has to leave 10 %. The difference is
-  room for the variations that must hold: 10 % more background, met scale +2 %, lepton scale +1 %.
+  room for the variations that must hold: 10 % more background, met scale +2 %, lepton scale +1 %. The figure of merit is computed again in each
+  variation: with 10 % more background it keeps 0.953 of its value.
 - **Fit the turn-on in every column.** The met plateau starts 31 GeV above the threshold at low pileup and 43 GeV above it at high pileup. The cut has
   to clear the worst column; here it does so by 5 GeV.
 - **Optimism is a difference with an uncertainty.** The figure on the optimization events minus that on the evaluation events is -0.15 +- 0.18 here. A
   negative value is a fluctuation, not a bonus.
 - **Cost of a new path.** In the incremental mode the menu stays fixed and a path for a softer lepton with met (22 and 70 GeV) is added. It costs
-  78 MB/s at high pileup, the bandwidth of the events that no other path kept, and raises the efficiency of the light signal in its region from 0.87
-  to 0.97. The offline cuts lie on the turn-on of this path, so the turn-on has to be applied as a correction.
-- **Two references can disagree for a physical reason.** The single-lepton efficiency is measured with tag-and-probe (background subtracted with a
-  sideband) and with `met_reference`. That path has small prescales at low pileup, so its events have less pileup than the analysis. If the online
-  identification gets worse with pileup, the reference reads too high and tag-and-probe stays right. The bias check sees a shift of 2.7 %; it does
-  not see one of 0.25 %.
+  78 MB/s at high pileup, the bandwidth of the events that no other path kept, and raises the efficiency of the light signal in its region from 0.877
+  to 0.971. All physics paths of the menu count here, the jet path with its prescale of 2 at high pileup. The offline cuts lie on the turn-on of
+  this path, so the turn-on has to be applied as a correction.
+- **Measure the path that was chosen.** Its efficiency is measured with tag-and-probe (background subtracted with a sideband) and with
+  `met_reference`, at its own threshold of 45 GeV. Above the offline cut the results are 0.9003 +- 0.0024 and 0.8999 +- 0.0031. The bias check
+  compares them bin by bin and finds a relative shift of 0.0001 +- 0.0041. These numbers are in the plans of the design.
+- **Close the method against a known truth.** The closure compares both methods with the truth of the model. It is a test of the method, not of the
+  chosen path: its threshold is 40 GeV. In `results.json` it is `closure`, with one simulated measurement; the tests repeat it 200 times. The
+  measurement of the chosen path is `single_lepton_efficiency`.
+- **Two references can disagree for a physical reason.** `met_reference` has small prescales at low pileup, so its events have less pileup than the
+  analysis. If the online identification gets worse with pileup, the reference reads too high and tag-and-probe stays right. In the closure at
+  40 GeV the bias check sees a shift of 2.7 %; it does not see one of 0.25 %.
 - **A bias check compares, it does not prove.** A fault that moves both methods in the same way stays invisible.
 
 ## Simplifications

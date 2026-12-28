@@ -173,6 +173,9 @@ In `examples/`, run from any folder. They import the model from the example. No 
 The registered design numbers are from 1999 studies: study 246 had no turn-on fit. The committed result was made after the fix of `efficiency.py`, with the
 same seeds, and holds 2000. The other studies are the same.
 
+Corrected on 2026-12-28: `smallest_relative_figure_in_a_variation` is 0.953 instead of 0.999. The variation with 10 % more background now changes the offline
+background too. The variations of the 500 studies were computed again with the same seeds; every other number is the same.
+
 ## Not reproducible or not attempted
 
 - The weights and band behind "-0.93/sqrt(N_eff)" and "1.8 %" (C1), and the excess of "15.87-15.91" at S = 10,000 (C6).
