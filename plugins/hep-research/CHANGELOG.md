@@ -33,15 +33,16 @@ Software checks establish contract consistency only, not physical validity.
   every run without `--max-weight` that a class of events missing from the sample is not covered. Before, 100 events that lack a
   class of probability 0.01 with 30 times the weight could give an interval without the true efficiency and no warning.
   **No number changes**: the default interval is the same.
-- Measurement-spec with `blinding.mode`: the advisory search for a hidden value (`measurement.blinding_value_given`) reads the
-  text as tokens (`contracts/hidden_value.py`) in place of the long patterns. A spec without a mode keeps its outcome.
+- Measurement-spec with `blinding.mode`: the advisory search for a hidden value (`measurement.blinding_value_given`) has a second
+  detector next to its patterns, which reads the text as tokens (`contracts/hidden_value.py`). A spec without a mode keeps its outcome.
   - Now found: numbers in words (`hidden offset of three MeV`, simple Chinese numerals and names), `hidden offset (3)`, `[3.25 MeV]`,
     `-> 3.25`, `1e-3`, `has the value 3.25 MeV`, `is roughly 3.25 MeV`, `blinding phase 1.2 rad`, a key `hiddenOffset`,
     `a hidden 3.1 MeV offset`, `set the hidden offset to 3.25 MeV`.
-  - No longer refused: numbers that count something else, such as `applied to 1.5 fb^-1`, `is 1 of 2 methods`, `salt events of 2 kinds`,
-    `95 % CL`, a month with a year.
+  - No longer refused: 13 named kinds of number (`EXEMPTIONS`), among them `applied to 1.5 fb^-1`, `is 1 of 2 methods`, `salt events of 2 kinds`,
+    `95 % CL`, a month with a year, `a 128-bit number`. Everything else that was found before is still found.
   - The search also runs after a type error elsewhere in the spec, so the review is `blocked` and not `needs-work`.
-  - A found value is also withheld from other findings when they give it with its unit (`three MeV`, `3 MeV`) or in the other form, words or digits (`twenty-five`, `25`).
+  - A found value is also withheld from other findings when they give it with its unit or in the other form (`three MeV`, `3 MeV`, `3.0 MeV`;
+    `twenty-five`, `25`).
 - **Poisson draws of the response pipeline no longer depend on how Python was compiled**: at a mean of 30 or more,
   `core/simulation/rng.py` used `math.lgamma`. On macOS arm64 CPython compiles it with fused multiply-adds, which moves its
   last bit, so at very large means (1 of 200 test draws at 4.5e13; 3 % of draws at 4.5e14) Python drew another count than
