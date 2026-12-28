@@ -1,0 +1,73 @@
+"""Broken variants of waveform_regressor.py: each must be caught by at least one test of the lane.
+
+  broken_variants.py TASK NTASKS OUT      runs every NTASKS-th variant on a copy of the plugin and writes OUT/variants-TASK.json
+Run from plugins/hep-research."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ASSET = "skills/hep-ml/assets/waveform_regressor.py"
+FAST, NETWORKS = "GeneratorTests ClassicalTests ComparisonTests RefusalTests", "NetworkTests"
+VARIANTS = {  # name: (text, replacement, test classes to run)
+    "filter ignores the covariance": ("solved = np.linalg.solve(covariance, shape)", "solved = shape", FAST),
+    "variance as if the matrix were its inverse": (
+        "return solved / information, 1.0 / math.sqrt(information)",
+        "return solved / information, 1.0 / math.sqrt(float(shape @ covariance @ shape))", FAST),
+    "noise with the transposed factor": ("@ lower.T\n    if config", "@ lower\n    if config", FAST),
+    "ratio without the slope": ('"resolution": spread / slope if slope > 0', '"resolution": spread if slope > 0', FAST),
+    "ratio error without the correlation": ("rho = joint / math.sqrt(", "rho = 0 * joint / math.sqrt(", FAST),
+    "level itself not counted": ("return np.asarray(waveforms) >= min(", "return np.asarray(waveforms) > min(", FAST),
+    "level only in double precision": ("min(level, float(np.float32(level)))", "level", FAST),
+    "filter uses saturated samples": ("in _patterns(saturated, *waveforms.shape):\n        if np.any",
+                                      "in _patterns(None, *waveforms.shape):\n        if np.any", FAST),
+    "fit without the sides of the bounds": ("best[free] = inside[free]", "best = np.clip(inside, low, high)", FAST),
+    "samples share one stream": ("rng = np.random.default_rng([seed, *stream])", "rng = np.random.default_rng([seed])", FAST),
+    "held-out channels are the trained ones": ('[seed, 4, channels["set"] + 1]', "[seed, 4]", FAST),
+    "truth leaks into the first sample": (
+        "    return {\"waveforms\": waveforms, \"truth\": truth,",
+        "    waveforms[:, 0] += 0.5 * truth[\"amplitude\"]\n    return {\"waveforms\": waveforms, \"truth\": truth,", NETWORKS),
+    "sigma read as variance": ('"sigma": np.exp(outputs[:, k:])', '"sigma": np.exp(outputs[:, k:] / 2)', NETWORKS),
+    "loss without log(sigma) factor": ("(0.5 * pull ** 2 + log_sigma)", "(pull ** 2 + log_sigma)", NETWORKS),
+    "reference always with training noise": ('covariance = noise_covariance(sample["noise"]', 'covariance = noise_covariance(config["noise"]',
+                                             NETWORKS),
+    "network without saturation flags": ("flags = saturated_samples(waveforms, level)\n",
+                                         "flags = 0 * saturated_samples(waveforms, level)\n", NETWORKS),
+    "one scale per sample, not centred": ("centre, scale = x.mean(axis=0, dtype=float).tolist(), float(x.std(dtype=float))",
+                                          "centre, scale = [0.0] * samples, float(x.std(dtype=float))", NETWORKS),
+    "saturated pulses not flagged": ('"saturated": None if level is None else saturated_samples(waveforms, level).any(axis=1)',
+                                     '"saturated": None if level is None else saturated_samples(waveforms, level).all(axis=1)', NETWORKS),
+}
+
+
+def main(task, tasks, out):
+    results = {}
+    for name in list(VARIANTS)[task::tasks]:
+        text, replacement, classes = VARIANTS[name]
+        copy = Path(os.environ["TMPDIR"], f"variant-{task}")
+        shutil.rmtree(copy, ignore_errors=True)
+        for folder in ("skills/hep-ml", "skills/hep-detector/scripts", "core", "tests/skills/hep_ml"):
+            shutil.copytree(folder, copy / folder)
+        for package in ("tests", "tests/skills"):
+            for init in Path(package).glob("__init__.py"):
+                shutil.copy(init, copy / package)
+        source = (copy / ASSET).read_text(encoding="utf-8")
+        if source.count(text) != 1:
+            results[name] = {"error": f"the text occurs {source.count(text)} times"}
+            continue
+        (copy / ASSET).write_text(source.replace(text, replacement), encoding="utf-8")
+        module = "tests.skills.hep_ml.test_waveform_regressor"
+        done = subprocess.run([sys.executable, "-m", "unittest", *(f"{module}.{c}" for c in classes.split())], cwd=copy,
+                              capture_output=True, text=True)
+        caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)))
+        results[name] = {"caught_by": caught, "exit": done.returncode}
+        print(name, caught, flush=True)
+    Path(out, f"variants-{task}.json").write_text(json.dumps(results, indent=1))
+    return 0 if all(r.get("caught_by") for r in results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]))
