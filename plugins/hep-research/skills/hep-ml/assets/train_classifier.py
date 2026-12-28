@@ -42,7 +42,10 @@ Options for the physics:
                         that split, seeded with --seed, so that the parameter alone does not tell the classes apart.
   --disco-lambda        adds lambda * dCor^2(score, --protected-column) of the background events of a batch to the loss
                         (DisCo) and to the value that selects the epoch. A batch with fewer than half the expected
-                        background events (the last one of an epoch) counts without the penalty, which is biased there. The same training without the penalty runs
+                        background events (the last one of an epoch) counts without the penalty, which is biased there:
+                        training_log.json has their number per epoch, the summary their share, and above 10% there is a
+                        warning. The classification loss is sum(w l) / sum|w|, so with negative weights lambda is relative to
+                        that and not to a loss per net yield. The same training without the penalty runs
                         afterwards as the reference: the summary has the sculpting on the test split with and without it.
 
 Long runs: --patience stops early. last.pt holds everything needed to go on: the same command with --resume last.pt gives
@@ -50,8 +53,10 @@ the same result as an uninterrupted run (exactly on a CPU). --stop-after-epoch N
 exit 0, without touching the test split: it writes the checkpoints, training_log.json and val_scores.csv.
 
 On stdout: text lines while it runs, then one line of JSON with status and status_label, for a refused run too.
-All input files are read and checked before the training starts. Then the summary, scores and log of an earlier run in
---output-dir are removed, so that they never stand beside the checkpoints of a new one.
+All input files are read and checked before the training starts. Only then config.json is written, and the checkpoints,
+summary, scores and log of an earlier run in --output-dir are removed, so that files of two runs never stand side by side
+(split_check.json is written by the check itself). With --resume last.pt of the same folder both checkpoints stay until an
+epoch replaces them.
 
 Outputs in --output-dir: config.json, split_manifest.json (synthetic only), split_check.json, best.pt, last.pt,
 training_log.json, val_scores.csv (calibration fit sample), test_scores.csv, run_summary.json. Checkpoints hold
@@ -90,6 +95,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 CONFIG_RENAMES = {"learning_rate": "lr", "type": "model"}
 NAME_LISTS = ("features", "label_names", "particle_columns", "parameter_columns", "domain_features")
+LARGE_SHARE_WITHOUT_PENALTY = 0.1  # [Proposal] share of the training batches without the DisCo penalty that gives a warning
 # options that may differ between the parts of a resumed run: places, and what does not change the numbers
 RESUME_FREE = {"output_dir", "resume", "stop_after_epoch", "device", "loader", "num_workers", "config", "status", "data",
                "split_manifest", "closure_data"}
@@ -171,7 +177,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="regression report: prediction / truth or prediction - truth (auto: ratio if every truth of the "
                        "test split is positive)")
     train.add_argument("--response-bins", type=int, default=10, help="regression report: quantile bins")
-    train.add_argument("--disco-lambda", type=float, default=0.0, help="strength of the DisCo penalty (two classes)")
+    train.add_argument("--disco-lambda", type=float, default=0.0, help="strength of the DisCo penalty (two classes), relative to a classification "
+                       "loss normalized by the sum of |w|")
     train.add_argument("--disco-reference", choices=("train", "none"), default="train",
                        help="train the same model without the penalty for the comparison (doubles the time), or not")
     train.add_argument("--batch-size", type=int, default=128)
@@ -476,11 +483,13 @@ def _auc(score, y, w):
         return None
 
 
-def decorrelation_report(args, min_events: int, with_penalty: dict, reference: dict | None) -> dict:
-    """min_events: batches with fewer background events had no penalty. with_penalty, reference: the output of sculpting on the test split."""
+def decorrelation_report(args, min_events: int, batches: tuple[int, int], with_penalty: dict, reference: dict | None) -> dict:
+    """min_events: batches with fewer background events had no penalty. batches: all of the training, and those without penalty.
+    with_penalty, reference: the output of sculpting on the test split."""
     out = {"method": "DisCo", "lambda": args.disco_lambda, "protected_column": args.protected_column,
            "applied_to": "background events of a batch, weights |w|, float32",
-           "min_background_events": min_events, "computed_on": "test",
+           "min_background_events": min_events, "batches": batches[0], "batches_without_penalty": batches[1],
+           "share_without_penalty": batches[1] / batches[0], "computed_on": "test",
            "with_penalty": with_penalty, "reference": reference or {"status": "not-run", "reason": "--disco-reference none"}}
     if reference:
         out["reference_definition"] = "the same training with lambda 0"
@@ -510,7 +519,7 @@ def run(args) -> int:
                            protected_column=args.protected_column, parameter_columns=parameters, **columns)
     closure = read_events(args.closure_data, None, features=data["features"], **columns) if args.closure_data else None
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "config.json").write_text(json.dumps(vars(args), indent=2))
+    configuration = json.dumps(vars(args), indent=2)  # written when the training starts
     if not args.data:
         data = make_synthetic(output_dir, sizes=(args.train_size, args.val_size, args.test_size),
                               n_features=args.input_dim, n_classes=args.num_classes,
@@ -626,8 +635,8 @@ def run(args) -> int:
         per_batch = min(args.batch_size, len(tr_fit)) * float((y[tr_fit] == 0).mean())
         min_events = max(math.ceil(per_batch / 2), 2)
         if per_batch < 100:
-            print(f"WARNING: about {per_batch:.0f} background events per batch: the DisCo penalty needs several hundred; "
-                  "raise --batch-size", file=sys.stderr)
+            print(f"WARNING: about {per_batch:.0f} background events per batch: the DisCo penalty needs several hundred, and "
+                  f"batches with fewer than {min_events} get no penalty at all; raise --batch-size", file=sys.stderr)
     metadata = {"task": args.task, "features": features, "units": data["units"], "labels": labels,
                 "model": model_config, "preprocessing": preprocessing, "training_domain": domain,
                 "weights": weights_metadata, "seeds": seeds, "precision": args.precision,
@@ -678,10 +687,14 @@ def run(args) -> int:
         def after_epoch(state, improved):
             last = state["history"][-1]
             last.update(parts)
+            if strength:
+                last["train"]["batches_without_penalty"] = loss.batches_without_penalty
+                loss.batches_without_penalty = 0
             print(f"{name}epoch={state['epoch'] + 1:03d}/{args.epochs:03d} train_loss={last['train']['loss_weighted']:.4f} "
                   f"val_loss={last['val_loss_weighted']:.4f} "
                   + (f"val_dcor2={parts['val_distance_correlation_sq']:.4f} " if strength else "")
-                  + f"nonpositive_net_weight_batches={last['train']['nonpositive_net_weight_batches']}", flush=True)
+                  + f"nonpositive_net_weight_batches={last['train']['nonpositive_net_weight_batches']}"
+                  + (f" batches_without_penalty={last['train']['batches_without_penalty']}" if strength else ""), flush=True)
             if improved:
                 save_checkpoint(output_dir / f"{name}best.pt", state, metadata, config)
             if not name:
@@ -695,8 +708,12 @@ def run(args) -> int:
         loss = train_loss if regression else decorrelated_loss(strength, min_events) if strength else classification_loss
         return model, fit(model, batches, validation, loss, settings, after_epoch, resume=checkpoint)
 
-    for name in ("run_summary.json", "test_scores.csv", "val_scores.csv", "training_log.json", "reference_best.pt"):
-        (output_dir / name).unlink(missing_ok=True)  # of an earlier run: never beside the checkpoints of this one
+    old = ["run_summary.json", "test_scores.csv", "val_scores.csv", "training_log.json", "reference_best.pt"]
+    if not (resume and Path(args.resume).resolve() == (output_dir / "last.pt").resolve()):
+        old += ["best.pt", "last.pt"]
+    for name in old:  # of an earlier run: never beside the files of this one
+        (output_dir / name).unlink(missing_ok=True)
+    (output_dir / "config.json").write_text(configuration)
     try:
         model, state = train_model(args.disco_lambda, checkpoint=resume)
     except (FitError, ValueError) as exc:
@@ -710,6 +727,10 @@ def run(args) -> int:
     if bad:
         print(f"WARNING: {bad} training batch(es) had a class with non-positive net weight; consider larger batches "
               "or a resampling treatment (see the hep-ml guidance on negative weights)", file=sys.stderr)
+    count = (sum(h["train"]["batches"] for h in history), sum(h["train"].get("batches_without_penalty", 0) for h in history))
+    if count[1] > LARGE_SHARE_WITHOUT_PENALTY * count[0]:
+        print(f"WARNING: {count[1]} of {count[0]} training batches had fewer than {min_events} background events and so no DisCo "
+              "penalty: lambda acted on the others only; raise --batch-size", file=sys.stderr)
     (output_dir / "training_log.json").write_text(json.dumps(
         {"epochs": history, "nonpositive_net_weight_batches": bad, "best": best,
          "unassigned_events": idx["unassigned"], "stopped": state["stopped"], "epochs_planned": args.epochs,
@@ -763,7 +784,7 @@ def run(args) -> int:
             reference = sculpting(plain_scores, y[te], w[te], protected[te],
                                   working_points_test(plain_scores, y[te], w[te], points), args.seed)
             reference["auc_weighted"] = _auc(plain_scores, y[te], w[te])
-        optional["decorrelation"] = decorrelation_report(args, min_events, shaped, reference)
+        optional["decorrelation"] = decorrelation_report(args, min_events, count, shaped, reference)
     if regression:
         try:
             report = regression_report(test_scores, y[te], w[te], kind=args.response_kind, bins=args.response_bins)

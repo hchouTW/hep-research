@@ -181,7 +181,7 @@ def scored_sample_problems(path) -> list[str]:
         "format": str, "scores_sha256": str, "rows": int, "score_columns": list, "calibrated_score_columns": list,
         "kept_columns": list, "score_kind": str, "model_hash": str, "calibration": (dict, NULL), "fold_rule": dict,
         "sample_kind": (str, NULL), "region": (str, NULL), "domain": dict, "status_label": str}, "sidecar",
-        {"fallback_rows": int})
+        {"fallback_rows": int, "training_events": dict})
     if problems:
         return problems
     with open(path, newline="", encoding="utf-8") as handle:
@@ -230,7 +230,23 @@ def scored_sample_problems(path) -> list[str]:
     if {k: v for k, v in side["domain"].items() if k not in optional} != {
             "checked": len(flags) - flags.count(""), "out_of_domain": flags.count("1"), "not_checked": flags.count("")}:
         problems.append(f"domain: {side['domain']} does not fit the column out_of_domain")
-    return problems + domain_count_problems(optional, len(flags), flags.count("1"))
+    return problems + domain_count_problems(optional, len(flags), flags.count("1")) + training_event_problems(side)
+
+
+def training_event_problems(side: dict) -> list[str]:
+    """The optional record of the rows by their part of the split that the model was trained with."""
+    record = side.get("training_events")
+    if record is None:
+        return []
+    problems = _fields(record, {"status": str, **dict.fromkeys(("train", "val", "test", "unlisted"), (int, NULL)), "reason": (str, NULL)}, "training_events")
+    if problems:
+        return problems
+    counts = tuple(record[part] for part in ("train", "val", "test", "unlisted"))
+    if record["status"] == "checked":
+        good = record["reason"] is None and None not in counts and min(counts) >= 0 and sum(counts) == side["rows"]
+    else:
+        good = record["status"] == "not-checked" and record["reason"] and counts == (None,) * 4
+    return [] if good else [f"training_events: {record} for {side['rows']} rows"]
 
 
 def domain_count_problems(counts: dict, rows: int, out_of_domain: int) -> list[str]:

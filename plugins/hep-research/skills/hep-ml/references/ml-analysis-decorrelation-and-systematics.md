@@ -98,16 +98,19 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    are weight columns of the nominal sample. Samples that differ in model hash, calibration or fold rule are refused.
    No event may be scored by a model that was trained on it, in the nominal or in a varied sample. `apply_bdt.py` with
    `own-fold` ensures this, so the training events of a cross-trained BDT can be used. A network of `inference.py` has one
-   model and the tool does not look for its training events: score the test part of the split, or an independent sample, and
-   normalize the weights to it. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
+   model: score the test part of the split, or an independent sample, and normalize the weights to it. `inference.py` compares the
+   ids with the split manifest of the training and counts training, validation, test and unlisted events (`training_events` in its output and in
+   the sidecar); this tool warns when a file with such events, or one that was not checked, enters a template. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
    weights and may fill only a small part of 0 to 1.
 2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
    `independent`: another production, such as a second generator. There is no default, because two productions often
    number their events alike, and equal ids would then pass for shared events. A shared event must keep its label and its
    fold (the model that scores it): a changed label is refused when its old or its new sample is in `acts_on`. When the nominal
    files use the same ids in several samples, and one shared id is enough, a changed label cannot be told from one event that
-   leaves the selection and another one that enters it. The tool then takes them as different events and only warns with their
-   number, although the templates are wrong if labels did change. Give the ids a prefix per file: that makes the check exact.
+   leaves the selection and another one that enters it. The tool then takes them as different events and only warns, with
+   the two samples, the number of such ids and how many left and entered, although the templates are wrong if labels did change.
+   It is silent about labels changed from a sample that has no row in the varied files, because files with only some of the
+   samples are allowed: look at `only_varied` in the diagnostics. A prefix per file for the ids makes the check exact.
 3. **Read the errors.** The MC error of a shift is not that of two independent histograms. With the change
    d = w(varied) − w(nominal) of one event in one bin, its variance is Σd²:
 
@@ -194,7 +197,119 @@ polynomial: a one-sided source that raises a bin to 18 times its content gives z
 
 ## Correcting simulated inputs to data
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` corrects simulated features to a control sample in data. Until it is built, a valid call returns `incomplete`.
+When the inputs of a classifier are mismodelled, there are three ways to correct simulation. They answer different questions,
+and only the third one changes the inputs.
+
+| | Event weights (above: classifier reweighting) | Scale factors of a working point | Corrected input values |
+| --- | --- | --- | --- |
+| Changes | weight of the event | weight of selected and rejected events | the values of the features, per object |
+| Keeps | all values and their relations inside the event | the score and its inputs | event weights and yields, the rank of an object among its equals (same conditions and earlier features) |
+| Can not fix | values that simulation does not produce; the effective sample size falls | the shape of the score, other cuts, correlations with other variables | relations with variables outside the chain; anything the control sample does not show |
+| Uncertainty enters as | alternative weights | the error of the factor, per bin | replicas of the correction, plus the non-closure in a second sample |
+| Use when | the event kinematics or the composition are wrong | one fixed cut is used | the score is used as a shape, or in a cut that may still move |
+
+**Chained quantile regression** replaces a value y by Q_data(F_sim(y | c) | c): the value that has the same rank in data, at equal
+conditions c (kinematics, pileup). The features form a chain, and each one is also conditional on those before it, so that
+correlations are corrected as well. A Higgs-to-two-photons analysis used it for the shower-shape and isolation inputs of its photon identification, derived with
+tag-and-probe electrons from Z → ee and 21 quantile BDTs per variable (arXiv:2208.12279, Section 4.2.3; the chain of regressors
+goes back to arXiv:1211.6581). **Normalizing flows** do the same for all features at once: a flow with a boolean condition is trained on
+simulation and data, and its inverse is evaluated with the condition switched (Daumann et al., Comput. Softw. Big Sci. 8 (2024) 15,
+arXiv:2403.18582). They need no order of the features, but a deep-learning training and a smoothing of
+discontinuous features. This skill has no tool for them; the checks below apply unchanged.
+
+The tool is `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` (extra `bdt`; configuration keys in `--help`).
+
+1. **Choose the features.** Correct quantities that describe the detector response (shower shapes, isolation, hit counts). Whatever
+   differs between the samples is absorbed: background, trigger effects, a selection made in one sample only, and also
+   a real physics difference. The closure test can not tell these apart, because the correction is made to pass it. So never correct
+   the observable, or a variable that follows the physics under study, and never use data of a blinded region.
+2. **Choose the conditions.** Every variable on which the mismodelling depends and that is distributed differently where the
+   correction is used. A missing one gives perfect closure in the control sample and none elsewhere.
+3. **Name a validation sample** nearer to the use: other kinematics, another process, a loosened selection. The configuration
+   requires it. The transfer from the control sample is an assumption, and this is its only test; it says nothing about differences
+   that neither sample shows (electrons for photons). Its rows must be new: copies are refused, also in single precision, and equal ids are reported.
+4. **Read both verdicts.** The correction is fitted on half of the groups (events, runs) of the control sample. Closure is measured on the
+   other half and on the validation sample, never on the rows of the fit, with signed weights and at equal conditions: a second
+   classifier, fitted on other rows, weights the simulation to the conditions of the data for this comparison only.
+5. **Propagate the uncertainty** (below), and look at `correction_out_of_domain` in every corrected table.
+
+| Verdict | Meaning | Exit |
+| --- | --- | --- |
+| `closes` | Every KS distance, every difference of a rank correlation and every declared cut is below its tolerance, its error included | 0 |
+| `does-not-close` | At least one is above, its error included | 1 |
+| `inconclusive` | The samples are too small for this tolerance, or simulation and data still differ in the conditions. This is no agreement | 3 |
+
+**How many rows a tolerance needs.** Share of 200 synthetic experiments with verdict `closes` (two continuous features, two conditions, rows
+per sample before the split, the same number as `ks` and `correlation` tolerance; no false `closes` occurred in any of them). This is the verdict of
+the held-out half alone. The tool closes only when the validation sample closes too, which happens less often:
+
+| Rows, weights | tolerance 0.03 | 0.05 | 0.07 | 0.10 | true largest difference after the correction (median; 95% below) |
+| --- | --- | --- | --- | --- | --- |
+| 2,000, equal | 0 | 0 | 0 | 1% | 0.060; 0.104 |
+| 10,000, equal | 0 | 8% | 49% | 93% | 0.025; 0.046 |
+| 10,000, 20% negative | 0 | 0 | 7% | 62% | 0.028; 0.050 |
+| 40,000, equal | 25% | 97% | 100% | 100% | 0.013; 0.025 |
+| 40,000, 20% negative | 1% | 71% | 97% | 100% | 0.015; 0.026 |
+
+In 1,000 toys per case, a difference exactly at the tolerance was called `closes` in at most 5.5% and `does-not-close` in at most 3.2%;
+a difference of twice the tolerance was never missed as `closes` in more than 0.1%, but often ended `inconclusive`. Groups that share an offset, more features and
+spread weights cost further rows. Set the tolerance by the effect
+on the result, before the run; loosening it until the verdict is `closes` makes the verdict worthless.
+
+**What the verdict does not see: tails and narrow structures.** A KS tolerance d allows an absolute error d on the efficiency of any cut on one
+feature. Example: 40,000 rows, tolerance 0.05, and 2% of the validation data in a tail at y = 3 to 6 that simulation lacks. The verdict is `closes` (KS
+0.025, upper bound 0.030), while the cut y > 3.2 keeps 0.0034 of the corrected simulation and 0.0214 of the data, a factor of 6. A narrow bump
+with 3% of the rows closes as well (KS 0.020). So d must be well below the efficiency of your tightest cut. If it can not be, name the cut:
+`"cuts": [{"name": "tight", "above": {"y": 3.2}, "tolerance": 0.002}]` compares the share of rows that pass, in both samples, with an absolute
+tolerance of its own. Of 40,000 rows 20,000 are judged; at an efficiency of 0.0034 the error alone then
+adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective
+rows of each sample must pass the cut and 25 must fail it: with fewer the error is not known, and the entry stays `inconclusive`. A distance needs
+25 rows that differ from the most common value of the feature, a correlation 25 rows in which both columns do. With `group_column` these rows
+must come from at least 10 effective groups in the judged half (20 equal runs before the split). A condition that is a rare flag can therefore
+block every feature: drop it, or cut on it. `reason_entry` names the columns.
+
+**What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name
+`condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction
+f that is left in `target_background_fraction`: a KS distance to the pure sample can be larger by up to f, and the bound is widened by it.
+For correlations there is no such bound. Better, subtract the background with weights. The split test of `domain_shift_report.py` is in the
+report too, without a part in the verdict: with enough rows it finds any imperfect correction.
+
+**Order and kinds of features**
+
+- *Order.* With exact quantiles every order gives a correct joint distribution, but not the same values. Errors add up along the chain: put
+  first what matters most to the classifier, and compare two orders. `"chained": false` corrects each feature alone and leaves the correlations wrong.
+- *Spike* (isolation of exactly zero, a default value): declare it with `spike_at`. Its fraction is corrected as well: rows
+  that leave the spike, chosen at random among equals, get the values next to it, and the rank order is kept. Only one spike, at the edge of the distribution.
+  The random choice weakens the relation to variables outside the chain: in a test a rank correlation of 0.755 became 0.697.
+- *Bounds* (`lower`, `upper`): no corrected value crosses a declared bound. Beside a spike the bounds hold for the other values, so declare
+  `"spike_at": -999, "lower": 0` for a default beside positive values. Without a declaration a tail can go negative.
+- *Integer* features are smeared over their unit interval, corrected and rounded. With few possible values an error stays that more rows do not remove,
+  because the distribution is interpolated between 21 levels: for a count from 0 to 3 (binomial, p from 0.5 to 0.7) the probability of 0 came out as
+  0.045 for a true 0.027, and as 0.030 with `"quantile_levels": 99`. Raise the levels for such features and look at their KS distance.
+- Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. A value repeated by more than 1% of the
+  control or validation rows is refused unless declared. Repeated values apart from the others, such as a few -999, are corrected like measured values
+  and named in one warning per column, also for `--apply` tables: read these.
+- Use only stored corrections from a source you trust: the hashes find damage, not intent, and a forged tree file can crash xgboost.
+- *Data are never corrected.* The map leads from simulation to data; applied to data it would move them away from themselves and count the
+  difference twice. The tool refuses the files given as data; it can not recognise other data files.
+- *Relations between features* that hold by construction (one isolation sum is never below another) are not kept. Correct the
+  difference as a feature of its own, with `"lower": 0`.
+- *Negative weights* are refused unless `"negative_weights": "average"` is set. Training then uses the regression of the signed weight on the conditions and
+  features, which keeps the density (the idea of neural resampling, Nachman and Thaler, PRD 102 (2020) 076004,
+  arXiv:2007.11586). This also covers sWeights and a subtracted background. Training on |w| would correct to another distribution.
+
+**Uncertainty of the correction**
+
+1. *Statistical:* `replicas` refits on resampled groups of the derivation half. Every corrected table is also written once per replica, with
+   the same columns. Score each one with the frozen model; the standard deviation of the final result over the replicas is the uncertainty. The
+   errors of single rows are strongly correlated and must not be added in quadrature.
+2. *Transfer and method:* the non-closure of the validation sample, propagated to the result; the difference between two orders of the chain or two control
+   samples. A `closes` bounds each distance by the tolerance, so an effect of that size stays possible.
+3. *Extrapolation:* rows outside the conditions or features of the control sample are corrected with the nearest trees and flagged. Give them
+   an uncertainty as large as the correction, or extend the control sample `[Proposal]`.
+
+A classifier trained on corrected simulation needs the correction to be made on rows that it is not tested on, and its efficiency in data still
+has to be measured (scale factors above): closure of the inputs is no measurement of an efficiency.
 
 ## Training labels from data
 

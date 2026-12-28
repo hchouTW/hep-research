@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 328168,
+   "bytes": 346183,
    "uncited": 0
   },
   "hep-review": {
@@ -4528,8 +4528,8 @@
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
    "owner": "hep-ml",
-   "bytes": 3372,
-   "lines": 41,
+   "bytes": 3774,
+   "lines": 44,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/figures-and-tables.md",
@@ -4666,8 +4666,8 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 33042,
-   "lines": 442,
+   "bytes": 31801,
+   "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4864,8 +4864,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 17263,
-   "lines": 210,
+   "bytes": 29189,
+   "lines": 325,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4885,8 +4885,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 24696,
-   "lines": 270,
+   "bytes": 25830,
+   "lines": 280,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4901,7 +4901,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5e8939f9c 2026-12-28"
+   "last_commit": "6dc45508e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5002,7 +5002,7 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 36335,
+   "bytes": 36554,
    "lines": 419,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5025,7 +5025,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1a1035135 2026-12-28"
+   "last_commit": "b1e2c608c 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5137,13 +5137,13 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "f042a7c47 2026-12-28"
+   "last_commit": "e5e642504 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
    "owner": "hep-ml",
-   "bytes": 5351,
-   "lines": 67,
+   "bytes": 10726,
+   "lines": 121,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5305,8 +5305,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 11315,
-   "lines": 153,
+   "bytes": 11515,
+   "lines": 154,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",

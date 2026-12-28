@@ -855,6 +855,68 @@ class RefusalTests(Workdir):
             report, _ = self.run_tool(write("nominal", 4), configuration([source], outside_edges="leave-out"))
             self.assertEqual(sum("full_model" in w for w in report["warnings"]), files)
 
+    SINGLE = {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None}
+
+    def test_training_events_in_templates(self):
+        """A file of one network with training or validation events gives one warning with the numbers, and so does a file that was not
+        checked; clean files and cross-trained models give none."""
+        def write(name, record, rule=self.SINGLE, **columns):
+            table = {**self.TABLE, "fold": [""] * 4 if rule is self.SINGLE else [0] * 4, **columns}
+            return write_sample(self.folder / f"{name}.csv", table, fold_rule=rule, **({} if record is None else {"training_events": record}))
+
+        def seen(report):
+            found = [w for w in report["warnings"] if "training events" in w or "training_events" in w]
+            return [w for w in found if "not checked" not in w], [w for w in found if "not checked" in w]
+
+        def checked(train, val):
+            return {"status": "checked", "train": train, "val": val, "test": 4 - train - val, "unlisted": 0, "reason": None}
+        unknown = {"status": "not-checked", **dict.fromkeys(("train", "val", "test", "unlisted")), "reason": "no id column"}
+        for nominal, up, numbers, files in ((checked(0, 0), checked(0, 0), None, 0), (checked(3, 0), checked(0, 0), (1, 3, 0), 0),
+                                            (checked(0, 0), checked(0, 2), (1, 0, 2), 0), (checked(3, 1), checked(2, 1), (2, 5, 2), 0),
+                                            (checked(0, 0), unknown, None, 1), (None, None, None, 2), (checked(4, 0), unknown, (1, 4, 0), 1)):
+            with self.subTest(nominal=nominal, up=up):
+                paths = write("nominal", nominal), write("up", up)
+                self.assertEqual([p for path in paths for p in checks.scored_sample_problems(path)], [])
+                report, out = self.run_tool(paths[0], configuration([rescored("scale", paths[1])]))
+                trained, not_checked = seen(report)
+                self.assertEqual((len(trained), len(not_checked)), (int(numbers is not None), int(files > 0)))
+                if numbers:
+                    self.assertIn("{} file(s)".format(numbers[0]), trained[0])
+                    self.assertIn("{} training and {} validation events".format(*numbers[1:]), trained[0])
+                if files:
+                    self.assertIn(f"{files} file(s)", not_checked[0])
+                self.assertEqual([i.get("training_events", "absent") for i in self.summary(out)["inputs"]], [nominal, up])
+        own = HASHES["fold_rule"]
+        report, _ = self.run_tool(write("nominal", None, own), configuration([rescored("scale", write("up", None, own))]))
+        self.assertEqual(seen(report), ([], []))
+        # a file whose events are in no template: another sample than the acting one, or outside the edges
+        write("up", checked(0, 0))
+        source = {**rescored("scale", "", acts_on=["background"], events="independent"), "up": ["up.csv", "rest.csv"]}
+        for label, score, warned in ((1, 0.5, 0), (0, 1.5, 0), (0, 0.5, 1)):
+            write("rest", checked(4, 0), label=[label] * 4, score=[score] * 4, id=list("5678"))
+            report, _ = self.run_tool(write("nominal", checked(0, 0)), configuration([source], outside_edges="leave-out"))
+            self.assertEqual(len(seen(report)[0]), warned)
+        for odd in (3, {"status": "checked"}, {"status": "checked", "train": "4", "val": 0}, {"status": "checked", "train": True, "val": 0}):
+            report, _ = self.run_tool(write("nominal", odd), configuration([rescored("scale", write("up", checked(0, 0)))]))
+            self.assertEqual([len(w) for w in seen(report)], [0, 1])             # no record that can be read: not checked
+
+    def test_shared_ids_name_the_samples(self):
+        """Of 5 background ids that leave and 4 signal ids that enter, 3 are the same; 1 jets id becomes signal, too."""
+        samples = [{"name": n, "kind": k, "labels": [n]} for n, k in (("sig", "signal"), ("top", "background"), ("jets", "background"))]
+
+        def write(name, rows):
+            ids, label = [i for one in rows.values() for i in one], [s for s, one in rows.items() for _ in one]
+            return write_sample(self.folder / f"{name}.csv", {"id": ids, "label": label, "score": [0.5] * len(ids), "weight": [1.0] * len(ids)})
+        nominal = write("nominal", {"sig": "abc", "top": "adefghi", "jets": "ajk", "rest": "z"})
+        varied = write("varied", {"sig": "abcdefk", "top": "ag", "jets": "aj", "rest": "zh"})
+        report, _ = self.run_tool(nominal, configuration([rescored("scale", varied)], samples=samples, other_labels=["rest"], score_edges=[0.0, 1.0]))
+        (text,) = [w for w in report["warnings"] if "gone from" in w]
+        self.assertIn("5 id(s) are gone", text)
+        # top lost d, e, f, h, i; jets lost k; sig gained d, e, f, k; the label of no sample gained h
+        for part in ("3 from 'top' to 'sig' (5 left 'top', 4 entered 'sig')", "1 from 'jets' to 'sig' (1 left 'jets', 4 entered 'sig')",
+                     "1 from 'top' to other_labels (5 left 'top', 1 entered other_labels)"):
+            self.assertIn(part, text)
+
     def test_varied_bin_with_nothing_expected(self):
         """The varied total is zero in a bin: the likelihood at theta = 1 would not exist. The other samples count."""
         table = {"id": ["1", "2", "3"], "score": [0.2, 0.8, 0.2], "label": [0, 0, 1], "weight": [2.0, 3.0, 1.0]}

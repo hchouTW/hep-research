@@ -1,0 +1,38 @@
+unit: J
+status: round 1 gates passed
+branch: task/hep-ml-j
+head: 926e32988526bd4341516ce728c5c8a9d35c0d2b   # later commits change only this folder
+base: 17069addb
+interfaces: {I1: 4}
+studies:
+  acceptance: {commit: 369ce142f, base_seed: 20261228, cases: 45, failed: 0, result: studies/acceptance-result.json}
+  acceptance_round_1: {commit: 8196497ce, repeated: "N1 with 100 draws (login node), N2, F2, F3, M2, D1", cases: 23, failed: 0, result: studies/acceptance-result-round-1.json}
+  input_checks: {commit: 8196497ce, base_seed: 20270101, cases: 93, failed: 0, honest_reports: 1800, columns_refused: 0, draws_refused: 0, false_alarms: 78, result: studies/input-checks-result.json}
+  broken_variants: {commit: 8196497ce, caught: 41, of: 41, control_without_defect: passes, result: studies/variants-result.json}
+  list_columns: {npz_parquet_root_equal: true}
+  largest_input: {commit: 926e32988, simulations: 100000, draws: 1000, seconds: 23.9, peak_memory_gb: 7.2}
+  usual_input: {simulations: 10000, draws: 1000, seconds: 4.6, peak_memory_gb: 0.8}
+gates: {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+core_hours: 13.0
+joins: {}
+decisions:
+  - >-
+    Section 6 of the card says median differences of neighbours; the script takes the 25% quantile, because the median misses a column
+    such as the square of the true value. Changed before the study; no condition of the card concerns it. Replaced in round 1.
+  - >-
+    Before the study, toys 0 to 2 of each case were run as a pilot, and 60 toys of the case M1, 0.5, after two false alarms in three toys.
+    Nothing in the thinning was changed after that; the 60 toys are part of the 200.
+  - >-
+    The test of rare large ratios uses seed 4: with seed 2 one bin of an exact ratio had p = 2e-5, a false alarm. 3,000 further samples
+    gave p-values below 0.001 at most as often as allowed.
+round_1:
+  J1-1: "fixed: no check depends on one coincidence any more; identical columns are named for every type; checks that cannot be made are listed"
+  J1-2: "fixed: each pair of neighbours is compared with the draws of the same two simulations; rows D2 to D4 of the card"
+  J1-3: "fixed: equal rows are reported only when values of this frequency cannot agree by chance"
+  J1-4: "fixed: note in the report, help and page"
+  J1-5: "fixed: the reason says that r is close to 1"
+  J1-6: "fixed: width from the chance that two draws are closer than two true values; the variance ratio is gone"
+  J1-7: "fixed: the page states the limit, the report gives it; above 0.1 the chains are not tested"
+  J1-8: "fixed: help and page"
+  J1-9: "fixed: the draws are held against the same relation, so data without noise pass; the message names both readings"
+next_action: review, round 2

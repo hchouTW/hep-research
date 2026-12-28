@@ -7,7 +7,7 @@ reconstructed object are hep-detector's
 [waveform processing](../../hep-detector/references/front-end-waveform-processing.md)).
 
 Label a gain that was not repeated on recorded signals of known truth as "simulation only". This applies to every number on
-this page, unless its text says "data". Statements from publications stand in marked blocks with version, place and date.
+this page, unless its text says "data".
 
 ## Waveforms
 
@@ -18,7 +18,11 @@ For one pulse of known shape and time in Gaussian noise of known covariance, the
 reaches the information bound: no estimator has a better amplitude resolution at equal bias. A network that seems to
 beat it there has seen the truth (leakage), is compared at unequal bias (below), or faces an unfair reference. A gain is
 possible where an assumption of the filter fails: overlapping pulses, unknown time or shape, saturated samples,
-non-Gaussian noise. A fair reference has:
+non-Gaussian noise. This is a gain over the filter; compare also with a fit that has the same freedom, which was as good for an
+unknown time ([below](#overlapping-pulses)). **Where the filter or a converged fit is as good, use it**, unless its time or
+resources per pulse do not allow it.
+
+A fair reference has:
 
 - the same samples as the network. If the network sees earlier samples, so must the filter or the template fit;
 - the noise covariance of the sample under test, not of an older run or of white noise;
@@ -57,8 +61,7 @@ already has noise ([overlay rules](../../hep-detector/references/readout-digitiz
 and let no noise trace of the training return in the test sample.
 
 **Pile-up is noise too**, and a pedestal run without beam does not contain it. Take traces with a random trigger, without
-zero suppression, at the luminosity or rate of use, for the training and for every later control. A pedestal run measures the
-electronic noise only. Example, exact by
+zero suppression, at the luminosity or rate of use, for the training and for every later control. Example, exact by
 [Campbell's theorem](../../hep-detector/references/front-end-waveform-processing.md#pileup-of-pulses-baseline-and-rate): white
 electronic noise, plus on average 0.5 small deposits per sampling period with exponential amplitudes of mean 1 in units of
 that noise per sample; pulse and samples as below, mean shift removed.
@@ -80,8 +83,7 @@ peak, amplitudes in units of the noise per sample; mean and, in brackets, scatte
 The network behaves like a filter with stale weights: its resolution is 50% worse than the matched filter's, and its σ is
 too small by a third. Trained on the correlated noise it reaches the matched filter again (ratio 1.000 (0.001), pull
 width 1.00 (0.00)). The check of the training domain does not find this error: it flags 1.9% (0.4%) of the pulses,
-against about 1% by construction. (It compares the distance of each waveform from the training waveforms with a threshold;
-the asset stores it with the model.) So compare the autocorrelation of current random-trigger data, per level of pile-up and
+against about 1% by construction. So compare the autocorrelation of current random-trigger data, per level of pile-up and
 gain, with that of training, and retrain when the weights of the filter would be renewed.
 
 **Noise shared by channels.** Every channel can have a correct pull while the σ of a sum is far too small: for 25 cells with
@@ -124,7 +126,6 @@ noise per sample; mean and scatter of ten trainings, each with other channels):
 | RMS error, filter with the nominal shape | 2.23 (0.27) | 2.11 (0.06) |
 | RMS error, filter with the constants of each channel | 0.96 (0.01) | 0.96 (0.00) |
 | Pulls within one σ, network (68% wanted) | 68% (3%) | 62% (4%) |
-| The same without pulses flagged as outside the training domain | 68% (3%) | 62% (4%) |
 
 The network beats the nominal filter, also on other channels, but the calibrated filter beats both by a factor of 2. For one
 training the choice of the 200 test channels gives an uncertainty of 0.06 on the RMS error; the choice of the 16 training
@@ -162,8 +163,7 @@ the amplitude A, spread `k σ_F`, so spread / slope = σ_F at every amplitude. T
   make it flat. A steep spectrum gives a bias everywhere, not only at the edge.
 - An RMS error over the training spectrum contains this effect; never call it a resolution. Nor does a good pull width
   exclude the bias: over the whole sample of the example the pull has the width 1.00 (0.00).
-- The edges need the most training pulses: with 60,000 instead of 200,000, the spread of a dense network at the edge was up to
-  0.15 σ_F above the ideal, while the resolution inside did not change.
+- The edges need the most training pulses. Too few leave a larger spread there, not a worse resolution inside.
 
 <!-- example: source citation -->
 A calibration by squared-error regression depends on the training spectrum and can be biased even if the test sample has
@@ -186,8 +186,9 @@ check finds every case:
   restore the coverage. In the [example](#splits-by-run-and-by-channel) 62% (4%) of the pulses lie within one σ instead of 68%,
   with or without the flagged ones, and between 55% and 73% in single trainings. Only held-out channels show this. Quote
   the coverage, not only the pull width, which a few pulses can drive.
-- **Saturated pulses:** without any in training they have the bias −2.5 (0.0) in units of the noise and the pull width
-  2.1 (0.0). With saturated pulses in training and one flag per sample the width is 1.00 (0.01) (synthetic, `saturation`).
+- **Saturated pulses** (synthetic, amplitudes 0 to 20 in units of the noise): without any in training, and samples cut at 12 in
+  the test, they have the bias −2.5 (0.0) and the pull width 2.1 (0.0). With the cut at 14 in training and test and one flag per
+  sample (example `saturation`) the width is 1.00 (0.01).
 
 The predicted σ holds the noise, not the ignorance of the network
 ([uncertainty and calibration](uncertainty-and-calibration.md)). If it cuts events or weights a fit, show that it orders
@@ -219,13 +220,15 @@ amplitude, mean and scatter of ten seeds:
 | 2-3 | 0.94 (0.01) | 1.29 (0.07) | 0.81 (0.01) | 0.83 (0.01) |
 | 5-6 | 0.90 (0.01) | 1.26 (0.08) | 0.77 (0.01) | 0.78 (0.01) |
 
+The bins 3-4 and 4-5, left out here, are like 5-6.
+
 - The network wins below about 2 periods, partly because it knows the spectrum of training. These are RMS errors under that
   spectrum, not resolutions at equal bias.
 - At a large delay the fit loses only where the second pulse is weak and does not fix the delay. With a clear second pulse
   both agree within 1 to 2%.
 - **Pulses that can be absent.** Then the delay of the second pulse is not defined: the asset refuses the target `second_delay`
   if `second_pulse.probability` is below 1. `second_amplitude` is allowed (absent means 0), but its errors are not Gaussian:
-  at the probability 0.5 about 82% of the pulses lie within one σ, without a fault of σ.
+  at the probability 0.5 about 82% of the pulses lie within one σ, and about 74% for the first amplitude, without a fault of σ.
 
 **Time of a single pulse: no advantage of the network.** With a converged fit as the reference (white noise, amplitudes 5 to
 20, start free within half a period) the resolution of the network divided by that of the fit is 1.006 (0.002) at the noise
@@ -246,8 +249,7 @@ Published comparisons, all on simulation, and what the reference was (all read 2
   BSO and PWO the compressed networks have 3.1%, 4.2% and 7.4% at 312.5 MHz sampling and 5.8%, 8.1% and 11.5% at 10.4 MHz; the
   fit at 3.125 GHz has 6.1%, 6.9% and 11.4% (L. Wu et al., arXiv:2604.26090v1, preprint, eq. 5, table 2). The fit uses one
   constant uncertainty for all samples (sec. 3.1) although the signal is a sum of single photons; a fit with the photon
-  statistics is not shown. Each simulated event enters five times with new photon statistics (sec. 2); the text does not say
-  whether these copies stay in one split.
+  statistics is not shown.
 <!-- /example -->
 
 ### Training example
@@ -256,6 +258,10 @@ Synthetic pulses, a small network with a predicted uncertainty, and the comparis
 (inputs and options: `--help`):
 
     python3 "<plugin root>/skills/hep-ml/assets/waveform_regressor.py" --example noise --out-dir ml-work/noise
+
+Your own pulses with a predicted σ go through its function `train_regressor` in Python, without weights, because its command
+line reads no table and no split manifest. `train_classifier.py --task regression` takes table, split manifest and weights on
+the command line, but gives a value without σ and cannot train the network of this asset.
 
 Repeat it with your own pulse shape and covariance before you choose a network. Architectures:
 [sequence models](sequence-models.md); training loop: [training-loop.md](training-loop.md).
@@ -308,14 +314,10 @@ single showers at a known distance, before zero suppression.
 Pixel clusters in ATLAS, connected-component clusters followed by ten small networks (ATLAS Collaboration, JINST 9 (2014)
 P09009, arXiv:1406.7690v1; pages are those of the PDF; read 2026-12-28):
 
-- One network gives the number of particles (1, 2 or 3), three the positions, six the binned densities of the
-  residuals; tracking uses the square root of the second moment as σ (pp. 11-12). The authors tie the reading as a
-  probability to the composition of the training sample (p. 11).
+- The authors tie the reading of the predicted number of particles as a probability to the composition of the training sample (p. 11).
 - At the chosen working point, in simulation and without track angles, about 71% of all clusters made by two particles are
-  split correctly and 7.5% of all clusters made by one particle are split wrongly. With the angles of the track, the second
-  fraction falls by about a factor of two at the same 71% (p. 14, fig. 6).
-- Delta rays are not in the training labels and contribute to the non-Gaussian tails of the residuals (p. 15). Data and
-  simulation differ in the longitudinal residuals, most likely because of the model of charge sharing (p. 16).
+  split correctly and 7.5% of all clusters made by one particle are split wrongly (p. 14, fig. 6).
+- Delta rays are not in the training labels and contribute to the non-Gaussian tails of the residuals (p. 15).
 
 Lost tracks, measured in data at 13 TeV with a fit of ionization templates. Denominator: charged particles with pT > 10 GeV and
 |η| < 1.2, within ΔR < 0.05 of the jet axis, whose cluster in one pixel layer (the B-layer) was made by exactly two charged
@@ -395,14 +397,6 @@ All read 2026-12-28; pages are those of the PDF.
   and more information. For muons of 5-10 GeV/c and protons of 5-50 GeV/c from one decay it gives less misidentification at
   equal efficiency, with background from data sidebands and signal from simulation (LHCb Collaboration, Int. J. Mod. Phys. A
   30 (2015) 1530022, arXiv:1412.6352v2, sec. 4.4, fig. 43, pp. 58-60).
-- LHCb, second period: the network combines likelihood ratios, tracking and further variables, and is trained on
-  simulated decays. Its response depends on the arrangement, quality and number of the simulated events, so several tunings
-  exist; calibration decays are selected without any information from the identification detectors (R. Aaij et al., EPJ Tech.
-  Instrum. 6 (2019) 1, arXiv:1803.00824v1, pp. 5 and 6).
-- ALICE, missing detectors: dropping incomplete tracks leaves out what can be most of the data, filling in values adds a
-  bias, and one network per combination grows in number. The authors embed each measured value with its index and
-  combine them by attention. On simulation its scores are comparable with those of the other methods (M. Karwowska et al.,
-  JINST 19 (2024) C07013, arXiv:2403.17436v3, sec. 3).
 <!-- /example -->
 
 ## Learned digitization
@@ -420,7 +414,8 @@ A network that turns simulated deposits into samples, hits or charges is a condi
 
 ## Deployment
 
-- Start with the smallest network that reaches the reference: the optimal filter costs one multiplication per sample.
+- Use a network only where it is needed ([rule](#the-reference-to-beat)), and then the smallest one that is good enough: the
+  optimal filter costs one multiplication per sample.
   Keep the filter as fallback for flagged pulses.
 - Pedestal, scale and flags belong to the [exported model](export-and-deployment.md).
 - Test the quantized network in bins of amplitude: rounding matters most for small pulses, the largest can overflow the
@@ -428,11 +423,6 @@ A network that turns simulated deposits into samples, hits or charges is a condi
   [Comparing a quantized model](ml-analysis-validation-and-deployment.md#comparing-a-quantized-model).
 - Monitor pedestal, gain, pulse shape, pile-up level, the autocorrelation in random triggers and the fraction of flagged
   pulses, per channel and period.
-
-<!-- example: source citation -->
-All networks for the calorimeter cell above need fewer than 500 multiply-accumulate units. The predicted uncertainty left the
-resolution of the dense one at 82 MeV, over all energies (arXiv:2510.11469v3, secs. 3.2 and 4.2, read 2026-12-28).
-<!-- /example -->
 
 ## Deliverables
 

@@ -65,8 +65,8 @@ scores with the known prior change applied, without the fitted map. Two classes:
 ln r to a logit. More classes: multiply every score_<class> by the ratio of its class (1 if none was given) and divide by the
 sum over the classes, or add the logarithm of the ratio to a logit. The message adds when the evaluation sample does not
 decide on those scores either. If they are biased themselves, enrich the background in the signal-like range (more events of
-smaller weight), or give known class fractions with --prior-ratio-change and --method temperature, which always fits a
-temperature on top. An offset alone is less wrong there than a Platt map, but not determined either: at a fraction of 0.1 %
+smaller weight), or give known class fractions with --prior-ratio-change (two classes) or --class-prior-change (more) and
+--method temperature, which always fits a temperature on top. An offset alone is less wrong there than a Platt map, but not determined either: at a fraction of 0.1 %
 the odds of a mean signal event were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5.
 No warning does not mean that the map is right far from the overlap of the classes, also with balanced classes: at separation 5
 these odds were wrong by about 1.4 to 1.6 (median) with Platt or a temperature, and only 10 % of the maps were warned about.
@@ -1794,8 +1794,8 @@ def main(argv=None):
                                  "divide by the sum over the classes). No warning does not mean that the map is right far from the overlap of "
                                  "the classes, also with balanced classes (separation 5: odds wrong by 1.4 to 1.6 in the median, "
                                  "a tenth of the maps warned about). If the scores before the map are biased, add "
-                                 "background events in the signal-like range, or give known class fractions with --prior-ratio-change and "
-                                 "--method temperature. Details: the module docstring.")
+                                 "background events in the signal-like range, or give known class fractions with --prior-ratio-change (two "
+                                 "classes) or --class-prior-change (more) and --method temperature. Details: the module docstring.")
     add_status_argument(ap)
     ap.add_argument("--fit", required=True, help="sample to fit the calibration map on (CSV or JSON)")
     ap.add_argument("--eval", required=True, help="separate sample to evaluate it on (CSV or JSON)")
