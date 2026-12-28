@@ -1,7 +1,8 @@
 # Texts for files that lane O2 does not own
 
 - `skills/hep-ml/README.md`, line of `make_grouped_splits.py`, add: "`--mode hash --salt` gives splits that do not move when groups
-  are added; `--extend` adds groups to an old manifest."
+  are added; `--extend` adds groups to an old manifest." Line of `check_split_integrity.py`, add: "verifies the splits of a hash manifest
+  against its record."
 - `skills/hep-ml/references/ml-analysis.md`, after "Composite keys and strata": "**Data that grow:** `--mode hash --salt TEXT` fixes
   the split of each group for good; `--extend OLD_MANIFEST` keeps the splits made in another mode. Otherwise one more run
   moves old training events into the new test split." (G7: about 230 bytes.)

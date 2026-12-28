@@ -1,19 +1,21 @@
 unit: O2
-status: gates-passed        # waits for REVIEW
+status: gates-passed        # waits for the re-review
 branch: task/hep-ml-o2
-head: b0c0fbace0a41558f3516053ac3a3ce58feec156   # later commits change only this folder
+head: 93cfd631202cabf621e9c8daac79ef2b4e8f2201   # later commits change only this folder
 card_sha256: 29b0078ca516003394a9e75e16a73f9ca5baad0b0b50e00032529c8ffc88a22b
+interfaces: {I4: 3}
 gates:                      # all entered for the head; evidence in the lane folder outside Git
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
 studies:
-  broken_variants: {commit: b0c0fbace, noticed: 11, of: 11}
-  hash_scatter: {commit: b0c0fbace, salts: 2000, groups: 300, rows_of_large_table: 1000000}
-  unchanged_manifests: {commit: b0c0fbace, parent: e53f68aa4, calls: 17}
-reviews: {rounds: 0}
+  broken_variants: {commit: 93cfd6312, noticed: 19, of: 19}
+  hash_scatter: {commit: 93cfd6312, salts: 2000, groups: 300, rows_of_large_table: 1000000}
+  unchanged_manifests: {commit: 93cfd6312, parent: e53f68aa4, accepted_calls: 17, refused_calls: 16}
+reviews: {rounds: 1, round_1: {critical: 0, major: 1, minor: 3, fixed: 4}}
 joins: {JN-1: open, JN-4: open}
-core_hours: 3.4
+core_hours: 5.3
 notes:
-  - "W3: the tests were written after the first version of the code; that they can fail is shown by the parent and by the 11 broken variants"
+  - "W3: the tests were written after the first version of the code; that they can fail is shown by the parent and by the broken variants"
   - "First G1 run (commit 430285579) failed on three names in the test module; renamed, all gates repeated"
   - "D3 against the strict CSV rules of I1: earlier parser with a warning for calls without a new option, refusal with a new one"
-next_action: "review (W6)"
+  - "interface_checks.py, not owned, changed in two lines for I4 version 3; allowed in the driver"
+next_action: "re-review (W6, round 2)"
