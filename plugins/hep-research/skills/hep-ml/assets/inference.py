@@ -594,19 +594,19 @@ def run(args) -> int:
     if (usable & ~has_score).any():
         summary["warnings"].append(f"{int((usable & ~has_score).sum())} row(s) with finite inputs got no finite model output; "
                                    "their score is empty")
-    final = values
+    calibrated = values
     if calibration:
         summary["calibration"] = calibration_record(args.calibration, calibration)
-        final = np.full(values.shape, np.nan)
+        calibrated = np.full(values.shape, np.nan)
         good = values[has_score]
-        final[has_score] = calibrated_scores(good[:, 0] if len(score_cols) == 1 else good, calibration).reshape(good.shape)
+        calibrated[has_score] = calibrated_scores(good[:, 0] if len(score_cols) == 1 else good, calibration).reshape(good.shape)
 
     def cells(column):
         return [float(v) if ok else None for v, ok in zip(column, has_score)]
 
     flags, why = [int(bool(r)) for r in reasons], [";".join(r) for r in reasons]
     if args.output or not args.scored_sample:
-        columns = {"id": ids, **{c: cells(final[:, j]) for j, c in enumerate(score_cols)}, "out_of_domain": flags,
+        columns = {"id": ids, **{c: cells(calibrated[:, j]) for j, c in enumerate(score_cols)}, "out_of_domain": flags,
                    "ood_reasons": why}
         rows = [dict(zip(columns, row)) for row in zip(*columns.values())]
         if args.output:
@@ -621,7 +621,7 @@ def run(args) -> int:
         calibrated_cols = [f"calibrated_{c}" for c in score_cols] if calibration else []
         write_scored_sample(args.scored_sample, {
             "id": ids, "fold": [None] * len(ids), **{c: cells(values[:, j]) for j, c in enumerate(score_cols)},
-            **{c: cells(final[:, j]) for j, c in enumerate(calibrated_cols)}, "out_of_domain": flags,
+            **{c: cells(calibrated[:, j]) for j, c in enumerate(calibrated_cols)}, "out_of_domain": flags,
             "ood_reasons": why, **{c: scored["cells"][c] for c in kept}}, {
             "score_columns": score_cols, "calibrated_score_columns": calibrated_cols, "kept_columns": kept,
             "score_kind": summary["score_kind"], "model_hash": summary["model_hash"],

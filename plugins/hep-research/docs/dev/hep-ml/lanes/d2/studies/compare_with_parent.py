@@ -54,16 +54,16 @@ for classes in (2, 4):
                 options = ["--calibration", work / "cal.json"]
             found = [call(s, checkpoint, "--input", table, "--device", "cpu", *options) for s in (old_script, assets / "inference.py")]
             assert [f[0] for f in found] == [0, 0], found
-            old, new = (json.loads(f[1]) for f in found)
-            scores = [c for c in old["rows"][0] if c.startswith("score")]
-            rest = [[{k: v for k, v in r.items() if k not in scores} for r in one["rows"]] for one in (old, new)]
-            difference = largest_difference(old["rows"], new["rows"], scores)
+            before, after = (json.loads(f[1]) for f in found)
+            scores = [c for c in before["rows"][0] if c.startswith("score")]
+            rest = [[{k: v for k, v in r.items() if k not in scores} for r in one["rows"]] for one in (before, after)]
+            difference = largest_difference(before["rows"], after["rows"], scores)
             limit = 0.0 if rows <= 4096 and not method else 1e-6
-            changed = [k for k in old if k not in ("rows", "calibration") and old[k] != new.get(k)]
+            changed = [k for k in before if k not in ("rows", "calibration") and before[k] != after.get(k)]
             cases.append({"classes": classes, "rows": rows, "calibration": method, "largest_difference": difference, "limit": limit,
-                          "other_columns_equal": rest[0] == rest[1], "out_of_domain": old["n_out_of_domain"],
+                          "other_columns_equal": rest[0] == rest[1], "out_of_domain": before["n_out_of_domain"],
                           "changed_summary_fields": changed,
-                          "ok": difference <= limit and rest[0] == rest[1] and not changed and old["n_non_finite"] > 0})
+                          "ok": difference <= limit and rest[0] == rest[1] and not changed and before["n_non_finite"] > 0})
 report_file.write_text(json.dumps({"parent": parent, "cases": cases, "ok": all(c["ok"] for c in cases)}, indent=1))
 print(report_file.read_text())
 sys.exit(not all(c["ok"] for c in cases))

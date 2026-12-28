@@ -26,8 +26,8 @@ DEFECTS = [
     ("event features not standardized", "event_inputs = apply_preprocessing(x, steps, features)", "event_inputs = filled"),
     ("no cut", 'first_particles(particles, mask, kind["max_particles"])', "first_particles(particles, mask, mask.shape[1])"),
     ("regression through a sigmoid", 'kind = "raw" if', 'kind = "probability" if'),
-    ("calibrated score in the column score", "**{c: cells(values[:, j]) for j, c in enumerate(score_cols)}", "**{c: cells(final[:, j]) for j, c in enumerate(score_cols)}"),
-    ("raw score in --output", "**{c: cells(final[:, j]) for j, c in enumerate(score_cols)}, \"out_of_domain\"", "**{c: cells(values[:, j]) for j, c in enumerate(score_cols)}, \"out_of_domain\""),
+    ("calibrated score in the column score", "**{c: cells(values[:, j]) for j, c in enumerate(score_cols)}", "**{c: cells(calibrated[:, j]) for j, c in enumerate(score_cols)}"),
+    ("raw score in --output", "**{c: cells(calibrated[:, j]) for j, c in enumerate(score_cols)}, \"out_of_domain\"", "**{c: cells(values[:, j]) for j, c in enumerate(score_cols)}, \"out_of_domain\""),
     ("offset with the wrong sign", '+ np.asarray(par["offset"])', '- np.asarray(par["offset"])'),
     ("temperature multiplies", 'z = z / par["temperature"]', 'z = z * par["temperature"]'),
     ("class order not compared", 'if cal.get("classes") != labels:', 'if set(cal.get("classes") or []) != set(labels or []):'),
@@ -41,7 +41,7 @@ DEFECTS = [
     ("sidecar without the calibration", 'if calibration else None,\n            "fold_rule"', 'if False else None,\n            "fold_rule"'),
 ]
 rows = []
-for name, old, new in DEFECTS:
+for name, correct, broken in DEFECTS:
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder)
         for part in ("core", "contracts", "skills/hep-ml", "tests/skills/hep_ml"):
@@ -50,10 +50,10 @@ for name, old, new in DEFECTS:
             if (root / part).exists():
                 shutil.copy(root / part, copy / part)
         text = (copy / script).read_text()
-        if text.count(old) != 1:
-            rows.append({"defect": name, "caught": False, "error": f"pattern found {text.count(old)} times"})
+        if text.count(correct) != 1:
+            rows.append({"defect": name, "caught": False, "error": f"pattern found {text.count(correct)} times"})
             continue
-        (copy / script).write_text(text.replace(old, new).replace("import pickle\n", "import pickle\nimport re\n"))
+        (copy / script).write_text(text.replace(correct, broken).replace("import pickle\n", "import pickle\nimport re\n"))
         done = subprocess.run([sys.executable, "-B", "-m", "unittest", "tests.skills.hep_ml.test_inference_set_models"], cwd=copy,
                               capture_output=True, text=True)
         failing = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\S+)", done.stderr, re.M)))

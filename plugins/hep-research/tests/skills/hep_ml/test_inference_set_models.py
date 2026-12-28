@@ -105,7 +105,7 @@ class InferenceCase(unittest.TestCase):
             writer.writerows(zip(*columns.values(), strict=True))
         return self.dir / name
 
-    def npz(self, name="in.npz", **columns):
+    def arrays(self, name="in.npz", **columns):
         np.savez(self.dir / name, **columns)
         return self.dir / name
 
@@ -119,7 +119,7 @@ class InferenceCase(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch not installed")
 class TableModelTests(InferenceCase):
-    def mlp(self, outputs=1, inputs=3, shift=0.0, **changes):
+    def dense_model(self, outputs=1, inputs=3, shift=0.0, **changes):
         import torch
         import training_models
         config = {"type": "MLPClassifier", "input_dim": inputs, "hidden_dim": 5, "num_classes": outputs, "dropout": 0.3}
@@ -147,7 +147,7 @@ class TableModelTests(InferenceCase):
 
     def test_two_class_score_and_present_checkpoint_layout(self):
         import torch
-        self.mlp()
+        self.dense_model()
         x, z = self.events()
         report = self.infer(self.table(x))
         np.testing.assert_allclose(self.scores(report), sigmoid(self.forward(z)[:, 0]), atol=1e-5)
@@ -159,7 +159,7 @@ class TableModelTests(InferenceCase):
         self.assertEqual(self.infer(self.dir / "in.csv", checkpoint="old.pt")["rows"], report["rows"])
 
     def test_rows_with_a_non_finite_feature_get_no_score(self):
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(6)
         clean = self.scores(self.infer(self.table(x)))
         broken = np.insert(x, [0, 3], x[:2], axis=0)
@@ -177,7 +177,7 @@ class TableModelTests(InferenceCase):
         self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
 
     def test_overflowing_output_is_an_empty_score(self):
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(3)
         x[1, 0] = 1e300                                       # finite, but not in float32
         report = self.infer(self.table(x), "--scored-sample", self.dir / "s.csv")
@@ -189,9 +189,9 @@ class TableModelTests(InferenceCase):
         x, _ = self.events(5)
         x[1, 0], x[2, 1], x[3, 2] = 150.0, 3.0, 40.0          # one feature outside each
         table = self.table(x)
-        self.mlp()
+        self.dense_model()
         self.assertEqual([r["out_of_domain"] for r in self.infer(table)["rows"]], [0, 1, 1, 1, 0])
-        self.mlp(domain_features=["mass", "pt"], training_domain=self.box([60.0, 0.0], [120.0, 100.0]))
+        self.dense_model(domain_features=["mass", "pt"], training_domain=self.box([60.0, 0.0], [120.0, 100.0]))
         report = self.infer(table)
         self.assertEqual([r["ood_reasons"] for r in report["rows"]], ["", "outside:range:pt", "", "outside:range:mass", ""])
         self.assertEqual(report["domain_features"], ["mass", "pt"])
@@ -213,7 +213,7 @@ class TableModelTests(InferenceCase):
         reference = fill_missing_by_the_interface(training_data.apply_preprocessing)
         for rates in (None, {"eta": 0.05, "pt": 0.0}):
             this = dict(step) if rates is None else {**step, "training_missing_rate": rates}
-            self.mlp(inputs=5, preprocessing=[this, standardize])
+            self.dense_model(inputs=5, preprocessing=[this, standardize])
             try:      # the reference stands in only while training_data does not know the step
                 built = training_data.apply_preprocessing(x[:1], [this], FEATURES).shape == (1, 5)
             except training_data.InputError:
@@ -229,7 +229,7 @@ class TableModelTests(InferenceCase):
             self.assertEqual(any("training rate" in w for w in report["warnings"]), rates is None)
 
     def test_regression_gives_the_raw_output(self):
-        self.mlp(task="regression", labels=["energy"], shift=-3.0)
+        self.dense_model(task="regression", labels=["energy"], shift=-3.0)
         x, z = self.events(200)
         expected = self.forward(z)[:, 0]
         self.assertTrue((expected < 0).any())
@@ -253,7 +253,7 @@ class TableModelTests(InferenceCase):
         return document["calibration"]
 
     def test_calibration_of_four_classes(self):
-        self.mlp(outputs=4, labels=CLASSES)
+        self.dense_model(outputs=4, labels=CLASSES)
         x, z = self.events()
         table, columns = self.table(x), [f"score_{c}" for c in CLASSES]
         raw = self.infer(table)
@@ -265,9 +265,9 @@ class TableModelTests(InferenceCase):
             report = self.infer(table, "--calibration", self.dir / "cal.json", "--output", self.dir / "o.csv",
                                 "--scored-sample", self.dir / "s.csv")
             expected = checks.apply_class_calibration(p, block)
-            sample, output = self.read(self.dir / "s.csv"), self.read(self.dir / "o.csv")
+            sample, plain = self.read(self.dir / "s.csv"), self.read(self.dir / "o.csv")
             np.testing.assert_allclose([[float(r[f"calibrated_{c}"]) for c in columns] for r in sample], expected, atol=1e-9)
-            np.testing.assert_allclose([[float(r[c]) for c in columns] for r in output], expected, atol=1e-9)
+            np.testing.assert_allclose([[float(r[c]) for c in columns] for r in plain], expected, atol=1e-9)
             np.testing.assert_allclose([[float(r[c]) for c in columns] for r in sample], p, atol=0)
             self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
             side = checks.strict_json(self.dir / "s.csv.json")
@@ -283,7 +283,7 @@ class TableModelTests(InferenceCase):
             np.testing.assert_allclose(inference.calibrated_scores(p, {"calibration": block})[0], expected, atol=1e-12)
 
     def test_calibration_that_does_not_fit_is_refused(self):
-        self.mlp(outputs=4, labels=CLASSES)
+        self.dense_model(outputs=4, labels=CLASSES)
         x, _ = self.events(3)
         table = self.table(x)
         self.model_hash = self.infer(table)["model_hash"]
@@ -300,7 +300,7 @@ class TableModelTests(InferenceCase):
                 self.calibration(**changes)
                 self.rejected(table, "--calibration", self.dir / "cal.json", "--scored-sample", self.dir / "s.csv", says=says)
         self.calibration()
-        self.mlp()                                            # the file of four classes for a model of two
+        self.dense_model()                                            # the file of four classes for a model of two
         self.model_hash = self.infer(table)["model_hash"]
         self.calibration()
         self.rejected(table, "--calibration", self.dir / "cal.json", says="two-class")
@@ -309,7 +309,7 @@ class TableModelTests(InferenceCase):
 
     def test_two_class_scored_sample(self):
         """score is the model output and calibrated_score the calibrated one; kept cells stay as in the file."""
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(4)
         x[1, 0], x[2, 1] = 500.0, np.nan
         more = {"run": ["007", "7", " 7 ", "7.0"], "event": ["9007199254740993", "9007199254740995", "1e3", ""],
@@ -339,10 +339,10 @@ class TableModelTests(InferenceCase):
 
     def test_arrays_as_input(self):
         """An .npz table gives the scores of the CSV table; integers keep their last digit."""
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(5)
         event = np.arange(5) + 9007199254740993
-        table = self.npz(id=event, **{f: x[:, j] for j, f in enumerate(FEATURES)}, weight=np.array([0.1, -1, 2, 3, 4]))
+        table = self.arrays(id=event, **{f: x[:, j] for j, f in enumerate(FEATURES)}, weight=np.array([0.1, -1, 2, 3, 4]))
         self.infer(table, "--scored-sample", self.dir / "s.csv", "--keep-columns", "weight")
         rows = self.read(self.dir / "s.csv")
         self.assertEqual([r["id"] for r in rows], [str(v) for v in event.tolist()])
@@ -351,7 +351,7 @@ class TableModelTests(InferenceCase):
 
     def test_chunks_do_not_change_the_result(self):
         import inference
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(23)
         x[4, 0], x[9, 1] = np.nan, 7.0
         table = self.table(x, tag=[f"t{i}" for i in range(23)])
@@ -369,7 +369,7 @@ class TableModelTests(InferenceCase):
             self.assertAlmostEqual(float(one["score"] or 0), float(two["score"] or 0), delta=1e-6)
 
     def test_refused_requests_write_nothing(self):
-        self.mlp()
+        self.dense_model()
         x, _ = self.events(3)
         table = self.table(x, weight=[1, 1, 1], score_old=[0, 0, 0], fold=[1, 2, 3])
         sample = ("--scored-sample", self.dir / "s.csv")
@@ -391,7 +391,7 @@ class TableModelTests(InferenceCase):
         self.assertFalse((self.dir / "s.csv").exists())
 
     def test_unusable_checkpoints_and_formats(self):
-        meta = self.mlp()
+        meta = self.dense_model()
         x, _ = self.events(2)
         table = self.table(x)
         (self.dir / "cut.pt").write_bytes((self.dir / "model.pt").read_bytes()[:900])
@@ -433,7 +433,7 @@ class SetModelTests(InferenceCase):
         given.pop("event_steps", None)
         return self.save(self.network, model=config, **given)
 
-    PFN = {"type": "PFN", "n_feat": 2, "hidden": 8, "latent": 4, "pool": "sum", "n_out": 1}
+    PARTICLE_FLOW = {"type": "PFN", "n_feat": 2, "hidden": 8, "latent": 4, "pool": "sum", "n_out": 1}
     TRANSFORMER = {"type": "ParTLite", "n_feat": 2, "dim": 8, "heads": 2, "depth": 1, "ff": 8, "dropout": 0.0, "n_out": 1}
 
     def sets(self, lengths=(3, 0, 6, 1, 4, 5)):
@@ -461,10 +461,10 @@ class SetModelTests(InferenceCase):
 
     def test_scores_padding_and_empty_sets(self):
         sets = self.sets()
-        for config in (self.PFN, self.TRANSFORMER):
+        for config in (self.PARTICLE_FLOW, self.TRANSFORMER):
             with self.subTest(model=config["type"]):
                 self.set_model(config)
-                report = self.infer(self.npz(**self.padded(sets)), "--scored-sample", self.dir / "s.csv")
+                report = self.infer(self.arrays(**self.padded(sets)), "--scored-sample", self.dir / "s.csv")
                 self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
                 scores = np.array([float(r["score"]) for r in self.read(self.dir / "s.csv")])
                 np.testing.assert_allclose(scores, self.one_by_one(sets), atol=1e-5)
@@ -472,28 +472,28 @@ class SetModelTests(InferenceCase):
                 self.assertEqual(report["truncation"], {"max_particles": 4, "rows": 2, "fraction": 2 / 6, "training_fraction": 0.25})
                 self.assertIn("summary features", report["domain_note"])
                 for change in ({"width": 9}, {"junk": 7.0}, {"junk": np.nan}, {"width": 11, "shuffle": True}):
-                    again = self.infer(self.npz(**self.padded(sets, **change)))
+                    again = self.infer(self.arrays(**self.padded(sets, **change)))
                     np.testing.assert_allclose(self.scores(again), scores, atol=1e-5, err_msg=str(change))
                     self.assertEqual(again["n_out_of_domain"], 0)
                 turned = [one[::-1] if len(one) <= self.CUT else one for one in sets]
-                np.testing.assert_allclose(self.scores(self.infer(self.npz(**self.padded(turned)))), scores, atol=1e-5)
+                np.testing.assert_allclose(self.scores(self.infer(self.arrays(**self.padded(turned)))), scores, atol=1e-5)
 
     def test_integer_mask_lists_and_no_mask(self):
         import inference
         sets = self.sets()
-        self.set_model(self.PFN)
+        self.set_model(self.PARTICLE_FLOW)
         table = self.padded(sets, shuffle=True)
-        scores = self.scores(self.infer(self.npz(**table)))
-        whole = self.infer(self.npz(**{**table, "real": table["real"].astype(np.int8)}))
+        scores = self.scores(self.infer(self.arrays(**table)))
+        whole = self.infer(self.arrays(**{**table, "real": table["real"].astype(np.int8)}))
         np.testing.assert_allclose(self.scores(whole), scores, atol=1e-6)
         for bad in (table["real"].astype(float), table["real"] * 2, table["real"][:, :3]):
-            self.rejected(self.npz(**{**table, "real": bad}), says="mask")
-        self.rejected(self.npz(**{**table, "p_eta": table["p_eta"][:, :3]}), says="shape")
+            self.rejected(self.arrays(**{**table, "real": bad}), says="mask")
+        self.rejected(self.arrays(**{**table, "p_eta": table["p_eta"][:, :3]}), says="shape")
         # list columns, as I1 describes them for Parquet and ROOT
         lists = {name: np.empty(len(sets), object) for name in ("p_pt", "p_eta")}
         for i, one in enumerate(sets):
             lists["p_pt"][i], lists["p_eta"][i] = one[:, 0], one[:, 1]
-        self.set_model(self.PFN, mask=None)
+        self.set_model(self.PARTICLE_FLOW, mask=None)
         network = self.network
         ids = table["id"]
 
@@ -509,15 +509,15 @@ class SetModelTests(InferenceCase):
         table = self.padded(full, width=3)
         del table["real"]
         self.assertIs(self.network, network)
-        np.testing.assert_allclose(self.scores(self.infer(self.npz(**table))), self.one_by_one(full), atol=1e-5)
+        np.testing.assert_allclose(self.scores(self.infer(self.arrays(**table))), self.one_by_one(full), atol=1e-5)
 
     def test_non_finite_particles(self):
         """A bad value takes only its own row out, also in a particle beyond the cut."""
         sets = self.sets()
-        self.set_model(self.PFN, domain_features=["sum:p_pt", "multiplicity"], training_domain=self.box([0, 0], [1e4, 9]))
-        good = self.scores(self.infer(self.npz(**self.padded(sets))))
+        self.set_model(self.PARTICLE_FLOW, domain_features=["sum:p_pt", "multiplicity"], training_domain=self.box([0, 0], [1e4, 9]))
+        good = self.scores(self.infer(self.arrays(**self.padded(sets))))
         sets[0][1, 1], sets[2][5, 0] = np.nan, -np.inf
-        report = self.infer(self.npz(**self.padded(sets)))
+        report = self.infer(self.arrays(**self.padded(sets)))
         found = self.scores(report)
         self.assertEqual(np.isnan(found).tolist(), [True, False, True, False, False, False])
         np.testing.assert_allclose(found[[1, 3, 4, 5]], good[[1, 3, 4, 5]], atol=1e-6)
@@ -528,9 +528,9 @@ class SetModelTests(InferenceCase):
         """Ranges by hand; the particles beyond the cut count, the values are the stored ones."""
         sets = [np.array([[10.0, -1.0], [20.0, -2.0]]), np.array([[10.0, 0.0]] * 6), np.zeros((0, 2)),
                 np.array([[5.0, 3.0]]), np.array([[1.0, 0.0]] * 4 + [[70.0, 0.0]]), np.array([[30.0, 0.5]])]
-        self.set_model(self.PFN, domain_features=["max:p_eta", "multiplicity", "sum:p_pt"],
+        self.set_model(self.PARTICLE_FLOW, domain_features=["max:p_eta", "multiplicity", "sum:p_pt"],
                        training_domain=self.box([-0.5, 0.0, 0.0], [2.0, 5.0, 65.0]))
-        report = self.infer(self.npz(**self.padded(sets)))
+        report = self.infer(self.arrays(**self.padded(sets)))
         self.assertEqual([r["ood_reasons"] for r in report["rows"]], [
             "outside:range:max:p_eta", "outside:range:multiplicity", "", "outside:range:max:p_eta", "outside:range:sum:p_pt", ""])
         self.assertEqual(report["domain_features"], ["max:p_eta", "multiplicity", "sum:p_pt"])
@@ -552,7 +552,7 @@ class SetModelTests(InferenceCase):
             self.set_model({"type": "WeightedSum"}, event_features=("met", "angle"), event_steps=[step], task="regression",
                            labels=["y"], domain_features=["angle", "multiplicity"], training_domain=self.box([-1, 0], [1, 6]))
             sets, met, angle = self.sets((2, 5, 0, 3)), np.array([41.0, 38.0, 45.0, np.nan]), np.array([0.4, 0.6, 1.5, 0.0])
-            report = self.infer(self.npz(**self.padded(sets, met=met, angle=angle)))
+            report = self.infer(self.arrays(**self.padded(sets, met=met, angle=angle)))
         expected = [((one[:self.CUT] - self.MEAN) / self.STD).sum() + 10 * (m - 40) / 10 + 100 * (a - 0.5) / 2
                     for one, m, a in zip(sets, met, angle)]
         np.testing.assert_allclose(self.scores(report)[:3], expected[:3], rtol=1e-6, atol=1e-5)
