@@ -84,7 +84,7 @@
    },
    {
     "path": "output/benchmarks-mpv.json",
-    "sha256": "8b0ffcf330c2836bb505bb1a41236891cae26fe0c0dda8e5e937c32a8365ea82"
+    "sha256": "5b48469f12720c634c735104e164178a71463b691ea47fd4dcc89ff3d129d0e6"
    },
    {
     "path": "output/convergence-mpv.json",
@@ -152,7 +152,7 @@
         "relative_difference": 0.08606803226563212,
         "run_record": "../recorded/runs/mpv-control.computational-run.json",
         "se_of_shift": 0.004583493094079355,
-        "shift": 0.07120529062223731,
+        "shift": 0.0712052906222373,
         "sign": "+",
         "status": "caught",
         "summary": "../recorded/blocks/mpv-control.json",
@@ -523,7 +523,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "5089838e4e928543"
+    "version": "781c37edad130387"
    }
   ]
  },

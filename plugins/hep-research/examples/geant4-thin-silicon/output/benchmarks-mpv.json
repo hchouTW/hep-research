@@ -49,7 +49,7 @@
       "relative_difference": 0.08606803226563212,
       "run_record": "../recorded/runs/mpv-control.computational-run.json",
       "se_of_shift": 0.004583493094079355,
-      "shift": 0.07120529062223731,
+      "shift": 0.0712052906222373,
       "sign": "+",
       "status": "caught",
       "summary": "../recorded/blocks/mpv-control.json",

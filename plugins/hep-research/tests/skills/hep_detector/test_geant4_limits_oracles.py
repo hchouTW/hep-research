@@ -6,6 +6,8 @@ the meaning of the reported number: a detection limit promises that a shift of i
 of 0.977 (program spec A1.10), and a standard error is the scatter of the reported value over repeated runs.
 Acceptance bands were fixed before the first run: three binomial standard errors for a fraction of toys. All events
 SYNTHETIC, all seeds fixed."""
+import contextlib
+import io
 import json
 import math
 import random
@@ -58,22 +60,21 @@ class _Runs(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.d = Path(folder.name)
 
-    def summary(self, name, losses, high=None):
+    def summary(self, name, losses, high):
         """The block summary of a run whose K blocks (one transmitted primary each) lost `losses` MeV."""
         rows = [{"event": i, "primary_eloss_MeV": x, "primary_fate": 1, "primary_end_process": "Transportation"}
                 for i, x in enumerate(losses)]
-        high = high or 10 * LOSS
         decl = [{"name": "loss", "source_column": "primary_eloss_MeV", "selection": TRANSMITTED,
                  "bins": {"lo": 0.0, "hi": high, "width": high / 10}}]
         (self.d / name).write_text(json.dumps(S.build(rows, decl, 1, len(rows))))
         return name
 
-    def loss_benchmark(self, nominal, control=None, **over):
-        b = {"benchmark": "stopping-power", "summary": self.summary("nominal.json", nominal), "observable": "loss",
+    def loss_benchmark(self, nominal, control=None, high=10 * LOSS, **over):
+        b = {"benchmark": "stopping-power", "summary": self.summary("nominal.json", nominal, high), "observable": "loss",
              "particle": "mu-", "energy_MeV": 300.0, "material": "Si_study", "slab": "Si", "thickness_mm": THICK_MM,
              "tolerance": {"reference_accuracy_relative": ACCURACY, "k_sigma": K_SIGMA}}
         if control is not None:
-            b["negative_controls"] = [{"summary": self.summary("control.json", control), "injected": "loss"}]
+            b["negative_controls"] = [{"summary": self.summary("control.json", control, high), "injected": "loss"}]
         return G.run_benchmark({**b, **over}, STUDY, self.d)
 
 
@@ -273,6 +274,147 @@ class ControlTolerance(_Runs):
         nu = c["se_of_shift"] ** 4 / ((se_n ** 4 + se_c ** 4) / (K - 1))
         want = 0.02 + K_SIGMA * se_c + abs(r["relative_difference"]) + float(stats.t.ppf(0.977, nu)) * c["se_of_shift"]
         self.assertAlmostEqual(c["detection_limit_relative"], want, delta=1e-6)
+
+
+def bethe_symbolic(mass):
+    """SymPy's Bethe mean rate S(E) in MeV cm2/g for silicon and a particle of charge 1 (PDG RPP 2024 eqs. 34.4, 34.5 and
+    34.7), constants from scipy.constants; returns (S, dS/dE) as functions of the kinetic energy in MeV."""
+    from scipy import constants
+    v, e = silicon(), sympy.symbols("e", positive=True)
+    st, me = v["sternheimer"], constants.value("electron mass energy equivalent in MeV")
+    k = 4 * constants.pi * constants.N_A * (constants.value("classical electron radius") * 100) ** 2 * me
+    gamma = 1 + e / mass
+    beta2, eta = 1 - 1 / gamma ** 2, sympy.sqrt(gamma ** 2 - 1)
+    w_max = 2 * me * eta ** 2 / (1 + 2 * gamma * me / mass + (me / mass) ** 2)
+    x, ln10 = sympy.log(eta, 10), sympy.log(10)
+    delta = sympy.Piecewise((st["delta0"] * 10 ** (2 * (x - st["x0"])), x < st["x0"]),
+                            (2 * ln10 * x - st["Cbar"] + st["a"] * (st["x1"] - x) ** st["k"], x < st["x1"]),
+                            (2 * ln10 * x - st["Cbar"], True))
+    s = k * v["z_over_a"] / beta2 * (sympy.log(2 * me * eta ** 2 * w_max / (v["mean_excitation_eV"] * 1e-6) ** 2) / 2
+                                     - beta2 - delta / 2)
+    return sympy.lambdify(e, s, "math"), sympy.lambdify(e, sympy.diff(s, e), "math")
+
+
+@unittest.skipUnless(stats and sympy, "the oracles are SciPy and SymPy")
+class ThickSlab(_Runs):
+    """GEANT4-LOSS-SE-MOVING-REFERENCE: the Bethe reference is taken at the mean energy of the run, energy - loss / 2, so it
+    moves with the measured loss. Slabs of silicon in which a proton loses a stated fraction of its energy by
+    SciPy's integral of dE / S."""
+    MASS, ENERGY = 938.27208943, 100.0
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rate, cls.slope = map(staticmethod, bethe_symbolic(cls.MASS))
+
+    def depth(self, energy, end):
+        """Areal density (g/cm2) in which the mean energy falls from energy to end."""
+        from scipy.integrate import quad
+        return quad(lambda e: 1 / self.rate(e), end, energy, epsabs=0, epsrel=1e-10)[0]
+
+    def loss(self, energy, depth):
+        """The loss (MeV) in an areal density, from the same integral."""
+        from scipy.optimize import brentq
+        return energy - brentq(lambda end: self.depth(energy, end) - depth, 0.05 * energy, energy, xtol=1e-12)
+
+    def slab(self, losses, depth, control=None, energy=ENERGY, **over):
+        """losses: block values in MeV in a slab of the given areal density."""
+        return self.loss_benchmark(losses, control, high=energy, particle="proton", energy_MeV=energy,
+                                   thickness_mm=10 * depth / DENSITY, **over)
+
+    def ratio_scatter(self, fraction, runs, seed):
+        """Scatter of the reported relative difference over repeated runs, over the root mean square of the reported SE."""
+        depth, centre = self.depth(self.ENERGY, self.ENERGY * (1 - fraction)), self.ENERGY * fraction
+        rng = random.Random(seed)
+        got = [self.slab([centre * rng.gauss(1, 0.02) for _ in range(K)], depth) for _ in range(runs)]
+        return statistics.stdev(r["relative_difference"] for r in got) / math.sqrt(
+            statistics.fmean(r["relative_se"] ** 2 for r in got))
+
+    def test_standard_error_is_the_scatter_of_repeated_runs(self):
+        """What a standard error means: 1500 runs each at loss fractions 0.25 and 0.29. Band: three times 1 / sqrt(2 runs)."""
+        for fraction, seed in ((0.25, 31), (0.29, 32)):
+            with self.subTest(fraction=fraction):
+                self.assertLess(abs(self.ratio_scatter(fraction, 1500, seed) - 1), 3 / math.sqrt(3000))
+
+    def test_thin_slab_was_right_before(self):
+        """Negative control: at a loss fraction of 0.004 the reference hardly moves."""
+        self.assertLess(abs(self.ratio_scatter(0.004, 1500, 33) - 1), 3 / math.sqrt(3000))
+
+    def test_standard_error_against_the_symbolic_derivative(self):
+        """r(L) = L / (t S(E - L / 2)): SE(r) = SE(L) / (t S) (1 + L S' / (2 S)), S and S' from SymPy, SE(L) from SciPy."""
+        for energy in (100.0, 1000.0, 10000.0):
+            for fraction in (0.05, 0.14, 0.25, 0.29):
+                loss, depth = energy * fraction, self.depth(energy, energy * (1 - fraction))
+                losses = [loss * (1 + 0.02 * z) for z in ZIGZAG]
+                s, slope = self.rate(energy - loss / 2), self.slope(energy - loss / 2)
+                want = float(stats.sem(losses)) / (depth * s) * (1 + loss * slope / (2 * s))
+                r = self.slab(losses, depth, energy=energy)
+                with self.subTest(energy=energy, fraction=fraction):
+                    self.assertLess(abs(r["relative_se"] / want - 1), 0.002)
+                    self.assertAlmostEqual(r["tolerance"]["parts"]["mc_statistics"], K_SIGMA * want, delta=0.006 * want)
+
+    def injected(self, fraction, change):
+        """(areal density, nominal loss, loss with the density changed), by integration."""
+        depth = self.depth(self.ENERGY, self.ENERGY * (1 - fraction))
+        return depth, self.ENERGY * fraction, self.loss(self.ENERGY, depth * (1 + change))
+
+    def test_shift_is_the_injected_density_change(self):
+        """Bethe's rate per areal density is unchanged, so loss / (thickness S(mean energy)) rises by the density change. Band 0.002:
+        twice the change of the error of the mean-energy approximation (0.1 % at these fractions)."""
+        for fraction in (0.05, 0.14, 0.25):
+            for change in (0.06, -0.06):
+                depth, nominal, moved = self.injected(fraction, change)
+                r = self.slab([nominal * (1 + 0.001 * z) for z in ZIGZAG], depth, [moved * (1 + 0.001 * z) for z in ZIGZAG])
+                with self.subTest(fraction=fraction, change=change):
+                    self.assertAlmostEqual(one_control(r)["shift"], change, delta=0.002)
+
+    def test_shift_and_verdict_use_one_scale(self):
+        """Invariant: the shift is the difference of the two relative differences that decide the verdicts."""
+        for fraction in (0.004, 0.14, 0.29):
+            depth, nominal, moved = self.injected(fraction, 0.08)
+            r = self.slab([nominal * (1 + 0.01 * z) for z in ZIGZAG], depth, [moved * (1 + 0.02 * z) for z in ZIGZAG])
+            c = one_control(r)
+            with self.subTest(fraction=fraction):
+                self.assertAlmostEqual(c["shift"], c["relative_difference"] - r["relative_difference"], delta=1e-12)
+
+    def test_a_density_change_of_the_limit_is_caught(self):
+        """The promise 0.977 in a slab with loss fraction 0.29, the density changed by the reported limit; 400 toys per sign."""
+        toys = 400
+        for sign, seed in ((1, 41), (-1, 42)):
+            rng, caught = random.Random(seed), 0
+            depth, centre, _ = self.injected(0.29, 0.0)
+            moved = {}
+            for _ in range(toys):
+                nominal = [centre * rng.gauss(1, 0.02) for _ in range(K)]
+                z = [rng.gauss(0, 0.02) for _ in range(K)]
+                limit = round(one_control(self.slab(nominal, depth, [centre * (1 + x) for x in z]))[
+                    "detection_limit_relative"], 4)
+                if limit not in moved:
+                    moved[limit] = self.injected(0.29, sign * limit)[2]
+                caught += one_control(self.slab(nominal, depth, [moved[limit] * (1 + x) for x in z]))["status"] == "caught"
+            with self.subTest(sign=sign):
+                self.assertGreaterEqual(caught / toys, 0.977 - 3 * math.sqrt(0.977 * 0.023 / toys))
+
+    def test_planned_injections_have_the_expected_shift(self):
+        """plan-controls (declared-size/1) at loss fraction 0.25: the shift computed by integration for the planned density
+        change is the expected shift it prints, within 0.002."""
+        depth, nominal, _ = self.injected(0.25, 0.0)
+        self.slab([nominal * (1 + 0.02 * z) for z in ZIGZAG], depth)     # writes nominal.json
+        (self.d / "study.json").write_text(json.dumps(STUDY))
+        (self.d / "cfg.json").write_text(json.dumps({"schema": "geant4-benchmarks/1", "study_spec": "study.json", "benchmarks": [
+            {"benchmark": "stopping-power", "summary": "nominal.json", "observable": "loss", "particle": "proton",
+             "energy_MeV": self.ENERGY, "material": "Si_study", "slab": "Si", "thickness_mm": 10 * depth / DENSITY,
+             "tolerance": {"reference_accuracy_relative": ACCURACY, "k_sigma": K_SIGMA}}]}))
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            G.main(["plan-controls", "--config", str(self.d / "cfg.json"), "--benchmark", "stopping-power"])
+        plans = json.loads(printed.getvalue())["controls"]
+        self.assertEqual([p["sign"] for p in plans], ["+", "-"])
+
+        def ratio(loss):
+            return loss / (depth * self.rate(self.ENERGY - loss / 2))
+        for plan in plans:
+            moved = self.loss(self.ENERGY, depth * (1 + plan["injected_relative"]))
+            with self.subTest(sign=plan["sign"]):
+                self.assertAlmostEqual(plan["expected_shift_relative"], ratio(moved) - ratio(nominal), delta=0.002)
 
 
 if __name__ == "__main__":
