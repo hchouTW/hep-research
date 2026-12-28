@@ -764,6 +764,22 @@ class EmScaleUnits(_Fixture):
                 self.assertLess(abs(r["tolerance"]["parts"]["em_scale"] / self.toy_spread(r) - 1),
                                 3 / math.sqrt(2 * self.TOYS))
 
+    def test_in_closed_form(self):
+        """SymPy's variance of the response sum(constant x visible energy) / E for independent Gaussian constants; its
+        square root over the published reference, visible energies from the CSV of the run."""
+        import sympy
+        from sympy.stats import Normal, variance
+        deposits, energy, ref = sympy.symbols("d1 d2", positive=True), *sympy.symbols("energy ref", positive=True)
+        constants = [Normal(f"c{i}", *(sympy.Float(x) for x in scale)) for i, scale in enumerate(self.SCALES)]
+        spread = sympy.sqrt(variance(sum(c * d for c, d in zip(constants, deposits)) / energy)) / ref
+        for offset in self.OFFSETS:
+            r = self.result(offset)
+            rows = [ln.split(",")[1:] for ln in (self.d / "two.csv").read_text().splitlines()[2:]]
+            visible = [math.fsum(float(x[i]) for x in rows) / len(rows) / r["mip_unit"][0]["mip_MeV"] for i in (0, 1)]
+            want = float(spread.subs({**dict(zip(deposits, visible)), energy: self.ENERGY, ref: self.REF}))
+            with self.subTest(offset=offset):
+                self.assertAlmostEqual(r["tolerance"]["parts"]["em_scale"], want, delta=1e-9)
+
     def test_moving_one_constant_moves_the_difference(self):
         """Invariant: raising one constant by its uncertainty moves the reported relative difference by its share; the
         two shares in quadrature are the calibration part."""
