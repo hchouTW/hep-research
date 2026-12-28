@@ -24,13 +24,21 @@ def swap(before, after, count=1):
     return change
 
 
+def exchange(one, two):
+    def change(text):
+        if text.count(one) != 1 or text.count(two) != 1:
+            raise SystemExit(f"variant does not apply: {one!r}, {two!r}")
+        return text.replace(one, "\0").replace(two, one).replace("\0", two)
+    return change
+
+
 def empty_section(text):
     return re.sub(r"(\n## Cluster and hit splitting\n).*?(?=\n## )", r"\1\nIn preparation.\n", text, flags=re.S)
 
 
 def move_limit(text):
     start = text.index("- **Channels not seen in training:**")
-    end = text.index("- **Saturated pulses:**")
+    end = text.index("- **Saturated pulses**")
     return text[:start] + text[end:] + "\n" + text[start:end]
 
 
@@ -59,6 +67,22 @@ VARIANTS = {
     "coverage on other channels": (PAGE, swap("| 62% (4%) |", "| 68% (4%) |", 2), "records"),
     "limit of the asset": (PAGE, swap("about 82% of", "about 68% of"), "records"),
     "timing limit moved away": (PAGE, swap("no advantage of the network", "a result"), "limits_stand"),
+    "uncertainty of the test channels": (PAGE, swap("an uncertainty of 0.06 on", "an uncertainty of 0.09 on"), "records"),
+    "rows of the network and of the nominal filter exchanged": (PAGE, exchange("1.58 (0.17) | 1.85 (0.11)", "2.23 (0.27) | 2.11 (0.06)"), "records"),
+    "columns of the channel table exchanged": (PAGE, swap("| 1.58 (0.17) | 1.85 (0.11) |", "| 1.85 (0.11) | 1.58 (0.17) |"), "records"),
+    "heads of the channel table exchanged": (PAGE, swap("| Channels of training | 200 other channels |", "| 200 other channels | Channels of training |"), "records"),
+    "heads of the noise table exchanged": (PAGE, exchange("Network: resolution / matched filter", "Network: pull width"), "records"),
+    "heads of the two-pulse table exchanged": (PAGE, swap("| Network | Template fit |", "| Template fit | Network |"), "records"),
+    "columns of the noise table exchanged": (PAGE, swap("| 1.51 (0.02) | 1.54 (0.01) |", "| 1.54 (0.01) | 1.51 (0.02) |"), "records"),
+    "timing ratios exchanged": (PAGE, exchange("1.006 (0.002)", "1.020 (0.004)"), "records"),
+    "probability of the absent pulse": (PAGE, swap("at the probability 0.5 about", "at the probability 0.9 about"), "records"),
+    "sigma of the filter in the two-pulse example": (PAGE, swap("σ_F = 0.793;", "σ_F = 0.825;"), "records"),
+    "coverage of the first amplitude": (PAGE, swap("about 75% for the first", "about 68% for the first"), "records"),
+    "levels of saturation exchanged": (PAGE, exchange("cut at 12", "cut at 14"), "records"),
+    "bins left out without a word": (PAGE, swap("The bins 3-4 and 4-5, left out here, are like 5-6.\n", ""), "limits_stand"),
+    "no rule for a reference that is as good": (PAGE, swap("**Where the filter or a converged fit is as good, use it**", "A network is flexible"), "limits_stand"),
+    "deployment without the rule": (PAGE, swap("- Use a network only where it is needed ([rule](#the-reference-to-beat)), and then", "- Start with"), "limits_stand"),
+    "saturation without its levels": (PAGE, swap(" and samples cut at 12 in\n  the test,", ""), "limits_stand"),
     "network result without a record": (PAGE, swap("### Overlapping pulses\n", "### Overlapping pulses\n\nThe error is 3.32 (0.04) and 71% (2%).\n"), "records"),
     "publication without a record": (PAGE, swap("arXiv:1704.07983v2", "arXiv:1704.07984v2"), "records"),
     "wrong version of a publication": (PAGE, swap("arXiv:2510.11469v3", "arXiv:2510.11469v2"), "records"),

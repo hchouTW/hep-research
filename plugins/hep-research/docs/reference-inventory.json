@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 305007,
+   "bytes": 303422,
    "uncited": 0
   },
   "hep-review": {
@@ -4664,8 +4664,8 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 33042,
-   "lines": 442,
+   "bytes": 31457,
+   "lines": 428,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4682,7 +4682,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "a4366b8e1 2026-12-28"
+   "last_commit": "7861dc852 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",

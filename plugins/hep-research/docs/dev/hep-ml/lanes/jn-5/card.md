@@ -59,6 +59,8 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
 ## History
 - First run of the test module (5b98723d7 plus the uncommitted module, login node): every row met except P2. With 60,000 training pulses, 25 epochs, the spread in the edge bins was 0.78 sigma_F, expected 0.56 +- 0.10; the bias was met. Pilots after it, one seed each, spread at the lower and upper edge: 60 epochs 0.68, 0.68; twice the width with batches of 256 and rate 0.01 0.57, 0.64; 200,000 pulses with 25 epochs 0.61, 0.57. Taken: 200,000 pulses, the size of the study of lane P2. The tolerance is unchanged. The page says the same of its own network ("the edges need the most training pulses").
 - P5, P7 (trees), P8 and P9 stopped in that run at wrong names of output fields and options in the test; no condition changed.
+- P5 made stricter before the gates: in the first version the weights did not depend on the class, so a trainer that ignores them would have passed. Now the signal is drawn around a displaced mean and the weights correct it (AUC without them 0.825). Tolerances unchanged.
+- P9: the RMS error of the reloaded model is compared with the report of the run too.
 
 ## Open Questions
 - None that blocks.

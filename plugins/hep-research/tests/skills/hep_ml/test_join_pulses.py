@@ -117,14 +117,19 @@ def read_columns(path):
 
 @functools.lru_cache(maxsize=None)
 def classification_table(rows=60_000):
-    """Two pulse shapes of one amplitude at the distance DISTANCE, with weights of mean 1 that do not depend on the class."""
+    """Two pulse shapes of one amplitude at the distance DISTANCE, class 1 the wider one, with weights of mean 1. The waveforms of
+    class 1 are drawn around a mean that is 0.8 noise units off, at right angles to the difference of the shapes, and the weights bring
+    them back. A training that ignores the weights learns another direction, with an AUC that is 0.030 lower."""
     rng = np.random.default_rng(72)
     pulse = wave.read_config({"noise": WHITE})["pulse"]
     other = wave.template(pulse, 0.0, 1.3)
     amplitude = DISTANCE / math.sqrt((other - SHAPE) @ (other - SHAPE))
-    label = rng.integers(0, 2, rows)
-    waveforms = amplitude * np.where(label[:, None] == 1, other, SHAPE) + rng.standard_normal((rows, 10))
-    return waveforms, {"label": label, "weight": rng.lognormal(-0.125, 0.5, rows)}
+    label, noise = rng.integers(0, 2, rows), rng.standard_normal((rows, 10))
+    shift = np.ones(10) - (np.ones(10) @ (other - SHAPE)) / ((other - SHAPE) @ (other - SHAPE)) * (other - SHAPE)
+    shift *= 0.8 / math.sqrt(shift @ shift)
+    noise[label == 1] += shift
+    weight = np.where(label == 1, np.exp(0.5 * shift @ shift - noise @ shift), rng.lognormal(-0.125, 0.5, rows))
+    return amplitude * np.where(label[:, None] == 1, other, SHAPE) + noise, {"label": label, "weight": weight}
 
 
 @functools.lru_cache(maxsize=None)
@@ -270,10 +275,12 @@ class PulseRegression(unittest.TestCase):
         (FOLDER / "small.json").write_text(json.dumps(config))
         call("assets/waveform_regressor.py", "--config", FOLDER / "small.json", "--out-dir", FOLDER / "small")
         model, checkpoint = training_loop.load_model(FOLDER / "small" / "checkpoint.pt")
-        pulses = wave.generate_pulses(wave.read_config(config), 500, 9)["waveforms"]
-        found = wave.estimate(model, checkpoint["metadata"], pulses)
-        raw = training_loop.predict(model, wave.apply_preprocessing(pulses, checkpoint["metadata"]["preprocessing"], SAMPLES), output_kind="raw")
-        np.testing.assert_array_equal(found["value"][:, 0], raw[:, 0])
+        nominal = wave.generate_pulses(wave.read_config(config), 1000, 0, (3, 1))  # the test sample of the run
+        pulses, metadata = nominal["waveforms"], checkpoint["metadata"]
+        raw = training_loop.predict(model, wave.apply_preprocessing(pulses, metadata["preprocessing"], SAMPLES), output_kind="raw")
+        np.testing.assert_array_equal(wave.estimate(model, metadata, pulses)["value"][:, 0], raw[:, 0])
+        errors = json.loads((FOLDER / "small" / "report.json").read_text())["samples"]["nominal"]["targets"]["amplitude"]["errors"]
+        self.assertAlmostEqual(errors["network"]["rms_error"], math.sqrt(np.mean((raw[:, 0] - nominal["truth"]["amplitude"]) ** 2)), delta=1e-6)
         table = write_pulses("unseen", pulses)
         refused = subprocess.run([sys.executable, "-B", str(checks.ML / "assets" / "inference.py"),
                                   str(FOLDER / "small" / "checkpoint.pt"), "--input", str(table), "--output", str(FOLDER / "unseen.csv")],
