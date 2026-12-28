@@ -95,6 +95,7 @@ def study(module, setting, toys, seed):
             return {"quoted": int(has.sum())}
         off, size = table[has, difference], table[has, sigma]
         return {"quoted": int(has.sum()), "size_over_spread": float(size.mean() / off.std()), "coverage": float((np.abs(off) < size).mean()),
+                "coverage_of_the_true_spread": float((np.abs(off) < off.std()).mean()),
                 "bias_in_spreads": float(off.mean() / off.std()), "misses_of_all_toys": float((np.abs(off) >= size).sum() / toys)}
     return {**setting, "events": n, "toys": toys, "seed": seed, "chosen_cut": compare(0, 2), "chosen_cut_with_fixed_formula": compare(0, 1),
             "signal": compare(3, 4), "given_cut": compare(5, 6)}
@@ -121,8 +122,11 @@ def judge(folder):
         low.append({"entries": n, "settings": len(some), "share_with_uncertainty": [float(f([r["chosen_cut"]["quoted"] / r["toys"] for r in some])) for f in (min, np.median, max)],
                     **{k: [float(f([c[k] for c in with_value])) for f in (min, np.median, max)] for k in ("coverage", "size_over_spread", "bias_in_spreads")},
                     "fixed_formula_size_over_spread": [float(f([r["chosen_cut_with_fixed_formula"].get("size_over_spread", np.nan) for r in some])) for f in (np.nanmin, np.nanmedian, np.nanmax)]})
+    # where the true standard deviation itself holds the truth in another share than 0.683 +- 0.04, no correct one can meet the limit
+    shape = [r for r in failed for c in r.values() if isinstance(c, dict) and abs(c.get("size_over_spread", 9) - 1) <= 0.10
+             and abs(c.get("coverage_of_the_true_spread", 0.683) - 0.683) > 0.04]
     out = {"ok": not failed and len(parts) == len(settings()), "settings": len(parts), "skipped": len(parts) - len(done),
-           "failed": failed, "wide_weights_outside": wide, "tied_without_uncertainty": not_quoted, "by_entries": low}
+           "failed": failed, "failed_because_of_the_shape": len(shape), "wide_weights_outside": wide, "tied_without_uncertainty": not_quoted, "by_entries": low}
     (folder / "judged.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
     return 0 if out["ok"] else 1

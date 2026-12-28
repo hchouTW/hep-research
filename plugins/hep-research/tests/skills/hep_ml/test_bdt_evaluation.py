@@ -277,6 +277,41 @@ class TiedScores(unittest.TestCase):
         self.assertAlmostEqual(step["slope"] * 0.02, 0.1 * math.sqrt(2 / math.pi), delta=1e-3)  # half the step times E|z|
         self.assertAlmostEqual(step["same_cut"], 0.5, delta=1e-3)
 
+    def test_the_written_formula(self):
+        """The uncertainty of a chosen cut, computed here with plain sums over 101 repeated choices and over events."""
+        rng = np.random.default_rng(42)
+        away = np.array([UNIT.inv_cdf((i + 0.5) / 101) for i in range(101)])
+        away /= math.sqrt((away ** 2).mean())
+        for step in (0.0, 0.1):
+            score, label, weight = gaussians(rng, 240, spread=0.5)
+            score = np.floor(score / step + 0.5) * step if step else score
+            unit = rng.integers(0, 300, 480)
+            found = point(score, label, weight, 0.6, np.unique(unit, return_inverse=True)[1])
+            share = {k: np.where(label == k, weight, 0.0) / weight[label == k].sum() for k in (0, 1)}
+
+            def efficiency(k, cut):
+                return share[k][score >= cut].sum()
+
+            def variance(change):  # change: one column per case, one row per table row
+                sums = np.zeros((300, change.shape[1]))
+                np.add.at(sums, unit, change)
+                return float((sums ** 2).sum(axis=0).mean())
+            passed = score >= found["score_cut"]
+            influence = {k: share[k] * (passed - efficiency(k, found["score_cut"])) for k in (0, 1)}
+            sigma = math.sqrt(variance(influence[1][:, None]))
+            self.assertAlmostEqual(sigma, found[UNCERTAINTIES[0]], delta=1e-12)
+            choices = np.sort(score[label == 1])[::-1]
+            cuts = np.array([next(c for c in choices if efficiency(1, c) >= 0.6 + sigma * a - 1e-12) for a in away])
+            distance = np.array([efficiency(0, c) for c in cuts]) - efficiency(0, found["score_cut"])
+            slope = (distance * away).mean() / sigma
+            moved = (score[:, None] >= cuts).astype(float) - passed[:, None]
+            rough = variance(share[0][:, None] * moved) + slope ** 2 * variance(share[1][:, None] * moved)
+            kept = 1 - rough / (distance ** 2).mean()
+            self.assertTrue(0.3 < kept < 0.97, kept)
+            jumps = (distance ** 2).mean() - (slope * sigma) ** 2
+            expected = variance((influence[0] - slope * math.sqrt(kept) * influence[1])[:, None]) + kept * jumps
+            self.assertAlmostEqual(found[CHOSEN] / math.sqrt(expected), 1, delta=1e-9)
+
     def test_roughness_equals_the_sum_over_all_cuts(self):
         """The closed form against the plain sum over cuts and events, for one and for several rows per event."""
         rng = np.random.default_rng(41)
