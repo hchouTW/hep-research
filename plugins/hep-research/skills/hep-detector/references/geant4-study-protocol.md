@@ -256,8 +256,11 @@ scope.
 **Limit of the stopping-power reference.** Bethe at the mean energy is the mean loss of a particle on a straight track
 that loses little of its energy. The benchmark estimates the error of that from the study spec, before it reads the
 run (`thin_slab_approximation`): `mean_energy_error`, dE/S(E) integrated through the slab against Bethe at the mean
-energy, and `path_excess`, the longer path by multiple scattering (<theta^2>/2 accumulated over the depth; within
-about 25 % of a transport calculation for charge 1). When their sum `reference_error` is above a tenth of
+energy, and `path_excess`, the longer path by multiple scattering: <theta_space^2>/2 accumulated over the depth with
+Rossi's mean square of all angles, (E_s z/(p beta))^2 x/X0, E_s = sqrt(4 pi/alpha) m_e c^2 = 21.2 MeV (RPP 2026
+Table 34.1; not Highland's 13.6 MeV, a fit to the central 98 %). With the PDG radiation length that is within about
+25 % of the integrated single-scattering cross section (Geant4 Physics Reference Manual 11.5, eqs. 9.15 and 9.60) for
+charge 1, and too large rather than too small. When their sum `reference_error` is above a tenth of
 `reference_accuracy_relative` (`reference_error_limit`), or the particle nearly stops in the slab, the benchmark is
 not applicable and names the larger part: use a thinner slab, or `range` for protons and alphas (PSTAR, ASTAR). For an
 accuracy of 3 %, 100 MeV protons are judged up to a loss of about 0.35 of their energy in silicon and 0.18 in lead,
