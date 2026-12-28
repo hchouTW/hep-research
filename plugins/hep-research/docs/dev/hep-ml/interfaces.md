@@ -54,6 +54,12 @@ split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs=
 | `critical_auc` | number or null | The smallest AUC that rejects at `alpha` with this standard error and these degrees of freedom (power input) |
 | `classifier`, `alpha`, `seed` | as given | |
 
+Optional keys (N1, reviews 1 and 2): `n_eff_test_groups` and `n_train_rows_per_sample`, objects like `n_test_groups`, with the effective number
+of test groups (1 / sum of the squared weight shares) and the training rows of each sample; `reason_detail`, text or null, what was found, what is
+needed and what helps. `too-few-groups` also covers too few effective groups or degrees of freedom, and a critical AUC of 1 or more: such a test
+could not reject. `auc`, `auc_se`, `dof` and `critical_auc` may then have values, while `rejects`, `t` and `p` are null. So a consumer reads
+`status` first and never takes a test that did not run as "no shift".
+
 A test that cannot run is returned as `"not-run"`; it is no exception. Bad input (shapes, non-finite values, negative
 weights, unknown option) raises `ValueError`. Every key is always present. No value is NaN or infinite.
 
