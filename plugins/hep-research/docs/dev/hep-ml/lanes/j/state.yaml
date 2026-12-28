@@ -1,6 +1,7 @@
 unit: J
-status: gates running
+status: gates-passed
 branch: task/hep-ml-j
+head: 56f5d6d85f73e08392e78b49bda2a7e9ac2553cd   # later commits change only this folder
 base: 01572d4867181a6cbfac4c1a36db5afaac9e7a53
 interfaces: {I1: 4}
 studies:   # the script of commit 369ce142f; later commits change the page, one test and records only
@@ -9,6 +10,8 @@ studies:   # the script of commit 369ce142f; later commits change the page, one 
   list_columns: {npz_parquet_root_equal: true}
   largest_input: {simulations: 100000, draws: 1000, seconds: 31.8, peak_memory_gb: 7.2}
   usual_input: {simulations: 10000, draws: 1000, seconds: 4.6, peak_memory_gb: 0.8}
+gates: {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+core_hours: 9
 joins: {}
 decisions:
   - >-
