@@ -68,8 +68,11 @@ class TrainerCase(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def train(self, *arguments, out="out"):
-        code, _, err = self.call(*arguments, "--output-dir", self.dir / out)
+        code, shown, err = self.call(*arguments, "--output-dir", self.dir / out)
         self.assertEqual(code, 0, err)
+        last = json.loads(shown.splitlines()[-1])
+        self.assertEqual((last["status"], Path(last["run_summary"]).resolve()), ("ok", (self.dir / out / "run_summary.json").resolve()))
+        self.assertIn("status_label", last)
         return checks.strict_json(self.dir / out / "run_summary.json")
 
     def refused(self, message, *arguments):
@@ -175,6 +178,9 @@ class ResumeTests(TrainerCase):
         code, out, err = self.call(*options, "--epochs", "6", "--stop-after-epoch", first, "--output-dir", self.dir / "part")
         self.assertEqual(code, 0, err)
         self.assertIn("test split not evaluated", out)
+        last = json.loads(out.splitlines()[-1])
+        self.assertEqual((last["status"], last["status_label"], last["stopped"], last["epoch"], last["epochs_planned"]),
+                         ("ok", "unvalidated", "stop-after-epoch", first, 6))
         self.assertFalse((self.dir / "part" / "run_summary.json").exists())
         self.assertTrue(self.scores("part", "val"))
         torch.rand(7), np.random.random(5)  # another process would not have these states
@@ -389,6 +395,72 @@ class RegressionTests(TrainerCase):
         self.assertEqual((by_ratio["response_median"], by_ratio["n_left_out"]), (0.5, 1))
 
 
+def signed_mixture(rng, size):
+    """(values, weights +-1): positive events 0.8 N(0, 1) + 0.2 N(1.5, 0.5) and negative events N(1.5, 0.5), a fifth of the rows.
+    The signed density is N(0, 1): median 0 and half the 16-84% width 0.9945. With |w| the median is 0.5 or more."""
+    u = rng.random(size)
+    return np.where(u < 0.6, rng.normal(size=size), rng.normal(1.5, 0.5, size)), np.where(u < 0.8, 1.0, -1.0)
+
+
+class SignedReportTests(TrainerCase):
+    def test_signed_weights_of_a_known_distribution(self):
+        """The exact conditional mean closes, although a fifth of the weights is negative."""
+        rng = np.random.default_rng(21)
+        size = 200000
+        noise, w = signed_mixture(rng, size)
+        x = rng.normal(size=size)
+        report = training_loop.regression_report(10 + x, 10 + x + noise, w, kind="difference", bins=5)
+        # error of the median: sqrt(pi / 2 / n_eff) = 0.0047 with n_eff = 72,000, times 1.3 for the local negative weights
+        self.assertAlmostEqual(report["response_median"], 0.0, delta=0.025)
+        self.assertAlmostEqual(report["resolution"], 0.99446, delta=0.025)
+        self.assertAlmostEqual(report["n_eff"], w.sum() ** 2 / size, places=3)
+        self.assertLess(abs(report["outlier_fraction"]), 1e-3)
+        for row in report["response_vs_reco"]:
+            self.assertAlmostEqual(row["response"], 0.0, delta=0.06)
+            self.assertAlmostEqual(row["resolution"], 0.99446, delta=0.06)
+        self.assertIn("signed weights", report["definition"])
+        # mirrored values give the mirrored median: the rule for several crossings prefers no side
+        mirrored = training_loop.regression_report(10 + x + noise, 10 + x, w, kind="difference")
+        self.assertAlmostEqual(mirrored["response_median"], -report["response_median"], delta=1e-3)
+
+    def test_quantiles_by_hand(self):
+        quantiles = training_loop._signed_quantiles
+        # C = 1/8, 2/8, ..., 8/8: the usual quantiles, also with ties and with integer weights instead of repeated values
+        self.assertEqual(quantiles(np.arange(8.0), np.ones(8), (0.16, 0.5, 0.84)), [1.0, 3.0, 6.0])
+        self.assertEqual(quantiles(np.array([2.0, 1.0, 1.0, 3.0]), np.ones(4), (0.5,)), [1.0])
+        # C = 2/4, 1/4, 2/4, 3/4, 4/4: 0.5 is reached at 0 and, after the fall at 1, for good at 2
+        self.assertEqual(quantiles(np.arange(5.0), np.array([2.0, -1.0, 1.0, 1.0, 1.0]), (0.5,)), [1.0])
+        self.assertEqual(quantiles(np.arange(3.0), np.array([1.0, -1.0, -1.0]), (0.5,)), [None])  # net weight -1
+        self.assertEqual(quantiles(np.arange(4.0), np.ones(4), (0.16, 0.5)), [None, 1.0])  # 4 x 0.16 < 1 event below
+        self.assertEqual(quantiles(np.arange(9.0), np.array([1.0] * 5 + [-1.0] * 4), (0.5,)), [None])  # n_eff = 1/9
+
+    def test_bin_without_net_weight_is_null(self):
+        truth = np.repeat([1.0, 2.0], 20)
+        w = np.where(np.arange(40) < 20, 1.0, np.where(np.arange(40) % 2 == 0, 1.0, -1.1))
+        rows = training_loop.regression_report(truth * 1.1, truth, w, bins=2)["response_vs_truth"]
+        self.assertAlmostEqual(rows[0]["response"], 1.1)
+        self.assertEqual((rows[-1]["response"], rows[-1]["resolution"], rows[-1]["n"]), (None, None, 20))
+
+    def test_a_run_and_its_closure_with_signed_weights(self):
+        rng = np.random.default_rng(22)
+        noise, w = signed_mixture(rng, 60000)
+        x = rng.normal(size=60000)
+        sample = write_sample(self.dir, n_training=20000, n_validation=20000, x=x, energy=10 + x + noise, w=w)
+        noise, w = signed_mixture(rng, 20000)
+        x = rng.normal(0.5, 1.0, 20000)
+        np.savez(self.dir / "far.npz", id=np.arange(20000) + 10**6, x=x, energy=10 + x + noise, w=w)
+        summary = self.train(*sample, "--task", "regression", "--label-col", "energy", "--weight-col", "w", "--epochs", "6",
+                             "--batch-size", "1000", "--lr", "0.005", "--hidden-dim", "16", "--dropout", "0",
+                             "--response-kind", "difference", "--closure-data", self.dir / "far.npz")
+        test = summary["regression_validation"]
+        for report in (test, test["closure_alt_spectrum"]):
+            self.assertAlmostEqual(report["response_median"], 0.0, delta=0.15)
+            self.assertIn("signed weights", report["definition"])
+        far = test["closure_alt_spectrum"]
+        self.assertAlmostEqual(far["truth_mean"], np.sum(w * (10 + x + noise)) / w.sum())
+        self.assertAlmostEqual(far["truth_mean"], 10.5, delta=0.06)
+
+
 class PhysicsOptionTests(TrainerCase):
     def test_decorrelation(self):
         """A5: the second feature follows the mass. The penalty lowers the sculpting; the summary names what it costs."""
@@ -402,6 +474,8 @@ class PhysicsOptionTests(TrainerCase):
                              "--batch-size", "500", "--lr", "0.005", "--hidden-dim", "32", "--dropout", "0")
         self.assertEqual(summary["features"], ["a", "b"])
         report = summary["decorrelation"]
+        expected = 500 * (label[:6000] == 0).mean()
+        self.assertEqual(report["min_background_events"], math.ceil(expected / 2))
         self.assertLess(report["with_penalty"]["distance_correlation_sq"], 0.5 * report["reference"]["distance_correlation_sq"])
         jsd = [{p["target_eff_s"]: p["jsd"] for p in report[k]["working_points"]}[0.5] for k in ("with_penalty", "reference")]
         self.assertLess(jsd[0], 0.5 * jsd[1])
@@ -430,6 +504,9 @@ class PhysicsOptionTests(TrainerCase):
         self.assertAlmostEqual(float(got), want, delta=1e-5)
         plain = training_loop.classification_loss(*columns[:3])
         self.assertAlmostEqual(float(training_loop.decorrelated_loss(3.0)(*columns) - plain), 3 * want, delta=3e-5)
+        n = int((y == 0).sum())  # a batch with too few background events has no penalty, but counts in the loss
+        self.assertEqual(float(training_loop.decorrelated_loss(3.0, n + 1)(*columns)), float(plain))
+        self.assertGreater(float(training_loop.decorrelated_loss(3.0, n)(*columns)), float(plain))
         half = training_loop.background_dependence(columns[0].to(torch.bfloat16), *columns[1:])
         self.assertEqual(half.dtype, torch.float32)
         none = training_loop.background_dependence(columns[0], torch.ones(300), *columns[2:])
@@ -540,6 +617,71 @@ class RefusalTests(TrainerCase):
                 ("mask", [*sets, "--mask-column", "pt"]), ("not found", [*sets, "--mask-column", "absent"])):
             with self.subTest(message=message, arguments=arguments[8:]):
                 self.refused(message, *arguments)
+
+    def test_sizes_and_device(self):
+        sample = write_sample(self.dir, **set_sample(np.random.default_rng(16), size=100))
+        for option in ("--hidden-dim", "--latent-dim", "--attention-heads", "--attention-blocks", "--epochs", "--batch-size"):
+            self.refused("must be at least 1", *sample, "--model", "part-lite", *SETS, option, "0")
+        self.refused("between 0 and 1", *sample, "--features", "met", "--dropout", "2")
+        self.refused("negative", *sample, "--features", "met", "--num-workers", "-1")
+        self.refused("--device foo", *sample, "--features", "met", "--device", "foo")
+
+    def test_closure_sample_is_checked_before_the_training(self):
+        rng = np.random.default_rng(17)
+        a, b = rng.normal(size=(2, 400))
+        energy = 10 + a + b
+        sample = write_sample(self.dir, a=np.where(np.arange(400) % 10 == 0, -999.0, a), b=b, energy=energy)
+        options = [*sample, "--task", "regression", "--label-col", "energy", "--missing-values", "-999", "--epochs", "1"]
+        other = {"id": np.arange(400) + 1000, "a": a, "b": b, "energy": energy}
+        self.train(*options, out="refused")
+        folder = self.dir / "refused"
+        before = {p.name: p.read_bytes() for p in folder.iterdir() if p.suffix in (".pt", ".csv") or p.name == "run_summary.json"}
+        for message, change in (("'b' has the missing value -999.0 in --closure-data", {"b": np.where(a > 1, -999.0, b)}),
+                                ("not found|missing", {"energy": None}), ("no event with a weight", {"energy": np.zeros(400)})):
+            np.savez(self.dir / "far.npz", **{k: v for k, v in {**other, **change}.items() if v is not None})
+            self.refused(message, *options, "--closure-data", self.dir / "far.npz")
+        self.refused("absent", *options, "--closure-data", self.dir / "absent.npz")
+        # refused before the training: the earlier run is whole
+        self.assertEqual({name: (folder / name).read_bytes() for name in before}, before)
+        np.savez(self.dir / "far.npz", **other)
+        done = self.train(*options, "--closure-data", self.dir / "far.npz")
+        self.assertEqual(done["regression_validation"]["closure_alt_spectrum"]["status"], "done")
+
+    def test_a_broken_off_training_leaves_no_old_summary(self):
+        sample = write_sample(self.dir, a=np.arange(40.0), label=np.arange(40) % 2)
+        self.train(*sample, "--epochs", "1")
+        with mock.patch.object(train_classifier, "predict", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.call(*sample, "--epochs", "1", "--seed", "3", "--output-dir", self.dir / "out")
+        for name in ("run_summary.json", "test_scores.csv", "val_scores.csv", "training_log.json"):
+            self.assertFalse((self.dir / "out" / name).exists(), name)
+
+    def test_earlier_abbreviations_still_work(self):
+        """The long options of 33407bfa9; every prefix that named one of them must still do so."""
+        earlier = ("--help --config --seed --device --data --split-manifest --allow-unchecked-split --id-col --label-col "
+                   "--weight-col --features --label-names --units --grouping-key --status --train-size --val-size --test-size "
+                   "--input-dim --num-classes --synthetic-group-size --synthetic-negative-fraction --hidden-dim --dropout "
+                   "--batch-size --num-workers --epochs --lr --weight-decay --grad-clip --precision --negative-weights "
+                   "--resample-max-cell --class-balancing --working-points --ood-quantile --output-dir").split()
+        values = {"--precision": "bf16", "--negative-weights": "abs", "--class-balancing": "equal-sum", "--status": "observed",
+                  "--help": None}
+
+        def parsed(words):
+            with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    return vars(train_classifier.build_parser().parse_args(words))
+                except SystemExit as exc:  # 0 is --help
+                    return exc.code or "help", err.getvalue()
+        checked = 0
+        for option in earlier:
+            words = [] if option in ("--allow-unchecked-split", "--help") else [values.get(option, "1")]
+            expected = parsed([option, *words])
+            for end in range(3, len(option)):
+                prefix = option[:end]
+                if prefix not in earlier and sum(other.startswith(prefix) for other in earlier) == 1:
+                    self.assertEqual(parsed([prefix, *words]), expected, prefix)
+                    self.assertNotEqual(expected[0] if isinstance(expected, tuple) else 0, 2, expected)
+                    checked += 1
+        self.assertGreater(checked, 200)
 
     def test_missing_package_or_table_leaves_no_output(self):
         sample = write_sample(self.dir, a=np.arange(8.0), label=np.arange(8) % 2)

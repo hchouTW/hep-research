@@ -32,17 +32,26 @@ Options for the physics:
   --task regression     --loss mse (conditional mean), l1 (median), huber, quantile (--quantile). The model gives the target
                         in its own unit. run_summary.json gets regression_validation; --closure-data adds the closure on a
                         second sample, which should have another truth spectrum.
+                        A few events of a long tail dominate the squared error, so with mse the validation loss is
+                        noisy and can select a wrong epoch. For y = exp(0.8 x + 0.5 e), x and e normal, three
+                        runs with 10,000 validation events learned a mean that was 0.8, 5.7 and 7.3% off on average, and
+                        three with 80,000 one that was 0.6, 1.0 and 2.4% off. Give more validation events, or learn the logarithm or a quantile of the target.
   --missing-values      numbers that stand for "no value" (-999): they become the training mean, and an indicator column
                         tells the model. Non-finite values are refused.
   --parameter-columns   parameterized training: in every split background gets parameter points drawn from the signal of
                         that split, seeded with --seed, so that the parameter alone does not tell the classes apart.
   --disco-lambda        adds lambda * dCor^2(score, --protected-column) of the background events of a batch to the loss
-                        (DisCo) and to the value that selects the epoch. The same training without the penalty runs
+                        (DisCo) and to the value that selects the epoch. A batch with fewer than half the expected
+                        background events (the last one of an epoch) counts without the penalty, which is biased there. The same training without the penalty runs
                         afterwards as the reference: the summary has the sculpting on the test split with and without it.
 
 Long runs: --patience stops early. last.pt holds everything needed to go on: the same command with --resume last.pt gives
 the same result as an uninterrupted run (exactly on a CPU). --stop-after-epoch N ends this call after N epochs in total,
 exit 0, without touching the test split: it writes the checkpoints, training_log.json and val_scores.csv.
+
+On stdout: text lines while it runs, then one line of JSON with status and status_label, for a refused run too.
+All input files are read and checked before the training starts. Then the summary, scores and log of an earlier run in
+--output-dir are removed, so that they never stand beside the checkpoints of a new one.
 
 Outputs in --output-dir: config.json, split_manifest.json (synthetic only), split_check.json, best.pt, last.pt,
 training_log.json, val_scores.csv (calibration fit sample), test_scores.csv, run_summary.json. Checkpoints hold
@@ -87,6 +96,7 @@ RESUME_FREE = {"output_dir", "resume", "stop_after_epoch", "device", "loader", "
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Short forms such as --st keep abbreviations alive that newer options (--stop-after-epoch) would make ambiguous."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", help="YAML file with defaults (sections data/model/training are flattened)")
     parser.add_argument("--seed", type=int, default=42)
@@ -95,7 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--data", help="table of events: CSV, .npz, Parquet or ROOT (requires --split-manifest)")
     data.add_argument("--tree", help="name of the tree in a ROOT file")
     data.add_argument("--split-manifest", help="JSON split manifest (check_split_integrity.py format)")
-    data.add_argument("--allow-unchecked-split", action="store_true",
+    data.add_argument("--allow-unchecked-split", "--a", action="store_true",
                       help="train even if the split check fails or cannot run (recorded in run_summary.json)")
     data.add_argument("--id-col", default="id")
     data.add_argument("--label-col", default="label", help="class label, or the target of a regression")
@@ -109,7 +119,8 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--domain-features", help="set models: comma-separated summary features of the domain check: "
                       "multiplicity, sum:NAME, max:NAME, event features (default: all of them)")
     data.add_argument("--missing-values", nargs="+", metavar="VALUE", help="default values that mean 'no value': a number "
-                      "for every event-level feature that has it in the training split, or NAME=NUMBER (repeatable)")
+                      "for every event-level feature that has it in the training split, or NAME=NUMBER (repeatable). Write "
+                      "a negative number with an exponent as -1000, NAME=-1e3 or --missing-values=-1e3")
     data.add_argument("--parameter-columns", help="comma-separated parameters (a mass hypothesis) among the features")
     data.add_argument("--protected-column", help="variable the score should not depend on (with --disco-lambda); it is no "
                       "feature unless --features names it")
@@ -117,12 +128,12 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--label-names", help="comma-separated class names, in class-index order")
     data.add_argument("--units", help="JSON file mapping feature name -> unit")
     data.add_argument("--grouping-key", help="what the manifest groups are (run/lumi block, generator job, ...)")
-    data.add_argument("--status", action="append",
+    data.add_argument("--status", "--st", action="append",
                       choices=("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied"),
                       help="status label of the input data, written to run_summary.json (repeatable); the synthetic "
                       "path always records 'synthetic'")
     synth = parser.add_argument_group("synthetic data (used without --data)")
-    synth.add_argument("--train-size", type=int, default=8000)
+    synth.add_argument("--train-size", "--tr", type=int, default=8000)
     synth.add_argument("--val-size", type=int, default=2000)
     synth.add_argument("--test-size", type=int, default=2000)
     synth.add_argument("--input-dim", type=int, default=32)
@@ -140,7 +151,8 @@ def build_parser() -> argparse.ArgumentParser:
     model.add_argument("--attention-blocks", type=int, default=2, help="part-lite")
     train = parser.add_argument_group("training")
     train.add_argument("--task", choices=("classification", "regression"), default="classification")
-    train.add_argument("--loss", choices=("mse", "l1", "huber", "quantile"), help="regression (default mse)")
+    train.add_argument("--loss", choices=("mse", "l1", "huber", "quantile"), help="regression (default mse). mse on a target "
+                       "with a long tail needs a large validation split, see above")
     train.add_argument("--huber-delta", type=float, help="where the Huber loss becomes linear, in the unit of the target "
                        "(default: the standard deviation of the training target)")
     train.add_argument("--quantile", type=float, default=0.5, help="quantile learned with --loss quantile")
@@ -164,16 +176,16 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--lr", type=float, default=1e-3)
     train.add_argument("--weight-decay", type=float, default=1e-4)
     train.add_argument("--grad-clip", type=float, default=1.0)
-    train.add_argument("--precision", choices=("fp32", "bf16", "fp16"), default="fp32",
+    train.add_argument("--precision", "--p", "--pr", choices=("fp32", "bf16", "fp16"), default="fp32",
                        help="bf16 autocast on CPU or CUDA; fp16 (with a gradient scaler) on CUDA only")
     train.add_argument("--negative-weights", choices=("signed", "abs", "resample"), default="signed",
                        help="training treatment of negative weights; evaluation always keeps them signed. signed: "
                        "keep them (large batches); abs: train on |w| (biased where negative weights cluster; the bias "
                        "warning is recorded); resample: cell resampling per class in the standardized inputs "
                        "(Andersen & Maier, arXiv:2109.07851). Dropping them is not offered: it biases the result.")
-    train.add_argument("--resample-max-cell", type=int, default=200,
+    train.add_argument("--resample-max-cell", "--r", "--re", "--res", type=int, default=200,
                        help="largest cell for --negative-weights resample (default 200 events)")
-    train.add_argument("--class-balancing", choices=("none", "equal-sum"), default="none",
+    train.add_argument("--class-balancing", "--cl", choices=("none", "equal-sum"), default="none",
                        help="equal-sum: rescale training weights so every class has the same sum of weights")
     train.add_argument("--working-points", type=float, nargs="+", default=[0.3, 0.5, 0.7],
                        help="signal efficiencies for the working points (two-class only)")
@@ -309,7 +321,10 @@ def check_options(args, device) -> None:
          "--disco-lambda and --parameter-columns need a two-class classification"),
         (not (args.disco_lambda >= 0 and math.isfinite(args.disco_lambda)), "--disco-lambda must be a number >= 0"),
         (bool(args.disco_lambda) != bool(args.protected_column), "--disco-lambda and --protected-column need each other"),
-        (args.batch_size < 1, "--batch-size must be at least 1"),
+        (min(args.batch_size, args.epochs, args.hidden_dim, args.latent_dim, args.attention_heads, args.attention_blocks) < 1,
+         "--batch-size, --epochs, --hidden-dim, --latent-dim, --attention-heads and --attention-blocks must be at least 1"),
+        (not 0 <= args.dropout <= 1, "--dropout must lie between 0 and 1"),
+        (args.num_workers < 0, "--num-workers must not be negative"),
         (args.loader == "memory" and args.num_workers, "--loader memory has no workers; drop --num-workers"),
         (any(v is not None and v < 1 for v in (args.patience, args.stop_after_epoch)),
          "--patience and --stop-after-epoch must be at least 1"),
@@ -343,8 +358,18 @@ def load_resume_point(args) -> dict | None:
     return checkpoint
 
 
-def declared_missing_values(tokens, x, rows: dict, features, parameters) -> dict:
-    """{feature: [numbers]} from --missing-values. A bare number counts for every feature that has it in the training split."""
+def chosen_device(name: str) -> torch.device:
+    try:
+        device = get_device(name)
+        torch.zeros(1, device=device).cpu()
+    except (RuntimeError, AssertionError, NotImplementedError) as exc:
+        raise InputError(f"--device {name}: {str(exc).splitlines()[0]}") from None
+    return device
+
+
+def declared_missing_values(tokens, x_train, others: dict, features, parameters) -> dict:
+    """{feature: [numbers]} from --missing-values. A bare number counts for every feature that has it in the training split.
+    others: the rows of every other sample by its name; a missing value that training does not have is refused there."""
     common, named = [], {}
     for token in tokens or []:
         name, _, text = token.rpartition("=")
@@ -360,10 +385,11 @@ def declared_missing_values(tokens, x, rows: dict, features, parameters) -> dict
     found: dict = {}
     for j, feature in enumerate(features):
         for number in [] if feature in parameters else dict.fromkeys(named.get(feature, []) + common):
-            if is_sentinel(x[rows["train"], j], [number]).any():
+            elsewhere = [name for name, x in others.items() if is_sentinel(x[:, j], [number]).any()]
+            if is_sentinel(x_train[:, j], [number]).any():
                 found.setdefault(feature, []).append(number)
-            elif is_sentinel(x[np.concatenate([rows["val"], rows["test"]]), j], [number]).any():
-                raise InputError(f"feature {feature!r} has the missing value {number} in validation or test but not in "
+            elif elsewhere:
+                raise InputError(f"feature {feature!r} has the missing value {number} in {' and '.join(elsewhere)} but not in "
                                  "training: the model cannot learn what it means")
             elif feature in named and number in named[feature]:
                 raise InputError(f"feature {feature!r} never has the declared missing value {number} in the training split")
@@ -439,10 +465,11 @@ def _auc(score, y, w):
         return None
 
 
-def decorrelation_report(args, with_penalty: dict, reference: dict | None) -> dict:
-    """with_penalty, reference: the output of sculpting on the test split."""
+def decorrelation_report(args, min_events: int, with_penalty: dict, reference: dict | None) -> dict:
+    """min_events: batches with fewer background events had no penalty. with_penalty, reference: the output of sculpting on the test split."""
     out = {"method": "DisCo", "lambda": args.disco_lambda, "protected_column": args.protected_column,
-           "applied_to": "background events of a batch, weights |w|, float32", "computed_on": "test",
+           "applied_to": "background events of a batch, weights |w|, float32",
+           "min_background_events": min_events, "computed_on": "test",
            "with_penalty": with_penalty, "reference": reference or {"status": "not-run", "reason": "--disco-reference none"}}
     if reference:
         out["reference_definition"] = "the same training with lambda 0"
@@ -456,7 +483,7 @@ def decorrelation_report(args, with_penalty: dict, reference: dict | None) -> di
 # ---------------------------------------------------------------- the run
 
 def run(args) -> int:
-    device = get_device(args.device)
+    device = chosen_device(args.device)
     check_options(args, device)
     resume = load_resume_point(args)
     seeds = seed_everything(args.seed)
@@ -470,6 +497,7 @@ def run(args) -> int:
     if args.data:  # read before anything is written: a missing package or a bad table leaves no output
         data = read_events(args.data, args.split_manifest, features=_names(args.features),
                            protected_column=args.protected_column, parameter_columns=parameters, **columns)
+    closure = read_events(args.closure_data, None, features=data["features"], **columns) if args.closure_data else None
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "config.json").write_text(json.dumps(vars(args), indent=2))
     if not args.data:
@@ -507,7 +535,8 @@ def run(args) -> int:
 
     # preprocessing, fitted on the training split only
     preprocessing = []
-    missing = declared_missing_values(args.missing_values, x, idx, features, parameters)
+    others = {"validation": x[va], "test": x[te], **({"--closure-data": closure["x"]} if closure else {})}
+    missing = declared_missing_values(args.missing_values, x[tr], others, features, parameters)
     if missing:
         preprocessing.append(fit_missing_values(x[tr], missing, features))
     x_filled = fill_missing(x, preprocessing, features)
@@ -569,6 +598,13 @@ def run(args) -> int:
             loss_record["quantile"] = args.quantile
         train_loss = regression_loss(**loss_record, scale=spread)
         loss_value = regression_loss(**loss_record)
+        try:  # what the report needs from the samples, before the training: here with the truth as the prediction
+            response_kind = regression_report(y[te], y[te], w[te], kind=args.response_kind)["response_kind"]
+            if closure:
+                closure_inputs = model_inputs(closure, preprocessing, particle_names, max_particles)
+                regression_report(closure["y"], closure["y"], closure["w"], kind=response_kind)
+        except ValueError as exc:
+            raise InputError(f"regression report of the test split or --closure-data: {exc}") from None
     if args.disco_lambda:
         protected = data["protected"]
         shift, width = float(protected[tr].mean()), float(protected[tr].std())
@@ -576,7 +612,8 @@ def run(args) -> int:
             raise InputError(f"the protected column {args.protected_column!r} is constant on the training split")
         protected_scaled = (protected - shift) / width
         extra = (protected_scaled[tr_fit],)
-        per_batch = args.batch_size * float((y[tr_fit] == 0).mean())
+        per_batch = min(args.batch_size, len(tr_fit)) * float((y[tr_fit] == 0).mean())
+        min_events = max(math.ceil(per_batch / 2), 2)
         if per_batch < 100:
             print(f"WARNING: about {per_batch:.0f} background events per batch: the DisCo penalty needs several hundred; "
                   "raise --batch-size", file=sys.stderr)
@@ -644,9 +681,11 @@ def run(args) -> int:
                                n_classes=None if regression else n_classes, extra_columns=1 if strength else 0,
                                validation_name="val_objective" if strength else "val_loss_weighted",
                                patience=args.patience, stop_after_epoch=None if name else args.stop_after_epoch)
-        loss = train_loss if regression else decorrelated_loss(strength) if strength else classification_loss
+        loss = train_loss if regression else decorrelated_loss(strength, min_events) if strength else classification_loss
         return model, fit(model, batches, validation, loss, settings, after_epoch, resume=checkpoint)
 
+    for name in ("run_summary.json", "test_scores.csv", "val_scores.csv", "training_log.json", "reference_best.pt"):
+        (output_dir / name).unlink(missing_ok=True)  # of an earlier run: never beside the checkpoints of this one
     try:
         model, state = train_model(args.disco_lambda, checkpoint=resume)
     except (FitError, ValueError) as exc:
@@ -670,11 +709,10 @@ def run(args) -> int:
     scores_path, val_scores_path = output_dir / "test_scores.csv", output_dir / "val_scores.csv"
     write_scores(val_scores_path, [data["ids"][i] for i in va], y[va], w[va], val_scores, labels)
     if state["stopped"] == "stop-after-epoch":
-        for stale in (scores_path, output_dir / "run_summary.json"):  # of an earlier run in this folder
-            stale.unlink(missing_ok=True)
         print(f"stopped after epoch {state['epoch'] + 1} of {args.epochs}; test split not evaluated; go on with "
               f"--resume {output_dir / 'last.pt'}")
-        return 0
+        return _finished(args, stopped=state["stopped"], epoch=state["epoch"] + 1, epochs_planned=args.epochs,
+                         resume_with=str((output_dir / "last.pt").resolve()))
 
     def metrics_of(scores, rows):
         if regression:
@@ -714,14 +752,14 @@ def run(args) -> int:
             reference = sculpting(plain_scores, y[te], w[te], protected[te],
                                   working_points_test(plain_scores, y[te], w[te], points), args.seed)
             reference["auc_weighted"] = _auc(plain_scores, y[te], w[te])
-        optional["decorrelation"] = decorrelation_report(args, shaped, reference)
+        optional["decorrelation"] = decorrelation_report(args, min_events, shaped, reference)
     if regression:
         try:
             report = regression_report(test_scores, y[te], w[te], kind=args.response_kind, bins=args.response_bins)
             report["computed_on"] = "test"
-            if args.closure_data:
-                report["closure_alt_spectrum"] = closure_report(args, data, columns, tr, report["response_kind"], lambda events:
-                    scores_of(model, model_inputs(events, preprocessing, particle_names, max_particles)), loss_value)
+            if closure:
+                report["closure_alt_spectrum"] = closure_report(args, data, closure, tr, report["response_kind"],
+                                                                scores_of(model, closure_inputs), loss_value)
         except ValueError as exc:
             raise InputError(f"regression report: {exc}") from None
         optional.update(loss=loss_record, regression_validation=report, output_semantics="regression-value")
@@ -752,25 +790,30 @@ def run(args) -> int:
     print(f"best epoch {best['epoch'] + 1} ({best['name']}={best['value']:.4f}); test (held out): "
           f"loss={test['loss_weighted']:.4f} {shown}")
     print(f"run summary: {output_dir / 'run_summary.json'}")
-    return 0
+    return _finished(args, run_summary=str((output_dir / "run_summary.json").resolve()), model_hash=summary["model_hash"])
 
 
-def closure_report(args, events: dict, columns: dict, train_rows, kind: str, score_of, loss_value) -> dict:
+def _spectrum(y, w) -> dict:
+    """Mean and standard deviation of the truth with signed weights, null when these do not allow them."""
+    total = float(w.sum())
+    mean = float(np.sum(w * y)) / total if total > 0 else None
+    variance = float(np.sum(w * (y - mean) ** 2)) / total if total > 0 else -1.0
+    return {"truth_mean": mean, "truth_standard_deviation": math.sqrt(variance) if variance >= 0 else None}
+
+
+def closure_report(args, events: dict, second: dict, train_rows, kind: str, prediction, loss_value) -> dict:
     """Response and resolution on a second sample. Its truth spectrum should differ from that of training; both are given."""
-    second = read_events(args.closure_data, None, features=events["features"], **columns)
     trained = {canonical_key(events["ids"][i]) for i in train_rows}
     shared = sum(canonical_key(value) in trained for value in second["ids"])
     if shared:
         print(f"WARNING: {shared} id(s) of --closure-data are ids of training events: the closure is independent only if "
               "these are other events", file=sys.stderr)
-    prediction = score_of(second)
     report = regression_report(prediction, second["y"], second["w"], kind=kind, bins=args.response_bins)
     return {"status": "done", "file": str(Path(args.closure_data).resolve()), "ids_shared_with_training": shared,
-            "truth_mean": float(second["y"].mean()), "truth_standard_deviation": float(second["y"].std()),
-            "training_truth_mean": float(events["y"][train_rows].mean()),
-            "training_truth_standard_deviation": float(events["y"][train_rows].std()),
+            **_spectrum(second["y"], second["w"]),
+            **{f"training_{k}": v for k, v in _spectrum(events["y"][train_rows], events["w"][train_rows]).items()},
             "metrics": evaluate_regression(prediction, second["y"], second["w"], loss_value),
-            **{k: v for k, v in report.items() if k not in ("closure_alt_spectrum", "definition")}}
+            **{k: v for k, v in report.items() if k != "closure_alt_spectrum"}}
 
 
 def _finite(o):
@@ -784,10 +827,19 @@ def _finite(o):
     return o
 
 
+def _label(args) -> str:
+    return ",".join(dict.fromkeys(([] if args.data else ["synthetic"]) + (args.status or []))) or "unvalidated"
+
+
+def _finished(args, **report) -> int:
+    """The last line on stdout of a successful run: one line of JSON."""
+    print(json.dumps({"status": "ok", "status_label": _label(args), **report, "defaults_used": options_at_default(args)}))
+    return 0
+
+
 def _stopped(status: str, code: int, args, message: str) -> int:
     """JSON on stdout for a run that ends without a model; the message is also on stderr."""
-    label = ",".join(args.status or []) or ("unvalidated" if args.data else "synthetic")
-    print(json.dumps({"status": status, "status_label": label, "error": message}))
+    print(json.dumps({"status": status, "status_label": _label(args), "error": message}))
     return code
 
 

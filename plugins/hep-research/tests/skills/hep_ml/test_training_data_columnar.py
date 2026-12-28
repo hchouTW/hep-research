@@ -149,6 +149,13 @@ class ReadEventsTests(unittest.TestCase):
 
 
 class PreprocessingTests(unittest.TestCase):
+    def test_whole_numbers_as_float_labels(self):
+        for names in (None, ["background", "signal"]):
+            self.assertEqual(training_data._class_indices("t", [0.0, 1.0, 1.0], names).tolist(), [0, 1, 1])
+        self.assertEqual(training_data._class_indices("t", ["signal", "background"], ["background", "signal"]).tolist(), [1, 0])
+        with self.assertRaisesRegex(InputError, "1.7"):
+            training_data._class_indices("t", [0.0, 1.7], ["background", "signal"])
+
     def test_sentinel_in_single_precision(self):
         values = np.array([-999.9, float(np.float32(-999.9)), -999.8, np.nan])
         self.assertEqual(training_data.is_sentinel(values, [-999.9]).tolist(), [True, True, False, False])

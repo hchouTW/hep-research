@@ -64,6 +64,23 @@ VARIANTS = {
     "order that depends on the workers": (
         LOOP, "sampler=row_order, num_workers", "shuffle=True, num_workers",
         TASKS + "BatchTests.test_memory_batches_equal_those_of_the_dataloader"),
+    "regression report with |w|": (
+        LOOP, "truth[used], w[used]", "truth[used], np.abs(w[used])",
+        TASKS + "SignedReportTests.test_signed_weights_of_a_known_distribution"),
+    "first crossing only": (
+        LOOP, "0.5 * (points[np.argmax(above)] + points[last])", "points[np.argmax(above)]",
+        TASKS + "SignedReportTests.test_quantiles_by_hand"),
+    "closure sample left out of the check": (
+        TRAINER, '**({"--closure-data": closure["x"]} if closure else {})', "",
+        TASKS + "RefusalTests.test_closure_sample_is_checked_before_the_training"),
+    "abbreviations without their short forms": (
+        TRAINER, '"--r", "--re", "--res", ', "", TASKS + "RefusalTests.test_earlier_abbreviations_still_work"),
+    "summary of an earlier run kept": (
+        TRAINER, "(output_dir / name).unlink(missing_ok=True)", "pass",
+        TASKS + "RefusalTests.test_a_broken_off_training_leaves_no_old_summary"),
+    "penalty in a batch with few background events": (
+        LOOP, "background.sum() < max(min_events, 2)", "background.sum() < 2",
+        TASKS + "PhysicsOptionTests.test_penalty_against_the_numpy_reference"),
     "net weight per class for one target": (
         LOOP, "if (settings.n_classes or 0) > 1", "if settings.n_classes", TASKS + "BatchTests.test_extra_columns_with_every_kind_of_target"),
 }

@@ -100,25 +100,30 @@ def classification_loss(logits: torch.Tensor, targets: torch.Tensor, weights: to
 
 
 def background_dependence(logits: torch.Tensor, targets: torch.Tensor, weights: torch.Tensor,
-                          protected: torch.Tensor) -> torch.Tensor:
+                          protected: torch.Tensor, min_events: int = 2) -> torch.Tensor:
     """Squared distance correlation between P(signal) and a protected variable for the background events (target 0) of a
-    batch, in float32, with the weights |w|; 0 when the batch has fewer than two of them with a weight."""
+    batch, in float32, with the weights |w|; 0 when the batch has fewer than min_events of them, or no weight."""
     background = targets == 0
     size = weights[background].float().abs()
-    if background.sum() < 2 or not size.sum() > 0:
+    if background.sum() < max(min_events, 2) or not size.sum() > 0:
         return logits.new_zeros((), dtype=torch.float32)
     score = torch.sigmoid(logits[background, 0].float())
     return disco_penalty(score, protected[background].float(), size, check_weights=False)
 
 
-def decorrelated_loss(strength: float) -> Callable:
+def decorrelated_loss(strength: float, min_events: int = 2) -> Callable:
     """loss(outputs, targets, weights, protected) = classification_loss + strength * background_dependence, for one logit.
-    protected is an extra column of batch_loader; bring it to mean 0 and spread 1 first, the value does not depend on it."""
+    protected is an extra column of batch_loader; bring it to mean 0 and spread 1 first, the value does not depend on it.
+
+    The distance correlation of n independent events is about 3 / n and not 0 (0.7 for 3 events, 0.15 for 20, 0.005 for
+    500). So a last incomplete batch with a few background events would push the model with a term that is only bias:
+    below min_events background events the penalty is left out. The batch still counts in the classification loss. It is
+    neither dropped nor merged, so that a run with the penalty and its reference without it see the same batches."""
     def loss(outputs, targets, weights, protected):
         if outputs.shape[1] != 1:
             raise ValueError("the decorrelated loss needs a two-class model with one logit")
         return (classification_loss(outputs, targets, weights)
-                + strength * background_dependence(outputs, targets, weights, protected))
+                + strength * background_dependence(outputs, targets, weights, protected, min_events))
     return loss
 
 
@@ -493,8 +498,8 @@ def validation_dependence(scores, y, w, protected, seed: int, chunk: int = 1024)
 def sculpting(scores, y, w, protected, working_points: list[dict], seed: int = 0) -> dict:
     """How far a cut on the score shapes the protected variable of the background (y == 0) of one split.
 
-    distance_correlation_sq  with the weights |w|, because it is not defined for signed ones; on at most
-                             DEPENDENCE_MAX_EVENTS events
+    distance_correlation_sq  with the weights |w|, because it is not defined for signed ones, so with negative weights it
+                             describes the penalty and not the physical sample; on at most DEPENDENCE_MAX_EVENTS events
     working_points           for every threshold: the Jensen-Shannon divergence between passing and failing events with the
                              signed weights, beside its noise level (hep_metrics.mass_sculpting_jsd), and the rejection
     """
@@ -511,11 +516,11 @@ def sculpting(scores, y, w, protected, working_points: list[dict], seed: int = 0
                 entry["error"] = str(exc)
         points.append(entry)
     return {"distance_correlation_sq": distance_correlation_sq(scores[part], protected[part], np.abs(w[part])),
-            "n_background": int(len(rows)), "n_distance_correlation": int(len(part)), "working_points": points}
+            "distance_correlation_weights": "|w|", "n_background": int(len(rows)), "n_distance_correlation": int(len(part)), "working_points": points}
 
 
 def evaluate_regression(prediction, truth, w, loss: Callable) -> dict:
-    """Weighted metrics of a regression on one split, with signed weights. loss: as given by regression_loss with scale 1, in
+    """Weighted metrics of a regression on one split, with signed weights (loss_weighted = sum(w l) / sum|w|, as in training). loss: as given by regression_loss with scale 1, in
     the unit of the target. rmse, bias and mean absolute error are null when the weights do not sum to a positive number."""
     residual, total = prediction - truth, float(w.sum())
     square = float(np.sum(w * residual ** 2)) / total if total > 0 else -1.0
@@ -527,31 +532,45 @@ def evaluate_regression(prediction, truth, w, loss: Callable) -> dict:
             "fraction_truth_below_prediction": float(np.sum(w * (truth <= prediction))) / total if total > 0 else None}
 
 
-def _weighted_quantiles(values, w, probabilities) -> list[float]:
-    order = np.argsort(values, kind="stable")
-    reached = np.cumsum(w[order]) / w.sum()
-    return [float(values[order][min(int(np.searchsorted(reached, q)), len(values) - 1)]) for q in probabilities]
+def _signed_quantiles(values, w, probabilities) -> list[float | None]:
+    """Quantiles of a sample with signed weights. C(v) = sum of w over values <= v, divided by the sum of w. Negative weights
+    can make C cross q more than once: the quantile is the middle between the first value with C >= q and the value from
+    which C stays >= q. Without negative weights both are the usual quantile. None when the net weight is not positive, or
+    when n_eff min(q, 1 - q) < 1, with n_eff = (sum w)^2 / sum w^2: a sample of n_eff events has no event in that tail."""
+    total, n_eff = float(w.sum()), effective_entries(w)
+    if not total > 0:
+        return [None] * len(probabilities)
+    points, place = np.unique(values, return_inverse=True)
+    reached = np.cumsum(np.bincount(place, weights=w)) / total
+    reached[-1] = 1.0
+    out = []
+    for q in probabilities:
+        above = reached >= q
+        last = len(above) - int(np.argmin(above[::-1])) if not above.all() else 0
+        out.append(float(0.5 * (points[np.argmax(above)] + points[last])) if n_eff * min(q, 1 - q) >= 1 else None)
+    return out
 
 
 def regression_report(prediction, truth, w, *, kind: str = "auto", bins: int = 10) -> dict:
-    """The block regression_validation of an ml-artifact, for one split; the weights enter as |w|.
+    """The block regression_validation of an ml-artifact, for one split, with the signed weights.
 
     kind "ratio": response = prediction / truth, events with truth 0 left out and counted; "difference": prediction - truth,
-    for targets that cross zero; "auto": ratio when every truth is positive. Per quantile bin of the truth and of the
-    prediction: the weighted median (response) and half the 16-84% width (resolution). outlier_fraction: beyond 5
-    resolutions from the median of all events."""
+    for targets that cross zero; "auto": ratio when every truth is positive. Per bin of the truth and of the prediction,
+    with edges at the quantiles of the events: the weighted median (response) and half the 16-84% width (resolution).
+    outlier_fraction: net weight beyond 5 resolutions from the median of all events. A number that the weights of its events
+    do not allow is null (_signed_quantiles); n_eff stands beside it."""
     if kind not in ("auto", "ratio", "difference"):
         raise ValueError(f"response kind {kind!r} is not auto, ratio or difference")
     kind = ("ratio" if np.all(truth > 0) else "difference") if kind == "auto" else kind
     used = (truth != 0 if kind == "ratio" else np.ones(truth.size, dtype=bool)) & (w != 0)
-    prediction, truth, size = prediction[used], truth[used], np.abs(w[used])
+    prediction, truth, w = prediction[used], truth[used], w[used]
     if not truth.size:
         raise ValueError("no event with a weight and a response")
     response = prediction / truth if kind == "ratio" else prediction - truth
 
     def summary(rows):
-        low, middle, high = _weighted_quantiles(response[rows], size[rows], (0.16, 0.5, 0.84))
-        return middle, 0.5 * (high - low)
+        low, middle, high = _signed_quantiles(response[rows], w[rows], (0.16, 0.5, 0.84))
+        return middle, None if low is None or high is None else 0.5 * (high - low)
 
     def binned(variable):
         edges = np.unique(np.quantile(variable, np.linspace(0, 1, bins + 1)))
@@ -561,17 +580,19 @@ def regression_report(prediction, truth, w, *, kind: str = "auto", bins: int = 1
             inside = place == k
             if inside.any():
                 middle, width = summary(inside)
-                rows.append({"low": float(edges[k]), "high": float(edges[min(k + 1, len(edges) - 1)]),
-                             "n": int(inside.sum()), "response": middle, "resolution": width})
+                rows.append({"low": float(edges[k]), "high": float(edges[min(k + 1, len(edges) - 1)]), "n": int(inside.sum()),
+                             "n_eff": effective_entries(w[inside]), "response": middle, "resolution": width})
         return rows
     middle, width = summary(np.ones(truth.size, dtype=bool))
-    outside = np.abs(response - middle) > 5 * width
+    outside = None if width is None else float(w[np.abs(response - middle) > 5 * width].sum() / w.sum())
     return {"response_vs_truth": binned(truth), "response_vs_reco": binned(prediction),
             "closure_alt_spectrum": {"status": "not-run", "reason": "needs a second sample with another truth spectrum"},
-            "outlier_fraction": float(size[outside].sum() / size.sum()), "response_kind": kind, "response_median": middle,
-            "resolution": width, "n_events": int(truth.size), "n_left_out": int((~used).sum()),
+            "outlier_fraction": outside, "response_kind": kind, "response_median": middle, "resolution": width,
+            "n_events": int(truth.size), "n_eff": effective_entries(w), "n_left_out": int((~used).sum()),
             "definition": f"response = weighted median of prediction {'/' if kind == 'ratio' else '-'} truth; resolution = half "
-                          "the weighted 16-84% width; outliers beyond 5 resolutions of the overall median; weights |w|"}
+                          "the weighted 16-84% width; outlier_fraction = net weight beyond 5 resolutions of the overall median; "
+                          "signed weights; where the cumulative weight crosses a quantile more than once, the middle between the "
+                          "first and the last crossing; null when the net weight is not positive or n_eff min(q, 1 - q) < 1"}
 
 
 # ---------------------------------------------------------------- checkpoints

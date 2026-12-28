@@ -102,7 +102,7 @@ def make_synthetic(output_dir: Path, *, sizes=(8000, 2000, 2000), n_features=32,
 
 def _class_indices(path, values: list, label_names) -> np.ndarray:
     """Class indices from the stored labels: names of label_names, or whole numbers."""
-    if label_names and not all(str(v).lstrip("-").isdigit() for v in values):
+    if label_names and not all(re.fullmatch(r"-?\d+(\.0*)?", str(v)) for v in values):
         unknown = sorted({str(v) for v in values} - set(label_names))
         if unknown:
             raise InputError(f"{path}: label(s) {unknown[:5]} are not among the label names {label_names}")
