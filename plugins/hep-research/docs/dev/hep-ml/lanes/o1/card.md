@@ -73,10 +73,41 @@ All tolerances are fixed here, before the first run.
 | C1 | Bad input exit 2, missing package exit 3, probe that cannot run exit 3 with `verdict: inconclusive`; strict JSON; no traceback | exact |
 | C2 | 1,000,000 rows with 20 features: time and peak memory | reported only |
 
+### Added for review round 1, before the first run of these rows
+
+| Id | Check | Expected value and tolerance |
+| --- | --- | --- |
+| S4 | Declared and usual default values in float32 (-999.9, -99.9, -999.99, -9999.9, -9999.99, -1e30, the limits of the types) | the declared rows, exactly; the nines as `usual-default` |
+| S5 | Codes and ratios without a default, 60 tables of 2,000 or 20,000 rows each: charge in {-1, 1, 2, 6, 8, 26}, layer in {-1, 1, ..., 4}, mass points 200 to 600 and 2000, particle codes with a nucleus | no finding in any |
+| S6 | Ratio of two Poisson counts (means 5 and 8), 60 tables | a finding in at most 5% |
+| L3b | A share of the events twice under other ids, 40 toys | permuted labels: mean AUC 0.5 within 0.01 (it does not see them); `duplicates` finds them in all; shifted by 1e-9: found by no check (stated on the page) |
+| L7 | Separation without order, features without relation to the label: Cauchy, log-normal with sigma 3, zero-inflated, counts, codes, 1% flag, integers up to 2,000, run offsets; signed and heavy-tailed weights; 300 toys | no finding; mean of each feature 0.5 within 0.003 |
+| L8 | Two centred normal distributions with width ratio r, 20,000 rows; optimum AUC (2/pi) atan(r), rank AUC 0.5 | mean within 0.003 of the optimum at 0.985 and 0.995; flagged in at most 5% of 100 toys at 0.985 and in at least 95% at 0.995 |
+| L9 | The two examples of the review (code +-11 against +-211; near 0 against near +-5), 100 toys each | found in all |
+| L10 | Chance bound exp(-m KL(a, 1/2)) of the separation, m = 16 rows of the smaller class, no relation to the label, 20,000 toys | share of toys at or above a = 0.7, 0.8, 0.9 not above the bound |
+| P1 | A requested check that compared nothing or only a part of the table | status `incomplete`, exit 3, and an entry in `not_run`, unless there is a finding |
+
+Rules fixed with these rows:
+
+- Separation without order: 5 folds by group; every value is a bin if there are at most 1,000 distinct values with 10 rows each on average,
+  otherwise 100 bins of equal content (20 rows at least); missing values are a bin. Score of a bin: weighted class share in the training
+  folds. Mean over the folds of the weighted AUC. Flagged from `--max-feature-auc` (0.99) on, if (number of features) x (number of class
+  questions) x exp(-m KL) is at most 0.001; m is the effective number of rows of the smaller class, or of groups if each group has one class. A
+  feature above the limit for which chance is not excluded makes the check incomplete.
+- Split check: incomplete if more than 1% of the rows have no split. Below that their number is reported.
+- Sources: a requested comparison (`--source-column`) with one source in every class and process is incomplete. Several files without that option
+  are compared if there is something to compare; one file per process is then no failure of a check. The toys "one file per process" of
+  row L2 therefore give three files and no source column. This replaces their first form, which asked for the comparison.
+- A spike must also stand out 4 times more than the fifth strongest value of the feature. -1 is no default in whole numbers that have 1 but not 0.
+  In a feature with fewer than 50 distinct values that repeat 10 times on average, only a negative value counts as a far spike.
+- All rows S1 to L6 and C2 are run again, since the script changes.
+
 - Broken variants the tests must catch: ids through float; nulls of an `as_stored` column turned into NaN; offsets of a sliced list
   column ignored; sentinel rule without the neighbour comparison; labels permuted within groups; row-wise folds; sources
   compared across processes; duplicates compared without ids.
 - Seeds: toy i of configuration c uses `SeedSequence([20261229, c, i])`; the result does not depend on the number of tasks.
+- For the added rows also: declared values compared in float64 only; bins fitted on the tested fold; folds by row; bound without the number of
+  features; rows without a split not counted; one-sided handling of a class without weight.
 - Core-hours: 30, gate jobs included.
 - Fix rounds: at most three, then report.
 
