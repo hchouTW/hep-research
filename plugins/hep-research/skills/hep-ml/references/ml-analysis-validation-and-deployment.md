@@ -71,7 +71,7 @@ arXiv:2512.01463v1; documentation of version 1.4.0; the last two read 2026-12-28
   (paper, secs. 4.1 and 5.3; documentation, "Model-wise Precision Inference"). It is not always possible: many activation functions are
   tables (documentation, "Frequently asked questions"). So compare in any case.
 - Version 1.4.0 deprecates the Keras 2 front end, with QKeras and HGQ on Keras 2, and names QKeras v3 and HGQ2 on Keras 3 instead ("Release
-  Notes"). The paper still describes the older libraries.
+  Notes"). The QKeras of the paper (sec. 7.1) is the one on Keras 2.
 - `compile()` and `predict()` run the generated C++ code on the CPU, similar to a C simulation; synthesis is a separate step,
   `build()` ("ModelGraph Class").
 - Even place and route of the generated block is done alone, with only the clock constrained: the slack does not cover the paths

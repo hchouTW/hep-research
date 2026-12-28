@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 44 | 304 | 0 |
+| hep-ml | 44 | 312 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -337,8 +337,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 16.4 | no | 9 | - | d2a851a23 2026-12-28 |
-| `ml-analysis-training-and-data.md` | hep-ml | 16.6 | no | 9 | - | 5e8939f9c 2026-12-28 |
-| `ml-analysis-validation-and-deployment.md` | hep-ml | 10.6 | no | 7 | - | 43e4333d9 2026-12-28 |
+| `ml-analysis-training-and-data.md` | hep-ml | 24.2 | no | 9 | - | ef8954041 2026-12-28 |
+| `ml-analysis-validation-and-deployment.md` | hep-ml | 10.6 | no | 7 | - | d98024ca8 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 12 | - | 083c616bf 2026-12-28 |
 | `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | d8136197d 2026-12-28 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
@@ -348,7 +348,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 17.4 | yes | 14 | hep-statistics | f042a7c47 2026-12-28 |
+| `robustness-and-distribution-shift.md` | hep-ml | 17.9 | yes | 14 | hep-statistics | e5e642504 2026-12-28 |
 | `sbi-training.md` | hep-ml | 5.4 | yes | 7 | hep-statistics | d8136197d 2026-12-28 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
