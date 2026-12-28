@@ -1,0 +1,18 @@
+unit: F1
+status: gates-passed        # waits for the review (W6)
+branch: task/hep-ml-f1
+head: 7390f22d64337325bbbcd7b4281a8aecc3f20ddd   # later commits change only this folder
+card_sha256: 4c8042eb172bd175364b4e29b2162b64d58a9abac4603fca224d41393e3deabf   # measurements added; first version in card.sha256.fixed-before-first-run
+interfaces: {}
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  broken_variants: {commit: 7390f22d6, noticed: 13, of: 13}
+  resampling_cost: {commit: d90c44311, base_seed: 20261228, cores: 2, memory_gb: 8, largest_input: 1000000}
+  gate_case: {commit: 7390f22d6, new_median_s: 4.22, parent_median_s: 37.5, limit_s: 30, same_weights: true}
+reviews: {rounds: 0}
+joins: {}
+core_hours: 1.9
+notes:
+  - "The parent leaves a seed out of its own cell when another event has the same coordinates; kept, see follow-ups.md"
+next_action: "review (W6)"

@@ -56,15 +56,8 @@ All tolerances are fixed here, before the first run. "Parent" is the function at
 - `python3 -m unittest tests.skills.hep_ml.test_hep_metrics_cell_resample tests.skills.hep_ml.test_audit_metric_layer`
 - `studies/broken_variants.py`, `studies/resampling_cost.py`; lane-level G2, G1 and G3 as Slurm jobs.
 
-## Open Questions
-- None that blocks.
-
-## References
-- Task file: WP-F item 4 and its row "Resampling", WP-B item 1, Section 4.2.
-- Andersen and Maier, arXiv:2109.07851, eq. (2.2), as cited in the function (claim scifix:C27).
-
-## Measured
-Added after the build; everything above is as fixed before the first run (`card.sha256.fixed-before-first-run`). Commit d90c44311, 2 cores, 20 normal features, 15% negative; "added" is the growth of the peak memory during the call.
+**Measured after the build**
+Everything else in this card is as fixed before the first run (`card.sha256.fixed-before-first-run`). Commit d90c44311, 2 cores, 20 normal features, 15% negative; "added" is the growth of the peak memory during the call.
 
 | Events | New | Parent | Added memory, new / parent |
 | --- | --- | --- | --- |
@@ -85,3 +78,10 @@ Added after the build; everything above is as fixed before the first run (`card.
 | 100,000 events, 6 features / 1 feature | 0.76 / 0.35 s | 0.76 / 0.34 s |
 
 Weights and report equal the parent's in every case that ran both.
+
+## Open Questions
+- None that blocks.
+
+## References
+- Task file: WP-F item 4 and its row "Resampling", WP-B item 1, Section 4.2.
+- Andersen and Maier, arXiv:2109.07851, eq. (2.2), as cited in the function (claim scifix:C27).
