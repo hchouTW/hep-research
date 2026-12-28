@@ -119,5 +119,51 @@ class Refusals(unittest.TestCase):
             self.assertEqual(out["status"], "rejected")
 
 
+class SmallFractionInterval(unittest.TestCase):
+    """The 68.27% profile interval of a fraction at zero, in samples so large that the whole interval is narrower than
+    1e-5: its end times the sample size is a number of events and does not depend on the size."""
+
+    @staticmethod
+    def interval(n, mc_a=(5e9, 5e9, 0.0, 0.0), mc_b=(0.0, 0.0, 5e9, 5e9), data=None):
+        out = load().fit_bin(list(data or [n / 2, n / 2, 0.0, 0.0]), {"A": list(mc_a), "B": list(mc_b)}, {"A": 1e10, "B": 1e10}, {})
+        return out["fractions"]["B"]["profile_interval_68"], out["fractions"]["A"]["profile_interval_68"]
+
+    def test_no_event_in_the_signal_bins_closed_form(self):
+        # separated isotopes and no event of B: -ln L = nu_B + const, so the end is at nu_B = 1/2 event
+        for n in (1e4, 1e5, 1e6, 1e8):
+            with self.subTest(events=n):
+                b, a = self.interval(n)
+                self.assertEqual(b[0], 0.0)
+                self.assertAlmostEqual(b[1] * n, 0.5, delta=0.02)
+                self.assertAlmostEqual((1 - a[0]) * n, 0.5, delta=0.02)
+
+    def test_overlapping_templates_against_scipy(self):
+        try:
+            from scipy import optimize
+        except ImportError:
+            self.skipTest("SciPy is needed")
+        pa, pb = (0.5, 0.5 - 3e-7, 3e-7), (0.1, 0.1, 0.8)
+        for n in (1e5, 1e6, 1e7):
+            with self.subTest(events=n):
+                data = [n / 2, n / 2, 0.0]
+
+                def profile(f):
+                    p = [(1 - f) * a + f * b for a, b in zip(pa, pb)]
+                    # the total is free: at its maximum it equals the number of events
+                    return -sum(d * math.log(q * n / (n * sum(p))) for d, q in zip(data, p) if d > 0)
+                base = profile(0.0)
+                want = optimize.brentq(lambda f: profile(f) - base - 0.5, 0.0, 50.0 / n, xtol=1e-6 / n, rtol=1e-12)
+                b, _ = self.interval(n, [1e10 * v for v in pa], [1e10 * v for v in pb], data)
+                self.assertAlmostEqual(b[1] / want, 1.0, delta=0.05)
+
+    def test_control_bisection_to_a_fixed_width_cannot_see_the_end(self):
+        # negative control: 1e6 events, end at 5e-7; halving [0, 0.05] down to a width of 1e-5 and taking the middle
+        a, b = 0.0, 0.05
+        while b - a > 1e-5:
+            m = 0.5 * (a + b)
+            a, b = (a, m) if m > 5e-7 else (m, b)
+        self.assertGreater(0.5 * (a + b) / 5e-7, 5.0)
+
+
 if __name__ == "__main__":
     unittest.main()
