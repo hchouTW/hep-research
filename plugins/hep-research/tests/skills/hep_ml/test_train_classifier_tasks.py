@@ -490,6 +490,65 @@ class PhysicsOptionTests(TrainerCase):
                            "--hidden-dim", "32", "--dropout", "0", out="plain")
         self.assertEqual(plain["metrics"]["test"]["auc_weighted"], report["reference"]["auc_weighted"])
 
+    def test_batches_without_the_penalty_are_counted(self):
+        """Batches of 16 with 5% background: most have fewer than two background events. The counts are those of the batches that the
+        loss saw; a resumed run has the same ones."""
+        rng = np.random.default_rng(12)
+        size = 3000
+        label, batches = (rng.random(size) > 0.05).astype(int), []
+        sample = write_sample(self.dir, a=rng.normal(label, 1.0), label=label, mass=rng.normal(size=size))
+        made = training_loop.decorrelated_loss
+
+        class Spy:
+            def __init__(self, *arguments):
+                self.__dict__["inner"] = made(*arguments)
+
+            def __call__(self, outputs, targets, weights, protected):
+                batches.append(int((targets == 0).sum()))
+                return self.inner(outputs, targets, weights, protected)
+
+            def __getattr__(self, name):
+                return getattr(self.inner, name)
+
+            def __setattr__(self, name, value):
+                setattr(self.inner, name, value)
+        options = [*sample, "--protected-column", "mass", "--disco-lambda", "1", "--disco-reference", "none", "--epochs", "3", "--hidden-dim", "8"]
+        with mock.patch.object(train_classifier, "decorrelated_loss", Spy):
+            for size_of_batch, per_epoch, large in ((16, 94, True), (500, 3, False)):
+                batches.clear()
+                code, shown, err = self.call(*options, "--batch-size", size_of_batch, "--output-dir", self.dir / "out")
+                self.assertEqual(code, 0, err)
+                report = checks.strict_json(self.dir / "out" / "run_summary.json")["decorrelation"]
+                self.assertEqual(len(batches), 3 * per_epoch)
+                left_out = [n < report["min_background_events"] for n in batches]
+                epochs = json.loads((self.dir / "out" / "training_log.json").read_text())["epochs"]
+                self.assertEqual([e["train"].get("batches_without_penalty") for e in epochs],
+                                 [sum(left_out[k * per_epoch:(k + 1) * per_epoch]) for k in range(3)])
+                self.assertEqual((report["batches"], report["batches_without_penalty"]), (len(batches), sum(left_out)))
+                self.assertAlmostEqual(report["share_without_penalty"], sum(left_out) / len(batches))
+                self.assertEqual(sum(left_out) > 0.4 * len(batches), large)
+                self.assertEqual(f"WARNING: {sum(left_out)} of {len(batches)} training batches" in err, large)
+                self.assertEqual("get no penalty at all" in err, True)        # both sizes have fewer than 100 background events
+                self.assertIn(f"batches_without_penalty={sum(left_out[-per_epoch:])}", shown)
+                if large:
+                    whole = epochs
+                else:
+                    self.assertEqual(sum(left_out), 0)
+        part = [*options, "--batch-size", 16]
+        self.assertEqual(self.call(*part, "--stop-after-epoch", "1", "--output-dir", self.dir / "part")[0], 0)
+        self.train(*part, "--resume", self.dir / "part" / "last.pt", out="part")
+        self.assertEqual(json.loads((self.dir / "part" / "training_log.json").read_text())["epochs"], whole)
+
+    def test_enough_background_gives_no_warning(self):
+        rng = np.random.default_rng(14)
+        label = np.arange(4000) % 2
+        sample = write_sample(self.dir, a=rng.normal(label, 1.0), label=label, mass=rng.normal(size=4000))
+        code, _, err = self.call(*sample, "--protected-column", "mass", "--disco-lambda", "1", "--disco-reference", "none", "--epochs", "2",
+                                 "--batch-size", "500", "--output-dir", self.dir / "out")
+        self.assertEqual((code, err), (0, ""))
+        report = checks.strict_json(self.dir / "out" / "run_summary.json")["decorrelation"]
+        self.assertEqual([report.get(k) for k in ("batches", "batches_without_penalty", "share_without_penalty")], [8, 0, 0.0])
+
     def test_penalty_against_the_numpy_reference(self):
         """A6: background only, weights |w|, in float32 also for half-precision outputs."""
         rng = np.random.default_rng(9)
@@ -654,6 +713,44 @@ class RefusalTests(TrainerCase):
             self.call(*sample, "--epochs", "1", "--seed", "3", "--output-dir", self.dir / "out")
         for name in ("run_summary.json", "test_scores.csv", "val_scores.csv", "training_log.json"):
             self.assertFalse((self.dir / "out" / name).exists(), name)
+
+    def test_files_of_an_earlier_run(self):
+        """A refused run changes neither the configuration nor the checkpoints; a run whose training starts replaces both."""
+        sample = write_sample(self.dir, a=np.arange(40.0), same=np.ones(40), label=np.arange(40) % 2)
+        self.train(*sample, "--features", "a", "--epochs", "2")
+        folder = self.dir / "out"
+        names = ("config.json", "best.pt", "last.pt", "run_summary.json")
+        before = {name: (folder / name).read_bytes() for name in names}
+        for bad in (["--features", "nothing"], ["--hidden-dim", "0"], ["--protected-column", "same", "--disco-lambda", "1"]):
+            self.assertEqual(self.call(*sample, "--seed", "9", *bad, "--output-dir", folder)[0], 2, bad)
+            self.assertEqual({name: (folder / name).read_bytes() for name in names}, before, bad)
+        self.assertEqual(self.call(*sample, "--features", "a", "--seed", "9", "--lr", "1e30", "--epochs", "2", "--grad-clip", "0", "--output-dir", folder)[0], 2)
+        self.assertEqual(json.loads((folder / "config.json").read_text())["seed"], 9)
+        self.assertFalse((folder / "best.pt").exists() or (folder / "run_summary.json").exists())    # no epoch was a best one
+        self.assertEqual(torch.load(folder / "last.pt", weights_only=True)["config"]["seed"], 9)
+
+    def test_resume_in_the_same_folder(self):
+        """The file that --resume reads stays until the next epoch replaces it, also when that epoch never ends."""
+        options = [*write_sample(self.dir, a=np.arange(200.0) % 7, label=np.arange(200) % 2), "--epochs", "4", "--batch-size", "20"]
+        whole = self.train(*options, out="whole")
+        folder = self.dir / "part"
+        self.assertEqual(self.call(*options, "--stop-after-epoch", "2", "--output-dir", folder)[0], 0)
+        resumed = [*options, "--resume", folder / "last.pt", "--output-dir", folder]
+        before = {name: (folder / name).read_bytes() for name in ("best.pt", "last.pt")}
+        with mock.patch.object(training_loop, "_train_one_epoch", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.call(*resumed)
+        self.assertEqual({name: (folder / name).read_bytes() for name in before}, before)
+        self.assertEqual(self.call(*resumed)[0], 0)
+        done = checks.strict_json(folder / "run_summary.json")
+        self.assertEqual((done["model_hash"], done["metrics"]), (whole["model_hash"], whole["metrics"]))
+        # nothing left to train: the checkpoints stay
+        self.assertEqual(self.call(*resumed)[0], 0)
+        self.check_files("part")
+        # another folder that holds an older run: its checkpoints go
+        self.train(*options, "--seed", "5", out="other")
+        with mock.patch.object(training_loop, "_train_one_epoch", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.call(*options, "--seed", "6", "--output-dir", self.dir / "other")
+        self.assertFalse((self.dir / "other" / "best.pt").exists() or (self.dir / "other" / "last.pt").exists())
 
     def test_earlier_abbreviations_still_work(self):
         """The long options of 33407bfa9; every prefix that named one of them must still do so."""

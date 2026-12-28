@@ -22,7 +22,7 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 
 ## Budget rule of Section 3.9 not kept (2026-12-28)
 
-A lane may use at most 1.5 times the core-hours its card first declared and is parked beyond. The orchestrator raised the limits of these lanes further, without asking the author: P2 (declared 15, limit 22.5, used 32.5), Q2 (25, 37.5, 48.5; about 6.5 of it lost on a failed node), G (32, 48, 51.1), Q1 (40, 60, 60.5), L (4, 6, 7.6). The total of 1,000 and the 30% reserve were kept. Noticed at the first review of L; L was parked then, and no lane gets hours beyond the rule since.
+A lane may use at most 1.5 times the core-hours its card first declared and is parked beyond. The orchestrator raised the limits of these units further, without asking the author: P2 (declared 15, limit 22.5, used 32.5), Q2 (25, 37.5, 48.5; about 6.5 of it lost on a failed node), G (32, 48, 51.1), Q1 (40, 60, 60.5), L (4, 6, 7.6), and the join JN-3 (15, 22.5, 26.9). The total of 1,000 and the 30% reserve were kept. Noticed at the first review of L; L was parked then, and no lane gets hours beyond the rule since.
 
 ## Parked for the budget (2026-12-28)
 

@@ -145,7 +145,8 @@ unblinding.
 
 `<plugin root>/skills/hep-ml/scripts/train_bdt.py` is the executable path (backends xgboost, or scikit-learn
 HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip command when missing). Read `--help`.
-- **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), so
+- **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), or from a
+  manifest (see "Resampled training weights and user-supplied folds"), so
   the fold manifest passes `check_split_integrity.py` and every event is scored by a model whose fit never used it.
   Integer keys are exact at any size, and a key gives the same fold whether the file stores it as 1, 1.0 or "1"; store
   numbers above 2^53 as integers, because a float column has already merged neighbours. Text in exponent notation
@@ -156,13 +157,12 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   include test-fold events, inform it (not nested cross-validation).
 - **Negative weights.** XGBoost refuses negative weights ("Weights must be positive values"; checked with xgboost
   3.4.1). `--negative-weights` has no default: `reject`, `abs-train-signed-eval` (train on |w|, which learns the
-  positive plus negative density) or `drop` (from training only, which learns the positive-weight density). Both
+  positive plus negative density) `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
   distort the learned density where negative weights matter, so either is acceptable only when you show the effect
   against a signed-weight or resampled training ([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights",
   options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points always use
   the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
-  apart. Resampling (`assets/hep_metrics.py` `cell_resample`) is the alternative that keeps positive weights without
-  |w|.
+  apart. `resample` keeps positive weights without |w| (see "Resampled training weights and user-supplied folds").
 - **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
   default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
   training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the
@@ -189,8 +189,8 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
 - **Importance.** Gain and cover from the boosters, TreeSHAP from `pred_contribs` on the test folds.
 - **Persistence.** `save_model` as JSON or UBJSON only; never pickle (it runs code on load). scikit-learn has no
   pickle-free format, so its models are hashed, not saved.
-- **Working points** come from the out-of-fold scores with physical weights on simulation; their efficiencies in data
-  are measured separately (tag-and-probe or control samples).
+- **Working points** come from the out-of-fold scores with physical weights on simulation, with uncertainties, and per
+  bin on request: see "Working points per bin"; their efficiencies in data are measured separately (tag-and-probe or control samples).
 - **Regression.** `"task": "regression"` (objective `rmse`) fits an energy or momentum calibration with the same
   folds; the test folds give the RMSE, the bias and the ml-artifact regression checks (response and resolution in bins
   of the true and of the predicted value, the outlier fraction; closure on another truth spectrum needs a second
@@ -242,7 +242,7 @@ classes there and their uncertainties; with `working_point_bins` also for each b
 ```
 
 - **The bin column** can be pT, energy, rigidity, a period number; it need not be a feature. A bin holds `low <= value < high`, the last
-  one also its upper edge; a column stored in single precision is compared with the edges in single precision. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
+  one also its upper edge; a column stored in single precision, unless it holds integers only, is compared with the edges in single precision. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
   `rows_outside` counts them and the run warns. The result is `working_points_per_bin`, in the output and in `run_summary.json`.
 - **Efficiency reached and target.** No cut divides rows with equal scores, and a small model gives few distinct scores, so
   `signal_efficiency` can lie well above the target. Quote the value reached. `signal_fraction_at_cut` is the share of the signal
@@ -311,11 +311,14 @@ positive plus negative and `drop` the positive one.
   the value used in the distance, and how far, in units of the scale, an event with the feature lies from one without. The BDT itself still
   sees the missing value.
 - The run ends as `incomplete` when a negative weight is left: the class has a negative sum in some part, or events with
-  a negative weight have exact copies in feature space. The output gives, per fold, part and class, the number and sizes of
+  a negative weight have exact copies in feature space. For the validation part this holds only with early stopping, since
+  nothing else reads these weights. The output gives, per fold, part and class, the number and sizes of
   the cells. A cell of hundreds of events averages over a wide region: compare its extent with the structures the classifier
   should learn.
 - Run the same configuration once with `abs-train-signed-eval` and once with `resample`: the other policies ignore the two
-  keys, and the difference is the effect of the distorted density that the warning of the run asks for.
+  keys, and the difference is the effect of the distorted density that the warning of the run asks for. It also holds the
+  statistical noise of the averaged weights, which dominates with few events or a small net weight: repeat both with other
+  seeds, or with more events, before you call the difference an effect of the density.
 - For a classifier only: in a regression the averaging would mix events with different targets.
 
 **Folds that follow a run, a period or a simulation seed: `fold_manifest`.** By default events are assigned one by one, so events of
@@ -330,7 +333,8 @@ and add `"fold_manifest": "folds.json", "id": "id", "folds": 5` to the configura
 
 - `id` is required, and the table and the manifest must hold the same ids. The group columns of the table must give the groups of the
   manifest; their names come from its `assignment` record (written with `--mode hash`), otherwise from
-  `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused.
+  `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused, and so is
+  one that lies in `--out-dir` under a name that the run writes, such as `fold_manifest.json`: it would be lost.
 - Prefer `--mode hash`: a run that is added later then has a defined fold. It balances nothing, so with few groups the folds
   are uneven; `--stratify-column` with random groups balances the classes instead.
 - The validation part of each fold holds whole groups too, about `validation_fraction` of the groups and at least two. When every group
@@ -376,7 +380,9 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   passed, and empty not checked. The full model flags about 1% of training-like events by construction, so do not cut on
   the flag, and expect `--on-out-of-domain reject` to refuse a large sample. Compare one fraction with this 1%:
   `domain.full_model.flagged / domain.full_model.checked`. `domain.out_of_domain / domain.checked` is larger, because its
-  denominator leaves out most events that passed the range check. `domain.range_failures` counts among all events; judge it
+  denominator leaves out most events that passed the range check. `domain_check.models` gives the same two numbers for each
+  pattern of missing features, beside the fraction that the training run expects (`expected_at_most`, `limit_95`), which is a
+  better scale than the 1% after a small training sample. `domain.range_failures` counts among all events; judge it
   against `rows`. A different rate of missing values gives a warning.
 - **Output.** A CSV file (id, fold, score, calibrated score, domain flag, kept columns) and a record beside it
   (`FILE.csv.json`) with the model hash, the calibration, the fold rule and the declared region. Name every column that a
@@ -388,7 +394,18 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   hashed. A number that is no training text but lies within 1e-6 (relative) of a training number, or of its half- or
   single-precision value, is rejected; so is a whole number written differently (`007` for 7). A value printed with six or
   fewer digits, or in another notation (`0,15`), can still pass as a new group and give a wrong fold. So prefer integers or
-  words as group names, and copy the column unchanged into every sample.
+  words as group names, and copy the column unchanged into every sample. Event keys and ids that are time stamps lie closer than
+  1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed. In a
+  large sample some new events come that near by chance. Many more than chance gives are refused; otherwise the number, examples
+  and the expectation are a warning and stand in `not_checked`. Then look at the examples: if they are training events, restore their names.
+- **Group names alone are not proof.** When `compared_by` is only `group`, and the sample can hold training events, a wrong or rounded group name that is itself a
+  training group (1.05 written as 1.1) cannot be noticed, and its training events can be scored by a model that saw them;
+  `unknown_groups` then says 0. Give the training an `id` that names the event, and keep that column in every sample: the
+  tool then refuses such events.
+- **Events without a group** (empty or null). If the manifest was made with `--null-group-policy own-group`, each is a group of
+  its own named by its id, so a training event keeps its fold and a new event gets one like any new group. The sample must
+  have the id column of the training. After a training without such events they are refused: leave them out, or train again
+  with `own-group`. `events_without_group` counts them.
 - **Unknown groups.** When folds follow groups, stderr and `unknown_groups` state how many events are in groups that the
   training did not have, and how many training groups occur. Score the training sample once as a test: the numbers must be
   0 and all.

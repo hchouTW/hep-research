@@ -139,7 +139,8 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   twice. Exact copies under other ids are found by the check `duplicates`.
 - **One file for a class and process** cannot be compared with anything; `not_in_verdict` names it. If that holds for all of them, a comparison
   asked for with `--source-column` is incomplete.
-- **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others.
+- **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others; fewer are
+  named in `not_in_verdict`.
 - **Exit code 0 with the verdict `values-to-check` is not a clean table.** Some values stand out, but a rule lets them through because ordinary
   features have them too. They are no findings; `values_to_check` lists each with its share, the reason and the two options that declare it:
 
@@ -158,13 +159,17 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
 - **Ordinary features that are findings.** An isolation of exactly 0 in a continuous feature, or a real saturation: declare them with `--real-values`.
 - **Few groups.** If each group has one class, `implausibly-strong` and `separates-without-order` count groups, not rows, and also the number of
   features. With 10 or fewer groups per class even a label copy cannot be told from a run offset: the feature is then in `may_be_chance`, exit
-  code 3. With 20 per class it was a finding in all toys. Without `--group-column` the tool cannot know this, and takes run offsets for leaks.
+  code 3. With 20 per class it was a finding in all toys. `class-only` counts groups in the same way for a feature that hardly varies within a
+  group, such as a flag per run: with few runs one class can have one value by chance. Something that varies within the runs of one class and is
+  constant in the other is a finding with two runs already. Without `--group-column` the tool cannot know this, and takes run offsets for leaks.
 - **Large tables.** Above `--max-probe-rows` (20,000) the permuted labels use a random sample of whole events; `sampled` says so.
 - **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
   clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
   1,000,000 rows with 20 features take about 40 s and 1 GB.
 - **Not covered:** a copy under another id that is not exact (rounded, in single precision, shifted by 1e-9); a leak that only a combination of
-  features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers. An empty report is no proof of a clean table.
+  features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers, of one with
+  fewer than 50 distinct values (cos theta in steps of 0.05), or of a rounded one where it is less than `--spike-ratio` times as frequent as
+  its neighbors. An empty report is no proof of a clean table.
 - Do not run it on observed data of a blinded region: it prints values and fractions of the features.
 
 ## Running a hyperparameter search

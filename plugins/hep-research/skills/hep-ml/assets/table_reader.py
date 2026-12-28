@@ -28,7 +28,7 @@ tree of a ROOT file, needed when the file has several, and is refused for the ot
 
 List columns (Parquet, ROOT; also of fixed length) come back as an object array with one array per row, not padded.
 Nulls (Parquet, RNTuple): None in read_cells; NaN in a float type; refused with column and row in as_stored and in an
-integer type. Text with a NUL character is refused, because an array would lose it at the end. A row without a list (null, not an empty list) is refused outside read_cells. Dates, decimals, records and
+integer type, unless iter_table is given the column in nulls_allowed: a missing group is then "" or NaN. Text with a NUL character is refused, because an array would lose it at the end. A row without a list (null, not an empty list) is refused outside read_cells. Dates, decimals, records and
 lists of lists are refused.
 Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a package is missing, exit 3).
 """
@@ -443,8 +443,22 @@ def _column_cells(np, column: _Column) -> list:
             for absent, length, end in zip(column.absent.tolist(), column.lengths.tolist(), ends)]
 
 
-def _column_array(np, path, name, column: _Column, first, stored, dtype):
+def _with_empty_cells(np, path, name, column: _Column):
+    """A stored column in which a null is an empty cell: NaN in a float type, otherwise "" among the values as text."""
+    values = _stored_array(path, name, column.values)
+    if values.dtype.kind == "f":
+        values = values.copy()
+        values[column.null] = np.nan
+        return values
+    texts = values.astype(np.str_)
+    texts[column.null] = ""
+    return texts
+
+
+def _column_array(np, path, name, column: _Column, first, stored, dtype, nulls_allowed=False):
     """The array of the interface; first: the table row of the first row of the chunk."""
+    if nulls_allowed and stored and column.lengths is None and column.null.any() and column.values.dtype.kind != "b":
+        return _with_empty_cells(np, path, name, column)
     ends = None if column.lengths is None else np.cumsum(column.lengths)
 
     def row_of(i):
@@ -516,14 +530,17 @@ def read_cells(path, columns=None, *, tree: str | None = None) -> dict[str, list
 
 
 def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows: int | None = 100_000,
-               tree: str | None = None):
+               tree: str | None = None, nulls_allowed=()):
     """Yield {column: array} for consecutive chunks of at most chunk_rows rows (None: one chunk). A chunk can be shorter,
-    for example at the end of a basket. The first chunk comes also for a table without rows, so that its columns are known."""
+    for example at the end of a basket. The first chunk comes also for a table without rows, so that its columns are known.
+
+    nulls_allowed: columns of as_stored in which a null (Parquet, RNTuple) is an empty cell instead of an error: NaN in a float type,
+    otherwise "" and the other values of this chunk as text."""
     if chunk_rows is not None and (isinstance(chunk_rows, bool) or not isinstance(chunk_rows, int) or chunk_rows < 1):
         raise TableError("chunk_rows must be a positive integer or None")
     kind, np = _table_format(path, tree), _numpy()
     dtype = _float_or_integer_type(np, dtype)
-    stored = {as_stored} if isinstance(as_stored, str) else set(as_stored)
+    stored, nulls_allowed = ({names} if isinstance(names, str) else set(names) for names in (as_stored, nulls_allowed))
     absent = sorted(stored - set(table_columns(path, tree=tree)))
     if absent:
         raise TableError(f"{path}: column(s) {absent} not found")
@@ -534,7 +551,7 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
         return
     if kind in _COLUMNAR:
         for first, chunk in _column_chunks(np, kind, path, columns, chunk_rows, tree):
-            yield {name: _column_array(np, path, name, c, first, name in stored, dtype) for name, c in chunk.items()}
+            yield {name: _column_array(np, path, name, c, first, name in stored, dtype, name in nulls_allowed) for name, c in chunk.items()}
         return
     arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype)
               for name, a in _npz_arrays(np, path, columns).items()}

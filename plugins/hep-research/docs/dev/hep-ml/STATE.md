@@ -29,3 +29,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-28 12:42 UTC trains 10 to 12 landed: C1, B2, P2
 - 2026-12-28 14:50 UTC trains 13 to 16 landed: C2, P1, JN-2, N1, Q2
 - 2026-12-28 16:16 UTC trains 17 to 19 landed: B1, M1, FIX-1, G
+- 2026-12-28 19:08 UTC trains 17 to 20 landed: B1, M1, FIX-1, G, JN-1
