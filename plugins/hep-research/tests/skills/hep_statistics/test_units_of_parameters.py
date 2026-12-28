@@ -381,6 +381,76 @@ class SweightedUnits(unittest.TestCase):
             self.assertGreater(sw.chain(m, t * 1e-12, 0.5, 0.05)["sigma"]["asymptotic"] / 1e-12 / ref, 1e3)
 
 
+class SweightedYields(unittest.TestCase):
+    """SWEIGHTED-YIELDS-UNDAMPED-NEWTON: the extended fit of the two yields, small, narrow or absent signals."""
+
+    @staticmethod
+    def sample(seed):
+        """(events x 2 densities, n): a Gaussian signal on a flat background, positions, widths and sizes at random."""
+        r = np.random.default_rng([41, seed])
+        n, mean, width = int(10 ** r.uniform(1.8, 4)), r.uniform(0.1, 0.9), 10 ** r.uniform(-2.5, -0.5)
+        s = r.normal(mean, width, 4 * n + 10)
+        s = s[(s >= 0) & (s <= 1)][:r.binomial(n, r.choice([0.0, 0.01, 0.1, 0.4, 0.8]))]
+        m = np.concatenate([s, r.uniform(0, 1, n - len(s))])
+        return np.column_stack([sw.f_sig(m, mean, width), np.ones(n)]), n
+
+    def yields(self, F):
+        try:
+            return sw.fit_yields(F)
+        except sw.SWeightError as exc:
+            self.fail(str(exc))
+
+    def test_yields_against_scipy(self):
+        # n_s + n_b = n at the maximum; the signal share is the root of d ln L where the density is positive (brentq)
+        for seed in range(60):
+            F, n = self.sample(seed)
+            f = F[:, 0] - 1
+            low, high = -1 / f.max(), -1 / f.min()
+            gap = 1e-12 * (high - low)
+            share = optimize.brentq(lambda z: float(np.sum(f / (1 + z * f))), low + gap, high - gap, xtol=1e-14)
+            with self.subTest(seed=seed):
+                y = self.yields(F)
+                self.assertAlmostEqual(y[0] / n, share, delta=1e-7)
+                self.assertAlmostEqual(y.sum() / n, 1.0, delta=1e-9)
+
+    def test_two_kinds_of_events_against_sympy(self):
+        # a events with density ratio p, b events with ratio q: the likelihood equations solved by SymPy
+        import sympy
+        s, b = sympy.symbols("s b", real=True)
+        for a, c, p, q in ((5, 95, 60, sympy.Rational(1, 10)), (1, 400, 100, sympy.Rational(1, 2)),
+                           (30, 70, 20, sympy.Rational(1, 100)), (50, 50, 3, sympy.Rational(1, 3))):
+            d, e = p * s + b, q * s + b
+            sol = [v for v in sympy.solve([a * p / d + c * q / e - 1, a / d + c / e - 1], [s, b], dict=True)
+                   if d.subs(v) > 0 and e.subs(v) > 0]
+            self.assertEqual(len(sol), 1)
+            F = np.array([[float(p), 1.0]] * a + [[float(q), 1.0]] * c)
+            with self.subTest(events=(a, c)):
+                y = self.yields(F)
+                self.assertAlmostEqual(y[0], float(sol[0][s]), delta=1e-6)
+                self.assertAlmostEqual(y[1], float(sol[0][b]), delta=1e-6)
+
+    def test_density_is_positive_and_components_can_be_swapped(self):
+        for seed in range(60, 120):
+            F, n = self.sample(seed)
+            with self.subTest(seed=seed):
+                y = self.yields(F)
+                self.assertGreater(float((F @ y).min()), 0.0)
+                np.testing.assert_allclose(self.yields(F[:, ::-1])[::-1] / n, y / n, atol=1e-9)
+
+    def test_negative_control_full_newton_steps_leave_the_domain(self):
+        left = 0
+        for seed in range(60):
+            F, n = self.sample(seed)
+            y = np.array([n / 3, 2 * n / 3])
+            for _ in range(100):
+                d = F @ y
+                if d.min() <= 0:
+                    left += 1
+                    break
+                y = y + np.linalg.solve((F.T / d ** 2) @ F, (F / d[:, None]).sum(axis=0) - 1.0)
+        self.assertGreater(left, 5)
+
+
 SIGNALS = ((10.0, 20.0, 10.0, 2.0), (2.0, 10.0, 20.0, 10.0))
 BACKGROUND = (100.0, 80.0, 60.0, 40.0)
 

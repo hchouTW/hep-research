@@ -74,13 +74,30 @@ def f_sig(m, mean, width):
 
 
 def fit_yields(F):
+    """Extended maximum-likelihood yields (Newton). -ln L is convex, but a full step can leave the region where every
+    event has a positive density and end at another stationary point: a step is halved until it stays inside and -ln L
+    does not rise."""
+    def neg_log_l(v):
+        dens = F @ v
+        return float(np.sum(v) - np.sum(np.log(dens))) if np.all(dens > 0) else math.inf
     y = np.array([F.shape[0] / 3, 2 * F.shape[0] / 3])
+    value = neg_log_l(y)
     for _ in range(100):
         D = F @ y
         g = (F / D[:, None]).sum(axis=0) - 1.0
         H = -(F[:, :, None] * F[:, None, :] / (D ** 2)[:, None, None]).sum(axis=0)
-        step = np.linalg.solve(H, -g)
-        y = y + step
+        try:
+            step = np.linalg.solve(H, -g)
+        except np.linalg.LinAlgError:
+            raise SWeightError("the yield fit is singular: signal and background are not distinct") from None
+        for _ in range(60):
+            new = neg_log_l(y + step)
+            if new <= value + 1e-12 * (1.0 + abs(value)):   # rounding of a sum over the events
+                break
+            step = 0.5 * step
+        else:
+            break
+        y, value = y + step, new
         if np.max(np.abs(step)) < max(1e-10, 1e-11 * F.shape[0]):   # events; rounding grows with the sample
             return y
     raise SWeightError("the yield fit did not converge in 100 Newton steps")
