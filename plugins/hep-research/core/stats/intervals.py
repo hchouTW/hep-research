@@ -57,13 +57,15 @@ core/stats/applicability_table.json) are printed as "assumption_ledger"; --appli
 declarations and decision records (hep-statistics reference applicability.md); the ordering and test-statistic
 components come from the R8 registry (--extension-registry FILE --allow-plugin for user components).
 An empty Neyman acceptance set (for example n = 0 with b = 3 and ordering upper or central) is a result: the interval
-is reported empty ("empty": true, a warning), status ok, as on the toy path when no grid value accepts the data. On
-the toy path a construction that accepts only the POI's bound, by the q-mu test identically 0 there, cannot tell an
-upper end below the next grid value from an empty set: status incomplete (reason refine-grid, interval null,
-construction flag degenerate_bound_only and upper_end_below); refine the grid between the bound and that value.
+is reported empty ("empty": true, a warning), status incomplete (reason empty-interval), as on the toy path when no
+grid value accepts the data. On the toy path a construction that accepts only the POI's bound, by the q-mu test
+identically 0 there, cannot tell an upper end below the next grid value from an empty set: status incomplete (reason
+refine-grid, interval null, construction flag degenerate_bound_only and upper_end_below); refine the grid between the
+bound and that value.
 Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
 non-positive-definite Hessian for wald); 2 rejected input; 3 incomplete (a route or calibration that needs toys was
-not run, toy fits failed, a toy construction needs a finer grid, or the applicability declaration is missing).
+not run, toy fits failed, a toy construction needs a finer grid, the interval is empty, no limit in the scanned
+range, or the applicability declaration is missing).
 Standard library only.
 Importable: Problem, load_model, toy_dataset, asimov_dataset, wald_interval, profile_interval, neyman_grid,
 exact_count_interval, cls_scan, likelihood_ratio_test, norm_cdf, norm_upper_limit.
