@@ -8,6 +8,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+ONE_THREAD = dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"), "1")
 root, work = Path(sys.argv[1]), Path(sys.argv[2])
 ML, TESTS = "skills/hep-ml/", "tests.skills.hep_ml."
 TEMPLATES, CHECK, NETWORK, TRAINER, LOOP, EVENTS = (
@@ -140,7 +141,7 @@ def outcome(item):
             shutil.copy(source, place / part)
     (place / file).write_text(text.replace(old, changed) if old else text)
     res = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=place, capture_output=True, text=True,
-                         env={**os.environ, "OMP_NUM_THREADS": "1"})
+                         env={**os.environ, **ONE_THREAD})
     caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
     shutil.rmtree(place)
     return title, res.returncode, caught or res.stderr[-300:].split("\n")

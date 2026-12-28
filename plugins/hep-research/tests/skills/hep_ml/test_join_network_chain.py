@@ -23,6 +23,7 @@ except ImportError:  # pragma: no cover
     np = None
 
 ASSETS, SCRIPTS = checks.ML / "assets", checks.ML / "scripts"
+ONE_THREAD = dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"), "1")
 FIRST_ID = 2 ** 53 + 1            # as float64 it would be the number below
 DEFAULT = -999.9                  # not a single-precision number
 CUT = 5                           # --max-particles
@@ -40,7 +41,7 @@ def installed(suffix):
 def call(script, *arguments, code=(0,)):
     """The JSON object that a tool prints; for the trainer it is the last line. One thread: the networks are small."""
     res = subprocess.run([sys.executable, "-B", str(script), *map(str, arguments)], capture_output=True, text=True, timeout=900,
-                         env={**os.environ, "OMP_NUM_THREADS": "1"})
+                         env={**os.environ, **ONE_THREAD})
     if res.returncode not in code:
         raise AssertionError(f"{script}: exit {res.returncode}\n{res.stdout[-3000:]}{res.stderr[-3000:]}")
     return json.loads(res.stdout.splitlines()[-1] if Path(script).name == "train_classifier.py" else res.stdout)
