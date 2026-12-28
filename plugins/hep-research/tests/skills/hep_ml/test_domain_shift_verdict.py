@@ -665,13 +665,29 @@ class GroupedData(unittest.TestCase):
         _, critical = dsr.row_level_test(0.0, *samples, 2, 40000, self.rng, 0.05)
         np.testing.assert_allclose(critical, stats.norm.isf(0.025) * math.sqrt(variance), rtol=0.05)
 
-    def test_weights_of_a_value_that_a_sample_does_not_show(self):
-        """By hand: the other sample has the weights 1, 1, 1, 9, so its value 1 weighs 9 against 84 / 12 = 7 on average."""
-        other = (np.array([0, 0, 0, 1]), np.array([1.0, 1.0, 1.0, 9.0]))
-        absent = np.zeros(4, dtype=int)
-        np.testing.assert_allclose(dsr.relative_weights(absent, np.array([1.0, 2.0, 1.0, 2.0]), *other, 2)[1], 9 / 7)
-        np.testing.assert_allclose(dsr.relative_weights(*other, absent, np.ones(4), 2), [1 / 7, 9 / 7])
-        np.testing.assert_array_equal(dsr.relative_weights(absent, np.full(4, 3.0), *other, 2), [1, 1])
+    def test_spread_of_a_value_that_a_sample_does_not_show(self):
+        """By hand. The other sample has the weights 1, 1, 1, 9: n = 144 / 84, and its value 1 weighs 9 against 84 / 12 = 7 on
+        average. Weights 1, 2, 1, 2 without the value 1: n = 3.6. Pooled fractions 0.8 and 0.2; the variances add up to 1 / n."""
+        other, absent = (np.array([0, 0, 0, 1]), np.array([1.0, 1.0, 1.0, 9.0])), np.zeros(4, dtype=int)
+        pooled = np.array([0.8, 0.2])
+        content, variance = dsr.cell_spread(absent, np.array([1.0, 2.0, 1.0, 2.0]), *other, pooled)
+        np.testing.assert_allclose(content, [1.0, 0.2])
+        np.testing.assert_allclose(variance, np.array([1.0, 0.2 * 9 / 7]) / (1 + 0.2 * 9 / 7) / 3.6)
+        content, variance = dsr.cell_spread(absent, np.full(4, 3.0), *other, pooled)  # equal weights are known everywhere
+        np.testing.assert_allclose([content, variance], [pooled, pooled / 4])
+        content, variance = dsr.cell_spread(*other, absent, np.ones(4), pooled)  # one row holds 3/4 of the weight
+        # its own squares 3 / 144 and 81 / 144 against 0.8 / 7 / n and 0.2 x 9 / 7 / n: the larger ones are 0.8 / 12 and 81 / 144
+        np.testing.assert_allclose(variance, np.array([0.8 / 12, 81 / 144]) / (0.8 / 12 + 81 / 144) * 84 / 144)
+
+    def test_false_alarms_with_a_heavy_row_in_a_tail(self):
+        """General result: 70% zeros and an exponential tail, one of 3,000 single rows holds 20% of the weight, the other sample
+        has 2,000 rows. At most 10% true alarms: more than 8 of 40 have a probability of 1.5% (binomial)."""
+        rng, alarms = np.random.default_rng(97), 0
+        for _ in range(40):
+            a, b = (np.where(rng.random((n, 1)) < 0.3, rng.exponential(1.0, (n, 1)), 0.0) for n in (3000, 2000))
+            alarms += "x0" in report(columns(a, w=np.r_[749.75, np.ones(2999)]), columns(b, w=np.ones(2000)),
+                                     "--weight-column", "w")[1]["drivers"]
+        self.assertLessEqual(alarms, 8)
 
     def test_row_level_test_of_a_continuous_feature(self):
         """Third-party: the critical distance of merged cells lies within 5% of SciPy's asymptotic one."""

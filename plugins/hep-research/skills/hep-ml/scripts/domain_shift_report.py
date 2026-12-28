@@ -20,8 +20,8 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
   row level    the distance of two samples of independent rows with one common distribution, drawn from the pooled cell
                fractions (each sample counts with its effective rows; at most 256 merged cells, a feature with fewer distinct
                values keeps all). Equal weights: multinomial counts, exact in the ties. Other weights: Poisson counts
-               times the mean weight of the cell, so weights may depend on the feature; where a sample has no rows its
-               weights are taken from the other sample, but not below its average. A value that only an unweighted
+               times a weight per cell, so weights may depend on the feature; where a sample has no rows its weights
+               are taken from the other sample, but not below its average (cell_spread). A value that only an unweighted
                other sample shows, and that would carry large weights, is not covered.
   ties         without a group column a feature with a value held by more than 1/256 of the rows (flags, counts, zeros)
                also gets ks.p_ties from the row-level test, which decides: the asymptotic ks.p is far too large there.
@@ -272,21 +272,28 @@ def _tail(draws, observed: float, level: float):
     return (1 + int(np.sum(draws >= observed - margin))) / (len(draws) + 1), float(np.sort(draws)[-1 - allowed]) + margin
 
 
-def relative_weights(cells, w, other_cells, other_w, n_cells: int):
-    """Per cell, the mean weight of the rows of a sample there (weighted by the weights) over that of the whole sample, so that
-    n independent effective rows with the fraction q of the weight in a cell give its content the variance q x factor / n. It
-    is 1 for equal weights. In a cell without rows of the sample its weights are unknown: 1, or the factor of the other sample if
-    that is larger, because samples weighted alike have their large weights in the same place."""
+def cell_spread(cells, w, other_cells, other_w, pooled):
+    """(content, variance) per cell of a sample of independent rows whose distribution is the pooled one; contents are fractions
+    of the weight, n the effective number of rows. Equal weights: pooled and pooled / n. Other weights: a cell in which the mean
+    weight is f times that of the sample has the variance pooled x f / n. In a cell without rows of the sample f is unknown: 1, or
+    that of the other sample if it is larger, because samples weighted alike have their large weights in the same place. The
+    variance that the rows of a cell show, sum w^2, is a lower limit: one row can hold much of the weight. The sum over
+    the cells stays 1 / n."""
     import numpy as np
+    n = effective_groups(w)
     if (w == w[0]).all():
-        return np.ones(n_cells)
+        return pooled, pooled / n
 
-    def factor(cells, w):
-        content, squares = (np.bincount(cells, v, minlength=n_cells) for v in (w, w ** 2))
-        return np.divide(squares * w.sum(), content * np.sum(w ** 2), out=np.zeros(n_cells), where=content > 0)
+    def content_and_squares(cells, w):
+        return (np.bincount(cells, v, minlength=len(pooled)) / total for v, total in ((w, w.sum()), (w ** 2, w.sum() ** 2)))
 
-    own = factor(cells, w)
-    return np.where(own > 0, own, np.maximum(factor(other_cells, other_w), 1.0))
+    def relative(content, squares, n):
+        return np.divide(squares * n, content, out=np.zeros(len(pooled)), where=content > 0)
+
+    content, squares = content_and_squares(cells, w)
+    own, other = relative(content, squares, n), relative(*content_and_squares(other_cells, other_w), effective_groups(other_w))
+    variance = np.maximum(squares, pooled * np.where(own > 0, own, np.maximum(other, 1.0)) / n)
+    return np.maximum(content, pooled), variance / (variance.sum() * n)
 
 
 def _merged_cells(content):
@@ -300,29 +307,35 @@ def _merged_cells(content):
 
 def row_level_test(observed: float, reference, target, n_cells: int, resamples: int, rng, level: float):
     """(p-value, critical distance) of a KS distance when all rows are independent and both samples have one distribution. It
-    is drawn from the pooled cell fractions, each sample counting with its effective number of rows, so it is exact in the
-    ties: cell counts are multinomial for equal weights; for others a cell content is a Poisson count times its mean weight,
-    and the total is divided out to first order. reference, target: (cell of each row, positive weights)."""
+    is drawn from the pooled cell fractions, each sample counting with its effective number of rows, so it is right for ties:
+    cell counts are multinomial for equal weights; for others the content of a cell is a Poisson count times a weight, with the
+    mean and the variance of cell_spread, and the total is divided out to first order. reference, target: (cell of each
+    row, positive weights)."""
     import numpy as np
     rows = [effective_groups(w) for _, w in (reference, target)]
     pooled = sum(n * np.bincount(c, w, minlength=n_cells) / w.sum() for n, (c, w) in zip(rows, (reference, target)))
     merged = _merged_cells(pooled)
     pooled = np.bincount(merged, pooled)
     pooled /= pooled.sum()
-    samples = [(merged[c], w) for c, w in (reference, target)]
-    factors = [relative_weights(*samples[i], *samples[1 - i], len(pooled)) for i in (0, 1)]
-    below, distances = np.cumsum(pooled), []
+    samples, distances = [(merged[c], w) for c, w in (reference, target)], []
 
-    def moved(n, factor, m):
-        if (factor == 1).all():
-            return np.cumsum(rng.multinomial(round(n), pooled, size=m), axis=1) / round(n) - below
-        expected = np.divide(n * pooled, factor, out=np.zeros_like(pooled), where=factor > 0)
-        sums = np.cumsum(rng.poisson(expected, size=(m, len(pooled))) * (factor / n), axis=1)
-        return sums - below * sums[:, -1:]
+    def drawing(sample, other, n):
+        """Function of the number of draws: deviations of the cumulative distribution of the sample, one draw per row."""
+        cells, w = sample
+        if (w == w[0]).all():
+            return lambda m: np.cumsum(rng.multinomial(round(n), pooled, size=m), axis=1) / round(n) - np.cumsum(pooled)
+        content, variance = cell_spread(*sample, *other, pooled)
+        below = np.cumsum(np.bincount(cells, w, minlength=len(pooled))) / w.sum()
 
+        def draw(m):
+            moved = np.cumsum(rng.poisson(content ** 2 / variance, size=(m, len(pooled))) * (variance / content) - content, axis=1)
+            return moved - below * moved[:, -1:]
+        return draw
+
+    draw_reference, draw_target = drawing(*samples, rows[0]), drawing(*samples[::-1], rows[1])
     for first in range(0, resamples, RESAMPLES_PER_CHUNK):
         m = min(RESAMPLES_PER_CHUNK, resamples - first)
-        distances.append(np.max(np.abs(moved(rows[0], factors[0], m) - moved(rows[1], factors[1], m)), axis=1))
+        distances.append(np.max(np.abs(draw_reference(m) - draw_target(m)), axis=1))
     return _tail(np.concatenate(distances), observed, level)
 
 
@@ -517,19 +530,20 @@ def auc_test(sr, wr, kr, st, wt, kt, alpha: float) -> dict:
 
 def rank_sum_test(sr, wr, st, wt, alpha: float):
     """One-sided p-value and critical AUC of the rank-sum test for independent rows, with the variance of the pooled scores
-    (ties included), the effective numbers of rows and, for weights that depend on the score, relative_weights. Groups
+    (ties included), the effective numbers of rows and, for weights that depend on the score, cell_spread. Groups
     only add to this variance, and it does not vanish when a rare value is missing in a small sample. Returns (1, None) when all scores are equal."""
     import numpy as np
     from scipy.special import ndtr, ndtri
     rows_r, rows_t = effective_groups(wr), effective_groups(wt)
     both = rows_r + rows_t
     pooled, w = np.concatenate([sr, st]), np.concatenate([wr / wr.sum() * rows_r, wt / wt.sum() * rows_t]) / both
-    square = w * (_below(pooled, pooled, w) - 0.5) ** 2
     cells = np.unique(pooled, return_inverse=True)[1].ravel()
     merged = _merged_cells(np.bincount(cells, w))[cells]
-    (cr, ct), n_cells = np.split(merged, [len(sr)]), int(merged.max()) + 1
-    variance = sum(float(np.sum(square * relative_weights(*sample, n_cells)[merged])) / rows
-                   for sample, rows in (((cr, wr, ct, wt), rows_r), ((ct, wt, cr, wr), rows_t))) * both / (both - 1)
+    content = np.bincount(merged, w)
+    square = np.bincount(merged, w * (_below(pooled, pooled, w) - 0.5) ** 2) / content  # mean per cell
+    reference, target = zip(np.split(merged, [len(sr)]), (wr, wt))
+    variance = both / (both - 1) * sum(float(cell_spread(*sample, *other, content / content.sum())[1] @ square)
+                                       for sample, other in ((reference, target), (target, reference)))
     if variance < 1e-24:
         return 1.0, None
     auc = float(np.sum(wt * _below(st, sr, wr)) / wt.sum())
