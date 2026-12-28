@@ -174,8 +174,9 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix GRID-FIT-KINK (S1, advisory SFA-2026-200): covariance_fit.py, tabulated grid: the interpolated chi2 has
   kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
   stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
-  goes on inside the cells it touches, also from the 16 lowest nodes and, in a fit, from the lowest points that a
-  linearized prediction gives for the cells, and keeps the lowest end. Whether the fit converged is judged at that end.
+  goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the
+  lowest points that a linearized prediction gives for the cells, and keeps the lowest end. Whether the fit converged is judged at that end.
+  A point of a direction scan whose search left the box is now found on its edge (`converged_by`: `cells`).
   **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
   when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
   normalization nuisance; the output does not show whether a lower minimum exists.
