@@ -5,6 +5,27 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix CALO-SHAPE-SMALL-FLAT-TERM (S1, advisory SFA-2026-174; affected since 0.71.0): calorimeter_resolution.py --shape-fit: the flat term is a
+  small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. The fit was refused (20,000 entries
+  on 60 to 2,000 background entries), or printed a shifted floor with exit 0 (42.9 +- 7.0 instead of 39.6 +- 6.8 entries), or a floor of 0 on its
+  bound (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths. **Changed results**: repeat a
+  --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was free or constrained; or a result of any model with more than
+  1e7 entries. Other fits change by less than 5e-4 of an error (second seed).
+- sci-fix RING-MIRROR-PATH-LOST (S1, advisory SFA-2026-176; affected since 0.71.0): cherenkov_ring_reconstruction.py with a spherical mirror:
+  Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable
+  without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point. **Changed results**:
+  repeat spherical-mirror input in which the directions from the mirror centre to an emission point and to a pixel differ by more than 60 degrees,
+  or one of the two is farther than 0.87 radii from the centre; a hit with theta_rad null inside the acceptance is a sign of it. A point that was
+  found before is the same number.
+- sci-fix BACKGROUND-PROFILE-LARGE-COUNTS (S2, advisory SFA-2026-175; affected since 0.81.0): data_driven_background.py (abcd, on-off,
+  matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides
+  the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its
+  minimum in each count. **Changed results**: refused runs can be repeated; accepted ones need no repeat. Estimates and ends change by at most 5e-3
+  of the half width.
+- sci-fix CORE-NEWTON-NARROW-MINIMUM (S2, advisory SFA-2026-175; affected since 0.81.0): the core-newton component of the sampler-optimizer
+  extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now
+  refines the step and raises an error for a failed fit. **Changed results**: repeat every use from Python. A fit whose step was fine enough is
+  identical.
 - sci-fix UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-180; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:
   the Newton fit of the yields took full steps and could leave the region where every event density is positive, ending at another stationary point
   with a negative yield (20,000 events, 10 % signal of width 0.05: yields -9882 and 29882 instead of 1929 and 18071), or stop with a singular

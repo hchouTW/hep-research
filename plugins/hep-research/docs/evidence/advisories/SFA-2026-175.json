@@ -1,0 +1,77 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-175",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "BACKGROUND-PROFILE-LARGE-COUNTS",
+  "CORE-NEWTON-NARROW-MINIMUM"
+ ],
+ "summary": "Two callers of the core Newton fit used its fixed step for minima that are narrower. data_driven_background.py refused good inputs with large counts, and the core-newton extension component returned points beside the minimum to Python callers.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/data_driven_background.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "01486eed206d36209592bb258c86a5d7ad67dd80",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the releases were not run for this advisory",
+    "fixed_commit": "e7fe078ebba8fce3e669a69c71d160e8603e16e6"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/extension_points.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "d92263d251c62331fdec2709a13f98cf90c61ed1",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the releases were not run for this advisory",
+    "fixed_commit": "256a41b14f6b493225abe097394052af335aa616"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status of abcd, on-off, matrix-method and fake-factor",
+   "x and fun of the core-newton optimizer"
+  ],
+  "bias": "false refusals; core-newton: any distance from the minimum",
+  "trigger": "counts of about 1e6 and more; a parameter whose error is below about 1e-3"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/extension_points.py",
+    "skills/hep-statistics/scripts/data_driven_background.py"
+   ],
+   "how_to_recognize": "a data_driven_background.py run that reports a fit as not converged at counts above 1e5; any result obtained through the core-newton component from Python"
+  }
+ },
+ "remedy": "Repeat the refused runs, and every use of core-newton, with the fixed version. Accepted intervals of data_driven_background.py need no repeat.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+  "https://github.com/hchouTW/hep-research/commit/256a41b14f6b493225abe097394052af335aa616"
+ ]
+}

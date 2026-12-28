@@ -29310,6 +29310,443 @@
     "canonical JSON histograms only; the ROOT readers were not run"
    ],
    "note": "Rule for old results, tested on random inputs: 3,468 of 20,000 random efficiency pairs had another verdict; the rule (a bin content below 1) finds all, 0 missed (15,504 flagged). Unchanged results: with all contents of 1 or more every verdict was the same. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-189."
+  },
+  {
+   "id": "CALO-SHAPE-SMALL-FLAT-TERM",
+   "title": "calorimeter_resolution.py --shape-fit: the flat term is a small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. The fit was refused (20,000 entries on 60 to 2,000 background entries), or printed a shifted floor with exit 0 (42.9 +- 7.0 instead of 39.6 +- 6.8 entries), or a floor of 0 on its bound (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+     "basis": "third-party",
+     "detail": "the Poisson likelihood of a Gaussian and a constant on the bins of the fit, minimized with scipy.stats and Nelder-Mead; five samples, values and errors to 5e-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+     "basis": "locator",
+     "detail": "with every count at its expectation the maximum-likelihood estimates are the true parameters (Cowan, Cranmer, Gross, Vitells, arXiv:1007.1727v3, sec. 3.2, eqs. (23)-(25), p. 10); four histograms with 1e4 to 1e7 entries",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": "scifix:S2526",
+     "locator_id": "scifix:C2541"
+    }
+   ],
+   "commits": {
+    "parent": "5134407f293d0b9eae20dc50a3df05c24ad33fc0",
+    "fix": "9767174329b6362b4ce9e973ed465cd52c49ee4d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/calorimeter_resolution.py::_minimize",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter"
+     ]
+    }
+   ],
+   "gaps": [
+    "the likelihood of the SciPy oracle was written by the assistant",
+    "the late-tail model has no oracle test in the suite; a separate check found no point lower than the fit by more than 4e-6 in -ln L in 23 of 24 samples (SciPy on the likelihood of the tool), and one sample was refused (step_too_coarse)",
+    "6 of 42 and 3 of 25 late-tail histograms with up to 1e9 entries are still refused",
+    "1 of 420 fits without a flat term, with a tail power near its bound and an uncertainty seven times its yield, is now refused"
+   ],
+   "note": "Old against new on random inputs: two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases. Unchanged results: other fits change by less than 5e-4 of an error (second seed). VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-174."
+  },
+  {
+   "id": "RING-MIRROR-PATH-LOST",
+   "title": "cherenkov_ring_reconstruction.py with a spherical mirror: Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+     "basis": "third-party",
+     "detail": "Fermat: the path length is stationary at the reflection point; the root of its derivative by scipy.optimize.brentq, five geometries",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+     "basis": "third-party",
+     "detail": "the law of reflection on the unit circle as a polynomial in tan(beta / 2), its roots by SymPy; three geometries with rational coordinates",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "9767174329b6362b4ce9e973ed465cd52c49ee4d",
+    "fix": "0cde736f76598c29a83ab648198930de91d9c73e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py::inverse_mirror",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "where the mirror has three reflection points between the two directions, one is returned, as before; the others are not reported"
+   ],
+   "note": "Old against new on random inputs: 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12. Unchanged results: a point that was found before is the same number. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-176."
+  },
+  {
+   "id": "BACKGROUND-PROFILE-LARGE-COUNTS",
+   "title": "data_driven_background.py (abcd, on-off, matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its minimum in each count",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+    "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy",
+     "basis": "third-party",
+     "detail": "the on-off profile minimized with scipy.optimize and its rise by brentq; six inputs with up to 7e8 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0cde736f76598c29a83ab648198930de91d9c73e",
+    "fix": "e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/data_driven_background.py::Profile",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+      "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracle was written by the assistant",
+    "fval in the fit records is now -ln L above its minimum in each Poisson count, not without ln n! only"
+   ],
+   "note": "Old against new on random inputs: no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now. Unchanged results: estimates and ends change by at most 5e-3 of the half width. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-175."
+  },
+  {
+   "id": "CORE-NEWTON-NARROW-MINIMUM",
+   "title": "the core-newton component of the sampler-optimizer extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now refines the step and raises an error for a failed fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+     "basis": "third-party",
+     "detail": "the stationary point of a Poisson term with a constrained background by scipy.optimize.root; nominal yields 10 to 1e7",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+    "fix": "256a41b14f6b493225abe097394052af335aa616",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/extension_points.py::_core_newton",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracle was written by the assistant",
+    "reached from Python only; no command-line tool of the plugin selects this optimizer"
+   ],
+   "note": "Old against new on random inputs: 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated. Unchanged results: a fit whose step was fine enough is identical. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-175."
   }
  ],
  "documentation_fixes": [
