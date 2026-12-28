@@ -9,6 +9,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -544,6 +545,32 @@ class RunTests(unittest.TestCase):
             sample = tool.read_sample(work.folder / "control_target.npz", "target", tool.check_config(work.config)[0])
             first = tool.halves(sample, np.random.default_rng(0))
             self.assertFalse(set(sample["g"][first]) & set(sample["g"][~first]))
+
+    def test_judged_rows_entered_no_fit(self):
+        """Neither the correction, nor the domain, nor the matching of the conditions has seen a row it is judged on."""
+        def seen(*samples):
+            return {row.tobytes() for s in samples for row in s["C"]}
+        fits, matched = [], []
+        original = tool.Chain.fit, tool.matching_weights, tool.judge
+
+        def fit(trees, config, events, target, *more):
+            fits.append(seen(events, target))
+            return original[0](trees, config, events, target, *more)
+
+        def matching(trees, train, judged):
+            matched.append((seen(*train), seen(judged)))
+            return original[1](trees, train, judged)
+
+        def judge(trees, chain, replicas, domain, events, target, *more):
+            self.assertFalse(set().union(*fits) & seen(events, target))
+            return original[2](trees, chain, replicas, domain, events, target, *more)
+        with workspace(rows=1500, replicas=2) as work, unittest.mock.patch.object(tool.Chain, "fit", fit), \
+                unittest.mock.patch.object(tool, "matching_weights", matching), unittest.mock.patch.object(tool, "judge", judge):
+            code, answer = work.save().fit()
+        self.assertEqual((code, len(fits), len(matched)), (3, 3, 3), answer)
+        for train, judged in matched:
+            self.assertTrue(train and judged)
+            self.assertFalse(train & judged)
 
     def test_random_numbers_follow_the_id(self):
         """D3 for spike features: another row order gives every row the same value."""

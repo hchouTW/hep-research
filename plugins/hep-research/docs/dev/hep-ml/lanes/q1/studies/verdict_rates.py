@@ -18,12 +18,13 @@ TRUTHS = ("none", "ks-at-tolerance", "correlation-at-tolerance", "ks-twice", "co
 
 
 def cases():
+    """The tolerance of every case is one that its effective rows can just resolve: far from it all verdicts are trivial."""
     found = []
-    for rows, tolerance in ((500, 0.10), (5000, 0.05), (50_000, 0.02)):
-        found += [dict(rows=rows, tolerance=tolerance, weights=w, features=1, groups=0, grouped="none") for w in ("equal", "spread", "negative")]
-    found += [dict(rows=5000, tolerance=0.05, weights=w, features=n, groups=0, grouped="none") for n in (3, 8) for w in ("equal", "negative")]
+    for rows, tolerances in ((500, (0.15, 0.25, 0.25)), (5000, (0.05, 0.08, 0.08)), (50_000, (0.02, 0.03, 0.03))):
+        found += [dict(rows=rows, tolerance=t, weights=w, features=1, groups=0, grouped="none") for t, w in zip(tolerances, ("equal", "spread", "negative"))]
+    found += [dict(rows=20_000, tolerance=t, weights=w, features=n, groups=0, grouped="none") for n in (3, 8) for t, w in ((0.04, "equal"), (0.06, "negative"))]
     found += [dict(rows=100 * groups, tolerance=tolerance, weights="equal", features=2, groups=groups, grouped=grouped)
-              for groups, tolerance in ((12, 0.15), (20, 0.12), (100, 0.05)) for grouped in ("both", "target")]
+              for groups, tolerance in ((12, 0.18), (20, 0.14), (100, 0.06)) for grouped in ("both", "target")]
     return found
 
 
