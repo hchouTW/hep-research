@@ -286,5 +286,78 @@ class ProfileEnds(unittest.TestCase):
         self.assertGreater(abs(root / 1e-7 - 1), 0.1)
 
 
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class UnitsOfTheObservable(unittest.TestCase):
+    """A fit must not fail, or change, because the observable is given in another unit."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load()
+        cls.x, cls.start = peak_sample(3)
+
+    def scaled(self, out, unit):
+        f = np.array([1, 1, unit, unit, 1 / unit])
+        return np.array(list(out["parameters"].values())) / f, np.array(out["covariance"]) / np.outer(f, f)
+
+    def check(self, run):
+        self.assertEqual(run(1.0)["problems"], [])
+        p1, c1 = self.scaled(run(1.0), 1.0)
+        e1 = np.sqrt(np.diag(c1))
+        for unit in (1e-9, 1e-6, 1e-3, 1e3, 1e6, 1e9):
+            with self.subTest(unit=unit):
+                out = run(unit)
+                self.assertEqual(out["problems"], [])
+                p, c = self.scaled(out, unit)
+                np.testing.assert_allclose((p - p1) / e1, 0.0, atol=2e-3)
+                np.testing.assert_allclose(c / np.outer(e1, e1), c1 / np.outer(e1, e1), atol=5e-3)
+
+    def test_unweighted_fit(self):
+        def run(unit):
+            x, start = in_units(self.x, self.start, unit)
+            return self.tool.fit(x, 0.0, 10.0 * unit, start)
+        self.check(run)
+
+    def test_weighted_fit(self):
+        w = 1.0 / (0.2 + 0.06 * self.x)
+
+        def run(unit):
+            x, start = in_units(self.x, self.start, unit)
+            return self.tool.weighted_fit(x, w, 0.0, 10.0 * unit, dict(start, n_sig=600.0, n_bkg=600.0))
+        self.check(run)
+
+    def test_covariance_against_scipy_information(self):
+        # expected information of the extended mixture, sum over events of the score products (observed form), by SciPy
+        x, start = in_units(self.x, self.start, 1e-6)
+        out = self.tool.fit(x, 0.0, 1e-5, start)
+        self.assertEqual(out["problems"], [])
+        p = np.array(list(out["parameters"].values())) / np.array([1, 1, 1e-6, 1e-6, 1e6])
+
+        def density(q):
+            g = stats.norm.pdf(self.x, q[2], q[3]) / (stats.norm.cdf(10, q[2], q[3]) - stats.norm.cdf(0, q[2], q[3]))
+            return np.log(q[0] * g + q[1] * np.exp(q[4] * self.x) * q[4] / np.expm1(10 * q[4]))
+        h = np.array([0.1, 0.1, 1e-4, 1e-4, 1e-4])
+        score = np.column_stack([(density(p + h * e) - density(p - h * e)) / (2 * h @ e) for e in np.eye(5)])
+        want = np.sqrt(np.diag(np.linalg.inv(score.T @ score)))
+        got = np.sqrt(np.diag(np.array(out["covariance"]))) / np.array([1, 1, 1e-6, 1e-6, 1e6])
+        np.testing.assert_allclose(got, want, rtol=0.15)  # two estimators of one information, 600 events
+
+    def test_a_parameter_on_its_bound_is_still_reported(self):
+        # control: a peak far outside the range drives mu to the bound in every unit
+        for unit in (1e-6, 1.0, 1e6):
+            with self.subTest(unit=unit):
+                rng = np.random.default_rng(1)
+                x = 10 * (1 - np.abs(rng.normal(0, 0.05, 400)))
+                x = np.concatenate([x, rng.uniform(0, 10, 400)])
+                xu, su = in_units(x[(x > 0) & (x < 10)], dict(self.start, mu=9.5), unit)
+                out = self.tool.fit(xu, 0.0, 10.0 * unit, su)
+                self.assertTrue(any("on a bound" in p and "mu" in p for p in out["problems"]), out["problems"])
+
+    def test_control_the_absolute_bound_tolerance_covers_a_whole_range(self):
+        # negative control: with x in [0, 1e-6] the old tolerance 1e-6 max(1, width) puts every mu "on a bound"
+        lo, hi = self.tool._bounds(0.0, 1e-6, 600)[2]
+        self.assertTrue(all(min(mu - lo, hi - mu) < 1e-6 * max(1.0, hi - lo) for mu in np.linspace(lo, hi, 11)))
+        self.assertFalse(any(min(mu - lo, hi - mu) < 1e-6 * (hi - lo) for mu in np.linspace(lo, hi, 11)[1:-1]))
+
+
 if __name__ == "__main__":
     unittest.main()

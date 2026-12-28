@@ -142,6 +142,19 @@ def _hessian(f, x0, steps):
     return h
 
 
+def _inverse_positive(h):
+    """Inverse of a symmetric matrix that must be positive definite (LinAlgError otherwise). The eigenvalues are taken
+    after scaling to a unit diagonal: parameters in very different units (a yield and a width in TeV) spread the raw
+    eigenvalues beyond the rounding of eigvalsh, while the scaling does not change their signs."""
+    d = np.sqrt(np.diag(h)) if np.all(np.diag(h) > 0) else None
+    if d is None or not np.all(np.isfinite(h)):
+        raise np.linalg.LinAlgError
+    unit = 0.5 * (h + h.T) / np.outer(d, d)
+    if np.any(np.linalg.eigvalsh(unit) <= 0):
+        raise np.linalg.LinAlgError
+    return np.linalg.inv(unit) / np.outer(d, d)
+
+
 def fit(x, lo, hi, start, profile_parameter="n_sig"):
     x = np.asarray(x, dtype=float)
     if x.size == 0 or np.any(x < lo) or np.any(x > hi):
@@ -153,10 +166,10 @@ def fit(x, lo, hi, start, profile_parameter="n_sig"):
     # L-BFGS-B often ends with "ABNORMAL" (line search) at a true minimum when ftol is this tight, so convergence is
     # judged by a repeat pass that no longer lowers -log L and by the estimated distance to the minimum (EDM) below
     problems = [] if res.stable else ["-log L still falling after 5 minimizer passes"]
-    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * max(1.0, abs(b - a))]
+    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * (b - a)]
     # n_sig at its lower bound is a boundary estimate, not a failed fit: the profile interval then starts at the bound
     # and the Hesse error is not used (coverage counts the toy through the profile interval only; STH-T3.2)
-    signal_boundary = on_bound == ["n_sig"] and theta[0] - bounds[0][0] < 1e-6 * max(1.0, bounds[0][1] - bounds[0][0])
+    signal_boundary = on_bound == ["n_sig"] and theta[0] - bounds[0][0] < 1e-6 * (bounds[0][1] - bounds[0][0])
     if on_bound and not signal_boundary:
         problems.append(f"on a bound: {on_bound}")
     # Hessian steps on each parameter's natural scale (yields ~ sqrt(N), mu and sigma ~ sigma, slope ~ 1/width), so the
@@ -164,9 +177,7 @@ def fit(x, lo, hi, start, profile_parameter="n_sig"):
     steps = 1e-3 * _scales(dict(zip(NAMES, theta)), lo, hi)
     hess = _hessian(f, theta, steps)
     try:
-        cov = np.linalg.inv(hess)
-        if np.any(np.linalg.eigvalsh(0.5 * (cov + cov.T)) <= 0):
-            raise np.linalg.LinAlgError
+        cov = _inverse_positive(hess)
         grad = np.array([(f(theta + e) - f(theta - e)) / (2 * s) for e, s in zip(np.diag(steps), steps)])
         free = [i for i in range(len(theta)) if NAMES[i] not in on_bound]
         edm = float(0.5 * grad[free] @ cov[np.ix_(free, free)] @ grad[free])
@@ -461,7 +472,7 @@ def weighted_fit(x, w, lo, hi, start, kind="known", F=None, comp=0):
     res = _minimize(f, np.array([start[k] for k in NAMES], float), bounds, _scales(start, lo, hi))
     theta = res.x
     problems = [] if res.stable else ["-log L still falling after 5 minimizer passes"]
-    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * max(1.0, abs(b - a))]
+    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * (b - a)]
     if on_bound:
         problems.append(f"on a bound: {on_bound}")
     steps = 1e-3 * _scales(dict(zip(NAMES, theta)), lo, hi)
@@ -470,9 +481,7 @@ def weighted_fit(x, w, lo, hi, start, kind="known", F=None, comp=0):
            "sum_w2": float(np.sum(w * w)), "kish_effective_events": float(np.sum(w) ** 2 / np.sum(w * w)),
            "negative_weights": int(np.sum(w < 0)), "problems": problems}
     try:
-        hinv = np.linalg.inv(hess)
-        if np.any(np.linalg.eigvalsh(0.5 * (hess + hess.T)) <= 0):
-            raise np.linalg.LinAlgError
+        hinv = _inverse_positive(hess)
     except np.linalg.LinAlgError:
         problems.append("the weighted Hessian is not positive definite")
         return out
