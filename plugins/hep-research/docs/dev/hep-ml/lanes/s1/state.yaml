@@ -1,11 +1,11 @@
 unit: S1
-status: gates passed, ready for review
-head: 9e1cc9a49c4b3e935b1b8a18e8060d8b2b576c4a
+status: review round 1 answered, gates passed again, ready for the recheck
+head: a706e9abdd579ff7f8189329b775536ab7d4b47c
 card_sha256: 94514377a528fff87c34673310969a484345786c6c94767294de1c385037c0e4
 gates:  # all at head; evidence in <work root>/lanes/s1/
   G1: pass
-  G2: pass  # second run; the first had one timeout of a gloo test on hpa-wn24
-  G3: pass  # second run; the first had the same timeout on hpa-wn17
+  G2: pass
+  G3: pass
   G4: pass
   G5: pass
   G6: pass
@@ -13,11 +13,10 @@ gates:  # all at head; evidence in <work root>/lanes/s1/
   G8: pass
   G9: na  # no statement from a publication
   ACC: pass
-review: {rounds: 0, open_findings: 0}
+review: {rounds: 1, open_findings: 0}  # 3 major and 8 minor, all answered by the author; not yet rechecked
 joins_passed: []
-core_hours: 5.7
+core_hours: 8.1
 open_points:
-  - test_ddp_skeleton_two_gloo_processes also hangs on hpa-wn17 and hpa-wn19
   - driver job 66 has no Slurm id (its submit was interrupted); the orchestrator must close it
   - no rows in docs/capability-map.json for the ten tools; the matrix rows say proposed
-next_action: review of S1 by another agent
+next_action: recheck of the eleven findings by the reviewer
