@@ -8906,3 +8906,28 @@ of MEASUREMENT-DECISIONS changed a verdict for valid input and had no record. Bo
 `a654e0d2e` and pass from the follow-up `75af58319` on; one of them (192 combinations) is new; two mutants of `_effects` are killed.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.92.1 release check (2026-12-27, CI, Slurm and login node)
+
+Release commit `b8776337` on `release/0.92.1`, based on `2637488a`, the head of PR #534. Patch release, approved by the maintainer
+on 2026-12-27 ("auto continue, make the release 0.92.1 when main is green"):
+- PR #534: GATE-INCLUDED-CORRECTIONS-NOT-READ (S2, SFA-2026-130), fixed in this release, and the late record
+  GATE-RADIATIVE-CATEGORY-NOT-READ (S2, SFA-2026-131), fixed in 0.92.0; both signed off by the maintainer on 2026-12-27;
+- no skill description changes; contracts 3.38.0, `CORE_VERSION` 2.6.0, adapter and profile versions unchanged.
+
+What changed on the release branch: version 0.92.1 in the same 15 files as 0.92.0; a CHANGELOG `0.92.1` section made from
+the former `Unreleased` entry; the ledger entry and the advisory SFA-2026-130 name the release; the manifest window of the
+plugin's `.gitattributes` moves to 0.69.0..0.92.1 (0.68.0 dropped). The release commits regenerate no committed output.
+
+| Check | Result |
+|---|---|
+| full run of `2637488a` (PR #534), Slurm | 16,722 tests, 0 failed, 656 skipped |
+| CI on PR #534 at its head `2637488a` | required to pass before its merge |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on main after the merge of PR #534 | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.92.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
