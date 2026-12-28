@@ -33,7 +33,8 @@ salt, folds, group columns and case rule, written by make_grouped_splits.py --mo
 mode fails the check. A record of the mode "hash" is verified, because new samples are later assigned by its rule: every group must
 be in the split that the rule of <plugin root>/skills/hep-ml/assets/fold_rules.py gives for its salt, folds or fractions
 and case rule; otherwise the outcome is "failed" (failure_kind "assignment-rule") and "assignment_check" names the first
-groups. It is "verified" only when every ID has a group; "ids_without_group" counts the others, if any. The modes "random-groups" and "temporal" have no rule to verify). IDs and group values are compared after
+groups. It is "verified" only when every ID has a group; "ids_without_group"
+counts the others, if any. The modes "random-groups" and "temporal" have no rule to verify). IDs and group values are compared after
 normalization, so that a cosmetic difference cannot hide leakage: surrounding
 whitespace is stripped, a number with a zero fraction is written as an integer (1, 1.0, "1" and "1.0" are the
 same group) and, by default, case is folded ("Run7 " and "run7" are the
@@ -348,7 +349,9 @@ def check_assignment(payload):
             wrong.append({"group": group, "split": name, "split_by_rule": by_rule})
     if wrong:
         report["problems"].append(f"{len(wrong)} group(s) are not in the split that the rule gives")
-    report.update(verified=not wrong and not without_group, **({"ids_without_group": without_group} if without_group else {}), groups_in_wrong_split=len(wrong), first_groups=wrong[:SHOWN])
+    report.update(verified=not wrong and not without_group, groups_in_wrong_split=len(wrong), first_groups=wrong[:SHOWN])
+    if without_group:
+        report["ids_without_group"] = without_group
     return report
 
 
