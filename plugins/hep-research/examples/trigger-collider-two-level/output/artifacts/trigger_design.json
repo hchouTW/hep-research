@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-collider-two-level-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC: invented numbers, no experiment: design",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -4267,7 +4267,7 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "b41331d259307c831c64d5193cdd56fb8428ffbe65bb3c4c67e10fbaa32459b0"
+    "sha256": "5d998651383b0ab5eb4a2cf64a95d41668e9b0a97977303beb05d632c769f97a"
    },
    "pareto_file": {
     "ref": "results.json",

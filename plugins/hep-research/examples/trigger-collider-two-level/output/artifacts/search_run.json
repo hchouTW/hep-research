@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-collider-two-level-search",
  "artifact_type": "computational-run",
  "objective": "SYNTHETIC: invented numbers, no experiment: search",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -29,7 +29,7 @@
   "tools": [
    {
     "name": "trigger_selection_optimize.py",
-    "version": "3.39.0"
+    "version": "3.40.0"
    }
   ],
   "commands": [

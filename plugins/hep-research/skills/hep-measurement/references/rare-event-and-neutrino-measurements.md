@@ -38,6 +38,10 @@ No experiment numbers are quoted here: a specific detector's values come from it
 - **Salting** injects fake signal events, unknown to the analysts, into the data; they are removed at unblinding.
   It protects against tuning the selection on a fluctuation but must not change the background model: the salt
   injection procedure, its population and its removal are documented before unblinding.
+- **Salting comes on top of the blinded region; it does not replace it.** The salt hides which events are real, not the
+  events. So a spec with `blinding.mode` `salting` still needs its `mask`, and `procedure_ref` for the collaboration's
+  procedure. If that procedure leaves the ROI open, name what stays hidden as a region, for example "which events are
+  salt". Never write how many salt events there are or which ones.
 - Post-unblinding changes are allowed only for documented defects and are reported with their effect.
 
 ## Background budget

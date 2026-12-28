@@ -1546,5 +1546,64 @@
   "superseded_by": [],
   "attribution": "A. G. Patriota, A. J. Lemonte",
   "notes": "arXiv e-print source of v3 (2009-01-16) downloaded 2026-12-19 (sha256 70cf2fccfd7095b30964f40cc3e8526e28597c8e88d5e470c8d45f7f932a556d) and read in full text (TeX) for C90-FIT-DT-FIRST-ORDER-BIAS; cites Box (1971), J. R. Stat. Soc. B, and Cook, Tsai and Wei (1986), Biometrika"
+ },
+ {
+  "id": "scifix:S2524",
+  "title": "Limits and Confidence Intervals in the Presence of Nuisance Parameters",
+  "authors": "W. A. Rolke, A. M. Lopez, J. Conrad",
+  "year": 2005,
+  "url": "https://arxiv.org/abs/physics/0403059v5",
+  "dois": [
+   "10.1016/j.nima.2005.05.068"
+  ],
+  "arxiv_id": "physics/0403059v5",
+  "journal_ref": "Nucl. Instrum. Meth. A 551 (2005) 493",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2005",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "W. A. Rolke, A. M. Lopez, J. Conrad",
+  "notes": "pp. 4-10 of the e-print read 2026-12-28 for ROLKE-UNBOUNDED-END"
+ },
+ {
+  "id": "scifix:S2525",
+  "title": "A Geometric Approach to Confidence Sets for Ratios: Fieller's Theorem, Generalizations, and Bootstrap",
+  "authors": "U. von Luxburg, V. H. Franz",
+  "year": 2007,
+  "url": "https://arxiv.org/abs/0711.0198v1",
+  "arxiv_id": "0711.0198v1",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2007",
+  "formal_status": "preprint",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "U. von Luxburg, V. H. Franz",
+  "notes": "pp. 2-7 of the e-print read 2026-12-28 for ROLKE-UNBOUNDED-END"
+ },
+ {
+  "id": "scifix:S2526",
+  "title": "Asymptotic formulae for likelihood-based tests of new physics",
+  "authors": "G. Cowan, K. Cranmer, E. Gross, O. Vitells",
+  "year": 2011,
+  "url": "https://arxiv.org/abs/1007.1727v3",
+  "dois": [
+   "10.1140/epjc/s10052-011-1554-0"
+  ],
+  "arxiv_id": "1007.1727v3",
+  "journal_ref": "Eur. Phys. J. C 71 (2011) 1554",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2011",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "G. Cowan, K. Cranmer, E. Gross, O. Vitells",
+  "notes": "sec. 3.2, pp. 10-11 of the e-print read 2026-12-28 for MODEL-SPEC-AUXILIARY-ORDER"
  }
 ]

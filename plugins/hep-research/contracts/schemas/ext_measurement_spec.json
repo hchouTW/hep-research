@@ -197,6 +197,19 @@
    }
   },
   "blinding": {
+   "$comment": "mode (optional, contracts 3.39.0) says how the result is hidden. hidden-offset needs hidden_parameter (the parameter or the offset by name, never its value), salting needs procedure_ref (the collaboration's procedure) and a mask. The mode describes the analysis; it protects no data and authorizes nothing (docs/protected-data-architecture.md, 6.2). contracts/validate.py judges hidden_parameter and procedure_ref, and only where a mode is stated",
+   "properties": {
+    "mode": {
+     "type": "string",
+     "enum": [
+      "region",
+      "hidden-offset",
+      "salting",
+      "unknown",
+      "not-provided"
+     ]
+    }
+   },
    "anyOf": [
     {
      "type": "object",

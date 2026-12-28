@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "synthetic-streaming-reduction-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC: software reduction of a streaming readout",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -824,7 +824,7 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "f53bdb32d083488521be2bcfb7be87ed1f3bb90c6640b868cbc12681c60f93ba"
+    "sha256": "a999db9ebe371157e86c233710d62da1be5f201fe55e50a9f1c48c0d5163938e"
    },
    "pareto_file": {
     "ref": "summary.json",

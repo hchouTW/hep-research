@@ -103,7 +103,7 @@ class FromLedgerTests(unittest.TestCase):
         doc = json.loads(LEDGER.read_text(encoding="utf-8"))
         self.assertEqual(set(nodes), {r["test"] for f in doc["fixes"] for r in f.get("independence", [])})
         self.assertIn("tests.skills.hep_detector.test_hep_detector_audit", {node_module(n) for n in nodes} - set(MODULES))
-        self.assertEqual(nodes["tests/core/test_constants.py::PdgPackageTests::test_bundled_masses_equal_the_package"]
+        self.assertEqual(nodes["tests/core/test_constants.py::PdgPackageTests::test_pid_tool_masses_equal_the_package"]
                          ["backend"], ["pdg"])
 
 

@@ -20,12 +20,12 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1531739,
+   "bytes": 1532011,
    "uncited": 0
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 239374,
+   "bytes": 240251,
    "uncited": 0
   },
   "hep-ml": {
@@ -2830,8 +2830,8 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 51368,
-   "lines": 493,
+   "bytes": 51640,
+   "lines": 495,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
@@ -4307,8 +4307,8 @@
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
    "owner": "hep-measurement",
-   "bytes": 18820,
-   "lines": 217,
+   "bytes": 18995,
+   "lines": 219,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/charge-confusion.md",
@@ -4335,12 +4335,13 @@
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 7318,
-   "lines": 100,
+   "bytes": 7742,
+   "lines": 104,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/non-collider-muon-detection.md",
     "skills/hep-measurement/README.md",
+    "skills/hep-measurement/assets/measurement_spec.template.md",
     "skills/hep-measurement/references/analysis-validation.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
@@ -4376,8 +4377,8 @@
   {
    "path": "skills/hep-measurement/references/review-and-artifacts.md",
    "owner": "hep-measurement",
-   "bytes": 11065,
-   "lines": 135,
+   "bytes": 11343,
+   "lines": 138,
    "linked_from_skill_md": true,
    "cited_by": [
     "README.md",

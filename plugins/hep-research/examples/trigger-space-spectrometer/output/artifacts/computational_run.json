@@ -1,11 +1,11 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "trigger-space-spectrometer-binned-search-run",
  "artifact_type": "computational-run",
  "objective": "search of a trigger and offline selection",
  "versions": {
   "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -41,7 +41,7 @@
   "input_manifest": [
    {
     "path": "samples/trigger_selection_optimize.input.json",
-    "sha256": "9ea536a5b31cd45880b4f88fe02dc1690011a3bad3e077fcc43f4e1e6a73db9d"
+    "sha256": "aa6185e5405de59a36610c7b76d95efc48b60ca7f7890eff7f9ae0d90c725664"
    },
    {
     "path": "samples/rate_optimization.npz",
@@ -85,7 +85,7 @@
    "2026-12-27T12:00:00Z"
   ],
   "script_sha256": {
-   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "4af9c21f9ec56c344a2aa52b21af66466ec617c83e41cc7059ca201f639d99d5",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "777d3df149770e85724ab1fc6cbfdbc5e776cc1fc77ce237a769e9c0b69e92f7",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/__init__.py": "6b8353b9b23ee7a6f7e3748cb0a49ad0bdcbbc2914dd87d92a904b64ec5b0b4f",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/hypervolume.py": "f585d79b8b9a680f045f043c18436aa1829c4071aa1756eb8990c750ce7d8ce1",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/nsga2.py": "f1105fc5409ac4ab8d269d42248a49d40955fed9c5e2750a3365bed2363da1fe",
@@ -106,6 +106,6 @@
    "artifacts/cutflow.json": "039438d1fb42284c1aa4b4e1d56b89b9687fb336e865d0ee969e51e7289048a0",
    "artifacts/cutflow_negative.csv": "52955d8e31abb2c86f4e9b390f6e83e6cb3001635e0d697bd0c8c4bea07dce28"
   },
-  "draft_sha256": "630033b2204349ede7c6d4d36e1cb9adf80383315d8fb5a3cbb82f1ac1acd80c"
+  "draft_sha256": "316d38e1a93b0069ac830b520535c00439cdbe64508d6de721c9793dcc41a9e3"
  }
 }

@@ -550,6 +550,40 @@ class Rolke(unittest.TestCase):
         self.assertAlmostEqual(out["unbounded"]["limit_2_delta_nll"], float(limit), delta=1e-9)
         self.assertGreater(out["unbounded"]["threshold"], float(limit))
 
+    def test_unbounded_exactly_when_the_efficiency_is_not_significant(self):
+        """Oracle (analytic, located model): Rolke, Lopez and Conrad (arXiv:physics/0403059, sec. 2.2, p. 8) take
+        x ~ Pois(e mu + b) and z ~ N(e, sigma_e); -2 ln lambda is the profile likelihood ratio (sec. 2.1, p. 4) and the
+        interval ends where it reaches the chi2 quantile (sec. 2.3, p. 9). With b known, e = c / mu keeps the Poisson
+        term at its best value for any mu while e -> 0, so -2 ln lambda -> (z / sigma_e)^2 as mu -> infinity, for every
+        x. The interval is therefore unbounded exactly when (z / sigma_e)^2 is below the quantile: the condition for
+        the ratio of two normal means that the denominator is not significantly different from 0 (von Luxburg and
+        Franz, arXiv:0711.0198, sec. 2.1, p. 6). For z = 0.5, sigma_e = 0.3 the change is at CL 90.44 %: 95 % must
+        fail with the limit 25/9; 90 % has a finite end, which solves -2 ln lambda = 2.7055 with the profiled e in
+        closed form (a quadratic). Tolerances fixed before the first run: 1e-6 (limit), 1e-4 (the level)."""
+        b, z, w = 50.0, 0.5, 0.3
+        change = 2 * statistics.NormalDist().cdf(z / w) - 1
+        self.assertTrue(0.90 < change < 0.95)
+        for x in (0, 30, 50, 80):
+            def nll(mu, e, x=x):
+                rate = e * mu + b
+                return rate - (x * math.log(rate) if x else 0.0) + 0.5 * ((e - z) / w) ** 2
+
+            def profiled(mu, x=x):
+                p, q = mu * mu * w * w + b - z * mu, w * w * mu * (b - x) - z * b
+                e = (-p + math.sqrt(p * p - 4 * mu * q)) / (2 * mu)
+                return nll(mu, max(e, 0.0), x)
+            best = nll(max(0.0, (x - b) / z), z)
+            with self.subTest(x=x, cl=0.90):
+                out, _ = R.rolke(R.RolkeSetup(x, b=b, eff=z, sigma_eff=w), 0.90, None)
+                end = (out.get("rolke") or out["not_used"]["rolke_asymptotic"])["upper"]
+                self.assertAlmostEqual(2 * (profiled(end) - best), statistics.NormalDist().inv_cdf(0.95) ** 2,
+                                       delta=1e-4)
+            with self.subTest(x=x, cl=0.95):
+                with self.assertRaises(R.RareFailed) as ctx:
+                    R.rolke(R.RolkeSetup(x, b=b, eff=z, sigma_eff=w), 0.95, None)
+                self.assertIn("unbounded on the upper side", str(ctx.exception))
+                self.assertAlmostEqual(ctx.exception.fields["unbounded"]["limit_2_delta_nll"], 25 / 9, delta=1e-6)
+
     def test_pre_fix_emulation_prints_an_end_set_by_the_bound(self):
         """Negative control emulating the pre-fix code (both checks of ROLKE-UNBOUNDED-END switched off inside the
         test): n 0, b 50, efficiency 0.5 +- 0.3 at CL 95 % prints a finite upper end, and that end grows 1000-fold when

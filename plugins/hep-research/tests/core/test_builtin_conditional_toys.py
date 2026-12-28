@@ -70,6 +70,44 @@ class ConditionalToys(unittest.TestCase):
         self.assertAlmostEqual(got[2], best, delta=1e-5)
         self.assertAlmostEqual(got[1], 0.0, delta=1e-9)
 
+    def test_conditional_best_fit_against_the_sympy_root(self):
+        """Oracle (symbolic): the likelihood equations are derived by SymPy from sympy.stats' Poisson densities. (1) One
+        nuisance: a quadratic with one positive root, reached from either bound of the table. (2) Two nuisances: with
+        a = 0 the equation of b has one positive root and the derivative in a there is positive, so the best fit is on
+        the bound a = 0 (the likelihood is convex). Tolerance 1e-5; negative control: the start values, where the toys
+        were generated before the fix, are far from the roots."""
+        try:
+            import sympy as sp
+            from sympy.stats import Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        a, b, rate = sp.symbols("a b rate", positive=True)
+
+        def slope(counts, nus, parameter):
+            return sum(sp.diff(-sp.expand_log(sp.log(density(Poisson("N", rate))(n)), force=True), rate).subs(rate, nu)
+                       * sp.diff(nu, parameter) for n, nu in zip(counts, nus))
+
+        def root(expression):
+            (found,) = sp.solve(sp.numer(sp.together(expression)), b)     # b > 0: one root
+            return found
+        nus = [sp.Rational(7, 5) * int(s) + b * int(y) for s, y in zip(self.SIGNAL, self.BACKGROUND)]
+        best = float(root(slope(self.OBSERVED, nus, b)))
+        self.assertGreater(min(best, 3.0 - best), 0.5)
+        for kind in KINDS:
+            for init in (0.0, 3.0):
+                with self.subTest(kind=kind, init=init):
+                    self.assertAlmostEqual(generated_at(self.two_bins(init), {"mu": 1.4, "b": init}, kind)[1], best, delta=1e-5)
+        counts, signal, first, second = (700, 1900), (500, 500), (1000, 900), (300, 1000)
+        nus = [s + a * x + b * y for s, x, y in zip(signal, first, second)]
+        edge = root(slope(counts, nus, b).subs(a, 0))
+        self.assertGreater(sp.N(slope(counts, nus, a).subs({a: 0, b: edge}), 30), 0)
+        self.assertGreater(abs(float(edge) - 1.0), 0.1)
+        doc = card(counts, [("s", signal, "poi", "mu"), ("a", first, "free-normalization", "a"),
+                            ("b", second, "free-normalization", "b")])
+        got = generated_at(doc, {"mu": 1.0, "a": 1.0, "b": 1.0})
+        self.assertAlmostEqual(got[1], 0.0, delta=1e-9)
+        self.assertAlmostEqual(got[2], float(edge), delta=1e-5)
+
     def test_a_start_outside_the_domain_of_the_likelihood(self):
         # a Poisson constrained factor starts at 0, where its constraint term is infinite
         doc = card([130], [("s", [20.0], "poi", "mu"), ("b", [100.0], "constrained-normalization", "a")],

@@ -245,6 +245,15 @@ CONTRACTS_VERSION = "3.40.0"
 # measurement-spec may bind a design with trigger_design_ref and corrections[].trigger_plan_ref; without the capability
 # the keys are an error. Only the content rule of that binding is gated by the version (TRIGGER_BINDING_FROM). An older
 # reader refuses the type, the statuses and the capability; every 3.39 artifact keeps its outcome.
+# 3.39.0 (minor; the blinding mode of a measurement-spec, follow-up T7-2 of the hep-measurement strengthening): optional
+# blinding.mode (region, hidden-offset, salting; a missing marker is allowed). hidden-offset needs
+# blinding.hidden_parameter (the parameter or the offset by name) and no mask; salting needs blinding.procedure_ref and
+# keeps the mask. While a spec with such a mode is blinded, the hidden value anywhere in it is the error
+# measurement.blinding_value_given. No capability and no rule gated by the version: the new rules run only where a mode
+# is stated, so every artifact without `mode` keeps its outcome, also an offset named as a region. The mode describes the
+# analysis; it relaxes no protection of data and authorizes nothing. The project config's blinding block is unchanged
+# (closed, no mode). A 3.38 reader ignores the new keys without a message, so it reports a hidden offset without a mask
+# as measurement.blinding_mask_missing and does not check a salting spec for its procedure. catalog_version is unchanged.
 # 3.38.0 (minor; follow-ups of the hep-measurement strengthening): the level `parameter`; optional measurement-spec keys
 # evidence_ids and notes in cross_checks[] and method_validation_plan[], result_ref and outcome in the latter; the
 # comparison gate reads observable.radiative_level (two stated levels that differ: mismatch; one stated: note), and a

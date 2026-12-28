@@ -729,11 +729,10 @@ def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
     _, _, bg = kinematics(b["energy_MeV"], mass)
     applicable = 0.1 <= bg <= 1000
     rel = (g4 - ref) / ref
-    se_rel = e["se"] / mean_loss
-    tol, parts, _ = _tol(b, se_rel)
+    tol, parts, _ = _tol(b, e["se"] / mean_loss)
     return {"statistic": "mean energy loss of transmitted primaries / thickness (MeV/cm); deposit is not energy loss",
             "geant4": g4, "geant4_se": e["se"] / t_cm, "geant4_dof": e["dof"], "reference_value": ref,
-            "relative_difference": rel, "relative_se": se_rel, "tolerance": {"total": tol, "parts": parts},
+            "relative_difference": rel, "relative_se": e["se"] / t_cm / ref, "tolerance": {"total": tol, "parts": parts},
             "verdict": ("pass" if abs(rel) <= tol else "fail") if applicable else "not-applicable",
             "selection": summ.selection(o), "beta_gamma": bg, "estimator": e["method"],
             "thin_slab_approximation": {"bethe_at_entry": ref_in, "bethe_at_mean_energy": ref,

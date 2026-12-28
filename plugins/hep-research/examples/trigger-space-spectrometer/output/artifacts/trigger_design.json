@@ -1,7 +1,7 @@
 {
  "artifact_id": "trigger-space-spectrometer-binned-trigger-design",
  "artifact_type": "trigger-design",
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "extension": {
   "conditions": {
    "bins": [
@@ -815,7 +815,7 @@
    },
    "search_run": {
     "ref": "artifacts/computational_run.json",
-    "sha256": "9fcc5d196a84e50055420bfb9e87f706b97cb1869abaa5e4d5e7d1fc24a6e528"
+    "sha256": "d3ab99262dc66571c1b82a21d254b5df31a9190ccfb195518c338981216ab12f"
    },
    "search_space": [
     {
@@ -3821,7 +3821,7 @@
    "artifact_id": "trigger-space-spectrometer-binned-search-run",
    "artifact_type": "computational-run",
    "ref": "artifacts/computational_run.json",
-   "sha256": "9fcc5d196a84e50055420bfb9e87f706b97cb1869abaa5e4d5e7d1fc24a6e528",
+   "sha256": "d3ab99262dc66571c1b82a21d254b5df31a9190ccfb195518c338981216ab12f",
    "status": [
     "synthetic"
    ]
@@ -3841,7 +3841,7 @@
  ],
  "unresolved_inputs": [],
  "versions": {
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "plugin": "0.92.1",
   "plugin_release": {
    "digest": "unknown",

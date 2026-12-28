@@ -2271,7 +2271,7 @@
   {
    "skill": "hep-detector",
    "name": "check_citations.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:484",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:486",
    "matches": []
   },
   {
@@ -2301,7 +2301,7 @@
   {
    "skill": "hep-detector",
    "name": "local_partition.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:418",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:420",
    "matches": []
   },
   {
@@ -2415,7 +2415,7 @@
   {
    "skill": "hep-measurement",
    "name": "rare_event_limits.py",
-   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:91",
+   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:95",
    "matches": []
   },
   {

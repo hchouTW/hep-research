@@ -30,7 +30,7 @@ class OwnershipTests(unittest.TestCase):
         theory, stats = description("hep-theory"), description("hep-statistics")
         lit, writing = description("hep-citations"), description("hep-authoring")
         self.assertIn("derivations", theory)
-        self.assertRegex(theory, r"fits and limits \(hep-statistics\)")
+        self.assertRegex(theory, r"fits to data or of time variations, limits \(hep-statistics\)")
         self.assertRegex(theory, r"manuscripts \(hep-authoring\)")
         self.assertRegex(stats, r"predictions \(hep-theory\)")
         # since the split (plan 4.1): hep-citations sends published-data work to its owners, hep-authoring every result
