@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 43,
-   "bytes": 209529,
+   "bytes": 209665,
    "uncited": 0
   },
   "hep-review": {
@@ -4473,8 +4473,8 @@
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
    "owner": "hep-ml",
-   "bytes": 3236,
-   "lines": 40,
+   "bytes": 3372,
+   "lines": 41,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/figures-and-tables.md",
@@ -4494,7 +4494,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "d71c79411 2026-12-28"
+   "last_commit": "a5896b12e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/architecture-selection.md",
