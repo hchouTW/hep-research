@@ -772,9 +772,8 @@ def op_signal_fit(run: Run, doc: dict) -> dict:
     err = math.sqrt(float(r["cov"][-1, -1]))
     q0 = max(0.0, 2.0 * (bkg["nll"] - r["nll"]))
     z = math.copysign(math.sqrt(q0), r["mu"])
-    from statistics import NormalDist
     signal = {"yield": r["mu"], "error": err, "local_significance": {
-        "q0": q0, "z": z, "p_value_one_sided": 1.0 - NormalDist().cdf(z),
+        "q0": q0, "z": z, "p_value_one_sided": 0.5 * math.erfc(z / math.sqrt(2.0)),
         "reference": "chi2_1 (yield unconstrained, the mass and width fixed): local only",
         "global": "not computed: the global p-value over masses needs toys or the look-elsewhere correction "
                   "(look_elsewhere.py, global_significance.py); the asymptotic local formula is not a global p"}}

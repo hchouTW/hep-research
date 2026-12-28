@@ -476,7 +476,7 @@ def _wilson(k: int, n: int, z: float = 1.0) -> tuple[float, float]:
 
 def _n_critical(b: float, z: float) -> int:
     """Smallest n with P(N >= n | b) <= 1 - Phi(z) (the exact discovery threshold of a known-background count)."""
-    log_alpha = math.log(_ND.cdf(-z)) if z < 37 else -0.5 * z * z - math.log(z * math.sqrt(2 * math.pi))
+    log_alpha = math.log(0.5 * math.erfc(z / math.sqrt(2.0))) if z < 37 else -0.5 * z * z - math.log(z * math.sqrt(2 * math.pi))
     m = max(0, int(b))
     while _poisson.log_sf(m, b) > log_alpha:
         m += 1
