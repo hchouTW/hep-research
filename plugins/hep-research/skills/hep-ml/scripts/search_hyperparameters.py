@@ -494,6 +494,9 @@ def read_events(cfg: dict, path: Path) -> dict:
         wanted = str(cfg["signal_label"]).strip()
         y = np.array([str(v).strip() == wanted or (number(wanted) is not None and number(v) == number(wanted))
                       for v in table[cfg["label"]].tolist()], dtype=float)
+        if y.min() == y.max():
+            raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
+                             f"{cfg['label']!r}; two classes are needed")
     if not np.isfinite(w).all() or not np.isfinite(y).all():
         raise InputError(f"{path}: a weight or target is not finite")
     if cfg["trainer"] == "train_bdt" and cfg["trainer_options"]["negative_weights"] == "reject" and (w < 0).any():
@@ -1228,8 +1231,6 @@ def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict]:
         if shared:
             raise InputError(f"{len(shared)} groups of {args.confirm_data} are also in the searched table, first {shared[0]!r}. Leave them "
                              "out; if they only have the same number, add a column that tells the samples apart to group")
-        if not regression(cfg) and len(set(other["y"].tolist())) < 2:
-            raise InputError(f"{args.confirm_data} has only one class")
         return "confirm-data", {"all": (subset(events, parts["all"][0]), other, winners["all"])}
     kept = {name: (subset(events, rows), subset(events, unused), winners[name]) for name, (rows, unused) in parts.items() if unused.any()}
     return ("outer folds" if cfg["nested"] else "split manifest" if kept else "none"), kept

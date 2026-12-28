@@ -268,6 +268,10 @@ class SearchWithAStub(Workspace):
                 report = self.call("plan", "--config", self.configuration(config), "--out-dir", self.folder / f"bad{i}", code=2)
                 self.assertEqual(report["status"], "rejected")
                 self.assertFalse((self.folder / f"bad{i}" / "search.json").exists())
+        (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n" + "".join(f"{i},2,3,{'s' if i % 2 else 'b'},1,{i},{i}\n" for i in range(40)))
+        report = self.call("plan", "--config", self.configuration(table), "--out-dir", self.folder / "bad", code=2)
+        self.assertIn("no event has the signal_label 1", report["error"])
+        self.call("plan", "--config", self.configuration({**table, "signal_label": "s"}), "--out-dir", self.folder / "texts")
         for text in ("", "{", '{"seed": NaN}', '{"seed": 1, "seed": 2}'):
             (self.folder / "config.json").write_text(text)
             self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "bad", code=2)
