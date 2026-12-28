@@ -191,7 +191,7 @@ material dump; constants from `core/constants`.
 
 | Benchmark | Grade | Reference |
 |---|---|---|
-| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; density effect Eq. 34.7 (p. 9) |
+| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; not applicable when the particle loses more than 0.30 of its energy there (the mean energy then no longer stands for the slab: 1 % off at 0.5, up to 7 % at 0.9), use a thinner slab or `range`; density effect Eq. 34.7 (p. 9) |
 | `range` | reference | user-supplied PSTAR/ASTAR projected range (no nuclear interactions) |
 | `thin-layer-mpv` | reference | Delta_p, RPP 2026 Eq. 34.12 (j = 0.200, p. 12), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
 | `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2026, p. 14) |

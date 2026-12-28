@@ -95,7 +95,9 @@
    "thin_slab_approximation": {
     "bethe_at_entry": 13.610500974233627,
     "bethe_at_mean_energy": 13.630852882979829,
+    "limit_thickness_mm": 19.519724353774848,
     "loss_fraction": 0.004081690974861701,
+    "loss_fraction_limit": 0.3,
     "loss_ratio_response": 0.9985040719627316,
     "relative_change": 0.001495309304538483
    },
