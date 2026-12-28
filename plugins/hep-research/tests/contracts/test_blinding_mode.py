@@ -376,6 +376,32 @@ class ValueSearch(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
 
+    def test_no_exemption_for_words_that_can_give_the_hidden_quantity(self):
+        for text in ("12 of 340 salt events", "number of salt events is 12 of 340", "the salt events are 12 of 340 candidates",
+                     "blinded p-value = 0.03", "the blinded p-value is 0.03", "blinded p-value 0.05", "hidden fit p-value = 0.05",
+                     "hidden value with a width of 3.25 MeV", "the hidden value is 12 of 340", "hidden shift changes the luminosity to 139.2 fb^-1",
+                     "hidden offset applied to 5.28 GeV mass", "the blinding seed we used is 2025-03", "blinding seed is 4711 bits",
+                     "hidden offset is 95 % CL", "hidden offset of 5 % CL", "hidden offset of 3 TeV data"):
+            for blinding in (OFFSET, SALTING):
+                with self.subTest(text=text, mode=blinding["mode"]):
+                    self.assertIn(GIVEN, [f[1] for f in added(blinding, notes=text)])
+        for key, text in (("procedure", "we add 12 of 100 fake events"), ("procedure", "12 of 100 injected events"),
+                          ("procedure", "12 of 340 salt events"), ("hidden_parameter", "p-value = 0.03"),
+                          ("hidden_parameter", "secret shift phase\n3")):
+            with self.subTest(text=text):
+                self.assertIn(GIVEN, [f[1] for f in added({**OFFSET, key: text})])
+
+    def test_the_exemptions_that_stay(self):
+        for text in ("hidden offset is 1 of 2 methods", "salt events of 2 kinds", "hidden offset 2 of the note", "hidden offset for 139 fb^-1",
+                     "hidden offset of 13 TeV data", "hidden offset applied to 5 GeV electrons", "hidden offset: 4-lepton mass",
+                     "the blinded value of the 95 % CL limit", "hidden offset drawn from a Gaussian with a width of 5 MeV",
+                     "blinding seed is a 128-bit number"):
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+        for key, text in (("unblinding_criteria", "p-value = 0.05"), ("notes", "approved in 2026-03"), ("hidden_parameter", "0nbb half-life")):
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added({**OFFSET, key: text})])
+
     def test_words_in_the_blinding_block(self):
         for key, text, given in (("hidden_parameter", "mass shifted by three MeV", True), ("hidden_parameter", "seven", True),
                                  ("hidden_parameter", "质量偏移三 MeV", True), ("procedure", "the seed is forty-two", True), ("procedure", "offset 2 of the note", False),

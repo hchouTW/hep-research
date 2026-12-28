@@ -70,25 +70,31 @@ _HINT = re.compile(r"blind|hidden|hide|secret|salt|隐藏|隱藏|盲化|秘密",
 _BLOCK_HINT = re.compile(_HINT.pattern + r"|offset|shift|seed|value", re.I)
 _BREAK = {",", "with", "and", "but", "from"}
 
-# The numbers that are no hidden value although a detector takes them for one. Not after '=' or ':', nor directly after 'seed'.
+# The numbers that are no hidden value although a detector takes them for one: name -> (pattern, words anywhere in the text that
+# switch it off, because with them the same form can give the hidden quantity). _FREE: not after '=' or ':', nor directly after 'seed'.
 _FREE = r"(?<![\d.,+−-])(?<![=:])(?<![=:] )(?<!seed )(?<!seed is )(?<!seed was )(?<!seed of )"
 _PLAIN = r"\d{1,6}(?:\.\d{1,6})?"
+_MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]{0,6}"
+_PARTICLES = "(?:electron|positron|muon|photon|proton|neutron|pion|kaon|jet|track|ion|particle|gamma|alpha)s"
 EXEMPTIONS = {
-    "one of several": rf"{_FREE}\d{{1,2}} of \d{{1,3}}\b",                                       # 'is 1 of 2 methods'
-    "number of kinds": rf"{_FREE}\d{{1,2}} (?:kinds|types|classes)\b",                          # 'salt events of 2 kinds'
-    "pointer": r"(?<=offset )\d{1,2} of the (?:note|document|list)\b",                          # 'offset 2 of the note'
-    "luminosity": rf"\b(?:to|with|in|on|for|from) {_PLAIN} ?[fpna]b ?\^?\{{?[-−]1\}}?",          # 'applied to 1.5 fb^-1 of data'
-    "run energy": rf"\bof {_PLAIN} ?TeV (?:data|collisions)\b",                                # 'offset of 13 TeV data'
-    "particle energy": rf"\bapplied to {_PLAIN} ?[MGT]eV (?=[a-z])",                           # 'applied to 5 GeV electrons'
-    "particle count": r"(?<![\w.,+−-])(?<!=)(?<!= )[2-9]-(?:lepton|jet|prong|body|track|photon) (?=[a-z])",  # 'offset: 4-lepton mass'
-    "confidence level": rf"{_FREE}{_PLAIN} ?% (?:CL\b|C\.L\.|confidence|credib)",               # 'the 95 % CL limit'
-    "month": rf"{_FREE}(?:\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])\b(?!-)|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]{{0,6}} (?:19|20)\d\d\b)",
-    "double beta decay": r"(?<![\w.+−-])[02]nbb\b",
-    "width of a distribution": rf"\b(?:with|from) an? (?:[a-z]{{1,20}} )?(?:width|range|spread) of {_PLAIN}",  # 'with a width of 5 MeV'
-    "p-value": rf"(?<![A-Za-z])p[ _-]values? (?:(?:of|is|=|above|below) )?{_PLAIN}",
-    "length of a seed": r"\b\d{1,4}[- ]bits?\b",                                               # 'a 128-bit number'
+    "one of several": (rf"{_FREE}\d{{1,2}} of \d{{1,3}}\b", r"salt|fake|inject|seed|\bvalue"),             # 'is 1 of 2 methods'
+    "number of kinds": (rf"{_FREE}\d{{1,2}} (?:kinds|types|classes)\b", ""),                       # 'salt events of 2 kinds'
+    "pointer": (r"(?<=offset )\d{1,2} of the (?:note|document|list)\b", ""),                       # 'offset 2 of the note'
+    "luminosity": (rf"\b(?:applied to|with|in|on|for) {_PLAIN} ?[fpna]b ?\^?\{{?[-−]1\}}?", ""),     # 'applied to 1.5 fb^-1 of data'
+    "run energy": (r"\bof (?:0\.9|1\.8|1\.96|2\.76|5\.02|7|8|13|13\.6|14) ?TeV (?:data|collisions)\b", ""),  # 'offset of 13 TeV data'
+    "particle energy": (rf"\bapplied to {_PLAIN} ?[MGT]eV {_PARTICLES}\b", ""),                    # 'applied to 5 GeV electrons'
+    "particle count": (r"(?<![\w.,+−-])(?<!=)(?<!= )[2-9]-(?:lepton|jet|prong|body|track|photon) (?=[a-z])", ""),  # 'offset: 4-lepton mass'
+    "confidence level": (rf"{_FREE}(?<! is )(?<! was )(?:68(?:\.3|\.27)?|90|95(?:\.4|\.45)?|99(?:\.7|\.73)?) ?% (?:CL\b|C\.L\.|confidence|credib)", ""),
+    "month": (rf"{_FREE}\b{_MONTH} (?:19|20)\d\d\b", ""),                                          # 'fixed in March 2026'
+    "month in digits": (rf"{_FREE}\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])\b(?!-)", "seed"),              # 'note 2026-03'
+    "double beta decay": (r"(?<![\w.+−-])[02]nbb\b", ""),
+    "width of a distribution": (rf"\b(?:with|from) an? (?:[a-z]{{1,20}} )?(?:width|range|spread) of {_PLAIN}", r"\bvalues?\b"),  # the prior
+    "p-value": (r"(?<![A-Za-z])p[ _-]values? (?:(?:of|is|=|above|below) )?0?\.0{0,6}[15]\b",         # a round threshold: 0.05, 0.01
+                r"(?<![a-z])(?:blind(?:ed|ing)?|hidden|secret)[ _-](?:[a-z]{1,20}[ _-])?p[ _-]value"),
+    "length of a seed": (r"(?<![\d.,])(?:8|16|32|64|128|256|512|1024)[- ]bits?\b", ""),            # 'a 128-bit number'
 }
-_EXEMPT = re.compile("|".join(f"(?:{pattern})" for pattern in EXEMPTIONS.values()))
+_EXEMPT = re.compile("|".join(f"(?:{pattern})" for pattern, _ in EXEMPTIONS.values()))
+_EXEMPT_UNLESS = [(re.compile(pattern), re.compile(words, re.I) if words else None) for pattern, words in EXEMPTIONS.values()]
 
 # The patterns of contracts 3.39.0 as first written: PATTERN for any text ('_' read as a blank), BLOCK_PATTERN in the blinding block.
 _NAME = (r"(?:(?<![A-Za-z])(?:blind(?:ing|ed)?|hidden|secret)[ -](?:[A-Za-z0-9]+[ -]){0,2}?(?:offset|shift|seed|value)s?(?![A-Za-z])"
@@ -234,8 +240,12 @@ def _one_blank(text: str) -> str:
 
 
 def without_exempt_numbers(text: str) -> str:
-    """The text, white space collapsed, with '…' in place of each number that EXEMPTIONS names."""
-    return _EXEMPT.sub("…", re.sub(r"\s+", " ", text))
+    """The text with '…' in place of each number that EXEMPTIONS names. Only single blanks match, so a line break exempts nothing."""
+    if _EXEMPT.search(text):
+        for pattern, unless in _EXEMPT_UNLESS:
+            if not (unless and unless.search(text)):
+                text = pattern.sub("…", text)
+    return text
 
 
 def names_hidden_value(text: str) -> bool:
