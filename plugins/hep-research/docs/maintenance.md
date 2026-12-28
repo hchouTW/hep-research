@@ -312,7 +312,7 @@ that code writes, or says that no field can show it. Artifacts older than 3.5.0 
 ## Rerunning comparisons and examples
 
 Each example writes reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
-from the plugin root (each takes `--help`; the seeds are in each `output/report.md`). The researcher journey each one exercises:
+from the plugin root (each takes `--help`; where an example draws random numbers, the seeds are in its `run.py` or in the specifications or records that it reads, and some reports repeat them). The researcher journey each one exercises:
 
 | Example | Journey |
 |---|---|

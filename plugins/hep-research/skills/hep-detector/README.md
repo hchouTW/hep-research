@@ -8,7 +8,7 @@ Detector performance and response for collider, fixed-target, neutrino, rare-eve
 - Signal formation and readout: front-end electronics (noise, thresholds, timing, quantization, pileup, SiPM, dead time), optimal-filter weights of a sampled pulse, hit efficiency against noise occupancy, S-curve fits and threshold trim.
 - Reconstruction: tracking, vertexing, calorimetry, particle identification (TOF, dE/dx, RICH; many-sample charge and log-likelihood ratio), timing, Cherenkov, transition radiation, time of flight, muon systems.
 - Efficiency and resolution: tag-and-probe from counts or weighted probes, truth matching, core and tails reported separately.
-- Trigger rates and logic: rates and bandwidth of a menu, coincidences and accidentals, reference-sample sizing, emulation checks, and the search of thresholds, menu and offline cuts together (the `trigger-design` itself belongs to hep-measurement).
+- Trigger rates and logic for given settings: rates and bandwidth of a menu, live fraction, coincidences and accidentals, reference-sample sizing, emulation checks; the optimizer script, run for a `trigger-design` that hep-measurement owns.
 - Response matrices: built from matched events, era responses mixed or stacked, species-migration blocks, forward folding, double-count check against the correction chain.
 - Calibration, alignment and conditions: stability over time (trends, change points, CUSUM), proposed calibration era boundaries, propagation of a calibration residual into yields and ratios.
 - Charge-sign confusion rates; survival and fragmentation feed-down of nuclei in detector material.
@@ -31,7 +31,7 @@ Not for:
 | Need | Hand to |
 |---|---|
 | Unfolding, fits on the response; tag-and-probe pass/fail fit, trigger turn-on fit, pileup systematics; limits | hep-statistics |
-| Measurement design using these numbers; joint trigger and selection design | hep-measurement |
+| Measurement design using these numbers; choosing trigger settings under budgets, with or without the offline cuts | hep-measurement |
 | Theory; the truth-level prediction to fold comes from hep-theory as a `prediction` | hep-theory |
 | Simulation production, conditions code, generic code | hep-computing |
 | ML-based reconstruction or calibration; training a learned fast simulation or ML response model | hep-ml |

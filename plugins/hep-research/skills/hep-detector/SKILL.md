@@ -1,6 +1,6 @@
 ---
 name: hep-detector
-description: "Use when the deliverable is how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, sourced facts on large experiments' detectors, reconstruction (tracking, vertexing, calorimetry, particle identification, timing, Cherenkov/RICH ring reconstruction, TOP, TRD, TOF, muon systems, charge-sign confusion, DIS event reconstruction), nuclear survival, calibration and alignment, stability, beam tests, burn-in, efficiency and resolution (tag-and-probe, truth matching), trigger rates and logic, detector simulation (Geant4), data/MC agreement, conditions and their provenance, response matrices, folding a prediction through the response, parametrized response for recasting, geomagnetic cutoff backtracing. For collider to rare-event and astroparticle instruments. Load it first even for a quick question on a named detector. Not for: measurement design (hep-measurement); unfolding, fits, Geant4 tuning (hep-statistics); theory (hep-theory); code (hep-computing); ML (hep-ml)."
+description: "Use when the deliverable is how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, sourced facts on large experiments' detectors, reconstruction (tracking, vertexing, calorimetry, particle identification, timing, Cherenkov/RICH ring reconstruction, TOP, TRD, TOF, muon systems, charge-sign confusion, DIS event reconstruction), nuclear survival, calibration and alignment, stability, beam tests, burn-in, efficiency and resolution (tag-and-probe, truth matching), trigger rates and logic, detector simulation (Geant4), data/MC agreement, conditions and their provenance, response matrices, folding a prediction through the response, parametrized response for recasting, geomagnetic cutoff backtracing. For collider, rare-event and astroparticle instruments. Load it first even for a quick question on a named detector. Not for: measurement design (hep-measurement); unfolding, fits, Geant4 tuning (hep-statistics); theory (hep-theory); code (hep-computing); ML (hep-ml)."
 ---
 
 # hep-detector: detector performance and response
@@ -73,8 +73,9 @@ Scripts in `<plugin root>/skills/hep-detector/scripts/` (read `--help` first); e
 | Truth-level prediction to fold | from hep-theory | `prediction` |
 | Unfolding, fits on the response | hep-statistics | `response` |
 | Tuning simulator parameters to data (simcal; for example Geant4 to beam-test data) | hep-statistics: load it before planning the fit or asking for inputs | parameters of the detector type |
-| Tag-and-probe pass/fail fit, pileup systematics | hep-statistics | performance report |
-| Measurement design, or a `trigger-design`, using these numbers | hep-measurement | `response` / report |
+| Tag-and-probe pass/fail fit, turn-on fit, pileup systematics | hep-statistics | performance report |
+| Measurement design using these numbers | hep-measurement | `response` / report |
+| Choosing trigger settings under budgets | hep-measurement | `trigger-rate-table`, sizing, optimizer run |
 | Simulation production, conditions code | hep-computing | `computational-run` |
 | ML-based reconstruction or calibration; training a learned fast simulation or ML response model | hep-ml | `ml-artifact` |
 | Writing up results | hep-authoring | report |

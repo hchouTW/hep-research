@@ -6990,7 +6990,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "note": "hep-detector supplies rate, turn-on, coincidence, emulation and sizing evidence; the trigger-design stays with hep-measurement"
+   "note": "hep-detector supplies rates and sizing and runs the optimizer; hep-statistics fits turn-ons; the trigger-design stays with hep-measurement"
   },
   {
    "id": "ts-joint-nat-1",
@@ -7105,7 +7105,7 @@
    "id": "ts-anomaly-nb-1",
    "lang": "en",
    "kind": "neighboring",
-   "prompt": "Train an autoencoder on unbiased events for an anomaly trigger, with weak supervision from two control samples.",
+   "prompt": "We want a trigger that keeps unusual events without assuming a signal model. How do I train the network for it on zero-bias data?",
    "expected_primary": "hep-ml",
    "trigger_terms": [
     "weak supervision"
@@ -7121,6 +7121,117 @@
    "expected_primary": "hep-ml",
    "trigger_terms": [],
    "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-menu-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our offline selection is frozen. Which thresholds and prescales should the trigger menu have so that we keep the most signal with 1 kHz of recording rate?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-menu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "離線選擇已經固定，只想調整觸發選單：門檻和預縮比例要怎麼定，才能在 1 kHz 的記錄率內保留最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-stream-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our detector is read out without a hardware trigger. What should the software throw away so that the stream fits into 5 GB/s of storage and our physics loses the least?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-stream-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我們的讀出沒有硬體觸發，儲存上限是 5 GB/s。軟體該丟掉哪些資料，物理上的損失才最小？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-score-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our software trigger has a neural-network score. Where do we cut on it if that path may use at most 50 Hz and should keep as much signal as possible?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "set": "TRIGSEL",
+   "note": "a working point from the ROC curve alone, without a rate budget, is hep-ml's"
+  },
+  {
+   "id": "ts-score-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "軟體觸發用一個已經訓練好的神經網路分數，這條路徑最多只能用 50 Hz，分數該切在哪裡才能留下最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-emul-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "觸發模擬算出的判定有些和線上記錄的不一樣，要怎麼查出是哪個輸入量造成的？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-live-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our readout is busy for 120 microseconds after every accepted event and the trigger fires at 3 kHz. What fraction of the time can we still take events?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-crash-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "trigger_rate.py stops with a traceback as soon as it reads my event file. Can you find out why?",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "crashes",
+    "debugging"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-nu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "海底的微中子望遠鏡要 1 微秒內有 8 根光電管亮才觸發，海水裡鉀-40 的光每秒會造成多少次假觸發？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
    "set": "TRIGSEL",
    "natural": true
   },

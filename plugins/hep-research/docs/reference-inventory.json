@@ -4471,6 +4471,7 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/trigger-space-spectrometer/README.md",
+    "profiles/experiments/eic/modules/detector/epic-readout-and-daq.md",
     "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",

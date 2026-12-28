@@ -66,8 +66,9 @@ Scripts in `<plugin root>/skills/hep-measurement/scripts/` (read `--help` first;
 
 | Need | Hand to | Artifact |
 |---|---|---|
-| Response matrix; efficiency, resolution, trigger rate or sizing evidence | hep-detector | `response` |
-| Likelihood, intervals, unfolding, covariance assembly | hep-statistics | `measurement-spec` + inputs |
+| Response matrix, efficiency or resolution evidence | hep-detector | `response` |
+| Trigger rates, reference sizing, optimizer run | hep-detector | `trigger-rate-table`, `computational-run` |
+| Likelihood, intervals, turn-on fit, unfolding, covariance assembly | hep-statistics | `measurement-spec` + inputs |
 | Prediction to compare against | hep-theory | `prediction` |
 | Classifier or BDT training, working point | hep-ml | `ml-artifact` |
 | Pipeline code, partition/merge, run manifests | hep-computing | `computational-run` |
