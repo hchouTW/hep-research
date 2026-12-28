@@ -6,8 +6,8 @@
   the new parts of `calibration.py`. The stub heading exists already. After Q1 is merged nothing has to change here.
 
 ## Texts for files that this lane does not own
-- `references/ml-analysis-weights.md`, "Negative weights", option 2 (lines 58 to 63), and `references/multivariate-analysis-bdt-nn.md`, lines 164 to 166
-  and "Resampled training weights and user-supplied folds" (lines 243 to 262), recommend cell resampling without a condition on the number of
+- `references/ml-analysis-weights.md`, "Negative weights", option 2 (lines 57 to 63), and `references/multivariate-analysis-bdt-nn.md`, lines 164 to 166
+  and "Resampled training weights and user-supplied folds" (lines 300 to 319), recommend cell resampling without a condition on the number of
   features. Proposed sentence: "Only for few features: with 20 features no neighbour is near, and the averaging blurs the classes
   ([data-strategy.md](data-strategy.md), "sWeights as training weights")." The numbers there are for sWeights with 37% negative weights;
   simulation with few negative weights was not measured.

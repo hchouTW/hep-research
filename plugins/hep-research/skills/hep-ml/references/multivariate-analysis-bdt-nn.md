@@ -234,7 +234,64 @@ the correction's uncertainty is propagated.
 
 ## Working points per bin
 
-In preparation: cuts per bin of a declared column, with the uncertainty of each efficiency.
+`train_bdt.py` gives, for each target in `working_point_efficiencies`, a cut (`score >= score_cut`), the efficiencies of both
+classes there and their uncertainties; with `working_point_bins` also for each bin of a column, with a cut of its own:
+
+```
+"working_point_efficiencies": [0.7, 0.9], "working_point_bins": {"column": "energy", "edges": [1, 3, 10, 30, 100]}
+```
+
+- **The bin column** can be pT, energy, rigidity, a period number; it need not be a feature. A bin holds `low <= value < high`, the last
+  one also its upper edge; a column stored in single precision is compared with the edges in single precision. Rows outside all bins, or without a finite value (a sentinel in `missing_values` counts as none), get no cut:
+  `rows_outside` counts them and the run warns. The result is `working_points_per_bin`, in the output and in `run_summary.json`.
+- **Efficiency reached and target.** No cut divides rows with equal scores, and a small model gives few distinct scores, so
+  `signal_efficiency` can lie well above the target. Quote the value reached. `signal_fraction_at_cut` is the share of the signal
+  weight at the score of the cut; more or deeper trees make it smaller.
+- **Two uncertainties of the background efficiency,** both one standard deviation from the number of simulated events:
+
+  | Field | Question | Formula |
+  |---|---|---|
+  | `background_efficiency_uncertainty_fixed_cut` | How well is the background efficiency of *this* cut known? Use it when the cut is now frozen | the weighted formula of [ml-analysis.md](ml-analysis.md) |
+  | `background_efficiency_uncertainty_chosen_cut` | How much would the result move if the cut were chosen again on a new sample? Use it to compare bins at equal signal efficiency | var_b + (dε_b/dε_s)² var_s |
+
+  The signal efficiency is fixed by construction, because the cut is chosen on the same rows;
+  `signal_efficiency_uncertainty_fixed_cut` says how well the value reached describes this cut on independent events.
+
+  Different bins hold different events, so their uncertainties add in quadrature. Two models scored on the same events are correlated: do not add
+  theirs. Draw bootstrap samples of the events, choose both cuts again in each, and take the spread of the difference of the background
+  efficiencies. In one synthetic comparison the quadrature sum was 1.9 times the true spread of the difference.
+
+  Checked with synthetic Gaussian scores of known efficiency, 4,000 toys per setting, 0 to 45% negative weights, targets 0.3 to 0.95.
+  In the 182 settings without tied scores and with 25 or 200 expected effective entries in the smallest part, the mean chosen-cut
+  uncertainty was 0.96 to 1.08 times the spread of the toys, and ±1 standard deviation held the truth in 65% to 71% of them.
+  Signal and background had equal numbers of events there, and only 8 of the 182 settings had 45% negative weights.
+  The fixed-cut value was only 0.53 to 0.97 times that spread (median 0.70), so it is too small for a comparison at equal signal efficiency.
+- **Few signal events with strong separation.** The chosen-cut uncertainty is then too large on average, although every part has 25 or more
+  entries: with 4,000 to 150,000 background events at a separation of 2.5 to 3 standard deviations it was 1.16 to 1.34 times the spread
+  for 50 signal events and 1.05 to 1.15 times for 100. A bootstrap that repeats the choice gives about the same.
+  One value also scatters: by about 14% with 400 events per class, and by 40% to 54% with 50 to 100 signal events.
+- **Tied scores.** With many equal scores the choice jumps between a few cuts. The chosen-cut uncertainty is null, with a reason, when two repeated
+  choices give the same cut with a chance above 0.42 **[Proposal]**, a limit set on pilot toys. Where it is still given, it is rougher: with scores in steps of 0.1 standard deviations it was 0.96 to 1.12 times the spread and held the truth in 63% to
+  71% of the toys, with a background efficiency up to 0.4 standard deviations too high, because the cut takes the whole step.
+  These numbers hold for that step only; with steps of 0.15, where about 30% of the toys got a value, it was 1.12 to 1.21 times the spread.
+- **Too few events.** An uncertainty needs 10 effective entries, (Σw)²/Σw², **[Proposal]** in the passing part, in the failing part and in the whole of each
+  class it uses; with negative weights that can take many more rows. Below that it is null, `statistics` is `statistics-limited`, and
+  `limitations` names the part. The rejection 1/ε_b is still given but not measured. Without a passing background row there is no
+  rejection: quote an upper limit on the efficiency with `<plugin root>/skills/hep-statistics/scripts/efficiency.py`, starting
+  from the raw count in `entries`. When the needed rejection exceeds what the sample can show, as in a search for a rare species,
+  only more simulated events or a control sample in data helps.
+  Just above the limit the points are a selection: with 10 expected entries (no ties) about half of the toys got a chosen-cut uncertainty, and
+  among those the background efficiency was too high by 0.3 standard deviations in the median setting and by 1.1 in the worst. With 15, 0.1 and 0.5.
+- **What counts as one event.** The rows with one event key (`event_number`) are one entry of every variance and of the effective entries, also
+  when the folds follow runs or periods (`fold_manifest`). Not covered: a condition shared by the events of a run, a
+  period or a simulation seed. Where that matters, compare the efficiency between runs or periods; a spread above the quoted
+  uncertainties is the missing part.
+- **What else is missing.** Another training sample gives other models, and the out-of-fold scores of one sample are not fully independent.
+  With XGBoost models trained in 3 folds on 1,500 or 6,000 synthetic events, the fixed-cut uncertainties were 0.84 to 1.02 times the real
+  spread, and the chosen-cut one 0.78 to 1.00 times the spread over repeated trainings (51% to 70% of the toys within ±1
+  standard deviation). Weak separation and few events are the worst case.
+  Weights of a class that cancel up to rounding give a warning and an AUC that is null.
+  Data differ from simulation: measure the efficiency of the frozen cut there.
 
 ## Resampled training weights and user-supplied folds
 
