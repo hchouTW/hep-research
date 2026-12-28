@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-196",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SHAPE-LIMIT-SIGNAL-UNIT"
+ ],
+ "summary": "likelihood_limits.py shape-significance, shape-limit and contour: with signal yields below about 1e-5 events per unit strength the significance could be near 0 with exit 0 (0.0016 instead of 0.73); for other yields far from one the fits were reported as failed.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the search from mu = 0.1 was added in this commit; 0.93.0 was run, earlier versions were not",
+    "fixed_commit": "4d36e2a5301461e19020b7af4abb5d1a1a04da48"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "asymptotic significance",
+   "best-fit signal strength",
+   "limits and contours that start from this fit"
+  ],
+  "bias": "the significance is too small (near 0) and the best fit too close to 0",
+  "trigger": "signal yields of 1e-5 events or less per unit strength (a cross-section unit)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "how_to_recognize": "a shape-significance, shape-limit or contour result whose signal yields sum to less than 1e-4 events per unit strength"
+  }
+ },
+ "remedy": "Repeat the command with the fixed version, or scale the signal yields to about one event.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/4d36e2a5301461e19020b7af4abb5d1a1a04da48"
+ ]
+}

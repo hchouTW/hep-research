@@ -7,7 +7,7 @@
  "ledger": [
   "TEMPLATE-FIT-HESSIAN-ROUNDING"
  ],
- "summary": "template_fit.py (bb-fit, wbb-fit, effective likelihood), and isotope_fraction.py, which uses its fits: with large data or simulation samples the errors of the yields were wrong with exit 0 and outcome converged, by up to a factor 3 in the inputs tried. The yields were right.",
+ "summary": "template_fit.py (bb-fit, wbb-fit, effective likelihood), and isotope_fraction.py, which uses its fits: with large data or simulation samples the errors of the yields were wrong with exit 0 and outcome converged, by up to a factor 3 in the inputs tried. The yields were right. With two similar templates the errors could stay wrong after the first correction; such a fit now has the outcome covariance-warning.",
  "affected": [
   {
    "paths": [
@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "the Hessian of the template fits was added in this commit; isotope_fraction.py was added later; earlier versions were not run for this advisory",
-    "fixed_commit": "529a21ed82e850314d15baa58793b0e4ad936816"
+    "fixed_commit": "c10b99a392c2f4fb535690a2cbe25b361d221ac1"
    }
   }
  ],
@@ -52,6 +52,7 @@
  },
  "remedy": "Repeat the fit with the fixed version. The yields do not change; recompute what uses the errors.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/529a21ed82e850314d15baa58793b0e4ad936816"
+  "https://github.com/hchouTW/hep-research/commit/529a21ed82e850314d15baa58793b0e4ad936816",
+  "https://github.com/hchouTW/hep-research/commit/c10b99a392c2f4fb535690a2cbe25b361d221ac1"
  ]
 }
