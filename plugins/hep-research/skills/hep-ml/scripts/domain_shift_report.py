@@ -17,6 +17,16 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                merged at random into 1,024 blocks of whole groups. The p-value is the larger one of this bootstrap and of
                the row-level test: groups only add to the spread of independent rows, but the spread between few groups
                can miss a rare value.
+  one sample   with groups in one sample only, single rows in the other, a rejection of either test also needs
+  in groups    hidden_groups_test. Whole groups can share a value (a run with a dead module), the groups taken may all miss it, and
+               single rows cannot show that it comes in groups. So the mean of the group fractions is compared with the fraction of the
+               single rows by a likelihood ratio over all laws on [0, 1], also laws with fractions that no group shows. A value of the fraction h
+               that no group has gives (1 - h)^groups, however many rows there are. Looked at are all cuts for at most 20 distinct
+               values, otherwise the deciles and both sides of values that hold more than 1% of a sample (Bonferroni). When only this
+               test does not reject, the test counts as not run (too-few-groups, with the reason in the detail). ks.p_hidden_groups is its
+               p-value (null when it was not needed), and ks.p, binned_chi2.p below the level and the p of split_test are not below
+               it. critical_d and critical_auc do not contain it. It takes the content of a group as independent of its size. A column
+               in which every row is its own group counts as no groups.
   row level    the distance of two samples of independent rows with one common distribution, drawn from the pooled cell
                fractions (each sample counts with its effective rows; at most 256 merged cells, a feature with fewer distinct
                values keeps all). Equal weights: multinomial counts, exact in the ties. Other weights: Poisson counts
@@ -64,6 +74,10 @@ no-shift, corrected, bounded-by-nuisance, uncorrected) is the analyst's declarat
 bounded-by-nuisance or uncorrected need --nuisance (ml-artifact 2.8.0).
 Assumptions: rows are independent apart from the declared groups, and groups are independent; a large sample makes tiny
 shifts significant, so read the distances and the driver ranking, not only the p-values.
+Without a group column nothing tells the report that rows belong together. If they do (runs, events with several rows), it
+calls equal samples shifted: a flag shared by whole runs, 2% of 40 runs, 5% of 40 or 1% of 100, beside 5,000 single rows gave a
+shift in 83, 93 and 80 of 120 comparisons. Give the group column of every sample that has groups. With very many small groups in
+one sample and few in the other (events of two rows beside runs) a value shared by whole runs still gives false shifts.
 Input: CSV with a header (or .npz, loaded without pickle) for --reference and --target; numeric feature columns.
 Usage:
   domain_shift_report.py --reference SIM.csv --target DATA.csv --features a,b,c --control-sample TEXT
@@ -126,6 +140,8 @@ MAX_CELLS = 1024  # grid of the group bootstrap
 MAX_ROW_CELLS = 256  # grid of the row-level draws; a feature with at most this many distinct values keeps them all
 FEW_VALUES = 20  # a feature with at most this many distinct values gets the field few_values
 MAX_BLOCKS = 1024
+HEAVY_VALUE = 0.01  # hidden_groups_test looks beside every value that more than this fraction of a sample holds
+MAX_GROUP_FRACTIONS = 512  # distinct group fractions per cut in hidden_groups_test
 MIN_RESAMPLES = 2000
 RESAMPLES_PER_CHUNK = 2000
 BDT_ROUNDS = 200
@@ -394,8 +410,23 @@ def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=
                     continue
             by_rows = row_level_test(float(d), (cells_r, wr), (cells_t[rows], wt[rows]), len(grid), resamples, row_rng, level)
             distances[i] = tuple(map(max, distances[i], by_rows))
-    return {"ks": distances[0][0], "parts": [p for p, _ in distances[1:]], "chi2": chi2_p, "cells": len(grid),
-            "critical_d": distances[0][1]}
+    out = {"ks": distances[0][0], "parts": [p for p, _ in distances[1:]], "chi2": chi2_p, "cells": len(grid),
+           "critical_d": distances[0][1]}
+    side = grouped_side(kr, kt)
+    if side:  # the draws know only values that some group shows
+        def hidden(rows):
+            single, groups = (xt[rows], wt[rows]), (xr, wr, kr)
+            if side == "target":
+                single, groups = (xr, wr), (xt[rows], wt[rows], codes_of(rows))
+            return hidden_groups_test(*groups, *single)
+
+        out.update(side=side, hidden=None)
+        if min(out["ks"], chi2_p) < level:
+            out["hidden"], out["hidden_share"] = hidden(slice(None))
+            out["missed"] = out["ks"] < level <= out["hidden"]
+            out["ks"], out["chi2"] = max(out["ks"], out["hidden"]), max(chi2_p, out["hidden"])
+        out["parts"] = [max(p, hidden(rows)[0]) if p < level else p for p, rows in zip(out["parts"], parts)]
+    return out
 
 
 def _group_codes(labels, name: str):
@@ -563,6 +594,106 @@ def rank_sum_test(sr, wr, st, wt, alpha: float):
         return 1.0, None
     auc = float(np.sum(wt * _below(st, sr, wr)) / wt.sum())
     return float(ndtr((0.5 - auc) / math.sqrt(variance))), 0.5 - float(ndtri(alpha)) * math.sqrt(variance)
+
+
+def grouped_side(kr, kt):
+    """"reference" or "target" when only that sample has a group of more than one row, else None. kr, kt: group codes, or
+    None for single rows."""
+    import numpy as np
+    several = [k is not None and np.bincount(k).max() > 1 for k in (kr, kt)]
+    return None if several[0] == several[1] else "reference" if several[0] else "target"
+
+
+def _comparison_cuts(x, v, y, w):
+    """Values at which hidden_groups_test compares the fractions of rows at or below: every distinct value but the last for at
+    most FEW_VALUES of them, otherwise the deciles of both samples together and both sides of each heavy value."""
+    import numpy as np
+    values, cells = np.unique(np.concatenate([x, y]), return_inverse=True)
+    if len(values) <= FEW_VALUES:
+        return values[:-1]
+    held = np.stack([np.bincount(c, u, minlength=len(values)) / u.sum()
+                     for c, u in zip(np.split(cells.ravel(), [len(x)]), (v, w))])
+    deciles = np.searchsorted(np.cumsum(held.mean(axis=0)), np.arange(1, 10) / 10 - 1e-12)
+    heavy = np.flatnonzero(held.max(axis=0) > HEAVY_VALUE)
+    chosen = np.unique(np.concatenate([deciles, heavy, heavy - 1]))
+    return values[chosen[(chosen >= 0) & (chosen < len(values) - 1)]]
+
+
+def _log_likelihood_ratio(y, count, fraction, rows):
+    """For each cut (row of y) the log of the largest likelihood of the group fractions y, each found count times, and of
+    fraction * rows of rows single rows, over the largest one when groups and rows have one common mean p. The law of the group fractions
+    is free: any law on [0, 1], with probability on fractions that no group shows. For the groups that is the maximum of
+    sum count log(1 + b (y - p)) over 0 <= b <= 1/p, for the rows the binomial one. Zero where the mean
+    of y is not above the fraction of the rows."""
+    import numpy as np
+    groups = count.sum(axis=1)
+    low, high = fraction.copy(), np.maximum((count * y).sum(axis=1) / groups, fraction)
+    open_cuts = high > low + 1e-12
+    if not open_cuts.any():
+        return np.zeros(len(y))
+    y, count, groups, low, high, seen, rows = (a[open_cuts] for a in (y, count, groups, low, high, fraction, rows))
+    for _ in range(32):  # the ratio is convex in p, with the slope below
+        p = (low + high) / 2
+        above, b_low, b_high = y - p[:, None], np.zeros(len(p)), 1 / p
+        for _ in range(40):
+            b = (b_low + b_high) / 2
+            rising = (count * above / (1 + b[:, None] * above)).sum(axis=1) > 0
+            b_low, b_high = np.where(rising, b, b_low), np.where(rising, b_high, b)
+        falling = rows * (p - seen) / (p * (1 - p)) < groups * b
+        low, high = np.where(falling, p, low), np.where(falling, high, p)
+    out = np.zeros(len(open_cuts))
+    unseen = np.where(seen < 1, (1 - seen) * np.log(np.maximum(1 - seen, 1e-300) / (1 - p)), 0.0)
+    out[open_cuts] = ((count * np.log1p(b[:, None] * above)).sum(axis=1)
+                      + rows * (np.where(seen > 0, seen * np.log(np.maximum(seen, 1e-300) / p), 0.0) + unseen))
+    return out
+
+
+def hidden_groups_test(x, w, codes, y, v, direction=None):
+    """(p-value, share) of the equality of a grouped sample (x, weights w, group codes) and one of single rows (y, v) when
+    the groups may hold anything: a group is one draw of a fraction in [0, 1] with the mean of the rows, whatever its law, so groups
+    that this sample happens to miss are allowed for. A value of the fraction h that no group shows has the likelihood
+    (1 - h)^groups, however many rows there are. p = (comparisons) exp(-largest log likelihood ratio over the cuts), a Chernoff
+    bound with Bonferroni's factor. share: of all groups, the smallest part that the sample must miss to explain the difference at the
+    deciding cut. direction: 1 looks only for more of the grouped sample at or below a cut, -1 for less, None for both.
+    Each group counts once, so the content of a group must not depend on its size."""
+    import numpy as np
+    cuts = _comparison_cuts(x, w, y, v)
+    if not len(cuts):
+        return 1.0, 0.0
+    n = int(codes.max()) + 1
+    size = np.bincount(codes, w, minlength=n)
+    held = np.stack([np.bincount(codes, w * (x <= c), minlength=n) / size for c in cuts])
+    count = np.ones_like(held)
+    if n > MAX_GROUP_FRACTIONS:  # share each fraction between two neighbours, which keeps the mean and only widens the spread
+        coarse = np.linspace(0, 1, MAX_GROUP_FRACTIONS - 2)
+        points = np.stack([np.concatenate([[0.0], np.quantile(h, coarse), [1.0]]) for h in held])
+        count = np.empty_like(points)
+        for i, h in enumerate(held):
+            right = np.clip(np.searchsorted(points[i], h, side="left"), 1, points.shape[1] - 1)
+            width = points[i][right] - points[i][right - 1]
+            part = np.divide(h - points[i][right - 1], width, out=np.ones(n), where=width > 0)
+            count[i] = np.bincount(right, part, minlength=points.shape[1]) + np.bincount(right - 1, 1 - part, minlength=points.shape[1])
+        held = points
+    below = np.array([np.sum(v * (y <= c)) for c in cuts]) / v.sum()
+    # effective rows from the variance of each fraction, so weights may depend on the value; not more than those of the sample
+    spread = np.array([np.sum((v * ((y <= c) - b)) ** 2) for c, b in zip(cuts, below)]) / v.sum() ** 2
+    rows = np.minimum(effective_groups(v), np.divide(below * (1 - below), spread, out=np.full(len(cuts), np.inf), where=spread > 0))
+    best, share, sides = 0.0, 0.0, [s for s in (1, -1) if direction in (None, s)]
+    for side in sides:
+        groups, other = (held, below) if side == 1 else (1 - held, 1 - below)
+        ratio = _log_likelihood_ratio(groups, count, other, rows)
+        k = int(np.argmax(ratio))
+        if ratio[k] > best:
+            best, share = float(ratio[k]), 1 - float(other[k] / ((count[k] * groups[k]).sum() / count[k].sum()))
+    return min(1.0, len(sides) * len(cuts) * math.exp(-best)), share
+
+
+def _hidden_groups_detail(sample: str, groups: int, p: float, share: float, level: float) -> str:
+    other = "target" if sample == "reference" else "reference"
+    return (f"only the {sample} has groups, and its {groups} groups may miss a value that whole groups share: "
+            f"if {share:.1%} of all groups held other values, chance could explain the difference (p = {p:.2g}, below {level:.2g} is needed). "
+            f"The single rows of the {other} cannot show whether groups share values. More groups of the {sample} settle it, or a group column "
+            f"for the {other} if its rows have groups")
 
 
 def _chunks(n: int):
@@ -742,7 +873,16 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
     dof, needed = result["dof"], smallest_dof(alpha, SIGNAL_AUC)
     if dof is None:  # no spread at all: the sample with fewer decides
         dof = min(_variance_dof(np.bincount(k[h], w[h]) / w[h].sum()) for w, k, h in ((wr, kr, held_r), (wt, kt, held_t)))
-    detail = None
+    detail, missed, side = None, None, grouped_side(None if gr is None else kr, None if gt is None else kt)
+    if side:
+        # a higher score is more target-like: the grouped target has less, a grouped reference more, at or below a cut
+        samples = [(s, w[h], np.unique(k[h], return_inverse=True)[1].ravel())
+                   for s, w, k, h in ((scores[0], wr, kr, held_r), (scores[1], wt, kt, held_t))]
+        (x, v, codes), (y, u, _) = samples if side == "reference" else samples[::-1]
+        p_hidden, share = hidden_groups_test(x, v, codes, y, u, 1 if side == "reference" else -1)
+        if result["rejects"] and p_hidden >= alpha:
+            missed = _hidden_groups_detail(side, int(codes.max()) + 1, p_hidden, share, alpha)
+        result["p"] = max(result["p"], p_hidden)  # also when nothing is rejected: a caller may use another level
     if dof < needed * (1 - 1e-9):
         detail = f"the test halves give {dof:.1f} degrees of freedom, {needed} are needed"
     elif result["critical_auc"] is not None and result["critical_auc"] >= 1:
@@ -751,6 +891,9 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         return {**out, **result, "t": None, "p": None, "rejects": None, "perfect_separation": False,
                 "reason": "too-few-groups",
                 "reason_detail": f"{detail}. {MORE_ROWS if gr is None and gt is None else MORE_GROUPS}"}
+    if missed:
+        return {**out, **result, "t": None, "p": None, "rejects": None, "perfect_separation": False, "reason": "too-few-groups",
+                "reason_detail": f"test half: {missed}"}
     return {**out, "status": "ok", **result}
 
 
@@ -910,8 +1053,8 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
     needed = smallest_dof(thr / 2, SIGNAL_DISTANCE)
     for f in feats:
         features[f]["ks"].update(critical_d=_critical_distance(thr, features[f]["ks"]["n_eff"]), p_ties=None)
-    short = _set_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples, _rng(seed, 1), _rng(seed, 2),
-                          thr, needed)
+    short, missed = _set_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples, _rng(seed, 1), _rng(seed, 2),
+                                  thr, needed)
     for i, f in enumerate(feats):
         reference, target = (Xr[wr > 0, i], wr[wr > 0]), (Xt[wt > 0, i], wt[wt > 0])
         values, cells, rows = np.unique(np.concatenate([reference[0], target[0]]), return_inverse=True, return_counts=True)
@@ -934,12 +1077,22 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
                  f"a complete separation would not be found. {MORE_GROUPS if grouped else MORE_ROWS}")
     if short:
         not_run.append({"test": "feature-distances", "reason": "too-few-groups", "detail": short})  # each single row is a group
+    elif missed:
+        text = "; ".join(f"{f}: {t}" for f, t in list(missed.items())[:3]) + ("; and other features" if len(missed) > 3 else "")
+        not_run.append({"test": "feature-distances", "reason": "too-few-groups", "detail": text})
+    codes = [None if g is None else _group_codes(g[w > 0], name)[1] for g, w, name in ((gr, wr, "reference"), (gt, wt, "target"))]
+    in_groups = int(codes[1].max()) + 1 if grouped_side(*codes) == "target" else None
+
+    def missed_by_chance(h, n_values):
+        """A value of the fraction h that the target has lost, which groups could also miss (hidden_groups_test)."""
+        return in_groups is not None and 2 * (n_values - 1) * (1 - h) ** in_groups >= thr
+
     for v in features.values():
         few, limit = v["few_values"], v["ks"]["critical_d"]
         if few and not short and limit is not None:
             few.update(change_of_fraction_found=limit, loss_not_found=[
                 x for x, h, d in zip(few["values"], few["reference_fractions"], distance_of_a_loss(few["reference_fractions"]))
-                if h > 0 and d <= limit])
+                if h > 0 and (d <= limit or missed_by_chance(h, len(few["values"])))])
 
     def rejects(ks):
         p = ks["p"] if ks["p_ties"] is None else ks["p_ties"]
@@ -964,7 +1117,7 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
                           "dof": None if n is None else _variance_dof(np.bincount(codes, w) / w.sum()),
                           "blocks": None if n is None else min(n, MAX_BLOCKS)}
     limits = {**LIMITS, "dof_feature_distances": needed, "dof_classifier": smallest_dof(share, SIGNAL_AUC)}
-    remarks = [f"{f}: {text}" for f in drivers if (text := absent_values(
+    remarks = [f"{f}: {text}" for f in (*drivers, *missed) if (text := absent_values(
         Xr[:, feats.index(f)], wr, Xt[:, feats.index(f)], wt, features[f]["ks"]["critical_d"], thr))]
     remark = {"remark": "a real loss of values and a missing row of large weight look the same here. " + "; ".join(remarks)
               + ". Check whether that sample can hold these values and with which weights: its rows before the selection, or a "
@@ -1018,7 +1171,9 @@ def _set_p_values(features, periods, reference, target, period, bins, resamples,
     rows, and with groups replace the others by those of the group bootstrap. There the
     p-value is the larger one of the bootstrap and of independent rows (row_level_test): the spread between few groups can
     miss a rare value, and groups only add to the spread of independent rows.
-    resamples: None without groups. Returns the reason when a sample as a whole is short, or None."""
+    With groups in one sample only, a p-value below the level is raised to that of hidden_groups_test.
+    resamples: None without groups. Returns the reason when a sample as a whole is short, or None, and the features whose
+    distance is significant only if no group with other values was missed, with the text for the user."""
     if period is not None:
         period = period[target[1] > 0]
     Xr, wr, gr = _checked_sample(*reference, "reference")
@@ -1028,6 +1183,7 @@ def _set_p_values(features, periods, reference, target, period, bins, resamples,
 
     short = _shortages((("reference", wr, kr), ("target", wt, kt)), dof_needed)
     masks = {} if period is None else {str(v): period == v for v in sorted(set(period.tolist()))}
+    missed = {}
     usable = [v for v, m in masks.items() if not short and not _shortage(v, wt[m], None if kt is None else kt[m], dof_needed)]
     for i, name in enumerate(features):
         ks, chi2 = features[name]["ks"], features[name]["binned_chi2"]
@@ -1040,12 +1196,17 @@ def _set_p_values(features, periods, reference, target, period, bins, resamples,
                                        [masks[v] for v in usable], level, row_rng)
             ks.update(p=drawn["ks"], cells=drawn["cells"], critical_d=drawn["critical_d"])
             chi2["p"] = drawn["chi2"]
+            if "side" in drawn:
+                ks["p_hidden_groups"] = drawn["hidden"]
+                if drawn.get("missed"):
+                    codes = kr if drawn["side"] == "reference" else kt
+                    missed[name] = _hidden_groups_detail(drawn["side"], int(codes.max()) + 1, drawn["hidden"], drawn["hidden_share"], level)
             for v, p in zip(usable, drawn["parts"]):
                 periods[v][name]["ks_p"] = p
         for v in periods:
             if v not in usable:
                 periods[v][name]["ks_p"] = None
-    return short
+    return short, missed
 
 
 def _named_pairs(text: str, feats: list[str]):
@@ -1074,7 +1235,8 @@ def main(argv=None) -> int:
     ap.add_argument("--features", required=True, help="comma-separated numeric columns")
     ap.add_argument("--control-sample", required=True, help="name of the target sample (data or control region)")
     ap.add_argument("--weight-column")
-    ap.add_argument("--group-column", help="rows sharing a value form one group (run, event or file)")
+    ap.add_argument("--group-column", help="rows sharing a value form one group (run, event or file). Without it rows count as independent; "
+                                           "if whole runs share a value, equal samples were then called shifted in 67%% to 78%% of the comparisons")
     ap.add_argument("--reference-group-column", help="group column of the reference only (overrides --group-column)")
     ap.add_argument("--target-group-column", help="group column of the target only; two different names: the groups of "
                                                   "the two samples are of different kinds")
