@@ -75,7 +75,8 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from contracts.hidden_value import NAMES_WITH_DIGITS, amounts, gives_hidden_value, gives_number_in_words, names_hidden_value  # noqa: E402
+from contracts.hidden_value import (  # noqa: E402
+    NAMES_WITH_DIGITS, amounts, gives_hidden_value, gives_number_in_words, names_hidden_value, without_exempt_numbers)
 from contracts.schema import Report, load_schema, validate  # noqa: E402
 from contracts.semver import parse  # noqa: E402
 from contracts.vocab import NAMESPACED, Vocabulary  # noqa: E402
@@ -2111,7 +2112,8 @@ def _is_number(v) -> bool:
 def _gives_number(v) -> bool:
     """A number, or a text with a number that is not part of a name such as X(3872)."""
     if isinstance(v, str):
-        return bool(_WORD_THEN_NUMBER.search(v) or re.search(r"\d", _NAME_WITH_DIGITS.sub(" ", v))
+        rest = without_exempt_numbers(v)
+        return bool(_WORD_THEN_NUMBER.search(rest) or re.search(r"\d", _NAME_WITH_DIGITS.sub(" ", rest))
                     or gives_number_in_words(v) or gives_hidden_value(v, in_block=True))
     return _is_number(v)
 
