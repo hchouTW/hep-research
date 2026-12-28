@@ -35147,7 +35147,8 @@
    ],
    "gaps": [
     "synthetic inputs only; both oracles were written by the assistant on third-party densities",
-    "a background of zero keeps its error: it has no scale of its own"
+    "a background of zero keeps its error: it has no scale of its own",
+    "in a two-parameter fit, ln L is off where a negative signal cancels the background to within about 1e-10 of it and the error is near 1e-9 of it (as before)"
    ],
    "note": "S1: printed numbers (exit 0) were wrong with no message. Found by a random test case of the eleventh full run (a division by zero at an error whose square underflows); already in 0.3.0. VALIDATION HEPSTATS-TINY-BACKGROUND-ERROR. Advisory SFA-2026-201."
   },

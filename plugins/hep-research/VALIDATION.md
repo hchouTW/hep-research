@@ -11389,6 +11389,8 @@ which compares the error with the background and not with s + b. The shift of th
 Reviewer's generator, new seeds, against mpmath: filler bins 0 wrong of 75 (before: 19 of 60), any error, error near the limit and zero background 0 wrong of 225.
 20,000 random single-bin inputs (three statistics) and 40 multi-bin limits: 3 numbers differ from before, in the 16th digit.
 The new test fails on the parent and with the change taken out.
+The eleventh independent review checked 150,000 points against 60 digits (2.4e-13 for a signal of 0 or more) and 397 `multibin-limit` results (all right).
+Limit: in a two-parameter fit, ln L is off where a negative signal cancels the background to within about 1e-10 of it and the error is near 1e-9 of it (as before).
 
 ## HEPSTATS-SEVERAL-MINIMA (2026-12-28, login node E6 and Slurm): the interval fits of data whose -ln L has several minima
 
