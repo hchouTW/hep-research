@@ -2047,9 +2047,10 @@ class AcceptedDesigns(unittest.TestCase):
                 self.assertIs(pair.missed_in({"x"}), expected)
 
     def test_too_many_comparisons_in_the_mixed_settings(self):
-        """They leave this answer open, never False, and do not use up the comparisons of the answers that follow."""
+        """They leave this answer open, never False. With each answer the count is what it was before the settings, so what follows is not affected."""
         ways = [both_hold(threshold("x", 2.0), {"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]}) for i in range(3)]
         reference, answers = node_region(both_hold({"op": "or", "terms": ways}, threshold("y", 1.0)), "reference"), []
+        counts = set()
         for limit in range(1, 200):
             with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_BOX_STEPS", limit):
                 pair = RegionPair(node_region(threshold("x", 3.0), "path"), reference)
@@ -2059,7 +2060,30 @@ class AcceptedDesigns(unittest.TestCase):
                     self.assertEqual(answers, [])
                     continue
                 self.assertLessEqual(pair.steps, limit)
+                counts.add(pair.steps)
         self.assertEqual([answer for answer, _ in itertools.groupby(answers)], [None, False])
+        self.assertEqual(len(counts), 1)
+
+    def test_a_large_menu_gets_the_same_answer_in_every_column(self):
+        """16 objects with 8 signals, and a second seed that is on in one column only. The settings of one column take about half of the allowed
+        comparisons. They must not leave too few for the other column, whatever the order of the columns."""
+        def menu(energy: float, *more: dict) -> dict:
+            objects = [both_hold(threshold(f"object_{i}", energy), {"op": "external", "signal": f"s{i % 8}", "cut_variables": [f"signal_{i % 8}"]})
+                       for i in range(16)]
+            return both_hold(threshold("online_muon_pt", energy), {"op": "or", "terms": objects}, *more)
+
+        def found(energy: float, off_in: int) -> list:
+            def edit(_doc: dict, ext: dict) -> None:
+                muon_reference(menu(28.0), menu(energy, threshold("muon_hits", 5.0)), chain=True)(ext)
+                for name in ("sw_muon_tight", "sw_muon_loose"):
+                    named(ext["paths"], name)["seeds"] = ["hw_muon", "hw_random"]
+                ext["prescale_columns"][off_in]["prescales"]["hw_random"] = 0
+            return [(f.severity, f.code.removeprefix("trigger_design."), "['low_intensity', 'high_intensity']" in f.message)
+                    for f in validate_artifact(trigger_design(edit)).findings if re.search("td1_(chain|reference_not)", f.code)]
+        for off_in in (0, 1):
+            with self.subTest(off_in=off_in):
+                self.assertEqual(found(10.0, off_in), [("warning", "td1_chain_not_nested", True)])
+        self.assertIn(("error", "td1_chain_not_nested", True), found(35.0, 1))
 
     def test_a_mixture_of_the_conditions_of_both_sides(self):
         """Path: x above 3 with A or with B. Reference: x above 2 with A, x above `high` with B, and y above 1. With B alone it misses events up to `high`."""
