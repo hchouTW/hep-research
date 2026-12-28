@@ -95,10 +95,14 @@
    "thin_slab_approximation": {
     "bethe_at_entry": 13.610500974233627,
     "bethe_at_mean_energy": 13.630852882979829,
-    "limit_thickness_mm": 19.519724353774848,
     "loss_fraction": 0.004081690974861701,
-    "loss_fraction_limit": 0.3,
     "loss_ratio_response": 0.9985040719627316,
+    "mean_energy_error": 2.0711457904276642e-07,
+    "path_excess": 3.8803197131082346e-05,
+    "radiation_length_from_spec": false,
+    "radiation_length_g_cm2": 5.6,
+    "reference_error": 3.901031171012511e-05,
+    "reference_error_limit": 0.003,
     "relative_change": 0.001495309304538483
    },
    "tolerance": {

@@ -3,7 +3,8 @@
 Every case goes through geant4_benchmarks.run_benchmark(benchmark, study, folder) on block summaries, an interface that
 the commits before the corrections have too. Expected values come from SciPy, SymPy, numerical integration, or from
 the meaning of the reported number: a detection limit promises that a shift of its size is caught with a probability
-of 0.977 (program spec A1.10), and a standard error is the scatter of the reported value over repeated runs.
+of at least about 0.977 (program spec A1.10), and a standard error is the scatter of the reported value over repeated
+runs.
 Acceptance bands were fixed before the first run: three binomial standard errors for a fraction of toys. All events
 SYNTHETIC, all seeds fixed."""
 import contextlib
@@ -71,7 +72,8 @@ class _Runs(unittest.TestCase):
 
     def loss_benchmark(self, nominal, control=None, high=10 * LOSS, **over):
         b = {"benchmark": "stopping-power", "summary": self.summary("nominal.json", nominal, high),
-             "observable": "loss", "particle": "mu-", "energy_MeV": 300.0, "material": "Si_study", "slab": "Si", "thickness_mm": THICK_MM,
+             "observable": "loss", "particle": "mu-", "energy_MeV": 300.0, "material": "Si_study",
+             "slab": "Si", "thickness_mm": THICK_MM,
              "tolerance": {"reference_accuracy_relative": ACCURACY, "k_sigma": K_SIGMA}}
         if control is not None:
             b["negative_controls"] = [{"summary": self.summary("control.json", control, high), "injected": "loss"}]
@@ -181,7 +183,9 @@ class ToleranceUnits(_Runs):
 
 @unittest.skipUnless(stats, "the oracle is scipy.stats")
 class ControlTolerance(_Runs):
-    """GEANT4-DL-CONTROL-TOLERANCE: a control is judged with its own tolerance, so the limit contains it."""
+    """GEANT4-DL-CONTROL-TOLERANCE: a control is judged with its own tolerance, so the limit contains at least that one.
+    The toys and the integral test what the limit promises and know no rule for the tolerance; the comparison with
+    SciPy repeats the rule of the script (the larger of the two) and checks only its arithmetic."""
     TOYS = 400
     SCATTER = 0.02      # block scatter of the nominal, relative to the reference: SE 0.005
 
@@ -213,6 +217,35 @@ class ControlTolerance(_Runs):
         self.assert_promise(self.caught_at_the_limit(1, 1, 5))
         self.assert_promise(self.caught_at_the_limit(1, -1, 6, offset=0.02))
 
+    def test_probability_at_the_limit_by_integration(self):
+        """SciPy: the probability that a control with a true shift equal to the reported limit fails its verdict, the
+        integral over its Gaussian mean and its chi-square distributed variance on 15 degrees of freedom. Both runs
+        that give the limit have exactly their expected scatter; the limit is then a number, not correlated with the
+        control's error as in the toys (0.975 at ratio 8). A precise control (ratio 0.25) is caught nearly always:
+        the larger tolerance makes its limit conservative."""
+        from scipy.integrate import quad
+        nu = K - 1
+        for ratio, low in ((0.25, 0.999), (0.5, 0.999), (1, 0.977), (2, 0.977), (4, 0.97), (8, 0.97)):
+            exact = [z * math.sqrt(nu / K) for z in ZIGZAG]     # sample variance 1
+            trial = one_control(self.loss_benchmark(scaled(0.0, self.SCATTER, exact),
+                                                    scaled(0.0, ratio * self.SCATTER, exact)))
+            limit, se = trial["detection_limit_relative"], ratio * self.SCATTER / math.sqrt(K)
+
+            def caught(v):
+                tolerance = ACCURACY + K_SIGMA * se * math.sqrt(v / nu)
+                return stats.chi2.pdf(v, nu) * stats.norm.sf((tolerance - limit) / se)
+            with self.subTest(ratio=ratio):
+                self.assertGreaterEqual(quad(caught, 0, 100, epsabs=1e-8, limit=200)[0], low)
+
+    def test_a_control_reports_the_tolerance_it_is_judged_with(self):
+        for ratio, shift, nominal, control in self.cases():
+            c = one_control(self.loss_benchmark(nominal, control))
+            with self.subTest(ratio=ratio, shift=shift):
+                own = ACCURACY + K_SIGMA * float(stats.sem(control)) / LOSS
+                self.assertIn("tolerance_total", c)
+                self.assertAlmostEqual(c["tolerance_total"], own, delta=0.02 * own)
+                self.assertEqual(c["status"] == "caught", abs(c["relative_difference"]) > c["tolerance_total"])
+
     @staticmethod
     def welch(nominal, control, tolerance):
         """tolerance + |offset| + the half-width of SciPy's Welch interval at 0.954 (0.977 on each side)."""
@@ -227,9 +260,9 @@ class ControlTolerance(_Runs):
                        scaled(0.005 + shift, ratio * self.SCATTER, [rng.gauss(0, 1) for _ in range(K)]))
 
     def test_limit_against_scipy(self):
-        """24 benchmarks: the larger of the two tolerances (3 SciPy standard errors + accuracy), the offset and
-        SciPy's Welch interval, within 2 % (the printed ionization loss is within 0.3 % of the script's Bethe
-        value)."""
+        """Arithmetic, not independent support for the rule, which is the same here: 24 benchmarks, the larger of the
+        two tolerances (3 SciPy standard errors + accuracy), the offset and SciPy's Welch interval, within 2 % (the
+        printed ionization loss is within 0.3 % of the script's Bethe value)."""
         for ratio, shift, nominal, control in self.cases():
             with self.subTest(ratio=ratio, shift=shift):
                 tolerance = ACCURACY + K_SIGMA * max(float(stats.sem(x)) for x in (nominal, control)) / LOSS
@@ -281,11 +314,12 @@ class ControlTolerance(_Runs):
         self.assertAlmostEqual(c["detection_limit_relative"], want, delta=1e-6)
 
 
-def bethe_symbolic(mass):
-    """SymPy's Bethe mean rate S(E) in MeV cm2/g for silicon and a particle of charge 1 (PDG RPP 2024 eqs. 34.4, 34.5
-    and 34.7), constants from scipy.constants; returns (S, dS/dE) as functions of the kinetic energy in MeV."""
+def bethe_symbolic(mass, charge=1, v=None):
+    """SymPy's Bethe mean rate S(E) in MeV cm2/g for a material (default silicon) and a heavy particle (PDG RPP 2024
+    eqs. 34.4, 34.5 and 34.7), constants from scipy.constants; returns (S, dS/dE) as functions of the kinetic energy
+    in MeV."""
     from scipy import constants
-    v, e = silicon(), sympy.symbols("e", positive=True)
+    v, e = v or silicon(), sympy.symbols("e", positive=True)
     st, me = v["sternheimer"], constants.value("electron mass energy equivalent in MeV")
     k = 4 * constants.pi * constants.N_A * (constants.value("classical electron radius") * 100) ** 2 * me
     gamma = 1 + e / mass
@@ -295,9 +329,9 @@ def bethe_symbolic(mass):
     delta = sympy.Piecewise((st["delta0"] * 10 ** (2 * (x - st["x0"])), x < st["x0"]),
                             (2 * ln10 * x - st["Cbar"] + st["a"] * (st["x1"] - x) ** st["k"], x < st["x1"]),
                             (2 * ln10 * x - st["Cbar"], True))
-    s = k * v["z_over_a"] / beta2 * (sympy.log(2 * me * eta ** 2 * w_max / (v["mean_excitation_eV"] * 1e-6) ** 2) / 2
-                                     - beta2 - delta / 2)
-    return sympy.lambdify(e, s, "math"), sympy.lambdify(e, sympy.diff(s, e), "math")
+    log_term = sympy.log(2 * me * eta ** 2 * w_max / (v["mean_excitation_eV"] * 1e-6) ** 2) / 2
+    s = k * charge ** 2 * v["z_over_a"] / beta2 * (log_term - beta2 - delta / 2)
+    return tuple(sympy.lambdify(e, f, "math", cse=True) for f in (s, sympy.diff(s, e)))
 
 
 class _IntegratedLoss(_Runs):
@@ -320,8 +354,9 @@ class _IntegratedLoss(_Runs):
 
     def slab(self, losses, depth, control=None, energy=ENERGY, **over):
         """losses: block values in MeV in a slab of the given areal density."""
-        return self.loss_benchmark(losses, control, high=energy, particle="proton", energy_MeV=energy,
-                                   thickness_mm=10 * depth / DENSITY, **over)
+        over = {"tolerance": {"reference_accuracy_relative": 0.05, "k_sigma": K_SIGMA}, **over}  # judged to 0.29
+        return self.loss_benchmark(losses, control, high=energy, energy_MeV=energy, thickness_mm=10 * depth / DENSITY,
+                                   **{"particle": "proton", **over})
 
 
 @unittest.skipUnless(stats and sympy, "the oracles are SciPy and SymPy")
@@ -351,15 +386,19 @@ class ThickSlab(_IntegratedLoss):
 
     def test_standard_error_against_the_symbolic_derivative(self):
         """r(L) = L / (t S(E - L / 2)): SE(r) = SE(L) / (t S) (1 + L S' / (2 S)), S and S' from SymPy, SE(L) from
-        SciPy."""
-        for energy in (100.0, 1000.0, 10000.0):
-            for fraction in (0.05, 0.14, 0.25, 0.29):
-                loss, depth = energy * fraction, self.depth(energy, energy * (1 - fraction))
+        SciPy. Protons, muons and alphas (their mass and charge enter)."""
+        for particle, mass, charge, energies in (("proton", self.MASS, 1, (100.0, 1000.0, 10000.0)),
+                                                 ("mu-", 105.6583755, 1, (30.0, 100.0, 1000.0)),
+                                                 ("alpha", 3727.3794118, 2, (200.0,))):
+            rate, slope = bethe_symbolic(mass, charge)
+            for energy, fraction in ((e, f) for e in energies for f in (0.05, 0.14, 0.25, 0.29)):
+                loss, s = energy * fraction, rate(energy * (1 - fraction / 2))
+                depth = loss / s        # near enough: only the size of the ratio, which the SE is divided by, needs it
                 losses = [loss * (1 + 0.02 * z) for z in ZIGZAG]
-                s, slope = self.rate(energy - loss / 2), self.slope(energy - loss / 2)
-                want = float(stats.sem(losses)) / (depth * s) * (1 + loss * slope / (2 * s))
-                r = self.slab(losses, depth, energy=energy)
-                with self.subTest(energy=energy, fraction=fraction):
+                want = float(stats.sem(losses)) / loss * (1 + loss * slope(energy * (1 - fraction / 2)) / (2 * s))
+                r = self.slab(losses, depth, energy=energy, particle=particle,
+                              tolerance={"reference_accuracy_relative": 0.3, "k_sigma": K_SIGMA})
+                with self.subTest(particle=particle, energy=energy, fraction=fraction):
                     self.assertLess(abs(r["relative_se"] / want - 1), 0.002)
                     self.assertAlmostEqual(r["tolerance"]["parts"]["mc_statistics"], K_SIGMA * want, delta=0.006 * want)
 
@@ -443,54 +482,259 @@ class ThickSlab(_IntegratedLoss):
                 self.assertAlmostEqual(plan["expected_shift_relative"], ratio(moved) - ratio(nominal), delta=0.002)
 
 
+# (density g/cm3, Z / A, I / eV, Sternheimer a, k, x0, x1, Cbar, delta0, X0 g/cm2, [(Z, A, mass fraction)]); SYNTHETIC
+# inputs close to the PDG tables: script and oracle get the same numbers, so their exact values do not matter here
+MATERIALS = {
+    "H2O": (1.0, 0.55509, 79.7, 0.09116, 3.4773, 0.2400, 2.8004, 3.5017, 0.0, 36.08,
+            [(1, 1.008, 0.1119), (8, 15.999, 0.8881)]),
+    "Al": (2.699, 0.48181, 166.0, 0.08024, 3.6345, 0.1708, 3.0127, 4.2395, 0.12, 24.01, [(13, 26.982, 1.0)]),
+    "Si": (2.329, 0.49848, 173.0, 0.14921, 3.2546, 0.2015, 2.8716, 4.4355, 0.14, 21.82, [(14, 28.086, 1.0)]),
+    "Fe": (7.874, 0.46557, 286.0, 0.14680, 2.9632, -0.0012, 3.1531, 4.2911, 0.12, 13.84, [(26, 55.845, 1.0)]),
+    "Pb": (11.35, 0.39575, 823.0, 0.09359, 3.1608, 0.3776, 3.8073, 6.2018, 0.14, 6.37, [(82, 207.2, 1.0)])}
+PARTICLES = {"mu-": (105.6583755, 1), "pi+": (139.57039, 1), "proton": (938.27208943, 1), "alpha": (3727.3794118, 2)}
+
+
+def study_material(name):
+    v = MATERIALS[name]
+    return {"name": name, "density_g_cm3": v[0], "z_over_a": v[1], "mean_excitation_eV": v[2],
+            "sternheimer": dict(zip(("a", "k", "x0", "x1", "Cbar", "delta0"), v[3:9])),
+            "radiation_length_mm": 10 * v[9] / v[0], "reference_origin": "independent", "reference_source": "SYNTHETIC"}
+
+
+class Transport:
+    """An own transport of primaries through a slab: energy loss by the Bethe rate (no straggling) and multiple
+    scattering in three dimensions, small Gaussian steps whose mean 1 - cos(theta) per path is the integral of the
+    single-scattering cross section (Rutherford for a point nucleus of charge Z, Z (Z + 1) for the electrons, Moliere's
+    screening angle, cut at the angle where the nucleus stops being a point). It knows neither a radiation length nor a
+    scattering-angle formula. The cross section is written from memory of the standard treatment, not read for this
+    test."""
+
+    def __init__(self, material, particle):
+        import numpy as np
+        self.np, self.v = np, MATERIALS[material]
+        self.mass, self.charge = PARTICLES[particle]
+        self.rate, _ = bethe_symbolic(self.mass, self.charge, study_material(material))
+
+    def depth(self, energy, end):
+        from scipy.integrate import quad
+        return quad(lambda e: 1 / self.rate(e), end, energy, epsabs=0, epsrel=1e-9)[0]
+
+    def mean_energy_error(self, energy, fraction):
+        """Relative difference of the exact mean loss and thickness x Bethe at the mean energy, straight tracks."""
+        return energy * fraction / self.depth(energy, energy * (1 - fraction)) / self.rate(
+            energy * (1 - fraction / 2)) - 1
+
+    def scattering(self, e):
+        """Mean 1 - cos(theta) per g/cm2."""
+        from scipy import constants
+        alpha, hbarc = constants.fine_structure, constants.value("reduced Planck constant times c in MeV fm")
+        p2, beta2 = e * (e + 2 * self.mass), 1 - 1 / (1 + e / self.mass) ** 2
+        total = 0.0
+        for z, a, w in self.v[10]:
+            screen = 0.885 * constants.value("Bohr radius") * 1e15 / z ** (1 / 3)
+            chi = hbarc ** 2 / p2 / screen ** 2 * (1.13 + 3.76 * (alpha * z * self.charge) ** 2 / beta2)
+            cut = min(4.0, 3 * hbarc ** 2 / p2 / (1.2 * a ** (1 / 3)) ** 2)
+            strength = 2 * constants.pi * (self.charge * alpha * hbarc) ** 2 / p2 / beta2 * z * (z + 1)
+            total += w * constants.N_A / a * 1e-26 * strength * (math.log((cut + chi) / chi) - cut / (cut + chi))
+        return total
+
+    def run(self, energy, fraction, seed, events=4000, steps=250):
+        """(areal density in which the mean energy falls by `fraction`, losses of the transmitted, mean path excess)"""
+        np, rng = self.np, self.np.random.default_rng(seed)
+        depth = self.depth(energy, energy * (1 - fraction))
+        grid = np.geomspace(0.02 * energy, energy, 400)
+        rate, scatter = (np.array([f(float(e)) for e in grid]) for f in (self.rate, self.scattering))
+        x, e, path = np.zeros(events), np.full(events, float(energy)), np.zeros(events)
+        u = np.zeros((events, 3))
+        u[:, 0] = 1
+        inside = np.arange(events)
+        for _ in range(6 * steps):
+            forward = u[inside, 0]
+            left = np.where(forward > 1e-6, (depth - x[inside]) / np.maximum(forward, 1e-6), np.inf)
+            ds = np.minimum(depth / steps, left)
+            x[inside] += forward * ds
+            path[inside] += ds
+            e[inside] -= np.interp(e[inside], grid, rate) * ds
+            kick = rng.normal(size=(len(inside), 3)) * np.sqrt(np.interp(e[inside], grid, scatter) * ds)[:, None]
+            kick -= (kick * u[inside]).sum(1)[:, None] * u[inside]      # two transverse angles, mean theta^2 / 2 each
+            v = u[inside] + kick
+            u[inside] = v / np.linalg.norm(v, axis=1)[:, None]
+            inside = inside[(x[inside] < depth * (1 - 1e-12)) & (x[inside] >= 0) & (e[inside] > 0.03 * energy)]
+            if not len(inside):
+                break
+        through = x >= depth * (1 - 1e-12)
+        return depth, energy - e[through], float(path[through].mean()) / depth - 1
+
+
 @unittest.skipUnless(stats and sympy, "the oracles are SciPy and SymPy")
 class MeanEnergyLimit(_IntegratedLoss):
-    """GEANT4-LOSS-MEAN-ENERGY-LIMIT: Bethe at the mean energy stands for the mean over the slab. SciPy's integral of
-    dE / S gives the exact mean loss, so a run that loses exactly that has no error, and its reported relative
-    difference is the error of the approximation. The benchmark judges only slabs in which the particle loses at most
-    0.30 of its energy."""
-    LIMIT, WORST = 0.30, 0.003      # a tenth of the usual reference accuracy of 0.03
+    """GEANT4-LOSS-MEAN-ENERGY-LIMIT: Bethe at the mean energy stands for the mean over a slab crossed on a straight
+    line. The benchmark judges only slabs whose estimated reference error, the error of the mean-energy value plus the
+    path excess by multiple scattering, is at most a tenth of the declared accuracy."""
 
-    def exact(self, energy, fraction, control=None):
-        depth = self.depth(energy, energy * (1 - fraction))
-        run = [energy * fraction * (1 + 1e-4 * z) for z in ZIGZAG]
-        return self.slab(run, depth, control and [x * control for x in run], energy=energy)
+    def judge(self, material, particle, energy, depth, losses, accuracy=ACCURACY, study=None, control=None):
+        """The benchmark on block means of the given losses."""
+        size = len(losses) // K
+        b = {"benchmark": "stopping-power", "observable": "loss", "particle": particle, "energy_MeV": energy,
+             "material": material, "slab": "S", "thickness_mm": 10 * depth / MATERIALS[material][0],
+             "summary": self.summary("nominal.json", [statistics.fmean(map(float, losses[i * size:(i + 1) * size]))
+                                                      for i in range(K)], energy),
+             "tolerance": {"reference_accuracy_relative": accuracy, "k_sigma": K_SIGMA}}
+        return G.run_benchmark(b, {"materials": [study or study_material(material)]}, self.d)
 
-    def test_exact_loss_is_never_judged_against_a_wrong_reference(self):
-        """48 runs with the exact mean loss: pass while the approximation is good to 0.3 %, no verdict above the
-        limit."""
-        for energy in (10.0, 20.0, 100.0, 300.0, 1000.0, 3000.0):
-            for fraction in (0.05, 0.15, 0.25, 0.299, 0.301, 0.5, 0.8, 0.9):
-                depth = self.depth(energy, energy * (1 - fraction))
-                error = energy * fraction / depth / self.rate(energy * (1 - fraction / 2)) - 1
-                r = self.exact(energy, fraction)
-                with self.subTest(energy=energy, fraction=fraction):
-                    self.assertAlmostEqual(r["relative_difference"], error, delta=2e-5)
-                    if fraction < self.LIMIT:
-                        self.assertLess(abs(error), self.WORST)
-                    self.assertEqual(r["verdict"], "pass" if fraction < self.LIMIT else "not-applicable")
+    # material, particle, energy (MeV), loss fraction; BAD: to be refused at 3 % accuracy
+    GOOD = (("H2O", "proton", 100.0, 0.2), ("Si", "proton", 100.0, 0.2), ("Si", "mu-", 100.0, 0.14),
+            ("Si", "alpha", 100.0, 0.2), ("Al", "pi+", 30.0, 0.05), ("Fe", "proton", 100.0, 0.14),
+            ("Fe", "mu-", 100.0, 0.05), ("Pb", "proton", 100.0, 0.1), ("Pb", "mu-", 1000.0, 0.1))
+    BAD = (("Pb", "mu-", 10.0, 0.29), ("Pb", "mu-", 100.0, 0.29), ("Pb", "pi+", 30.0, 0.29),
+           ("Pb", "mu-", 10.0, 0.14), ("Pb", "mu-", 100.0, 0.14), ("Pb", "proton", 20.0, 0.29),
+           ("Fe", "mu-", 10.0, 0.29), ("Al", "mu-", 10.0, 0.25), ("Si", "proton", 100.0, 0.5),
+           ("Si", "alpha", 100.0, 0.5))
+
+    def test_a_perfect_run_is_judged_only_where_the_reference_is_right(self):
+        """19 slabs, runs from the own transport, so physics without an error. Judged runs are within a tenth of the
+        accuracy (band 1.25: the scattering strength is a model) and pass; every refused run is further off than
+        0.75 of that tenth."""
+        for seed, case in enumerate(self.GOOD + self.BAD):
+            depth, losses, _ = Transport(*case[:2]).run(*case[2:], seed=seed)
+            r = self.judge(*case[:3], depth, losses)
+            off = statistics.fmean(map(float, losses)) / depth / Transport(*case[:2]).rate(
+                case[2] - statistics.fmean(map(float, losses)) / 2) - 1
+            with self.subTest(case=case, off=round(off, 5)):
+                if case in self.GOOD:
+                    self.assertLess(abs(off), 1.25 * ACCURACY / 10)
+                    self.assertEqual(r["verdict"], "pass")
+                    self.assertAlmostEqual(r["relative_difference"], off, delta=1e-5)
+                else:
+                    self.assertGreater(abs(off), 0.75 * ACCURACY / 10)
+                    self.assertEqual(r["verdict"], "not-applicable")
+
+    def test_path_excess_against_the_own_transport(self):
+        """The reported excess for 15 slabs, light and heavy material, muons, pions, protons and alphas. Band: 25 % for
+        charge 1 (the scattering constant holds for all materials to that accuracy) and 0.0002; the excess of one slab
+        in four is below that floor."""
+        for seed, case in enumerate(c for c in self.GOOD + self.BAD if c[1] != "alpha" and c[3] < 0.3):
+            depth, losses, excess = Transport(*case[:2]).run(*case[2:], seed=seed + 100)
+            slab = self.judge(*case[:3], depth, losses).get("thin_slab_approximation", {})
+            self.assertIn("path_excess", slab)
+            with self.subTest(case=case, excess=round(excess, 5)):
+                self.assertAlmostEqual(slab["path_excess"], excess, delta=0.25 * excess + 0.0002)
+
+    def test_mean_energy_error_against_scipy(self):
+        """The other part, for 24 slabs: SciPy's integral of dE / S on a straight line, to 2e-5; and the sum and the
+        tenth of the accuracy it is compared with."""
+        for particle, energy in (("proton", 20.0), ("proton", 5000.0), ("mu-", 100.0), ("alpha", 100.0)):
+            t = Transport("Si", particle)
+            for fraction in (0.004, 0.05, 0.14, 0.25, 0.35, 0.5):
+                slab = self.judge("Si", particle, energy, t.depth(energy, energy * (1 - fraction)), [
+                    energy * fraction * (1 + 1e-4 * z) for z in ZIGZAG]).get("thin_slab_approximation", {})
+                self.assertIn("mean_energy_error", slab)
+                with self.subTest(particle=particle, energy=energy, fraction=fraction):
+                    want = t.mean_energy_error(energy, fraction)
+                    self.assertAlmostEqual(slab["mean_energy_error"], want, delta=2e-5)
+                    self.assertAlmostEqual(slab["reference_error"], abs(want) + slab["path_excess"], delta=2e-5)
+                    self.assertAlmostEqual(slab["reference_error_limit"], ACCURACY / 10, delta=1e-12)
+
+    def test_the_declared_accuracy_decides(self):
+        """An error is compared with the accuracy, not a loss with a fixed fraction: protons of 5 GeV that lose 0.35 of
+        their energy in silicon have a good reference (0.01 %) and are judged; protons of 100 MeV at 0.25 (0.2 %) are
+        judged against 3 % and not against 0.2 %."""
+        for energy, fraction, accuracy, judged in ((5000.0, 0.35, 0.03, True), (100.0, 0.25, 0.03, True),
+                                                   (100.0, 0.25, 0.002, False), (100.0, 0.004, 0.002, True)):
+            t = Transport("Si", "proton")
+            r = self.judge("Si", "proton", energy, t.depth(energy, energy * (1 - fraction)), [
+                energy * fraction * (1 + 1e-4 * z) for z in ZIGZAG], accuracy)
+            with self.subTest(energy=energy, fraction=fraction, accuracy=accuracy):
+                self.assertEqual(r["verdict"], "pass" if judged else "not-applicable")
 
     def test_a_correct_thick_run_failed_before(self):
-        """Why the limit exists: at 1 GeV and a loss fraction of 0.9 the approximation alone is off by more than twice
-        the 3 %."""
-        r = self.exact(1000.0, 0.9)
-        self.assertGreater(abs(r["relative_difference"]), 0.06)
-        self.assertNotIn(r["verdict"], ("pass", "fail"))
-        self.assertIn("0.3", r["reason"])
+        """Why the limit exists: 1 GeV protons that lose 0.9 of their energy on straight tracks are more than twice
+        the 3 % off."""
+        t = Transport("Si", "proton")
+        self.assertGreater(abs(t.mean_energy_error(1000.0, 0.9)), 0.06)
+        r = self.judge("Si", "proton", 1000.0, t.depth(1000.0, 100.0), [900.0 * (1 + 1e-4 * z) for z in ZIGZAG])
+        self.assertEqual(r["verdict"], "not-applicable")
+        self.assertIn("thinner slab", r["reason"])
+        self.assertIn("range benchmark", r["reason"])
         self.assertFalse(r["validation_evidence"])
+
+    def test_the_message_names_the_larger_part(self):
+        for material, particle, energy, fraction, part in (("Si", "proton", 100.0, 0.5, "mean energy"),
+                                                           ("Pb", "mu-", 100.0, 0.29, "scattering")):
+            t = Transport(material, particle)
+            r = self.judge(material, particle, energy, t.depth(energy, energy * (1 - fraction)),
+                           [energy * fraction] * K)
+            with self.subTest(part=part):
+                self.assertEqual(r["verdict"], "not-applicable")
+                self.assertIn(part, r["reason"].split("mostly")[-1].split(";")[0])
 
     def test_the_limit_follows_the_slab_not_the_run(self):
         """Invariant: the declared slab decides, so a run or a control that loses more than expected is still judged
-        (and fails), and in a slab beyond the limit a run that loses less gets no verdict."""
-        r = self.exact(100.0, 0.28, control=1.3)
+        (and fails), and in a refused slab a run that loses less gets no verdict."""
+        depth = self.depth(100.0, 72.0)
+        run = [28.0 * (1 + 1e-4 * z) for z in ZIGZAG]
+        r = self.slab(run, depth, [1.3 * x for x in run])
         self.assertEqual((r["verdict"], one_control(r)["status"]), ("pass", "caught"))
-        depth = self.depth(100.0, 60.0)
-        self.assertEqual(self.slab([20.0 + 0.1 * z for z in ZIGZAG], depth)["verdict"], "not-applicable")
+        self.assertEqual(self.slab([20.0 + 0.1 * z for z in ZIGZAG], self.depth(100.0, 50.0))["verdict"],
+                         "not-applicable")
 
     def test_thin_slabs_are_judged_as_before(self):
         """Negative control: loss fractions of the usual thin slabs."""
         for fraction in (0.004, 0.05, 0.2):
-            self.assertEqual(self.exact(100.0, fraction)["verdict"], "pass")
+            depth = self.depth(100.0, 100.0 * (1 - fraction))
+            run = [100.0 * fraction * (1 + 1e-4 * z) for z in ZIGZAG]
+            self.assertEqual(self.slab(run, depth, tolerance={"reference_accuracy_relative": ACCURACY,
+                                                              "k_sigma": K_SIGMA})["verdict"], "pass")
+
+    def test_without_a_radiation_length_the_bound_is_safe(self):
+        """A study spec without radiation_length_mm: no element has a radiation length below 5.6 g/cm2 (PDG table in
+        core/constants), so that bound never gives a verdict the real value would refuse; the message asks for it."""
+        elements = json.loads((PLUGIN / "core/constants/data/elements-ciaaw-pdg-2024.json").read_text())["elements"]
+        shortest = min(float(v["radiation_length_g_cm2"].split("(")[0]) for v in elements.values())
+        for case, verdict in ((("Si", "proton", 100.0, 0.1), "pass"), (("Al", "mu-", 10.0, 0.1), "not-applicable")):
+            t = Transport(*case[:2])
+            energy, fraction = case[2:]
+            depth, losses = t.depth(energy, energy * (1 - fraction)), [energy * fraction] * K
+            known = self.judge(*case[:3], depth, losses)
+            spec = study_material(case[0])
+            del spec["radiation_length_mm"]
+            r = self.judge(*case[:3], depth, losses, study=spec)
+            with self.subTest(case=case):
+                self.assertEqual((known["verdict"], r["verdict"]), ("pass", verdict))
+                ratio = (r["thin_slab_approximation"].get("path_excess", 0)
+                         / known["thin_slab_approximation"].get("path_excess", 1))
+                self.assertGreaterEqual(ratio * shortest / MATERIALS[case[0]][9], 1)
+                self.assertLess(ratio * shortest / MATERIALS[case[0]][9], 1.02)
+                if verdict != "pass":
+                    self.assertIn("radiation_length_mm", r["reason"])
+
+    def test_a_slab_beyond_the_range_is_not_applicable(self):
+        """1.3 times the range of the protons, none transmitted: the study is not applicable (exit 3) and no control
+        can be planned (exit 2, with that reason); the empty observable is not reached."""
+        depth = 1.3 * self.depth(100.0, 2.0)
+        rows = [{"event": i, "primary_eloss_MeV": 100.0, "primary_fate": 0, "primary_end_process": "ionIoni"}
+                for i in range(K)]
+        (self.d / "stopped.json").write_text(json.dumps(S.build(rows, [
+            {"name": "loss", "source_column": "primary_eloss_MeV", "selection": TRANSMITTED,
+             "bins": {"lo": 0.0, "hi": 200.0, "width": 20.0}}], 1, K)))
+        (self.d / "study.json").write_text(json.dumps(STUDY))
+        (self.d / "cfg.json").write_text(json.dumps({"schema": "geant4-benchmarks/1", "study_spec": "study.json",
+                                                     "benchmarks": [
+            {"benchmark": "stopping-power", "summary": "stopped.json", "observable": "loss", "particle": "proton",
+             "energy_MeV": 100.0, "material": "Si_study", "slab": "Si", "thickness_mm": 10 * depth / DENSITY,
+             "tolerance": {"reference_accuracy_relative": ACCURACY, "k_sigma": K_SIGMA}}]}))
+
+        def main(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                code = G.main([args[0], "--config", str(self.d / "cfg.json"), *args[1:]])
+            return code, json.loads(printed.getvalue())
+        code, out = main("run")
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+        self.assertEqual(out["benchmarks"][0]["verdict"], "not-applicable")
+        self.assertIn("thinner slab", out["benchmarks"][0]["reason"])
+        code, out = main("plan-controls", "--benchmark", "stopping-power")
+        self.assertEqual(code, 2)
+        self.assertIn("not applicable", out["error"])
 
 
 if __name__ == "__main__":
