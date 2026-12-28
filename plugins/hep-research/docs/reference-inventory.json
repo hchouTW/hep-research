@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 297204,
+   "bytes": 305214,
    "uncited": 0
   },
   "hep-review": {
@@ -4882,8 +4882,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 16642,
-   "lines": 181,
+   "bytes": 24197,
+   "lines": 265,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis.md",
@@ -4897,7 +4897,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5e8939f9c 2026-12-28"
+   "last_commit": "ef8954041 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5110,8 +5110,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 17448,
-   "lines": 199,
+   "bytes": 17903,
+   "lines": 202,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5132,7 +5132,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "f042a7c47 2026-12-28"
+   "last_commit": "e5e642504 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
