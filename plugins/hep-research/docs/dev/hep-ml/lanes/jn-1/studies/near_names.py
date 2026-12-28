@@ -36,7 +36,7 @@ def stamps(rng, count, structure, decimals):
 
 def judge(training, sample):
     """(refused, near misses, expected by chance)"""
-    known = apply_bdt.KnownTexts([repr(v) for v in training.tolist()], events=True)
+    known = apply_bdt.KnownTexts([apply_bdt.canonical_key(v) for v in training.tolist()], events=True)
     column = apply_bdt.NameColumn("stamp", apply_bdt.canonical_key, known)
     for first in range(0, len(sample), 100_000):
         column.check("events", sample[first:first + 100_000])
