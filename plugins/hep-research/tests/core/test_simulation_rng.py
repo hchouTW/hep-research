@@ -249,6 +249,8 @@ class LargePoissonMeans(unittest.TestCase):
                 stream.poisson(mean)
             self.assertEqual((caught.exception.code, stream.groups_used), ("poisson-mean-limit", 0))
             self.assertIn("1e+12", str(caught.exception))
+            printed = float(str(caught.exception).split("Poisson mean of ")[1].split()[0])     # not "1e+12 is above 1e+12"
+            self.assertGreater(printed, 1e12)
         for mean in (math.inf, math.nan, -1.0):
             with self.assertRaises(rng.RngError) as caught:
                 rng.SubStream(KEY, 1, 5).poisson(mean)

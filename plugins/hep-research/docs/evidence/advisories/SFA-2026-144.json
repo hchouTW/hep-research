@@ -35,7 +35,7 @@
    "status of rolke with --toys"
   ],
   "bias": "status failed (exit 1) although the interval is right; no number is wrong",
-  "trigger": "rolke with --toys and --ensemble conditional-fluctuated-aux at k = m, or with a known background and efficiency (also unconditional-prior), or with one toy per grid value"
+  "trigger": "rolke with --toys and --ensemble conditional-fluctuated-aux at k = m, or with a known background and efficiency (also unconditional-prior), with one toy per grid value, or by chance with few toys whose drawn counts agree (2.4% of the runs with 2 toys and two grid values in one example)"
  },
  "applies_to": {
   "artifact_types": [],
@@ -48,6 +48,7 @@
  },
  "remedy": "Run rolke again with the fixed version.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/1cab99dfa35c143d6470db3f909fba8db99ba0f2"
+  "https://github.com/hchouTW/hep-research/commit/1cab99dfa35c143d6470db3f909fba8db99ba0f2",
+  "https://github.com/hchouTW/hep-research/commit/e02fe7ba17e1c7cd62c34d93d1fbc69e545f51ca"
  ]
 }

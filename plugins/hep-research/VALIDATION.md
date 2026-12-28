@@ -9658,3 +9658,161 @@ Open, not fixed:
    openings had been accepted), three right ones are listed as known misjudgements. The 20 archived answers are graded as before.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-CONDITIONAL-WIDTH-STEPS (2026-12-28, login node, E6): steps and tolerances of the core fits in units of the conditional widths
+
+Base `467a4e5d7`. Commits: `236aba9b8` (INTERVALS-PROFILE-STEP-TOO-COARSE, SFA-2026-146), `975ae43c9` (MODEL-SPEC-TOY-POINT-STEP, SFA-2026-149),
+`9014bedd5` (INTERVALS-WALD-SIGMA-STEP, SFA-2026-147), `e02fe7ba1` (ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX), `ed46640d0` (ROLKE-FLAT-PROFILE-END),
+`198921fcb` (PROPAGATION-PROFILE-BOUND-NOT-REACHED, SFA-2026-148), `8ff3f1a79` (message of RNG-POISSON-LARGE-MEAN), `759338107` (a test of 146).
+
+Two tests of HEPSTATS-CORE-PROFILE-STEP have new names. This section corrects its text: its rule "check an upper end above 2000 sqrt(n)", its
+statement that all wrong ends were too low,
+and "ends right" (they are right to 1e-5 in -ln L). An independent review found the first fix too narrow; its seven findings were reproduced.
+
+Cause: the fitter's finite-difference step 1e-4 max(1, |x|), its bound tolerances and its Hessian step have absolute sizes. A parameter known to much
+less than 1e-3 of its unit has a minimum that is narrower than these.
+
+Change: `fit_diagnostics.conditional_units` measures each parameter's conditional width and gives the unit in which the step is 0.02 widths, never
+coarser than before. `resolved_fit` and `_bounded_fit` repeat a fit in these units when it failed, stopped on a bound, or its estimated step error is
+above 1e-9 in -ln L. `checked_hessian` compares the sigmas at two and three times the step; twice the largest change has to be at most 1 % (a
+choice). Otherwise it takes h^2-extrapolated differences at 0.05, 0.2 and 1 widths with the same check, or gives no sigma.
+
+| Inputs of the review | 0.93.0 | base | fix |
+|---|---|---|---|
+| n 66226, efficiency 0.00688 +- 20 %, CL 0.95: best fit; ends | 58507; 46688 to none | wrong | 66225.8; 47401.99 to 109827.23 |
+| n 657, efficiency 5.4e-4 +- 28 %: Wald sigma (exact 185.7) | 99.2 | 135.9 | 185.698, also in `uncertainty_breakdown.py` |
+| 3,800 random efficiencies and background factors: no fit | 1,021 | - | 0; nothing off by more than 1 % of sigma |
+| minimum near a bound (random, 90 s): failed / wrong | 3,728 / up to 2,460 in -ln L in one tested case | - | 1 / 0 |
+| three correlated nuisances: failed / false minimum on a bound | 84 of 300 / 3 | - | 1 of 229 / 0 |
+| 400 toy generation points: refused / off by more than 0.01 widths | 143 / 67 | same | 0 / 0 (worst 4.3e-5) |
+| `rolke` next to the unbounded width: ends off by more than 1e-3 | - | 7 of 744 off by more than 1 % | 0 of 697 |
+| correct `rolke` runs with 2 toys that fail | - | 71 of 2,998 | 0 of 2,890 |
+
+Rule for older results: "conditional width of a parameter below 1e-3 max(1, |value|), at the best fit or an end". Against the 2,777 results that
+0.93.0 accepted in the review's inputs it misses none of the 256 with a wrong best fit or end (by more than 1 % of sigma) and none of the 335 with a
+wrong Wald error, and marks 1,266. The largest width of a wrong end is 1.1e-4, of a wrong Wald error 1.6e-4.
+
+| Wald errors spoilt by rounding, against derivatives in 50 digits | `syst_templates` | two-bin cards |
+|---|---|---|
+| old errors compared / wrong by more than 1 % | 1,428 / 231 | 917 / 833 |
+| missed by the width rule alone | 231 | 708 |
+| missed by "width below 1e-3, or sigma^2 abs(ln L) / max(1, value^2) above 1e5" | 0 | 0 |
+| new errors wrong by more than 1 % | 0 of 60 checked | 2 (up to 2 %) |
+
+Of 1,381 random two-bin cards that had an error before, 325 now have none (large counts, almost degenerate nuisances).
+
+Ordinary problems: 1,650 seeded models of the base section, with global fit, Wald and profile intervals. No fit, sigma or end was lost, and two ends
+that were missing exist now. 1,512 are byte-identical; the 138 others are 131 of the 330 with large counts and 7 single counts.
+
+- Ends move by at most 3.2e-6 relative. Sigma moves only at large counts: of 117 changed ones the old value was off by more than 1 % in 58 (up to
+  a factor 5); the new one is within 0.56 % of the 50-digit value in all.
+- 30,000 random small-unit inputs: 17,940 that had no fit now have a right sigma, 117 have a fit without sigma, 90 still have no fit; all 47 wrong
+  ones are right. Right ones move by up to 2.0 %, mostly with the best fit.
+- `likelihood_limits.py`, 60 random `shape-limit`, 60 `shape-significance` and 8 `contour` inputs: byte-identical. With the signal 1e4 times as large
+  per unit strength, 13 and 20 that failed are `ok`; accepted limits agree with unit 1 to 2e-10 (one was off by 0.5 %).
+
+No committed output and no published fixture moved in the modules run. Three older tests changed for another reason:
+`test_boundary_kkt_violation_is_a_failure` put its broken optimizer in place of `newton_fit`, which the global fit no longer calls directly;
+`test_allowed_value_next_to_the_nominal_bound`
+(resonance search) expected the core generator to fail; it now gives SciPy's point. `test_converged_fits_are_kept` (`rolke`) compared the
+numerical fit exactly; it now compares it with the exact minimum.
+
+Tools on these fits, one case each (0.93.0 -> fix; expected best fit 66226 and sigma 13416, or strength 1e-5 and sigma 1.162e-5):
+
+| Tool | 0.93.0 | Fix |
+|---|---|---|
+| `uncertainty_breakdown.py` | 58507, sigma 9658 | 66225.8, 13415.7 |
+| `matrix_element.py` | 58507, ends 46688 and 113830 | 66225.8, ends 47402 and 109827 |
+| the call of `oscillation_stats.py` and `resonance_search.py` (`_bounded_fit`) | failed at the start | 66225.8 |
+| `syst_templates.py`, 1e6 events per unit strength | strength 0, failed | 1.00000e-5, 1.1619e-5 |
+| `multi_era_fit.py`, the same | strength 0, failed | 1.00001e-5, 1.1620e-5 |
+| the problem of `point_source.py`, a strength in a small unit | 0 on the bound, failed | 1.00001e-5 |
+
+Direct callers of `newton_fit`, one flat or large-count case each:
+
+| Caller | Result |
+|---|---|
+| `likelihood_limits.py` `shape-limit`, `shape-significance`, `contour` | wrong with status ok: limit 3.009 instead of 2.978 at 3e5 signal events per unit strength; fixed here |
+| `data_driven_background.py` (on-off, abcd, matrix-method, fake-factor), 1e4 to 1e8 counts | right; one abcd run at 1e7 reports failed with the right numbers |
+| `state_space.py` (log variances) | right to 1e7 points |
+| `amplitude_and_angular.py` (tagging asymmetry), `fisher_forecast.py`, `shapes.py` | right, or already in scaled coordinates |
+| `oscillation_stats.py` pulls | unit priors, read only |
+| `model_comparison.py fit`, `calorimeter_resolution.py`, `extension_points.py` (`core-newton`), `data_driven_background.Profile`, with a constructed narrow minimum | accepted points up to 0.13 in -ln L too high; not changed here |
+| `background_families.py` | see the step audit; not changed here |
+
+Other scans that double their step (`intervals._crossing`, `matrix_element`, `rare_event_limits`, `likelihood_limits`, `simcal/interval.py`,
+`resample`,
+`anisotropy` and others) stop with a message or an open end; none gives an unevaluated bound. In `propagation_fit.py` both sides had the fault.
+
+Evidence (E6). Modules: `test_intervals_flat_profile` (146), `test_intervals_wald_step` (147), `test_propagation_fit_profile_bound` (148),
+`test_model_spec_toy_point` (149), `test_rare_event_limits` (141, 144). Results on each entry's parent; all pass on the fix.
+
+| Test | Parent |
+|---|---|
+| 146: test_a_minimum_beside_the_edge_of_the_domain_is_not_refused | error (a new name is missing) |
+| 146: test_a_refused_fit_gives_no_end | error (a new name is missing) |
+| 146: test_an_unresolved_fit_is_refused | fail (assertion) |
+| 146: test_negative_control_fits_without_the_step_check_give_a_wrong_end | pass |
+| 146: test_ordinary_ends_keep_their_values | error (a new name is missing) |
+| 146: test_step_error_of_the_gradient | error (a new name is missing) |
+| 146: test_ends_where_the_search_stalls_in_the_own_unit | fail (assertion) |
+| 146: test_matrix_element_interval_uses_the_same_fits | fail (assertion) |
+| 146: test_profile_at_the_end_against_sympy_stats | fail (assertion) |
+| 146: test_the_end_does_not_depend_on_the_unit_of_the_nuisance | fail (assertion) |
+| 146: test_upper_end_against_scipy_densities | fail (assertion) |
+| 146: test_upper_end_against_the_closed_form | fail (assertion) |
+| 146: test_shape_limit_does_not_depend_on_the_unit_of_the_strength | fail (assertion) |
+| 146: test_a_minimum_on_a_bound_in_a_small_unit | fail (assertion) |
+| 146: test_best_fit_and_both_ends_against_scipy_densities | fail (assertion) |
+| 146: test_ends_of_a_nearly_unbounded_profile | fail (assertion) |
+| 146: test_negative_control_steps_in_the_own_unit | pass |
+| 146: test_no_false_minimum_on_a_bound | fail (assertion) |
+| 146: test_the_wide_example | fail (assertion) |
+| 147: test_negative_control_the_fixed_step_alone_is_wrong | pass |
+| 147: test_ordinary_sigmas_keep_their_values | error (a new name is missing) |
+| 147: test_a_flat_direction_is_not_a_step_error | pass |
+| 147: test_no_sigma_above_the_limit | fail (assertion) |
+| 147: test_no_step_error_is_no_number | error (a new name is missing) |
+| 147: test_other_tools_name_the_reason | fail (assertion) |
+| 147: test_steps_stay_inside_the_domain | error (a new name is missing) |
+| 147: test_multi_era_joint_fit | fail (assertion) |
+| 147: test_sigma_against_scipy_derivatives | fail (assertion) |
+| 147: test_sigma_against_the_closed_form | fail (assertion) |
+| 147: test_sigma_against_the_sympy_information | fail (assertion) |
+| 147: test_sigma_at_large_counts | fail (assertion) |
+| 147: test_sigma_does_not_depend_on_the_unit_of_the_nuisance | fail (assertion) |
+| 147: test_syst_templates | fail (assertion) |
+| 147: test_uncertainty_breakdown | fail (assertion) |
+| 148: test_a_bound_inside_the_interval_is_evaluated | fail (assertion) |
+| 148: test_a_near_end_keeps_its_value | pass |
+| 148: test_an_end_that_is_not_reached_has_no_value | error (a new name is missing) |
+| 148: test_far_ends_against_scipy | fail (assertion) |
+| 148: test_far_ends_against_sympy | fail (assertion) |
+| 148: test_far_ends_against_the_closed_form | fail (assertion) |
+| 148: test_negative_control_twelve_doublings | error (a new name is missing) |
+| 148: test_the_end_does_not_depend_on_the_declared_domain | fail (assertion) |
+| 149: test_a_bound_beside_the_minimum_does_not_hold_the_point | fail (assertion) |
+| 149: test_a_factor_on_its_bound | pass |
+| 149: test_against_scipy_densities | fail (assertion) |
+| 149: test_against_the_closed_form | fail (assertion) |
+| 149: test_against_the_root_sympy_finds | fail (assertion) |
+| 149: test_an_ordinary_point_keeps_its_value | pass |
+| 149: test_negative_control_step_in_the_own_unit | pass |
+| 149: test_the_point_does_not_depend_on_the_unit_of_the_factor | fail (assertion) |
+| 141: test_nearly_unbounded_end_uses_the_exact_minimum | fail (assertion) |
+| 141: test_converged_fits_are_kept | pass |
+| 141: test_pre_fix_emulation_prints_an_end_inside_the_interval | pass |
+| 144: test_a_correct_run_with_few_toys_seldom_fails_the_ensemble_check | error (a new name is missing) |
+| 144: test_undecided_ensemble_states_its_probability | error (a new name is missing) |
+| 144: test_constant_auxiliary_probability | error (a new name is missing) |
+| 144: test_ensemble_mismatch_still_fails | pass |
+
+Mutants, one at a time: 32 of 34 killed, a revert for 141, 146, 147, 148 and 149 among them.
+The two that survive leave out the reset of a value to its declared bound, a safeguard against rounding.
+`CORE_VERSION` is not changed here.
+
+Open, not fixed:
+- A `conditional-fixed-aux` run whose redrawn auxiliary counts are constant is still reported as `pass`.
+- `shape-limit` can start in a false minimum at a negative background factor (signal above about 1,000 events per unit strength and a background
+  uncertainty of 30 %); it reports failed.
+- The effect of the wrong toy generation point on a p-value was not measured.

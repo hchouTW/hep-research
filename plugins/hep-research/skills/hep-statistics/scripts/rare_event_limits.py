@@ -37,9 +37,9 @@ Subcommands:
                     OFF count M ~ Pois(tau b) or a Gaussian measurement, e from a binomial count K of M trials or a
                     Gaussian measurement (or known); the interval {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, s-hat
                     the MLE bounded at s >= 0, z = Phi^-1((1 + CL)/2) (two-sided, so the interval goes over from an
-                    upper limit to two-sided without a choice; profile fits are the engine's, replaced by the exact
-                    minimum of the convex problem when they fail or stop above it; replaced_fits counts these for
-                    the asymptotic interval, the toys' generation points and the toy construction). Below the
+                    upper limit to two-sided without a choice; profile fits take the exact minimum of the
+                    convex problem; replaced_fits counts the engine's fits that failed or stopped above it, for the
+                    asymptotic interval, the toys' generation points and the toy construction). Below the
                     asymptotic-counts threshold the asymptotic interval needs calibration: with --toys the engine's
                     Feldman-Cousins construction on this model replaces it (method switched), without toys the run is
                     incomplete (exit 3) and the asymptotic interval is reported under not_used.
@@ -578,10 +578,12 @@ class RolkeSetup:
         return n > 0 and s == 0 and self.bkg[0] == "known" and self.bkg[1] == 0
 
     def ensemble_undecidable(self, declared: str, aux, generation) -> float | None:
-        """The probability that toys of the declared kind show what these toys show, when it is too high to decide the shared
-        ensemble-consistency condition; None when the check decides. Where the generation points or the auxiliary counts vary
+        """A bound on the probability that toys of the declared kind are as constant as these, when it is too high to decide the
+        shared ensemble-consistency condition; None when the check decides. Where the generation points or the auxiliary counts vary
         between the toys, it always decides. Constant ones are what conditional-fluctuated-aux gives when every toy draws the
-        same counts: undecided from a probability of CONSTANT_AUX on, so a correct run fails at most that often. With a known
+        same counts. If one toy gives them with probability p, all T toys show some set of counts at most as probable with
+        probability sum p_k^T <= p^(T - 1): undecided from CONSTANT_AUX on, so a correct run fails at most that often at
+        a signal value. With a known
         background and efficiency unconditional-prior draws nothing and equals the other ensembles (probability 1), and one
         toy cannot vary (probability 1)."""
         if not aux or not generation or any(r != aux[0] for r in aux) or any(r != generation[0] for r in generation):
@@ -590,7 +592,7 @@ class RolkeSetup:
             return 1.0
         if declared != "conditional-fluctuated-aux":
             return None
-        p = 1.0 if len(aux) < 2 else math.exp(len(aux) * self._ln_aux(aux[0], generation[0]))
+        p = 1.0 if len(aux) < 2 else math.exp((len(aux) - 1) * self._ln_aux(aux[0], generation[0]))
         return p if p >= CONSTANT_AUX else None
 
     def _ln_aux(self, aux, th) -> float:
@@ -736,12 +738,11 @@ class _RolkeProblem(iv.Problem):
     nearby edge. The bounds are the images of those of e; the returned point is in e. With k = m the minimum is the
     bound itself and the fit in e is kept.
 
-    A fit that does not converge, or that converges more than EDM_TOL in the NLL above the exact minimum
-    (exact_minimum), is replaced by it. The second happens on a flat profile: at large s the minimum in e is narrower
-    than the finite-difference step, and the fit accepts a point beside it. Each fit is counted once in the log, by its
+    The result is the exact minimum (exact_minimum) whenever that is finite and not above the fitted one: an end close to
+    the unbounded width moves by per cents with the 1e-5 in the NLL that the fit's verdict allows. The fit counts as
+    replaced only when it did not converge or converged more than EDM_TOL above the exact minimum. Each fit is counted once in the log, by its
     final verdict, and a replaced one also as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays
-    failed, and so does one whose exact minimum is not finite or cannot be computed in double precision; every other fit
-    is the numerical one, unchanged. setup.replaced counts the replaced fits by their use (REPLACED_USES)."""
+    failed, and so does one whose exact minimum is not finite or cannot be computed in double precision. setup.replaced counts the replaced fits by their use (REPLACED_USES)."""
 
     def __init__(self, model, setup: RolkeSetup, use: str = "asymptotic_interval") -> None:
         super().__init__(model, "s")
@@ -757,11 +758,12 @@ class _RolkeProblem(iv.Problem):
             exact = self.exact_minimum(dataset, mu)
         except (ArithmeticError, ValueError, ms.ModelEvaluationError):   # beyond the range of a double: no exact point
             exact = None
-        if exact is not None and all(map(math.isfinite, (exact.nll, *exact.x))) and (
-                not found.ok or found.nll - exact.nll > EDM_TOL):
-            found = exact
-            log.events[EXACT_EVENT] += 1
-            self.setup.replaced[self.use] += 1
+        if exact is not None and all(map(math.isfinite, (exact.nll, *exact.x))):
+            if not found.ok or found.nll - exact.nll > EDM_TOL:
+                log.events[EXACT_EVENT] += 1
+                self.setup.replaced[self.use] += 1
+            if not found.ok or exact.nll <= found.nll:
+                found = exact
         log.record(iv._Verdict(found))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
         return found
 
@@ -889,7 +891,7 @@ class _DomainRun(iv.Run):
             p, s, count = least
             item = shared(declared, aux, generation, conditional, undecidable=(
                 f"all {count} inspected toys at the signal {s:g}, and those at every other grid value, have the same auxiliary "
-                f"counts and generation point, which {declared} gives there with probability {p:.3g}: this ensemble cannot be "
+                f"counts and generation point, which {declared} gives there with probability {p:.3g} or less: this ensemble cannot be "
                 "told from one with fixed counts"))
             if item is not None:
                 item["evidence"].update(probability_equal_toys=p, inspected_toys=count, signal=s)

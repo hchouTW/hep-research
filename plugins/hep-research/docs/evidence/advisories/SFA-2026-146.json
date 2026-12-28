@@ -7,7 +7,7 @@
  "ledger": [
   "INTERVALS-PROFILE-STEP-TOO-COARSE"
  ],
- "summary": "core/stats/intervals.py profile: far above the best fit, the minimum in a constrained efficiency or normalization factor is narrower than the fixed finite-difference step of the fitter. The fit accepted a point beside the minimum, and the upper end was wrong with exit 0, by factors up to 7.3 in the inputs tried.",
+ "summary": "The core fitter (core/stats/intervals.py and likelihood_limits.py, and the tools that use them) works with steps and bound tolerances of a fixed size. When a parameter is known to much less than 1e-3 of its unit, for example an efficiency of 0.007, a luminosity or yield factor or a signal strength in a large unit, the best fit, both interval ends and the values of nuisances could be wrong with exit 0, a parameter could be put on a bound that is no minimum, or the fit failed.",
  "affected": [
   {
    "paths": [
@@ -25,8 +25,48 @@
    ],
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
-    "introduced_basis": "intervals.py was added in this commit; the code before 0.93.0 was not run for this advisory",
-    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+    "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
    }
   },
   {
@@ -46,8 +86,8 @@
    ],
    "database_specific": {
     "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
-    "introduced_basis": "matrix_element.py, whose interval uses the fits of intervals.py, was added in this commit; the code before 0.93.0 was not run",
-    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+    "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
    }
   },
   {
@@ -66,30 +106,122 @@
    ],
    "database_specific": {
     "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
-    "introduced_basis": "oscillation_stats.py, whose fits are those of intervals.py, was added in this commit; the code before 0.93.0 was not run",
-    "fixed_commit": "f9264e23b92491e778fa81973c2716c13c2851f0"
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/point_source.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the step was in the file from the first release; 0.3.0 was run on shape-limit (3e5 signal events per unit strength: 3.009 instead of 2.978)",
+    "fixed_commit": "236aba9b87e5aabec8c6b781898dfde56dfa936d"
    }
   }
  ],
  "impact": {
   "observables": [
-   "upper end of the profile-likelihood interval",
-   "conditional -ln L of a fit far above the best fit"
+   "best-fit values",
+   "lower and upper end of the profile-likelihood interval",
+   "-ln L and test statistics of the fits",
+   "upper limit of shape-limit"
   ],
-  "bias": "in all examples the upper end is too low, so the interval is too short; matrix_element_likelihood showed a factor 4.8 in its interval function, oscillation_stats up to 0.008 in -ln L in one constructed case",
-  "trigger": "a nuisance that multiplies the signal, with a relative width near or above 1 / z (Gaussian constraint) or a wide Poisson-form constraint, so that the profile is almost level and the upper end lies above about 2000 sqrt(n) in units of the factor's own scale (n observed events)"
+  "bias": "in either direction. Examples: best fit 58507 instead of 66226, 0.6 standard deviations too low (n 66226, efficiency 0.00688 +- 20 %); upper end 8.58e6 instead of 6.30e7 (n 18370, efficiency 0.38 +- 0.3797, CL 0.6827); shape-limit 1 % too high at 3e5 signal events per unit strength",
+  "trigger": "a parameter whose conditional uncertainty (from -ln L with all other parameters held) is below 1e-3 of its unit, max(1, |value|), at the best fit or at an end of the interval. Counts n known through a factor e with n >> 1 have the width e / sqrt(n) and less"
  },
  "applies_to": {
   "artifact_types": [],
   "outputs": {
    "producer": [
-    "core/stats/intervals.py"
+    "core/stats/intervals.py",
+    "core/stats/likelihood_limits.py",
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py",
+    "skills/hep-statistics/scripts/point_source.py",
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+    "skills/hep-statistics/scripts/syst_templates.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py"
    ],
-   "how_to_recognize": "a profile interval whose upper end U is above 2000 sqrt(n), n the observed events, with a constrained efficiency or normalization factor of the signal"
+   "how_to_recognize": "a result with a parameter whose conditional uncertainty (from -ln L with all other parameters held) is below 1e-3 of its unit, max(1, |value|), at the best fit or at an end of the interval. In 2,777 compared results of 0.93.0 this rule found all 256 with a wrong best fit or end (largest width of a wrong one 1.1e-4) and also marked 1,010 others. When the width is not known, compare a run in which the parameter is written in a unit where its uncertainty is 0.1 or more, or run again. The earlier rule (upper end above 2000 sqrt(n)) holds only when the signal is in events and the factor is an efficiency of order 1"
   }
  },
- "remedy": "Run the interval again with the fixed version. If it then gives no end, write the factor in a unit in which its values stay above 1 over the scan (the step is then relative to the value), or use a Neyman construction.",
+ "remedy": "Run the tool again with the fixed version. With an older version, write the parameter in a unit in which its uncertainty is 0.1 or more.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/f9264e23b92491e778fa81973c2716c13c2851f0"
+  "https://github.com/hchouTW/hep-research/commit/f9264e23b92491e778fa81973c2716c13c2851f0",
+  "https://github.com/hchouTW/hep-research/commit/236aba9b87e5aabec8c6b781898dfde56dfa936d"
  ]
 }

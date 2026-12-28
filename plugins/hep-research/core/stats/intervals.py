@@ -9,7 +9,8 @@ first- and second-order conditions (fit_diagnostics.boundary_minimum, Part B sec
 ensemble kind is declared (--ensemble, no default), every toy has a seed toy_seed(seed, i), failed toys are counted.
 
 Subcommands:
-  wald     mu-hat +- z sigma from the finite-difference Hessian of the free parameters at the MLE (inverse Hessian).
+  wald     mu-hat +- z sigma from the finite-difference Hessian of the free parameters at the MLE (inverse Hessian);
+           refused when its estimated error from the step is above 1% (a choice, SIGMA_STEP_TOL).
   profile  the profile-likelihood interval: the POI values where -ln L_profile rises by z^2/2 above its minimum
            (two-sided: z = Phi^-1((1 + cl)/2); one-sided upper or lower: z = Phi^-1(cl), the q-mu form).
   neyman   Neyman construction on a POI grid: at each grid value the critical value of the ordering's statistic from
@@ -102,7 +103,8 @@ from core.stats import extension_points as xp
 from core.stats import model_spec as ms
 from core.stats import toy_ensemble as te
 from core.stats._linalg import LinAlgError, cholesky, jacobi_eigh, solve
-from core.stats.fit_diagnostics import DNLL_TOL, EDM_TOL, FitLog, FitResult, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import (DNLL_TOL, EDM_TOL, STEP_WIDTH, FitLog, FitResult, boundary_minimum,
+                                        conditional_units, resolved_fit)
 
 LABEL = "[General method]"
 ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
@@ -110,8 +112,9 @@ SIDES = ("unified", "upper", "lower")
 ORDERING_STATISTIC = {"feldman-cousins": "two-sided", "upper": "upper", "central": "central"}
 MIN_EXPECTED_COUNT = 10.0           # [Proposal] asymptotic-counts threshold (the contract's default)
 BOUND_TOL = 1e-4                    # a fitted value within BOUND_TOL max(1, |bound|) of a bound is tested as on it
-STEP_WIDTH = 0.02                   # finite-difference step of a refit, in conditional standard deviations
-STEP_REFITS = 3                     # refits with a finer step before a fit is refused
+SIGMA_STEP_TOL = 0.01               # [Proposal] largest estimated step error of a Hessian sigma
+STEP_REFUSAL = f"the estimated error of a sigma from the finite-difference step is above {SIGMA_STEP_TOL:.0%} of its value"
+HESSIAN_WIDTHS = (0.05, 0.2, 1.0)    # steps of the next Hessians, in conditional standard deviations
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
 MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
 MAX_GRID = 2001                     # grid values of a toy construction
@@ -325,32 +328,36 @@ class _Verdict:
         self.warnings: list[str] = []
 
 
-def _resolved_fit(g, x0) -> FitResult:
-    """newton_fit whose finite-difference step resolves the minimum it accepts. That step is 1e-4 max(1, |x|) whatever
-    the width of the minimum; where the width is comparable or smaller, the difference quotient vanishes beside the
-    minimum and the fit accepts that point. FitResult.step_edm measures this error. Above EDM_TOL the fit is repeated
-    from its end in coordinates in which the step is STEP_WIDTH conditional standard deviations (never a coarser step,
-    and a quarter of it when g was not defined at the doubled step); a fit that stays unresolved is refused."""
-    r = newton_fit(g, x0)
-    unit = [max(1.0, abs(v)) for v in r.x]
-    for _ in range(STEP_REFITS):
-        if not r.ok or r.step_edm is None or r.step_edm <= EDM_TOL:
-            return r
-        x1, keep = list(r.x), 1.0 if math.isfinite(r.step_edm) else 0.25
-        unit = [min(keep * w, STEP_WIDTH * 1e4 / math.sqrt(c)) for w, c in zip(unit, cast(list, r.curvature))]
+def _bounded_fit(f, x0, free, lower, upper) -> Fit:
+    """The fit within bounds (_active_set_fit). Its bound tolerances and one-sided steps are absolute, so a fit that failed
+    or stopped on a bound is repeated in units of the conditional widths (fit_diagnostics.conditional_units) when a
+    parameter is known better than those steps assume, from a point one conditional width inside the bound."""
+    r = _active_set_fit(f, x0, free, lower, upper)
+    if r.ok and not r.at_bound:
+        return r
+    unit = [1.0] * len(r.x)
+    for i, w in zip(free, conditional_units(f, r.x, free)):
+        unit[i] = w
+    if all(unit[i] >= max(1.0, abs(r.x[i])) for i in free):
+        return r
+    origin, start = list(r.x), [0.0] * len(r.x)
+    for i, side in r.at_bound.items():
+        start[i] = -0.005 if side == "upper" else 0.005      # one conditional width (1 / 200 of the unit)
+    lo, up = ([None if b is None else (b - c) / w for b, c, w in zip(side, origin, unit)] for side in (lower, upper))
 
-        def scaled(u, _x=x1, _unit=unit):
-            return g([v + w * t for v, w, t in zip(_x, _unit, u)])
-        r = newton_fit(scaled, [0.0] * len(x1))
-        r.x = [v + w * t for v, w, t in zip(x1, unit, r.x)]
-        r.curvature = None if r.curvature is None else [c / (w * w) for c, w in zip(r.curvature, unit)]
-    if r.ok and r.step_edm is not None and r.step_edm > EDM_TOL:
-        r.status, r.reasons = "failed", ["step_too_coarse"]
-    return r
+    def physical(u):
+        return [c + w * t for c, w, t in zip(origin, unit, u)]
+    if not math.isfinite(f(physical(start))):
+        start = [0.0] * len(start)
+    s = _active_set_fit(lambda u: f(physical(u)), start, free, lo, up)
+    x = physical(s.x)
+    for i, side in s.at_bound.items():
+        x[i] = upper[i] if side == "upper" else lower[i]
+    return Fit(x, f(x), s.ok, s.reasons, s.at_bound, s.boundary)
 
 
-def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
-    """newton_fit (_resolved_fit) on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
+def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
+    """newton_fit (resolved_fit) on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
     rest refitted (an active set), and the stop is then judged by boundary_minimum (first- and second-order KKT)."""
     x = list(x0)
     active: dict[int, tuple[float, bool]] = {}
@@ -365,7 +372,7 @@ def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
                 w[i] = z[a]
             return f(w)
         if sub:
-            r = _resolved_fit(g, [x[i] for i in sub])
+            r = resolved_fit(g, [x[i] for i in sub])
             for a, i in enumerate(sub):
                 x[i] = r.x[a]
         else:
@@ -404,7 +411,7 @@ def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
         for i in idx:
             bound, up = active[i]
             x1[i] = bound - STALL_TOL * max(1.0, abs(bound)) if up else bound + STALL_TOL * max(1.0, abs(bound))
-        again = _bounded_fit(f, x1, free, lower, upper, _release=False)
+        again = _active_set_fit(f, x1, free, lower, upper, _release=False)
         if again.ok:
             return again
     if not br.ok:
@@ -433,9 +440,9 @@ def _check_cl(cl) -> float:
 
 
 # --------------------------------------------------------------------------------------------------- wald
-def _hessian(f, x, idx) -> list:
+def _hessian(f, x, idx, steps=None) -> list:
     n = len(idx)
-    h = [1e-4 * max(1.0, abs(x[i])) for i in idx]
+    h = steps or [1e-4 * max(1.0, abs(x[i])) for i in idx]
     f0 = f(x)
     m = [[0.0] * n for _ in range(n)]
 
@@ -453,17 +460,79 @@ def _hessian(f, x, idx) -> list:
     return m
 
 
-def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
-    """sigma from the inverse Hessian of the free parameters at the MLE; refuses (hessian_pd False) a Hessian that is
-    not positive definite (returned, not raised)."""
-    f = prob.nll_fn()
-    idx = list(prob.free)
-    hess = _hessian(f, glob.x, idx)
+def _inverse_hessian(hess) -> list | None:
+    n = len(hess)
     try:
         cholesky(hess, "Hessian", error=IntervalsError)
-        cols = solve(hess, [[1.0 if r == c else 0.0 for c in range(len(idx))] for r in range(len(idx))],
-                     error=IntervalsError, what="Hessian")
+        return solve(hess, [[1.0 if r == c else 0.0 for c in range(n)] for r in range(n)], error=IntervalsError, what="Hessian")
     except (IntervalsError, LinAlgError):
+        return None
+
+
+def _step_error(at_scale, watch) -> tuple[list, float]:
+    """(the Hessian at_scale(1), estimated relative step error of its sigmas at the positions watch): twice their largest
+    change at two and at three times the step. Rounding falls no faster than 1/h^2, so the change alone understates it, and
+    one comparison can agree by chance; inf when a Hessian gives no sigma."""
+    hess = [at_scale(scale) for scale in (1.0, 2.0, 3.0)]
+    cov = [_inverse_hessian(h) for h in hess]
+    if any(c is None or not all(c[k][k] > 0 for k in watch) for c in cov):
+        return hess[0], math.inf
+    return hess[0], 2.0 * max(abs(math.sqrt(c[k][k] / cov[0][k][k]) - 1.0) for c in cov[1:] for k in watch)
+
+
+def checked_hessian(f, x, idx, watch=None) -> tuple[list | None, float | None]:
+    """(Hessian of the parameters idx at x, step error of its sigmas), for the sigmas of the parameters watch (default:
+    all of idx). The fixed step 1e-4 max(1, |x|) is too coarse for a parameter known better than a few of them, and too
+    fine where -ln L is large or two parameters are almost fully correlated: rounding then enters. A Hessian whose
+    step error (_step_error) is at most SIGMA_STEP_TOL is returned as it is. Otherwise the differences are taken at
+    HESSIAN_WIDTHS conditional standard deviations (a quarter of it, repeatedly, for a parameter whose steps leave the
+    domain), with their h^2 error removed, and checked in the same way; the wide steps are for large counts. (None,
+    error) when none passes. A Hessian that is not positive definite with any of the steps is returned with None."""
+    at = range(len(idx)) if watch is None else [list(idx).index(i) for i in watch]
+    n = len(idx)
+    fixed = [1e-4 * max(1.0, abs(x[i])) for i in idx]
+    first, error = _step_error(lambda scale: _hessian(f, x, idx, [scale * h for h in fixed]), at)
+    refused, sigma = None, None
+    if _inverse_hessian(first) is None:      # a flat direction or a saddle, or a step wider than the minimum or its domain
+        units = conditional_units(f, x, idx)
+        if all(u >= max(1.0, abs(x[i])) for u, i in zip(units, idx)):
+            return first, None
+        refused, sigma = first, [u * 1e-4 / STEP_WIDTH for u in units]
+    if error <= SIGMA_STEP_TOL:
+        return first, error
+
+    def extrapolated(steps, scale):
+        one, two = (_hessian(f, x, idx, [m * scale * h for h in steps]) for m in (1.0, 2.0))
+        return [[(4.0 * one[r][c] - two[r][c]) / 3.0 for c in range(n)] for r in range(n)]
+    sigma = sigma or [1.0 / math.sqrt(first[k][k]) for k in range(n)]
+    for width in HESSIAN_WIDTHS:
+        steps = [width * w for w in sigma]
+        for k, i in enumerate(idx):
+            while steps[k] > 1e-3 * sigma[k] and not all(
+                    math.isfinite(f([v + m * steps[k] if j == i else v for j, v in enumerate(x)])) for m in (-6.0, 6.0)):
+                steps[k] *= 0.25
+        hess, again = _step_error(lambda scale, _steps=steps: extrapolated(_steps, scale), at)
+        if again <= SIGMA_STEP_TOL:
+            return hess, again
+        error = min(error, again)
+    return (None, error) if refused is None else (refused, None)
+
+
+def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
+    """sigma from the inverse Hessian of the free parameters at the MLE (checked_hessian). Without a usable sigma
+    hessian_pd is False (returned, not raised): the Hessian is not positive definite, or, with the reason
+    sigma_step_error, its error from the finite-difference step (step_error) is above SIGMA_STEP_TOL;
+    unresolved_sigma is then only a scale for a scan."""
+    f = prob.nll_fn()
+    idx = list(prob.free)
+    hess, error = checked_hessian(f, glob.x, idx, [prob.p])
+    if hess is None:
+        cols = _inverse_hessian(_hessian(f, glob.x, idx))
+        var = cols[idx.index(prob.p)][idx.index(prob.p)] if cols else 0.0
+        return {"hessian_pd": False, "reason": "sigma_step_error", "step_error": error,
+                "unresolved_sigma": math.sqrt(var) if var > 0 else None}
+    cols = _inverse_hessian(hess)
+    if cols is None:
         return {"hessian_pd": False}
     a = idx.index(prob.p)
     var = cols[a][a]
@@ -481,7 +550,7 @@ def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
         corr = [[hess[r][c] / math.sqrt(diag[r] * diag[c]) for c in range(len(idx))] for r in range(len(idx))]
         ev = jacobi_eigh(corr)[0]
         cond = max(ev) / min(ev) if min(ev) > 0 else math.inf
-    return {"hessian_pd": True, "sigma": sigma, "lower": lo, "upper": hi, "condition_number": cond}
+    return {"hessian_pd": True, "sigma": sigma, "lower": lo, "upper": hi, "condition_number": cond, "step_error": error}
 
 
 # ------------------------------------------------------------------------------------------------ profile
@@ -1573,7 +1642,13 @@ def run_wald(run: Run) -> dict:
     mexp = _min_expected(run.prob, glob.x)
     ctx.check("asymptotic-counts", mexp)
     w = wald_interval(run.prob, glob, cl, a.sides)
-    ctx.check("hessian-pd", w["hessian_pd"])
+    unresolved = w.get("reason") == "sigma_step_error"
+    ctx.check("hessian-pd", w["hessian_pd"] or unresolved)
+    if unresolved or w["hessian_pd"]:
+        size = w["step_error"] if math.isfinite(w["step_error"]) else 1.0    # no sigma at a step to compare with
+        ctx.check("sigma-step-error", size, message=(
+            f"the estimated error of sigma from the finite-difference step is {size:.2g} of its value or more (limit "
+            f"{SIGMA_STEP_TOL:g}): no Wald error is given; use profile, or neyman") if unresolved else None)
     if not w["hessian_pd"]:
         return out
     ctx.check("hessian-conditioning", w["condition_number"])
@@ -1613,7 +1688,7 @@ def run_profile(run: Run) -> dict:
     if item.get("action") == "method-switched":
         return _route_or_incomplete(run, out, "asymptotic-counts", a.sides)
     w = wald_interval(run.prob, glob, cl, a.sides)
-    scale = w.get("sigma") or max(0.1, 0.1 * abs(glob.x[run.prob.p]))
+    scale = w.get("sigma") or w.get("unresolved_sigma") or max(0.1, 0.1 * abs(glob.x[run.prob.p]))
     iv = profile_interval(run.prob, glob, cl, a.sides, scale)
     bracketed = all(iv.get(f"{k}_bracketed", True) for k in ("lower", "upper"))
     ctx.check("profile-bracketed", bracketed)

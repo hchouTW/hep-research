@@ -134,7 +134,8 @@ from core import trace
 from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import (DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit,
+                                        resolved_fit)
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -1183,7 +1184,7 @@ class _ShapeModel:
     def _glob_from(self, ns, aux, x0):
         """Global fit over mu >= 0 from x0 = [mu] + theta. An unconstrained optimum below 0 is replaced by the
         conditional fit at the boundary mu = 0, which is checked by the KKT condition, not by an interior Hessian."""
-        r = newton_fit(lambda v: self.nll(v[0], v[1:], ns, aux), x0)
+        r = resolved_fit(lambda v: self.nll(v[0], v[1:], ns, aux), x0)
         # a search that stalls against the domain edge at mu ~ 0 (for example b = 0 and n = 0: mu < 0 gives a negative
         # mean) has its optimum on the boundary: judge it there by KKT, not as a failed interior fit (STH-T3.11)
         at_edge = not r.ok and r.x[0] <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
@@ -1783,7 +1784,7 @@ class _TwoPoiModel:
 
     def glob(self, ns, aux, start=None):
         x0 = list(start) if start else [1.0, 1.0] + [0.0] * self.k
-        r = self.log.record(newton_fit(lambda v: self.nll(v[0], v[1], v[2:], ns, aux), x0))
+        r = self.log.record(resolved_fit(lambda v: self.nll(v[0], v[1], v[2:], ns, aux), x0))
         return r.x[0], r.x[1], r.x[2:], r.fval
 
     def q(self, mu1, mu2, ns, aux, g=None, probe=False):

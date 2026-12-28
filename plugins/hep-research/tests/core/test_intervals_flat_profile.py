@@ -1,12 +1,17 @@
 """Upper ends of profile-likelihood intervals on a flat profile (sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE): a count
 n ~ Pois(s e) with an efficiency e that has its own constraint. Far above the best fit the nuisance's minimum is narrower
-than the fixed finite-difference step of the fitter, which then accepted a point beside the minimum.
+than the fixed finite-difference step of the fitter, which then accepted a point beside the minimum. The same happens at
+the best fit itself, and beside a bound, when a nuisance is a small number in its own unit (UNIT_CASES).
 
 The expected ends do not use the fitter: for one count without background the conditional best fit of e is the root of a
 quadratic (Gaussian constraint) or (n + tau) / (s + tau) (Poisson-form constraint, tau = 1 / width^2), so the profile is
 in closed form. SciPy and SymPy give the same ends from their own densities."""
+import contextlib
+import io
+import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from statistics import NormalDist
@@ -17,6 +22,7 @@ sys.path.insert(0, str(PLUGIN))
 
 from core.stats import fit_diagnostics as fd  # noqa: E402
 from core.stats import intervals as iv  # noqa: E402
+from core.stats import likelihood_limits as ll  # noqa: E402
 from core.stats import matrix_element as me  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 
@@ -33,9 +39,16 @@ except ImportError:
 # constraint, observed count, efficiency, its uncertainty, confidence level
 CASES = (("gaussian", 25481, 0.37, 0.1877, 0.95), ("gaussian", 14697, 0.25, 0.1508, 0.90),
          ("gaussian", 26, 0.74, 0.7394, 0.6827), ("poisson", 55, 1.0, 1.8, 0.95))
-# the search for the minimum stalls on the way to these ends: no end is a valid answer, a wrong one is not
+# the search in the parameter's own unit stalls on the way to these ends
 STALLED = (("gaussian", 24291, 0.41, 0.2089, 0.95), ("gaussian", 18370, 0.38, 0.3797, 0.6827),
            ("gaussian", 10197, 0.54, 0.328, 0.90))
+# mean s value / e: a factor known to a relative width whose value e is small, and the start (s / n, value / e)
+UNIT_CASES = ((66226, 0.006879683749001066, 0.20254035255781117, 0.95, 0.875328, 1.142430),
+              (9438, 0.004553634578531293, 0.2859922869792716, 0.9973, 1.2, 0.85),
+              (57104, 0.0012867371449254057, 0.16328500506394275, 0.90, 0.8, 1.2))
+# relative width just below 1 / z in per cent and in units of 1: 1e-5 in -ln L moves this end by many per cent
+NEARLY_UNBOUNDED = (("gaussian", 21, 0.4760450024133425, 0.47601570382409825, 0.6827, 100.0),
+                    ("gaussian", 742, 0.27645473568699497, 0.27644835602400986, 0.6827, 1.0))
 MATRIX_ELEMENT = ("gaussian", 27012, 0.7687441249236762, 0.2976529083275053, 0.99)
 ORDINARY = (("gaussian", 25, 0.5, 0.05, 0.95), ("gaussian", 900, 0.2, 0.03, 0.6827), ("poisson", 40, 1.0, 0.2, 0.90))
 TOL = 1e-3   # relative, on the end; the fitter accepts an NLL 1e-5 above the minimum, which moves these ends by less
@@ -97,6 +110,109 @@ def printed_upper(case, unit=1.0):
     return iv.profile_interval(prob, best, cl, "unified", sigma)["upper"]
 
 
+def unit_problem(case, top=None):
+    """n ~ Pois(s value / e), value = e +- width e (Gaussian): the closed forms of an efficiency of 1 +- width."""
+    n, e, width, _, start_s, start_e = case
+
+    def nll(theta):
+        s, value = theta[0], theta[1] / e
+        return rise("gaussian", n, 1.0, width, s, value) if s > 0 and value > 0 else math.inf
+    row = {"name": "e", "role": "nuisance", "init": e * start_e}
+    if top is not None:
+        row.update(init=min(e * start_e, top * e), upper=top * e)
+    return iv.Problem(ms.from_callable(nll, [{"name": "s", "role": "poi", "init": n * start_s, "lower": 0.0}, row]))
+
+
+def own_unit(f, x, free, unit=None):
+    return [max(1.0, abs(x[i])) for i in free] if unit is None else list(unit)
+
+
+class SmallUnits(unittest.TestCase):
+    def ends(self, case):
+        prob = unit_problem(case)
+        best = prob.fit(None, None)
+        self.assertTrue(best.ok, best.reasons)
+        n, width, cl = case[0], case[2], case[3]
+        out = iv.profile_interval(prob, best, cl, "unified", n * math.sqrt(1.0 / n + width ** 2))
+        self.assertIsNotNone(out["lower"])
+        self.assertIsNotNone(out["upper"])
+        return best, out
+
+    @unittest.skipIf(optimize is None, "needs scipy")
+    def test_best_fit_and_both_ends_against_scipy_densities(self):
+        """Oracle (third party): scipy.stats densities, minimized by scipy.optimize over the efficiency in its natural unit."""
+        for case in UNIT_CASES:
+            with self.subTest(case):
+                n, _, width, cl = case[:4]
+
+                def nll(log_s, value):
+                    return -stats.poisson.logpmf(n, math.exp(log_s) * value) - stats.norm.logpdf(value, 1.0, width)
+
+                def excess(log_s):
+                    low = optimize.minimize_scalar(lambda v: nll(log_s, v), bounds=(0.05, 1.0 + 6.0 * width),
+                                                   method="bounded", options={"xatol": 1e-10}).fun
+                    return 2.0 * (low - nll(math.log(n), 1.0)) - stats.chi2.ppf(cl, 1)
+                best, out = self.ends(case)
+                self.assertLess(abs(best.x[0] / n - 1.0), TOL)
+                for key, side in (("lower", -1.0), ("upper", 1.0)):
+                    expected = optimize.brentq(excess, math.log(n), math.log(n) + side * 6.0, xtol=1e-11)
+                    self.assertLess(abs(math.log(out[key]) - expected), TOL, key)
+
+    def test_the_wide_example(self):
+        best, out = self.ends(UNIT_CASES[0])
+        for value, expected in ((best.x[0], 66226), (out["lower"], 47402), (out["upper"], 109827)):
+            self.assertLess(abs(value / expected - 1.0), 1e-4)
+
+    def test_no_false_minimum_on_a_bound(self):
+        """The conditional minimum lies above the lower bound 1e-9; at s = 1e10 that bound costs 2,460 in -ln L."""
+        kind, n, e, width = NEARLY_UNBOUNDED[1][:4]
+        prob = problem(kind, n, e, width)
+        best = prob.fit(None, None)
+        for s in (1e6, 1e8, 1e10):
+            with self.subTest(s):
+                value = best_efficiency(kind, n, e, width, s)
+                fitted = prob.profile(None, s, best)
+                self.assertLess(fitted.nll - rise(kind, n, e, width, s, value), 1e-5)
+                self.assertTrue(fitted.ok, fitted.reasons)
+                self.assertEqual(fitted.at_bound, {})
+
+    def test_a_minimum_on_a_bound_in_a_small_unit(self):
+        case = UNIT_CASES[1]
+        n, e, width = case[:3]
+        prob = unit_problem(case, top=1.0 - 0.5 * width)      # the free minimum at 1 is outside
+        best = prob.fit(None, None)
+        self.assertTrue(best.ok, best.reasons)
+        self.assertEqual(best.at_bound, {1: "upper"})
+        self.assertEqual(best.x[1], (1.0 - 0.5 * width) * e)
+        self.assertLess(abs(best.x[0] * (1.0 - 0.5 * width) / n - 1.0), TOL)
+        inside = unit_problem(case, top=1.0 + 0.02 * width).fit(None, None)   # and here just inside
+        self.assertTrue(inside.ok, inside.reasons)
+        self.assertLess(inside.nll, 1e-5)
+
+    def test_ends_of_a_nearly_unbounded_profile(self):
+        for *case, unit in NEARLY_UNBOUNDED:
+            with self.subTest(case):
+                end = printed_upper(tuple(case), unit)
+                self.assertIsNotNone(end)
+                self.assertLess(abs(math.log(end / closed_form_upper(*case))), 2 * TOL)
+
+    def test_negative_control_steps_in_the_own_unit(self):
+        """Without the units of the conditional widths the fits of UNIT_CASES fail or give a wrong best fit or end."""
+        with mock.patch.object(iv, "resolved_fit", fd.newton_fit, create=True), \
+                mock.patch.object(iv, "_resolved_fit", fd.newton_fit, create=True), \
+                mock.patch.object(iv, "conditional_units", own_unit, create=True):
+            for case in UNIT_CASES:
+                with self.subTest(case):
+                    prob = unit_problem(case)
+                    best = prob.fit(None, None)
+                    self.assertFalse(best.ok and abs(best.x[0] / case[0] - 1.0) < TOL)
+            kind, n, e, width = NEARLY_UNBOUNDED[1][:4]
+            prob = problem(kind, n, e, width)
+            fitted = prob.profile(None, 1e10, prob.fit(None, None))
+            self.assertTrue(fitted.ok)
+            self.assertGreater(fitted.nll - rise(kind, n, e, width, 1e10, best_efficiency(kind, n, e, width, 1e10)), 1e3)
+
+
 class FlatProfile(unittest.TestCase):
     def test_upper_end_against_the_closed_form(self):
         for case in CASES:
@@ -105,12 +221,12 @@ class FlatProfile(unittest.TestCase):
                 self.assertIsNotNone(end)
                 self.assertLess(abs(math.log(end / closed_form_upper(*case))), TOL)
 
-    def test_a_stalled_search_never_gives_a_wrong_end(self):
+    def test_ends_where_the_search_stalls_in_the_own_unit(self):
         for case in STALLED:
             with self.subTest(case):
                 end = printed_upper(case)
-                error = 0.0 if end is None else abs(math.log(end / closed_form_upper(*case)))
-                self.assertLess(error, TOL)
+                self.assertIsNotNone(end)
+                self.assertLess(abs(math.log(end / closed_form_upper(*case))), TOL)
 
     @unittest.skipIf(optimize is None, "needs scipy")
     def test_upper_end_against_scipy_densities(self):
@@ -171,42 +287,61 @@ class FlatProfile(unittest.TestCase):
         self.assertLess(abs(math.log(end / closed_form_upper(*MATRIX_ELEMENT))), TOL)
 
 
+class SignalStrengthUnit(unittest.TestCase):
+    def test_shape_limit_does_not_depend_on_the_unit_of_the_strength(self):
+        # 10 and 3 signal events per unit strength, then the same strength in a unit 30,000 times larger
+        def limit(k):
+            spec = {"bins": [{"n": 110, "b": 100.0, "s": 10.0 * k}, {"n": 55, "b": 50.0, "s": 3.0 * k}],
+                    "nuisances": [{"name": "x", "kind": "background_norm", "sigma": 0.05}]}
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "shape.json"
+                path.write_text(json.dumps(spec), encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    ll.main(["shape-limit", "--input", str(path), "--toys", "0", "--seed", "1"])
+            r = json.loads(out.getvalue())
+            self.assertEqual(r["status"], "ok")
+            return r["asymptotic_observed_upper_limit"] * k
+        self.assertLess(abs(limit(3e4) / limit(1.0) - 1.0), 1e-6)
+
+
 class Controls(unittest.TestCase):
     def test_negative_control_fits_without_the_step_check_give_a_wrong_end(self):
-        with mock.patch.object(iv, "_resolved_fit", iv.newton_fit, create=True):
+        with mock.patch.object(iv, "resolved_fit", fd.newton_fit, create=True), \
+                mock.patch.object(iv, "_resolved_fit", fd.newton_fit, create=True), \
+                mock.patch.object(iv, "conditional_units", own_unit, create=True):
             for case in CASES + STALLED:
                 with self.subTest(case):
                     self.assertGreater(abs(math.log(printed_upper(case) / closed_form_upper(*case))), 2 * TOL)
 
     def test_an_unresolved_fit_is_refused(self):
-        real = iv.newton_fit
+        real = fd.newton_fit
 
         def unresolved(g, x0):
             r = real(g, x0)
             r.step_edm = 1.0
             return r
         prob = problem(*ORDINARY[0][:4])
-        with mock.patch.object(iv, "newton_fit", side_effect=unresolved) as calls:
+        with mock.patch.object(fd, "newton_fit", side_effect=unresolved):
             r = prob.fit(None, None)
         self.assertFalse(r.ok)
         self.assertEqual(r.reasons, ["step_too_coarse"])
-        self.assertEqual(calls.call_count, 1 + iv.STEP_REFITS)
 
     def test_a_refused_fit_gives_no_end(self):
         prob = problem(*CASES[1][:4])
         best = prob.fit(None, None)
         cl = CASES[1][4]
         sigma = iv.wald_interval(prob, best, cl, "unified")["sigma"]
-        with mock.patch.object(iv, "STEP_REFITS", 0):
+        with mock.patch.object(fd, "STEP_REFITS", 0), mock.patch.object(iv, "conditional_units", own_unit):
             self.assertIsNone(iv.profile_interval(prob, best, cl, "unified", sigma)["upper"])
 
-    def test_ordinary_fits_are_not_repeated(self):
+    def test_ordinary_ends_keep_their_values(self):
         for case in ORDINARY:
             with self.subTest(case):
                 end = printed_upper(case)
                 self.assertLess(abs(math.log(end / closed_form_upper(*case))), 1e-5)
-                with mock.patch.object(iv, "_resolved_fit", iv.newton_fit):
-                    self.assertEqual(printed_upper(case), end)
+                with mock.patch.object(iv, "resolved_fit", fd.newton_fit):
+                    self.assertLess(abs(printed_upper(case) / end - 1.0), 1e-5)
 
     def test_step_error_of_the_gradient(self):
         # a parabola has no step error; x - ln x in units of w has third derivative 2 at its minimum, so the error of
@@ -223,7 +358,7 @@ class Controls(unittest.TestCase):
         def edge(x):   # defined at the step 1e-4 from the minimum at 1, not at the doubled step
             return 0.5 * (x[0] - 1.0) ** 2 if x[0] < 1.0 + 1.5e-4 else math.inf
         self.assertEqual(fd.newton_fit(edge, [0.9]).step_edm, math.inf)
-        r = iv._resolved_fit(edge, [0.9])
+        r = fd.resolved_fit(edge, [0.9])
         self.assertTrue(r.ok, r.reasons)
         self.assertAlmostEqual(r.x[0], 1.0, places=9)
         self.assertAlmostEqual(r.curvature[0], 1.0, places=5)

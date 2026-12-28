@@ -609,6 +609,8 @@ def fit(lik: Likelihood, cl: float = 0.6827, *, interval: bool = True, starts=()
         return out
     wald = intervals.wald_interval(prob, glob, cl, "unified")
     out["wald"] = wald
+    if wald.get("reason"):
+        out["reasons"].append(wald["reason"])
     if interval and wald.get("hessian_pd"):
         out["profile"] = profile_interval(prob, glob, cl, wald["sigma"])
     return out

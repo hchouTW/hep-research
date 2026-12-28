@@ -1144,12 +1144,14 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
 
 - `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
   free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
-  1e6.
+  1e6. The differences are repeated with steps scaled to the parameters' widths when the fixed step does not give
+  sigma to 1 % `[Proposal]`; when no step does (counts above about 1e7 with almost degenerate parameters) the run is
+  refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
-  A conditional fit whose minimum is too narrow for the fitter's finite-difference step is repeated with a finer step
-  or refused, and a refused fit gives no end. For a constrained efficiency or normalization factor write the factor in
-  a unit in which its values stay above 1 over the scan; the step is then relative to the value.
+  A fit that fails, stops on a bound or has a minimum too narrow for the fitter's finite-difference step is repeated in
+  units of the parameters' conditional widths, or refused; a refused fit gives no end. The unit in which a constrained
+  factor is written then does not matter (it did up to 0.93.0).
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
@@ -2255,15 +2257,16 @@ window, into a limit on the parameter.
   profile-likelihood interval (Nucl. Instrum. Meth. A551 (2005) 493) of a signal count with a background from an OFF
   count or a Gaussian measurement and an efficiency from a binomial count or a Gaussian measurement. The interval is
   {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL) / 2), with the fits of `core/stats/intervals.py`.
-  A fit that does not converge, or stops more than 1e-5 in the NLL above the exact minimum (closed form in b, bisection
-  in e), is replaced by that minimum. `replaced_fits` counts them for the asymptotic interval, the toys' generation
+  Every fit takes the exact minimum (closed form in b, bisection in e). `replaced_fits` counts the numerical fits that
+  did not converge or stopped more than 1e-5 in the NLL above it, for the asymptotic interval, the toys' generation
   points and the toy construction (the last also as `rolke_exact_minimum` in `fit_diagnostics.events`); a run that
   stops prints no counts. An NLL without a finite minimum stays a failed fit.
   Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
   `--toys` the engine's Feldman-Cousins construction on the same model replaces it (method switched, its ledger
   included); without toys the run is incomplete (exit 3) and the asymptotic interval is printed under `not_used`.
-  `ensemble-consistency` is `not-checked` when the declared ensemble gives toys with equal auxiliary counts at every
-  grid value with probability 1e-3 or more (for example e = 1 with all trials passed); note and evidence state it.
+  `ensemble-consistency` is `not-checked` when the declared ensemble can give toys as constant as the inspected ones at
+  every grid value with probability 1e-3 or more (for example e = 1 with all trials passed, or 2 toys); note and
+  evidence state the bound p^(T - 1), p the probability of the counts in one of the T toys.
 - `discovery --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]`: the smallest signal that reaches Z (3 by
   default) with probability P. A known background uses the exact Poisson tail of `expected_bands.py`; with
   `--sigma-b` only the median (P = 0.5) is defined, the Asimov signal with Z_A(s, b, sigma_b) = Z of

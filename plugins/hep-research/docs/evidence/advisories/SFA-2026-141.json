@@ -36,7 +36,7 @@
    "not_used.rolke_asymptotic of rolke"
   ],
   "bias": "the upper end is mostly too low: by more than 1% when sigma_eff / efficiency is within about 15% below 1 / z (from 0.89 at CL 0.68, 0.53 at 0.90, 0.47 at 0.95 and 0.32 at 0.9973 up to 1 / z = 1.006, 0.608, 0.510 and 0.333), by factors up to 185 next to 1 / z. For smaller widths the shift was below 1% in either direction; lower ends moved by up to 0.9%. With 1 of 1 trials: factors of 1.0004 to 1.0014 at CL 0.999, 9 at 0.99999 and 576 to 775 at 0.9999999 (n 30000 and 100000); 2 of 2 trials: up to 7e-5",
-  "trigger": "rolke with --sigma-eff, or with --eff-passed equal to --eff-trials (1 or 2), and a printed upper end above 2000 sqrt(n). In 3,524 compared inputs no result with a smaller upper end changed, and 404 of the 1,099 with a larger one did. Binomial efficiencies with failed trials were not affected"
+  "trigger": "rolke with --sigma-eff, or with --eff-passed equal to --eff-trials (1 or 2), and a printed upper end above 2000 sqrt(n). In 3,524 compared inputs no result with a smaller upper end changed, and 404 of the 1,099 with a larger one did. Binomial efficiencies with failed trials were not affected. The compared fix still accepted fits within 1e-5 of the minimum: next to 1 / z (relative distance below about 1e-4) older upper ends can be wrong in either direction, also beyond this comparison"
  },
  "applies_to": {
   "artifact_types": [],
@@ -49,6 +49,7 @@
  },
  "remedy": "Run rolke again with the fixed version.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/58bd550d94e93b41ece7a9b7a9947d9bbab86b0f"
+  "https://github.com/hchouTW/hep-research/commit/58bd550d94e93b41ece7a9b7a9947d9bbab86b0f",
+  "https://github.com/hchouTW/hep-research/commit/ed46640d0029dc065b6aed50125b190faf38c9ff"
  ]
 }

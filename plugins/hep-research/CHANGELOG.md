@@ -5,21 +5,37 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix INTERVALS-WALD-SIGMA-STEP (S1, advisory SFA-2026-147; affected since 0.81.0): the Wald error of `intervals.py`, and the Hessian
+  errors of `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py` and `matrix_element_likelihood.py`, are checked against their
+  finite-difference step. **Changed results**: errors were wrong with exit 0 for a parameter known to less than about 1e-3 of its unit (185.7
+  instead of 99.2 at n 657, efficiency 5.4e-4 +- 28 %), and by rounding for bins with thousands of events or more when nuisances are almost
+  degenerate (up to 27 % in `syst_templates.py`, a factor 7 in two-bin cards). When no step gives an error to 1 % (a choice), `wald` is refused
+  with the new condition `sigma-step-error`, and the other tools give no error and say why; use `profile`.
+- sci-fix PROPAGATION-PROFILE-BOUND-NOT-REACHED (S1, advisory SFA-2026-148; affected since 0.43.0): `propagation_fit.py` gives a domain
+  bound as `bound-without-crossing` only after it evaluated the bound. **Changed results**: a profile that is flat over more than about 2,000
+  sigma printed the bound (1e12 instead of the crossing at 1.0e6 in the example); it now gives the crossing. **New output value**: an end that the
+  scan does not reach has the kind `not-reached`, the value null and `scanned_to`.
+- sci-fix MODEL-SPEC-TOY-POINT-STEP (S2, advisory SFA-2026-149; affected since 0.81.0): toys of a built-in `binned-poisson` model
+  (`neyman`, `cls`) are generated at the conditional best fit also when a nuisance is small in its own unit. **Changed results**: the generation
+  point was up to 0.6 conditional standard deviations off, or the toys were refused.
+- `core/simulation`: the message for a Poisson mean above the limit gives enough digits (it could read "1e+12 is above 1e+12").
 - hep-statistics: the simulator-parameter row says to load hep-detector for detector types and their parameters. No description changes. The question `st-simcal-2` still
   opens hep-statistics alone in 9 of 24 runs; the answer reads the right page in those too.
-- sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0): `core/stats/intervals.py profile` no
-  longer accepts a conditional fit beside the minimum of a flat profile. **Changed results**: with a constrained efficiency or normalization factor
-  of the signal, an upper end above about 2000 sqrt(n) (n observed events) can have been too low with exit 0, by a factor up to 7.3 in the inputs
-  tried (n 26, efficiency 0.74 +- 0.7394, CL 0.6827: 44525 instead of 32455). Such an end is now right, or the run gives no end (`profile-bracketed`).
-  `matrix_element_likelihood.py` and `oscillation_stats.py` use the same fits (since 0.82.0). A Wald sigma from a refined fit can move too.
-  Run such older results again. Below that limit no
-  result changed in the 3,955 compared inputs, nor did any of 3,465 `rolke` intervals.
+- sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0, `likelihood_limits.py` since 0.3.0):
+  the core fitter works in units of the conditional widths wherever its fixed steps and bound tolerances are too coarse. **Changed results**: a
+  parameter known to less than about 1e-3 of its unit, max(1, |value|) (an efficiency of 0.007, a luminosity or yield factor, a signal strength
+  in a large unit), can have given a wrong best fit, a wrong lower or upper end, or a false minimum on a bound with exit 0, or no fit. Examples:
+  best fit 66226 instead of 58507 (n 66226, efficiency 0.00688 +- 20 %); upper end 6.30e7 instead of 8.58e6 (n 18370, efficiency 0.38 +- 0.3797,
+  CL 0.6827). Affected: `intervals.py`, `matrix_element_likelihood.py`, `oscillation_stats.py`, `resonance_search.py`, `point_source.py`,
+  `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`, and `likelihood_limits.py` `shape-limit`, `shape-significance` and
+  `contour`. Run such older results again. Without such a parameter no result moved by more than 3.2e-6 relative (Wald errors: next item).
 - `rare_event_limits.py rolke`: the tool contract declares the output `replaced_fits`.
 - sci-fix ROLKE-FLAT-PROFILE-END (S1, advisory SFA-2026-141; affected since 0.82.0): `rare_event_limits.py rolke` no longer
-  accepts a fit beside the minimum of a flat profile. **Changed results**, also printed ones with status ok: a Gaussian efficiency whose relative
-  width is just below 1 / z (0.608 at CL 0.90, 0.510 at 0.95), for example an upper end of 333940.2 instead of 143254.6 (n 100, b 2, efficiency
-  0.5 +- 0.3038, CL 0.9); and all trials passed at a high CL (4.3e10 instead of 7.5e7 at 1 of 1, n 30000, CL 0.9999999). Check any older result
-  with a Gaussian efficiency, or with all trials passed, whose upper end is above 2000 sqrt(n): in 3,524 compared inputs no other result changed.
+  accepts a fit beside the minimum of a flat profile; every fit takes the exact minimum. **Changed results**, also printed ones with status ok: a
+  Gaussian efficiency whose relative width is just below 1 / z (0.608 at CL 0.90, 0.510 at 0.95), for example an upper end of 333940.2 instead of
+  143254.6 (n 100, b 2, efficiency 0.5 +- 0.3038, CL 0.9); and all trials passed at a high CL (4.3e10 instead of 7.5e7 at 1 of 1, n 30000,
+  CL 0.9999999). Check any older result with a Gaussian efficiency, or with all trials passed, whose upper end is above 2000 sqrt(n): in 3,524
+  compared inputs no other result changed by more than 1 %. Other intervals move by about the tolerance of the fit.
 - sci-fix ROLKE-FIT-FAILED-CONVEX (S2, advisory SFA-2026-140; affected since 0.82.0): a Rolke fit that does not converge takes the exact
   minimum of the convex problem. **Changed results**: 340 of the 3,465 inputs that failed now give an interval, and 36 now fail as unbounded, with
   the reason; toy runs with no OFF event have no failed fits (152 before at 999 of 1000). The new output `replaced_fits` counts the replaced fits of
@@ -29,10 +45,10 @@ Software checks establish contract consistency only, not physical validity.
   `--b 0` and events the lower end is above 0, also where it is tiny (2.7e-8 at n 1, CL 0.99999999): the scan now stops at a relative width,
   which moves other ends by less than 1e-7. A toy row at signal 0 has `t_obs` null with a `note`.
 - sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX (S2, advisory SFA-2026-144; affected since 0.82.0): `rolke --toys` no longer fails on
-  `ensemble-consistency` because all inspected toys have equal auxiliary counts, when the declared ensemble gives such toys with probability 1e-3 or
-  more at every grid value (all trials passed with e = 1, a known background and efficiency, one toy). **Changed results**: such runs are `ok` (or
-  `incomplete` for another reason) instead of `failed`; the check is `not-checked` and states the probability. In that range a real mismatch is not
-  seen; elsewhere it still fails.
+  `ensemble-consistency` because all inspected toys have equal auxiliary counts, when the declared ensemble can give toys as constant as these with
+  probability 1e-3 or more at every grid value (all trials passed with e = 1, a known background and efficiency, one toy, or few toys that agree by
+  chance). **Changed results**: such runs are `ok` (or `incomplete` for another reason) instead of `failed`; the check is `not-checked` and states
+  the bound p^(T - 1) for T toys. In that range a real mismatch is not seen; elsewhere it still fails.
 
 The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) were already fixed in 0.91.0.
 - sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-136; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and

@@ -531,8 +531,9 @@ def joint_fit(doc: dict, pois: list, cls: list) -> dict:
         return out
     nu = iv.expected_counts(model, glob.x)
     out["min_expected"] = min((v for v in nu if v > 0), default=None)
-    hess = iv._hessian(prob.nll_fn(), glob.x, prob.free)
-    inv = _inverse(hess)
+    hess, _ = iv.checked_hessian(prob.nll_fn(), glob.x, prob.free)
+    inv = None if hess is None else _inverse(hess)
+    out["no_covariance"] = iv.STEP_REFUSAL if hess is None else None
     out["hessian_pd"] = inv is not None
     if inv is None:
         return out
@@ -583,9 +584,11 @@ def era_estimates(stack, weights, counts, background, poi, ensemble, eras) -> di
         if not glob.ok or glob.at_bound:
             excluded[e] = "the era-alone fit did not converge to an interior minimum"
             continue
-        inv = _inverse(iv._hessian(prob.nll_fn(), glob.x, prob.free))
+        hess, _ = iv.checked_hessian(prob.nll_fn(), glob.x, prob.free, [model.index(n) for n in names])
+        inv = None if hess is None else _inverse(hess)
         if inv is None:
-            excluded[e] = "the era-alone Hessian is not positive definite"
+            excluded[e] = ("the era-alone Hessian is not positive definite" if hess is not None else
+                           f"no covariance of the era alone: {iv.STEP_REFUSAL}")
             continue
         idx = [prob.free.index(model.index(n)) for n in names]
         est[e] = {"values": [glob.x[model.index(n)] for n in names],
@@ -842,7 +845,7 @@ def run_fit(a, options: dict) -> dict:
               message=f"a bin with a non-zero expectation has {low if low is None else format(low, '.3g')} expected "
                       "counts, below the asymptotic threshold: the coverage of the profile intervals is not assured; calibrate with the "
                       "Feldman-Cousins neyman construction of core/stats/intervals.py on --model-out")
-    ctx.check("hessian-pd", jf["hessian_pd"])
+    ctx.check("hessian-pd", jf["hessian_pd"], message=jf["no_covariance"])
     if not jf["hessian_pd"]:
         return ctx.finish(out)
     ctx.check("profile-bracketed", jf["bracketed"])

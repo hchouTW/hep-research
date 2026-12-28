@@ -106,7 +106,8 @@ def poisson_mean_refusal(mean: float) -> str | None:
     """Why a finite mean is not drawn, or None. poisson() and digitize.check_job (for g4sim_digi too) share this limit and text."""
     if not mean > POISSON_MEAN_LIMIT:
         return None
-    return f"a Poisson mean of {mean:.6g} is above {POISSON_MEAN_LIMIT:.0e}, the largest that is drawn: beyond it rounding spoils the sampler's acceptance test"
+    digits = next(t for t in (f"{mean:.6g}", f"{mean:.17g}") if float(t) > POISSON_MEAN_LIMIT)   # never "1e+12 is above 1e+12"
+    return f"a Poisson mean of {digits} is above {POISSON_MEAN_LIMIT:.0e}, the largest that is drawn: beyond it rounding spoils the sampler's acceptance test"
 
 
 class SubStream:

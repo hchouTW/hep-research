@@ -377,18 +377,18 @@ class ReviewFindings(unittest.TestCase):
         # a degraded global optimizer claims mu-hat < 0 on data with a clear excess: the boundary fit at mu = 0 fails KKT
         from core.stats.fit_diagnostics import FitResult
         m = shape_model(self.DOC)
-        orig = ll.newton_fit
+        orig = ll.resolved_fit
 
-        def degraded(f, x0, fixed_first=False, max_iter=60):
-            r = orig(f, x0, fixed_first, max_iter)
+        def degraded(f, x0):
+            r = orig(f, x0)
             if len(x0) == m.k + 1:
                 return FitResult([-1.0] + r.x[1:], r.fval, r.status, r.reasons, r.iterations, r.edm, r.stop)
             return r
-        ll.newton_fit = degraded
+        ll.resolved_fit = degraded
         try:
             mu, _, _ = m.glob(m.n, m.aux_obs())
         finally:
-            ll.newton_fit = orig
+            ll.resolved_fit = orig
         self.assertEqual(mu, 0.0)
         self.assertIn("boundary_kkt_violated", m.log.summary()["observed"]["reasons"])
 

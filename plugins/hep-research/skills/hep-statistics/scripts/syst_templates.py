@@ -278,7 +278,7 @@ def asimov(ts: TemplateSet, mu: float) -> tuple[list, list]:
 def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: float = 0.0,
             fixed: dict | None = None, start: list | None = None) -> dict:
     """Bounded fit of (mu, theta) with the indices of fixed (into theta) held; mu_hat, its Hessian sigma (None when
-    the Hessian is not positive definite) and the fit verdict."""
+    the Hessian is not positive definite or sigma depends on the finite-difference step) and the fit verdict."""
     model = ts.model
     fixed = fixed or {}
 
@@ -303,8 +303,10 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     if r.ok:
         idx = [i for i in free if i not in r.at_bound]
         if 0 in idx:
-            hess = iv._hessian(f, r.x, idx)
+            hess, _ = iv.checked_hessian(f, r.x, idx, [0])
             try:
+                if hess is None:
+                    raise TemplateError(iv.STEP_REFUSAL)
                 cholesky(hess, "Hessian", error=TemplateError)
                 col = solve(hess, [[1.0 if a == 0 else 0.0] for a in range(len(idx))], error=TemplateError,
                             what="Hessian")
@@ -313,7 +315,7 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
                 out["sigma_mu"] = None
             if out["sigma_mu"] is None:
                 out["ok"] = False
-                out["reasons"].append("hessian_not_positive_definite")
+                out["reasons"].append("sigma_step_error" if hess is None else "hessian_not_positive_definite")
     out["x"] = list(r.x)
     return out
 

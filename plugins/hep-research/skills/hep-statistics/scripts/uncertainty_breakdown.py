@@ -204,6 +204,7 @@ class Engine:
         self.nuisances = [model.names[i] for i in self.free if i != self.p]
         self.f = self.prob.nll_fn()
         self.n_fits = 0
+        self.no_covariance: str | None = None
         self.failed_fits = 0
 
     def fit(self, fixed: dict | None = None, starts=()) -> iv.Fit:
@@ -226,11 +227,16 @@ class Engine:
             self.failed_fits += 1
         return best
 
-    def covariance(self, x, frozen=()) -> tuple[dict | None, list]:
+    def covariance(self, x, frozen=(), watch=None) -> tuple[dict | None, list]:
         """Inverse finite-difference Hessian of -ln L in the free parameters not frozen, at x: ({(i, j): C_ij}, idx),
-        or (None, idx) when the Hessian is not positive definite."""
+        or (None, idx) when the Hessian is not positive definite, or a sigma of watch (default: all) depends on the
+        finite-difference step (intervals.checked_hessian); no_covariance then says which."""
+        self.no_covariance = None
         idx = [i for i in self.free if i not in set(frozen)]
-        hess = iv._hessian(self.f, x, idx)
+        hess, _ = iv.checked_hessian(self.f, x, idx, watch)
+        if hess is None:
+            self.no_covariance = iv.STEP_REFUSAL
+            return None, idx
         try:
             cholesky(hess, "Hessian", error=BreakdownError)
             cols = solve(hess, [[1.0 if r == c else 0.0 for c in range(len(idx))] for r in range(len(idx))],
@@ -311,7 +317,7 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
         out["status"] = "failed"
         return out
     cov, idx = eng.covariance(glob.x)
-    ctx.check("hessian-pd", cov is not None)
+    ctx.check("hessian-pd", cov is not None, message=eng.no_covariance)
     if cov is None:
         return out
     p = eng.p
@@ -399,11 +405,11 @@ class _Widths:
         """{side: width} at the minimum x_hat (frozen held), or None on a failure (recorded)."""
         eng = self.eng
         if self.method == "hessian":
-            cov, _ = eng.covariance(x_hat, frozen)
+            cov, _ = eng.covariance(x_hat, frozen, [eng.p])
             if cov is None:
                 self.hessian_ok = False
                 self.failures.append({"fit": f"{label} Hessian", "status": "failed",
-                                      "reasons": ["hessian_not_positive_definite"]})
+                                      "reasons": ["sigma_step_error" if eng.no_covariance else "hessian_not_positive_definite"]})
                 return None
             return {"symmetric": math.sqrt(cov[(eng.p, eng.p)])}
         w = eng.profile_width(x_hat, nll_hat, frozen, scale)
@@ -465,9 +471,9 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
     at_bound_refits: list = []
     widths = _Widths(eng, method, ctx, failures)
     p = eng.p
-    cov0, _ = eng.covariance(glob.x)
+    cov0, _ = eng.covariance(glob.x, watch=[p])
     if method == "hessian":
-        ctx.check("hessian-pd", cov0 is not None)
+        ctx.check("hessian-pd", cov0 is not None, message=eng.no_covariance)
         if cov0 is None:
             return out
     scale = math.sqrt(cov0[(p, p)]) if cov0 is not None else 0.1 * max(1.0, abs(glob.x[p]))

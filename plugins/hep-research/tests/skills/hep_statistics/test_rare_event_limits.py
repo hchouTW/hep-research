@@ -827,6 +827,56 @@ class Rolke(unittest.TestCase):
             self.assertAlmostEqual(out["rolke"]["s_hat_bounded"] / expected, 1.0, delta=1e-6)
             self.assertTrue(out["interval"]["lower"] < expected < out["interval"]["upper"])
 
+    def test_a_correct_run_with_few_toys_seldom_fails_the_ensemble_check(self):
+        """Oracle (third party): scipy.stats' Poisson probabilities. A correct run fails when all T toys show the same OFF
+        count k and the check decides; over all k that has probability sum p_k^T, at most 1e-3. With the probability of the
+        observed count alone as the limit (the check before) it was 2.2 % for 2 toys."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        setup = R.RolkeSetup(165, off=160, tau=1.0)
+        chance = {k: stats.poisson.pmf(k, 160.0) for k in range(40, 400)}
+        for toys in (2, 3, 5, 10, 50):
+            with self.subTest(toys):
+                fails = [k for k in chance if setup.ensemble_undecidable(
+                    "conditional-fluctuated-aux", [[float(k)]] * toys, [[0.0, 160.0, 1.0]] * toys) is None]
+                self.assertTrue(fails)
+                self.assertLessEqual(math.fsum(chance[k] ** toys for k in fails), 1e-3)
+        self.assertGreater(math.fsum(p ** 2 for p in chance.values() if p ** 2 < 1e-3), 0.02)
+
+    def test_nearly_unbounded_end_uses_the_exact_minimum(self):
+        """Relative widths just below 1 / z: 1e-5 in the NLL moves the upper end by a factor 2.5 (n 16408). The expected
+        ends come from 40-digit arithmetic (mpmath) and the closed form of the best efficiency."""
+        try:
+            import mpmath as mp
+        except ImportError:
+            self.skipTest("mpmath is not installed")
+        from core.stats.fit_diagnostics import newton_fit
+
+        def own_unit(f, x, free, unit=None):
+            return [max(1.0, abs(x[i])) for i in free]
+        for n, eff, width in ((16408, 0.2876997777720587, 0.2876918579527216), (15021, 0.25854371998067516, 0.2585310339705878)):
+            with self.subTest(n), mp.workdps(40):
+                level = mp.erfinv(mp.mpf("0.6827")) ** 2
+                e0, w = mp.mpf(eff), mp.mpf(width)
+
+                def excess(log_s, n=n, e0=e0, w=w, level=level):
+                    s = mp.exp(log_s)
+                    k, q = e0 - s * w * w, 4 * n * w * w
+                    e = q / 2 / (mp.sqrt(k * k + q) - k)
+                    return s * e - n + n * mp.log(n / (s * e)) + ((e - e0) / w) ** 2 / 2 - level
+                low, high = mp.log(100 * n), mp.log(mp.mpf(10) ** 13)
+                for _ in range(90):
+                    mid = (low + high) / 2
+                    low, high = (mid, high) if excess(mid) < 0 else (low, mid)
+                out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff=eff, sigma_eff=width), 0.6827, None)
+                self.assertAlmostEqual(out["interval"]["upper"] / float(mp.exp(low)), 1.0, delta=1e-3)
+                with mock.patch.object(R.iv, "resolved_fit", newton_fit, create=True), \
+                        mock.patch.object(R.iv, "conditional_units", own_unit, create=True):     # also with coarse core fits
+                    out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff=eff, sigma_eff=width), 0.6827, None)
+                self.assertAlmostEqual(out["interval"]["upper"] / float(mp.exp(low)), 1.0, delta=1e-3)
+
     def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
         """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
         engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
@@ -1047,12 +1097,17 @@ class Rolke(unittest.TestCase):
                 self.assertAlmostEqual(second.x[2] * s2 / (first.x[2] * s1), 1.0, delta=0.01)
 
     def test_pre_fix_emulation_prints_an_end_inside_the_interval(self):
-        """Negative control emulating the pre-fix code (no converged fit is replaced, and the core fit accepts a point
+        """Negative control emulating the pre-fix code (no fit takes the exact minimum, and the core fit accepts a point
         beside a narrow minimum as before INTERVALS-PROFILE-STEP-TOO-COARSE): OFF 200 at tau 0.5, 1 of 1 trials, n 30000,
         CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
         setup = R.RolkeSetup(30000, off=200, tau=0.5, eff_trials=1, eff_passed=1)
-        with mock.patch.object(R, "EDM_TOL", math.inf, create=True), \
-                mock.patch.object(R.iv, "_resolved_fit", R.iv.newton_fit):
+        from core.stats.fit_diagnostics import newton_fit
+
+        def own_unit(f, x, free, unit=None):
+            return [max(1.0, abs(x[i])) for i in free]
+        with mock.patch.object(R._RolkeProblem, "exact_minimum", side_effect=ValueError, create=True), \
+                mock.patch.object(R.iv, "resolved_fit", newton_fit, create=True), \
+                mock.patch.object(R.iv, "conditional_units", own_unit, create=True):
             out, _ = R.rolke(setup, 0.99999, None)
         end = out["not_used"]["rolke_asymptotic"]["upper"]
         prob = R._RolkeProblem(setup.model(), setup)
@@ -1060,15 +1115,18 @@ class Rolke(unittest.TestCase):
         self.assertLess(rise, statistics.NormalDist().inv_cdf(1 - 5e-6) ** 2 - 1.0)
 
     def test_converged_fits_are_kept(self):
-        """Negative control: where the numerical fit is right it is used as it is, and no fit is replaced."""
+        """Negative control: where the numerical fit is right the exact minimum agrees with it, and no fit counts as replaced."""
         for extra in ({"b": 10.0, "sigma_b": 3.0}, {"off": 20, "tau": 2.0, "eff_trials": 50, "eff_passed": 49},
                       {"b": 10.0, "eff": 0.8, "sigma_eff": 0.08}):
             setup = R.RolkeSetup(50, **extra)
             prob = R._RolkeProblem(setup.model(), setup)
             glob = prob.fit()
-            self.assertEqual(glob.x, prob._numerical_fit(None, None, ()).x)
-            for mu in (0.0, 20.0, 45.0, 90.0):
-                self.assertEqual(prob.profile(None, mu, glob).x, prob._numerical_fit(None, mu, [glob.x]).x)
+            pairs = [(glob, prob._numerical_fit(None, None, ()))]
+            pairs += [(prob.profile(None, mu, glob), prob._numerical_fit(None, mu, [glob.x])) for mu in (0.0, 20.0, 45.0, 90.0)]
+            for exact, numerical in pairs:
+                self.assertLessEqual(exact.nll, numerical.nll)
+                for a, b in zip(exact.x, numerical.x):
+                    self.assertAlmostEqual(a, b, delta=1e-4 * max(1.0, abs(b)))
             self.assertEqual(prob.log.summary()["events"], {})
 
     # sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR: a known background below 0.001 was computed as 0.001
@@ -1228,8 +1286,8 @@ class Rolke(unittest.TestCase):
             self.assertEqual(item["result"], "not-checked", (ensemble, item))
 
     def test_undecided_ensemble_states_its_probability(self):
-        """2 of 2 trials, no event, signals 2.0005 and 2.001, 20 toys: the note and the evidence give scipy.stats' binomial
-        probability of 20 equal toys at the later signal, where the toys tell more."""
+        """2 of 2 trials, no event, signals 2.0005 and 2.001, 20 toys: the note and the evidence give the bound from scipy.stats'
+        binomial probability of one toy, to the power 20 - 1, at the later signal, where the toys tell more."""
         try:
             from scipy import stats
         except ImportError:
@@ -1239,7 +1297,7 @@ class Rolke(unittest.TestCase):
                                  "--points", "2")
         item = ledger(out)["ensemble-consistency"]
         e = 2 / 2.001
-        same = (stats.binom.pmf(2, 2, e) / stats.binom.sf(0, 2, e)) ** 20
+        same = (stats.binom.pmf(2, 2, e) / stats.binom.sf(0, 2, e)) ** 19
         self.assertEqual((item["result"], item["evidence"]["signal"], item["evidence"]["inspected_toys"]), ("not-checked", 2.001, 20))
         self.assertAlmostEqual(item["evidence"]["probability_equal_toys"], same, delta=1e-6)
         self.assertIn(f"probability {same:.3g}", item["note"])
@@ -1263,7 +1321,7 @@ class Rolke(unittest.TestCase):
             self.assertNotEqual((code, out["status"]), (1, "failed"), (m, lo))
 
     def test_constant_auxiliary_probability(self):
-        """The probability of equal counts in 50 toys against scipy.stats' Poisson and binomial (without 0 passed, which is
+        """The bound on the probability of 50 toys as constant as these, one toy's to the power 49, against scipy.stats' Poisson and binomial (without 0 passed, which is
         no toy), with the limit of 1e-3; at 200 of 200, toys held at a count the declared ensemble cannot give (199) are
         decidable and fail."""
         try:
@@ -1276,12 +1334,12 @@ class Rolke(unittest.TestCase):
                 for tau_b, off in ((0.0, 0), (0.01, 0), (0.2, 0), (2.0, 2)):
                     setup = R.RolkeSetup(3, off=off, tau=2.0, eff_trials=m, eff_passed=k)
                     one = stats.poisson.pmf(off, tau_b) * stats.binom.pmf(k, m, e) / stats.binom.sf(0, m, e)
-                    expected = bool(one ** 50 >= 1e-3)
+                    expected = bool(one ** 49 >= 1e-3)
                     found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[float(off), float(k)]] * 50,
                                                        [[0.0, 0.5 * tau_b, e]] * 50)
-                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 50))
+                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 49))
                     if expected:
-                        self.assertAlmostEqual(found / one ** 50, 1.0, delta=1e-6)
+                        self.assertAlmostEqual(found / one ** 49, 1.0, delta=1e-6)
                     seen.add(expected)
         self.assertEqual(seen, {True, False})
         setup = R.RolkeSetup(3, b=1.0, eff_trials=200, eff_passed=200)
