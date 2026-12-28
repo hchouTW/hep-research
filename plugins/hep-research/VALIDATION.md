@@ -9088,3 +9088,35 @@ Limits: ML-NEGWEIGHTS still bundles several defects; its refusals of bad input h
 is refused by the fix, so the two training oracles run over the treatments that each version offers. The two kinds of
 G4SIM-DIGI-BTPE-K-SQUARED both look at moments of the production draws. The dark-count sum and the transit counts of
 G4SIM-DIGI-INT64-RANGE have regression tests only.
+
+## HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT (2026-12-28, login node, E6): weighted efficiencies with a declared largest weight
+
+Parent `25826b22f`, change `6f2e7bc81`. Plan `docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md`. The registered study
+passed (below).
+
+| Evidence | Result |
+|---|---|
+| `test_missed_heavy_class_never_goes_unwarned` on the parent | fails by assertion: 0.156 of all samples exclude the truth without a warning |
+| the same test on the change | pass |
+| exact coverage, 10, 20 and 40 events of two weights, 704 sets of class probabilities, 5 weight ratios (exploration) | declared largest weight: never below the level, lowest 0.770 (0.6827) and 0.970 (0.95); default: lowest 0.001 and 0.10 |
+| equal weights | equal to SciPy's exact binomial interval within 1e-9 |
+| mutants, by hand | 8 of 8 killed (1 of the warning, 7 of the new method) |
+
+**Registered study** (Slurm job 9168463, 31 tasks, 0.74 core-hours, commit `6f2e7bc81`, seed 20261228, 20,000 toys at each of 148 points, 7 exact
+points with 60 sets of class probabilities each). Result: `docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_result.json`. The status line of
+the plan was frozen before the run and is not changed. All six criteria passed (M1 to M6):
+
+| Quantity | level 0.6827 | level 0.95 |
+|---|---|---|
+| declared largest weight, lowest coverage of the toy points | 0.687 | 0.951 |
+| the same, median of the points | 0.890 | 0.990 |
+| declared 3 times too large, lowest | 0.713 | 0.958 |
+| exact points, lowest | 0.756 | 0.963 |
+| default, lowest of the toy points | 0.058 | 0.085 |
+| rare-class points (of 72) where the default is more than 0.05 below the level | 24 | 28 |
+| median width relative to the default at 30 / 150 / 700 / 3000 events | 2.41 / 1.36 / 1.09 / 1.05 | 1.75 / 1.24 / 1.04 / 1.03 |
+
+The interval is conservative, most of all with few events. The points are synthetic models and do not prove coverage in general.
+
+Known limits: coverage for unequal weights is a conjecture. A declared weight that is too small brings the failure back. `weighted-bootstrap` still warns only by the effective
+count. Synthetic data only. Passing checks show software consistency, not physical validity.
