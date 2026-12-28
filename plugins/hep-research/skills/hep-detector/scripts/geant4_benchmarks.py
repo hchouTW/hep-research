@@ -65,12 +65,12 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     = sum gev_per_mip x E_vis (arXiv:1412.2653 eq. 3.4); energy_scale available-energy (total energy
                     for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
                     source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
-                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit), all
-                    in units of the reference (sections sharing one MIP unit, the same summary file by content and observable, under any path,
-                    add its SE linearly, distinct units in quadrature). A non-finite
-                    CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
-                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
-                    resolution, radius, the profile from the shower start and the time structure have no benchmark
+                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit),
+                    all in units of the reference (sections sharing one MIP unit, the same summary file by content and
+                    observable, under any path, add its SE linearly, distinct units in quadrature). A non-finite CSV
+                    value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
+                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only: resolution,
+                    radius, the profile from the shower start and the time structure have no benchmark
                     (published-data, interface).
   published-data    (interface) the Geant4 mean of a named column and a published value, handed to hep-statistics.
 Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys, paths relative to the config file
