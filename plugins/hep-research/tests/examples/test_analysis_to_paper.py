@@ -3,8 +3,10 @@ artifact, rendered macros, a draft and HEPData. Reproduction against the committ
 criterion: the AUC within the statistical range of the Bayes limit, mu consistent with the injected value, macros and
 table equal to the artifacts, HEPData values equal to the artifacts, the draft's numbers consistent, the RooFit step
 either run or exiting 3, synthetic watermarks in the macros. With pdflatex the draft builds and a final build fails;
-with PyROOT ($HEP_ROOT_PYTHON) the RooFit and core yields agree; with xgboost the BDT path meets the AUC criterion."""
+with PyROOT ($HEP_ROOT_PYTHON) the RooFit and core yields agree; with xgboost the BDT path meets the AUC criterion,
+and its score templates hold the predictions of the saved models for events that no model was trained on."""
 import contextlib
+import csv
 import importlib.util
 import io
 import json
@@ -16,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests._outputs import json_file_differences, numeric_differences, text_differences, without_writer_versions
 
@@ -124,11 +127,65 @@ class AnalysisToPaper(unittest.TestCase):
 
     @unittest.skipUnless(HAS_XGB, "xgboost is not installed (optional extra bdt)")
     def test_bdt_path(self):
+        """The BDT path, and its score templates against predictions of the saved models by xgboost alone."""
+        make = self.mod.bdt_templates
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
-            code = self.mod.main(["--out", d, "--with-bdt"])
+            kept = Path(d) / "work"
+
+            def keep_inputs(work, *rest):
+                found = make(work, *rest)
+                shutil.copytree(work, kept)
+                return found
+            with mock.patch.object(self.mod, "bdt_templates", keep_inputs):
+                code = self.mod.main(["--out", d, "--with-bdt"])
             r = json.loads((Path(d) / "results_bdt.json").read_text(encoding="utf-8"))
-        self.assertEqual(code, 0, r["pass"])
-        self.assertIn("train_bdt.py", r["score"])
+            self.assertEqual(code, 0, r["pass"])
+            self.assertIn("train_bdt.py", r["score"])
+            self.assertFalse((Path(d) / "results.json").exists())
+            self.check_templates(kept, json.loads((Path(d) / "bdt_templates" / "workspace.json").read_text(encoding="utf-8")), r)
+
+    def check_templates(self, work, workspace, results):
+        import numpy as np
+        import xgboost
+
+        def table(name):
+            with open(work / f"{name}.csv", newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            return {c: np.array([float(row[c]) for row in rows]) for c in ("id", "event", "label", "weight", "x0", "x1")}
+        trained, nominal, moved = table("bdt"), table("nominal"), {side: table(f"scale_{side}") for side in ("up", "down")}
+        for columns in (("x0", "x1"), ("event",), ("id",)):  # other events, not the training events under another number
+            seen = set(zip(*(trained[c].tolist() for c in columns)))
+            self.assertFalse(seen & set(zip(*(nominal[c].tolist() for c in columns))), columns)
+        signal = nominal["label"] == 1
+        for side, sign in (("up", 1), ("down", -1)):
+            for column in ("id", "event", "label", "weight", "x1"):
+                np.testing.assert_array_equal(moved[side][column], nominal[column])
+            np.testing.assert_allclose(moved[side]["x0"] - nominal["x0"], np.where(signal, 0, sign * self.mod.SCALE_SHIFT), atol=1e-12)
+        summary = json.loads((work / "bdt" / "run_summary.json").read_text(encoding="utf-8"))
+
+        def contents(events, chosen):
+            score = np.empty(len(chosen))
+            for fold, path in enumerate(summary["models"]):
+                booster = xgboost.Booster()
+                booster.load_model(work / "bdt" / Path(path).name)
+                own = events["event"] % len(summary["models"]) == fold
+                features = np.column_stack([events["x0"], events["x1"]])[own]
+                score[own] = booster.predict(xgboost.DMatrix(features, feature_names=["x0", "x1"]))
+            return np.histogram(score[chosen], self.mod.SCORE_EDGES, weights=events["weight"][chosen])[0]
+        samples = {s["name"]: s for s in workspace["channels"][0]["samples"]}
+        for name, chosen in (("signal", signal), ("background", ~signal)):
+            np.testing.assert_allclose(samples[name]["data"], contents(nominal, chosen), rtol=1e-9)
+        shapes = [m for s in samples.values() for m in s["modifiers"] if m["type"] == "histosys"]
+        self.assertEqual([m["name"] for m in shapes], ["background_scale"])
+        for key, side in (("hi_data", "up"), ("lo_data", "down")):
+            np.testing.assert_allclose(shapes[0]["data"][key], contents(moved[side], ~signal), rtol=1e-9)
+        # the yields: generated events of the data set times the fraction inside the mass window
+        inside = 1 - np.exp(-(self.mod.MASS_EDGES[-1] - self.mod.MASS_EDGES[0]) / 25.0)
+        for name, wanted in (("signal", self.mod.N_SIG_DATA), ("background", self.mod.N_BKG_DATA * inside)):
+            self.assertAlmostEqual(sum(samples[name]["data"]) / wanted, 1.0, delta=0.01)
+            generated = nominal["weight"][nominal["label"] == (name == "signal")].sum()
+            self.assertAlmostEqual(sum(samples[name]["data"]) / generated, 1.0, delta=1e-9)
+        self.assertEqual(results["bdt_templates"]["training_events_among_them"], 0)
 
 
 if __name__ == "__main__":
