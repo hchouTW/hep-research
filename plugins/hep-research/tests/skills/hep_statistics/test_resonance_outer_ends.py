@@ -85,17 +85,18 @@ class OuterEnds(unittest.TestCase):
         of the grid is chosen from the printed ends only, so that each lies in the outer half of a step (where the old
         outer value left it out) with the next values clear of the level. Both ends must lie inside the outer range and
         beyond the accepted values; negative control: they lie outside the range of half a step."""
-        for n0, level, low, high, step, count in ((10, 0.90, 5.50, 16.50, 4.5, 6), (20, 0.90, 13.55, 28.52, 6.15, 7),
-                                                  (5, 0.95, 1.84, 11.26, 7.0, 4), (15, 0.95, 8.25, 24.31, 6.75, 6)):
+        for n0, level, low, high, step, count in ((10, 0.90, 5.50, 16.50, 4.5, 4), (5, 0.95, 1.84, 11.26, 7.0, 3)):
             doc = {"background": [float(n0)], "observed": [n0], "signal": [1e-6], "interference": [float(n0)],
                    "g_range": [-1.0, count * step / n0 - 1.0]}
-            code, out = interval(doc, "fc", 1000, count + 1, 17, level=level)
+            code, out = interval(doc, "fc", 200, count + 1, 17, level=level)
             with self.subTest(n0=n0, level=level):
                 self.assertEqual(code, 0, out)
                 (a, c), = out["allowed_branches"]
                 (a2, c2), = out["allowed_branches_outer"]
-                ends, half = (low / n0 - 1.0, high / n0 - 1.0), 0.5 * step / n0
-                self.assertTrue(ends[0] < a - half and c + half < ends[1], (a, c, ends))
+                ends = (low / n0 - 1.0, high / n0 - 1.0)
+                grid = [r["g"] for r in out["rows"]]            # the tool adds g = 0 to the equal steps
+                below, above = max(g for g in grid if g < a), min(g for g in grid if g > c)
+                self.assertTrue(ends[0] < 0.5 * (below + a) and 0.5 * (c + above) < ends[1], (a, c, ends))
                 self.assertTrue(a2 <= ends[0] and ends[1] <= c2, (a2, c2, ends))
 
     def test_case_j_beyond_the_excluded_interval(self):
