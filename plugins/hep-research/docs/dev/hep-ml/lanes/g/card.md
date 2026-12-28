@@ -70,3 +70,30 @@ All tolerances are fixed here, before the first run. Base seed of the studies: 2
 
 ## References
 - Task file: WP-G, D2, D3, Sections 3.5, 3.6 (G8), 4.2, 4.3; `interfaces.md` I1, I2, I4, I6, I9.
+
+## Amendment after review 1 (written before any run of the changed code)
+
+**Rule for `no-better-than-reference`, replaces Technical Approach 7.** The verdict says "keep the reference: a gain that matters is not there". That
+is a statement about the true gain after the test was seen, so the interval must exclude such a gain: its upper end lies below `smallest_effect`. If
+the true gain is `smallest_effect` or more, this verdict is wrong with probability (1 - level)/2 at most. The old rule asked only
+whether the test could have seen the gain. That is a property of the design, not of the result: it accepted intervals that contain
+`smallest_effect`, and its error could reach 20%. The effect seen with 80% probability is still reported, as a number for planning; it follows `confirm.level`
+and decides no verdict. If the interval contains both zero and `smallest_effect`, the verdict is `inconclusive`.
+
+**Several confirmations of one search.** Each one is registered in the search folder before its trainings start. Confirmation k uses the level
+1 - (1 - level)/k. By the union bound the probability of at least one false claim in k confirmations is then at most (1 - level)(1 + 1/2 + ... + 1/k).
+
+| Id | Check | Limit | Basis |
+| --- | --- | --- | --- |
+| C1a | True gain equal to `smallest_effect`; levels 0.9, 0.95, 0.99, 0.999; 1,000 toys each, once with the sample size at which this gain is seen with 80% probability, once with four times that size: `no-better` | at most 20% (coordinator), and at most (1 - level)/2 + 3 binomial errors + 0.005 | coverage |
+| C1b | Same toys, first size: `better`, the promise of the reported 80% | 0.80 +- 0.08 | power |
+| C1c | True gain zero, four times the size: `no-better` | at least 80% | the verdict must be reachable |
+| C1d | True gain half of `smallest_effect`, both sizes: `no-better` with an interval that contains `smallest_effect` | none | rule |
+| K1 | Second and third confirmation: number, earlier results, label and level in `confirm` and `collect`; the repeated call keeps its number | exact | behavioral |
+| K2 | Unused table with groups written as 0007, 7.0 or 7 + 1e-9, with other group names for identical rows (also in single precision), with ids of the searched table | exit 2 each; discrete features that repeat by chance are accepted, with a statement | behavioral |
+| K3 | 3,000 rows searched, 120 unused, `min_child_weight` 30 | the confirmation trains and gives a verdict or `inconclusive` from the comparison | behavioral |
+| K4 | SIGTERM and SIGINT during `run` and `confirm` | the command ends within 10 s, its trainings are gone, no record of a stopped trial is written, the repeated call finishes | behavioral |
+
+- E1, P1, N1 to N3 are run again with the limits above, unchanged. More broken variants: fixed 0.975 quantile; the old rule; later confirmation at the
+  first level; comparison of group text only; reverse model trained on the unused events alone.
+- Core-hours: 40 for the lane (coordinator).
