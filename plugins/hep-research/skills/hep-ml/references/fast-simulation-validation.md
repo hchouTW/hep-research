@@ -152,6 +152,8 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
     Features are scaled by their standard deviation in full simulation; `"distance_scale": "reference-max"` scales as the
     JetNet code does. Numbers with different scaling, features or method are not comparable.
   - Kernel distance with the kernel of fourth order that arXiv:2211.10295 recommends, unbiased, from at most 4,000 rows per sample.
+    Its error is large when the estimate is large and small when it is small, so an estimate that is too low also has an
+    error that is too small. Do not read estimate ± error as a normal interval, nor count standard deviations with it.
   - **Floor.** Two random halves of full simulation show what a distance is when nothing is wrong, but at half the size. For
     equal distributions both distances scale with 1/n₁ + 1/n₂, so the floor is brought to the size of the comparison by this
     factor. Compare it with `plain` of the Fréchet distance, not with `estimate`, whose floor is 0.

@@ -67,6 +67,8 @@ Features are divided by the standard deviation in full simulation (option: by th
 
 **15. After job 784 (toy C).** U1 and U2 met, U3 not met for the tail: stated power 0.944 instead of 0.95, so row L2 tested the tail at a slightly weaker setting than it says (found 92 of 100). U2 is no test of the stated power: with the strengths chosen, every power was above 0.99 on both sides. Addition, fixed before its run: U4, as U2 with factor 0.025, shift 0.14 and lost correlation 0.3, chosen from the stated power of 4 reports each at seven neighbouring strengths (0.02 to 0.77), without looking at detections; difference at most 0.10.
 
+**16. Broken variants.** Jobs 770 and 781 did not test them: the tests loaded the unchanged script through a linked folder, or did not load. Job 782 caught 28 of 30; "power from rows drawn twice" and "power at the level of one test" escaped. Two tests were added for them, and all variants run once more on the final tests.
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 

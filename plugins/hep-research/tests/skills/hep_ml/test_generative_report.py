@@ -250,6 +250,35 @@ class WholeReportTests(unittest.TestCase):
         self.assertEqual((out["verdict"], len(out["findings"])), ("inconclusive", 0))
         self.assertTrue(any(r.startswith("too little power: shift 0.3 of depth") for r in out["reasons"]))
 
+    def test_power_samples_hold_every_row_once(self):
+        """Rows drawn twice overstate the power; the two samples have the sizes of the cell, and both files are in both."""
+        rng = np.random.default_rng(29)
+        rows = np.arange(500.0)[:, None]
+        first, _, second, _ = report.MixedSamples(rows[:300], rows[300:], None, None, 1000).draw(rng)
+        self.assertEqual((len(first), len(second)), (300, 200))
+        self.assertEqual(sorted(np.concatenate([first, second])[:, 0].tolist()), rows[:, 0].tolist())
+        self.assertGreater((first >= 300).sum(), 80)
+        groups = np.repeat(np.arange(50), 10)
+        first, groups_1, second, groups_2 = report.MixedSamples(rows[:300], rows[300:], groups[:300], groups[300:], 1000).draw(rng)
+        self.assertEqual(sorted(np.concatenate([first, second])[:, 0].tolist()), rows[:, 0].tolist())
+        self.assertEqual(set(groups_1.tolist()) & set(groups_2.tolist()), set())
+        self.assertEqual({len(set((first[groups_1 == g, 0] // 10).tolist())) for g in set(groups_1.tolist())}, {1})
+
+    def test_power_uses_the_level_of_the_report(self):
+        """A p-value counts as found in the power only if Holm's first step of the whole report would take it."""
+        rng = np.random.default_rng(30)
+        config = configuration()
+        settings = report.Settings(config, 4)
+        pair = [shower_features(rng, rng.uniform(1, 2, 400)) for _ in range(2)]
+        level = 0.05 / 2 / (4 * 3 * 3)  # half the error rate; 4 cells, 3 features, histogram and two tails
+        no_split = {"status": "ok", "p": 1.0}
+        for p, wanted in ((0.9 * level, True), (1.1 * level, False)):
+            with mock.patch.object(report, "feature_tests", return_value=({"histogram": {"p": p}}, [])), mock.patch.object(report.Settings, "split_test", return_value=no_split):
+                self.assertIs(report.finds(settings, *pair, None, None, 1), wanted)
+        for p, wanted in ((0.9 * 0.025 / 4, True), (1.1 * 0.025 / 4, False)):
+            with mock.patch.object(report, "feature_tests", return_value=({}, [])), mock.patch.object(report.Settings, "split_test", return_value={"status": "ok", "p": p}):
+                self.assertIs(report.finds(settings, *pair, None, None, 1), wanted)
+
     def test_power_agrees_with_direct_toys(self):
         """Shift 0.25 of the width in one bin of 500 rows: 60 toys of the whole report against the reported power."""
         config = configuration(conditions=[{"column": "energy", "edges": [1, 2]}], distortions=[{"kind": "shift", "feature": "width", "strength": 0.25, "scan": []}],
