@@ -654,6 +654,15 @@ class NumbersAndFolds(Workspace):
                     found = tool.check_new_events({"group": ["run"], "id": None}, "table", table(0, searched, mean, rng),
                                                   table(10 ** 6, other, mean, rng))
                     self.assertGreater(found["identical_rows"], 300)
+        for searched, other in ((2, 1), (1, 2)):  # a constant of each channel, repeated in one of the two tables only
+            rng = np.random.default_rng(1)
+            mean = np.round(rng.uniform(0, 100, 1000)) + 0.0
+            tables = []
+            for first, runs in ((0, searched), (10 ** 6, other)):
+                made = self.rows_table(np.tile(np.column_stack([np.arange(1000), mean]), (runs, 1)), first)
+                tables.append({**made, "group": (first + np.repeat(np.arange(runs), 1000)).astype(str)})
+            found = tool.check_new_events({"group": ["run"], "id": None}, "table", *tables)
+            self.assertEqual(found["identical_rows"], 1000 * other)
 
     def test_a_copied_run_is_refused_although_a_value_repeats_between_runs(self):
         """One value that two searched runs share by chance does not make 200 copied events of one run a matter of chance."""
@@ -661,8 +670,25 @@ class NumbersAndFolds(Workspace):
         x[200] = x[0]
         searched, copied = self.rows_table(x), self.rows_table(x[400:600], 10 ** 6)
         searched["group"], copied["group"] = (np.arange(2000) // 200).astype(str), np.full(200, "another name")
-        with self.assertRaisesRegex(tool.InputError, "^200 rows of table"):
+        with self.assertRaisesRegex(tool.InputError, "^200 rows of table .* give one row for each group$"):
             tool.check_new_events({"group": ["run"], "id": None}, "table", searched, copied)
+
+    def test_a_copied_run_with_some_events_written_twice_is_refused(self):
+        """300 of 1,000 events have two equal rows. These values repeat inside their group, so a group is not a place that holds a value once."""
+        x = np.random.default_rng(13).normal(size=(2800, 3))
+        run = np.concatenate([x[:1000], x[:300]])
+        searched, copied = self.rows_table(np.concatenate([run, x[1000:]])), self.rows_table(run, 10 ** 6)
+        searched["group"], copied["group"] = np.repeat(np.arange(10), [1300] + 9 * [200]).astype(str), np.full(1300, "another name")
+        with self.assertRaisesRegex(tool.InputError, "^1300 rows of table"):
+            tool.check_new_events({"group": ["run"], "id": None}, "table", searched, copied)
+
+    def test_the_messages_on_signed_weights_offer_resampling(self):
+        table = self.events()
+        table["weight"][:3] = -1.0
+        np.savez(self.folder / "events.npz", **table)
+        for options, wanted in (({}, "trainer_options needs negative_weights: .*resample"), ({"negative_weights": "reject"}, "Choose resample, ")):
+            config = self.configuration(self.bdt(trainer_options=options))
+            self.assertRegex(self.call("plan", "--config", config, "--out-dir", self.folder / "o", code=2)["error"], wanted)
 
     def test_fresh_samples_of_discrete_features_are_accepted(self):
         rng = np.random.default_rng(7)

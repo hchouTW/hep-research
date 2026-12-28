@@ -154,6 +154,8 @@ class SearchChain:
                 for column, name in (("label", "kind"), ("weight", "weight")):
                     np.testing.assert_array_equal(scores[column][fold == k], self.table[name][rows])
                 self.assertEqual(scores["group"][fold == k].tolist(), self.table["run"][rows].astype(str).tolist())
+                if self.task == "classification":  # ranks inside the fold: their mean is (n + 1) / 2n, with ties too
+                    self.assertAlmostEqual(float(scores[replicas[0]][fold == k].mean()), (len(rows) + 1) / (2 * len(rows)), delta=1e-12)
                 values = [metric(scores["label"][fold == k], scores[r][fold == k], scores["weight"][fold == k]) for r in replicas]
                 self.assertAlmostEqual(performance["per_sample"][f"outer{k}"], sum(values) / len(values), delta=1e-9)
             pooled[arm] = sum(metric(scores["label"], scores[r], scores["weight"]) for r in replicas) / len(replicas)
