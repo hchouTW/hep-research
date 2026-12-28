@@ -141,8 +141,10 @@ def file_digest(path) -> str:
 
 
 def json_object(content: bytes, name) -> dict:
+    def no_number(text):
+        raise ValueError(f"{text} is no JSON number")
     try:
-        document = json.loads(content.decode("utf-8"))
+        document = json.loads(content.decode("utf-8"), parse_constant=no_number)
     except ValueError as exc:
         raise InputError(f"{name} is not JSON: {exc}") from exc
     if not isinstance(document, dict):
@@ -832,7 +834,7 @@ def run(args) -> tuple[str, dict]:
         "scores": str(out), "sidecar": str(sidecar), **{key: v for key, v in record.items() if key != "status_label"},
         "id": sample.id_column or f"event key ({', '.join(sample.key_columns)})",
         "key_columns": dict(zip(training.key_columns, training.key_forms)), "group_columns": training.group_columns,
-        "rounds_per_fold": training.rounds, "training_events_found": sample.training_events, "fold_fractions": fractions,
+        "rounds_per_fold": training.rounds, "training_manifest_matches": sample.training_events, "fold_fractions": fractions,
         "missing_rates": missing_rates,
         "domain_check": {"ranges": sample.rows, "full_model": scorer.full_checked, "pattern_without_model": scorer.no_pattern,
                          "domain_events": args.domain_events, "domain_seed": args.domain_seed},

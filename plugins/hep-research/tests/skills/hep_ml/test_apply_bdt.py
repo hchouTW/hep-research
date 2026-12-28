@@ -107,7 +107,7 @@ class ArgumentTests(Workspace):
             (self.folder / name).unlink()
 
     def test_unusable_summary(self):
-        for text in ("{}", "[]", "{", '{"models": 3, "features": 1}', '{"models": ["m"], "folds": {}, "features": []}'):
+        for text in ("{}", "[]", "{", '{"models": NaN}', '{"models": 3, "features": 1}', '{"models": ["m"], "folds": {}, "features": []}'):
             self.summary.write_text(text)
             self.refused_arguments("--region", "control")
 
@@ -167,7 +167,7 @@ class RealRunTests(Workspace):
                 expected = [(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / "run" / "scores.csv")]
                 self.assertEqual([(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / f"{name}.csv")], expected)
                 self.assertEqual(report["rounds_per_fold"], self.trained["rounds_per_fold"])
-                self.assertEqual(report["training_events_found"], len(expected))
+                self.assertEqual(report["training_manifest_matches"], len(expected))
                 self.assertEqual(report["fold_fractions"]["sample"], report["fold_fractions"]["training"])
 
     def test_regression_run(self):

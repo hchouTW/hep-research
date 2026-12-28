@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 213063,
+   "bytes": 216413,
    "uncited": 0
   },
   "hep-review": {
@@ -4936,8 +4936,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 16674,
-   "lines": 225,
+   "bytes": 20024,
+   "lines": 260,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -4960,7 +4960,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "c08e7bc4c 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
