@@ -398,8 +398,22 @@ class Equivalence(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("int64-range", done.stderr)
 
-    @unittest.skipIf((platform.system(), platform.machine()) != ("Linux", "x86_64"), "Python's math.lgamma differs from CPython's unfused algorithm on "
-                     "hosts other than Linux x86_64 (G4SIM-DIGI-PLATFORM)")
+    def test_the_dark_counts_that_differed_on_macos_agree(self):
+        """The streams of fuzz seed 3417218870 (sensor.gate_ns = 2**53), where macOS Python accepted another count than C++; the draw
+        alone, then the digitization around it. tests/core/test_simulation_rng.py shows what a fused lgamma does to the same draws."""
+        mean = 0.05 * 2 ** 53
+        for run_seed, replica, channels, event, identity, count in ((1898696127, 3, 4, 1, 3, 450360028509164), (1378529153, 0, 3, 2, 2, 450359968169994),
+                                                                    (1378529153, 0, 3, 2, 4, 450360019642439), (1378529153, 0, 3, 2, 5, 450359915876092)):
+            with self.subTest(run_seed=run_seed, identity=identity):
+                stream = rng.SubStream(rng.channel_key(run_seed, "bar", "sensor", replica), event, identity)
+                expected, done = self.poisson_both(mean, [stream.group() for _ in range(6)])
+                self.assertEqual((expected, done.returncode, done.stdout.strip()), (count, 0, str(count)), done.stderr)
+                job = {**support.base_job(seed=run_seed, channels=channels), "replica": replica}
+                job["sensor"] = {**job["sensor"], "excess_noise": 0.0, "dark_rate_per_ns": 0.05, "gate_ns": 2 ** 53}
+                rows = self.assert_same(job, [(event, identity // channels, 0, 0.3, 0.01, 4)])
+                self.assertEqual([int(row[4]) - row[3] for row in rows if row[2] == identity % channels], [count])
+
+    @unittest.skipUnless(support.equivalence_runs_here(), f"validated only on Linux x86_64 ({support.ANY_HOST_ENV}=1 runs this anyway)")
     def test_poisson_on_injected_uniforms_matches_python(self):
         chooser = random.Random(560)
         for _ in range(200):
