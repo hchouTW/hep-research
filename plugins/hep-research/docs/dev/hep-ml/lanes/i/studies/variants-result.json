@@ -1,0 +1,243 @@
+{
+ "control_passes": true,
+ "control": {
+  "caught": false,
+  "tests": [],
+  "ran": "39"
+ },
+ "variants": 30,
+ "missed": [],
+ "results": {
+  "no correction for the number of tests": {
+   "caught": true,
+   "tests": [
+    "test_local_fault",
+    "test_number_of_tests",
+    "test_other_spectrum_is_no_fault"
+   ],
+   "ran": "39"
+  },
+  "cells left out of the number of tests": {
+   "caught": true,
+   "tests": [
+    "test_number_of_tests",
+    "test_power_uses_the_level_of_the_report"
+   ],
+   "ran": "39"
+  },
+  "row-level p-value with groups": {
+   "caught": true,
+   "tests": [
+    "test_groups_in_the_whole_report",
+    "test_groups_of_equal_rows_count_once"
+   ],
+   "ran": "39"
+  },
+  "group p-value without the row-level one": {
+   "caught": true,
+   "tests": [
+    "test_groups_never_beat_independent_rows"
+   ],
+   "ran": "39"
+  },
+  "a rare value of few groups is tested": {
+   "caught": true,
+   "tests": [
+    "test_a_value_of_one_group_does_not_decide"
+   ],
+   "ran": "39"
+  },
+  "conditions not matched": {
+   "caught": true,
+   "tests": [
+    "test_condition_that_one_sample_lacks",
+    "test_other_spectrum_is_no_fault"
+   ],
+   "ran": "39"
+  },
+  "conditions that one sample lacks ignored": {
+   "caught": true,
+   "tests": [
+    "test_condition_that_one_sample_lacks"
+   ],
+   "ran": "39"
+  },
+  "floor without the size factor": {
+   "caught": true,
+   "tests": [
+    "test_floor_has_the_size_of_the_comparison"
+   ],
+   "ran": "39"
+  },
+  "plain distance instead of the jackknife": {
+   "caught": true,
+   "tests": [
+    "test_closed_forms"
+   ],
+   "ran": "39"
+  },
+  "jackknife bias with the wrong sign": {
+   "caught": true,
+   "tests": [
+    "test_closed_forms"
+   ],
+   "ran": "39"
+  },
+  "kernel sum with the pairs of a row with itself": {
+   "caught": true,
+   "tests": [
+    "test_kernel_distance_of_equal_laws_is_zero_on_average"
+   ],
+   "ran": "39"
+  },
+  "kernel of degree 3": {
+   "caught": true,
+   "tests": [
+    "test_kernel_distance_closed_form"
+   ],
+   "ran": "39"
+  },
+  "power for all rows in every bin": {
+   "caught": true,
+   "tests": [
+    "test_hundred_events_are_inconclusive",
+    "test_power_agrees_with_direct_toys",
+    "test_power_uses_the_rows_of_the_bin"
+   ],
+   "ran": "39"
+  },
+  "power without a distortion": {
+   "caught": true,
+   "tests": [
+    "test_clean_report_and_its_block",
+    "test_power_agrees_with_direct_toys",
+    "test_power_uses_the_rows_of_the_bin",
+    "test_single_precision_in_one_file",
+    "test_test_that_did_not_run_is_a_reason",
+    "test_text_condition_and_csv"
+   ],
+   "ran": "39"
+  },
+  "power from rows drawn twice": {
+   "caught": true,
+   "tests": [
+    "test_power_samples_hold_every_row_once"
+   ],
+   "ran": "39"
+  },
+  "power at the level of one test": {
+   "caught": true,
+   "tests": [
+    "test_power_uses_the_level_of_the_report"
+   ],
+   "ran": "39"
+  },
+  "zeros moved by a shift": {
+   "caught": true,
+   "tests": [
+    "test_small_distortion_of_zeros_and_counts_is_not_seen_by_new_values"
+   ],
+   "ran": "39"
+  },
+  "counts leave their values": {
+   "caught": true,
+   "tests": [
+    "test_small_distortion_of_zeros_and_counts_is_not_seen_by_new_values"
+   ],
+   "ran": "39"
+  },
+  "split test that did not run ignored": {
+   "caught": true,
+   "tests": [
+    "test_test_that_did_not_run_is_a_reason"
+   ],
+   "ran": "39"
+  },
+  "empty bin ignored": {
+   "caught": true,
+   "tests": [
+    "test_never_clean_without_a_test"
+   ],
+   "ran": "39"
+  },
+  "low power ignored": {
+   "caught": true,
+   "tests": [
+    "test_hundred_events_are_inconclusive",
+    "test_power_uses_the_rows_of_the_bin"
+   ],
+   "ran": "39"
+  },
+  "shared events ignored": {
+   "caught": true,
+   "tests": [
+    "test_shared_events"
+   ],
+   "ran": "39"
+  },
+  "equal rows by chance called shared": {
+   "caught": true,
+   "tests": [
+    "test_shared_events"
+   ],
+   "ran": "39"
+  },
+  "cuts from full simulation alone": {
+   "caught": true,
+   "tests": [
+    "test_cuts_do_not_depend_on_the_labels"
+   ],
+   "ran": "39"
+  },
+  "halves that cut groups": {
+   "caught": true,
+   "tests": [
+    "test_blocks_keep_groups",
+    "test_floor_of_the_split_test_keeps_groups"
+   ],
+   "ran": "39"
+  },
+  "split test left out": {
+   "caught": true,
+   "tests": [
+    "test_clean_report_and_its_block",
+    "test_number_of_tests",
+    "test_power_agrees_with_direct_toys",
+    "test_single_precision_in_one_file",
+    "test_text_condition_and_csv",
+    "test_trees_see_a_dependence_that_products_do_not",
+    "test_wrong_correlation_only"
+   ],
+   "ran": "39"
+  },
+  "Fisher one-sided": {
+   "caught": true,
+   "tests": [
+    "test_cuts_do_not_depend_on_the_labels",
+    "test_fisher_against_enumeration"
+   ],
+   "ran": "39"
+  },
+  "bin edges in double precision": {
+   "caught": true,
+   "tests": [
+    "test_single_precision_in_one_file"
+   ],
+   "ran": "39"
+  },
+  "columns in two precisions": {
+   "caught": true,
+   "tests": [
+    "test_single_precision_in_one_file"
+   ],
+   "ran": "39"
+  },
+  "not finite accepted": {
+   "caught": true,
+   "tests": [
+    "test_bad_input"
+   ],
+   "ran": "39"
+  }
+ }
+}

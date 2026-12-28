@@ -1,0 +1,21 @@
+unit: I
+status: acceptance-rows-not-met   # G1 to G9 pass
+branch: task/hep-ml-i
+head: aa1af5e330d7a94167573e517b5b6178f51c01d9   # later commits change only this folder
+base: c2b9a48cd
+interfaces: {I5: used}
+studies:   # the script did not change after commit 87e0ef15e
+  acceptance: {commit: 87e0ef15e, rows: 49, not_met: ["closed form, kernel", hundred-events], result: studies/acceptance-result.json}
+  acceptance_earlier_code: {commit: 8ecfbdd8c, rows: 49, not_met: ["closed form, kernel", hundred-events], result: studies/acceptance-result-first-run.json}
+  unseen_toy: {commits: [2ff77218c, U4 on the next one], not_met: ["U3, only-tail"], uninformative: "U2, every power near 1; U4 replaces it", result: studies/unseen-toy-result.json}
+  kernel_error: {why: made after the failed row, result: studies/kernel-error-result.json}
+  broken_variants: {commit: aa1af5e33, caught: 30, of: 30, control_without_defect: passes, void_runs: [770, 781], result: studies/variants-result.json}
+  largest_input: {rows_per_sample: 200000, features: 10, bins: 10, seconds: 87.5, peak_memory_gb: 0.29}
+joins: {}
+decisions:
+  - Toys A and B were both used in pilots that shaped the rules; only toy C is independent of them.
+  - The strengths of the power cases were set in pilots on stated power, the local fault after a pilot had also shown detections (card, item 14).
+next_action: review
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: fail}
+acc_reason: the four acceptance checks of WP-I are met; card rows "closed form, kernel", hundred-events and "U3, only-tail" are not
+core_hours: 5.9
