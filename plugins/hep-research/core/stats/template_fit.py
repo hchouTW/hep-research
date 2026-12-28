@@ -335,14 +335,14 @@ FAILED_OUTCOMES = {"infeasible", "not-converged"}
 POLISH_MIN_GAIN = 1e-4      # a rise of ln L (0.014 standard deviations) below which the end point of the search is kept
 
 
-def _polish(ll, x, data, probs):
+def _polish(ll, x, observed, probs):
     """The maximum of ll near x (the yields, then any nuisance values) by fit_diagnostics.bounded_minimum when ll is
     higher there than at x by more than POLISH_MIN_GAIN, else x itself. A search whose steps and tolerance suit the large
     yields can stop far from the best value of a yield of a few events. The unit of a yield is 50 times its error with the
     others held; probs: the bin contents of each template for a unit yield."""
     k = len(probs)
-    nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(data))]
-    info = [sum(n * (p[i] / v) ** 2 for i, (n, v) in enumerate(zip(data, nu)) if n > 0 and v > 0) for p in probs]
+    nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(observed))]
+    info = [sum(n * (p[i] / v) ** 2 for i, (n, v) in enumerate(zip(observed, nu)) if n > 0 and v > 0) for p in probs]
     unit = [50.0 / math.sqrt(v) if v > 0 else max(1.0, y) for v, y in zip(info, x)] + [1.0] * (len(x) - k)
 
     def point(u):
