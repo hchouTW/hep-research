@@ -163,5 +163,96 @@ class LaffertyWyattTests(unittest.TestCase):
         self.assertGreater(exact_centre(-1.0, 1.0, 9.0), 4.9)
 
 
+class BreakAtTheSearchLimitTests(unittest.TestCase):
+    """A free break is searched between the second and the second last energy. A best value at an end of that range is
+    not a fitted break: a sharp break anywhere between the last two points describes the data equally well."""
+    ENERGIES = [10 * 2 ** (k / 2) for k in range(14)]
+
+    def points(self, eb, energies=None, unit=1.0):
+        return [[e * unit, 1e-4 * (e / eb) ** (-2.0 if e < eb else -2.8), 1e-6 * (e / eb) ** (-2.0 if e < eb else -2.8)]
+                for e in energies or self.ENERGIES]
+
+    def test_break_before_the_second_point_is_not_printed(self):
+        for eb, side, other in ((11.0, 'lower', 'above'), (800.0, 'upper', 'below')):
+            with self.subTest(true_break=eb):
+                out = fit_spectrum(self.points(eb), 'broken')
+                self.assertIsNone(out['break_energy'], out['break_energy'])
+                self.assertIsNone(out['log_break_energy_uncertainty'])
+                self.assertIsNone(out['index_below' if side == 'lower' else 'index_above'])
+                self.assertEqual(out['break_at_search_limit'], side)
+                self.assertAlmostEqual(out['index_' + other], 2.8 if side == 'lower' else 2.0, places=6)
+
+    def test_other_index_is_the_power_law_fit_of_its_own_points(self):
+        # closed form: the lone point beyond the limit is fitted exactly by its own index, so the other side is the
+        # straight line in log-log of the remaining points, by numpy.polyfit
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('NumPy is needed')
+        rng = random.Random(4)
+        pts = [[e, j * (1 + 0.01 * rng.gauss(0, 1)), s] for e, j, s in self.points(11.0)]
+        out = fit_spectrum(pts, 'broken')
+        x, y = np.log([p[0] for p in pts[1:]]), np.log([p[1] for p in pts[1:]])
+        w = np.array([p[1] / p[2] for p in pts[1:]])
+        slope, cov = np.polyfit(x, y, 1, w=w, cov='unscaled')
+        self.assertEqual(out.get('break_at_search_limit'), 'lower')
+        self.assertAlmostEqual(out['index_above'], -slope[0], places=8)
+        self.assertAlmostEqual(out['index_above_uncertainty'], math.sqrt(cov[0, 0]), places=8)
+
+    def test_profile_against_scipy_least_squares(self):
+        # numerical: chi2 profiled by scipy.optimize over log A, g1, g2 with the break held; flat below the second point
+        try:
+            import numpy as np
+            from scipy import optimize
+        except ImportError:
+            self.skipTest('SciPy is needed')
+        pts = self.points(11.0)
+        x, y, w = np.log([p[0] for p in pts]), np.log([p[1] for p in pts]), np.array([p[1] / p[2] for p in pts])
+
+        def chi2(eb):
+            d = x - math.log(eb)
+            return 2 * optimize.least_squares(lambda t: w * (t[0] - np.where(d < 0, t[1], t[2]) * d - y), [math.log(1e-4), 2, 3],
+                                              xtol=1e-15, ftol=1e-15, gtol=1e-15).cost
+        self.assertLess(max(chi2(v) for v in (10.5, 11.0, 12.0, 13.0, 14.142)), 1e-6)
+        self.assertGreater(chi2(16.0), 1.0)
+        self.assertIsNone(fit_spectrum(pts, 'broken')['break_energy'])  # not one of the equally good values
+
+    def test_inner_break_is_unchanged_in_every_energy_unit(self):
+        for unit in (1e-6, 1.0, 1e9):
+            out = fit_spectrum(self.points(60.0, unit=unit), 'broken')
+            self.assertAlmostEqual(out['break_energy'] / (60.0 * unit), 1.0, places=6)
+            self.assertNotIn('break_at_search_limit', out)
+            self.assertNotIn('warnings', out)
+            self.assertIsNone(fit_spectrum(self.points(11.0, unit=unit), 'broken')['break_energy'])
+
+    def test_pivot_beyond_the_limit_has_no_flux(self):
+        out = fit_spectrum(self.points(11.0), 'broken', pivot=12.0)
+        self.assertIsNone(out['pivot']['flux'])
+        self.assertAlmostEqual(fit_spectrum(self.points(11.0), 'broken', pivot=100.0)['pivot']['flux'] / (1e-4 * (100 / 11) ** -2.8),
+                               1.0, places=6)
+
+    def test_open_interval_is_told(self):
+        pts = [[e, j, 0.2 * j] for e, j, _ in self.points(17.0)]
+        out = fit_spectrum(pts, 'broken')
+        self.assertIsNotNone(out['break_energy'])
+        self.assertIn('lower limit', out['warnings'][0])
+
+    def test_cli_exit_code(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for eb, code in ((11.0, 3), (60.0, 0)):
+                path = Path(d) / 'in.json'
+                path.write_text(json.dumps({'points': self.points(eb)}), encoding='utf-8')
+                p = subprocess.run([sys.executable, '-I', str(SCRIPTS / 'cr_spectrum_powerlaw_fit.py'), '--input', str(path),
+                                    '--free-break'], capture_output=True, text=True, timeout=120)
+                self.assertEqual(p.returncode, code, p.stderr)
+                self.assertEqual(json.loads(p.stdout)['break_energy'] is None, code == 3)
+
+    def test_control_a_break_at_the_second_point_fits_as_well_as_the_true_one(self):
+        # negative control: chi2 alone cannot reject the limit, which is why the old output looked like a good fit
+        fixed = [fit_spectrum(self.points(11.0), 'broken', break_energy=v)['chi2'] for v in (11.0, self.ENERGIES[1])]
+        self.assertLess(max(fixed), 1e-12)
+
+
 if __name__ == '__main__':
     unittest.main()
