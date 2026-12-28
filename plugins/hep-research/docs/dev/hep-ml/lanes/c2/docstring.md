@@ -7,7 +7,8 @@ Under "Method":
            check_surrogate_domain.py (domain_model_<n>.json), fitted without weights on a seeded subsample of at most domain_events rows.
            It describes the training sample as a whole, not the training part of one fold. The 1% thresholds come from held-out rows; a pattern
            with fewer than 400 rows has none and gets no model (domain_not_modelled). flagged_fraction gives the expected fraction of
-           flagged events of the same population and its 95% limit. A sentinel stored in single precision is not recognized: warning.
+           flagged events of the same population and its 95% limit, including 3 / (rows + 1) for each feature that is constant in
+           training. Relations between features that hold to within the rounding of float32 are checked to that precision only. A sentinel stored in single precision is not recognized: warning.
 
 In the list of optional configuration keys:
 

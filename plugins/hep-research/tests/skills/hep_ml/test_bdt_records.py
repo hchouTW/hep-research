@@ -85,7 +85,7 @@ class DomainModelTests(unittest.TestCase):
         """The split is repeated here from its seed; distances to the stored fit points give the stored thresholds."""
         for n, held_out in ((400, 200), (600, 300), (3000, 1000), (12_000, 2000)):
             with self.subTest(rows=n):
-                x = np.random.default_rng(n).normal(size=(n, 3)) * [1, 1e-6, 1e4] + [0, 5, -3]
+                x = np.random.default_rng(n).normal(size=(n, 3)) * [1, 1e-6, 1e4] + [0, 2e-5, -3]
                 fields, (model,) = domain_models(x)
                 entry = fields["domain_models"][0]
                 events = min(n, 10_000)
@@ -99,7 +99,7 @@ class DomainModelTests(unittest.TestCase):
                 z = (kept_out - model.white.mean) @ model.white.basis
                 neighbour = np.sort(np.linalg.norm(z[:, None] - points[None], axis=2), axis=1)[:, 4]
                 rank = math.ceil((held_out + 1) * 0.995)
-                moved = 2.0 ** -23 * np.abs(x[chosen]).max(axis=0) @ np.linalg.norm(model.white.basis, axis=1)  # by single precision
+                moved = np.linalg.norm(2.0 ** -24 * np.abs(fitted).max(axis=0) @ np.abs(model.white.basis))  # by single precision
                 for name, values in (("mahalanobis", np.linalg.norm(z, axis=1)), ("knn", neighbour)):
                     self.assertAlmostEqual((np.sort(values)[rank - 1] + moved) / model.thresholds[name], 1, delta=1e-9)
 
@@ -179,13 +179,69 @@ class DomainModelTests(unittest.TestCase):
             return np.column_stack([a, b, a + b, np.full(n, 0.1), rng.normal(size=n)])
         fields, (model,) = domain_models(population(3000))
         self.assertEqual((model.white.constant.tolist(), model.white.dropped), ([False] * 3 + [True, False], 1))
-        self.assertAlmostEqual(fields["domain_models"][0]["flagged_fraction"]["expected_at_most"], 3 * (1001 - 996) / 1001)
+        self.assertAlmostEqual(fields["domain_models"][0]["flagged_fraction"]["expected_at_most"], 3 * (1001 - 996) / 1001 + 3 / 3001)
         fresh = population(4000)
         self.assertLessEqual(np.mean(flags(model, fresh) != flags(model, fresh.astype(np.float32))), 0.001)
         self.assertLess(flags(model, fresh.astype(np.float32)).mean(), 0.03)
         typical = np.array([[5000, 2000, 7000, 0.1, 0]])
         broken = typical + np.array([[0, 0, 0.5, 0, 0], [0, 0, 0, 1e-5, 0]])
         self.assertEqual(flags(model, np.concatenate([typical, broken])).tolist(), [False, True, True])
+
+    def test_power_after_training_in_single_precision(self):
+        """Two features and their sum: rounding noise is all that is left of the relation. The model must still see a change in the
+        other features, as well as DomainModel itself does, and a broken relation."""
+        rng, root = np.random.default_rng(13), np.linalg.cholesky([[1, 0.95], [0.95, 1]]).T
+
+        def population(n, flip=1.0, broken=0.0):
+            a, b = rng.normal(0, 1, n) + ratio, rng.normal(0, 1, n) + ratio
+            return np.column_stack([a, b, a + b + broken, rng.normal(size=(n, 2)) @ root * [1, flip]])
+        for ratio in (1, 100, 3000, 10_000):
+            for kind in (np.float32, np.float64):
+                with self.subTest(mean_over_spread=ratio, stored=kind.__name__):
+                    x = population(6000).astype(kind).astype(float)
+                    fields, (model,) = domain_models(x)
+                    entry = fields["domain_models"][0]
+                    self.assertEqual((entry["dropped_directions"], entry["constant_features"], model.white.dropped), (1, 0, 1))
+                    self.assertLess(entry["rounding_allowance"], 0.01)
+                    changed, usual = population(2000, flip=-1.0).astype(kind), population(4000).astype(kind)
+                    self.assertGreater(flags(model, changed).mean(), flags(DomainModel.fit(x), changed).mean() - 0.06)
+                    self.assertGreater(flags(model, changed).mean(), 0.45)
+                    self.assertLess(flags(model, usual).mean(), entry["flagged_fraction"]["limit_95"])
+                    self.assertGreater(flags(model, population(500, broken=20 * 2.0 ** -24 * 2 * (ratio + 4))).mean(), 0.99)
+
+    def test_a_feature_near_its_rounding_does_not_weaken_the_others(self):
+        """A time in seconds within one minute, beside features that have nothing to do with it."""
+        rng = np.random.default_rng(14)
+        x = np.column_stack([rng.normal(1.7e9, 60, 5000), rng.normal(size=(5000, 3))])
+        fields, (model,) = domain_models(x)
+        self.assertEqual((model.white.dim, model.white.dropped), (3, 1))
+        displaced = np.array([[1.7e9, 7, 0, 0], [1.7e9 + 1200, 0, 0, 0], [1.7e9, 0, 0, 0]])
+        self.assertEqual(flags(model, displaced).tolist(), [True, True, False])
+
+    def test_no_model_when_rounding_decides(self):
+        """Half of the events in one narrow peak around 1: the neighbours are closer than the rounding, though the spread is resolved."""
+        rng = np.random.default_rng(15)
+        x = 5000 + 1.5 * np.sign(rng.normal(size=(3000, 1))) * (1 + 1e-6 * rng.random((3000, 1)))
+        fields, models = domain_models(x)
+        self.assertEqual(models, [])
+        self.assertIn("rounding to single precision", fields["domain_not_modelled"]["patterns"][0]["reason"])
+
+    def test_bound_includes_constant_features(self):
+        """Rare flags: many are constant in 400 rows and not in new events."""
+        rng, seen, bounds = np.random.default_rng(16), [], []
+
+        def population(n):
+            return np.column_stack([rng.normal(size=(n, 2)), rng.random((n, 20)) < 0.0025]).astype(float)
+        for _ in range(40):
+            fields, (model,) = domain_models(population(400))
+            entry = fields["domain_models"][0]
+            self.assertEqual(entry["constant_features"], int(model.white.constant.sum()))
+            statistics = 2 + (entry["dropped_directions"] > 0)
+            self.assertAlmostEqual(entry["flagged_fraction"]["expected_at_most"], (statistics / 201) + 3 * entry["constant_features"] / 401)
+            seen.append(flags(model, population(2000)).mean())
+            bounds.append(entry["flagged_fraction"]["expected_at_most"])
+        self.assertGreater(np.mean(seen), 0.015)  # more than the two statistics alone allow
+        self.assertLess(np.mean(seen), np.mean(bounds))
 
     def test_values_of_the_training_are_never_a_mismatch(self):
         """A feature that is constant in the subsample, but not in all rows."""
@@ -321,7 +377,8 @@ class RunRecords:
         with tempfile.TemporaryDirectory() as folder:
             for name, value in (("training_sample_kind", "mc"), ("training_sample_kind", ["data"]), ("training_sample_kind", {}),
                                 ("domain_events", 399), ("domain_events", -1), ("domain_events", True), ("domain_events", False), ("domain_events", 1e4),
-                                ("domain_events", None), ("domain_max_patterns", 0), ("domain_max_patterns", "20")):
+                                ("units", {"x0": float("nan")}), ("missing_values", {"gap_a": float("nan")}),
+                                ("hyperparameters", {"max_depth": [2], "learning_rate": [float("inf")]}), ("domain_events", None), ("domain_max_patterns", 0), ("domain_max_patterns", "20")):
                 with self.subTest(name, value=value):
                     done, out, _ = train(folder, table, backend=self.backend, **{name: value})
                     self.assertEqual((done.returncode, out["status"], done.stderr), (2, "rejected", ""))

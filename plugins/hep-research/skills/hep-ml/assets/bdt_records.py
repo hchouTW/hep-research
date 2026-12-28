@@ -6,10 +6,11 @@ What apply_bdt.py reads from the run summary to judge a new sample: id_column, r
 configuration declares it, else null), missing_rates, and the domain models.
 
 Domain models. For each frequent pattern of missing features one DomainModel of check_surrogate_domain.py, fitted on a seeded
-subsample of at most domain_events rows of the whole training table, without weights. One set serves all folds: a flag says
+subsample of at most domain_events rows of the whole training table. Event weights are not used. One set serves all folds: a flag says
 that an event is unlike the training sample as a whole, not unlike the training part of its own fold. The 1% thresholds come
 from held-out rows that the model was not fitted on. A pattern with fewer than MINIMUM_ROWS rows has no such threshold: it gets no
-model, and domain_not_modelled gives the reason. flagged_fraction says how far the 1% can be off after so few held-out rows.
+model, and domain_not_modelled gives the reason. flagged_fraction says how far the 1% can be off after so few held-out rows, and
+includes that a feature without variation in the fitted rows can have another value in a new event.
 """
 from __future__ import annotations
 
@@ -33,7 +34,9 @@ RESULT_FILES = ("scores.csv", "model_fold*", "domain_model_*.json")  # patterns 
 SAMPLE_KINDS = ("simulation", "data", "mixed")
 HELD_OUT = 200  # the 99.5% rank of n held-out values, ceil(0.995 (n + 1)), exists for n >= 199 only
 MINIMUM_ROWS = 2 * HELD_OUT  # as many rows for the fit
-SINGLE_PRECISION = 2.0 ** -23  # relative spacing of float32, the precision in which the trees compare
+ROUNDING = 2.0 ** -24  # largest relative error of a number stored as float32, the precision in which the trees compare
+RESOLVED = 100  # a direction is whitened when its spread is this many times the rounding along it
+LARGEST_ALLOWANCE = 0.1  # a threshold that rounding raises by more than this fraction is not used
 
 
 def check_config(cfg: dict) -> None:
@@ -45,6 +48,12 @@ def check_config(cfg: dict) -> None:
         raise InputError(f"domain_events must be an integer of at least {MINIMUM_ROWS}, or 0 for no domain models")
     if isinstance(patterns, bool) or not isinstance(patterns, int) or patterns < 1:
         raise InputError("domain_max_patterns must be an integer >= 1")
+    for key in ("units", "missing_values", "hyperparameters"):  # copied to the run summary, which is strict JSON
+        try:
+            json.dumps(cfg[key], allow_nan=False)
+        except ValueError as exc:
+            raise InputError(f"{key} holds NaN or an infinite number, which the run summary cannot store"
+                             + (" (NaN always counts as missing and needs no entry)" if key == "missing_values" else "")) from exc
 
 
 def needed_columns(cfg: dict) -> list[str]:
@@ -85,59 +94,103 @@ def missing_patterns(np, x) -> tuple[list[tuple[list[int], object]], object]:
     return sorted(patterns, key=lambda p: (-len(p[1]), p[0])), np.flatnonzero(infinite)
 
 
-def fit_domain_model(np, x, limits, seed: int, groups=None):
-    """A DomainModel for rows without missing values, in the units of x, that does not depend on these units.
+def split_rows(np, n: int, seed: int, groups=None):
+    """(held-out rows, fitted rows, text): half of a small sample is held out, a fifth of a large one; whole groups if given."""
+    wanted = max(round(0.2 * n), min(n // 2, 1000))
+    if groups is None:
+        order = np.random.default_rng(seed).permutation(n)
+        return order[:wanted], order[wanted:], "random"
+    names, number, sizes = np.unique(np.asarray(groups), return_inverse=True, return_counts=True)
+    order = np.random.default_rng(seed).permutation(len(names))
+    taken = order[:int(np.searchsorted(np.cumsum(sizes[order]), wanted)) + 1]
+    held = np.isin(number, taken)
+    if len(taken) < 2:
+        raise ValueError("the held-out rows all belong to one group")
+    if n - held.sum() < HELD_OUT:
+        raise ValueError(f"the groups held out leave {n - held.sum()} rows for the fit, fewer than {HELD_OUT}")
+    return np.flatnonzero(held), np.flatnonzero(~held), f"grouped ({len(taken)} of {len(names)} groups held out)"
 
-    DomainModel drops directions with a small variance relative to the largest one, so a feature in small units would hardly be
-    looked at. Here every feature is shifted and scaled to spread one before the fit, and the fitted map is written back in
-    the units of x. limits(j) gives the smallest and largest value of feature j in all rows, not only in x."""
+
+def fit_domain_model(np, x, limits, seed: int, groups=None):
+    """(DomainModel, largest rounding allowance) for rows without missing values. limits(j) gives the smallest and largest value of
+    feature j in all rows of the pattern, not only in x.
+
+    The statistics are those of DomainModel and its own code computes them; the fit differs from DomainModel.fit in three points:
+      units       Every feature is measured in its own rounding to single precision (2^-24 of its largest value), and the axes are
+                  those of the covariance in these units. DomainModel drops directions with little variance compared with the
+                  largest one in the units of the table, so it hardly looks at a feature in small units.
+      precision   Rounding to single precision moves an event by a known amount along each direction. A direction whose spread
+                  is less than RESOLVED times that amount, such as a + b - c for a feature c = a + b, is not whitened. It enters the
+                  residual, in units of its spread or of the rounding, whichever is larger.
+      allowance   Each threshold is raised by the largest shift that rounding can cause in its own directions. Otherwise rounding
+                  decides about the events that lie exactly on a threshold, which are many for discrete features. For whitened
+                  directions this is at most 1/RESOLVED of the spread each; a threshold that is not large against it is refused."""
     from check_surrogate_domain import DomainModel
     x = np.asarray(x, dtype=float)
-    n = len(x)
-    lowest, highest = x.min(axis=0), x.max(axis=0)
+    held_out, fitted, holdout = split_rows(np, len(x), seed, groups)
+    sample = x[fitted]
+    lowest, highest = sample.min(axis=0), sample.max(axis=0)
     size = np.maximum(np.abs(lowest), np.abs(highest))
-    constant = (highest - lowest <= SINGLE_PRECISION * size) | (lowest.astype(np.float32) == highest.astype(np.float32))
-    center = np.where(constant, lowest, x.mean(axis=0))
-    spread = np.where(constant, 1.0, highest - lowest)
-    spread = np.where(constant, 1.0, spread * ((x - center) / spread).std(axis=0))
-    scaled = np.where(constant, 0.0, (x - center) / spread)
-    held_out = max(round(0.2 * n), min(n // 2, 1000))
-    try:
-        model = DomainModel.fit(scaled, holdout_fraction=held_out / n, seed=seed, groups=groups)
-    except IndexError as exc:  # its estimate of the flagged fraction needs two held-out groups
-        raise ValueError("the held-out rows all belong to one group") from exc
-    if model.n_fit < HELD_OUT:
-        raise ValueError(f"the groups held out leave {model.n_fit} rows for the fit, fewer than {HELD_OUT}")
-    white = model.white
-    if white.active.any():
-        # A sample may hold the same numbers in single precision. That moves an event by at most this much, which must not
-        # carry it over a threshold: discrete features give many events with exactly the distance of the threshold.
-        rounding = SINGLE_PRECISION * (size / spread)[white.active]
-        for name, axes in (("mahalanobis", white.basis), ("knn", white.basis), ("residual", white.null)):
-            if model.thresholds[name] is not None:
-                model.thresholds[name] += float(rounding @ np.linalg.norm(axes, axis=1))
-        white.basis = white.basis / spread[white.active, None]
-        white.null = white.null / spread[white.active, None]
-    white.mean = center + spread * white.mean
-    for j in np.flatnonzero(white.constant):  # every value of the training rows is allowed, in both precisions
+    constant = (highest - lowest <= 2 * ROUNDING * size) | (lowest.astype(np.float32) == highest.astype(np.float32))
+    mean, tolerance = lowest.copy(), np.zeros(len(size))
+    for j in np.flatnonzero(constant):  # every value of the training rows is allowed, in both precisions
         low, high = limits(j)
-        white.constant_tol[j] = max(high - white.mean[j], white.mean[j] - low) + SINGLE_PRECISION * max(abs(low), abs(high))
-    return model
+        tolerance[j] = max(high - mean[j], mean[j] - low) + 2 * ROUNDING * max(abs(low), abs(high))
+    basis = null = np.zeros((0, 0))
+    allowance = {"mahalanobis": 0.0, "knn": 0.0, "residual": 0.0}
+    if (active := ~constant).any():
+        center, step = sample[:, active].mean(axis=0), ROUNDING * size[active]
+        scaled = (sample[:, active] - center) / step
+        _, axes = np.linalg.eigh(np.atleast_2d(np.cov(scaled, rowvar=False)))
+        sigma, moved = (scaled @ axes).std(axis=0, ddof=1), np.abs(axes).sum(axis=0)
+        resolved = sigma > RESOLVED * moved
+        unit = np.where(resolved, sigma, np.maximum(sigma, moved))
+        allowance["mahalanobis"] = allowance["knn"] = float(np.linalg.norm((moved / unit)[resolved]))
+        allowance["residual"] = float(np.linalg.norm((moved / unit)[~resolved]))
+        mean[active] = center
+        axes = axes / unit / step[:, None]
+        basis, null = axes[:, resolved], axes[:, ~resolved]
+    quantile = 0.99
+    level = 1 - (1 - quantile) / 2
+    record = {"method": DomainModel.METHOD + "; directions within single-precision rounding in the residual", "d": x.shape[1],
+              "quantile": quantile, "k": 5, "seed": seed, "level": level, "holdout": holdout, "n_training": len(x),
+              "n_fit": len(fitted), "n_held_out": len(held_out), "continuous": list(range(x.shape[1])), "categorical": {},
+              "whitener": {"mean": mean, "constant": constant, "constant_tol": tolerance, "dim": basis.shape[1],
+                           "dropped": null.shape[1], "scale": 1.0, "basis": basis, "null": null},
+              "z_fit": (sample[:, active] - mean[active]) @ basis if active.any() else np.zeros((len(sample), 0)),
+              "thresholds": {"mahalanobis": math.inf, "knn": math.inf, "residual": None}, "residual_floor": 0.0,
+              "threshold_capped_at_held_out_max": False, "estimated_false_positive_rate": None, "false_positive_count": 0,
+              "false_positive_tested": 0}
+    model = DomainModel.from_dict(record)
+    statistics = model.details(x[held_out])[0][2]
+    rank, largest = math.ceil((len(held_out) + 1) * level), 0.0
+    for name in ("mahalanobis", "knn", "residual"):
+        value = float(np.sort(statistics[name])[rank - 1])
+        if name != "residual" and value > 1e-9:  # zero for repeated discrete values
+            largest = max(largest, allowance[name] / value)
+        model.thresholds[name] = value + allowance[name] if name != "residual" or null.shape[1] else None
+    if largest > LARGEST_ALLOWANCE:
+        raise ValueError(f"rounding to single precision would raise a threshold by {largest:.0%}: the features vary too little compared "
+                         "with their size; subtract a constant from them")
+    return model, largest
 
 
-def flagged_fraction(model) -> dict:
+def flagged_fraction(model, rows: int) -> dict:
     """The fraction of new events of the same population that the model flags. With n held-out events the fraction above the
-    value of rank r follows Beta(n + 1 - r, r) for each statistic; ties make it smaller. The statistics are added up, which
-    is a bound whatever their correlation."""
+    value of rank r follows Beta(n + 1 - r, r) for each statistic; ties make it smaller. A feature that is constant in the
+    fitted rows flags an event with a value outside its range in all rows of the pattern; 3 / (rows + 1) is the 95% limit of that chance.
+    Everything is added up, which is a bound whatever the correlation."""
     if model.holdout != "random":
         return {"expected_at_most": None, "limit_95": None,
                 "reason": "several rows share a group; the number of independent held-out events is not known"}
     from scipy.special import betaincinv
-    statistics = 3 if model.white.dropped else 2
-    rank = min(math.ceil((model.n_held + 1) * model.level), model.n_held)
+    statistics = 2 * bool(model.white.dim) + bool(model.white.dropped)
+    rank = math.ceil((model.n_held + 1) * model.level)
     above = model.n_held + 1 - rank
-    return {"expected_at_most": statistics * above / (model.n_held + 1),
-            "limit_95": min(1.0, statistics * float(betaincinv(above, rank, 1 - 0.05 / statistics))), "reason": None}
+    constant = 3 * int(model.white.constant.sum()) / (rows + 1)
+    limit = statistics * float(betaincinv(above, rank, 1 - 0.05 / statistics)) if statistics else 0.0
+    return {"expected_at_most": min(1.0, statistics * above / (model.n_held + 1) + constant), "limit_95": min(1.0, limit + constant),
+            "reason": None}
 
 
 def write_domain_models(state: dict) -> dict:
@@ -176,9 +229,9 @@ def write_domain_models(state: dict) -> dict:
         groups = [state["split_groups"][i] for i in chosen.tolist()]
         try:
             with np.errstate(over="ignore", invalid="ignore", divide="ignore"):  # a failure is recorded, not printed
-                model = fit_domain_model(np, x[np.ix_(chosen, kept)],
-                                         lambda j: (float(x[rows, kept[j]].min()), float(x[rows, kept[j]].max())), seed,
-                                         groups if len(set(groups)) < len(groups) else None)
+                model, allowance = fit_domain_model(np, x[np.ix_(chosen, kept)],
+                                                    lambda j: (float(x[rows, kept[j]].min()), float(x[rows, kept[j]].max())), seed,
+                                                    groups if len(set(groups)) < len(groups) else None)
                 content = json.dumps(model.to_dict(), separators=(",", ":"), allow_nan=False).encode()
         except (NumericalFailure, ValueError) as exc:
             left_out.append({**entry, "reason": f"the domain model could not be fitted: {exc}"})
@@ -187,7 +240,9 @@ def write_domain_models(state: dict) -> dict:
         (state["out_dir"] / file).write_bytes(content)
         models.append({"missing_features": entry["missing_features"], "features": [names[j] for j in kept], "file": file,
                        "sha256": "sha256:" + hashlib.sha256(content).hexdigest(), "rows": len(rows), "events": len(chosen),
-                       "seed": seed, "held_out_events": model.n_held, "flagged_fraction": flagged_fraction(model)})
+                       "seed": seed, "held_out_events": model.n_held, "flagged_fraction": flagged_fraction(model, len(rows)),
+                       "dropped_directions": model.white.dropped, "constant_features": int(model.white.constant.sum()),
+                       "rounding_allowance": allowance})
     return {"domain_models": models, "domain_not_modelled": {
         "rows": sum(e["rows"] for e in left_out), "patterns": left_out[:20], "further_patterns": len(left_out[20:]), "reason": None}}
 
@@ -226,7 +281,8 @@ def add_sample_records(state: dict) -> None:
         missing_rates={f: int(state["n"] - np.isfinite(x[:, j]).sum()) / state["n"] for j, f in enumerate(cfg["features"])},
         **({"rounded_sentinels": rounded} if rounded else {}), **domain)
     state["result_additions"]["domain_check"] = {
-        "models": [{k: m[k] for k in ("missing_features", "rows", "events", "held_out_events", "flagged_fraction")}
+        "models": [{k: m[k] for k in ("missing_features", "rows", "events", "held_out_events", "flagged_fraction", "dropped_directions",
+                                      "constant_features", "rounding_allowance")}
                    for m in domain.get("domain_models", [])], "not_modelled": domain["domain_not_modelled"]}
 
 
