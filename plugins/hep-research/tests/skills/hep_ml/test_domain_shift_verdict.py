@@ -27,7 +27,7 @@ import domain_shift_report as dsr  # noqa: E402
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 RETURNED_KEYS = {"status", "reason", "rejects", "auc", "auc_se", "t", "dof", "p", "perfect_separation", "n_test_groups",
                  "n_train_rows", "n_columns", "critical_auc", "classifier", "alpha", "seed", "n_eff_test_groups",
-                 "n_train_rows_per_sample"}
+                 "n_train_rows_per_sample", "reason_detail"}
 
 
 def report(reference: dict, target: dict, *extra) -> tuple[int, dict]:
@@ -184,7 +184,9 @@ class SplitTest(unittest.TestCase):
         self.assertEqual(self.split(x, y, gr=g, gt=g)["status"], "ok")
         self.assertEqual(self.split(x, y, gt=np.minimum(g, 6))["reason"], "too-few-groups")
         one_large = np.maximum(np.arange(400) - 200, 0) // 10  # 20 labels, but one holds half of the rows
-        self.assertEqual(self.split(x, y, gr=g, gt=one_large)["reason"], "too-few-groups")
+        refused = self.split(x, y, gr=g, gt=one_large)
+        self.assertEqual(refused["reason"], "too-few-groups")
+        self.assertIn("target: 20 groups count as 3.5 of equal size, 8 are needed. More groups", refused["reason_detail"])
         wide = self.rng.normal(size=(300, 10))
         self.assertEqual(self.split(wide, wide)["reason"], "too-few-rows-per-column")
         self.assertEqual(self.split(wide, wide, pairs=[(0, 1)])["status"], "ok")
@@ -197,6 +199,33 @@ class SplitTest(unittest.TestCase):
             self.assertEqual(self.split(x, y + 1)["reason"], "not-converged")
         with mock.patch.dict(sys.modules, {"xgboost": None}):
             self.assertEqual(self.split(x, y, classifier="bdt")["reason"], "missing-dependency")
+
+    def test_does_not_run_without_the_power_to_reject(self):
+        """One run with 30% of the rows in both test halves gives fewer than 2 degrees of freedom. Eight runs whose rows all
+        have one of two values give a critical AUC above 1 at an error rate of 1%. Both keep the critical value and give no verdict."""
+        k = np.repeat(np.arange(20), np.r_[815, np.full(19, 100)])
+        seen = set()
+        for seed in range(12):
+            out = self.split(self.rng.normal(size=(len(k), 2)), self.rng.normal(size=(len(k), 2)) + 1, gr=k, gt=k, seed=seed)
+            seen.add(out["status"])
+            self.assertEqual(out["status"] == "not-run", out["dof"] < 2)
+            self.assertTrue(out["status"] == "ok" or "degrees of freedom, 2 are needed" in out["reason_detail"])
+        self.assertEqual(seen, {"ok", "not-run"})
+        g = np.repeat(np.arange(8), 50)
+        two = (g % 4 < 2).astype(float)[:, None]
+        out = [self.split(two, two, gr=g, gt=g, seed=seed, alpha=0.01, same_group_kind=False)
+               for seed in range(12)]
+        self.assertTrue(all((o["critical_auc"] or 0) < 1 for o in out if o["status"] == "ok"))
+        unreachable = [o for o in out if (o["critical_auc"] or 0) >= 1]
+        self.assertTrue(unreachable)
+        self.assertTrue(all("even a complete separation" in o["reason_detail"] for o in unreachable))
+
+    def test_smallest_degrees_of_freedom(self):
+        """Third-party oracle: SciPy's non-central t distribution. The two signals are derived in the lane record."""
+        for level, signal, expected in ((0.00625, 10.36, 3), (0.025, 8.16, 2), (0.000625, 10.36, 5)):
+            power = [stats.nct.sf(stats.t.isf(level, f), f, signal) for f in (expected - 1, expected)]
+            self.assertTrue(power[0] < 0.95 <= power[1], power)
+            self.assertEqual(dsr.smallest_dof(level, signal), expected)
 
     def test_bad_input_is_refused(self):
         x, one = np.zeros((20, 2)), np.ones(20)
@@ -244,8 +273,29 @@ class Verdict(unittest.TestCase):
         self.assertEqual((code, out["status"], out["verdict"]), (3, "incomplete", "inconclusive"))
         self.assertIsNone(out["shift_detected"])
         self.assertEqual(out["not_run"], [{"test": "classifier", "reason": "too-few-rows-per-column"}])
+        self.assertNotIn("remark", written["result"])
         self.assertEqual(written["status"], "not-checked")
         self.assertIn("ks_d", written["result"]["per_feature"]["x0"])
+
+    def test_declared_outcome_beside_no_decision_gets_a_remark(self):
+        rng = np.random.default_rng(87)
+        few, many = columns(rng.normal(size=(300, 10))), columns(rng.normal(size=(3000, 10)))
+        for sample, decided in ((few, False), (many, True)):
+            _, out = report(sample, sample, "--outcome", "no-shift")
+            self.assertEqual("remark" in out, not decided)
+            self.assertEqual(out["domain_shift"]["result"].get("remark"), out.get("remark"))
+            self.assertEqual(out["domain_shift"]["outcome"], "no-shift")
+
+    def test_critical_distance_of_rows(self):
+        """SciPy's asymptotic distribution gives the critical distance. Three rows per sample cannot reach it."""
+        x = np.random.default_rng(88).normal(size=(500, 1))
+        _, out = report(columns(x), columns(x[:200]))
+        root = math.sqrt(500 * 200 / 700)
+        self.assertAlmostEqual(out["features"]["x0"]["ks"]["critical_d"],
+                               stats.kstwobign.isf(0.025) / (root + 0.12 + 0.11 / root), places=9)
+        _, out = report(columns(x[:3]), columns(x[:3] + 100))
+        self.assertGreater(out["features"]["x0"]["ks"]["critical_d"], 1)
+        self.assertEqual(out["not_run"][0]["reason"], "too-few-rows")
 
     def test_pairs_with_the_largest_change_of_correlation(self):
         rng = np.random.default_rng(76)
@@ -364,6 +414,22 @@ class GroupedDataOracle(unittest.TestCase):
                             "--group-column", "run")[1]["shift_detected"] is True for _ in range(100))
         self.assertLessEqual(alarms, 17)
 
+    def test_no_shift_is_not_reported_without_the_power_to_see_one(self):
+        """General result: a test that does not reject a complete separation cannot support "no shift". One run holds 25% or
+        30% of the rows. At 10 sigma the distance test rejects or is listed as not run. At 1 sigma "no shift" is wrong; if
+        its rate were 5%, more than 5 of 40 would have a probability of 1.4% (binomial)."""
+        rng = np.random.default_rng(89)
+        for share in (0.25, 0.3):
+            with self.subTest(share=share):
+                rows = np.r_[round(1900 * share / (1 - share)), np.full(19, 100)]
+                _, out = report(runs(rng, "a", 0.3, rows=rows), runs(rng, "b", 0.3, rows=rows, shift=10.0),
+                                "--group-column", "run")
+                self.assertEqual(out["features"]["x0"]["ks"]["d"], 1.0)
+                self.assertTrue("x0" in out["drivers"] or "feature-distances" in [t["test"] for t in out["not_run"]])
+        missed = sum(report(runs(rng, "a", 0.3, rows=rows), runs(rng, "b", 0.3, rows=rows, shift=1.0),
+                            "--group-column", "run")[1]["shift_detected"] is False for _ in range(40))
+        self.assertLessEqual(missed, 5)
+
     def test_false_alarms_of_one_population_in_runs(self):
         """General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
         alarms, more than 8 of 40 have a probability of 1.5% (binomial)."""
@@ -417,6 +483,26 @@ class GroupedData(unittest.TestCase):
         self.assertAlmostEqual(out["groups"]["target"]["effective"], rows.sum() ** 2 / np.sum(rows ** 2), places=9)
         self.assertEqual(out["not_run"], [])
 
+    def test_critical_distance_is_the_edge_of_the_rejection(self):
+        found = set()
+        for shift in (0.0, 0.2, 0.3, 0.4, 0.5, 0.8):
+            _, out = report(runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3, shift=shift), "--group-column", "run")
+            for ks in (f["ks"] for f in out["features"].values()):
+                self.assertEqual(ks["p"] < out["feature_threshold"], ks["d"] > ks["critical_d"])
+                found.add(ks["d"] > ks["critical_d"])
+        self.assertEqual(found, {True, False})
+        self.assertAlmostEqual(out["groups"]["target"]["dof"], 19, places=6)
+        self.assertEqual((out["limits"]["dof_feature_distances"], out["limits"]["dof_classifier"]), (3, 2))
+
+    def test_unreachable_critical_distance_gives_no_verdict(self):
+        """Every run has one value, so the run fractions are 0 or 1, and ten features share the error rate."""
+        group = np.repeat(np.arange(8), 50)
+        sample = columns(np.tile((group % 2.0)[:, None], (1, 10)), run=group)
+        _, out = report(sample, sample, "--group-column", "run")
+        self.assertGreater(out["features"]["x0"]["ks"]["critical_d"], 1)
+        self.assertIsNone(out["shift_detected"])
+        self.assertIn("critical distance is 1 or more for x0, x1, x2, x3, x4 and others", out["not_run"][0]["detail"])
+
     def test_reference_without_groups(self):
         """The grouped side sets the error: the row-level p-value of this sample is far too small."""
         simulation = columns(self.rng.normal(0, np.sqrt([1.36, 1.0]), (20000, 2)))
@@ -443,8 +529,10 @@ class GroupedData(unittest.TestCase):
     def test_few_groups_give_no_p_value(self):
         code, out = report(runs(self.rng, "a", 0.3, groups=7), runs(self.rng, "b", 0.3), "--group-column", "run")
         self.assertEqual((code, out["shift_detected"], out["drivers"]), (3, None, []))
-        self.assertEqual(out["not_run"], [{"test": "feature-distances", "reason": "too-few-groups"},
-                                          {"test": "classifier", "reason": "too-few-groups"}])
+        self.assertEqual([(t["test"], t["reason"]) for t in out["not_run"]],
+                         [("feature-distances", "too-few-groups"), ("classifier", "too-few-groups")])
+        for entry in out["not_run"]:
+            self.assertIn("reference: 7 groups count as 7.0 of equal size, 8 are needed. More groups", entry["detail"])
         self.assertIsNone(out["features"]["x0"]["ks"]["p"])
         self.assertIsNone(out["features"]["x0"]["binned_chi2"]["p"])
         self.assertGreater(out["features"]["x0"]["ks"]["d"], 0)
