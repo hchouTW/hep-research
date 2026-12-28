@@ -1,0 +1,79 @@
+# Compare a quantized model with its floating-point original (lane L)
+
+## Background
+A trigger runs a fixed-point version of a network that was trained in floating point. A small change of the AUC does not say how many events change their decision, whether the wanted rate can still be set with few distinct score values, or whether scores pile up at the end of the number format. No tool of the plugin answers this (task file, Appendix A, E6).
+
+## Objective
+`compare_quantized_scores.py` compares two score files of the same events, from any tool chain, and gives a verdict against tolerances that the user declares. It never supplies a tolerance.
+
+## Scope
+
+### In Scope
+- Files owned and changed: `skills/hep-ml/scripts/compare_quantized_scores.py`; in `skills/hep-ml/references/ml-analysis-validation-and-deployment.md` the bullets on hardware triggers and the section "Comparing a quantized model"; `tests/skills/hep_ml/test_compare_quantized_scores.py`; this folder.
+- Interfaces used: I1 (reader), I3 (scored sample and the rule for two samples), key forms of I9. Interface provided: none.
+
+### Out of Scope
+- Running or installing hls4ml, synthesis, timing. The turn-on in data (hep-detector). Uncertainty of the training.
+- README, CHANGELOG and capability-matrix lines: their text is in this folder, in `elsewhere.md`.
+
+## Repository Context
+- Used as they are: `skills/hep-ml/assets/table_reader.py`, `skills/hep-ml/assets/fold_rules.py` (`key_form`), `skills/hep-ml/assets/bdt_evaluation.py` (effective entries, sums per event, bin rule in single precision), `skills/hep-ml/scripts/score_systematics.py` (strict JSON and checks of keys), `core/status.py`.
+- `working_points` of the trainer is not used for the cuts: it takes a cut at a signal score, for a signal efficiency only, and gives the error of one model. Here a cut lies between two distinct scores, may be set on any class, and the error is that of a difference.
+
+## Technical Approach
+Notation: event i, signed weight w_i, scores r_i (reference) and q_i (quantized), decisions a_i = [r_i >= cut of the reference], b_i = [q_i >= cut of the quantized model]. A *cell* is one class (or all events) in one bin (or in all). W = sum of w_i over the cell. A unit u is an event, or a group when a group column is named.
+
+1. **Matching.** By id, in any order. Ids are compared as text; when the two sets differ, both columns are brought to the key form of I9 and compared again, so that 12, "12" and 12.0 are one id and "007" stays another one. Different sets, a repeated id: exit 2.
+2. **Differences.** d_i = |q_i - r_i|: median, 99% and largest value, per cell, each event counted once. The 99% value has an upper bound at the confidence level from the binomial order statistic with the number of units; below 299 units it has none at 95%.
+3. **Migration and efficiency.** Per unit D_u = sum of w_i (b_i - a_i) / W. P = sum of the positive D_u, N = sum of |negative D_u|; change of the efficiency = P - N. Migrated fraction M = sum |w_i| [a_i != b_i] / sum |w_i|.
+   - Each of P, N and M is a sum of positive entries: with s = sum x^2 / sum x and k = (sum x)^2 / sum x^2 its limits are s times the Poisson limits of k. With fewer than 10 effective entries s is not below the value of all units of the cell, and with no entry the upper limit is 3.0 s (95%), never 0.
+   - Limits of a difference (Zou and Donner, recovery of variance estimates): upper = P - N + sqrt((P_up - P)^2 + (N - N_low)^2), lower likewise.
+   - The error is that of the same events: events that both models accept or both reject do not enter. It is not the root of two binomial variances.
+   - Relative change x of the efficiency: (P - N) / eps_r with the same limits, plus in quadrature z |x| sqrt(sum over common accepted units of W_u^2) / P_r; the change of the rejection is 1/(1 + x) - 1. Below 10 effective accepted reference units it has no limits.
+4. **Thresholds.** Either a declared cut (one, or one per bin; another one for the quantized model is possible) or a target: class, efficiency, `at-least` or `at-most`. For a target each model gets its own cut from the weighted efficiency at every distinct score; the cut is the middle between two distinct scores, so tied events stay together. The nearest reachable efficiencies on both sides are listed. The error of a target threshold repeats the choice of both cuts in Poisson bootstrap replicas of the units (the same replica for both models); the wider of this and of item 3 is used.
+5. **Saturation.** Only a declared number format (total and integer bits, or minimum, maximum and step) says what the ends are. An event is *at an end* when its quantized score is the end value, and *clipped* when in addition the reference lies beyond the end by more than one step, which neither rounding nor truncation explains. A sigmoid that reaches 1.0 in floating point is one step above the end 1 - 2^-n and is not clipped. An event whose reference is beyond the range while its quantized score is on the other side of the range has wrapped around. Without a declared format the ends are the smallest and largest score seen, and the count of events there whose difference exceeds the largest one of all events between the ends is only a hint: a tolerance on clipping then gives exit 2 and asks for the format.
+6. **Verdict** for a quantity x with limits at one-sided level c (default 95%) and tolerance [L, H]: `pass` when the interval lies inside in every cell; `fail` when in one cell the interval at level 1 - (1 - c)/m, m the number of judged cells, lies outside; otherwise `inconclusive`. A cell with nothing to compare is inconclusive. The largest difference is a statement on the given events only. pass: exit 0; fail: exit 1; inconclusive: `incomplete`, exit 3.
+
+Conditions. Weights of either sign; the net weight of a class must be positive. The limits are approximate for weights that differ much between migrated and other events. Units are independent.
+
+## Deliverables
+- Script, page section, test module, `studies/`, `elsewhere.md`, `state.yaml`.
+
+## Acceptance Criteria
+All tolerances are fixed here, before the first run.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| K1 | Rounding of a uniform grid of scores to a step q | largest difference q/2 (1e-12); migrated fraction at a cut on the grid of the format q/2, at a cut between two steps the distance to the rounding edge, both to one event of the grid | closed form (task file) |
+| K2 | The same with 200,000 random uniform scores | migrated fraction within 5 of its binomial errors | closed form |
+| S1 | Scores clipped at a value c, format declared | events at the end and clipped events equal those counted by hand, per bin, exactly | exact count (task file) |
+| S2 | Sigmoid that reaches 1.0 in the reference, format with the largest value 1 - 2^-10 | clipped 0; events at the end reported | by hand |
+| S3 | Overflow that wraps | counted as wrapped, not as clipped | by hand |
+| I1 | Other ids, a lost event, a repeated id | exit 2 | behavioral (task file) |
+| I2 | Other order of rows; ids as text, integer, float; extra columns; Parquet and `.npz` | same result as the sorted CSV | invariant |
+| H1 | Hand-made table with weights of both signs and groups: change, migrated fraction, efficiencies | exact fractions | by hand |
+| T1 | Quantized scores with few values: chosen cuts and reachable efficiencies | equal to an exhaustive search over all cuts | exhaustive |
+| U1 | 1,000 toys, correlated decisions, unit and spread weights, about 200 migrated events: spread of the change against the mean half-width / z | ratio 0.90 to 1.10 | simulation |
+| U2 | Same toys: interval (two one-sided 95% limits) covers the true change | at least 88% (90% expected) in each case, also with 0 to 5 expected migrated events | simulation |
+| U3 | Control: independent-sample error on the same toys | more than twice the spread | control |
+| U4 | Target thresholds, 300 toys: interval covers the change of the background efficiency of an infinite sample | at least 86% | simulation |
+| V1 | Identical models, 100 toys of 2,000 events, 10 bins, tolerance 0.02 | never `fail` | behavioral |
+| V2 | True change equal to the tolerance in all of 10 bins, 1,000 toys | `pass` at most 6%, `fail` at most 6% | simulation |
+| E1 | No tolerance, unknown quantity, a class or threshold that does not exist | exit 2 with the possible names | behavioral |
+| E2 | No scored event in common, an empty bin, one class only | never `pass` for a cell without events; the other cells are reported | behavioral |
+
+- Broken variants that must be killed: independent-sample variance; unweighted counts; |w| in the efficiency; groups ignored; pass on the central value; no limit for zero migrated events; cut at a tied value taken as strict; cut of the reference used for the quantized target; clipping counted as events at the end; ends from the data judged; order of rows trusted; missing scores ignored; empty cell passes; no correction for many cells.
+- Gates G1, G2, G4 to G9 and ACC. G3 `na`: no BDT or PyTorch file. G4 may show only the lines of `elsewhere.md`.
+- Reported without a limit: time and peak memory for 1,000,000 events with two classes, 10 bins, one declared and one target threshold.
+- Core-hours: 4 (G1 0.5, G2 1.3, toys 0.7, repeats after review the rest).
+- Fix rounds: at most three; after that stop and report.
+
+## Validation
+- `python3 -m unittest tests.skills.hep_ml.test_compare_quantized_scores`; broken variants on a copy of the needed files; toys as one job array, base seed 20261228 + task number.
+
+## Open Questions
+- None that blocks.
+
+## References
+- Task file: WP-L, Sections 3.5, 3.6, 4.2; `interfaces.md` I1, I3 and I9.
+- hls4ml: arXiv:2512.01463v1 and the documentation of version 1.4.0, both read 2026-12-28.
