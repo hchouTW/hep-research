@@ -399,9 +399,9 @@ def _sweight_of(phi, F, kc, comp):
 def sweights_covariance(F, comp, theta, scores, hessian, nu_gradient):
     """Asymptotic covariance of theta from a fit with the sWeights of component comp (Langenbruch 2022, EPJC 82, 393,
     arXiv:1911.01303): the stacked estimating equations of the yields N, the matrix W and theta, V = A^-1 B A^-T,
-    with B = sum_i u_i u_i^T over events (Poisson process) and A = d(sum u - c)/d(phi) (numerical for the first
-    stage and for the dependence of the weights on N and W; the theta block is minus the Hessian of the weighted
-    -log L). scores: events x p gradients of the per-event log density at theta; hessian: p x p Hessian of the
+    with B = sum_i u_i u_i^T over events (Poisson process) and A = d(sum u - c)/d(phi) (exact derivatives for the
+    first stage and for the dependence of the weights on N and W, which has entries of order 1/N, below any fixed
+    step; the theta block is minus the Hessian of the weighted -log L). scores: events x p gradients of the per-event log density at theta; hessian: p x p Hessian of the
     weighted -log L; nu_gradient: gradient of the extended term (zeros for a non-extended fit). Returns the p x p
     block of theta. The general form of sweighted_fit.py's chain() (which stacks a single lifetime)."""
     n, kc = F.shape
@@ -413,16 +413,18 @@ def sweights_covariance(F, comp, theta, scores, hessian, nu_gradient):
     w = _sweight_of(phi, F, kc, comp)
     U = np.column_stack([u1, w[:, None] * scores])
     A = np.zeros((m + p, m + p))
-    for j in range(m):
-        h = 1e-6 * max(1.0, abs(phi[j]))
-        pp, pm = phi.copy(), phi.copy()
-        pp[j] += h
-        pm[j] -= h
-        up, cp = _sweight_first_stage(pp, F, kc)
-        um, cm = _sweight_first_stage(pm, F, kc)
-        A[:m, j] = ((up.sum(axis=0) - cp) - (um.sum(axis=0) - cm)) / (2 * h)
-        dw = (_sweight_of(pp, F, kc, comp) - _sweight_of(pm, F, kc, comp)) / (2 * h)
-        A[m:, j] = dw @ scores
+    D = F @ N
+    G = F / D[:, None]
+    inv = np.linalg.inv(W)
+    GV = G @ inv
+    for j in range(kc):  # D = sum_k N_k F_k, so dD/dN_j = F_j
+        A[:kc, j] = -(G * G[:, [j]]).sum(axis=0)
+        A[kc:m, j] = -2.0 * (G[:, iu[0]] * G[:, iu[1]] * G[:, [j]]).sum(axis=0)
+        A[m:, j] = -(w * G[:, j]) @ scores
+    for q, (a, b) in enumerate(zip(*iu)):  # d(W^-1) = -W^-1 dW W^-1 with dW symmetric in (a, b)
+        A[kc + q, kc + q] = -1.0
+        dw = -(GV[:, a] * inv[b, comp] + (GV[:, b] * inv[a, comp] if a != b else 0.0))
+        A[m:, kc + q] = dw @ scores
     A[m:, m:] = -np.asarray(hessian)
     Ai = np.linalg.inv(A)
     V = Ai @ (U.T @ U) @ Ai.T

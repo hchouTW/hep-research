@@ -4,6 +4,7 @@ laws written here, never from the tool's own output."""
 from __future__ import annotations
 
 import importlib.util
+import math
 import unittest
 from pathlib import Path
 
@@ -30,6 +31,18 @@ def discriminant(n, fraction, seed):
     m = np.concatenate([rng.normal(0.5, 0.05, ns), rng.uniform(0, 1, n - ns)])
     m = m[(m >= 0) & (m <= 1)]
     return np.column_stack([stats.norm.pdf(m, 0.5, 0.05), np.ones_like(m)]), np.arange(m.size) < ns, rng
+
+
+def mean_estimator(F, y):
+    """Scores and Hessian of a weighted Gaussian (unit width) mean and of a Poisson total T: theta = (T, mu), weighted
+    -log L = T - sum w log T + sum w (y - mu)^2 / 2. T_hat = sum w, mu_hat = sum w y / sum w."""
+    a = optimize.brentq(lambda v: np.sum((F[:, 0] - F[:, 1]) / (v * F[:, 0] + (1 - v) * F[:, 1])), 1e-9, 1 - 1e-9, xtol=1e-15)
+    N = len(F) * np.array([a, 1 - a])  # the yields sum to the number of events at the minimum
+    D = F @ N
+    W = (F / D[:, None]).T @ (F / D[:, None])
+    w = (F @ np.linalg.inv(W))[:, 0] / D
+    total, mu = w.sum(), (w @ y) / w.sum()
+    return N, W, w, (total, mu), np.column_stack([np.full(len(y), 1 / total), y - mu]), np.diag([1 / total, total])
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
@@ -111,6 +124,79 @@ class SweightsYields(unittest.TestCase):
         F[0] = 0.0
         with self.assertRaises(self.tool.FitError):
             self.tool.sweights(F)
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class SweightsCovariance(unittest.TestCase):
+    """The covariance of a fit with sWeights must not depend on the number of events other than by its scaling law."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load()
+
+    def covariance(self, n, fraction, seed):
+        F, signal, rng = discriminant(n, fraction, seed)
+        y = np.where(signal, rng.normal(0.3, 1.0, len(F)), rng.normal(-1.0, 2.0, len(F)))
+        N, W, w, theta, scores, hess = mean_estimator(F, y)
+        return self.tool.sweights_covariance(F, 0, theta, scores, hess, np.zeros(2)), F, W, y, theta
+
+    def test_total_yield_error_is_the_splot_yield_error(self):
+        # Pivk and Le Diberder 2005: the sWeights of a component sum to its yield, whose variance is V_cc = (W^-1)_cc
+        for n, fraction, seed in ((20000, 0.1, 1), (200000, 0.1, 2), (500000, 0.1, 3), (500000, 0.5, 5)):
+            with self.subTest(n=n, fraction=fraction):
+                cov, _, W, _, _ = self.covariance(n, fraction, seed)
+                self.assertAlmostEqual(math.sqrt(cov[0, 0] / np.linalg.inv(W)[0, 0]), 1.0, delta=1e-6)
+
+    def test_m_estimator_with_scipy_jacobian(self):
+        # an independent sandwich: all equations (yields, W, theta) in units of their own size, Jacobian by SciPy
+        cov, F, W, y, theta = self.covariance(150000, 0.1, 7)
+        N = np.linalg.solve(W, np.ones(2))  # W N = 1 at the solution (sum_i F_ik D_i / D_i^2 = 1)
+        z = np.concatenate([N, W[np.triu_indices(2)], theta])
+
+        def terms(s):
+            q = s * z
+            D = F @ q[:2]
+            inv = np.linalg.inv(np.array([[q[2], q[3]], [q[3], q[4]]]))
+            w = (F @ inv)[:, 0] / D
+            return np.column_stack([F / D[:, None], F[:, 0] ** 2 / D ** 2, F[:, 0] * F[:, 1] / D ** 2, F[:, 1] ** 2 / D ** 2,
+                                    w / q[5], w * (y - q[6])])
+
+        def total(s):
+            q = s * z
+            return terms(s).sum(axis=0) - np.array([1.0, 1.0, q[2], q[3], q[4], 1.0, 0.0])
+        u = terms(np.ones(7))
+        J = optimize.approx_fprime(np.ones(7), total, 1e-6)
+        Ji = np.linalg.inv(J)
+        want = (Ji @ (u.T @ u) @ Ji.T * np.outer(z, z))[5:, 5:]
+        for a in range(2):
+            self.assertAlmostEqual(math.sqrt(cov[a, a] / want[a, a]), 1.0, delta=1e-4)
+
+    def test_repeated_events_scale_the_covariance(self):
+        # every event k times: N and T scale by k, their variances by k, the variance of mu by 1 / k
+        F, signal, rng = discriminant(4000, 0.1, 9)
+        y = np.where(signal, rng.normal(0.3, 1.0, len(F)), rng.normal(-1.0, 2.0, len(F)))
+        ref = None
+        for k in (1, 25, 100):
+            Fk, yk = np.tile(F, (k, 1)), np.tile(y, k)
+            _, _, _, theta, scores, hess = mean_estimator(Fk, yk)
+            cov = self.tool.sweights_covariance(Fk, 0, theta, scores, hess, np.zeros(2))
+            got = np.array([cov[0, 0] / k, cov[0, 1], cov[1, 1] * k])
+            ref = got if ref is None else ref
+            np.testing.assert_allclose(got, ref, rtol=1e-6)
+
+    def test_control_the_fixed_step_is_wrong_for_a_large_sample(self):
+        # negative control: the step 1e-6 max(1, |W|) of the old code, larger than W itself, spoils dw/dW
+        F, _, _ = discriminant(500000, 0.1, 3)
+        N, W, w, _, _, _ = mean_estimator(F, np.zeros(len(F)))
+        self.assertLess(W.max(), 1e-4)
+        up, dn = W.copy(), W.copy()
+        h = 1e-6
+        up[0, 0], dn[0, 0] = W[0, 0] + h, W[0, 0] - h
+        D = F @ N
+        fd = ((F @ np.linalg.inv(up))[:, 0] - (F @ np.linalg.inv(dn))[:, 0]) / D / (2 * h)
+        V = np.linalg.inv(W)
+        exact = -(F @ V)[:, 0] * V[0, 0] / D
+        self.assertGreater(abs(fd.sum() / exact.sum() - 1), 0.01)
 
 
 if __name__ == "__main__":
