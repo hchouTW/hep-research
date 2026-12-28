@@ -1180,7 +1180,8 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
   A minimum that no start reaches cannot be excluded: in 600 random cards with same-side factors this happened in 2 of
   579 accepted best fits, both with more than 5e9 events. RATE-CLS
-  Toys and models without constraint information (matrix elements) take fewer starts.
+  Toys start from the minima of the data and look for no others. RATE-TOYS Models without
+  constraint information (matrix elements) take fewer starts.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts

@@ -44,7 +44,7 @@ names one, else it stays not-checked (the publication gate holds it).
 Several minima: systematics whose up and down templates lie on the same side, and nuisances that can take up the same
 excess, give -ln L of the data several minima. The fits of the data, and those of the Asimov data set of asymptotic cls
 and pcl, look for them (core/stats/minima.py) and use the lowest; several_minima and a warning say when more than one
-was seen. A minimum that no start reaches cannot be excluded. Toys take fewer starts (Problem.fit).
+was seen. A minimum that no start reaches cannot be excluded. Toys start from the minima of the data only (Problem.fit).
 Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
 neyman construction (for --sides unified and upper; with --sides upper the FC interval's upper end at the
 requested CL is the one-sided result, conservative at the boundary: it over-covers a one-sided statement), run
@@ -132,6 +132,7 @@ FAR_FIT = 32.0                      # [Proposal] rise (8 sigma) of a fit of the 
 FAR_END = 8.0                       # rise (4 sigma) up to which another minimum of the data is reported
 MAX_BRANCHES = 12                   # changes of branch in the scan for one interval end
 SAME_MINIMUM = 1e-9                 # a second start replaces the first only when it ends lower than this
+SIDE_MARGIN = 0.02                  # [Proposal] relative distance that a limit must keep from a refused fit of its root search
 MAX_FOLLOWED = 3                    # root searches along the known minima before every fit gets the full search (_searched_limits)
 MAX_RESTARTS = 5                    # repeats of a run whose conditional fits found a lower minimum than its best fit
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
@@ -373,6 +374,7 @@ class Problem:
         self.several: dict = {}              # {POI value, None for the global fit: [(rise, point)]} where the data have several
         self.heights: dict = {}              # {POI value, None for the global fit: lowest -ln L} of the fits with the full search
         self.unconstrained: tuple = ()       # free parameters without a constraint in which -ln L can have several minima
+        self.side_only: list | None = None   # in a root search of _searched_limits: the POI values whose fit was refused
         self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
 
     def on(self, dataset) -> "Problem":
@@ -411,7 +413,8 @@ class Problem:
 
         The data (dataset None) can have several minima. Their fit also looks for others (_descents, look_further), except where
         one can be shown to be the only one (_Card.convex). A toy takes the second start only when the first fails, or when the
-        starts on the data did not agree (one_minimum), and looks for no other minimum. An Asimov data set is fitted as data (on)."""
+        starts on the data did not agree (one_minimum); it then also starts from the minima of the data (_from_known), and looks for
+        no others. An Asimov data set is fitted as data (on)."""
         best = self.fit_held({} if mu is None else {self.p: float(mu)}, starts, dataset)
         self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
@@ -458,6 +461,8 @@ class Problem:
                 self.one_minimum = found.ok and max(found.ends) - min(found.ends) <= DNLL_TOL
             if look and not self.scan and free:
                 self.look_further(found, held)
+            if dataset is not None and not once and free:
+                self._from_known(found, dataset, [inside(x) for x in self._known(held.get(self.p))])
         best = found.result()
         best.constant = self.model.objective_constant(dataset)
         return best
@@ -501,6 +506,21 @@ class Problem:
                 if found.attempt(x):
                     break
         self._note(ends, free, held)
+
+    def _known(self, mu) -> list:
+        """The minima of the data at the best fit and at the nearest POI value where several were seen."""
+        near = [k for k in self.several if k is not None]
+        keys = [None, *([min(near, key=lambda k: abs(k - (mu if mu is not None else k)))] if near else [])]
+        return [x for k in keys for _, x in self.several.get(k, [])][:MAX_BRANCHES]
+
+    def _from_known(self, found, dataset, points) -> None:
+        """One more fit of a toy when a descent from a minimum of the data ends below its fit."""
+        expansion = self.model.on(dataset).expansion() if points and self._searchable() else None
+        if expansion is None or found.best is None:
+            return
+        for e in minima.search(minima.Analytic(expansion, found.free), points, found.free, self.lower, self.upper)[:MAX_ATTEMPTS]:
+            if found.ok and e[0] >= found.best.nll - DNLL_TOL or found.attempt(e[1]):
+                break
 
     def look_further(self, found, held: dict) -> None:
         """_descents for a model without an expansion: other_minima around its accepted fit of the data."""
@@ -609,9 +629,15 @@ class Problem:
 
         def prof(mu):
             key = float(mu)
+            if key == glob.x[self.p] and dataset is None and self.scan:
+                cache[key] = glob.nll                # the best fit itself
             if key not in cache:
                 c = self.profile(dataset, key, glob)
                 if not c.ok:
+                    if self.scan and self.side_only is not None and math.isfinite(c.nll):
+                        self.side_only.append(key)   # used only to choose a side in a root search (_searched_limits)
+                        cache[key] = c.nll
+                        return c.nll
                     raise te.ToyFailure("fit_failed")
                 lower = c.x if c.nll < glob.nll - DNLL_TOL else self.below(glob, c.x) if dataset is None and not self.scan else None
                 if lower is not None:
@@ -1564,7 +1590,8 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, limits
     """(values of each of limits, q on the data, q on the Asimov data). limits holds (f, sets): f of these two statistics returns a list,
     and sets says for each entry which of them it uses (DATA, ASIMOV). The root searches follow the known minima only (Problem.scan). A
     limit stands when the full search at it finds nothing lower on the data sets that it uses. Else the searches are repeated with the
-    minima found, and at last, or when one of them fails, with the full search in every fit."""
+    minima found, and at last, or when one of them fails, with the full search in every fit. A refused fit during a root search only
+    says on which side the root lies; a limit within SIDE_MARGIN of one does not stand."""
     kept: dict = {prob: [], expected: []}      # (POI, points of the lowest minima) at the limits
 
     def statistics():
@@ -1585,6 +1612,7 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, limits
     for _ in range(MAX_FOLLOWED):
         q = statistics()
         prob.scan = expected.scan = True
+        prob.side_only, expected.side_only = [], []
         values, followed = [], {}              # {(data set, POI): q}
         try:
             for f, sets in limits:
@@ -1594,6 +1622,10 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, limits
             break
         finally:
             prob.scan = expected.scan = False
+            refused = ([*(prob.side_only or [])], [*(expected.side_only or [])])
+            prob.side_only = expected.side_only = None
+        if any(abs(v - mu) <= SIDE_MARGIN * abs(mu) for k, mu in followed for v in refused[k]):
+            break
         q = statistics()
         if not [mu for (k, mu), v in followed.items() if v - q[k](mu) > 2.0 * DNLL_TOL]:
             return values, *q
