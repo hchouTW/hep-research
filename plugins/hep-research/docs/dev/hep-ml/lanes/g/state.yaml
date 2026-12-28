@@ -1,0 +1,15 @@
+status: gates-passed        # waits for review 1 (W6)
+branch: task/hep-ml-g
+base: bb1729a2fd83d2d08f063e37db627a8bad41a6d2
+head: 2b27ed5ff984936c1356b4eb20d45a8a43150ff6                    # product files; later commits change only this folder
+card_sha256: 5617c133a370db5dd3027bf6e196cd373c303987d4c9f329832d90799bc27c22
+gates:                      # entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+studies:
+  broken_variants: {commit: 2b27ed5ff984936c1356b4eb20d45a8a43150ff6, variants: 45, killed: 45}
+  toy_searches: {commit: c1e6fd13cb60d116063c6463ee8bc6a82037db3d, base_seed: 20261228, "null": 60, even: 40, gain: 20}
+  largest_input: {commit: c1e6fd13cb60d116063c6463ee8bc6a82037db3d, seed: 1, rows: 1000000}
+core_hours: 24.5            # card: 32
+reviews: {rounds: 0}
+joins: {JN-4: open}
+next_action: review 1 (W6)
