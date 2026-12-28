@@ -7,7 +7,7 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Adoption | D1 to D8 and the defaults of the open questions; agents, at most 8 at once | author |
 | Partition, account, QoS | `edr1-al9_short_serial`, `ams`, `normal`; longest job 4 h | author; QoS discovered |
 | Nodes left out | `hpa-wn[06-09]`, `hpa-wn23`: excluded by the author in earlier tasks on this site | earlier tasks |
-| Checkout | A separate clone, `<top>`; the other tasks have their own | author |
+| Checkout | A separate clone, `<top>`; the other tasks have their own. Moved from the home folder to the shared file system on the first day, because the home quota was full | author; new place: orchestrator |
 | Work root | `<work root>`, on the shared file system, outside every Git project | author |
 | Test environment | `<work root>/env/py313`; download of the pinned packages into the work root | author |
 | Budget | 1,000 core-hours; 128 cores at the same time | author |
