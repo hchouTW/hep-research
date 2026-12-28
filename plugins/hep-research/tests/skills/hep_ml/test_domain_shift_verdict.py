@@ -27,7 +27,7 @@ import domain_shift_report as dsr  # noqa: E402
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 RETURNED_KEYS = {"status", "reason", "rejects", "auc", "auc_se", "t", "dof", "p", "perfect_separation", "n_test_groups",
                  "n_train_rows", "n_columns", "critical_auc", "classifier", "alpha", "seed", "n_eff_test_groups",
-                 "n_train_rows_per_sample", "reason_detail"}
+                 "n_train_rows_per_sample", "reason_detail", "n_eff_train_rows_per_sample"}
 
 
 def report(reference: dict, target: dict, *extra) -> tuple[int, dict]:
@@ -161,6 +161,22 @@ class SplitTest(unittest.TestCase):
                 np.testing.assert_allclose(critical - 0.5, (auc - 0.5) * stats.norm.isf(0.05) / stats.norm.isf(p), rtol=1e-9)
         self.assertEqual(dsr.rank_sum_test(np.ones(9), np.ones(9), np.ones(9), np.ones(9), 0.05), (1.0, None))
 
+    def test_rank_sum_test_with_weights_that_depend_on_the_score(self):
+        """Analytic: with the same fractions in both samples the variance of the AUC is the sum over the samples of
+        sum w^2 (u - 1/2)^2 / (sum w)^2, u = fraction below plus half of the ties. The rows with the score 1 weigh 5."""
+        variance, samples = 0.0, []
+        for rows in (400, 100):
+            s = (np.arange(rows) < rows // 10).astype(float)
+            w = np.where(s > 0, 5.0, 1.0)
+            high = w[s > 0].sum() / w.sum()
+            u = np.where(s > 0, 1 - high / 2, (1 - high) / 2)
+            variance += np.sum(w ** 2 * (u - 0.5) ** 2) / w.sum() ** 2
+            samples += [s, w]
+        p, critical = dsr.rank_sum_test(*samples, 0.05)
+        effective = sum(samples[i].sum() ** 2 / (samples[i] ** 2).sum() for i in (1, 3))
+        self.assertAlmostEqual(critical - 0.5, stats.norm.isf(0.05) * math.sqrt(variance * effective / (effective - 1)), places=12)
+        self.assertAlmostEqual(p, 0.5, places=9)
+
     def test_missing_rare_value_is_no_shift(self):
         """A value in 1% of the reference that is missing in 100 target rows: the target scores have no spread at all."""
         x, y = np.zeros((5000, 1)), np.zeros((100, 1))
@@ -220,6 +236,10 @@ class SplitTest(unittest.TestCase):
         w = np.r_[np.full(12, 200.0), np.ones(988)]  # 1,000 rows count as 24, so about 12 in each half, for 21 columns
         heavy = self.split(self.rng.normal(size=(1000, 5)), self.rng.normal(size=(1000, 5)), wr=w)
         self.assertEqual(heavy["reason"], "too-few-rows-per-column")
+        counted = heavy["n_eff_train_rows_per_sample"]["reference"]
+        self.assertTrue(4 < counted < 21, counted)
+        self.assertIn(f"reference: 500 training rows count as {counted:.1f} of equal weight, 21 are needed", heavy["reason_detail"])
+        self.assertNotIn("target", heavy["reason_detail"])
         many = self.rng.normal(size=(1500, 51))
         self.assertEqual(self.split(many, many)["reason"], "too-many-pairs")
         self.assertEqual(self.split(many, many, pairs=[(0, 50)])["n_columns"], 104)
@@ -300,7 +320,8 @@ class Verdict(unittest.TestCase):
             written = json.loads(block.read_text())["domain_shift"]
         self.assertEqual((code, out["status"], out["verdict"]), (3, "incomplete", "inconclusive"))
         self.assertIsNone(out["shift_detected"])
-        self.assertEqual(out["not_run"], [{"test": "classifier", "reason": "too-few-rows-per-column"}])
+        self.assertEqual([(t["test"], t["reason"]) for t in out["not_run"]], [("classifier", "too-few-rows-per-column")])
+        self.assertIn("300 training rows of both samples together, 660 are needed", out["not_run"][0]["detail"])
         self.assertNotIn("remark", written["result"])
         self.assertEqual(written["status"], "not-checked")
         self.assertIn("ks_d", written["result"]["per_feature"]["x0"])
@@ -323,7 +344,51 @@ class Verdict(unittest.TestCase):
                                stats.kstwobign.isf(0.025) / (root + 0.12 + 0.11 / root), places=9)
         _, out = report(columns(x[:3]), columns(x[:3] + 100))
         self.assertGreater(out["features"]["x0"]["ks"]["critical_d"], 1)
-        self.assertEqual(out["not_run"][0]["reason"], "too-few-rows")
+        self.assertEqual([t["reason"] for t in out["not_run"]], ["too-few-groups"] * 2)  # one word: a single row is a group
+        self.assertIn("rows", out["not_run"][0]["detail"])
+
+    def test_change_of_a_flag_in_single_rows_is_found(self):
+        """General result: 1% against 4% in 2,000 rows each are 6 standard errors apart. The asymptotic p-value of the distance
+        stays what it was; a test that is right for ties decides."""
+        rng, found = np.random.default_rng(94), 0
+        for _ in range(12):
+            a, b = ((rng.random((2000, 1)) < p).astype(float) for p in (0.01, 0.04))
+            a, b = (np.hstack([x, rng.normal(size=(2000, 1))]) for x in (a, b))
+            _, out = report(columns(a), columns(b))
+            found += "x0" in out["drivers"]
+            root, ks = math.sqrt(1000), out["features"]["x0"]["ks"]
+            self.assertAlmostEqual(ks["p"], stats.kstwobign.sf((root + 0.12 + 0.11 / root) * ks["d"]), places=9)
+            self.assertIsNone(out["features"]["x1"]["ks"]["p_ties"])
+            self.assertEqual("x0" in out["drivers"], ks["d"] > ks["critical_d"])
+        self.assertGreaterEqual(found, 11)
+        self.assertEqual((out["row_draws"], out["resamples"]), (2000, None))
+        self.assertIn("2000 draws for features with ties", out["domain_shift"]["method"])
+
+    def test_few_values_say_what_could_be_found(self):
+        """Three values with 1%, 59% and 40% of the reference. A constant feature has no critical distance."""
+        rng = np.random.default_rng(95)
+        x = np.repeat([-999.0, 0.0, 1.0], [10, 590, 400])
+        _, out = report(columns(np.c_[x, np.ones(1000), rng.normal(size=1000)]), columns(np.c_[x, np.ones(1000), rng.normal(size=1000)]))
+        few, ks = out["features"]["x0"]["few_values"], out["features"]["x0"]["ks"]
+        self.assertEqual((few["values"], few["reference_fractions"]), ([-999.0, 0.0, 1.0], [0.01, 0.59, 0.4]))
+        self.assertEqual((few["change_of_fraction_found"], ks["distinct_values"]), (ks["critical_d"], 3))
+        self.assertTrue(0.03 < ks["critical_d"] < 0.08)
+        self.assertEqual(few["loss_not_found"], [-999.0])
+        self.assertIsNone(out["features"]["x1"]["ks"]["critical_d"])
+        self.assertIsNone(out["features"]["x1"]["few_values"]["loss_not_found"])
+        self.assertIsNone(out["features"]["x2"]["few_values"])
+        self.assertEqual(out["domain_shift"]["result"]["per_feature"]["x0"]["few_values"], few)
+        self.assertIs(out["shift_detected"], False)
+
+    def test_period_of_weight_zero_has_no_distance(self):
+        rng = np.random.default_rng(96)
+        x, w = rng.normal(size=(400, 1)), np.r_[np.ones(300), np.zeros(100)]
+        for extra in ((), ("--group-column", "run")):
+            _, out = report(columns(x, w=np.ones(400), run=np.arange(400) // 10),
+                            columns(x, w=w, run=np.arange(400) // 10, period=np.r_[np.zeros(300, int), np.ones(100, int)]),
+                            "--period-column", "period", "--weight-column", "w", *extra)
+            self.assertEqual(out["periods"]["1"]["x0"], {"ks_d": None, "ks_p": None})
+            self.assertGreater(out["periods"]["0"]["x0"]["ks_p"], 0)
 
     def test_pairs_with_the_largest_change_of_correlation(self):
         rng = np.random.default_rng(76)
@@ -467,6 +532,16 @@ class GroupedDataOracle(unittest.TestCase):
                              "--target-group-column", "run")[1]["shift_detected"] is True
         self.assertLessEqual(alarms, 8)
 
+    def test_change_of_a_rare_value_in_runs_is_found(self):
+        """General result: a flag in 1% against 4% of the rows, 20 runs of 100 rows without run-to-run offsets, is about 6
+        standard errors. If it were found in 95%, fewer than 9 of 12 would have a probability below 0.1%."""
+        rng, found = np.random.default_rng(93), 0
+        for _ in range(12):
+            a, b = (columns(np.c_[(rng.random(2000) < p).astype(float), rng.normal(size=2000)], run=np.repeat(np.arange(20), 100))
+                    for p in (0.01, 0.04))
+            found += report(a, b, "--group-column", "run")[1]["shift_detected"] is True
+        self.assertGreaterEqual(found, 9)
+
     def test_no_shift_is_not_reported_without_the_power_to_see_one(self):
         """General result: a test that does not reject a complete separation cannot support "no shift". One run holds 25% or
         30% of the rows. At 10 sigma the distance test rejects or is listed as not run. At 1 sigma "no shift" is wrong; if
@@ -559,6 +634,62 @@ class GroupedData(unittest.TestCase):
         self.assertTrue(0.005 < p < 0.995, p)
         self.assertGreater(d, run(p * (1 + 1e-6))["critical_d"])
         self.assertLessEqual(d, run(p * (1 - 1e-6))["critical_d"] + 1e-12)
+
+    def test_row_level_test_of_a_flag_agrees_with_the_binomials(self):
+        """Exhaustive oracle with SciPy's binomial distribution: for a two-valued feature the distance is the difference of two
+        fractions, with the pooled fraction in both samples. Tolerance four standard deviations of 40,000 draws. The critical
+        distance is the edge of p < level. A common factor of the weights does not matter."""
+        for n, m, ones, others in ((2000, 2000, 20, 38), (500, 80, 5, 3), (300, 80, 3, 0)):
+            q = (ones + others) / (n + m)
+            k, j = np.arange(n + 1), np.arange(m + 1)
+            d = np.abs(k[:, None] / n - j / m)
+            chance = np.outer(stats.binom.pmf(k, n, q), stats.binom.pmf(j, m, q))
+            observed = abs(ones / n - others / m)
+            expected = chance[d >= observed - 1e-12].sum()
+            a, b = (np.arange(n) < ones).astype(int), (np.arange(m) < others).astype(int)
+            for scale in (1.0, 0.3):
+                p, critical = dsr.row_level_test(observed, (a, np.full(n, scale)), (b, np.ones(m)), 2, 40000, self.rng, 0.0125)
+                self.assertAlmostEqual(p, expected, delta=4 * math.sqrt(expected * (1 - expected) / 40000) + 1 / 40001)
+                self.assertLess(chance[d > critical].sum(), 0.0125 + 4 * math.sqrt(0.0125 / 40000))
+                self.assertGreater(chance[d >= critical - 1e-9].sum(), 0.0125 - 4 * math.sqrt(0.0125 / 40000))
+
+    def test_row_level_test_with_weights_that_depend_on_the_feature(self):
+        """Analytic: a weighted fraction F has the variance sum w^2 (x - F)^2 / (sum w)^2. The rows with the value 1 weigh 20 in
+        both samples, so the critical distance is z times the root of the sum. Tolerance 5%: Poisson counts of 200 and more."""
+        variance, samples = 0.0, []
+        for n in (40000, 20000):
+            x = (np.arange(n) < n // 100).astype(int)
+            w = np.where(x > 0, 20.0, 1.0)
+            variance += np.sum(w ** 2 * (x - np.average(x, weights=w)) ** 2) / w.sum() ** 2
+            samples.append((x, w))
+        _, critical = dsr.row_level_test(0.0, *samples, 2, 40000, self.rng, 0.05)
+        np.testing.assert_allclose(critical, stats.norm.isf(0.025) * math.sqrt(variance), rtol=0.05)
+
+    def test_weights_of_a_value_that_a_sample_does_not_show(self):
+        """By hand: the other sample has the weights 1, 1, 1, 9, so its value 1 weighs 9 against 84 / 12 = 7 on average."""
+        other = (np.array([0, 0, 0, 1]), np.array([1.0, 1.0, 1.0, 9.0]))
+        absent = np.zeros(4, dtype=int)
+        np.testing.assert_allclose(dsr.relative_weights(absent, np.array([1.0, 2.0, 1.0, 2.0]), *other, 2)[1], 9 / 7)
+        np.testing.assert_allclose(dsr.relative_weights(*other, absent, np.ones(4), 2), [1 / 7, 9 / 7])
+        np.testing.assert_array_equal(dsr.relative_weights(absent, np.full(4, 3.0), *other, 2), [1, 1])
+
+    def test_row_level_test_of_a_continuous_feature(self):
+        """Third-party: the critical distance of merged cells lies within 5% of SciPy's asymptotic one."""
+        x = self.rng.permutation(4000)
+        _, critical = dsr.row_level_test(0.0, (x[:2000], np.ones(2000)), (x[2000:], np.ones(2000)), 4000, 20000, self.rng, 0.0125)
+        np.testing.assert_allclose(critical, stats.kstwobign.isf(0.0125) / math.sqrt(1000), rtol=0.05)
+
+    def test_reported_p_value_is_the_larger_one(self):
+        """The value 1 in 1% of 5,000 rows is missing in 8 runs of 10 rows: the runs show no spread, but independent rows
+        miss it with a probability of 45%."""
+        a = (np.arange(5000) < 50).astype(float)[:, None]
+        target = columns(np.zeros((80, 1)), run=np.repeat(np.arange(8), 10), period=np.zeros(80, int))
+        _, out = report(columns(a), target, "--target-group-column", "run", "--period-column", "period")
+        ks = out["features"]["x0"]["ks"]
+        self.assertGreater(ks["p"], 0.3)
+        self.assertGreater(out["periods"]["0"]["x0"]["ks_p"], 0.3)
+        self.assertLess(ks["d"], ks["critical_d"])
+        self.assertIsNone(ks["p_ties"])
 
     def test_distances_need_three_degrees_of_freedom(self):
         """One run of 20 with 20% of the rows: 13.6 effective groups, but 2.3 degrees of freedom. With 15% there are 5.3."""

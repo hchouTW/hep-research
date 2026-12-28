@@ -14,9 +14,20 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                with these centred draws, p = (1 + number not smaller) / (resamples + 1), on a fixed grid of at most
                1,024 cells per feature. Rows without a group column count as one group each; they are drawn as
                multinomial cell counts, or with weights as normal cell sums of variance sum w^2. More than 1,024 groups are
-               merged at random into 1,024 blocks of whole groups. A p-value below the threshold also needs the row-level
-               p-value below it: groups only add to the spread of independent rows, but the spread between few groups
+               merged at random into 1,024 blocks of whole groups. The p-value is the larger one of this bootstrap and of
+               the row-level test: groups only add to the spread of independent rows, but the spread between few groups
                can miss a rare value.
+  row level    the distance of two samples of independent rows with one common distribution, drawn from the pooled cell
+               fractions (each sample counts with its effective rows; at most 256 merged cells, a feature with fewer distinct
+               values keeps all). Equal weights: multinomial counts, exact in the ties. Other weights: Poisson counts
+               times the mean weight of the cell, so weights may depend on the feature; where a sample has no rows its
+               weights are taken from the other sample, but not below its average. A value that only an unweighted
+               other sample shows, and that would carry large weights, is not covered.
+  ties         without a group column a feature with a value held by more than 1/256 of the rows (flags, counts, zeros)
+               also gets ks.p_ties from the row-level test, which decides: the asymptotic ks.p is far too large there.
+               few_values, for at most 20 distinct values, says what could be found: the change of the fraction of rows
+               at or below a value that counts as a shift (critical_d, met in about half of the cases when it is
+               the true change), and the values so rare that their complete loss would stay below it.
   classifier   split_test: a classifier is trained on half of the groups of each sample (without a group column each
                row is a group) and scored on the other half. AUC = P(score of target > score of reference), ties count
                half. Its variance is V_r + V_t with V = (n - 1) / n sum (u - mean u)^2 over the n test groups of a
@@ -26,9 +37,9 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                groups, less for unequal ones, at least 1. A group label found in both samples stays on one side.
                logistic: standardized features, their squares and the products of feature pairs (all, or --pairs), ridge
                1e-3, Newton steps; bdt: xgboost trees (extra `bdt`).
-               A rejection also needs the rank-sum test of independent rows, with the variance of the pooled scores.
-               It needs 10 training rows per column counted over both samples together, and one effective row per
-               column in each sample alone. Above 50 features the products need --pairs.
+               A rejection also needs the rank-sum test of independent rows, with the variance of the pooled scores (ties
+               and weights that depend on the score included). It needs 10 training rows per column counted over both
+               samples together, and one effective row per column in each sample alone. Above 50 features the products need --pairs.
                The output field blind_to says what the test cannot see, and limits holds these numbers.
   enough units every sample of every test needs 8 effective units, 1 / sum of the squared weight shares of its groups, or of
                its rows without a group column. Below that there is no p-value, also for a period.
@@ -37,11 +48,11 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                freedom (the smaller f of the two samples for the distances, the Welch-Satterthwaite number for the
                classifier) are too few to find a shift of 1 sigma in 20 equal runs per sample with a power of 95%
                (limits.dof_feature_distances and dof_classifier; 3 and 2 at alpha 0.05 with 2 features).
-  drivers      features whose KS p-value passes the threshold alpha / 2 / n_features, ordered by D.
+  drivers      features whose KS p-value (p_ties where it is given) passes the threshold alpha / 2 / n_features, ordered by D.
   pair_drivers the pairs with the largest difference of the weighted linear correlation, with its standard error
                (descriptive; not part of the verdict).
   periods      with --period-column (in the target): the KS distance of every feature per target period against the
-               whole reference.
+               whole reference; null for a period whose rows all have weight zero.
   verdict      the feature distances (KS) and the classifier test get half of --alpha each. shift_detected is true when
                a test that ran rejects, false when both ran and neither rejects, and null otherwise (status incomplete,
                domain_shift.status not-checked; not_run names the test and the reason).
@@ -59,7 +70,7 @@ Usage:
       [--domain-shift-out DS.json] [--outcome ... [--nuisance NAME]] [--status LABEL]
 --folds is still accepted and checked, but the split test does not use it.
 Output JSON: status (ok, failed, incomplete, rejected, missing-dependency), status_label, inputs, defaults_used,
-features, classifier_test, drivers, pair_drivers, periods, resamples, shift_detected, verdict (shift, no-shift, inconclusive),
+features, classifier_test, drivers, pair_drivers, periods, resamples, row_draws, shift_detected, verdict (shift, no-shift, inconclusive),
 not_run (with the detail), groups (number, effective number, degrees of freedom and blocks per sample), limits, remark,
 domain_shift.
 Exit codes: 0 no shift found; 1 a shift was found; 2 bad input; 3 no decision, or a package is missing.
@@ -109,6 +120,8 @@ MAX_NEWTON_STEPS = 100
 ROWS_PER_CHUNK = 20000  # the design matrix is built in pieces of this many rows
 MAX_PAIR_DRIVERS = 10
 MAX_CELLS = 1024  # grid of the group bootstrap
+MAX_ROW_CELLS = 256  # grid of the row-level draws; a feature with at most this many distinct values keeps them all
+FEW_VALUES = 20  # a feature with at most this many distinct values gets the field few_values
 MAX_BLOCKS = 1024
 MIN_RESAMPLES = 2000
 RESAMPLES_PER_CHUNK = 2000
@@ -117,7 +130,7 @@ BDT_PARAMETERS = {"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "m
                   "tree_method": "hist", "nthread": 1}
 LIMITS = {"effective_groups_per_sample": MIN_GROUPS, "training_rows_of_both_samples_per_column": MIN_ROWS_PER_COLUMN,
           "training_rows_of_each_sample_per_column": 1, "features_with_all_pairs": MAX_FEATURES_ALL_PAIRS,
-          "blocks_of_groups": MAX_BLOCKS, "cells_per_feature": MAX_CELLS}
+          "blocks_of_groups": MAX_BLOCKS, "cells_per_feature": MAX_CELLS, "cells_of_the_row_level_test": MAX_ROW_CELLS}
 BLIND_TO = {
     "logistic": "differences that keep the means, the variances and the correlations of the listed pairs: higher moments "
                 "(the feature distances see those of a single feature), non-linear dependence between two features, and "
@@ -249,10 +262,75 @@ def _grid(xr, xt):
     return values
 
 
-def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=(), level=0.05) -> dict:
+def _tail(draws, observed: float, level: float):
+    """(p-value of the observed distance, critical distance) from draws of the null: p = (1 + number not smaller) / (draws + 1),
+    and p < level exactly when the observed distance is above the critical one, which lies just above a draw because draws of
+    a feature with few values repeat."""
+    import numpy as np
+    margin = 1e-12 * max(1.0, observed)
+    allowed = max(math.ceil(level * (len(draws) + 1)) - 2, 0)  # most draws not below the distance that still give p < level
+    return (1 + int(np.sum(draws >= observed - margin))) / (len(draws) + 1), float(np.sort(draws)[-1 - allowed]) + margin
+
+
+def relative_weights(cells, w, other_cells, other_w, n_cells: int):
+    """Per cell, the mean weight of the rows of a sample there (weighted by the weights) over that of the whole sample, so that
+    n independent effective rows with the fraction q of the weight in a cell give its content the variance q x factor / n. It
+    is 1 for equal weights. In a cell without rows of the sample its weights are unknown: 1, or the factor of the other sample if
+    that is larger, because samples weighted alike have their large weights in the same place."""
+    import numpy as np
+    if (w == w[0]).all():
+        return np.ones(n_cells)
+
+    def factor(cells, w):
+        content, squares = (np.bincount(cells, v, minlength=n_cells) for v in (w, w ** 2))
+        return np.divide(squares * w.sum(), content * np.sum(w ** 2), out=np.zeros(n_cells), where=content > 0)
+
+    own = factor(cells, w)
+    return np.where(own > 0, own, np.maximum(factor(other_cells, other_w), 1.0))
+
+
+def _merged_cells(content):
+    """Number of the merged cell of each cell: above MAX_ROW_CELLS neighbours share one of equal content."""
+    import numpy as np
+    if len(content) <= MAX_ROW_CELLS:
+        return np.arange(len(content))
+    ends = np.cumsum(content) / np.sum(content)
+    return np.unique(np.minimum((ends * MAX_ROW_CELLS).astype(int), MAX_ROW_CELLS - 1), return_inverse=True)[1].ravel()
+
+
+def row_level_test(observed: float, reference, target, n_cells: int, resamples: int, rng, level: float):
+    """(p-value, critical distance) of a KS distance when all rows are independent and both samples have one distribution. It
+    is drawn from the pooled cell fractions, each sample counting with its effective number of rows, so it is exact in the
+    ties: cell counts are multinomial for equal weights; for others a cell content is a Poisson count times its mean weight,
+    and the total is divided out to first order. reference, target: (cell of each row, positive weights)."""
+    import numpy as np
+    rows = [effective_groups(w) for _, w in (reference, target)]
+    pooled = sum(n * np.bincount(c, w, minlength=n_cells) / w.sum() for n, (c, w) in zip(rows, (reference, target)))
+    merged = _merged_cells(pooled)
+    pooled = np.bincount(merged, pooled)
+    pooled /= pooled.sum()
+    samples = [(merged[c], w) for c, w in (reference, target)]
+    factors = [relative_weights(*samples[i], *samples[1 - i], len(pooled)) for i in (0, 1)]
+    below, distances = np.cumsum(pooled), []
+
+    def moved(n, factor, m):
+        if (factor == 1).all():
+            return np.cumsum(rng.multinomial(round(n), pooled, size=m), axis=1) / round(n) - below
+        expected = np.divide(n * pooled, factor, out=np.zeros_like(pooled), where=factor > 0)
+        sums = np.cumsum(rng.poisson(expected, size=(m, len(pooled))) * (factor / n), axis=1)
+        return sums - below * sums[:, -1:]
+
+    for first in range(0, resamples, RESAMPLES_PER_CHUNK):
+        m = min(RESAMPLES_PER_CHUNK, resamples - first)
+        distances.append(np.max(np.abs(moved(rows[0], factors[0], m) - moved(rows[1], factors[1], m)), axis=1))
+    return _tail(np.concatenate(distances), observed, level)
+
+
+def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=(), level=0.05, row_rng=None) -> dict:
     """p-values of KS and binned chi2 of one feature from resampled groups. reference, target: (x, positive weights,
     group codes or None). parts: masks of target rows (periods), each compared with the whole reference by KS.
-    critical_d: the distance above which the KS p-value is below the level."""
+    critical_d: the distance above which the KS p-value is below the level. With row_rng the KS p-values and critical_d are the
+    larger ones of the group bootstrap and of row_level_test: both have to reject."""
     import numpy as np
     (xr, wr, kr), (xt, wt, kt) = reference, target
 
@@ -276,18 +354,20 @@ def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=
         return np.diff(difference, axis=-1, prepend=0.0) ** 2 @ inverse
 
     observed = [ks(ref.observed - t.observed) for t in targets] + [chi2(binned[0].observed - binned[1].observed)]
-    not_smaller, distances = np.zeros(len(observed)), []
+    draws = [[] for _ in observed]
     for first in range(0, resamples, RESAMPLES_PER_CHUNK):
         m = min(RESAMPLES_PER_CHUNK, resamples - first)
         moved = ref.deviations(m)
-        drawn = [ks(moved - t.deviations(m)) for t in targets]
-        distances.append(drawn[0])
-        drawn.append(chi2(binned[0].deviations(m) - binned[1].deviations(m)))
-        not_smaller += [np.sum(d >= o - 1e-12 * max(1.0, o)) for d, o in zip(drawn, observed)]
-    p = ((1 + not_smaller) / (resamples + 1)).tolist()
-    allowed = max(math.ceil(level * (resamples + 1)) - 2, 0)  # most draws not below the distance that still give p < level
-    critical = float(np.sort(np.concatenate(distances))[-1 - allowed])
-    return {"ks": p[0], "parts": p[1:-1], "chi2": p[-1], "cells": len(grid), "critical_d": critical}
+        for drawn, t in zip(draws, targets):
+            drawn.append(ks(moved - t.deviations(m)))
+        draws[-1].append(chi2(binned[0].deviations(m) - binned[1].deviations(m)))
+    *distances, (chi2_p, _) = [_tail(np.concatenate(d), float(o), level) for d, o in zip(draws, observed)]
+    if row_rng is not None:
+        for i, (rows, d) in enumerate(zip((slice(None), *parts), observed)):
+            by_rows = row_level_test(float(d), (cells_r, wr), (cells_t[rows], wt[rows]), len(grid), resamples, row_rng, level)
+            distances[i] = tuple(map(max, distances[i], by_rows))
+    return {"ks": distances[0][0], "parts": [p for p, _ in distances[1:]], "chi2": chi2_p, "cells": len(grid),
+            "critical_d": distances[0][1]}
 
 
 def _group_codes(labels, name: str):
@@ -437,14 +517,19 @@ def auc_test(sr, wr, kr, st, wt, kt, alpha: float) -> dict:
 
 def rank_sum_test(sr, wr, st, wt, alpha: float):
     """One-sided p-value and critical AUC of the rank-sum test for independent rows, with the variance of the pooled scores
-    (ties included) and the effective numbers of rows. Groups only add to this variance, and it does not vanish when a
-    rare value is missing in a small sample. Returns (1, None) when all scores are equal."""
+    (ties included), the effective numbers of rows and, for weights that depend on the score, relative_weights. Groups
+    only add to this variance, and it does not vanish when a rare value is missing in a small sample. Returns (1, None) when all scores are equal."""
     import numpy as np
     from scipy.special import ndtr, ndtri
     rows_r, rows_t = effective_groups(wr), effective_groups(wt)
     both = rows_r + rows_t
     pooled, w = np.concatenate([sr, st]), np.concatenate([wr / wr.sum() * rows_r, wt / wt.sum() * rows_t]) / both
-    variance = float(np.sum(w * (_below(pooled, pooled, w) - 0.5) ** 2)) * both ** 2 / ((both - 1) * rows_r * rows_t)
+    square = w * (_below(pooled, pooled, w) - 0.5) ** 2
+    cells = np.unique(pooled, return_inverse=True)[1].ravel()
+    merged = _merged_cells(np.bincount(cells, w))[cells]
+    (cr, ct), n_cells = np.split(merged, [len(sr)]), int(merged.max()) + 1
+    variance = sum(float(np.sum(square * relative_weights(*sample, n_cells)[merged])) / rows
+                   for sample, rows in (((cr, wr, ct, wt), rows_r), ((ct, wt, cr, wr), rows_t))) * both / (both - 1)
     if variance < 1e-24:
         return 1.0, None
     auc = float(np.sum(wt * _below(st, sr, wr)) / wt.sum())
@@ -579,12 +664,14 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         n_columns = n_features
     else:
         n_columns = 1 + 2 * n_features + (n_features * (n_features - 1) // 2 if products is None else len(products))
-    out = {"status": "not-run", "reason": None, "reason_detail": None, "rejects": None, "auc": None, "auc_se": None, "t": None, "dof": None,
-           "p": None, "perfect_separation": False,
+    out = {"status": "not-run", "reason": None, "reason_detail": None, "rejects": None, "auc": None, "auc_se": None,
+           "t": None, "dof": None, "p": None, "perfect_separation": False,
            "n_test_groups": {"reference": len(np.unique(kr[held_r])), "target": len(np.unique(kt[held_t]))},
            "n_eff_test_groups": {"reference": effective_groups(wr[held_r], kr[held_r]) if held_r.any() else 0.0,
                                  "target": effective_groups(wt[held_t], kt[held_t]) if held_t.any() else 0.0},
            "n_train_rows_per_sample": {"reference": int((~held_r).sum()), "target": int((~held_t).sum())},
+           "n_eff_train_rows_per_sample": {name: effective_groups(w[~held]) if (~held).any() else 0.0
+                                           for name, w, held in (("reference", wr, held_r), ("target", wt, held_t))},
            "n_train_rows": n_train, "n_columns": n_columns, "critical_auc": None, "classifier": classifier,
            "alpha": alpha, "seed": seed}
     short = _shortages((("reference", wr, None if gr is None else kr), ("target", wt, None if gt is None else kt)), 0)
@@ -592,9 +679,16 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         return {**out, "reason": "too-few-groups", "reason_detail": short}
     if classifier == "logistic" and products is None:
         return {**out, "reason": "too-many-pairs"}
-    fewest = min(effective_groups(w[~held]) if (~held).any() else 0.0 for w, held in ((wr, held_r), (wt, held_t)))
-    if n_train < MIN_ROWS_PER_COLUMN * n_columns or fewest < n_columns * (1 - 1e-9):
-        return {**out, "reason": "too-few-rows-per-column"}
+    lacking = []
+    if n_train < MIN_ROWS_PER_COLUMN * n_columns:
+        lacking.append(f"{n_train} training rows of both samples together, {MIN_ROWS_PER_COLUMN * n_columns} are needed "
+                       f"({MIN_ROWS_PER_COLUMN} per column)")
+    lacking += [f"{name}: {out['n_train_rows_per_sample'][name]} training rows count as {rows:.1f} of equal weight, {n_columns} "
+                "are needed (1 per column)"
+                for name, rows in out["n_eff_train_rows_per_sample"].items() if rows < n_columns * (1 - 1e-9)]
+    if lacking:
+        return {**out, "reason": "too-few-rows-per-column",
+                "reason_detail": f"{'; '.join(lacking)}; {n_columns} columns. {MORE_ROWS}; so do fewer features or --pairs"}
     X = np.vstack([Xr[~held_r], Xt[~held_t]])
     y = np.concatenate([np.zeros((~held_r).sum()), np.ones((~held_t).sum())])
     w = np.concatenate([wr[~held_r] / wr[~held_r].sum(), wt[~held_t] / wt[~held_t].sum()]) * len(y) / 2
@@ -732,6 +826,7 @@ def analyse(args) -> dict:
     result = {"shift_detected": out["shift_detected"], "classifier_auc": clf["auc"], "classifier_z": clf["z"],
               "drivers": out["drivers"], "pair_drivers": out["pair_drivers"], "not_run": out["not_run"], "groups": out["groups"],
               "per_feature": {f: {"ks_d": v["ks"]["d"], "ks_p": v["ks"]["p"], "ks_critical_d": v["ks"]["critical_d"],
+                                  "ks_p_ties": v["ks"]["p_ties"], "few_values": v["few_values"],
                                   "wasserstein": v["wasserstein"]}
                               for f, v in out["features"].items()}}
     if args.outcome == "no-shift" and out["shift_detected"] is None:
@@ -743,7 +838,8 @@ def analyse(args) -> dict:
              "method": "domain_shift_report.py: weighted KS, Wasserstein-1, binned chi2 per feature; two-sample test with a "
                        f"{args.classifier} classifier trained on half of the groups and tested on the other half; alpha "
                        f"{args.alpha}, half for each of the two tests, Bonferroni over {len(feats)} features; p-values of the "
-                       + ("distances for independent rows" if out["resamples"] is None else
+                       + (("distances for independent rows" + (f", with {out['row_draws']} draws for features with ties"
+                                                               if out["row_draws"] else "")) if out["resamples"] is None else
                           f"distances from {out['resamples']} resamples of whole groups"),
              "result": result, "status": "not-checked" if out["shift_detected"] is None else "checked"}
     if args.outcome:
@@ -769,25 +865,51 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
     if period is not None:
         for per in sorted(set(period.tolist())):
             m = period == per
+            if not wt[m].sum() > 0:  # rows of weight zero only: there is no distribution to compare
+                periods[str(per)] = {f: {"ks_d": None, "ks_p": None} for f in feats}
+                continue
             periods[str(per)] = {f: {"ks_d": (r := ks_test(Xr[:, i], wr, Xt[m, i], wt[m]))["d"], "ks_p": r["p"]}
                                  for i, f in enumerate(feats)}
-    grouped, not_run = gr is not None or gt is not None, []
+    grouped, not_run, row_draws = gr is not None or gt is not None, [], None
     fewest = math.ceil(20 * len(feats) / share)  # a bootstrap p-value is at least 1 / (resamples + 1)
     if resamples is not None and resamples < fewest:
         raise InputError(f"at least {fewest} resamples are needed for {len(feats)} features at this alpha")
-    resamples = (resamples or max(MIN_RESAMPLES, fewest)) if grouped else None
+    draws = resamples or max(MIN_RESAMPLES, fewest)
+    resamples = draws if grouped else None
     needed = smallest_dof(thr / 2, SIGNAL_DISTANCE)
     for f in feats:
-        features[f]["ks"]["critical_d"] = _critical_distance(thr, features[f]["ks"]["n_eff"])
-    short = _set_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples, _rng(seed, 1), thr, needed)
+        features[f]["ks"].update(critical_d=_critical_distance(thr, features[f]["ks"]["n_eff"]), p_ties=None)
+    short = _set_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples, _rng(seed, 1), _rng(seed, 2),
+                          thr, needed)
+    for i, f in enumerate(feats):
+        reference, target = (Xr[wr > 0, i], wr[wr > 0]), (Xt[wt > 0, i], wt[wt > 0])
+        values, cells, rows = np.unique(np.concatenate([reference[0], target[0]]), return_inverse=True, return_counts=True)
+        ks, cells = features[f]["ks"], np.split(cells.ravel(), [len(reference[0])])
+        if not (grouped or short) and rows.max() > max(1, rows.sum() / MAX_ROW_CELLS):
+            row_draws = draws
+            ks["p_ties"], ks["critical_d"] = row_level_test(ks["d"], (cells[0], reference[1]), (cells[1], target[1]), len(values),
+                                                            draws, _rng(seed, 3 + i), thr)
+        if len(values) == 1:
+            ks["critical_d"] = None  # nothing varies, so the draws cannot tell which change would be found
+        ks["distinct_values"], features[f]["few_values"] = len(values), None
+        if len(values) <= FEW_VALUES:
+            held = np.bincount(cells[0], reference[1], minlength=len(values)) / reference[1].sum()
+            limit = ks["critical_d"]
+            features[f]["few_values"] = {
+                "values": values.tolist(), "reference_fractions": held.tolist(), "change_of_fraction_found": limit,
+                "loss_not_found": None if limit is None else [v for v, h in zip(values.tolist(), held) if 0 < h <= limit]}
     blind = [f for f in feats if (features[f]["ks"]["critical_d"] or 0) >= 1]
     if blind and not short:
         short = (f"the critical distance is 1 or more for {', '.join(blind[:5])}{' and others' if len(blind) > 5 else ''}: even "
                  f"a complete separation would not be found. {MORE_GROUPS if grouped else MORE_ROWS}")
     if short:
-        not_run.append({"test": "feature-distances", "reason": "too-few-groups" if grouped else "too-few-rows", "detail": short})
-    drivers = sorted((f for f in feats if features[f]["ks"]["p"] is not None and features[f]["ks"]["p"] < thr),
-                     key=lambda f: -features[f]["ks"]["d"])
+        not_run.append({"test": "feature-distances", "reason": "too-few-groups", "detail": short})  # each single row is a group
+
+    def rejects(ks):
+        p = ks["p"] if ks["p_ties"] is None else ks["p_ties"]
+        return p is not None and p < thr
+
+    drivers = sorted((f for f in feats if rejects(features[f]["ks"])), key=lambda f: -features[f]["ks"]["d"])
     clf = split_test(Xr, wr, gr, Xt, wt, gt, alpha=share, seed=seed, classifier=classifier, pairs=pairs,
                      same_group_kind=same_group_kind)
     clf["method"] = (f"{classifier} classifier trained on half of the groups; AUC on the other half, Student's t with the "
@@ -808,15 +930,16 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
     limits = {**LIMITS, "dof_feature_distances": needed, "dof_classifier": smallest_dof(share, SIGNAL_AUC)}
     return {"groups": groups, "limits": limits, "features": features, "classifier_test": clf, "drivers": drivers,
             "pair_drivers": pair_drivers(Xr, wr, gr, Xt, wt, gt, feats, pairs), "feature_threshold": thr,
-            "periods": periods, "resamples": resamples, "shift_detected": shift,
+            "periods": periods, "resamples": resamples, "row_draws": row_draws, "shift_detected": shift,
             "verdict": {True: "shift", False: "no-shift", None: "inconclusive"}[shift], "not_run": not_run}
 
 
-def _set_p_values(features, periods, reference, target, period, bins, resamples, rng, level, dof_needed):
+def _set_p_values(features, periods, reference, target, period, bins, resamples, rng, row_rng, level, dof_needed):
     """Set the p-values of the distances to None where a sample or the part of a period has too few effective groups or
-    rows, and with groups replace the others by those of the group bootstrap. There a p-value below the level also needs
-    the row-level p-value below it: the spread between few groups can miss a rare value, and groups only add to the spread
-    of independent rows. resamples: None without groups. Returns the reason when a sample as a whole is short, or None."""
+    rows, and with groups replace the others by those of the group bootstrap. There the
+    p-value is the larger one of the bootstrap and of independent rows (row_level_test): the spread between few groups can
+    miss a rare value, and groups only add to the spread of independent rows.
+    resamples: None without groups. Returns the reason when a sample as a whole is short, or None."""
     if period is not None:
         period = period[target[1] > 0]
     Xr, wr, gr = _checked_sample(*reference, "reference")
@@ -835,12 +958,11 @@ def _set_p_values(features, periods, reference, target, period, bins, resamples,
                 ks["critical_d"] = None
         elif resamples:
             drawn = bootstrap_p_values((Xr[:, i], wr, kr), (Xt[:, i], wt, kt), bins, resamples, rng,
-                                       [masks[v] for v in usable], level)
-            ks.update(p=max(drawn["ks"], min(ks["p"], level)), cells=drawn["cells"],
-                      critical_d=max(drawn["critical_d"], ks["critical_d"]))
+                                       [masks[v] for v in usable], level, row_rng)
+            ks.update(p=drawn["ks"], cells=drawn["cells"], critical_d=drawn["critical_d"])
             chi2["p"] = drawn["chi2"]
             for v, p in zip(usable, drawn["parts"]):
-                periods[v][name]["ks_p"] = max(p, min(periods[v][name]["ks_p"], level))
+                periods[v][name]["ks_p"] = p
         for v in periods:
             if v not in usable:
                 periods[v][name]["ks_p"] = None
