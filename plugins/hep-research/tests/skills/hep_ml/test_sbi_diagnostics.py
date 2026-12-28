@@ -274,6 +274,8 @@ class PosteriorReport(unittest.TestCase):
         d = normal(39, 1000, 30)
         report = call({**d, "weight": np.ones((1000, 30))}, *BINNED)[1]
         self.assertTrue(any("weight is not used" in n for n in report["notes"]))
+        report = call({**d, "event_weights": np.ones(1000)}, *BINNED)[1]  # one per simulation: the name tells
+        self.assertTrue(any("event_weights is not used" in n for n in report["notes"]))
 
     def test_a_column_with_one_value_per_draw_is_named(self):
         """Under any name, as array, list column and table with one row per draw; the verdict stays. Others are not named."""

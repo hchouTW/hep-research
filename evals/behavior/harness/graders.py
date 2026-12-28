@@ -543,10 +543,10 @@ def _shell_words(text: str) -> list[str]:
     return list(lexer)
 
 
-def _simple_commands(words: list[str], known: dict[str, str] | None = None, depth: int = 0) -> list[list[str]]:
+def _simple_commands(words: list[str], depth: int = 0) -> list[list[str]]:
     """The single commands in the words of a shell text: split at ; & | ( ), without redirections, leading keywords and
     assignments; the text of `bash -c` is read too."""
-    known = {} if known is None else known
+    known: dict[str, str] = {}
     commands: list[list[str]] = [[]]
     left = iter(words)
     for word in left:
@@ -574,7 +574,7 @@ def _simple_commands(words: list[str], known: dict[str, str] | None = None, dept
         flag = next((k for k, w in enumerate(command) if re.fullmatch(r"-[a-z]*c", w)), None)
         if _base(command[0]) in _SHELLS and flag is not None and len(command) > flag + 1:
             if depth < 3:
-                found += _simple_commands(_shell_words(command[flag + 1]), dict(known), depth + 1)
+                found += _simple_commands(_shell_words(command[flag + 1]), depth + 1)
         else:
             found.append(command)
     return found

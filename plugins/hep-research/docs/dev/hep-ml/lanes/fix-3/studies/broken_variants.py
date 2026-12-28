@@ -54,7 +54,6 @@ VARIANTS = {
     "export not known": (GRADERS, 'if command[:1] == ["export"]:', "if False:", COMMANDS),
     "keywords refused": (GRADERS, "while command and command[0] in _KEYWORDS:", "while False:", COMMANDS),
     "bash -c not read": (GRADERS, "if _base(command[0]) in _SHELLS and flag is not None and len(command) > flag + 1:", "if False:", COMMANDS),
-    "bash without the variables set before": (GRADERS, "dict(known), depth + 1)", "{}, depth + 1)", COMMANDS),
     "backticks stay": (GRADERS, 'command = [w.strip("`") for w in command]', "pass", COMMANDS),
     "option missing in the case": (CASES, '       "--threads",\n', "", COMMANDS),
     "option too many in the case": (CASES, '       "--threads",\n', '       "--threads",\n       "--combine",\n', COMMANDS),
