@@ -37,7 +37,9 @@ Subcommands:
                     OFF count M ~ Pois(tau b) or a Gaussian measurement, e from a binomial count K of M trials or a
                     Gaussian measurement (or known); the interval {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, s-hat
                     the MLE bounded at s >= 0, z = Phi^-1((1 + CL)/2) (two-sided, so the interval goes over from an
-                    upper limit to two-sided without a choice; profile fits are the engine's). Below the
+                    upper limit to two-sided without a choice; profile fits are the engine's, replaced by the exact
+                    minimum of the convex problem when they fail or stop above it: with toys counted as the event
+                    rolke_exact_minimum of fit_diagnostics). Below the
                     asymptotic-counts threshold the asymptotic interval needs calibration: with --toys the engine's
                     Feldman-Cousins construction on this model replaces it (method switched), without toys the run is
                     incomplete (exit 3) and the asymptotic interval is reported under not_used.
@@ -115,6 +117,7 @@ from core.stats import applicability  # noqa: E402
 from core.stats import intervals as iv  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 from core.stats import toy_ensemble as te  # noqa: E402
+from core.stats.fit_diagnostics import EDM_TOL  # noqa: E402
 
 LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/rare_event_limits.py"   # key of the declarations in the applicability table
@@ -574,7 +577,7 @@ class RolkeSetup:
         bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
         fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
         try:
-            fit = iv.Problem(fixed.model(), "s").fit(None, None)
+            fit = _RolkeProblem(fixed.model(), fixed).fit(None, None)
         except ms.ModelEvaluationError:   # the limit cannot be evaluated: rolke reports limit_not_evaluated
             return math.nan
         return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else math.nan
@@ -680,8 +683,11 @@ class _RolkeProblem(iv.Problem):
     nearby edge. The bounds are the images of those of e; the returned point is in e. With k = m the minimum is the
     bound itself and the fit in e is kept.
 
-    A fit that does not converge is replaced by the exact minimum (exact_minimum), counted once in the log, by its
-    final verdict, and as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays failed."""
+    A fit that does not converge, or that converges more than EDM_TOL in the NLL above the exact minimum
+    (exact_minimum), is replaced by it. The second happens on a flat profile: at large s the minimum in e is narrower
+    than the finite-difference step, and the fit accepts a point beside it. Each fit is counted once in the log, by its
+    final verdict, and a replaced one also as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays
+    failed; every other fit is the numerical one, unchanged."""
 
     def __init__(self, model, setup: RolkeSetup) -> None:
         super().__init__(model, "s")
@@ -693,11 +699,10 @@ class _RolkeProblem(iv.Problem):
             found = self._numerical_fit(dataset, mu, starts)
         finally:
             self.log = log
-        if not found.ok:
-            exact = self.exact_minimum(dataset, mu)
-            if math.isfinite(exact.nll):
-                found = exact
-                log.events[EXACT_EVENT] += 1
+        exact = self.exact_minimum(dataset, mu)
+        if math.isfinite(exact.nll) and (not found.ok or found.nll - exact.nll > EDM_TOL):
+            found = exact
+            log.events[EXACT_EVENT] += 1
         log.record(iv._Verdict(found))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
         return found
 

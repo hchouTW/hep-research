@@ -798,6 +798,79 @@ class Rolke(unittest.TestCase):
         found = prob.log.summary()
         self.assertEqual((found["observed"]["fits"], found["observed"]["failed"], found["events"]), (1, 1, {}))
 
+    # sci-fix ROLKE-FLAT-PROFILE-END: a converged fit above the exact minimum moved the upper end of a flat profile
+    def test_flat_profile_end_against_scipy_densities(self):
+        """Oracle (third party): the upper end from scipy.stats' Poisson, binomial and normal densities, minimized over
+        ln b and ln e by scipy.optimize (Nelder-Mead from three starts, no plugin code), and brentq in ln s. OFF 200 at
+        tau 0.5 with 1 of 1 trials printed 7.5e7 instead of 4.3e10 (n 30000, CL 0.9999999)."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+
+        def least(n, s, eff):   # s None: the global fit, over ln s too
+            def nll(q):
+                b, e = math.exp(q[0]), math.exp(min(q[1], 0.0))
+                signal = e * (s if s is not None else math.exp(q[2]))
+                term = (-stats.binom.logpmf(1, 1, e) if eff is None else
+                        -stats.norm.logpdf(eff[0], e, eff[1]) + stats.norm.logpdf(0.0, 0.0, eff[1]))
+                return (term - stats.poisson.logpmf(n, signal + b) - stats.poisson.logpmf(200, 0.5 * b)
+                        + 1e3 * max(q[1], 0.0))
+            best = math.inf
+            for e0 in (0.9, min(1.0, 1.01 * (n - 400) / s), min(1.0, 2.0 * n / s)) if s is not None else (0.8, 0.9, 0.95):
+                q0 = [math.log(400.0), math.log(e0)] + ([] if s is not None else [math.log((n - 400) / e0)])
+                for _ in range(3):   # restarts of the simplex
+                    r = optimize.minimize(nll, q0, method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-9,
+                                                                                  "maxiter": 4000, "maxfev": 4000})
+                    q0 = list(r.x)
+                best = min(best, float(r.fun))
+            return best
+        for n, cl, eff in ((30000, 0.99999, None), (30000, 0.9999999, None),
+                           (30000, 0.999, (0.8, 0.08))):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            low = least(n, None, eff)
+            out, _ = R.rolke(R.RolkeSetup(n, off=200, tau=0.5, **({"eff_trials": 1, "eff_passed": 1} if eff is None else
+                                                                  {"eff": eff[0], "sigma_eff": eff[1]})), cl, None)
+            end = math.exp(optimize.brentq(lambda v: 2 * (least(n, math.exp(v), eff) - low) - z2,
+                                           math.log(1.05 * n / (eff or (1.0,))[0]), math.log(1e13), xtol=1e-7))
+            asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertAlmostEqual(asym["upper"] / end, 1.0, delta=1e-4, msg=str((n, cl, eff, end)))
+
+    def test_flat_profile_rises_with_ln_s_against_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): with e s and b held at their best values the NLL of 1 of 1 trials is
+        -ln[Binomial(1, e) at 1] + constant = ln s + constant, so between two s with e < 1 the conditional NLL rises by
+        exactly ln(s2 / s1). Also an invariant of any correct fit: the best e s and b do not depend on s. A kept fit lies
+        within EDM_TOL = 1e-5 of the minimum: 2e-5 in a difference, sqrt(2e-5) = 0.0045 relative in e."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, mean = sympy.symbols("s mean", positive=True)
+        term = sympy.expand_log(-sympy.log(density(Binomial("K", 1, mean / s_))(1)), force=True)
+        rise = sympy.lambdify(s_, term - term.subs(s_, 1), "math")
+        for n, off, tau in ((30000, 200, 0.5), (100000, 200, 0.5), (1000, 4, 2.0)):
+            setup = R.RolkeSetup(n, off=off, tau=tau, eff_trials=1, eff_passed=1)
+            prob = R._RolkeProblem(setup.model(), setup)
+            glob = prob.fit()
+            fits = [(s, prob.profile(None, s, glob)) for s in (3.0 * n, 100.0 * n, 1e4 * n)]
+            for (s1, first), (s2, second) in zip(fits, fits[1:]):
+                self.assertTrue(first.ok and second.ok)
+                self.assertAlmostEqual(second.nll - first.nll, rise(s2) - rise(s1), delta=2e-5)
+                self.assertAlmostEqual(second.x[2] * s2 / (first.x[2] * s1), 1.0, delta=0.01)
+
+    def test_converged_fits_are_kept(self):
+        """Negative control: where the numerical fit is right it is used as it is, and no fit is replaced."""
+        for extra in ({"b": 10.0, "sigma_b": 3.0}, {"off": 20, "tau": 2.0, "eff_trials": 50, "eff_passed": 49},
+                      {"b": 10.0, "eff": 0.8, "sigma_eff": 0.08}):
+            setup = R.RolkeSetup(50, **extra)
+            prob = R._RolkeProblem(setup.model(), setup)
+            glob = prob.fit()
+            self.assertEqual(glob.x, prob._numerical_fit(None, None, ()).x)
+            for mu in (0.0, 20.0, 45.0, 90.0):
+                self.assertEqual(prob.profile(None, mu, glob).x, prob._numerical_fit(None, mu, [glob.x]).x)
+            self.assertEqual(prob.log.summary()["events"], {})
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
