@@ -1,0 +1,27 @@
+unit: B1
+status: G1 to G8 passed; ACC not passed, one row of the card is not met
+base: ed6cc5966b6ecc90fb771a81ddcc5c7ba76c9a81  # integration branch with B2, taken in; train 13 (C2) is newer and not taken in
+head: eb5ed9e6f00cc057dd0f799bc7ad2f19352be5ac  # later commits change only this folder
+card_sha256: 5e3326a6d8c560c95b3caa405ddbc879a49d801851e54728bcbd328dab95e998  # changed after its first commit; the card says what and when, the limits stayed
+gates:  # evidence in <work root>/lanes/b1/evidence/
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: fail}  # G9: no statement from a publication
+run_folders: {static: 538, modules: 539, backends: 540, readers: 537, comparison_variants_timing: 513, coverage: 503, trained_models: 487}
+study_commits: {coverage: 5ff7aee92, trained_models: c37e4c85d, comparison_variants_timing: 07a828593}
+acc:
+  rows_of_WP_B: {per_bin: met, uncertainty_500_toys: met, defaults: met}
+  not_met: card, coverage study; 8 of 1087 settings outside the limits, all with tied scores
+earlier_runs:
+  443: coverage study, 21 settings outside the limits; the chosen-cut uncertainty was too large at 25 entries, corrected
+  488: repeated study with new seeds, 8 settings; 503 has the same toys and one more column
+  445: 2 of 41 broken variants found by no test, tests added
+  489: 4 of 47 broken variants found by no test, test of the written formula added
+  "510, 511": stale inventories, a script name without its path, a skip reason; corrected
+studies:
+  broken_variants: 47 of 47 found
+  comparison_with_parent: 205 runs and 841 combinations of faults, only the added fields differ
+  large_sample: 1000000 rows, 20 bins, 3 targets in about 2 s and 0.27 GB
+review: {rounds: 0, open_findings: 0}
+joins_passed: []
+open_points:
+  - decision on the row that is not met (Section 3.8, step 3 or 4); texts-for-other-files.md for F2, lane A and the README
+next_action: decision of the orchestrator on ACC, then review
