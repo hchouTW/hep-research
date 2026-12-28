@@ -37,7 +37,7 @@
    "asymptotic uncertainty of the lifetime"
   ],
   "bias": "yields can have any size and sign; the uncertainty is wrong by up to many orders of magnitude, in both directions",
-  "trigger": "yields: small, narrow or dominant signals, where a full Newton step leaves the region of positive density; uncertainty: a lifetime below 0.1 or above 100 in the unit of the input, or more than 20,000 events"
+  "trigger": "yields: small, narrow or dominant signals, where a full Newton step leaves the region of positive density; uncertainty: a lifetime far from one in the unit of the input, more than about 3,000 events, or a broad signal, whose yields are nearly degenerate (0.93.0: 20.37 instead of 0.248 with 10,000 events, a signal of width 0.6 and a lifetime of 1.49); the output does not show it"
  },
  "applies_to": {
   "artifact_types": [],
@@ -45,7 +45,7 @@
    "producer": [
     "skills/hep-statistics/scripts/sweighted_fit.py"
    ],
-   "how_to_recognize": "a negative signal or background yield is printed; or the lifetime is outside 0.1 to 100; or there are more than 20,000 events"
+   "how_to_recognize": "sigma.asymptotic was used, whatever the sample; or a negative signal or background yield is printed"
   }
  },
  "remedy": "Run the tool again on the same input with the fixed version.",

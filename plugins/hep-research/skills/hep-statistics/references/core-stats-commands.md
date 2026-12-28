@@ -505,6 +505,8 @@ The nodes must form the full rectilinear grid, at least two per axis. Paths are 
   recommended for a common normalization in `combinations.md`), and/or alternative sets fitted one by one, with `model_set()` and
   `envelope()` (min-max, a hep-theory prescription, never Gaussian) over the fitted parameters and combinations.
   `cross_section_uncertainty.mode` records `none`, `nuisance`, `model-set` or `nuisance+model-set`.
+- **Kinks:** the interpolated chi2 has kinks at the nodes; the fit searches on from cell to cell and warns when the best
+  fit is on a node, where the errors use the mean slope over both cells.
 - **No extrapolation:** interpolation is multilinear in the fit coordinates; a start or an evaluation outside the
   grid, or a best fit on an edge with chi2 still falling outward, is refused (exit 1).
 - **Degenerate directions:** the Fisher matrix J^T C^-1 J (J over one grid cell; the nuisance profiled) is
@@ -1147,6 +1149,8 @@ the model; a fit that stops on a bound must be a valid boundary minimum (`fit_di
 condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys N` needs `--seed` and `--ensemble`
 (no default); `plug-in` needs `--theta-gen '{"nuisance": value}'`; failed toy fits are counted (status
 `incomplete`). A toy construction runs on the grid `--poi-range LO HI` with `--points` values (default 41).
+Limits and intervals do not depend on the unit of the POI. Up to 0.93.0 those of `cls`, `pcl` and the exact `neyman` were
+wrong, or the interval was empty, with status ok, when one signal event was a small POI value.
 
 - `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
   free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
@@ -1175,14 +1179,16 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   `--step` and `--plain-construction` apply to the exact route.
 - `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
   `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
-  R8 acceptance regions on a POI grid of `--step` (default 0.001); the Feldman-Cousins upper ends are made
+  R8 acceptance regions on a POI grid of `--step` (in POI units; default: the POI value of 0.001 signal events; refused
+  outside 0.0001 to 0.1 signal events); the Feldman-Cousins upper ends are made
   non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
   `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
   models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
   MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`). The toy
   p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, so few toys do not under-cover.
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
-  is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
+  gives `"empty": true`, both ends null, an `empty-interval` warning and status `incomplete` (exit 3, reason
+  `empty-interval`; ok up to 0.93.0), on the toy path too. On the toy path the fit on
   the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
   only the POI's bound, by the q-mu test that is identically 0 there, is not a result: the grid cannot tell an upper
   end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100` with 41 points: exact
@@ -1197,7 +1203,8 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   no b-only toy reaches the observed statistic leaves CLs unresolved and is skipped in the crossing (warning); a
   limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
   value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
-  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
+  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0. The asymptotic search starts several
+  standard deviations above the best fit; an upper end of `--poi-range` ends the CLs+b search at 64 times its value.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
   Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
   the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
@@ -2331,7 +2338,10 @@ imported when used) runs four inferences of flavour physics on supplied events; 
 - `time-fit --input F`: tagged decay-time fit of `S`, `C` (any of `tau`, `dgamma`, `dm`, `A_dg` can be freed) with a
   Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
   the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
-  (`uncertainty.calibration`).
+  (`uncertainty.calibration`). With `dm` and `S` or `C` free, `dm` is scanned over the start +- 3 / `tau` and the lowest
+  minimum is given; `dm_search` lists the others with their -ln L above it. If -ln L is lowest where no minimum exists
+  (`dm` to 0 with `S` beyond all bounds) or parameters are degenerate, the fit fails (exit 1) without uncertainties:
+  take `dm` out of `free` and give its known value.
 
 Weights (`weights`, not for `tagging`): `none`, `known` (sandwich covariance) or `sweights` from declared
 discriminant densities (the stacked estimating-equation covariance of Langenbruch, the one of the unbinned adapter);

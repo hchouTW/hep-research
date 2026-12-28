@@ -8,7 +8,7 @@
   "COVARIANCE-FIT-DOF-ABSOLUTE-STEP",
   "COVARIANCE-FIT-PARAMETER-UNIT"
  ],
- "summary": "covariance_fit.py: fitted parameters were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit; covariance_fit.py: a small parameter next to a bound was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0), and fits of fluxes far from one were refused; such a parameter is now fitted in units of its error.",
+ "summary": "covariance_fit.py: fitted parameters were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit; covariance_fit.py: a small parameter next to a bound, or in a box narrower than its error, was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0); the error of a parameter above about 1e4 times its error was up to a factor 2 too large (a line position); fits of fluxes far from one were refused; search and Hessian now use every parameter's error, centred on the fit.",
  "affected": [
   {
    "paths": [
@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "292b81d2c85bab2aca856288039c88f884c9de1d"
+    "fixed_commit": "e0fd22705e03a718beed879a46826ffec6f99a54"
    }
   }
  ],
@@ -36,8 +36,8 @@
    "best fit and errors",
    "degrees of freedom and p-value"
   ],
-  "bias": "too many degrees of freedom, so the p-value is too large; a small parameter with a bound at zero is printed as zero",
-  "trigger": "a parameter whose error is below 0.002 max(1, |value|) or above 10 in the unit of the input (fluxes, a mass in eV)"
+  "bias": "too many degrees of freedom, so the p-value is too large; a small parameter with a bound is printed on the bound; the error of a parameter above 1e4 times its error is up to a factor 2 too large",
+  "trigger": "a parameter whose error is below 0.002 max(1, |value|) or above 10 in the unit of the input (fluxes, a mass in eV, a line position known to 1e-4 of its value), also in a box narrower than its error"
  },
  "applies_to": {
   "artifact_types": [],
@@ -48,8 +48,9 @@
    "how_to_recognize": "the printed dof is not the number of points minus the number of free parameters (plus constraints); or a parameter is printed on its bound; or a printed error is below 0.002 max(1, |value|) or above 10"
   }
  },
- "remedy": "Run the tool again on the same input with the fixed version.",
+ "remedy": "Run the tool again on the same input with the fixed version. A fit that is then refused because the errors cannot be resolved needs other parameters (a line in x minus its mean).",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/292b81d2c85bab2aca856288039c88f884c9de1d"
+  "https://github.com/hchouTW/hep-research/commit/292b81d2c85bab2aca856288039c88f884c9de1d",
+  "https://github.com/hchouTW/hep-research/commit/e0fd22705e03a718beed879a46826ffec6f99a54"
  ]
 }

@@ -839,8 +839,9 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertNotIn("multistart", r)
         self.assertNotIn("warnings", r)
 
-    def test_broken_power_law_from_a_far_break_is_refused_not_trapped(self):
-        # caught: from a break start 4 times too high the fit stops on a flat direction and is refused (exit 1)
+    def test_broken_power_law_from_a_far_break_is_refused_or_right(self):
+        # from a break start 4 times too high the fit is refused (0.93.0: it stops on a flat direction, exit 1) or ends
+        # at the minimum that the near start finds (0.94.0); it never gives another point as a result
         _need_scipy(self)
         import covariance_fit as cf
         import random
@@ -855,12 +856,20 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         cov = [[(0.03 * flux(x[i])) ** 2 if i == j else 0.0 for j in range(16)] for i in range(16)]
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "b.json"
-            for start, want in (([2.0, 2.0, 3.0, math.log(2.0)], 0), ([2.0, 2.0, 3.0, math.log(40.0)], 1)):
-                p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov, "start": start}))
+            ends = {}
+            for name, position in (("near", 2.0), ("far", 40.0)):
+                p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov,
+                                         "start": [2.0, 2.0, 3.0, math.log(position)]}))
                 code, out = _run_main(cf.main, ["fit", "--input", str(p)])
-                self.assertEqual(code, want, out)
-                if code == 0:
-                    self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+                if name == "far" and code == 1:
+                    continue
+                self.assertEqual(code, 0, out)
+                ends[name] = out
+            for out in ends.values():
+                self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+                self.assertAlmostEqual(out["chi2"], ends["near"]["chi2"], delta=1e-4)
+                for got, want, error in zip(out["theta"], ends["near"]["theta"], ends["near"]["theta_errors"]):
+                    self.assertAlmostEqual(got, want, delta=0.01 * error)
 
     def test_calorimeter_shape_fit_keeps_the_fit_warnings(self):
         # fixed in R7b: _minimize dropped FitResult.warnings, so a converged fit with an ill-conditioned Hessian

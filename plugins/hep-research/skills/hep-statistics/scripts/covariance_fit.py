@@ -351,13 +351,11 @@ def model_fn(name, x, options=None, allow_plugin=False, base_dir=None):
     raise CovFitError(f"unknown model {name!r}")
 
 
-ORDINARY = (2e-3, 10.0)   # smallest error / max(1, |x|) and largest error of a parameter fitted in its own unit
-UNIT_FLOOR = 100.0        # size of a coordinate in errors below which _verdict's steps do not shrink (0.01 error)
-
 
 def _conditional_error(fun, x, i, lo=None, hi=None):
     """Error of coordinate i of -2 ln L = fun near x with the others held, within a factor 3: the distance over which the
-    second difference is about 2; one-sided next to a bound. None when there is none (flat, concave or undefined)."""
+    second difference is about 2, searched outwards from 1e-6 |x|; one-sided next to a bound. None when there is none
+    (flat, concave or undefined)."""
     def value(d):
         z = np.array(x, dtype=float)
         z[i] += d
@@ -382,39 +380,41 @@ def _conditional_error(fun, x, i, lo=None, hi=None):
             return math.inf      # wider than the box
         return v if math.isfinite(v) else math.inf
     least = max(0.2, 1e-10 * abs(f0))       # above the rounding of a start far from the minimum
-    s = abs(float(x[i])) or (hi - lo if lo is not None and hi is not None else 1.0)
-    d = second(s)
+    s = 1e-6 * (abs(float(x[i])) or (hi - lo if lo is not None and hi is not None else 1.0))
+    inside, outside = 0.0, math.inf         # distances with a second difference below and above the range
     for _ in range(700):
-        if d <= 100 * least:
-            break
-        s *= max(0.1, math.sqrt(10 * least / d)) if math.isfinite(d) else 0.1
         d = second(s)
-    for _ in range(700):
         if least <= d <= 100 * least:
             return s
-        s *= min(10.0, math.sqrt(10 * least / d)) if d > 0 else 10.0
-        if s > 1e290 or not math.isfinite(d := second(s)) or d > 100 * least:
+        if d < least:                      # rounding, a flat or a concave part: further out
+            inside = s
+            s = 10.0 * s if outside == math.inf else math.sqrt(s * outside)
+        else:                               # too far, or undefined there
+            outside = s
+            s = 0.1 * s if inside == 0.0 else math.sqrt(s * inside)
+        if s > 1e290 or inside and outside <= inside * (1 + 1e-9):
             return None
     return None
 
 
 def _parameter_units(fun, x, bounds=None):
-    """Unit of every parameter for the minimizer: 1, or its error at the start x where that is above 10 or below
-    0.002 max(1, |x|) (ORDINARY). The difference steps of BFGS and _verdict and the distance that counts as "on the
-    bound" are sized for parameters of order one; a flux of 1e-8 would otherwise be put on its bound or refused."""
+    """The size of every parameter at x: its error, else (none found: a box narrower than the error, a flat direction) the
+    width of its box, else |x|, else 1. Steps, stop conditions and the distance that counts as "on the bound" are
+    fractions of it: a parameter has no size of its own, whether it is 1e-8 or 1e8."""
     units = np.ones(len(x))
     for i in range(len(x)):
         lo, hi = (bounds[i] if bounds is not None and bounds[i] is not None else (None, None))
         e = _conditional_error(fun, x, i, lo, hi)
-        if e is not None and not ORDINARY[0] * max(1.0, abs(x[i])) <= e <= ORDINARY[1]:
-            units[i] = e
+        if e is None:
+            e = hi - lo if lo is not None and hi is not None else abs(float(x[i])) or 1.0
+        units[i] = e
     return units
 
 
-def _hessian(fun, x, rel=1e-4, floor=1e-2):
-    """Central finite-difference Hessian of a scalar function (the BFGS inverse-Hessian estimate is not an error)."""
+def _hessian(fun, x, h):
+    """Central finite-difference Hessian of a scalar function with the steps h (the BFGS inverse-Hessian estimate is not
+    an error)."""
     x = np.asarray(x, dtype=float)
-    h = rel * np.maximum(np.abs(x), floor)
     k = len(x)
     out = np.zeros((k, k))
     for i in range(k):
@@ -432,49 +432,80 @@ def _hessian(fun, x, rel=1e-4, floor=1e-2):
 EDM_MAX = 2e-5  # in -2 ln L units: 1e-5 in NLL, as core/stats/fit_diagnostics.py
 
 
-def _verdict(fun, x, floor=1e-2):
-    """Gradient, Hessian and EDM at x; refuses a non-positive-definite Hessian or EDM above EDM_MAX. floor: the size
-    below which a coordinate's step does not shrink (UNIT_FLOOR for a coordinate in units of its error)."""
+FLAT = 1e-6     # curvature along an axis of _verdict's second Hessian, about 2 where it is measured: below, flat
+
+
+def _verdict(fun, x):
+    """(Hessian, EDM, covariance) at x; refuses a non-positive-definite Hessian or EDM above EDM_MAX. Difference steps are
+    fractions of the size of each parameter there (_parameter_units), and then of the errors along the axes of that first
+    Hessian: with a strong correlation (a line far from the origin) the parameters one by one do not resolve them."""
     x = np.asarray(x, dtype=float)
-    h = 1e-5 * np.maximum(np.abs(x), floor)
-    g = np.array([(fun(x + e) - fun(x - e)) / (2 * e[i]) for i, e in enumerate(np.diag(h))])
-    hess = _hessian(fun, x, floor=floor)
-    try:
-        np.linalg.cholesky(hess)
-    except np.linalg.LinAlgError:
-        raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
-                          condition="fit-converged") from None
+    zero, one = np.zeros(len(x)), np.eye(len(x))
+    axes = np.diag(_parameter_units(fun, x))
+    first = _hessian(lambda u: fun(x + axes @ u), zero, np.full(len(x), 1e-2))
+    hess = first
+    for _ in range(4):           # until a step along each axis is a step in errors: the second time in all but extreme cases
+        if np.all(np.isfinite(hess)):
+            size, vectors = np.linalg.eigh(hess)
+            axes = axes @ vectors / np.sqrt(np.maximum(size, 1e-9 * max(float(size[-1]), 1e-300)) / 2.0)
+
+        def along(u, axes=axes):
+            return fun(x + axes @ u)
+        # extrapolated to step 0 from two steps: a normalization times a flux is not parabolic over 0.03 errors
+        hess = (4.0 * _hessian(along, zero, np.full(len(x), 1.5e-2)) - _hessian(along, zero, np.full(len(x), 3e-2))) / 3.0
+        if not (np.all(np.isfinite(hess)) and float(np.linalg.eigvalsh(hess)[0]) > FLAT):
+            raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
+                              condition="fit-converged")
+        size = np.linalg.eigvalsh(hess) / 2.0
+        if 0.25 < size[0] and size[-1] < 4.0:
+            break
+    else:
+        raise CovFitError("the errors cannot be resolved in double precision: the data are too precise for parameters with "
+                          "such a correlation; write the model in other parameters (a line in x - mean(x))",
+                          condition="fit-converged")
+    g = np.array([(along(e) - along(-e)) / 6e-2 for e in 3e-2 * one])
     edm = 0.5 * float(g @ np.linalg.solve(hess, g))
     if not edm <= EDM_MAX:
         raise CovFitError(f"the fit did not converge (EDM {edm:.2e} > {EDM_MAX:g})", condition="fit-converged")
-    return hess, edm
+    back = np.linalg.inv(axes)
+    return back.T @ hess @ back, edm, 2.0 * axes @ np.linalg.inv(hess) @ axes.T
+
+
+def _bfgs(fun, x0):
+    """BFGS from x0 in the size of the parameters there (_parameter_units), and again from its end in theirs."""
+    x = np.asarray(x0, dtype=float)
+    for _ in range(2):
+        units, start = _parameter_units(fun, x), x
+        res = optimize.minimize(lambda u: fun(start + units * u), np.zeros(len(x)), method="BFGS", jac="3-point",
+                                options={"gtol": 1e-8})
+        x = start + units * res.x
+    return x
 
 
 def _minimum(fun, x0):
-    """BFGS from x0 in the units of _parameter_units, then _verdict: (x, minimum, Hessian, EDM, covariance)."""
-    units = _parameter_units(fun, x0)
-    if np.all(units == 1.0):
-        res = optimize.minimize(fun, x0, method="BFGS", options={"gtol": 1e-8})
-        hess, edm = _verdict(fun, res.x)
-        return res.x, float(res.fun), hess, edm, 2.0 * np.linalg.inv(hess)
-    res = optimize.minimize(lambda u: fun(u * units), x0 / units, method="BFGS", options={"gtol": 1e-8})
-    hess, edm = _verdict(lambda u: fun(u * units), res.x, np.where(units == 1.0, 1e-2, UNIT_FLOOR))
-    square = np.outer(units, units)
-    return res.x * units, float(res.fun), hess / square, edm, 2.0 * np.linalg.inv(hess) * square
+    """BFGS from x0, then _verdict: (x, minimum, Hessian, EDM, covariance)."""
+    x = _bfgs(fun, x0)
+    hess, edm, cov = _verdict(fun, x)
+    return x, float(fun(x)), hess, edm, cov
 
 
 RANK_STEP = 1e-3   # difference step of _parameters_seen, in conditional errors
 RANK_TOL = 1e-9    # smallest singular value that counts, for a Jacobian whose columns are about one
 
 
-def _parameters_seen(pred, theta, cov, curvature) -> int:
+def _parameters_seen(pred, theta, cov, curvature, errors=None) -> int:
     """How many combinations of the parameters the prediction depends on, for the number of degrees of freedom: the rank
     of its Jacobian per error of the data (cov) and per conditional error of each parameter, sqrt(2 / curvature) with the
     diagonal of the Hessian of -2 ln L. Step, matrix and threshold have no unit, so the count is the same for a mass in
-    GeV and in eV; the threshold is not below the rounding of the difference quotient."""
+    GeV and in eV; the threshold is not below the rounding of the difference quotient. errors: the covariance of the
+    parameters, whose axes are taken instead (the columns of a line far from the origin are parallel to 1e-7)."""
     low = np.linalg.cholesky(cov)
-    step = RANK_STEP * np.sqrt(2.0 / np.asarray(curvature, dtype=float))
-    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in np.diag(step)]).T / (2 * RANK_STEP)
+    steps = np.diag(np.sqrt(2.0 / np.asarray(curvature, dtype=float)))
+    if errors is not None:
+        size = np.sqrt(np.diag(errors))
+        value, vectors = np.linalg.eigh(errors / size[:, None] / size)
+        steps = (size[:, None] * vectors * np.sqrt(np.maximum(value, 0.0))).T
+    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in RANK_STEP * steps]).T / (2 * RANK_STEP)
     rounding = 10 * np.finfo(float).eps * float(np.abs(np.linalg.solve(low, pred(theta))).max()) / RANK_STEP
     return int(np.linalg.matrix_rank(jac, tol=max(RANK_TOL, rounding)))
 
@@ -641,7 +672,7 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
         cr = q.T @ c @ q
         chi2 = float(r @ np.linalg.solve(cr, r))
         extra = {}
-        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess))
+        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess), cov_theta)
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
@@ -867,21 +898,19 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         v = parts(p)
         return float("inf") if v is None else sum(v[0]) + v[1]
 
-    def full(u, idx, base):
+    def full(v, idx, base):
         p = base.copy()
-        p[idx] = np.asarray(u) * sc[idx]
+        p[idx] = v
         return p
 
     def minimize_bfgs(idx, base):
-        fun = (lambda u: m2ll(full(u, idx, base)))
-        res = optimize.minimize(fun, base[idx] / sc[idx], method="BFGS", options={"gtol": 1e-8})
-        return full(res.x, idx, base)
+        return full(_bfgs(lambda v: m2ll(full(v, idx, base)), base[idx]), idx, base)
+
+    def sizes_at(p):
+        """The size of every parameter at p; a declared scale is kept."""
+        return np.where([v is None for v in scales], _parameter_units(m2ll, p, bounds), sc)
 
     plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)   # the form of the input and output
-    units = _parameter_units(m2ll, p0, bounds)
-    auto = np.array([i in free and scales[i] is None and units[i] != 1.0 for i in range(ntot)])
-    sc[auto] = units[auto]               # a declared scale is kept
-    floor = np.where(auto, UNIT_FLOOR, 1e-2)
     at_bound: list[int] = []
     boundary_regime = None   # regime of a valid boundary minimum (R7b: the boundary-minimum ledger item)
     idx = np.array(free)
@@ -894,11 +923,20 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         """L-BFGS-B from p_init, then the active-set BFGS polish with the first- and second-order KKT checks;
         returns (p, at_bound, boundary regime or None); raises CovFitError when they fail."""
         regime = None
-        lb = [(None if bounds[i] is None or bounds[i][0] is None else bounds[i][0] / sc[i],
-               None if bounds[i] is None or bounds[i][1] is None else bounds[i][1] / sc[i]) for i in free]
-        res = optimize.minimize(lambda u: m2ll(full(u, idx, p_init)), p_init[idx] / sc[idx], method="L-BFGS-B",
-                                bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
-        p = full(res.x, idx, p_init)
+        box = np.array([(-np.inf, np.inf) if bounds[i] is None else (-np.inf if bounds[i][0] is None else bounds[i][0],
+                                                                     np.inf if bounds[i][1] is None else bounds[i][1])
+                        for i in free]).T
+        p = p_init
+        for _ in range(2):      # from the start in the sizes of the parameters there, and again from the end in theirs
+            sc, start = sizes_at(p), p
+
+            def inside(u, sc=sc, start=start):   # u counts from the start, in sizes; never outside by a rounding
+                return full(np.clip(start[idx] + np.asarray(u) * sc[idx], *box), idx, start)
+            lb = [(None if a == -np.inf else a, None if b == np.inf else b) for a, b in ((box - start[idx]) / sc[idx]).T]
+            res = optimize.minimize(lambda u: m2ll(inside(u)), np.zeros(len(free)), method="L-BFGS-B",
+                                    bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
+            p = inside(res.x)
+        sc = sizes_at(p)
 
         def outside_of(i, v):
             lo, hi = bounds[i]
@@ -940,7 +978,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
             raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)",
                               condition="fit-converged")
         # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
-        # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
+        # boundary_minimum, in distances from p per scale and NLL = chi2 / 2), all bounds jointly: the
         # parameters off their bounds are judged by _verdict below (free_verified); weakly active bounds
         # (derivative within the EDM tolerance of zero) need the Hessian over them and the free parameters
         # positive on every feasible direction (one bound at a time is not enough)
@@ -952,10 +990,9 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
 
             def nll_u(u, bset=bset):
                 z = p.copy()
-                z[bset] = np.asarray(u) * sc[bset]
+                z[bset] = p[bset] + np.asarray(u) * sc[bset]
                 return 0.5 * m2ll(z)
-            bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), list(range(len(on))),
-                                  [active[i] / sc[i] for i in on], free=list(range(len(on), len(bset))),
+            bm = boundary_minimum(nll_u, [0.0] * len(bset), list(range(len(on))), [0.0] * len(on), free=list(range(len(on), len(bset))),
                                   upper=[active[i] != bounds[i][0] for i in on], scale=[1.0] * len(on),
                                   free_verified=True)
             if not bm.ok:
@@ -967,17 +1004,14 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         return p, sorted(active), regime
 
     def verdict_at(p, at_b):
-        """_verdict on the parameters off their bounds, in p / scale: (hess, edm, judged); hess None if none."""
+        """_verdict on the parameters off their bounds: (covariance, edm, judged); covariance None if none."""
         judged = np.array([i for i in free if i not in at_b], dtype=int)
         if not judged.size:
             return None, 0.0, judged
-        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged], floor[judged])
-        return hess, edm, judged
+        _, edm, cov = _verdict(lambda v: m2ll(full(v, judged, p)), p[judged])
+        return cov, edm, judged
 
-    if plain and not auto.any():  # an input without fixed, bounds or scales, in ordinary units: unchanged numbers
-        res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
-        p = res.x
-    elif bounded and full_box and use_ms and model in NONLINEAR_MODELS:
+    if bounded and full_box and use_ms and model in NONLINEAR_MODELS:
         p, at_bound, boundary_regime, ms_record = _multistart_bounded(
             solve_bounded, verdict_at, m2ll, p0, free, [tuple(bounds[i]) for i in free])
     elif bounded:
@@ -986,16 +1020,10 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         p = minimize_bfgs(idx, p0)
     if model in NONLINEAR_MODELS and ms_record is None:
         ms_record = {"ran": False, "n_starts": 1, "reason": "opted-out" if not use_ms else "open-bounds"}
-    judged = np.array([i for i in free if i not in at_bound], dtype=int)
-    if plain and not auto.any():
-        hess, edm = _verdict(m2ll, p)
-        cov_full = 2.0 * np.linalg.inv(hess)
-    elif judged.size:
-        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged], floor[judged])
-        cov_full = np.full((ntot, ntot), np.nan)
-        cov_full[np.ix_(judged, judged)] = 2.0 * np.linalg.inv(hess) * np.outer(sc[judged], sc[judged])
-    else:
-        edm, cov_full = 0.0, np.full((ntot, ntot), np.nan)
+    cov_judged, edm, judged = verdict_at(p, at_bound)
+    cov_full = np.full((ntot, ntot), np.nan)
+    if judged.size:
+        cov_full[np.ix_(judged, judged)] = cov_judged
     err = np.sqrt(np.diag(cov_full))
     chi2_sets, pen = parts(p)
     chi2 = float(sum(chi2_sets) + pen)
@@ -1430,35 +1458,56 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         r = solve_triangular(chol, y - pred, lower=True)
         return float(r @ r) + (float(p[k]) ** 2 if nz else 0.0)
 
+    # chi2 at the nodes, the nuisance at its best value there
+    white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
+    if nz:
+        wu = solve_triangular(chol, (grid.V.reshape(-1, n) * u).T, lower=True)
+        wu = np.sum(white * wu, axis=0) ** 2 / (1.0 + np.sum(wu * wu, axis=0))
+    vals = (np.sum(white * white, axis=0) - wu).reshape([len(a) for a in grid.axes])
+
+    def node(i):
+        return np.array([a[j] for a, j in zip(grid.axes, i)])
+    lowest = sorted(np.ndindex(*vals.shape), key=lambda i: vals[i])[:_deg.NODE_STARTS]
     if start is None:
         # start at the best node; among nodes tied with it (a flat valley) the one nearest the grid centre
-        nodes = [np.array([a[i] for a, i in zip(grid.axes, node)]) for node in np.ndindex(*[len(a) for a in grid.axes])]
-        vals = np.array([m2ll(np.append(t, [0.0] * nz)) for t in nodes])
-        tied = np.flatnonzero(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
+        tied = np.argwhere(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
         centre = 0.5 * (grid.lo + grid.hi)
-        start = min((nodes[i] for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
+        start = min((node(i) for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
     p0 = np.append(start, [0.0] * nz)
     bounds = [(lo, hi) for lo, hi in zip(grid.lo, grid.hi)] + [(None, None)] * nz
     opts = {"ftol": 1e-14, "gtol": 1e-10, "maxiter": 2000}
-    # the optimizer works in p / units: its difference step and gradient tolerance are absolute (degeneracy.axis_units)
+    # the optimizer works in distances from the lower edge per axis width (degeneracy.axis_units): its difference step and
+    # gradient tolerance are absolute
     units = np.append(_deg.axis_units(grid.lo, grid.hi), [1.0] * nz)
-    scaled = [(None if lo is None else lo / s, None if hi is None else hi / s) for (lo, hi), s in zip(bounds, units)]
+    origin = np.append(grid.lo, [0.0] * nz)
+    scaled = [(None if lo is None else 0.0, None if hi is None else (hi - lo) / s) for (lo, hi), s in zip(bounds, units)]
 
-    def m2ll_scaled(z):
-        q = z * units
-        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # z * units can leave the box by one rounding
-        return m2ll(q)
-    objective = m2ll if np.all(units == 1.0) else m2ll_scaled
-    res = optimize.minimize(objective, p0 / units, method="L-BFGS-B", bounds=scaled, options=opts)
+    def back(z):
+        q = origin + z * units
+        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # can leave the box by one rounding
+        return q
+
+    def objective(z):
+        return m2ll(back(z))
+    res = optimize.minimize(objective, (p0 - origin) / units, method="L-BFGS-B", bounds=scaled, options=opts)
     convergence = {"optimizer": str(res.message), "restarted": False}
     if not res.success:
         # a line search can stop abnormally at a point that is already the minimum (an Asimov fit starts there): restart
         # once from where it stopped before judging; the EDM check below decides if the restart does not succeed (F-01)
         res = optimize.minimize(objective, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=scaled, options=opts)
         convergence.update(restarted=True, optimizer_after_restart=str(res.message))
-    p = np.asarray(res.x, dtype=float) * units
-    p[:k] = np.clip(p[:k], grid.lo, grid.hi)
+    p = back(np.asarray(res.x, dtype=float))
     chi2 = m2ll(p)
+    nodes = list(grid.axes) + [None] * nz
+    if np.isfinite(chi2):
+        # the interpolation has kinks at the nodes, where the optimizer can stop too early: from its end and from the
+        # lowest nodes on to a point that is lowest in every cell it touches; the end of the search unless one is lower
+        seen: dict = {}
+        for i in [None] + lowest:
+            q = p if i is None else np.append(node(i), [0.0] * nz)
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
+                chi2, p = low, q
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
     at_edge = []
@@ -1571,6 +1620,12 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         sig = None if along else float(math.sqrt(max(g @ pinv @ g, 0.0)))
         combos.append({"name": text, "value": float(math.exp(ln_val)), "ln_value": float(ln_val), "sigma_ln": sig,
                        "constrained": not along})
+    kinks = [names[j] for j in range(k) if names[j] not in at_edge and np.min(np.abs(grid.axes[j] - p[j]))
+             <= _deg.NEAR * (grid.hi[j] - grid.lo[j])]
+    if kinks:
+        warnings.append(f"the best fit lies on a grid node of {', '.join(kinks)}, where the interpolated model has a kink: "
+                        "the errors use the mean slope over the cells on both sides; a finer grid there shows how far they "
+                        "and the value depend on the interpolation")
     for nm in at_edge:
         warnings.append(f"the best fit lies on the grid edge of {nm} along a flat direction; its position there is not "
                         "a measurement")
@@ -1590,7 +1645,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if nz:
         out["normalization_nuisance"] = float(p[k])
     if scan is not None:    # level 2 (degeneracy.py): only on request, so the outputs without a scan are unchanged
-        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate)
+        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes)
         out["degeneracies"] = _deg.screen_objects(degenerate, names, scales) + level2
         warnings += scan_warn
     return out

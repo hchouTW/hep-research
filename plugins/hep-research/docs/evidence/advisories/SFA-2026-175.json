@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "7068e8ee1807337eac7169d0915e899a64f48d52",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "39aa8bc89df29b0a81b1f2ee1dc5e04878fe465a"
+    "fixed_commit": "633b95732f7d983d7164307d7fd5a1de3d03eb8d"
    }
   }
  ],
@@ -35,7 +35,7 @@
    "the verdict psd of a covariance, and every fit that used the matrix"
   ],
   "bias": "a matrix that is not positive semidefinite is accepted; chi2 from it can have any size",
-  "trigger": "a user matrix or a sum of models that is no covariance, with a largest variance below 1 or with variances that differ by more than a factor 1e4"
+  "trigger": "a user matrix or a sum of models that is no covariance, with a largest variance below 1, with variances that differ by more than a factor 1e4, or with a small negative eigenvalue"
  },
  "applies_to": {
   "artifact_types": [],
@@ -43,11 +43,12 @@
    "producer": [
     "skills/hep-statistics/scripts/build_covariance.py"
    ],
-   "how_to_recognize": "the largest variance is below 1 or the smallest is below 1e-4 of the largest; run build_covariance.py again on the same input (a good matrix passes unchanged)"
+   "how_to_recognize": "the largest variance is below 1, or the smallest is below 1e-4 of the largest, or a printed min_eigenvalue is negative; run build_covariance.py again on the same input (a good matrix passes unchanged)"
   }
  },
  "remedy": "Run the tool again on the same input with the fixed version. A fit that used an accepted bad matrix has to be repeated with a corrected one.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/39aa8bc89df29b0a81b1f2ee1dc5e04878fe465a"
+  "https://github.com/hchouTW/hep-research/commit/39aa8bc89df29b0a81b1f2ee1dc5e04878fe465a",
+  "https://github.com/hchouTW/hep-research/commit/633b95732f7d983d7164307d7fd5a1de3d03eb8d"
  ]
 }

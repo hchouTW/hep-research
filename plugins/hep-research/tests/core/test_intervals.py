@@ -381,8 +381,8 @@ class ReviewFixTests(Cli, unittest.TestCase):
                      ("--ordering", "central", "--cl", "0.9")):
             with self.subTest(args=args):
                 code, out = self.run_cli("neyman", "--model", m, *args)
-                self.assertEqual(code, 0, out)
-                self.assertEqual(out["status"], "ok")
+                self.assertEqual(code, 3, out)
+                self.assertEqual((out["status"], out["incomplete_reasons"]), ("incomplete", ["empty-interval"]))
                 self.assertTrue(out["empty"])
                 self.assertEqual(out["interval"], {"lower": None, "upper": None})
                 self.assertTrue(any(w.startswith("empty-interval") for w in out["warnings"]))

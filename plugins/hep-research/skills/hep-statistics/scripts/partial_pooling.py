@@ -421,7 +421,8 @@ def _stage1(run: Run, ctx, groups, names, par) -> Groups:
         se = math.nan
         if fit.ok:
             try:
-                cov = np.linalg.inv(mc.information(model, fit.theta, free))
+                info, units = mc.scaled_information(model, fit.theta, free)
+                cov = np.linalg.inv(info) * np.outer(units, units)
                 se = float(math.sqrt(cov[free.index(par), free.index(par)])) \
                     if cov[free.index(par), free.index(par)] > 0 else math.nan
             except np.linalg.LinAlgError:
