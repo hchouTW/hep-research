@@ -61,6 +61,25 @@ All tolerances are fixed here, before the first run. sigma_F is the standard dev
 - Core-hours: 15 for the lane, gate jobs included.
 - At most three fix rounds; then stop and report.
 
+### Rows added after review round 1
+Fixed before any run of the changed code. W1 to W16 stay as they are.
+
+Tolerance T for the numerical error of the reference: a third of the statistical error (SE) of the RMS error in question. It then adds at most 6% to that error in quadrature. For Gaussian errors SE / RMS = 1 / sqrt(2 n), so T is 0.12% for 40,000 pulses.
+
+| Id | Check | Expected value and tolerance | Kind |
+| --- | --- | --- | --- |
+| W17 | Convergence of the template fit: RMS error of the time (one pulse, free time) and of the first amplitude (two pulses, all and per bin of the delay), default step against half the step; largest amplitude over noise 20 (default), 60, 200 and 600 | change at most T | convergence |
+| W18 | Time of the default fit against a bounded SciPy minimization, amplitude over noise 200 and 600 | RMS error equal within T of the sample; chi-square not above SciPy's by more than 0.001, which is 0.03 sigma of the time | third party |
+| W19 | Network against the converged fit for the time, amplitudes 5 to 20, noise 0.1 and 0.03, bins at least 3 sigma inside | combined ratio not below 1 - 3 SE (information bound), at most 1.25 | theorem |
+| W20 | A comparison with a fit that is not converged | refused before the training, exit 2, the message names `fit_grid` | behavioral |
+| W21 | Pull, coverage with its uncertainty, and the width between the 16% and 84% quantiles, for pulses inside and outside the training domain apart. Warning where the coverage differs from 0.683 by more than 3 of its uncertainties and by more than 0.02 (a posterior that is not Gaussian need not give 0.683) | warning for held-out channels, for correlated noise after white training and for saturated pulses not in training; none on the samples like training; ten of ten trainings | behavioral |
+| W22 | Lower limit of sigma | on the samples like training the coverage changes by at most 0.002 and the width by at most 0.01 | control |
+| W23 | Channels of training, validation and held-out sample | none in common; a sample that takes channels of training says how many | behavioral |
+| W24 | Seed, threads, sizes and values out of range; a checkpoint that cannot be written | JSON with a status, exit 2 or 1, no traceback | behavioral |
+
+- The uncertainty for held-out channels from the choice of the training channels: standard deviation over the ten seeds, reported.
+- Core-hours: 25 for the lane.
+
 ## Validation
 - The test module on the login node or as a job; G1, lane-level G2 and G3 as jobs; the study as an array of 10 tasks at the commit under test.
 
