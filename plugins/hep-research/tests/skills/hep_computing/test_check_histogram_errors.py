@@ -111,6 +111,43 @@ class CanonicalJson(unittest.TestCase):
         self.assertIn("passed-above-total", self.codes(out, "eff", "errors"))
         self.assertEqual(out["objects"]["eff"]["passed_above_total_bins"], [2])
 
+    def test_small_weights_give_the_same_verdicts(self):
+        # definition: passed <= total in every bin, and a fill is weighted when sum w^2 differs from sum w; both hold or
+        # fail for any weight, so the verdict must not change with it
+        for w in (1e-15, 0.7e-12, 0.7e-10, 1e-3, 0.5, 1e6):
+            with self.subTest(weight=w):
+                total = filled([[w] * 10, [w] * 4])
+                passed = filled([[w] * 7, [w] * 5])
+                code, out, _ = self.check({"eff": {"kind": "TEfficiency", "passed": passed, "total": total}})
+                self.assertEqual(code, 1)
+                self.assertEqual(out["objects"]["eff"]["passed_above_total_bins"], [2])
+                self.assertTrue(out["objects"]["eff"]["weighted"])
+                bare = dict(total, sumw2=None)
+                code, out, _ = self.check({"h": bare})
+                self.assertEqual(code, 1)
+                self.assertIn("sumw2-missing", self.codes(out, "h", "errors"))
+
+    def test_verdicts_against_exact_fractions(self):
+        # independent: the same two definitions in exact rational arithmetic on random weights
+        import random
+        from fractions import Fraction
+        rng = random.Random(8)
+        for _ in range(12):
+            scale = 10.0 ** rng.uniform(-14, 3)
+            total = [[scale * rng.uniform(0.5, 1.5) for _ in range(rng.randint(2, 6))] for _ in range(3)]
+            passed = [ws[:rng.randint(1, len(ws))] + ([scale] if rng.random() < 0.3 else []) for ws in total]
+            want = [i + 1 for i, (p, t) in enumerate(zip(passed, total)) if sum(map(Fraction, p)) > sum(map(Fraction, t))]
+            code, out, _ = self.check({"eff": {"kind": "TEfficiency", "passed": filled(passed), "total": filled(total)}})
+            with self.subTest(scale=scale):
+                self.assertEqual(out["objects"]["eff"]["passed_above_total_bins"], want)
+                self.assertEqual(code, 1 if want else 0)
+
+    def test_rounding_of_signed_weights_is_not_an_excess(self):
+        # control: 0.1 + 0.2 - 0.3 = 5.6e-17 in passed against an exact 0 in total
+        total, passed = filled([[0.3, -0.3]]), filled([[0.1, 0.2, -0.3]])
+        _, out, _ = self.check({"eff": {"kind": "TEfficiency", "passed": passed, "total": total}})
+        self.assertEqual(out["objects"]["eff"]["passed_above_total_bins"], [])
+
     def test_bad_input(self):
         f = self.d / "bad.json"
         f.write_text("{not json", encoding="utf-8")
