@@ -56,11 +56,13 @@ def try_variant(item):
         return name, {"caught": False, "problem": f"text found {source.count(original)} times"}
     with tempfile.TemporaryDirectory() as folder:
         tree = Path(folder)
-        for part in ("core", "contracts", "skills/hep-ml/assets", "tests/__init__.py", "tests/skills/__init__.py"):
+        for part in ("core", "contracts", "tests/__init__.py", "tests/skills/__init__.py"):
             if (ROOT / part).exists():
                 (tree / part).parent.mkdir(parents=True, exist_ok=True)
                 (tree / part).symlink_to(ROOT / part)
         (tree / "skills/hep-ml/scripts").mkdir(parents=True, exist_ok=True)
+        # copied, not linked: fold_rules.py puts the scripts folder beside its resolved path first in sys.path
+        shutil.copytree(ROOT / "skills/hep-ml/assets", tree / "skills/hep-ml/assets", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(ROOT / "skills/hep-ml/scripts/domain_shift_report.py", tree / "skills/hep-ml/scripts")
         (tree / SCRIPT).write_text(source.replace(original, broken) if original else source)
         (tree / TESTS).parent.mkdir(parents=True, exist_ok=True)
@@ -68,6 +70,10 @@ def try_variant(item):
             if (ROOT / part).exists():
                 shutil.copy(ROOT / part, tree / part)
         shutil.copytree(ROOT / "tests/skills/hep_ml/fixtures/interfaces", tree / "tests/skills/hep_ml/fixtures/interfaces")
+        loaded = subprocess.run([sys.executable, "-B", "-c", "import tests.skills.hep_ml.test_generative_report as t; print(t.report.__file__)"],
+                                cwd=tree, capture_output=True, text=True).stdout.strip()
+        if not loaded or Path(loaded).resolve() != (tree / SCRIPT).resolve():
+            return name, {"caught": False, "tests": [], "problem": "the tests did not load the changed script"}
         done = subprocess.run([sys.executable, "-B", "-m", "unittest", "tests.skills.hep_ml.test_generative_report"], cwd=tree, capture_output=True, text=True)
     return name, {"caught": done.returncode != 0, "tests": sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M))),
                   "ran": (re.findall(r"^Ran (\d+)", done.stderr, re.M) or ["0"])[0]}
@@ -78,9 +84,9 @@ def main():
         found = dict(pool.map(try_variant, VARIANTS.items()))
     control = found.pop("no defect (control)")
     missed = [name for name, r in found.items() if not r["caught"] or not r["tests"]]
-    Path(sys.argv[1]).write_text(json.dumps({"control_passes": not control["caught"], "control": control, "variants": len(found), "missed": missed, "results": found}, indent=1))
-    print(json.dumps({"control_passes": not control["caught"], "variants": len(found), "missed": missed}))
-    return 1 if missed or control["caught"] else 0
+    Path(sys.argv[1]).write_text(json.dumps({"control_passes": not control["caught"] and "problem" not in control, "control": control, "variants": len(found), "missed": missed, "results": found}, indent=1))
+    print(json.dumps({"control_passes": not control["caught"] and "problem" not in control, "variants": len(found), "missed": missed}))
+    return 1 if missed or control["caught"] or "problem" in control else 0
 
 
 if __name__ == "__main__":
