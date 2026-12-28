@@ -296,8 +296,9 @@ def settle_in_cells(objective, x, val, bounds, nodes, seen=None, plane=None):
     (SLSQP instead of L-BFGS-B)."""
     x, seen = np.array(x, dtype=float), {} if seen is None else seen
 
-    def lowest(cell):
-        """Minimum in one cell (its lower node per coordinate), from x and from the centre, in units of the cell."""
+    def lowest(cell, first):
+        """Minimum in one cell (its lower node per coordinate) from x, the first time from its centre as well, in units
+        of the cell."""
         at = [(b[0], None) if a is None else (a[i], a[i + 1] - a[i]) for i, a, b in zip(cell, nodes, bounds)]
 
         def back(z):
@@ -305,27 +306,29 @@ def settle_in_cells(objective, x, val, bounds, nodes, seen=None, plane=None):
                              for v, (l, w), i, a in zip(z, at, cell, nodes)])
         start = np.array([v if w is None else min(max((v - l) / w, 0.0), 1.0) for v, (l, w) in zip(x, at)])
         centre = np.array([v if w is None else 0.5 for v, (_, w) in zip(start, at)])
+        starts = [start, centre] if first else [start]
         box = [b if w is None else (0.0, 1.0) for b, (_, w) in zip(bounds, at)]
         if plane is None:
-            got = _minimize(lambda z: objective(back(z)), [start, centre], box)
+            got = _minimize(lambda z: objective(back(z)), starts, box)
             return got[0], back(got[1])
         d, c = plane
         size = float(np.sum(np.abs(d) * [1.0 if a is None else a[-1] - a[0] for a in nodes]))
         ends = []
-        for z in (start, centre):
+        for z in starts:
             res = optimize.minimize(lambda z: objective(back(z)), z, method="SLSQP", bounds=box, options={"ftol": 1e-13, "maxiter": 500},
                                     constraints={"type": "eq", "fun": lambda z: (float(d @ back(z)) - c) / size})
             q = back(res.x)
             if np.all(np.isfinite(q)) and abs(float(d @ q) - c) <= 1e-9 * size:     # else the plane misses this cell
                 ends.append((float(objective(q)), q))
         return min(ends, key=lambda e: e[0], default=(np.inf, x))
-    for _ in range(MAX_CELLS):
+    for step in range(MAX_CELLS):
         touched = [[None] if a is None else [i for i in range(len(a) - 1) if a[i] - NEAR * (a[-1] - a[0]) <= v
                                              <= a[i + 1] + NEAR * (a[-1] - a[0])] for v, a in zip(x, nodes)]
         best = (val, x)
         for cell in itertools.product(*touched):
-            if cell not in seen:
-                seen[cell] = lowest(cell)
+            if cell not in seen or step == 0:       # a cell can have two minima: every new start is followed in it
+                low = lowest(cell, cell not in seen)
+                seen[cell] = min(low, seen.get(cell, low), key=lambda e: e[0])
             if seen[cell][0] < best[0]:
                 best = seen[cell]
         gain = val - best[0]
