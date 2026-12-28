@@ -42,6 +42,8 @@ VARIANTS = {
     "carriers from the values": (BACKENDS, "fourth = (square ** 2).sum(axis=0)", "fourth = (sizes ** 4).sum(axis=0)"),
     "limit of 5 events": (BACKENDS, "\nFEWEST_CARRIERS = 25", "\nFEWEST_CARRIERS = 5"),
     "rounding is variation": (BACKENDS, "abs(sizes - mean) > 1e-7 * mean", "abs(sizes - mean) >= 0"),
+    "missed flag not noticed": (BACKENDS, "        carriers = np.minimum(carriers, events_off_the_common_value(np, values))\n", ""),
+    "gaps are all different": (BACKENDS, "np.unique(column, return_counts=True)[1]", "np.unique(column, return_counts=True, equal_nan=False)[1]"),
     "unused feature without an error": (BACKENDS, "if f in used and count < FEWEST_CARRIERS]", "if count < FEWEST_CARRIERS]"),
     "subsample of 100 accepted": (BACKENDS, "FEWEST_EVENTS = 1_000", "FEWEST_EVENTS = 100"),
     "ids through float": (INPUTS, "ids = [str(v).strip() for v in (", "ids = [str(int(float(v))) for v in ("),

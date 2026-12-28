@@ -4,7 +4,7 @@
   selection and metrics stay byte-identical.
 - hep-ml: **Changed numbers** in `train_bdt.py`: with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000
   events. The output says so and gives the error of the draw (`tree_shap_standard_error`). The error is null when fewer than 25 drawn events carry the
-  value (`tree_shap_carriers`), as for a flag that is rarely set. `"importance_events": "all"` gives the earlier values; a number must be at least 1000.
+  value (`tree_shap_carriers`), as for a flag that is rarely set; a few far values that the draw misses altogether are not noticed. `"importance_events": "all"` gives the earlier values; a number must be at least 1000.
   Gain, cover, models, scores and metrics do not change.
 - hep-ml: `train_bdt.py` has the option `device` ("cuda", for the xgboost backend). A run ends as `incomplete` when XGBoost finds no such GPU. It has not
   been tested on a GPU.

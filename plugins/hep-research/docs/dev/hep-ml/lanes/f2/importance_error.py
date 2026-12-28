@@ -7,7 +7,8 @@ events: pull = (subsample - all) / error. Fixed in the card: the mean pull of ev
 0.85 to 1.15. A feature for which some draws give no error (fewer than 25 events carry the value) is tested by another
 number, fixed before the first run with it: a value given with an error lies more than 1.96 errors off in at most 0.063 of the draws (the
 bound derived in bdt_backends.mean_of_subsample) plus 4 standard deviations of that fraction. Flags set in few events of 300,000 are tested
-so with 2000 draws of 20,000 events, taken from the |TreeSHAP| of all events. The control uses the error without the factor for a finite sample; it must fail where half of the events are drawn.
+so with 2000 draws of 20,000 events, taken from the |TreeSHAP| of all events. The last feature, few far values in one that varies
+otherwise, shows what the tool says it does not notice; it has no gate. The control uses the error without the factor for a finite sample; it must fail where half of the events are drawn.
 """
 import json
 import sys
@@ -28,11 +29,12 @@ def allowed(draws):
 def rare_flags(bdt_backends, cfg):
     """expected number of drawn events with the flag -> how often an error is given, and how often the value is then wrong"""
     n, m, draws, expected = 300_000, 20_000, 2000, (2, 7, 15, 30, 60, 200)
-    names = ["wide", *(f"flag {e}" for e in expected)]
+    names = ["wide", *(f"flag {e}" for e in expected), "wide with 2 far values"]
     rng = np.random.default_rng(21)
     label = (rng.random(n) < 0.5).astype(float)
     flags = np.column_stack([np.where(rng.random(n) < e / m, 2 * label - 1, 0.0) for e in expected])
-    x, fold = np.column_stack([rng.normal(size=n) + 0.3 * label, flags]), np.arange(n) % 2
+    far = np.where(rng.random(n) < 2 / m, 40 * (2 * label - 1), 0.1 * rng.normal(size=n))
+    x, fold = np.column_stack([rng.normal(size=n) + 0.3 * label, flags, far]), np.arange(n) % 2
     backend = bdt_backends.Xgb({**cfg, "features": names}, names)
     sizes = np.empty((n, len(names)))
     for k in range(2):
@@ -42,13 +44,14 @@ def rare_flags(bdt_backends, cfg):
         sizes[fold == k] = np.abs(model["booster"].predict(matrix, pred_contribs=True)[:, :-1])
     truth, stated, wrong, unguarded = sizes.mean(axis=0), np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names))
     for seed in range(draws):
-        chosen = sizes[bdt_backends.explained_rows(np, n, {"importance_events": m, "seed": seed})]
-        part = backend.estimate(np, chosen, n, set(names))
+        rows = bdt_backends.explained_rows(np, n, {"importance_events": m, "seed": seed})
+        chosen = sizes[rows]
+        part = backend.estimate(np, chosen, x[rows], n, set(names))
         given = np.array([part["tree_shap_standard_error"][f] is not None for f in names])
         mean, error, _ = bdt_backends.mean_of_subsample(np, chosen, n)
         off = np.abs(mean - truth) > 1.96 * error
         stated, wrong, unguarded = stated + given, wrong + (given & off), unguarded + off
-    return {"draws": draws, "allowed": allowed(draws), "ok": bool((wrong / draws <= allowed(draws)).all()) and stated[0] == draws, "features": {
+    return {"draws": draws, "allowed": allowed(draws), "ok": bool((wrong[:-1] / draws <= allowed(draws)).all() and stated[0] == draws), "features": {
         f: {"error_given": a, "given_and_wrong": b, "wrong_without_the_limit": c}
         for f, a, b, c in zip(names, (stated / draws).tolist(), (wrong / draws).tolist(), (unguarded / draws).tolist())}}
 

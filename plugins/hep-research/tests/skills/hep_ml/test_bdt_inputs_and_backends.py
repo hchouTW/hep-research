@@ -216,7 +216,8 @@ class Reading(InFolder):
                 ("needed name twice", lambda r: [r[0].replace("note", "f1"), *r[1:]], "'f1'.* repeated"),
                 ("no number", lambda r: ["", *r[:9], "x" + r[9], *r[10:]][1:], "column 'f0', row 9: 'x")):
             (self.folder / "events.csv").write_text(line_change(change))
-            with self.subTest(name), unittest.mock.patch(f"{__name__}.write_table"), self.assertRaisesRegex(bdt_inputs.InputError, words):
+            with self.subTest(name), unittest.mock.patch(f"{__name__}.write_table"), unittest.mock.patch.object(bdt_inputs, "CHUNK_ROWS", 7), \
+                    self.assertRaisesRegex(bdt_inputs.InputError, words):
                 self.read(table, ".csv")
 
     def test_dates_as_ids(self):
@@ -608,6 +609,7 @@ class ErrorOfTheSubsample(unittest.TestCase):
             flag[:count] = size
             mean, error, carriers = bdt_backends.mean_of_subsample(np, flag, 300_000)
             self.assertAlmostEqual(carriers[0] / count, 1, places=2)
+            self.assertAlmostEqual(bdt_backends.mean_of_subsample(np, flag + 5, 300_000)[2][0], carriers[0], places=6)
             self.assertAlmostEqual(error[0] / (size * count ** 0.5 / 20_000 * (14 / 15) ** 0.5), 1, places=2)
         normal = np.random.default_rng(0).normal(size=(30_000, 1))
         self.assertAlmostEqual(bdt_backends.mean_of_subsample(np, normal, 60_000)[2][0] / 10_000, 1, delta=0.1)  # a normal distribution: m / 3
@@ -616,16 +618,28 @@ class ErrorOfTheSubsample(unittest.TestCase):
     @unittest.skipUnless(HAS_XGB, "xgboost is not installed")
     def test_no_error_is_given_when_few_events_carry_the_value(self):
         backend = bdt_backends.Xgb({"tree_method": "hist", "device": "cpu"}, ["wide", "rare", "never", "unused"])
+        wide = np.random.default_rng(0).normal(size=(2000, 4))
         for drawn, stated in ((24, False), (26, True)):
             sizes = np.column_stack([np.linspace(0, 1, 2000), np.arange(2000) < drawn, np.full(2000, 0.1), np.zeros(2000)]).astype(float)
-            found = backend.estimate(np, sizes, 9000, {"wide", "rare", "never"})
+            found = backend.estimate(np, sizes, wide, 9000, {"wide", "rare", "never"})
             errors = found["tree_shap_standard_error"]
             with self.subTest(drawn):
                 self.assertEqual({f: e is not None for f, e in errors.items()}, {"wide": True, "rare": stated, "never": False, "unused": True})
                 self.assertEqual(errors["unused"], 0.0)
                 self.assertAlmostEqual(found["tree_shap_carriers"]["rare"], drawn, delta=1)
                 self.assertIn("No error is given for never:" if stated else "No error is given for rare, never:", found["more"])
-        self.assertNotIn("No error", backend.estimate(np, sizes[:, [0, 0, 0, 3]], 9000, {"wide", "rare", "never"})["more"])
+        self.assertNotIn("No error", backend.estimate(np, sizes[:, [0, 0, 0, 3]], wide, 9000, {"wide", "rare", "never"})["more"])
+
+    @unittest.skipUnless(HAS_XGB, "xgboost is not installed")
+    def test_a_flag_that_the_draw_misses_has_no_error(self):
+        """The TreeSHAP values of such a draw vary little and evenly, so they look precise."""
+        backend = bdt_backends.Xgb({"tree_method": "hist", "device": "cpu"}, ["wide", "flag", "gap"])
+        values = np.random.default_rng(0).normal(size=(2000, 3))
+        for few, stated in ((0, False), (24, False), (25, True)):
+            values[:, 1], values[:, 2] = np.arange(2000) < few, np.where(np.arange(2000) < few, 3.0, np.nan)
+            self.assertEqual(bdt_backends.events_off_the_common_value(np, values), [1999, few, few])
+            found = backend.estimate(np, np.random.default_rng(1).random((2000, 3)), values, 9000, {"wide", "flag", "gap"})
+            self.assertEqual([e is not None for e in found["tree_shap_standard_error"].values()], [True, stated, stated])
 
     def test_the_draw_has_a_stream_of_its_own(self):
         rows = {seed: bdt_backends.explained_rows(np, 5000, {"importance_events": 1000, "seed": seed}) for seed in (0, 1, -3, "0")}

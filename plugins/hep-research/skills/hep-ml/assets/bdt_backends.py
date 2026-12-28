@@ -82,6 +82,12 @@ def mean_of_subsample(np, sizes, n: int):
     return mean, np.sqrt(total / (m - 1) / m * (1 - m / n)), carriers
 
 
+def events_off_the_common_value(np, values) -> list[int]:
+    """For each column the number of events whose value is not the most common one (NaN is one value). For a flag that is rarely set, these
+    events carry its effect; when the draw has none of them, the TreeSHAP values themselves do not show that anything is missing."""
+    return [len(column) - int(np.unique(column, return_counts=True)[1].max()) for column in values.T]
+
+
 class Xgb:
     name = "xgboost"
 
@@ -188,13 +194,15 @@ class Xgb:
                   "note": "gain and cover averaged over the fold models; TreeSHAP = mean |pred_contribs| on the test folds",
                   "tree_shap_events": n, "tree_shap_events_available": n, "tree_shap_standard_error": None, "tree_shap_carriers": None}
         if chosen is not None:
-            result.update(self.estimate(np, np.concatenate(sizes), n, set(gain)))
+            result.update(self.estimate(np, np.concatenate(sizes), x[chosen], n, set(gain)))
             result["note"] += f", from a random subsample of {result['tree_shap_events']} of {n} events. " + result.pop("more")
         return result
 
-    def estimate(self, np, sizes, n: int, used: set) -> dict:
-        """The TreeSHAP fields from the |values| of a subsample; used: the features that a tree splits on (the others are exactly 0)."""
+    def estimate(self, np, sizes, values, n: int, used: set) -> dict:
+        """The TreeSHAP fields from the |TreeSHAP| (sizes) and the features (values) of the drawn events; used: the features that a tree splits
+        on (the others are exactly 0). Not seen: a few far values of a feature that varies otherwise, when the draw has none of them."""
         mean, error, carriers = mean_of_subsample(np, sizes, n)
+        carriers = np.minimum(carriers, events_off_the_common_value(np, values))
         unsettled = [f for f, count in zip(self.features, carriers.tolist()) if f in used and count < FEWEST_CARRIERS]
         more = ("tree_shap_standard_error is the error of this draw against the value for all events; it does not cover another training or "
                 "another simulated sample. The order of features that differ by less than about two errors is not settled: set "

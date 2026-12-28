@@ -50,7 +50,7 @@ Method:
            "importance_events" events it is estimated from a random subsample of that many (tree_shap_events), and
            tree_shap_standard_error is the error of this draw against the value for all events. It covers nothing else: not
            another training, nor the statistics of the simulated sample. It is null for a feature whose value rests on fewer
-           than 25 drawn events (tree_shap_carriers), for example a flag that is rarely set: use "all" for it. When a conclusion rests on the order of features whose
+           than 25 drawn events (tree_shap_carriers), for example a flag that is rarely set: use "all" for it. A few far values that the draw misses are not noticed. When a conclusion rests on the order of features whose
            values differ by less than about two errors, set "importance_events": "all"; it takes time in proportion.
            Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
