@@ -871,14 +871,17 @@ class TimeFitUnits(unittest.TestCase):
                     self.assertAlmostEqual(out["uncertainty"]["statistical"][name] / size / self.sigma[k], 1.0, delta=0.01)
 
     def test_calibration_part_is_the_same_in_every_unit(self):
-        ref = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1.0))[1]["uncertainty"]["calibration"]
+        ref = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1.0))[1]["uncertainty"]
         for u in (1e-12, 1e-3, 1e3):
             with self.subTest(unit=u):
                 code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(u))
                 self.assertEqual((code, out["status"]), (0, "ok"))
-                got = out["uncertainty"]["calibration"]
-                for name in ("S", "C"):
-                    self.assertAlmostEqual(got[name] / ref[name], 1.0, delta=0.01)
+                got = out["uncertainty"]
+                for name in ("S", "C"):             # tau and dm do not depend on the mistag calibration here
+                    self.assertAlmostEqual(got["calibration"][name] / ref["calibration"][name], 1.0, delta=0.01)
+                for name in self.FREE:
+                    size = {"tau": u, "dm": 1 / u}.get(name, 1.0)
+                    self.assertAlmostEqual(got["total"][name] / size / ref["total"][name], 1.0, delta=0.01)
 
     def test_negative_control_in_seconds_without_units(self):
         with mock.patch.object(aa, "UNIT_SPANS", (0.0, math.inf), create=True):
