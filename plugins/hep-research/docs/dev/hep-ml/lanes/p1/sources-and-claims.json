@@ -87,20 +87,11 @@
      ]
     },
     {
-     "claim": "Earlier samples are essential; fewer than 500 units",
+     "claim": "Earlier samples are essential",
      "place": "sec. 5",
      "pdf_page": 10,
      "phrases": [
-      "The inclusion of pre-deposit samples was found to be essential",
-      "fewer than 500 MAC units"
-     ]
-    },
-    {
-     "claim": "Resolution 82 MeV with and without the uncertainty",
-     "place": "sec. 4.2",
-     "pdf_page": 9,
-     "phrases": [
-      "the resolution is 82 MeV both with and without DER"
+      "The inclusion of pre-deposit samples was found to be essential"
      ]
     },
     {
@@ -138,14 +129,6 @@
       "without the average in-time pile-up component",
       "using the standard deviation of"
      ]
-    },
-    {
-     "claim": "All networks below 500 units",
-     "place": "sec. 3.2",
-     "pdf_page": 6,
-     "phrases": [
-      "All networks use fewer than 500 MAC units"
-     ]
     }
    ]
   },
@@ -174,22 +157,6 @@
      "pdf_page": 2,
      "phrases": [
       "Poisson sampling"
-     ]
-    },
-    {
-     "claim": "Five copies per simulated event; random split",
-     "place": "sec. 2; sec. 3.2",
-     "pdf_page": 2,
-     "phrases": [
-      "Each Monte Carlo event is resampled five times"
-     ]
-    },
-    {
-     "claim": "The split is made with a random seed; nothing on the copies",
-     "place": "sec. 3.2",
-     "pdf_page": 4,
-     "phrases": [
-      "sets using a fixed random seed"
      ]
     },
     {
@@ -257,23 +224,6 @@
      ]
     },
     {
-     "claim": "Three position networks",
-     "place": "sec. 3.1",
-     "pdf_page": 11,
-     "phrases": [
-      "Three different neural networks are used depending on the number of particles"
-     ]
-    },
-    {
-     "claim": "Six networks for binned densities; second moment",
-     "place": "sec. 3.1",
-     "pdf_page": 12,
-     "phrases": [
-      "This leads to six neural networks in total",
-      "the square root of the second moment of the distribution"
-     ]
-    },
-    {
      "claim": "Ten networks",
      "place": "sec. 3.2",
      "pdf_page": 12,
@@ -282,13 +232,12 @@
      ]
     },
     {
-     "claim": "71% and 7.5%; factor of two with the track",
+     "claim": "71% and 7.5%",
      "place": "sec. 4, fig. 6",
      "pdf_page": 14,
      "phrases": [
       "splits about 71% of the clusters that arise from 2 particles correctly",
-      "7.5% of the clusters that arise only from one particle are incorrectly split",
-      "approximately a factor of two at 71% efficiency"
+      "7.5% of the clusters that arise only from one particle are incorrectly split"
      ]
     },
     {
@@ -297,14 +246,6 @@
      "pdf_page": 15,
      "phrases": [
       "which are not included in the labelling of the number of particles per cluster"
-     ]
-    },
-    {
-     "claim": "Longitudinal difference, charge sharing",
-     "place": "sec. 4.1",
-     "pdf_page": 16,
-     "phrases": [
-      "most likely due to limitations in the modelling of the longitudinal charge sharing"
      ]
     },
     {
@@ -411,70 +352,6 @@
      "phrases": [
       "muons and 5 − 50 GeV/c protons",
       "as measured in the Σ+ → pµ+ µ− decay study"
-     ]
-    }
-   ]
-  },
-  {
-   "arxiv": "1803.00824",
-   "version": "v1",
-   "title": "Selection and processing of calibration samples to measure the particle identification performance of the LHCb experiment in Run 2",
-   "authors": "R. Aaij et al.",
-   "year": 2019,
-   "status": "published",
-   "journal": "EPJ Tech. Instrum. 6 (2019) 1",
-   "read_level": "pages 5, 6",
-   "read_date": "2026-12-28",
-   "claims": [
-    {
-     "claim": "Selected without identification information",
-     "place": "sec. 2",
-     "pdf_page": 5,
-     "phrases": [
-      "without the use of any PID information from the calorimeter, RICH, or muon systems"
-     ]
-    },
-    {
-     "claim": "Inputs, training on simulated decays, several tunings",
-     "place": "sec. 3",
-     "pdf_page": 6,
-     "phrases": [
-      "combine the likelihoods ratios defined above with the informations from the tracking system",
-      "The training sample is obtained from abundant simulated decays",
-      "Depending on the arrangement of the input samples, on the quality of the simulation, and on the available number of simulated events"
-     ]
-    }
-   ]
-  },
-  {
-   "arxiv": "2403.17436",
-   "version": "v3",
-   "title": "Particle identification with machine learning from incomplete data in the ALICE experiment",
-   "authors": "M. Karwowska et al.",
-   "year": 2024,
-   "status": "published",
-   "journal": "JINST 19, C07013 (2024)",
-   "read_level": "full text without references",
-   "read_date": "2026-12-28",
-   "claims": [
-    {
-     "claim": "Dropping, filling, one network per combination, embedding",
-     "place": "sec. 3",
-     "pdf_page": 6,
-     "phrases": [
-      "which can form the majority of data",
-      "imputation, which introduces artificial bias",
-      "one per each subset",
-      "a one-hot encoded index of the feature",
-      "tested on data from a Monte Carlo simulation"
-     ]
-    },
-    {
-     "claim": "Scores comparable with the other models",
-     "place": "sec. 3",
-     "pdf_page": 7,
-     "phrases": [
-      "comparable with other analyzed ML models"
      ]
     }
    ]

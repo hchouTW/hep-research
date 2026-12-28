@@ -27,7 +27,7 @@ left out of the errors of second_delay, for the network too, and counted in fit.
 With second_pulse.probability below 1 the target second_delay is refused, because the delay of an absent pulse is not defined:
 take probability 1, or leave the target out. second_amplitude is allowed, an absent pulse has amplitude 0. Its errors are then a
 mixture of small ones (no second pulse) and large ones, not Gaussian, so about 82% and not 68% of the pulses lie within one sigma
-(probability 0.5), and the warning on the coverage is no fault of sigma.
+(probability 0.5), and about 74% for the first amplitude; the warning on the coverage is then no fault of sigma.
 Saturation with a second pulse: the unsaturated samples may not fix the second amplitude of some pulses. The fit then does not
 converge for second_amplitude and second_delay, and a finer scan does not help: use the target amplitude only.
 Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
