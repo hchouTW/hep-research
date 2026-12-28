@@ -248,6 +248,8 @@ def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int
     for c in key_cols:
         if c not in cols:
             raise InputError(f"event-number column {c!r} is not in the data")
+        if not (isinstance(cols[c], list) or getattr(cols[c], "ndim", 0)):  # an array without rows in a .npz file
+            raise InputError(f"event-number column {c!r} is a single value; it needs one per row")
         if len(cols[c]) != n:
             raise InputError(f"event-number column {c!r} has {len(cols[c])} rows, the label column {n}")
     texts, forms = zip(*(key_column(cols[c]) for c in key_cols))

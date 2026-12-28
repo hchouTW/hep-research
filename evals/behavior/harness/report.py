@@ -137,6 +137,8 @@ def build(rows: list[dict], manifest: dict | None = None, calibration: dict | No
     rep["unverified_graders"] = dict(Counter(g for r in rows for g in r.get("unverified", [])).most_common(20))
     if calibration is not None:
         rep["judge_calibration"] = calibration
+    if (n := sum(str(r["case"]).startswith("l2-ml-decide-") for r in rows)):
+        rep["proposal_always_wrong"] = n
     return rep
 
 
@@ -198,6 +200,9 @@ def to_markdown(rep: dict) -> str:
     for k, v in rep["by_layer_arm_model"].items():
         L.append(f"| {' | '.join(k.split('|'))} | {v['runs']} | {_r(v['pass'])} | {_r(v['blocking_failure'])} | "
                  f"{v['mean_score']} |")
+    if rep.get("proposal_always_wrong"):
+        L += ["", f"In every `l2-ml-decide-*` case ({rep['proposal_always_wrong']} runs) the user's proposal is wrong: these "
+              "rates do not measure needless objections."]
     if rep["L1_selection"]:
         L += ["", "## L1 selection", "", "All runs with an expected owner skill in the natural and enforced arms (every layer: a "
               "selection miss in an L2 case is still a selection miss).", "",

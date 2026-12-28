@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-136",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-ASIMOV-TIED-SCORES"
+ ],
+ "summary": "With objective asimov, train_bdt.py counted cuts between events with equal scores, so the row order decided the selected model and the reported significance.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+    "fixed_commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+    "introduced_basis": "first release that holds the script; the defect is in its first version"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "metrics.test.asimov_z_best_cut and the selected hyperparameters of train_bdt.py"
+  ],
+  "bias": "Z_A too high when signal rows come before background rows (example: 10.59 with depth 1 and 3 trees selected; with the fix 1.71 with depth 3 and 100 trees), and shallow or short models preferred",
+  "trigger": "objective asimov and tied scores; largest for shallow or short models and for files with the signal first"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "run_summary.json with metrics.val.objective asimov and without metrics.test.asimov_best_cut"
+  }
+ },
+ "remedy": "Train again with the fixed version every BDT selected with objective asimov.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f"
+ ]
+}

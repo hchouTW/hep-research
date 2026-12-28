@@ -1,10 +1,12 @@
 # The list of small repairs, item by item
 
-"Test" names the test of the item. The review of round 1 ran the tests of commit 96434600f on the files of the parent 764678f9c: the named tests fail there,
-`test_expected_fraction_of_flags` and `test_ids_without_a_group_are_not_called_verified` by an error and not by an assertion, except three that pass, because the
-code was already right: `test_a_changed_run_number_is_noticed_by_the_event`, `test_no_training_event_is_scored_by_a_model_that_saw_it` and
-`test_a_small_negative_rest_is_not_taken_for_rounding`. These three have a broken variant in `studies/broken_variants.py` since round 2. Tests added or changed in
-round 2 were not run on the parent; that they can fail is shown by the broken variants only.
+"Test" names the test of the item. On the parent (764678f9c) these tests, as they were at 96434600f, fail by an assertion, except `test_expected_fraction_of_flags` and
+`test_ids_without_a_group_are_not_called_verified`, which fail by a KeyError, and `test_a_changed_run_number_is_noticed_by_the_event`,
+`test_no_training_event_is_scored_by_a_model_that_saw_it` and `test_a_small_negative_rest_is_not_taken_for_rounding`, which pass there: they cover behavior that the
+parent already had. That run was made by the reviewer of round 1. Broken variants exist for the others, and since round 2 for these three too. The tests added or changed in
+round 2 were not run on the parent: `test_group_names_alone`, `test_names_of_events_with_rounding_noise_are_still_refused`, `test_a_small_negative_rest_is_not_taken_for_rounding`,
+`test_chance_does_not_make_new_time_stamps_training_events`, `test_a_dense_run_in_a_long_sample_is_no_noise`, `test_a_large_sample_of_time_stamps` and
+`test_rejected_input_carries_the_status_label`; the broken variants show that they can fail.
 
 | Item | Answer |
 | --- | --- |

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Broken variants of the lines that join JN-1 changed, and the tests that must catch them.
 
-Run in plugins/hep-research: python3 docs/dev/hep-ml/lanes/jn-1/studies/broken_variants.py FOLDER [JOBS]
+Run in plugins/hep-research: python3 docs/dev/hep-ml/lanes/jn-1/studies/broken_variants.py FOLDER [JOBS] [TEST,TEST...]
 Each variant is one replacement in its own copy of the plugin parts that the tests need, made in FOLDER. Prints one line per variant.
+With a list of tests only the variants that these tests must catch are run, and the unchanged copy with these tests.
 Exit 0 when every variant is caught by the named test (an assertion or an error in it) and the unchanged copy passes all of them.
 """
 import shutil
@@ -116,6 +117,8 @@ VARIANTS = [
 
 def main():
     folder, jobs = Path(sys.argv[1]).resolve(), int(sys.argv[2]) if len(sys.argv) > 2 else 2
+    chosen = sys.argv[3].split(",") if len(sys.argv) > 3 else None
+    variants = [v for v in VARIANTS if not v[4] or chosen is None or v[4].rsplit(".", 1)[-1] in chosen]
     for _, file, old, _, _ in VARIANTS:
         assert not old or (Path("skills/hep-ml") / file).read_text().count(old) == 1, (file, old)
 
@@ -131,7 +134,7 @@ def main():
             text = script.read_text().replace(old, changed)
             compile(text, name, "exec")
             script.write_text(text)
-        tests = [catcher] if catcher else sorted({v[4] for v in VARIANTS[1:]})
+        tests = [catcher] if catcher else sorted({v[4] for v in variants[1:]})
         res = subprocess.run([sys.executable, "-B", "-m", "unittest", *tests], cwd=copy, capture_output=True, text=True)
         ran = "_FailedTest" not in res.stderr and "skipped" not in res.stderr
         good = ran and (res.returncode == 0) == (not old)
@@ -142,7 +145,7 @@ def main():
         return good
 
     with ThreadPoolExecutor(jobs) as pool:
-        verdicts = list(pool.map(judge, enumerate(VARIANTS)))
+        verdicts = list(pool.map(judge, enumerate(variants)))
     print(f"{sum(verdicts)} of {len(verdicts)} as expected")
     return int(not all(verdicts))
 
