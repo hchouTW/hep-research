@@ -1,11 +1,11 @@
 unit: Q1
-status: built, review round 1 answered, gates passed, waits for review round 2
-base: 8442e027f9a965e9b31873fe8da5bb44b1739e9a
-head: 748d587e3e59726dd079d561a6f389497889f658  # product files; later commits change only this folder
-card_sha256: 631416745bf4fb4b5984b9486c9c2c2e77da573fbe99f2bf883f66c14391dae4  # rows E1 to E5 and the budget added before run 617; older rows unchanged
-gates:  # all at head; evidence in <work root>/lanes/q1/evidence/
-  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
-run_folders: {static: 656, modules: 657, backends: {bdt: 690, torch: 667}, readers: 668, broken_variants: [527, 618], verdict_rates: 380, chain_study: 354, large_input: 382, kinds_study: 617}
+status: built, review round 2 answered, gates passed except G3, which is left to the merge train, waits for review round 3
+base: c2b9a48cd8acb29bea5d2285bc75c0e708450d04
+head: 238467040ced5168bb189aedc0dcacc5a8f9d8ed  # product files; later commits change only this folder
+card_sha256: cfb24d37f2c412f08239ad5b8ff5be107fb35f915d967b7d689b6b8c1227d4f5  # rows E1 to E5 added before run 617, rows E6, E7 and the budget before the change of round 2; older rows unchanged
+gates:  # at head; evidence in <work root>/lanes/q1/evidence/
+  {G1: pass, G2: pass, G3: not run at head and left to the merge train (passed at 748d587e3), G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+run_folders: {static: 751, modules: 750, backends: {bdt: 690, torch: 667}, readers: 668, broken_variants: [527, 618], verdict_rates: 380, chain_study: 354, large_input: 382, kinds_study: 617}
 failed_runs:
   - first gate run of round 1 at c7c00eaea (runs 612, 614, 615, 616); test_split_test_is_reported failed in 615 and 616 because the text of a warning had changed; text corrected, all gates repeated
   - 614 task 0 cancelled by the worker, the head had already changed
@@ -16,12 +16,13 @@ study_commits:
   large_input: 8291c8ea2  # 892 s with 4 threads, peak 1.7 GB; not repeated for head
   kinds_study: c7c00eaea  # 640 toys, 0 failures; after it only the text of one warning changed in the tool
   same_values: 74015fe2e and head give identical values and verdict entries (sha256, 3 experiments, continuous features without bounds), so C1, C3 and C4 were not repeated
+broken_variants_round_2: 8 of changed lines caught by the three tests they belong to, on the login node
 broken_variants: run 618 at c7c00eaea, 31 variants of changed lines and the unchanged script; 29 caught there. One survived (record not checked, test corrected) and one met the time limit (marks in --apply); both caught by one test each on the code of head
 found_and_fixed_while_building:
   - spike fraction too large by 0.02 on average in one third of the condition (limit 0.02); values are now kept off a declared bound by a logarithm
   - broken variants that survived a first run led to better tests (random number from the row number, hashes of the trees, absolute weights in the closure, record not checked)
 review:
-  rounds: 1
+  rounds: 2
   open_findings: 0  # by the worker's own judgement, until round 2
   answers:
     Q1-R1-01: declared bounds hold for all values except the spike, ranges without spike rows; property test over 24 random configurations (E5) and study E1 to E4
@@ -33,6 +34,11 @@ review:
     Q1-R1-07: on the page, the table is the verdict of the held-out half alone
     Q1-R1-08: rows compared in single precision; a warning when more than 1% of the ids are equal
     Q1-R1-09: on the page, rank correlation 0.755 to 0.697
+    Q1-R2-01: a cut closes only when 25 effective rows of each sample pass and 25 fail (card E6; the three cases now close in 0 of 800, all others at most 4.1%)
+    Q1-R2-01 elsewhere: distances and correlations need 25 effective rows (groups) of each sample away from the most common value (card E7); this also covers samples and bins with fewer than 25 effective rows
+    Q1-R2-02: one warning per column, with the number of repeated values and the three with the most rows
+    Q1-R2-03: tolerance 0.002 in the example, and what 0.001 would need
+    Q1-R2-04: in --help and on the page
   settings_ignored_silently_found_by_the_worker:
     - --keep-columns without --apply, refused now
     - weight_column that is also a feature or condition, id_column that is a feature, refused now
@@ -40,10 +46,12 @@ review:
     - classifier has no effect when the split test does not run, said in the warning now
     - test_every_setting_has_an_effect covers all settings except negative_weights and classifier, which have tests of their own
 joins_passed: []
-core_hours: 58.8  # limit 59, raised from 54 by the coordinator in this round; includes 2.4 of the reviewer
+core_hours: 60.5  # limit 62, raised from 59 in round 2; includes 2.4 of the reviewer
 open_points:
-  - split_test is not on the integration branch at this base; the tool then names it as not-available. JN-6 removes that branch (elsewhere.md)
+  - split_test is in the tree at this base and the tests pass with it; the fallback for a missing one stays until JN-6 (elsewhere.md)
+  - 10 to 24 effective groups can no longer give closes, only does-not-close or inconclusive; the power of card row C2 for 12 and 20 groups is from before this rule
+  - commit eddd579a0 (regenerate inventories) also holds the code of round 2, because files were edited while the driver took in the branch
   - single tests sometimes take 10 to 100 times longer in a job, on changing nodes and in changing tests; cause not found, no result differs
   - a damaged tree file with a wrong child index can stop the process inside xgboost (signal 11) when its hash was changed to match
   - a cut on a bounded feature that few rows pass can not close at 10,000 rows (E4)
-next_action: review round 2
+next_action: review round 3
