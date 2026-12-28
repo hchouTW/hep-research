@@ -1481,6 +1481,62 @@ class ConstantRatio(unittest.TestCase):
                     out = rs.regime({"background": b}, {"signal": (s / u ** 2).tolist(), "interference": (i / u).tolist()}, None)
                     self.assertEqual(out["constant_ratio"], name == "constant")
 
+    UNITS = (1.0, 1e-6, 1e6, 1e10, 1e12, 1e20)
+
+    @staticmethod
+    def patterns():
+        """200 pairs (signal, interference) of small integers, a third of them proportional."""
+        rng = np.random.default_rng(41)
+        for k in range(200):
+            s = rng.integers(1, 9, 5)
+            i = rng.integers(-9, 10, 5)
+            if k % 3 == 0:
+                s, i = 3 * s, int(rng.integers(-6, 7)) * s
+            yield s, i
+
+    def judged(self, s, i, u):
+        with mock.patch.object(rs, "_profiled_inverse_info", lambda *a: 1.0):
+            return rs.regime({"background": [500.0] * len(s)}, {"signal": (s / u ** 2).tolist(), "interference": (i / u).tolist()},
+                             None)["constant_ratio"]
+
+    def test_against_exact_fractions(self):
+        # I = r S for every bin, decided with cross products in exact integers
+        seen = {True: 0, False: 0}
+        for s, i in self.patterns():
+            want = all(Fraction(int(i[k]), int(s[k])) == Fraction(int(i[0]), int(s[0])) for k in range(5))
+            seen[want] += 1
+            for u in self.UNITS:
+                self.assertEqual(self.judged(s, i, u), want, (s, i, u))
+        self.assertGreater(min(seen.values()), 50)
+
+    def test_against_the_rank_of_both_spectra(self):
+        # I is a multiple of S exactly when the two unit vectors span one dimension (NumPy, singular values)
+        for s, i in self.patterns():
+            rows = [s / np.linalg.norm(s)] + ([i / np.linalg.norm(i)] if np.any(i) else [])
+            want = np.linalg.matrix_rank(np.array(rows), tol=1e-7) == 1
+            for u in self.UNITS:
+                self.assertEqual(self.judged(s, i, u), bool(want), (s, i, u))
+
+    def test_no_closed_form_p_for_a_varying_ratio(self):
+        s, i = np.array([1.0, 3.0, 8.0, 15.0, 20.0, 15.0, 8.0, 3.0]), np.array([-2.0, -5.0, -10.0, -20.0, -5.0, 10.0, 20.0, 10.0])
+        for u in (1.0, 1e10, 1e12):
+            for kind, inter, want in (("varying", i, 3), ("constant", -2.0 * s, 0)):
+                with self.subTest(unit=u, kind=kind):
+                    doc = {"background": [100.0] * 8, "observed": [100, 98, 95, 90, 102, 110, 115, 103], "signal": (s / u ** 2).tolist(),
+                           "interference": (inter / u).tolist(), "g_range": [-4.0 * u, 4.0 * u]}
+                    code, out = run(rs, ["interference-test", "--asymptotic", "--input", "@i"], i=doc)
+                    self.assertEqual((code, "asymptotic_p" in out["points"][0]), (want, want == 0))
+
+    def test_a_rounding_of_zero_is_constant(self):
+        s = np.array([1.0, 4.0, 12.0, 4.0])
+        for u in self.UNITS:
+            self.assertTrue(self.judged(s, 1e-17 * np.array([1.0, -2.0, 0.5, 3.0]), u))
+
+    def test_negative_control_an_absolute_tolerance_calls_all_of_them_constant(self):
+        wrong = sum(max(abs(i / s - i[0] / s[0])) / 1e12 <= 1e-9 and np.linalg.matrix_rank(np.array([s, i])) > 1
+                    for s, i in self.patterns())
+        self.assertGreater(wrong, 100)
+
 
 class PropagationFitUnits(unittest.TestCase):
     """PROPAGATION-FIT-AXIS-UNIT: a diffusion coefficient near 3e28 cm^2/s on a linear axis (the default scale)."""

@@ -674,7 +674,9 @@ def regime(spec: dict, point: dict, model) -> dict:
     rs = [ik / sk for sk, ik in zip(s, i) if sk > 0]
     orphan = any(sk == 0 and ik != 0 for sk, ik in zip(s, i))
     r = rs[0] if rs else None
-    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(map(abs, rs)) for x in rs)
+    # relative to the ratio itself; an interference of 0 may be left as a rounding, 1e-14 of sqrt(background / signal)
+    least = 1e-14 * math.sqrt(max(0.0, min((bk / sk for bk, sk in zip(b, s) if sk > 0), default=0.0)))
+    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= max(R_TOL * max(map(abs, rs)), least) for x in rs)
     out: dict = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
                  "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
     if constant:
