@@ -584,7 +584,10 @@ def kernel_sums(X, Y, block_x, block_y):
     rows = np.empty((len(X), len(start_y)))
     Y = Y[order_y]
     for first in range(0, len(X), 1000):
-        kernel = (X[order_x[first:first + 1000]] @ Y.T / X.shape[1] + 1.0) ** KERNEL_DEGREE
+        plus_one = X[order_x[first:first + 1000]] @ Y.T / X.shape[1] + 1.0
+        kernel = plus_one
+        for _ in range(KERNEL_DEGREE - 1):  # much faster than a power
+            kernel = kernel * plus_one
         rows[first:first + 1000] = np.add.reduceat(kernel, start_y, axis=1)
     return np.add.reduceat(rows, start_x, axis=0)
 
