@@ -81,6 +81,7 @@ def number_problems(page: str, used: dict, table: str, section) -> tuple[list[st
 def untouched(before: str, after: str) -> bool:
     """Equal apart from links and the one clause added to the calorimeter page."""
     def bare(text):
+        text = text.replace("[uncertainty and calibration](../../hep-ml/references/uncertainty-and-calibration.md)", "")
         text = re.sub(r"\s*\(?\[[^\]]*\]\([^)\s]+\)[,)]*", " ", text).replace(", and so does learned splitting", "")
         text = text.replace("and so does learned splitting", "")
         return re.sub(r"[\s,]+", "", text).replace(")", "").replace("(", "")
@@ -111,7 +112,8 @@ def main() -> int:
         problems, phrases = claim_problems(page, claims, args.sources)
         more, numbers = number_problems(page, used, table, lane.section)
         problems += more
-        for name in lane.HANDOFFS:
+        changed = sorted({name for name, _, anchor in lane.HANDOFFS if anchor})
+        for name in changed:
             path = f"skills/hep-detector/references/{name}"
             if not untouched(at(args.base, path), (root / path).read_text(encoding="utf-8")):
                 problems.append(f"{name}: text changed besides the hand-off")
@@ -119,7 +121,7 @@ def main() -> int:
         print(json.dumps({"ok": False, "error": str(error)}))
         return 2
     print(json.dumps({"ok": not problems, "sources": len(claims["sources"]), "phrases_checked": phrases, "numbers_checked": numbers,
-                      "pages_compared": len(lane.HANDOFFS), "problems": problems}, indent=1, ensure_ascii=False))
+                      "pages_compared": len(changed), "problems": problems}, indent=1, ensure_ascii=False))
     return 1 if problems else 0
 
 

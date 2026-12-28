@@ -21,24 +21,39 @@ from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 PAGE = checks.ML / "references" / "detector-signal-ml.md"
 DETECTOR = checks.ML.parent / "hep-detector" / "references"
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-# page of hep-detector -> (words of the hand-off, section that treats it)
-HANDOFFS = {
-    "front-end-electronics-and-signal-processing.md": ("ML waveform reconstruction", "waveforms"),
-    "readout-digitization-and-overlay.md": ("learned fast digitization", "learned-digitization"),
-    "silicon-hit-reconstruction.md": ("splitting or charge networks", "cluster-and-hit-splitting"),
-    "cherenkov-ring-reconstruction.md": ("learned PID combination", "learned-particle-identification"),
-    "calorimeter-cluster-reconstruction.md": ("learned splitting", "cluster-and-hit-splitting"),
-}
+SIGNAL_ML = "../../hep-ml/references/detector-signal-ml.md#"
+# Every sentence of hep-detector's references that names hep-ml: (page, words of the sentence, section of detector-signal-ml.md).
+# None: the topic is not one of the four of this page (general classifiers, jets, fast simulation, astroparticle images).
+HANDOFFS = (
+    ("calibration-and-alignment.md", "Re-validate classifiers", None),
+    ("calorimeter-cluster-reconstruction.md", "learned splitting", "cluster-and-hit-splitting"),
+    ("calorimetry-ecal-hcal.md", "the kind of variable that a classifier will exploit", None),
+    ("charge-confusion.md", "charge-sign confusion in ML", None),
+    ("cherenkov-ring-reconstruction.md", "learned PID combination", "learned-particle-identification"),
+    ("detector-measurement-framework.md", "domain shift and out-of-range inputs", None),
+    ("detector-simulation.md", "Training it belongs to hep-ml", None),
+    ("dis-kinematic-reconstruction.md", "Training belongs to hep-ml", None),
+    ("event-reconstruction.md", "Training belongs to hep-ml", None),
+    ("front-end-electronics-and-signal-processing.md", "ML waveform reconstruction", "waveforms"),
+    ("imaging-atmospheric-cherenkov.md", "training such a classifier on simulated gamma showers", None),
+    ("imaging-atmospheric-cherenkov.md", "learned methods on the raw images", None),
+    ("multisample-pid-and-reference-pdfs.md", "neural-network estimators", "learned-particle-identification"),
+    ("physics-objects-jets-btagging-met.md", "rather than a factorized analytic correction", None),
+    ("readout-digitization-and-overlay.md", "learned fast digitization", "learned-digitization"),
+    ("reconstruction-method-contract.md", "training vs application domain", None),
+    ("silicon-hit-reconstruction.md", "splitting or charge networks", "cluster-and-hit-splitting"),
+    ("simulation-calibration/index.md", "calibration of ML model outputs", None),
+    ("transition-radiation-detectors.md", "training networks is hep-ml's", "learned-particle-identification"),
+)
 # what WP-P asks each section to treat: (least number of words, terms)
 TREATED = {
     "waveforms": (150, ("optimal filter", "template fit", "pedestal", "saturat", "phase", "autocorrelation", "charge injection",
                         "laser", "test beam", "--group-column channel", "time walk", "posterior mean")),
-    "cluster-and-hit-splitting": (150, ("number of particles", "pull", "coverage", "merged rate", "split rate", "separation", "charge of a nucleus")),
-    "learned-particle-identification": (150, ("likelihood ratio", "missing", "indicator", "tag", "efficiency", "misidentification",
+    "cluster-and-hit-splitting": (150, ("number of particles", "pull", "coverage", "merged rate", "split rate", "separation", "charge of a nucleus", "abundance ratio")),
+    "learned-particle-identification": (150, ("likelihood ratio", "missing", "indicator", "not reached", "tag", "efficiency", "misidentification",
                                               "period")),
     "learned-digitization": (40, ("fast-simulation-validation.md", "noise")),
 }
-OWNED_TOPICS = re.compile(r"waveform reconstruction|digitization is|splitting|PID combination", re.I)
 
 
 def slug(heading: str) -> str:
@@ -80,19 +95,21 @@ def sentences(text: str) -> list[str]:
 
 
 def handoff_problems(pages: dict[str, str], target: str) -> list[str]:
-    """pages: name -> text of the hep-detector pages; target: text of detector-signal-ml.md."""
-    problems = []
-    for name, (words, anchor) in HANDOFFS.items():
-        having = [s for s in sentences(pages[name]) if words in s]
-        if not having:
-            problems.append(f"{name}: no sentence with '{words}'")
-        for sentence in having:
-            links = [link for link in LINK.findall(sentence) if link.startswith("../../hep-ml/references/detector-signal-ml.md")]
-            if links != [f"../../hep-ml/references/detector-signal-ml.md#{anchor}"]:
-                problems.append(f"{name}: '{words}' links to {links}")
-        for sentence in sentences(pages[name]):
-            if re.search(r"hep-ml's|belongs? to hep-ml", sentence) and OWNED_TOPICS.search(sentence) and words not in sentence:
-                problems.append(f"{name}: hand-off without its link: {sentence[:80]}")
+    """pages: name -> text of all references of hep-detector; target: text of detector-signal-ml.md."""
+    problems, used = [], set()
+    for name, text in pages.items():
+        for sentence in sentences(text):
+            if "hep-ml" not in sentence:
+                continue
+            entries = [entry for entry in HANDOFFS if entry[0] == name and entry[1] in sentence]
+            if len(entries) != 1:
+                problems.append(f"{name}: not in the list of hand-offs: {sentence[:90]}")
+                continue
+            used.add(entries[0])
+            links = [link for link in LINK.findall(sentence) if "detector-signal-ml.md" in link]
+            if links != ([SIGNAL_ML + entries[0][2]] if entries[0][2] else []):
+                problems.append(f"{name}: '{entries[0][1]}' links to {links}")
+    problems += [f"{entry[0]}: hand-off is gone: {entry[1]}" for entry in HANDOFFS if entry not in used]
     for anchor, (least, terms) in TREATED.items():
         body = section(target, anchor)
         if len(body.split()) < least:
@@ -133,6 +150,22 @@ def separations(correlation: float) -> tuple[float, float, float]:
     return np.sqrt(d @ d), d @ d / np.sqrt(d @ cov @ d), np.sqrt(d @ np.linalg.solve(cov, d))
 
 
+def pile_up_sigmas() -> dict[str, float]:
+    """White noise plus 0.5 deposits per period with exponential amplitudes of mean 1: covariance from a simulation of the deposits
+    on a fine grid of arrival times (Poisson, so the covariances of the time cells add), not from the integral of Campbell."""
+    step = 0.02
+    starts = np.arange(-60, 12, step)
+    t = np.arange(10)[:, None] - starts[None, :]
+    traces = np.where(t > 0, (np.clip(t, 0, None) / 1.8) ** 4 * np.exp(4 * (1 - t / 1.8)), 0)
+    mean_square = 2.0  # of an exponential amplitude with mean 1
+    noise = np.eye(10) + 0.5 * step * mean_square * traces @ traces.T
+    t = np.arange(10) - 3 + 1.8
+    g = np.where(t > 0, (np.clip(t, 0, None) / 1.8) ** 4 * np.exp(4 * (1 - t / 1.8)), 0)
+    pedestal = g / (g @ g)
+    return {"believed": 1 / np.sqrt(g @ g), "true": np.sqrt(pedestal @ noise @ pedestal),
+            "matched": 1 / np.sqrt(g @ np.linalg.solve(noise, g)), "lag": noise[0, 1] / noise[0, 0]}
+
+
 def pulse_sigmas() -> dict[str, float]:
     """Filter sigmas for the pulse and noise that the page states: CR-(RC)^4, peak at 1.8 periods, 10 samples from 3 before it."""
     t = np.arange(10) - 3 + 1.8
@@ -147,7 +180,7 @@ class LaneP1Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.text = PAGE.read_text(encoding="utf-8")
-        cls.pages = {name: (DETECTOR / name).read_text(encoding="utf-8") for name in HANDOFFS}
+        cls.pages = {path.relative_to(DETECTOR).as_posix(): path.read_text(encoding="utf-8") for path in DETECTOR.rglob("*.md")}
 
     def test_sections_and_links(self):
         """The headings that other pages link to, and the two links that WP-I and WP-L need."""
@@ -222,6 +255,34 @@ class LaneP1Tests(unittest.TestCase):
         for cell, name in ((white[1], "white"), (white[2], "white"), (correlated[1], "matched"), (correlated[2], "stale")):
             self.assertAlmostEqual(value(cell), sigmas[name], delta=0.0006, msg=name)
 
+    def test_pile_up_is_missing_in_a_pedestal_run(self):
+        sigmas = pile_up_sigmas()
+        pedestal, random_trigger = rows(self.text, "Filter trained on")
+        expected = ((pedestal, (sigmas["believed"], sigmas["true"], sigmas["true"] / sigmas["believed"], 0)),
+                    (random_trigger, (sigmas["matched"], sigmas["matched"], 1, sigmas["lag"])))
+        for cells, values in expected:
+            for printed, number, tolerance in zip(cells[1:], values, (0.0006, 0.0006, 0.006, 0.006), strict=True):
+                self.assertAlmostEqual(value(printed), number, delta=tolerance, msg=str(cells))
+
+    def test_pile_up_by_simulation(self):
+        """100,000 traces with single deposits at random times: the pull width that the page prints for the pedestal run."""
+        rng, n = np.random.default_rng(8), 100_000
+        t = np.arange(10) - 3 + 1.8
+        g = np.where(t > 0, (np.clip(t, 0, None) / 1.8) ** 4 * np.exp(4 * (1 - t / 1.8)), 0)
+        owner = np.repeat(np.arange(n), rng.poisson(0.5 * 30, n))
+        t = np.arange(10) - rng.uniform(-20, 10, len(owner))[:, None]
+        t = np.clip(t, 0, None)
+        deposits = rng.exponential(1.0, len(owner))[:, None] * (t / 1.8) ** 4 * np.exp(4 * (1 - t / 1.8))
+        traces = np.stack([np.bincount(owner, deposits[:, i], n) for i in range(10)], axis=1) + rng.standard_normal((n, 10))
+        pulls = (traces @ g / (g @ g)) * np.sqrt(g @ g)
+        printed = value(rows(self.text, "Filter trained on")[0][3])
+        self.assertAlmostEqual(pulls.std(), printed, delta=0.03)  # about 5 standard errors with the tail of the deposits
+
+    def test_noise_shared_by_channels(self):
+        cov = np.full((25, 25), 0.1) + 0.9 * np.eye(25)
+        printed = re.search(r"25 cells with\s+the correlation 0\.1 .*?is ([\d.]+) times the sum in quadrature", self.text, re.S)
+        self.assertAlmostEqual(float(printed[1]), np.sqrt(cov.sum() / np.trace(cov)), delta=0.006)
+
     def test_a_composite_key_does_not_hold_out_channels(self):
         """The page warns: --group-column run channel leaves every channel on both sides, --group-column channel does not."""
         self.assertIn("`--group-column run channel`", self.text)
@@ -244,7 +305,7 @@ class LaneP1Tests(unittest.TestCase):
         wanted = {"comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
                   "predicted-uncertainty": ("outside the training domain", "too small", "not seen in training", "coverage"),
                   "splits-by-run-and-by-channel": ("not seen in training", "number of channels"),
-                  "noise": ("does not find", "pedestal")}
+                  "noise": ("does not find", "Pile-up is noise too", "does not contain it", "random trigger", "Test the pull of sums")}
         for anchor, terms in wanted.items():
             body = re.sub(r"\s+", " ", section(self.text, anchor))
             for term in terms:

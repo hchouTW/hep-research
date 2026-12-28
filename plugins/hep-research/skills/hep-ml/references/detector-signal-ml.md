@@ -1,14 +1,13 @@
 # Machine Learning on Detector Signals
 
-Learned estimators on front-end signals: waveforms, clusters of hits, the combined identification of particles. This
-page covers the training side: reference to beat, inputs, labels, splits, and the uncertainty of the learned estimate.
-The physics of the front end, the classical estimators and the validation of the reconstructed object are hep-detector's
-([front-end electronics and signal processing](../../hep-detector/references/front-end-electronics-and-signal-processing.md),
-[front-end waveform processing](../../hep-detector/references/front-end-waveform-processing.md)).
+Learned estimators on waveforms, clusters of hits and combined particle identification: reference to beat, inputs, labels,
+splits, and the uncertainty of the estimate. The front end, the classical estimators and the validation of the
+reconstructed object are hep-detector's
+([front-end electronics](../../hep-detector/references/front-end-electronics-and-signal-processing.md),
+[waveform processing](../../hep-detector/references/front-end-waveform-processing.md)).
 
-What a network shows on simulated signals holds for the simulated pulse shape, noise and channels. Label a gain that was
-not repeated on recorded signals of known truth as "simulation only". This applies to every number on this page, unless
-its text says "data". Statements from publications stand in marked blocks with version, place and date of reading.
+Label a gain that was not repeated on recorded signals of known truth as "simulation only". This applies to every number on
+this page, unless its text says "data". Statements from publications stand in marked blocks with version, place and date.
 
 ## Waveforms
 
@@ -33,7 +32,7 @@ non-Gaussian noise. A fair reference has:
 | Time, relative to the sampling clock | Mean and log σ | Joint fit of amplitude and time; constant fraction | Bias against amplitude (time walk), resolution against amplitude and phase |
 | Number of pulses | Classes 0, 1, 2, more | Template scan | Correct, merged and false extra pulses against time difference and amplitude ratio |
 | Two overlapping pulses | Amplitudes and times, ordered in time | Template fit with two pulses | RMS error and bias of each amplitude against the time difference |
-| Pulse-shape class | Probability | Ratio of tail to total charge | Misidentification at fixed efficiency, in bins of energy |
+| Pulse-shape class | Probability | Likelihood ratio of the samples (for Gaussian noise a linear filter from the two mean shapes); tail over total charge is only the simple one | Misidentification at fixed efficiency, in bins of energy |
 
 Where two pulses nearly coincide, their order carries no information and each output tends to the mean of the two;
 report the sum there.
@@ -53,10 +52,21 @@ report the sum there.
 
 ### Noise
 
-Train with the noise that the detector has: recorded pedestal or random-trigger traces, or Gaussian noise with their
-autocorrelation, never white noise because it is simple. Add no simulated noise to a trace that already has noise
-([overlay rules](../../hep-detector/references/readout-digitization-and-overlay.md#overlay-and-premixing)). A noise
-trace used in training must not return in the test sample.
+Train with the noise of the data taking, not with white noise because it is simple. Add no simulated noise to a trace that
+already has noise ([overlay rules](../../hep-detector/references/readout-digitization-and-overlay.md#overlay-and-premixing)),
+and let no noise trace of the training return in the test sample.
+
+**Pile-up is noise too**, and a pedestal run without beam does not contain it. Take traces with a random trigger, without
+zero suppression, at the luminosity or rate of use, for the training and for every later control. A pedestal run measures the
+electronic noise only. Example, exact by
+[Campbell's theorem](../../hep-detector/references/front-end-waveform-processing.md#pileup-of-pulses-baseline-and-rate): white
+electronic noise, plus on average 0.5 small deposits per sampling period with exponential amplitudes of mean 1 in units of
+that noise per sample; pulse and samples as below, mean shift removed.
+
+| Filter trained on | σ believed | True σ | Pull width | Autocorrelation at lag 1 in its noise data |
+| --- | --- | --- | --- | --- |
+| Pedestal run | 0.793 | 1.708 | 2.15 | 0.00 |
+| Random triggers | 1.552 | 1.552 | 1.00 | 0.44 |
 
 Synthetic pulses, `waveform_regressor.py --example noise`: a network trained on white noise and tested on noise with the
 correlation 0.7 per sample. Pulse CR-(RC)⁴ with its peak at 1.8 sampling periods, 10 samples from 3 periods before the
@@ -70,8 +80,13 @@ peak, amplitudes in units of the noise per sample; mean and, in brackets, scatte
 The network behaves like a filter with stale weights: its resolution is 50% worse than the matched filter's, and its σ is
 too small by a third. Trained on the correlated noise it reaches the matched filter again (ratio 1.000 (0.001), pull
 width 1.00 (0.00)). The check of the training domain does not find this error: it flags 1.8% (0.4%) of the pulses,
-against about 1% by construction. So compare the autocorrelation of current pedestal data with that of training, and
-retrain when the weights of the filter would be renewed.
+against about 1% by construction. (It compares the distance of each waveform from the training waveforms with a threshold;
+the asset stores it with the model.) So compare the autocorrelation of current random-trigger data, per level of pile-up and
+gain, with that of training, and retrain when the weights of the filter would be renewed.
+
+**Noise shared by channels.** Every channel can have a correct pull while the σ of a sum is far too small: for 25 cells with
+the correlation 0.1 between each pair, the true σ is 1.84 times the sum in quadrature
+([formula](../../hep-detector/references/front-end-electronics-and-signal-processing.md#noise)). Test the pull of sums too.
 
 ### Labels
 
@@ -87,20 +102,20 @@ Train where the truth is known, and measure bias and resolution again on a sourc
 
 ### Splits by run and by channel
 
-Pulses of one run share pedestal, noise and temperature; pulses of one channel share shape and gain. These are two
-questions, and each needs its own split with `make_grouped_splits.py`:
+Pulses of one run share pedestal, noise and temperature; pulses of one channel share shape and gain. Make two separate
+splits with `make_grouped_splits.py`:
 
 - `--group-column run`: the known channels at another time.
-- `--group-column channel`: channels not seen in training. Needed whenever the network will run on more channels than it was
-  trained on, or after channels were replaced.
+- `--group-column channel`: channels not seen in training. Needed if the network will run on others than those of training.
 - `--group-column run channel` answers neither: a group is then one pair, and the same channel is in training and test.
 - Copies of one pulse (shifted, with new noise or new photon statistics) keep the group of the original.
 
 Report both results side by side, next to a filter with the nominal shape and one with the constants of each channel.
 Channels count as single trials: the uncertainty of the result on new channels, and of any result with few training
-channels, comes from the number of channels, not of pulses. On channels not seen in training the predicted σ was
+channels, comes from the number of channels, not of pulses. How much depends on the choice of the training channels shows only when
+the training is repeated with other channels. On channels not seen in training the predicted σ was
 too small in a synthetic test ([Predicted uncertainty](#predicted-uncertainty)). Calibrate gain and shape per channel
-first; a network does not replace that.
+first.
 
 <!-- numbers pending: example `channels`, mixed channels next to held-out channels, with uncertainties over channels -->
 
@@ -120,7 +135,7 @@ integration; the lower edge is the mirror image):
 | 2 to 3 σ_F | −0.08 | 0.90 | 0.89 |
 | 3 to 4 σ_F | −0.02 | 0.97 | 0.97 |
 
-The optimal filter has bias 0, spread 1 and slope 1 in every bin. A trained network shows the same at the edge: bias
+The filter has bias 0, spread 1 and slope 1 in every bin. A trained network shows the same at the edge: bias
 −0.64 (0.02) and spread 0.56 (0.01) in the last bin (synthetic, `--example single-pulse`, five seeds). With a slope below
 1, spread / slope is the resolution at equal bias; it does not fall below σ_F.
 
@@ -132,13 +147,12 @@ the amplitude A, spread `k σ_F`, so spread / slope = σ_F at every amplitude. T
   training range. There, the network of the example has the resolution of the filter: ratio 1.000 (0.001).
 - Train on a range wider than the range of use by at least 3 σ_F at each end, on a flat spectrum or with weights that
   make it flat. A steep spectrum gives a bias everywhere, not only at the edge.
-- An RMS error over the training spectrum contains this effect. Never call it a resolution.
-- A good pull width does not exclude the bias: over the whole sample of the example the pull has the width 1.00 (0.00).
+- An RMS error over the training spectrum contains this effect; never call it a resolution. Nor does a good pull width
+  exclude the bias: over the whole sample of the example the pull has the width 1.00 (0.00).
 
 <!-- example: source citation -->
-Squared-error regression learns the posterior mean of the training sample, so a calibration made this way depends on
-the training spectrum and can be biased even if the test sample has the same spectrum; resolutions are to be compared
-only after calibration (R. Gambhir, B. Nachman, J. Thaler, Phys. Rev. D 106 (2022) 036011, arXiv:2205.05084v2,
+A calibration by squared-error regression depends on the training spectrum and can be biased even if the test sample has
+the same spectrum; resolutions are to be compared only after calibration (R. Gambhir, B. Nachman, J. Thaler, Phys. Rev. D 106 (2022) 036011, arXiv:2205.05084v2,
 eqs. 2-8 and sec. III.A, read 2026-12-28).
 <!-- /example -->
 
@@ -151,7 +165,8 @@ for saturated and overlapping pulses. A width of 1 for the whole sample can hide
 **This σ describes pulses like those of training.** Outside the training domain it can be far too small, and no single
 check finds every case:
 
-- **Other noise:** pull width 1.54 (0.01) in the example under [Noise](#noise). Only pedestal data shows the cause.
+- **Other noise:** pull width 1.54 (0.01) in the example under [Noise](#noise). What shows
+  it is the autocorrelation of random-trigger data at the present pile-up, not the domain check and not a pedestal run.
 - **Channels not seen in training:** flagging pulses outside the training domain removes the extreme pulls but does not
   restore the coverage. In one synthetic training 57.6% of the pulses that were **not** flagged lay within one σ (57.0% of
   all pulses, in single channels between 14% and 90%), instead of 68%. Measure the coverage on held-out channels, and quote
@@ -165,22 +180,16 @@ The predicted σ holds the noise, not the ignorance of the network
 pulses by their true error.
 
 <!-- example: source citation -->
-- The Gaussian likelihood divides the gradient of the mean for each event by its predicted variance. Badly fitted regions
-  then count less and less, and the mean can stay poor. Remedy of the authors: weight the loss of each event by σ^(2β)
-  without a gradient through this factor; β = 0.5 was generally the best compromise in their tests, which hold no
-  detector data (M. Seitzer et al., ICLR 2022, arXiv:2203.09168v2, secs. 3 and 4.1, read 2026-12-28). A simple check: does
-  a squared-error loss reach a smaller RMS error?
-- One simulated calorimeter cell with a network that predicts an uncertainty (evidential regression): the authors
-  call the uncertainty consistent on average, with a Gaussian of width 0.75 fitted to the core of the pull. Its
-  correlation with the actual error is weak, so it cannot be used directly to reject badly reconstructed events
-  (G. Aad et al., Eur. Phys. J. C 86 (2026) 111, arXiv:2510.11469v3, sec. 4.2, read 2026-12-28).
+One simulated calorimeter cell, a dense network that predicts an uncertainty (evidential regression): over all energies the
+authors call it consistent on average, and a Gaussian fitted to the core of the pull has the width 0.75, so σ is too large
+there. Its correlation with the actual error is weak: it cannot be used directly to reject badly reconstructed events
+(G. Aad et al., Eur. Phys. J. C 86 (2026) 111, arXiv:2510.11469v3, sec. 4.2, read 2026-12-28).
 <!-- /example -->
 
 ### Overlapping pulses
 
-Here the single-pulse filter is no longer the best estimator, and a network may win. The reference is a template fit with
-two pulses, whose amplitudes and times are free within the ranges of training. Check that the fit finds its global
-minimum: a poor search makes any network look good. Show RMS error and bias against the time difference, and state the
+Here a network may win. The reference is a template fit with two pulses, whose amplitudes and times are free within the
+ranges of training. Check that the fit finds its global minimum: a poor search makes any network look good. Show RMS error and bias against the time difference, and state the
 training spectrum, because the network knows it and an unconstrained fit does not. Next to it, show how often one pulse
 is called two: a network that always finds a second pulse has a perfect separation curve.
 
@@ -189,37 +198,34 @@ is called two: a network that always finds a second pulse has a perfect separati
 <!-- example: source citation -->
 Published comparisons, all on simulation, and what the reference was (all read 2026-12-28):
 
-- One liquid-argon calorimeter cell at 200 collisions per crossing: standard deviation of about 80 MeV for dense and
-  convolutional networks and about 90 MeV for the optimal filter. The filter used five samples from the deposit on and
-  none before, the networks four and up to 28 before it; the authors find the earlier samples essential (ATLAS
-  liquid-argon readout: G. Aad et al., arXiv:2510.11469v3, secs. 2, 3.2, 5, table 1, fig. 8). A filter or a fit with the
-  same earlier samples is not shown.
-- Cherenkov and scintillation light in crystals: a dense network against a template fit. At 10.4 MHz sampling the
-  compressed networks have an error of the ratio of the two signals of 5.8%, 8.1% and 11.5% in three crystals, against
-  6.1%, 6.9% and 11.4% for the fit at 3.125 GHz (L. Wu et al., arXiv:2604.26090v1, preprint, table 2). The fit uses one
+- One cell of a liquid-argon calorimeter, 200 collisions per crossing, deposits flat from 0 to 130 GeV of transverse energy:
+  standard deviation of estimate − truth, in bins of the true energy, about 80 MeV for the dense and the convolutional network
+  and about 90 MeV for the optimal filter. The comparison is not equal: the filter used five samples from the deposit on and
+  none before, the networks four and up to 28 before it, which the authors find essential; and the truth includes the pile-up
+  of the same crossing, which the filter is not designed to estimate (ATLAS liquid-argon readout: G. Aad et al.,
+  arXiv:2510.11469v3, secs. 2, 3.2 and 5, fig. 8). A filter or a fit with the same earlier samples is not shown.
+- Cherenkov (C) and scintillation (S) light in crystals: a dense network against a template fit. The value is the 68th
+  percentile of the relative error of C/S per event, without events that have no C or no S photon. For the three crystals BGO,
+  BSO and PWO the compressed networks have 3.1%, 4.2% and 7.4% at 312.5 MHz sampling and 5.8%, 8.1% and 11.5% at 10.4 MHz; the
+  fit at 3.125 GHz has 6.1%, 6.9% and 11.4% (L. Wu et al., arXiv:2604.26090v1, preprint, eq. 5, table 2). The fit uses one
   constant uncertainty for all samples (sec. 3.1) although the signal is a sum of single photons; a fit with the photon
-  statistics is not shown. Each simulated event enters five times with new photon statistics (sec. 2); the text does not
-  say whether these copies stay in one split.
-- Overlapping silicon-photomultiplier pulses at 5 GS/s: a small convolutional network finds two peaks with more than 95%
-  probability from a separation of 20 cm in the fibre (1 ns) on; at zero separation the probability is not zero either,
-  because noise can make a second peak (J. Damgov et al., arXiv:2609.22269v1, preprint, secs. 4.3 and 5, fig. 11).
+  statistics is not shown. Each simulated event enters five times with new photon statistics (sec. 2); the text does not say
+  whether these copies stay in one split.
 <!-- /example -->
 
 ### Training example
 
-`<plugin root>/skills/hep-ml/assets/waveform_regressor.py` generates synthetic pulses (shape, noise covariance, second
-pulse, saturation and channels are inputs), trains a small convolutional or dense network with a predicted uncertainty,
-and compares it with the optimal filter or a template fit. It contains no detector's constants, and its results are
-labelled synthetic:
+Synthetic pulses, a small network with a predicted uncertainty, and the comparison with the optimal filter or a template fit
+(inputs and options: `--help`):
 
     python3 "<plugin root>/skills/hep-ml/assets/waveform_regressor.py" --example noise --out-dir ml-work/noise
 
-Repeat the examples with your own pulse shape and covariance before you choose a network. Architectures:
+Repeat it with your own pulse shape and covariance before you choose a network. Architectures:
 [sequence models](sequence-models.md); training loop: [training-loop.md](training-loop.md).
 
 ## Cluster and hit splitting
 
-Clusters, charge sharing, position estimators and splitting at local maxima are in
+Clusters, position estimators and splitting at local maxima are in
 [silicon hits](../../hep-detector/references/silicon-hit-reconstruction.md) and
 [calorimeter clusters](../../hep-detector/references/calorimeter-cluster-reconstruction.md). A learned splitter works on the
 clusters they define, in two steps:
@@ -244,16 +250,21 @@ quote the coverage and the tails, or predict a binned density.
 charge ratio, and the **split rate** (one particle called two) against cluster size, charge and angle. Then the effect
 on tracks or showers: efficiency, duplicates, shared clusters, resolution.
 
-**Charge of a nucleus.** A network that estimates the charge from cluster signals is judged against the likelihood of the
-measured charge templates ([multisample identification](../../hep-detector/references/multisample-pid-and-reference-pdfs.md)).
-Abundances differ by orders of magnitude between neighbouring charges, so a network trained on the natural mixture pulls
-rare charges towards the common neighbour: train with equal weight per charge, and give the leakage from each neighbour in
-bins of signal and period, measured in data with a charge tag that shares no layer with the network.
+**Charge of a nucleus** (reasoning, no publication behind it). The reference is the likelihood of the measured charge
+templates ([multisample identification](../../hep-detector/references/multisample-pid-and-reference-pdfs.md)). Neighbouring
+charges can differ in abundance by orders of magnitude, so a network trained on the natural mixture pulls rare charges
+towards the common neighbour: train with equal weight per charge. Measure the leakage from each neighbour in data, in bins
+of signal and period, with a charge tag that shares no layer with the network. The contamination is this leakage times the
+abundance ratio: a small leakage from a common neighbour can exceed a rare charge. A nucleus that changes its charge in the
+material between tag and sensor, or before the sensor, looks like leakage; estimate this part apart
+([feed-down](../../hep-detector/references/nuclear-interactions-in-detector-material.md#feed-down)).
 
 **Limits.** The network learns the charge sharing of its simulation. Radiation damage, a new bias voltage or another
 sensor type changes it: hold out sensors and periods as for channels above, and retrain with the conditions. Do not trust
 the predicted uncertainty outside these conditions. In data the split rate can be measured on isolated tracks, where one
-particle is most likely, and the merged rate from clusters with the charge of two particles. For calorimeters, overlay two
+particle is most likely, and the merged rate by a fit of charge templates for one and two particles, not by a cut on the
+charge: charge is an input of the network, so a cut picks the pairs that are easy to split and gives too low a merged rate, and
+the Landau tail of one particle reaches the charge of two. For calorimeters, overlay two
 recorded single showers at a known distance, before zero suppression.
 
 <!-- example: source citation -->
@@ -263,17 +274,17 @@ P09009, arXiv:1406.7690v1; pages are those of the PDF; read 2026-12-28):
 - One network gives the number of particles (1, 2 or 3), three the positions, six the binned densities of the
   residuals; tracking uses the square root of the second moment as σ (pp. 11-12). The authors tie the reading as a
   probability to the composition of the training sample (p. 11).
-- In simulation the chosen working point splits about 71% of the two-particle clusters correctly and wrongly splits 7.5%
-  of the one-particle clusters. With angles from the track the wrong splits fall by about a factor of two at 71%
-  (p. 14, fig. 6).
-- Delta rays are not in the training labels and contribute to the non-Gaussian tails of the residuals (p. 15).
-- In data, isolated muons from Z decays show a resolution of the impact parameter better by 7% along the beam and 3%
-  across it than with the former clustering. The residuals in data and simulation differ in the longitudinal direction,
-  most likely because of the model of charge sharing (pp. 16-17).
+- At the chosen working point, in simulation and without track angles, about 71% of all clusters made by two particles are
+  split correctly and 7.5% of all clusters made by one particle are split wrongly. With the angles of the track, the second
+  fraction falls by about a factor of two at the same 71% (p. 14, fig. 6).
+- Delta rays are not in the training labels and contribute to the non-Gaussian tails of the residuals (p. 15). Data and
+  simulation differ in the longitudinal residuals, most likely because of the model of charge sharing (p. 16).
 
-The loss of tracks in the core of jets was measured in data from the ionization of the clusters: 0.061 ± 0.006 (stat.)
-± 0.014 (syst.) at a jet pT of 200 GeV, rising to 0.093 ± 0.017 ± 0.021 at 1600 GeV (ATLAS Collaboration, Eur. Phys. J. C
-77 (2017) 673, arXiv:1704.07983v2, p. 24, read 2026-12-28).
+Lost tracks, measured in data at 13 TeV with a fit of ionization templates. Denominator: charged particles with pT > 10 GeV and
+|η| < 1.2, within ΔR < 0.05 of the jet axis, whose cluster in one pixel layer (the B-layer) was made by exactly two charged
+particles. Of these, the fraction without a reconstructed track rises from 0.061 ± 0.006 (stat.) ± 0.014 (syst.) to
+0.093 ± 0.017 ± 0.021 as the jet pT rises from 200 to 1600 GeV. It is not the loss of all tracks in the core (ATLAS
+Collaboration, Eur. Phys. J. C 77 (2017) 673, arXiv:1704.07983v2, pp. 18, 19, 23 and 24, read 2026-12-28).
 <!-- /example -->
 
 ## Learned particle identification
@@ -302,16 +313,18 @@ misidentification at equal efficiency, not probabilities, and give the baseline 
 ### Missing subdetectors
 
 A particle outside the acceptance of a subdetector must not get a value that looks measured. Fill a constant and add an
-indicator per subdetector, or use a set of measured entries. Three cases need three codes, because they mean different
+indicator per subdetector, or use a set of measured entries. Four cases need separate codes, because they mean different
 things:
 
 - **outside the acceptance**, or absent in this period: says nothing about the species at given momentum and angle;
 - **crossed without a signal**, for example below the Cherenkov threshold: this is a measurement, and it separates species;
+- **expected but not reached**: the particle decayed, stopped or interacted before the subdetector. This depends on the species
+  and on the material in the simulation; do not code it as outside the acceptance;
 - **dead or masked**: a condition of the detector, to be the same in training and in use.
 
 A network also learns how often each pattern occurs per species in the simulation. Compare these frequencies between data
 and simulation, and give efficiency and misidentification for each pattern, not only for complete particles. Dropping
-subdetectors at random in training covers rare patterns, but it is wrong for the second case.
+subdetectors at random in training covers rare patterns, but it is wrong for the second and third case.
 
 ### Training on tagged samples without a circle
 
@@ -322,8 +335,10 @@ subdetectors at random in training covers rare patterns, but it is wrong for the
   combine A afterwards through its likelihood ratio, once independence at fixed momentum is checked.
 - Tagged species have different spectra of momentum, angle and occupancy. Weight them to a common spectrum in training;
   otherwise the network identifies the source of the sample, not the particle.
-- Contamination of the tag: [training labels from data](ml-analysis-decorrelation-and-systematics.md#training-labels-from-data).
-  Selection and purity of the samples:
+- Contamination of the tag is a label error. A constant admixture of the other species, equal in all inputs, keeps the
+  ordering of the output but not its probabilities; an admixture that varies with momentum, or a third species, changes both.
+  Measure the purity in the bins of training. The general subject is
+  [training labels from data](ml-analysis-decorrelation-and-systematics.md#training-labels-from-data); selection of the samples:
   [control samples by environment](../../hep-detector/references/multisample-pid-and-reference-pdfs.md#control-samples-by-environment).
 
 ### Efficiency and misidentification in data
@@ -340,30 +355,27 @@ species also needs its abundance.
 All read 2026-12-28; pages are those of the PDF.
 
 - LHCb, first data period: the summed log likelihoods were followed by a multivariate combination that uses correlations
-  and more information; for muons and protons it gives less misidentification at equal efficiency, with background from data
-  sidebands and signal from simulation (LHCb Collaboration, Int. J. Mod. Phys. A 30 (2015) 1530022, arXiv:1412.6352v2,
-  sec. 4.4, fig. 43).
+  and more information. For muons of 5-10 GeV/c and protons of 5-50 GeV/c from one decay it gives less misidentification at
+  equal efficiency, with background from data sidebands and signal from simulation (LHCb Collaboration, Int. J. Mod. Phys. A
+  30 (2015) 1530022, arXiv:1412.6352v2, sec. 4.4, fig. 43, pp. 58-60).
 - LHCb, second period: the network combines likelihood ratios, tracking and further variables, and is trained on
   simulated decays. Its response depends on the arrangement, quality and number of the simulated events, so several tunings
-  exist (EPJ Tech. Instrum. 6 (2019) 1, arXiv:1803.00824v1, p. 6). Calibration decays are selected without any
-  information from the identification detectors (p. 5), and efficiencies are taken in subsets of variables such as momentum
-  and multiplicity (p. 10). Replacing simulated outputs by draws from the measured distributions loses the correlations
-  between the variables of a track (p. 11).
+  exist; calibration decays are selected without any information from the identification detectors (R. Aaij et al., EPJ Tech.
+  Instrum. 6 (2019) 1, arXiv:1803.00824v1, pp. 5 and 6).
 - ALICE, missing detectors: dropping incomplete tracks leaves out what can be most of the data, filling in values adds a
   bias, and one network per combination grows in number. The authors embed each measured value with its index and
-  combine them by attention. On simulation its scores are comparable with those of the other networks (M. Karwowska et al.,
+  combine them by attention. On simulation its scores are comparable with those of the other methods (M. Karwowska et al.,
   JINST 19 (2024) C07013, arXiv:2403.17436v3, sec. 3).
 <!-- /example -->
 
 ## Learned digitization
 
-A network that turns simulated deposits into samples, hits or charges is a conditional generative model. Choice of
-model, conditions and metrics: [fast-simulation-validation.md](fast-simulation-validation.md), with the report in its
-section [Validation report](fast-simulation-validation.md#validation-report). Specific to signals:
+A network that turns simulated deposits into samples, hits or charges is a conditional generative model: see
+[fast-simulation-validation.md](fast-simulation-validation.md) and its
+[Validation report](fast-simulation-validation.md#validation-report). Specific to signals:
 
-- Decide whether the noise comes from the network or from recorded traces, never from both.
-- The conditions (thresholds, gains, dead channels, radiation damage) are inputs, or there is one model per period; do not
-  use a network trained on one period for the next without a new test.
+- Take the noise from the network or from recorded traces, never from both.
+- The conditions (thresholds, gains, dead channels, radiation damage) are inputs, or there is one model per period.
 - Test what reconstruction uses: autocorrelation of the samples, threshold scans, cluster size and charge against angle, and
   the tail near the threshold. The tests with data are hep-detector's
   ([validating the digitization](../../hep-detector/references/readout-digitization-and-overlay.md#validating-the-digitization)).
@@ -372,24 +384,21 @@ section [Validation report](fast-simulation-validation.md#validation-report). Sp
 ## Deployment
 
 - Start with the smallest network that reaches the reference: the optimal filter costs one multiplication per sample.
-  Count operations, memory and latency before training, and keep the filter as fallback for flagged pulses.
-- Export: [export-and-deployment.md](export-and-deployment.md). Pedestal, scale and flags belong to the exported model.
-- Bit widths are part of the model. Test the quantized network in bins of amplitude: rounding matters most for small pulses,
-  the largest can overflow the number format, and the predicted σ needs its own pull test. Comparison with the original:
+  Keep the filter as fallback for flagged pulses.
+- Pedestal, scale and flags belong to the [exported model](export-and-deployment.md).
+- Test the quantized network in bins of amplitude: rounding matters most for small pulses, the largest can overflow the
+  number format, and the predicted σ needs its own pull test:
   [Comparing a quantized model](ml-analysis-validation-and-deployment.md#comparing-a-quantized-model).
-- Monitor pedestal, noise autocorrelation, pulse shape and the fraction of flagged pulses per channel and period.
+- Monitor pedestal, gain, pulse shape, pile-up level, the autocorrelation in random triggers and the fraction of flagged
+  pulses, per channel and period.
 
 <!-- example: source citation -->
-Dense and convolutional networks for the calorimeter cell above need fewer than 500 multiply-accumulate units; adding the
-predicted uncertainty to the dense one left its resolution at 82 MeV over the full range (arXiv:2510.11469v3, secs. 4.2
-and 5, read 2026-12-28).
+All networks for the calorimeter cell above need fewer than 500 multiply-accumulate units. The predicted uncertainty left the
+resolution of the dense one at 82 MeV, over all energies (arXiv:2510.11469v3, secs. 3.2 and 4.2, read 2026-12-28).
 <!-- /example -->
 
 ## Deliverables
 
-- The reference, its samples, its covariance and its free parameters.
-- Source of the labels and what they cannot teach; "simulation only" where no recorded signal confirmed the result.
-- Splits by run and by channel (or sensor), both results, and the number of groups held out.
-- Bias, response-corrected resolution, pull width and coverage in bins; for overlaps both error rates against separation.
-- The training domain, the fraction of flagged objects, and what happens to them.
-- An `ml-artifact` (`write_ml_artifact.py`), then hep-detector for the validation of the reconstructed object.
+The reference with its samples, noise data and free parameters; the source of the labels; both splits with the number of
+groups held out; bias, response-corrected resolution, pull width and coverage in bins; the domain and what happens to flagged
+objects; an `ml-artifact` (`write_ml_artifact.py`). Then hep-detector validates the reconstructed object.

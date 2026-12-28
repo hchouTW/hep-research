@@ -48,53 +48,6 @@
    ]
   },
   {
-   "arxiv": "2203.09168",
-   "version": "v2",
-   "title": "On the Pitfalls of Heteroscedastic Uncertainty Estimation with Probabilistic Neural Networks",
-   "authors": "M. Seitzer, A. Tavakoli, D. Antic, G. Martius",
-   "year": 2022,
-   "status": "published",
-   "journal": "ICLR 2022",
-   "read_level": "pages 1-7",
-   "read_date": "2026-12-28",
-   "claims": [
-    {
-     "claim": "The likelihood loss scales the gradient of badly predicted points down",
-     "place": "sec. 3",
-     "pdf_page": 3,
-     "phrases": [
-      "scales the gradient of badly-predicted points down relative to well-predicted points",
-      "This effect worsens as training progresses"
-     ]
-    },
-    {
-     "claim": "Weight sigma^(2 beta) with a stopped gradient",
-     "place": "sec. 4.1, eq. 7",
-     "pdf_page": 5,
-     "phrases": [
-      "introduce the variance-weighting term",
-      "denotes the stop gradient operation"
-     ]
-    },
-    {
-     "claim": "beta = 0.5 generally the best trade-off",
-     "place": "sec. 4.1",
-     "pdf_page": 5,
-     "phrases": [
-      "generally achieves the best trade-off between accuracy and log-likelihood"
-     ]
-    },
-    {
-     "claim": "The tests hold no detector data",
-     "place": "list in sec. 5",
-     "pdf_page": 6,
-     "phrases": [
-      "regression on the UCI datasets"
-     ]
-    }
-   ]
-  },
-  {
    "arxiv": "2510.11469",
    "version": "v3",
    "title": "Optimised neural networks for online processing of ATLAS calorimeter data on FPGAs",
@@ -167,6 +120,32 @@
       "cannot be directly used to reject poorly reconstructed events",
       "pred remains correlation between ET -ET pred weak"
      ]
+    },
+    {
+     "claim": "Truth includes the pile-up of the same crossing; energies 0 to 130 GeV",
+     "place": "sec. 2",
+     "pdf_page": 3,
+     "phrases": [
+      "sum of energies deposited by both the hard-scatter and the in-time pile-up",
+      "uniformly distributed between 0 and 130 GeV"
+     ]
+    },
+    {
+     "claim": "The filter is not designed for that pile-up",
+     "place": "sec. 3.2",
+     "pdf_page": 7,
+     "phrases": [
+      "without the average in-time pile-up component",
+      "using the standard deviation of"
+     ]
+    },
+    {
+     "claim": "All networks below 500 units",
+     "place": "sec. 3.2",
+     "pdf_page": 6,
+     "phrases": [
+      "All networks use fewer than 500 MAC units"
+     ]
     }
    ]
   },
@@ -181,20 +160,6 @@
    "read_level": "full text without references",
    "read_date": "2026-12-28",
    "claims": [
-    {
-     "claim": "Errors in table 2",
-     "place": "table 2",
-     "pdf_page": 9,
-     "phrases": [
-      "5.84%",
-      "6.12%",
-      "8.14%",
-      "6.85%",
-      "11.47%",
-      "11.41%",
-      "template fitting results at 3.125 GHz are shown"
-     ]
-    },
     {
      "claim": "Constant uncertainty in the fit",
      "place": "sec. 3.1",
@@ -234,58 +199,39 @@
      "phrases": [
       "test beam validation"
      ]
-    }
-   ]
-  },
-  {
-   "arxiv": "2609.22269",
-   "version": "v1",
-   "title": "Real-Time SiPM Pulse Deconvolution for a High-Granularity Dual-Readout Calorimeter with Neural Networks",
-   "authors": "J. Damgov et al.",
-   "year": 2026,
-   "status": "preprint",
-   "journal": "",
-   "read_level": "pages 1-9, 14, 18",
-   "read_date": "2026-12-28",
-   "claims": [
+    },
     {
-     "claim": "5 GS/s, trained on simulated signals",
-     "place": "secs. 2.1, 2.4",
-     "pdf_page": 3,
+     "claim": "Values in table 2 for both sampling rates",
+     "place": "table 2",
+     "pdf_page": 9,
      "phrases": [
-      "operating at 5 GS/s"
+      "5.84%",
+      "3.08%",
+      "6.12%",
+      "8.14%",
+      "4.18%",
+      "6.85%",
+      "11.47%",
+      "7.40%",
+      "11.41%",
+      "template fitting results at 3.125 GHz are shown"
      ]
     },
     {
-     "claim": "Simulated signals",
-     "place": "sec. 2.4",
-     "pdf_page": 7,
+     "claim": "Definition: 68th percentile of the relative error",
+     "place": "eq. 5",
+     "pdf_page": 5,
      "phrases": [
-      "trained to reconstruct pulse locations from simulated signals"
+      "68th percentile relative error",
+      "events with c = 0 or s = 0 ar"
      ]
     },
     {
-     "claim": "Speed of light in the fibre: 20 cm is 1 ns",
-     "place": "sec. 1",
-     "pdf_page": 2,
+     "claim": "The table is about the ratio C/S",
+     "place": "sec. 4.2",
+     "pdf_page": 9,
      "phrases": [
-      "approximately 20 cm/ns"
-     ]
-    },
-    {
-     "claim": "95% from 20 cm",
-     "place": "sec. 5",
-     "pdf_page": 18,
-     "phrases": [
-      "better than 95% probability at longitudinal separations of 20 cm and above"
-     ]
-    },
-    {
-     "claim": "Second peak at zero separation",
-     "place": "fig. 11",
-     "pdf_page": 14,
-     "phrases": [
-      "non-zero probability of pairwise pulse detection when energy deposits are separated by 0cm"
+      "We focus on C/S ratio error as the primary performance metric"
      ]
     }
    ]
@@ -298,7 +244,7 @@
    "year": 2014,
    "status": "published",
    "journal": "JINST 9 (2014) P09009",
-   "read_level": "pages 3-17",
+   "read_level": "pages 11-17",
    "read_date": "2026-12-28",
    "claims": [
     {
@@ -362,11 +308,13 @@
      ]
     },
     {
-     "claim": "7% and 3% in data with muons from Z",
-     "place": "sec. 4.1",
-     "pdf_page": 17,
+     "claim": "Denominators of the two fractions; working point without track information",
+     "place": "fig. 6",
+     "pdf_page": 15,
      "phrases": [
-      "an improvement of 7% (3%) in the z0 (d0 ) resolution"
+      "Fraction of non-split 2-particle clusters",
+      "Fraction of split 1-particle clusters",
+      "for the setup without track information"
      ]
     }
    ]
@@ -379,15 +327,33 @@
    "year": 2017,
    "status": "published",
    "journal": "Eur. Phys. J. C 77 (2017) 673",
-   "read_level": "pages 7, 18, 24",
+   "read_level": "pages 7, 18, 19, 22-24",
    "read_date": "2026-12-28",
    "claims": [
     {
-     "claim": "Lost tracks from the ionization of the clusters, in data",
+     "claim": "Denominator: truth particles with pT > 10 GeV whose B-layer cluster was made by exactly two charged particles; numerator: those not reconstructed",
      "place": "sec. 6",
      "pdf_page": 18,
      "phrases": [
-      "a cluster dE/dx compatible with two MIPs"
+      "including a pT > 10 GeV requirement), which have a B-layer cluster created by exactly two charged particles; the numerator is the subset of these particles which failed to be reconstructed"
+     ]
+    },
+    {
+     "claim": "|eta| < 1.2; jet core 0.05; fit of templates",
+     "place": "secs. 6.1, 6.2",
+     "pdf_page": 19,
+     "phrases": [
+      "|η| < 1.2",
+      "< 0.05 which then defines the jet core",
+      "is fit using two dE/dx template distributions"
+     ]
+    },
+    {
+     "claim": "Jet core in the result; data at 13 TeV",
+     "place": "fig. 17",
+     "pdf_page": 23,
+     "phrases": [
+      "in the jet core (∆R(jet,trk)< 0.05)"
      ]
     },
     {
@@ -396,7 +362,8 @@
      "pdf_page": 24,
      "phrases": [
       "0.061 ± 0.006(stat.) ± 0.014(syst.) to 0.093 ± 0.017(stat.) ± 0.021(syst.)",
-      "from 200 GeV to 1600 GeV"
+      "from 200 GeV to 1600 GeV",
+      "13 TeV"
      ]
     }
    ]
@@ -436,6 +403,15 @@
      "phrases": [
       "The improvement is clearly visible for both muons and protons"
      ]
+    },
+    {
+     "claim": "Range of the comparison",
+     "place": "fig. 43",
+     "pdf_page": 59,
+     "phrases": [
+      "muons and 5 − 50 GeV/c protons",
+      "as measured in the Σ+ → pµ+ µ− decay study"
+     ]
     }
    ]
   },
@@ -447,7 +423,7 @@
    "year": 2019,
    "status": "published",
    "journal": "EPJ Tech. Instrum. 6 (2019) 1",
-   "read_level": "pages 5, 6, 9-11",
+   "read_level": "pages 5, 6",
    "read_date": "2026-12-28",
    "claims": [
     {
@@ -466,23 +442,6 @@
       "combine the likelihoods ratios defined above with the informations from the tracking system",
       "The training sample is obtained from abundant simulated decays",
       "Depending on the arrangement of the input samples, on the quality of the simulation, and on the available number of simulated events"
-     ]
-    },
-    {
-     "claim": "Efficiency in subsets of the parameterizing variables",
-     "place": "sec. 4",
-     "pdf_page": 10,
-     "phrases": [
-      "partitioning the sample with sufficient granularity",
-      "the track multiplicity"
-     ]
-    },
-    {
-     "claim": "Resampling loses correlations",
-     "place": "sec. 4",
-     "pdf_page": 11,
-     "phrases": [
-      "no correlations between them are reproduced"
      ]
     }
    ]
