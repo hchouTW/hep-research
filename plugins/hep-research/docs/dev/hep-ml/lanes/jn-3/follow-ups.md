@@ -49,3 +49,22 @@ I7: `training_log.json` has `batches_without_penalty` in `train` of every epoch 
   torch job of CI runs the chain on `.npz` and CSV.
 - `lanes/jn-2/studies/broken_variants.py` names `note_ranges_only`, now `note_files`, and texts that have changed;
   `studies/broken_variants.py` here has the variants for the new code.
+
+**Numbers of the acceptance rows** (login node, commit 8bf983fb9)
+
+- Recovery: test AUC 0.7416 filled with the mean, 0.7410 with the sentinel declared as the check found it, 0.6406 undeclared.
+- Multiclass: temperature 1.672 for a true value of 1.7 (tolerance 0.06), 20,000 events in the fit sample.
+- Compatibility: mean test AUC of 5 seeds differs from the parent 33407bfa9 by 0.00006, spread over seeds 0.0043; score files are identical;
+  `test_training_pipeline.py` is the file of the parent and passes.
+- Overtrained network: background shape 0.55/0.27/0.13/0.05 on training events, 0.34/0.21/0.25/0.20 on test events and 0.32/0.20/0.24/0.24 on new ones;
+  warnings for the first only.
+
+**What failed on the way**
+
+- First gates (6ad0311d9): G2 failed on a subprocess call without a time limit in the new test and on the generated script list. Both corrected.
+- Broken variants: two survived (a warning stored as one text; the largest float32 as limit). The tests are stricter now. Two runs of
+  the variants were cancelled: every trainer used 4 threads beside three others on loaded nodes. The test and the study use one thread now.
+- `bdt-backend` on the last head 8bf983fb9 ended at its limit of 45 minutes. Six errors stand at the end of its output, without a traceback, so their
+  cause is not known. It passed on 6ad0311d9 in 29 minutes, and all 16 of its modules passed one by one in the G2 job of the same head. It was
+  not repeated, because the budget is used up. G3 is therefore not passed.
+- Budget: 22.2 core-hours instead of 15. The torch and BDT backends cost 3 to 5 core-hours per round on loaded nodes, the cancelled runs 2.5.
