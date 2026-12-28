@@ -1,7 +1,7 @@
 {
- "commit": "0ab82f6bc5c8e7bf75acc23ca18a4aefac63bee8",
- "variants": 30,
- "caught": 30,
+ "commit": "45210a10ce1d82fd2c5bfe0dd7bd6f4ac6da6d91",
+ "variants": 35,
+ "caught": 35,
  "failing_tests": {
   "filter ignores the covariance": [
    "test_filter_equals_the_one_of_hep_detector"
@@ -11,9 +11,13 @@
   ],
   "refinement without neighbours": [
    "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
    "test_time_of_the_default_fit",
    "test_two_free_times",
    "test_unconverged_fit_is_refused"
+  ],
+  "channels seen by their set only": [
+   "test_channels_of_the_samples"
   ],
   "variance as if the matrix were its inverse": [
    "test_filter_equals_the_one_of_hep_detector"
@@ -21,12 +25,15 @@
   "truth leaks into the first sample": [
    "test_not_better_than_the_posterior_mean",
    "test_optimal_case",
-   "test_two_pulses",
-   "test_warnings_of_the_report"
+   "test_two_pulses"
   ],
   "unconverged fit accepted": [
    "test_command_line",
+   "test_delay_of_an_absent_second_pulse",
    "test_unconverged_fit_is_refused"
+  ],
+  "undetermined delays kept": [
+   "test_delay_of_an_absent_second_pulse"
   ],
   "noise with the transposed factor": [
    "test_noise_covariance_of_the_pulses"
@@ -39,7 +46,11 @@
   ],
   "equal minima resolved by rounding": [
    "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
    "test_unconverged_fit_is_refused"
+  ],
+  "delay undetermined only at amplitude 0": [
+   "test_delay_of_an_absent_second_pulse"
   ],
   "ratio without the slope": [
    "test_a_linear_shrinkage_is_no_better_resolution",
@@ -56,6 +67,9 @@
   "validation on the channels of training": [
    "test_channels_of_the_samples"
   ],
+  "limit of the delay counts saturated samples": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
   "ratio error without the correlation": [
    "test_error_of_the_ratio"
   ],
@@ -64,6 +78,9 @@
   ],
   "channels redrawn when their number changes": [
    "test_samples_are_independent"
+  ],
+  "pulse seen by one fit only not checked": [
+   "test_delay_of_an_absent_second_pulse"
   ],
   "level itself not counted": [
    "test_filter_leaves_saturated_samples_out",
@@ -95,10 +112,12 @@
    "test_warnings_of_the_report"
   ],
   "fit without the sides of the bounds": [
+   "test_delay_of_an_absent_second_pulse",
    "test_template_fit_against_scipy"
   ],
   "fit without refinement": [
    "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
    "test_time_of_the_default_fit",
    "test_two_free_times",
    "test_unconverged_fit_is_refused"
@@ -110,7 +129,8 @@
    "test_samples_are_independent"
   ],
   "refinement from the lowest scan point only": [
-   "test_convergence_of_the_default_fit"
+   "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse"
   ],
   "lower limit of sigma too high": [
    "test_warnings_of_the_report"

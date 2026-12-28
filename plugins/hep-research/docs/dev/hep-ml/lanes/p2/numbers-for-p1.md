@@ -68,6 +68,8 @@ same ranges, and is converged: half the step changes no RMS error in this table 
 - At large delay the fit loses only where the second pulse is weak: with nothing to fix the delay, the best-fitting delay is often a wrong
   one near the first pulse. With a clear second pulse both agree within 1 to 2%.
 - These are RMS errors under the spectrum of training, not resolutions at equal bias.
+- The coverage of this example is 69% to 70%, not 68.3%, because the errors are not Gaussian (the exact posterior, computed by the reviewer, has 69.6% +- 0.4%), so
+  the example can give a warning on the coverage without a fault of sigma.
 
 ## Saturation (example `saturation`, white noise, level 14)
 

@@ -43,3 +43,14 @@ The tolerances are those of the card, fixed before the first run; none was chang
     not Gaussian, and was 70.8% here, above the limit of 70.3%. The rule stays as the card has it; the text of the warning now says that a coverage above 68% can come from errors that are
     not Gaussian. All other rows passed for all 30 trainings.
 11. A tuple with a star inside an index does not parse on Python 3.9; found by the module gate and changed. The studies ran before this change and that of the text.
+
+## Review round 2 (0 critical, 2 major, 3 minor findings)
+
+12. R2-M1: a sample with the set of training and another spread was reported as having the channels of training. The test expected this (`"wider": (True, 16)`), so the
+    expectation was wrong, not only the code: the constants differ, although the random numbers behind them are the same. Corrected to (False, 0) with a warning. A channel now counts
+    as seen only when set and both spreads are those of training. With a gain spread of 10% instead of 5% the coverage is 42% to 55%.
+13. R2-M2: the fit of `second_delay` was refused without cause, because a second pulse fitted as absent has an arbitrary delay. Pulses below the limit derived in the card stay out of the check
+    and of the errors of `second_delay`, for fit and network, and are counted. A pulse that only one of the two fits sees is still found, by its second amplitude, which is checked
+    whenever the delay is a target. Study at commit 45210a10c: 0 of 60 refused, and 40 of 40 with a scan of 3 points.
+14. The first broken variant without that check of the second amplitude was not caught; a test was added before the study. Then 35 of 35.
+15. W13 and W21 are recorded as not met in `follow-ups.md`.

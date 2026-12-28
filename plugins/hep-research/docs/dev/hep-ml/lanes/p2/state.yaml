@@ -1,8 +1,8 @@
 unit: P2
-status: gates-passed        # waits for the second review
+status: gates-passed        # waits for the third review
 branch: task/hep-ml-p2
-head: a71306ff097d6c4145eb62abd6dc61d94f3e6a88   # later commits change only this folder
-card_sha256: 6df4360bb4649a3cd26b5e8985eab2c535a5012f81752a64cd4d38bb080d6158   # rows W17 to W24 added after review round 1, W1 to W16 unchanged
+head: 45210a10ce1d82fd2c5bfe0dd7bd6f4ac6da6d91   # later commits change only this folder
+card_sha256: 104c49057339be6a3ee448ce70e4128c4b9de472af4d0f7b6d27c3584ee78913   # rows W25 to W27 added after review round 2, W1 to W24 unchanged
 interfaces: {I7: 4}
 gates:                      # all entered for the head; evidence in the lane folder outside Git
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
@@ -10,12 +10,13 @@ studies:
   before_review: [first-study-result.json, repetition-before-review-result.json]
   study: {commit: 02117b6f4, seeds: 1-10, failed: {W13: 1 of 20, W21: 5 of 20}}
   repetition: {commit: 4e1cf5470, seeds: 11-15, failed: {W13: 1 of 10, W21: 1 of 10}}
-  broken_variants: {commit: 0ab82f6bc, caught: 30, of: 30}
-  tests_on_integration_with_d1: {integration_commit: 19d8f9d2e, commit: 4e1cf5470, run: 36, failed: 0}
-reviews: {rounds: 1, round_1: {critical: 1, major: 2, minor: 6, fixed: 9}}
+  delay_and_channels: {commit: 45210a10c, rows: {W25: pass, W26: pass, W27: pass}}
+  broken_variants: {commit: 45210a10c, caught: 35, of: 35}
+  tests_on_integration: {integration_commit: 43d0ec56b, commit: 45210a10c, run: 38, failed: 0}
+reviews: {rounds: 2, round_1: {critical: 1, major: 2, minor: 6, fixed: 9}, round_2: {critical: 0, major: 2, minor: 3, fixed: 5}}
 joins: {JN-5: open}
-core_hours: 25.6
+core_hours: 29.8
 notes:
-  - "Rows of the card that failed in single trainings stand as failed: history.md, items 9 and 10"
+  - "W13 and W21 of the card: not met, see follow-ups.md"
   - "numbers-for-p1.md: changed numbers carry their old value"
-next_action: "re-review (W6, round 2)"
+next_action: "re-review (W6, round 3)"
