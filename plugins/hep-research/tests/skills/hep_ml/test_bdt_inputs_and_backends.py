@@ -266,6 +266,89 @@ class Reading(InFolder):
         with unittest.mock.patch(f"{__name__}.write_table"), self.assertRaisesRegex(bdt_inputs.InputError, "events.parquet"):
             self.read(None, ".parquet")
 
+    @unittest.skipUnless(HAS_PARQUET, "pyarrow not installed")
+    def test_a_part_that_lacks_a_needed_column_is_refused(self):
+        """pyarrow fills the column with nulls. With one part per sample they tell the class. A null that a part holds itself is a missing value."""
+        import pyarrow as pa
+        import pyarrow.parquet as parquet
+        table, folder = events(60), self.folder / "events.parquet"
+
+        def read(parts, **config):
+            for old in sorted(folder.rglob("*"), reverse=True):
+                old.unlink() if old.is_file() else old.rmdir()
+            for name, columns in parts.items():
+                (folder / name).parent.mkdir(parents=True, exist_ok=True)
+                parquet.write_table(pa.table(columns), folder / name)
+            with unittest.mock.patch(f"{__name__}.write_table"):
+                return self.read(None, ".parquet", **config)
+        first, second = ({k: v[part] for k, v in table.items()} for part in (slice(0, 30), slice(30, 60)))
+
+        def without(columns, name):
+            return {k: v for k, v in columns.items() if k != name}
+        for name in ("f2", "label", "w", "event", "mass", "run"):
+            both = [{**part, "run": part["event"]} for part in (first, second)]
+            with self.subTest(name), self.assertRaisesRegex(bdt_inputs.InputError, rf"b.parquet has no column\(s\) \['{name}'\]"):
+                read({"a.parquet": both[0], "b.parquet": without(both[1], name)}, mass_column="mass", id="run")
+        self.assertEqual(read({"a.parquet": first, "b.parquet": without(second, "mass")})["n"], 60)  # not needed
+        self.assertEqual(read({"a.parquet": first, "b.parquet": {"other": np.zeros(0)}, "c.parquet": second})["n"], 60)  # no rows
+        year = {"features": ["f0", "year"], "event_number": "event"}
+        with self.assertRaisesRegex(bdt_inputs.InputError, r"b.parquet has no column\(s\) \['year'\]"):
+            read({"year=1/a.parquet": first, "b.parquet": second}, **year)
+        state = read({"year=1/a.parquet": first, "year=__HIVE_DEFAULT_PARTITION__/b.parquet": second}, **year)
+        self.assertEqual(int(np.isnan(state["x"][:, 1]).sum()), 30)
+        state = read({"a.parquet": first, "b.parquet": {**second, "f2": pa.nulls(30)}})
+        self.assertEqual(int(np.isnan(state["x"][:, 2]).sum()), 30)
+
+    @unittest.skipUnless(HAS_ROOT, "uproot not installed")
+    def test_a_branch_made_after_the_first_events_is_refused(self):
+        """Its values stand at row 0 although they belong to the last events: 1 or 20 of 60, in a file of ROOT 6."""
+        source = Path(__file__).parent / "fixtures/late_branch.root.b64"
+        (self.folder / "events.root").write_bytes(base64.b64decode(source.read_text()))
+        for tree, features, rows in itertools.product(("one", "twenty"), (["f0", "late"], ["late", "f0"], ["f0"]), (7, 1000)):
+            with self.subTest(tree=tree, features=features, rows=rows), unittest.mock.patch(f"{__name__}.write_table"), \
+                    unittest.mock.patch.object(bdt_inputs, "CHUNK_ROWS", rows):
+                if "late" in features:
+                    with self.assertRaisesRegex(bdt_inputs.InputError, "differ in their number of rows.*'late'"):
+                        self.read(None, ".root", tree=tree, features=features)
+                else:
+                    self.assertEqual(self.read(None, ".root", tree=tree, features=features)["n"], 60)
+
+    def test_pieces_of_unequal_length_are_refused_by_the_other_way_too(self):
+        parts = [{"f0": np.zeros(5), "late": np.zeros(5)}, {"f0": np.zeros(5), "late": np.zeros(1)}]
+        with unittest.mock.patch.object(bdt_inputs, "_npz_parts", lambda *a: (["f0", "late"], parts)), \
+                self.assertRaisesRegex(bdt_inputs.InputError, "'late': 1"):
+            bdt_inputs.convertible_chunks(Path("x.npz"), ".npz", None, [], ["f0", "late"], [])
+
+    @unittest.skipUnless(HAS_ROOT, "uproot not installed")
+    def test_fields_that_an_rntuple_got_later(self):
+        """uproot cannot write such a file; a stand-in has the records of the format: field 3 inside field 2, both late."""
+        import uproot
+        field, column = (lambda name, parent: types.SimpleNamespace(field_name=name, parent_field_id=parent)), types.SimpleNamespace
+        source = unittest.mock.MagicMock(classname="ROOT::RNTuple", field_records=[field("a", 0), field("b", 1), field("v", 2), field("_0", 2)],
+                                         column_records=[column(field_id=0, first_element_index=0), column(field_id=1, first_element_index=9),
+                                                         column(field_id=3, first_element_index=4)])
+        source.__enter__.return_value = source
+        with unittest.mock.patch.object(uproot, "open", return_value={"t": source}):
+            self.assertEqual(bdt_inputs.late_fields(self.folder / "x.root", "t", ["a", "v", "b"]), ["v", "b"])
+        with uproot.recreate(self.folder / "events.root") as out:
+            out.mkrntuple("events", events(50))
+        with unittest.mock.patch(f"{__name__}.write_table"):
+            self.assertEqual(self.read(None, ".root")["warnings"], [])
+            with unittest.mock.patch.object(bdt_inputs, "late_fields", return_value=["f1"]):
+                self.assertRegex(self.read(None, ".root")["warnings"][0], r"\['f1'\] were added to the RNTuple")
+
+    def test_a_feature_that_one_class_never_has_is_announced(self):
+        table = events(50)
+        signal = table["label"] == 1
+        for name, gone, words in (("background", ~signal, "in any background event"), ("signal", signal, "in any signal event"),
+                                  ("nobody", np.ones(50, bool), None), ("one left", signal & (np.cumsum(signal) > 1), None)):
+            state = self.read({**table, "f1": np.where(gone, np.nan, table["f1"])})
+            with self.subTest(name):
+                self.assertEqual(len(state["warnings"]), int(words is not None))
+                self.assertRegex("".join(state["warnings"]), f"'f1'.*{words}" if words else "^$")
+        table["f1"] = np.where(signal, -9.0, table["f1"])
+        self.assertEqual(len(self.read(table, missing_values={"f1": -9})["warnings"]), 1)
+
     @unittest.skipUnless(HAS_ROOT, "uproot not installed")
     def test_leaves_of_split_branches(self):
         import uproot

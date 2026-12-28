@@ -68,7 +68,10 @@ Method:
 Input:
   --data FILE    CSV (header row), .npz (one array per column; loaded without pickle), .parquet (pyarrow) or .root
                  (uproot; config "tree"). A .parquet folder of parts is one table, in the order of pyarrow, with its hive
-                 partitions as columns. A leaf of a split ROOT branch is "branch/leaf", or "leaf" when no other one has that name.
+                 partitions as columns; a part with rows that lacks a needed column is refused. A leaf of a split ROOT branch is
+                 "branch/leaf", or "leaf" when no other one has that name. A ROOT branch with fewer entries than the tree is refused.
+                 Three of these inputs train a model, but apply_bdt.py cannot read them yet: a .parquet folder, the short name of a
+                 leaf, and an RNTuple field with a dot in its name. Write the new events as one table with the feature names.
                  Only the needed columns are read and checked. NaN and a null in a feature count as missing. Refused: a null in
                  the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
                  not that of the header (empty cells after the last column may be there, the same number in every row) or
@@ -86,7 +89,7 @@ Input:
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
-policy's training density, when negative weights are present; a class with too little training weight;
+policy's training density, when negative weights are present; a feature that no event of one class has; a class with too little training weight;
 an Asimov cut with few background events). A run without a result removes the files that it added, except a split report
 with its manifest; files of an earlier run in the folder stay, but some may have been replaced.
 Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version. A GPU

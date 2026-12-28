@@ -249,6 +249,9 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
         leaves = leaf_names(path, header, names) if suffix == ".root" else {c: c for c in names if c in header}
         if suffix == ".npz":
             _check_lengths(path, cfg["label"], leaves)
+        if late := late_fields(path, tree, list(leaves.values())) if suffix == ".root" else []:
+            notes.append(f"field(s) {late} were added to the RNTuple after its first rows; the format gives 0 or an empty text for the rows before. "
+                         "No event was measured so: when these rows are mostly of one class, a model learns the zeros")
         if held := bytes_columns(path, suffix, [c for c in stored if c in leaves]):
             notes.append(f"column(s) {held} hold bytes: ids, labels and keys read b'...' here, as they always did in this tool, but the other "
                          "tools of hep-ml read the text inside. Store them as text before the model is used with apply_bdt.py")
@@ -290,8 +293,32 @@ def _chunks(path, suffix, tree, leaves, stored) -> list[dict]:
                 raise InputError(f"column {name!r} has more than one value per event")
             if name in stored and chunk[name].dtype.kind == "U" and chunk[name].ndim == 1:
                 chunk[name] = chunk[name].tolist()
+        _refuse_uneven(path, chunk)
         chunks.append(chunk)
     return chunks
+
+
+def _refuse_uneven(path, chunk) -> None:
+    """A ROOT branch that was made after the first events holds its values from row 0 on, so they stand beside the wrong events."""
+    rows = {name: len(values) for name, values in chunk.items()}
+    if len(set(rows.values())) > 1:
+        raise InputError(f"{path}: the columns differ in their number of rows, {rows} in one piece of the table: values and events cannot be matched")
+
+
+def late_fields(path, tree, names) -> list[str]:
+    """The fields of an RNTuple whose values begin after row 0; the reader fills the rows before with zeros."""
+    import uproot
+    with uproot.open({str(path.absolute()): None})[tree] as source:
+        if source.classname != "ROOT::RNTuple":
+            return []
+        fields, late = source.field_records, set()
+        for column in source.column_records:
+            number = column.field_id
+            while fields[number].parent_field_id != number:
+                number = fields[number].parent_field_id
+            if column.first_element_index:
+                late.add(fields[number].field_name)
+    return [name for name in names if name in late]
 
 
 # ---------------------------------------------------------------- tables that the shared reader refuses
@@ -317,6 +344,7 @@ def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[l
             elif name not in nullable and isinstance(values, list) and None in values:
                 raise InputError(f"column {name!r}, row {first + values.index(None) + 1}: null; an id, label, key or mass needs a value")
             chunk[name] = values
+        _refuse_uneven(path, chunk)
         chunks.append(chunk)
         first += len(next(iter(chunk.values()), ()))
     return header, chunks
@@ -360,12 +388,18 @@ def _npz_parts(path, names, tree):
 
 
 def _parquet_parts(path, names, tree):
-    """The rows in the order of pyarrow.parquet.read_table, which reads a folder with its hive partitions as one table."""
+    """The rows in the order of pyarrow.parquet.read_table, which reads a folder with its hive partitions as one table. It fills a column
+    that a part lacks with nulls; when the parts are samples, these tell a model the class. So such a part is refused."""
     import pyarrow.parquet as parquet
+    from pyarrow.dataset import get_partition_keys
     table = parquet.ParquetDataset(path)
     header = table.schema.names
     _refuse_repeated(path, header, names)
     wanted = [name for name in dict.fromkeys(names) if name in header]
+    for fragment in table.fragments:
+        own = {*fragment.physical_schema.names, *get_partition_keys(fragment.partition_expression)}
+        if (absent := [name for name in wanted if name not in own]) and fragment.count_rows():
+            raise InputError(f"the part {fragment.path} has no column(s) {absent}, which other parts of the folder have")
 
     def parts():
         rows = 0
@@ -613,3 +647,17 @@ def read_events(args, state: dict) -> None:
     if not reg and (y.sum() == 0 or y.sum() == n):
         raise InputError("both classes (signal_label and the rest) must be present")
     state.update(x=x, y=y, w=w, mass=mass)
+    if not reg:
+        state["warnings"].extend(missing_in_one_class(np, x, y, features))
+
+
+def missing_in_one_class(np, x, y, features) -> list[str]:
+    """Warnings about features that no event of one class has, while events of the other class do."""
+    found = []
+    for j, name in enumerate(features):
+        have = np.isfinite(x[:, j])
+        signal, background = bool((have & (y == 1)).any()), bool((have & (y == 0)).any())
+        if signal != background:
+            found.append(f"feature {name!r} has no value in any {'background' if signal else 'signal'} event, but it has in the other class: a model "
+                         "reads the class from what is missing. Leave the feature out, or fill it in both samples")
+    return found

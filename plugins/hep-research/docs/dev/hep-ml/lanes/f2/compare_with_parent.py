@@ -33,9 +33,11 @@ EXPECTED = {
     "csv row with too many cells": "cells", "csv row with too few cells": "cells", "csv open quote": "quote", "csv needed column twice": "repeated",
     "npz long feature": "has 601 rows", "null label": "null", "null id": "null", "null key": "null", "one null id": "null",
     "split branches, ambiguous leaf": "ambiguous", "wrong missing_values 3 xgboost": "missing_values must map",
-    "wrong missing_values 3 sklearn": "missing_values must map"}
+    "wrong missing_values 3 sklearn": "missing_values must map", "parquet folder, a part lacks the label": "has no column",
+    "parquet folder, a part lacks the id": "has no column", "parquet folder, a part lacks the key": "has no column"}
 # refused, or a traceback, before
-ACCEPTED = {"csv byte-order mark", "null feature", "null column", "split branches, full name", "parquet folder, nulls and dictionaries", "parquet repeated column"}
+ACCEPTED = {"csv byte-order mark", "null feature", "null column", "split branches, full name", "parquet folder, nulls and dictionaries", "parquet repeated column",
+            "parquet folder, nulls in one class"}
 WARNED = {"bytes as ids", "bytes as keys .npz", "bytes as keys .parquet"}  # the same, and a warning about the other tools
 CORRECTED = {"float key and a tree for no reason": (b'"whole": "float32"', b'"whole": "float64"')}  # the type of the column is float64
 
@@ -166,6 +168,28 @@ def reader_cases():
     folder("parquet folder, nulls and dictionaries", change=lambda t: {"f1": pa.array(t["f1"], mask=gaps), "period": pa.array(t["period"]).dictionary_encode()},
            event_number=["period", "event"], features=["f1", "f2"])
     folder("parquet folder, absent column", features=["f0", "nothing"])
+
+    def samples(name, change, **config):  # a part per class; change gives the columns of the background part
+        def write(path):
+            path.mkdir()
+            table = base.events()
+            signal = table["label"] == 1
+            parquet.write_table(pa.table({k: v[signal] for k, v in table.items()}), path / "a.parquet")
+            parquet.write_table(pa.table(change({k: v[~signal] for k, v in table.items()})), path / "b.parquet")
+        cases[f"parquet folder, {name}"] = (".parquet", write, config)
+    for what, column in (("feature", "f1"), ("weight", "w"), ("key", "event"), ("id", "row"), ("label", "label")):
+        samples(f"a part lacks the {what}", lambda t, column=column: {k: v for k, v in t.items() if k != column}, id="row")
+    samples("a part lacks a column that is not needed", lambda t: {k: v for k, v in t.items() if k != "mass"})
+    samples("a type per part", lambda t: {**t, "f1": t["f1"].astype(np.float32)}, id="row")
+    samples("nulls in one class", lambda t: {**t, "f1": pa.nulls(len(t["f1"]))})
+
+    def late(tree, features):
+        source = Path(__file__).resolve().parents[5] / "tests/skills/hep_ml/fixtures/late_branch.root.b64"
+        cases[f"late branch, {tree}, {features[0]} first"] = (".root", lambda path: path.write_bytes(base64.b64decode(source.read_text())), {
+            "tree": tree, "features": features, "event_number": "event", "folds": 2, "missing_values": {}, "units": {}})
+    for tree in ("one", "twenty"):
+        late(tree, ["f0", "late"])
+        late(tree, ["late", "f0"])
 
     def twice(path):
         table = pa.table(base.events())

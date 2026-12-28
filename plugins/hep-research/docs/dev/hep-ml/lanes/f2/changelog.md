@@ -20,5 +20,10 @@
   - a needed `.npz` column longer than the label column: the extra values were ignored.
   - a null in the label (it counted as background), or in the row id, a key or the mass.
   - the name of a ROOT leaf that several split branches have, such as `pt` of `vec` and `mu`: the first one was taken. Write `vec/pt`.
+  - a Parquet folder in which a part lacks the label (its events counted as background), the row id or a key. The same for a feature, a weight or a
+    mass, which ended in a traceback.
   - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers.
 - hep-ml: `train_bdt.py` warns when ids, labels or keys are stored as bytes. It names them b'...', as before; `apply_bdt.py` reads the text inside.
+  It also warns when no event of one class has a value of a feature that the other class has, and when a field was added to an RNTuple after its first rows.
+- hep-ml: `apply_bdt.py` cannot read three inputs yet that `train_bdt.py` takes: a Parquet folder, the short name of a split ROOT leaf, and an RNTuple field with
+  a dot in its name. Write the new events as one table with the feature names.
