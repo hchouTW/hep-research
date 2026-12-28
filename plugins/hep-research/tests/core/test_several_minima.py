@@ -310,6 +310,12 @@ class Warned(unittest.TestCase):
         self.assertAlmostEqual(out["several_minima"]["global_fit"][1]["delta_nll"], 0.0, places=6)
         self.assertTrue(any(w.startswith("several-minima:") for w in out["warnings"]))
 
+    def test_a_systematic_on_one_side_with_one_minimum_seen_says_that_others_are_possible(self):
+        code, out = run("wald", one_bin(1.05, 1.02, (9000, 10000)))
+        self.assertEqual(code, 0)
+        self.assertNotIn("several_minima", out)
+        self.assertEqual(sum(w.startswith("several-minima-possible: the up and down factors of t ") for w in out["warnings"]), 1)
+
     def test_one_minimum_gives_no_warning(self):
         """Negative control: a two-sided systematic."""
         code, out = run("wald", one_bin(1.05, 0.95, (10500, 10500)))

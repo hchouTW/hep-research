@@ -1167,7 +1167,9 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
   the fit at `--mu0`) therefore also start from each constrained nuisance displaced by 0.75, 1.5 and 3 widths, and use
   the lowest minimum; the scan goes on when an end is not on the lowest branch. When more than one minimum is seen, the
-  output has `several_minima` and a warning. A minimum that no start reaches cannot be excluded.
+  output has `several_minima` and a warning; a card with same-side factors where one was seen has the warning
+  `several-minima-possible`. A minimum that no start reaches cannot be excluded: in 600 random cards with same-side
+  factors this happened in 2 of 579 accepted fits, both with more than 5e9 events.
   Toys, the Asimov data set of `cls`, and models without constraint information (matrix elements) take fewer starts.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance

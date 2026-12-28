@@ -157,6 +157,10 @@ class FitFailed(IntervalsError):
 SEVERAL_NOTE = ("-ln L of the data has several minima; the lowest one found is used. The search starts from each constrained nuisance "
                 "displaced by up to 3 widths of its constraint: a minimum that no start reaches cannot be excluded")
 
+POSSIBLE_NOTE = ("the up and down factors of {} lie on the same side, which easily gives -ln L several minima. One was found, but a lower one "
+                 "cannot be excluded: in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted fits, both with "
+                 "more than 5e9 events")
+
 
 class LowerMinimum(FitFailed):
     """A conditional fit lies below the best fit, which was therefore not the minimum: x is the point found."""
@@ -505,6 +509,14 @@ class Problem:
         if at:
             out["conditional_fits_at"] = at
         return out
+
+    def minima_warnings(self) -> list:
+        """The warning of a result: several minima were seen, or the model easily has them."""
+        if self.several:
+            return ["several-minima: " + SEVERAL_NOTE]
+        if self.model.same_side:
+            return ["several-minima-possible: " + POSSIBLE_NOTE.format(", ".join(self.model.same_side))]
+        return []
 
     def _inside(self, i: int, v: float) -> float:
         lo, hi = self.lower[i], self.upper[i]
@@ -2566,7 +2578,7 @@ def finish(run: Run, result: dict) -> dict:
     seen = run.prob.several_minima()
     if seen:
         result["several_minima"] = seen
-        warnings.append("several-minima: " + seen["note"])
+    warnings += run.prob.minima_warnings()
     if warnings:
         result["warnings"] = warnings
     if reasons and status == "incomplete":

@@ -292,11 +292,12 @@ def _common(eng: Engine, op: str) -> dict:
 
 
 def _several(eng: Engine, out: dict) -> None:
-    """The result says when the data were seen to have several minima."""
+    """The result says when the data were seen to have several minima, or when the model easily has them."""
     seen = eng.prob.several_minima()
     if seen:
         out["several_minima"] = seen
-        out.setdefault("warnings", []).append("several-minima: " + seen["note"])
+    if eng.prob.minima_warnings():
+        out.setdefault("warnings", []).extend(eng.prob.minima_warnings())
 
 
 def _fits(eng: Engine) -> dict:

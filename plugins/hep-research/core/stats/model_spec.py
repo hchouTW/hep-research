@@ -137,6 +137,7 @@ class Binding:
     constant: Callable[[Mapping], float] | None = None
     # (relative, rows A, residuals r) with relative = |r|^2 / 2, gradient A^T r, positive curvature A^T A; for minima.py
     expansion: Callable[[list, Mapping], tuple] | None = None
+    same_side: tuple = ()           # the parameters with an up and a down factor on the same side of 1: several minima are likely
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -367,6 +368,11 @@ class ModelSpec:
         blocks = self._blocks(dataset)
         return lambda x: e(x, blocks)
 
+    @property
+    def same_side(self) -> tuple:
+        """Parameters whose up and down factors lie on the same side of 1 in some sample."""
+        return self._binding.same_side
+
     def _value(self, function, theta, dataset) -> float:
         th = self.theta(theta)
         if not all(math.isfinite(v) for v in th) or not all(p.inside(v) for p, v in zip(self.parameters, th)):
@@ -594,6 +600,7 @@ class _Card:
             n += len(ch["observed"])
         self.nbins = n
         self.samples = []
+        self.same_side: list = []       # parameters whose up and down factors are both above or both below 1
         self.constraints = []           # (param index, form, width, aux index)
         seen_c = set()
         for s in doc.get("samples", []):
@@ -625,6 +632,8 @@ class _Card:
                     else:
                         raise ModelSpecError(f"{p!r}: a Gaussian constrained normalization needs hi/lo or a width in (0, 1)")
                     mods.append(("code4", idx[p], (hi, lo, code4_poly(hi, lo))))
+                    if (hi - 1.0) * (lo - 1.0) > 0.0 and p not in self.same_side:
+                        self.same_side.append(p)
                 elif form == "lognormal":
                     if w is None:
                         raise ModelSpecError(f"{p!r}: a log-normal constraint needs a width")
@@ -878,7 +887,7 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", AUX,
                    {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints),
-                   relative=relative, constant=constant, expansion=expansion)
+                   relative=relative, constant=constant, expansion=expansion, same_side=tuple(card.same_side))
 
 
 def _bb_bin(n: float, p: list, m: list) -> tuple[float, float]:
