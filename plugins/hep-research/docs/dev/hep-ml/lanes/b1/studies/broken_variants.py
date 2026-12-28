@@ -18,7 +18,7 @@ VARIANTS = {name: (FILE, *change) for name, change in {
     "objective with the training weights": ('y, w = state["y"][va], state["w"][va]', 'y, w = state["y"][va], state["fold_weights"][k][va]'),
     "objective with absolute weights": ('y, w = state["y"][va], state["w"][va]', 'y, w = state["y"][va], np.abs(state["w"][va])'),
     "passing part alone in the variance": ('(passed - efficiency) * w / total', 'passed * w / total'),
-    "absolute weights in the uncertainty": ("    w = _scaled(np, w)\n", "    w = np.abs(_scaled(np, w))\n"),
+    "absolute weights in the uncertainty": ("    w = _scaled(np, w)\n    passed,", "    w = np.abs(_scaled(np, w))\n    passed,"),
     "no scaling of the weights": ("return w / largest if largest > 0 else w", "return w"),
     "every row an event": ('unit = event_units(np, state["event_keys"])', "unit = None"),
     "split groups as unit": ('unit = event_units(np, state["event_keys"])', 'unit = event_units(np, state["split_groups"])'),
