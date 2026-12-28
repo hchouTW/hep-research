@@ -85,9 +85,10 @@ def _fit(data, model, fixed=None, init=None):
 
 
 def _steps(nll, p, free):
-    """Finite-difference step of each free parameter: 1e-4 max(1, |p|), kept when it lies between 1e-5 and 1e-2 of the
+    """Finite-difference step of each free parameter: 1e-4 max(1, |p|), kept when it lies between 1e-3 and 1e-2 of the
     parameter's own error s = 1 / sqrt(d2(-ln L)/dp2) (the second difference is h^2 / s^2), otherwise 3e-3 s. A signal
-    strength of a large nominal yield has s far below 1e-4: a fixed step then spans many errors. A parameter without a
+    strength of a large nominal yield has s far below 1e-4, so a fixed step spans many errors; for a small yield, or a
+    large -ln L, the second difference of a fixed step is lost in rounding. A parameter without a
     positive curvature keeps the first step; the Hessian is refused later if it is not positive definite."""
     steps = []
     for i in free:
@@ -104,7 +105,7 @@ def _steps(nll, p, free):
                 h *= 10
                 if h > 1e12 * first:
                     break
-            elif 1e-10 <= d <= 1e-4:        # 1e-5 <= h / s <= 1e-2
+            elif 1e-6 <= d <= 1e-4:         # 1e-3 <= h / s <= 1e-2
                 first = h
                 break
             else:

@@ -227,6 +227,15 @@ class ScaleOfTheSignalYield(unittest.TestCase):
                 self.assertEqual(code, 0, out["failures"])
                 self.assertAlmostEqual(out["best_fit"]["poi_sigma_hessian"] * factor / want, 1.0, delta=5e-3)
 
+    def test_rounding_of_a_large_likelihood(self):
+        # a background uncertainty of 700 events against sqrt(n) = 67: mu and the nuisance are 0.995 correlated and
+        # -ln L is about 3e4, so the rounding of a step of 2e-5 errors reaches the POI error
+        for signal, rel in ((13.612, 0.174), (2.0, 0.15), (0.5, 0.174)):
+            with self.subTest(signal=signal):
+                _, err = self.events(signal, 4511.77, 4516.0, rel)
+                slope = 4511.77 * math.log((1 + rel) / (1 - rel)) / 2
+                self.assertAlmostEqual(err / math.hypot(math.sqrt(4516), slope), 1.0, delta=0.02)
+
     def test_a_fit_that_did_not_move_is_refused(self):
         # pyhf's minimizer reports success at the start value mu = 1 for these two yields
         for signal in (4e5, 1e-6):
