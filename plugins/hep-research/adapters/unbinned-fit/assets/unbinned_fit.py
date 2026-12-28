@@ -349,6 +349,7 @@ def sweights(F):
     value = neg_log_l(y)
     if not math.isfinite(value):
         raise FitError("an event has zero density in every component of the discriminating variable")
+    small = 0
     for _ in range(200):
         D = F @ y
         g = (F / D[:, None]).sum(axis=0) - 1.0
@@ -364,7 +365,10 @@ def sweights(F):
             step = 0.5 * step
             new = neg_log_l(y + step)
         y, value = y + step, new
-        if np.max(np.abs(step) / np.maximum(1.0, np.abs(y))) < 1e-12:
+        # done when the step is below 1e-12 of the yields, or when two steps in a row are below 1e-8 of the yields' error
+        # (g . step is the step squared in units of that error): in a large sample rounding holds the step above 1e-12
+        small = small + 1 if abs(float(g @ step)) < 1e-16 else 0
+        if np.max(np.abs(step) / np.maximum(1.0, np.abs(y))) < 1e-12 or small == 2:
             break
     else:
         raise FitError("the yield fit of the discriminating variable did not converge in 200 Newton steps")

@@ -82,6 +82,18 @@ class SweightsYields(unittest.TestCase):
         np.testing.assert_allclose(N2[::-1], N, rtol=1e-9)
         np.testing.assert_allclose(w2[:, ::-1], w, rtol=1e-7)
 
+    def test_large_repeated_sample_converges(self):
+        # every event k times gives k times the yields; rounding of the sums must not end in a refusal
+        for seed in (9, 10):
+            F, _, _ = discriminant(4000, 0.1, seed)
+            N, _, _ = self.tool.sweights(F)
+            for k in (25, 100):
+                try:
+                    Nk, _, _ = self.tool.sweights(np.tile(F, (k, 1)))
+                except self.tool.FitError as exc:
+                    self.fail(f"{k} times {len(F)} events: {exc}")
+                np.testing.assert_allclose(Nk, k * N, rtol=1e-9)
+
     def test_control_undamped_newton_leaves_the_domain(self):
         # negative control: full Newton steps from equal yields reach a stationary point where the density is negative
         F, want = self.two_bins(900, 100, 0.99)
