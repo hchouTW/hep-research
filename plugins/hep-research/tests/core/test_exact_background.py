@@ -87,7 +87,7 @@ class ExactBackground(unittest.TestCase):
     def test_negative_control_rounding_divided_by_the_error(self):
         """With the error used as given, as before, the limits are wrong or the program stops."""
         exact = multibin("independent", 0.0)[OBSERVED]
-        with mock.patch.object(ll, "_background_error", lambda v, b, name="sigma_b": ll._num(v, name, 0.0, 100.0), create=True):
+        with mock.patch.object(ll, "_background_error", lambda sig, b: sig, create=True):
             self.assertLess(multibin("independent", 1e-18)[OBSERVED], 0.2 * exact)
             self.assertGreater(ll.profile_cls(3, 2.3, 1e-30, 0.95, 100, 100, 1)["observed_upper_limit"], 10.0)
             self.assertRaises(ZeroDivisionError, multibin, "independent", 1e-170)
