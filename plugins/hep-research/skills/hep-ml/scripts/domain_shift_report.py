@@ -572,19 +572,19 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         if beta is None:
             return {**out, "reason": "not-converged"}
         scores = [design.score(x, beta) for x in (Xr[held_r], Xt[held_t])]
-    test = auc_test(scores[0], wr[held_r], kr[held_r], scores[1], wt[held_t], kt[held_t], alpha)
-    dof, needed = test["dof"], smallest_dof(alpha, SIGNAL_AUC)
+    result = auc_test(scores[0], wr[held_r], kr[held_r], scores[1], wt[held_t], kt[held_t], alpha)
+    dof, needed = result["dof"], smallest_dof(alpha, SIGNAL_AUC)
     if dof is None:  # no spread at all: the sample with fewer decides
         dof = min(_variance_dof(np.bincount(k[h], w[h]) / w[h].sum()) for w, k, h in ((wr, kr, held_r), (wt, kt, held_t)))
     detail = None
     if dof < needed * (1 - 1e-9):
         detail = f"the test halves give {dof:.1f} degrees of freedom, {needed} are needed"
-    elif test["critical_auc"] is not None and test["critical_auc"] >= 1:
-        detail = f"the critical AUC is {test['critical_auc']:.2f}: even a complete separation would not be found"
+    elif result["critical_auc"] is not None and result["critical_auc"] >= 1:
+        detail = f"the critical AUC is {result['critical_auc']:.2f}: even a complete separation would not be found"
     if detail:  # the AUC, its error and the critical value stay in the output, without a verdict
-        return {**out, **test, "t": None, "p": None, "rejects": None, "perfect_separation": False,
+        return {**out, **result, "t": None, "p": None, "rejects": None, "perfect_separation": False,
                 "reason": "too-few-groups", "reason_detail": f"{detail}. {MORE_GROUPS}"}
-    return {**out, "status": "ok", **test}
+    return {**out, "status": "ok", **result}
 
 
 def _correlations(X, w):
