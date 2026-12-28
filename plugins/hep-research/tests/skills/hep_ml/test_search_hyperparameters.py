@@ -1,53 +1,643 @@
-"""Lane G: search_hyperparameters.py. Skeleton from step S1, to be filled by the lane."""
-import importlib
+"""Lane G: search_hyperparameters.py. Oracles: a stub objective with a known optimum, explicit sums over pairs of events, the
+numbers that train_bdt.py itself reports, and searches in which nothing can be gained. All inputs are SYNTHETIC. The toy
+studies (selection effect, verdict rates) are too long for a test; their script is kept with the development records."""
+import contextlib
 import importlib.util
+import io
+import json
+import math
+import os
+import shlex
+import shutil
+import signal
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skills" / "hep-ml" / "scripts"))
+from core.stats import _caps  # noqa: E402,F401  (the plugin root is importable)
 from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
+import search_hyperparameters as tool  # noqa: E402
+import fold_rules  # noqa: E402
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None
+
+SCRIPT = ROOT / "skills" / "hep-ml" / "scripts" / "search_hyperparameters.py"
+HAS_XGBOOST, HAS_TORCH = (importlib.util.find_spec(name) is not None for name in ("xgboost", "torch"))
+# best point width 3, depth 5, rate 0.1; a larger budget raises every point by the same amount
+STUB = """
+import json, os, sys, time
+p, budget = json.load(open(sys.argv[1])), float(sys.argv[2] or 9)
+time.sleep(float(os.environ.get("STUB_SLEEP", "0")))
+if p["width"] == p.get("broken"):
+    sys.exit("this width does not work")
+if p["width"] == p.get("endless"):
+    time.sleep(60)
+if p["width"] == p.get("undefined"):
+    print("nan")
+elif p["width"] == p.get("wordy"):
+    print("value 3")
+else:
+    print(1.0 - abs(p["width"] - 3) / 10 - abs(p["depth"] - 5) / 20 - abs(p["rate"] - 0.1) - 0.5 / budget)
+"""
+GRID = {"width": [1, 3, 9], "depth": [2, 5, 6], "rate": [0.01, 0.1, 0.4]}
 
 
-class SearchHyperparametersTests(unittest.TestCase):
-    def test_plan_not_built_yet(self):
-        """A missing file exits 2; a valid call says incomplete, exits 3 and writes nothing. Replace with the real tests."""
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(checks.stub_problems("search_hyperparameters.py", ["plan", "--out-dir", "trials"],
-                                                  ["--config"], folder), [])
+class Workspace(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp(prefix="search"))
+        self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
 
-    def test_collect_not_built_yet(self):
-        """A missing file exits 2; a valid call says incomplete, exits 3 and writes nothing. Replace with the real tests."""
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(checks.stub_problems("search_hyperparameters.py", ["collect"],
-                                                  ["--manifest"], folder), [])
+    def call(self, *arguments, code=0):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                found = tool.main([str(a) for a in arguments])
+            except SystemExit as exc:
+                found = exc.code
+        report = json.loads(out.getvalue())
+        self.assertEqual(found, code, report)
+        return report
 
-    def test_run_summary_fixture(self):
-        """The run summary this lane reads (I2)."""
-        folder = checks.FIXTURES / "bdt_run"
-        summary = checks.strict_json(folder / "run_summary.json")
-        self.assertEqual(checks.fold_record_problems(summary) + checks.applied_run_problems(summary, folder), [])
+    def configuration(self, config, name="config.json"):
+        path = self.folder / name
+        path.write_text(json.dumps(config))
+        return path
 
-    def test_split_manifest_fixture(self):
-        """The split manifest this lane reads (I4)."""
-        manifest = checks.strict_json(checks.FIXTURES / "split_manifest_hash.json")
-        self.assertEqual(checks.manifest_problems(manifest), [])
+    def planned(self, config, out="out", **options):
+        """Plan a search; the path of its manifest."""
+        self.call("plan", "--config", self.configuration(config), "--out-dir", self.folder / out, **options)
+        return self.folder / out / "search.json"
 
-    def test_event_scores_fixture(self):
-        """The per-event scores this lane writes (I6)."""
-        pair = [checks.FIXTURES / f"event_scores_{name}.csv" for name in ("baseline", "variant")]
-        self.assertEqual(checks.event_score_pair_problems(*pair), [])
+    def stub(self, **changed):
+        (self.folder / "stub.py").write_text(STUB)
+        return {"trainer": "none", "method": "grid", "objective": "command", "direction": "maximize", "ranges": GRID,
+                "command": f"{shlex.quote(sys.executable)} stub.py {{params}} '{{budget}}'", **changed}
 
-    @unittest.skipUnless(importlib.util.find_spec("xgboost"), "xgboost not installed")
-    def test_xgboost_is_there(self):
-        """Marks the module for the jobs that install xgboost. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("xgboost").__version__)
+    def halving(self, **changed):
+        return self.stub(method="halving", halving={"min_budget": 1, "max_budget": 9, "candidates": "grid"}, **changed)
 
-    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch not installed")
-    def test_torch_is_there(self):
-        """Marks the module for the jobs that install torch. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("torch").__version__)
+    def events(self, name="events.npz", groups=100, first_group=0, seed=3, per_group=3, product=True, **extra):
+        """Rows in groups. The label follows the product of a and b (a tree of depth 1 cannot see it), or a alone."""
+        rng = np.random.default_rng(seed)
+        rows = groups * per_group
+        a, b, c = rng.normal(size=(3, rows))
+        y = ((a * b if product else a) + 0.4 * rng.normal(size=rows) > 0).astype(int)
+        table = {"a": a, "b": b, "c": c, "kind": y, "weight": np.where(rng.random(rows) < 0.15, -1.0, 1.0),
+                 "run": first_group + np.repeat(np.arange(groups), per_group), "event": np.arange(rows) + 1000 * first_group, **extra}
+        np.savez(self.folder / name, **table)
+        return table
+
+    def bdt(self, **changed):
+        return {"trainer": "train_bdt", "events": "events.npz", "features": ["a", "b", "c"], "label": "kind", "weight": "weight",
+                "group": "run", "id": "event", "folds": 2, "method": "grid", "objective": "auc", "ranges": {"max_depth": [1, 3]},
+                "fixed": {"n_estimators": 10}, "trainer_options": {"negative_weights": "abs-train-signed-eval"},
+                "reference": {"max_depth": 1}, "confirm": {"replicas": 2, "smallest_effect": 0.01}, **changed}
+
+
+class SearchWithAStub(Workspace):
+    """Trainer none: the search itself, without a backend."""
+
+    def test_halving_finds_the_optimum_with_a_third_of_the_budget(self):
+        manifest = self.planned(self.halving())
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual(report["searches"]["all"]["winner"]["params"], {"width": 3, "depth": 5, "rate": 0.1})
+        self.assertEqual([(r["points"], r["budget"]) for r in report["rounds"]], [(27, 1), (9, 3), (3, 9)])
+        spent = sum(t["budget"] for t in report["trials"])
+        self.assertEqual((spent, report["budget"]["planned"], report["budget"]["every_point_at_full_budget"]), (81, 81, 243))
+        self.assertLessEqual(report["budget"]["fraction"], 0.5)
+        self.assertEqual(report["counts"], {"planned": 39, "ok": 39, "failed": 0, "timed-out": 0, "missing": 0, "eliminated": 24})
+        self.assertIn("optimization-biased", report["status_labels"])
+        full = self.planned(self.stub(), out="grid")
+        self.call("run", "--manifest", full, "--jobs", 4)
+        self.assertEqual(self.call("collect", "--manifest", full)["searches"]["all"]["winner"]["params"], {"width": 3, "depth": 5, "rate": 0.1})
+
+    def test_winner_comes_from_the_last_round_and_minimize_turns_the_order(self):
+        """With the budget taking away from the value, every early value is larger than the late ones."""
+        manifest = self.planned(self.halving(command=self.stub()["command"].replace("'{budget}'", "'-{budget}'")))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual((report["searches"]["all"]["winner"]["id"][:6], report["searches"]["all"]["winner"]["params"]["width"]), ("all-r2", 3))
+        self.assertGreater(max(t["objective"] for t in report["trials"]), report["searches"]["all"]["winner"]["objective"])
+        lowest = self.planned(self.halving(direction="minimize"), out="lowest")
+        self.call("run", "--manifest", lowest, "--jobs", 4)
+        found = self.call("collect", "--manifest", lowest)["searches"]["all"]
+        self.assertEqual(found["winner"]["params"], {"width": 9, "depth": 2, "rate": 0.4})
+        self.assertEqual(found["at_the_edge_of_its_range"], ["depth", "rate", "width"])
+
+    def test_failed_trials_are_recorded_counted_and_never_promoted(self):
+        config = self.halving(fixed={"broken": 3, "undefined": 1})
+        manifest = self.planned(config)
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual((report["counts"]["failed"], report["counts"]["ok"]), (18, 9 + 9 + 3))
+        self.assertEqual(len(report["failures"]), 18)
+        reasons = {f["reason"] for f in report["failures"]}
+        self.assertEqual(reasons, {"the command ended with exit code 1: this width does not work", "the objective is nan, not a finite number"})
+        self.assertTrue(all(t["params"]["width"] == 9 for t in report["trials"] if t["round"] > 0))
+        self.assertEqual(self.call("run", "--manifest", manifest)["trials_run_now"], 0)
+        self.assertIn("already planned", self.call("run", "--manifest", manifest, "--retry-failed", code=2)["error"])
+
+    def test_timeout_and_text_instead_of_a_number(self):
+        manifest = self.planned(self.stub(ranges={"width": [1, 3, 9], "depth": [5], "rate": [0.1]}, trial_timeout_s=1.5,
+                                          fixed={"endless": 1, "wordy": 9}))
+        started = time.monotonic()
+        self.assertEqual(self.call("run", "--manifest", manifest, "--jobs", 3)["counts"]["timed-out"], 1)
+        self.assertLess(time.monotonic() - started, 30)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual({t["params"]["width"]: t["status"] for t in report["trials"]}, {1: "timed-out", 3: "ok", 9: "failed"})
+        self.assertIn("must print one number", report["failures"][1]["reason"])
+        self.assertEqual(self.call("run", "--manifest", manifest, "--retry-failed", "--jobs", 2)["trials_run_now"], 2)
+
+    def test_no_successful_trial_is_a_failed_search(self):
+        manifest = self.planned(self.stub(command=f"{shlex.quote(sys.executable)} -c 'raise SystemExit(4)'"))
+        self.assertEqual(self.call("run", "--manifest", manifest, "--jobs", 4, code=1)["counts"]["failed"], 27)
+        self.assertEqual(self.call("collect", "--manifest", manifest, code=1)["status"], "failed")
+
+    def test_killed_and_resumed_gives_the_same_table(self):
+        manifest = self.planned(self.halving())
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        whole = self.call("collect", "--manifest", manifest)
+        shutil.move(self.folder / "out", self.folder / "first")
+        self.planned(self.halving())
+        process = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
+                                   env={**os.environ, "STUB_SLEEP": "0.2"}, stdout=subprocess.DEVNULL, start_new_session=True)
+        deadline = time.monotonic() + 60
+        while len(list((self.folder / "out").glob("trials/*.json"))) < 5 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        before = len(list((self.folder / "out").glob("trials/*.json")))
+        self.assertTrue(5 <= before < 39, before)
+        self.assertEqual(self.call("collect", "--manifest", manifest, code=3)["counts"]["missing"], 27 - before)
+        self.assertEqual(self.call("run", "--manifest", manifest, "--jobs", 4)["trials_run_now"], 39 - before)
+        self.assertEqual(self.call("collect", "--manifest", manifest), whole)
+
+    def test_missing_trials_are_named_until_they_are_declared_failed(self):
+        manifest = self.planned(self.halving())
+        self.call("run", "--manifest", manifest, "--round", 0, "--jobs", 4)
+        report = self.call("collect", "--manifest", manifest, code=3)
+        self.assertEqual((report["counts"]["missing"], report["next_step"]), (0, "plan --round 1"))
+        (self.folder / "out" / "trials" / "all-r0-p00004.json").unlink()
+        report = self.call("collect", "--manifest", manifest, code=3)
+        self.assertEqual(report["missing"], ["all-r0-p00004"])
+        self.assertEqual(self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", 1,
+                                   code=3)["missing"], ["all-r0-p00004"])
+        report = self.call("collect", "--manifest", manifest, "--missing-as-failed", code=3)
+        self.assertEqual((report["counts"]["failed"], report["counts"]["missing"]), (1, 0))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        self.assertEqual(self.call("collect", "--manifest", manifest)["counts"]["failed"], 1)
+
+    def test_damaged_files_are_refused(self):
+        manifest = self.planned(self.stub(ranges={"width": [1, 3], "depth": [5], "rate": [0.1]}))
+        self.call("run", "--manifest", manifest)
+        path = self.folder / "out" / "trials" / "all-r0-p00001.json"
+        good = json.loads(path.read_text())
+        for damage in ("", "[]", "{", '{"objective": NaN}', json.dumps({**good, "params": {"width": 1}}), json.dumps({**good, "objective": None}),
+                       json.dumps({**good, "plan": "sha256:0"}), json.dumps({**good, "status": "fine"}), json.dumps({**good, "objective": "1"})):
+            path.write_text(damage)
+            with self.subTest(damage=damage[:40]):
+                self.assertIn("all-r0-p00001", self.call("collect", "--manifest", manifest, code=2)["error"])
+        path.write_text(json.dumps(good))
+        document = json.loads(manifest.read_text())
+        for damage in ([], {}, {**document, "format": "other"}, {**document, "config": {**document["config"], "seed": 5}}):
+            manifest.write_text(json.dumps(damage))
+            self.call("run", "--manifest", manifest, code=2)
+
+    def test_another_configuration_does_not_take_over_a_folder(self):
+        self.planned(self.stub())
+        self.planned(self.stub())
+        error = self.call("plan", "--config", self.configuration(self.stub(seed=1)), "--out-dir", self.folder / "out", code=2)["error"]
+        self.assertIn("another configuration", error)
+
+    def test_random_points_follow_the_ranges_and_do_not_move_when_trials_are_added(self):
+        ranges = {"width": {"kind": "integer", "low": 2, "high": 4}, "depth": {"kind": "linear", "low": -1.0, "high": 1.0},
+                  "rate": {"kind": "log", "low": 1e-4, "high": 1.0}, "pool": ["sum", "mean", None]}
+        cfg = {"ranges": {k: tool.check_range(k, r) for k, r in sorted(ranges.items())}, "method": "random", "trials": 3000, "seed": 7}
+        points = tool.candidates_of(cfg)
+        self.assertEqual(tool.candidates_of({**cfg, "trials": 10}), points[:10])
+        self.assertNotEqual(tool.candidates_of({**cfg, "trials": 10, "seed": 8}), points[:10])
+        for value in (2, 3, 4):  # each a third: 1000 expected, standard deviation 26
+            self.assertLess(abs(sum(p["width"] == value for p in points) - 1000), 5 * 26)
+        self.assertLess(abs(sum(p["rate"] < 1e-2 for p in points) - 1500), 5 * 27.4)
+        self.assertLess(abs(sum(p["depth"] for p in points) / 3000), 5 * 0.5774 / math.sqrt(3000))
+        self.assertTrue(all(isinstance(p["width"], int) and -1 <= p["depth"] <= 1 and 1e-4 <= p["rate"] <= 1 for p in points))
+        self.assertEqual({p["pool"] for p in points}, {"sum", "mean", None})
+
+    def test_confirm_without_events_is_incomplete(self):
+        manifest = self.planned(self.stub(ranges={"width": [1, 3], "depth": [5], "rate": [0.1]}))
+        self.assertEqual(self.call("confirm", "--manifest", manifest, code=3)["verdict"], "inconclusive")
+        self.call("run", "--manifest", manifest)
+        report = self.call("confirm", "--manifest", manifest, code=3)
+        self.assertEqual((report["status"], report["verdict"]), ("incomplete", "inconclusive"))
+        self.assertIn("optimization-biased", report["status_labels"])
+        self.assertIn("no events are left", report["reason"])
+
+    def test_bad_configurations_are_refused(self):
+        table = {**self.bdt(), "events": "events.csv"}
+        (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n1,2,3,1,1,1,1\n")
+        bad = [
+            [], {}, {**self.stub(), "extra": 1}, self.stub(trainer="other"), self.stub(ranges={}), self.stub(ranges={"width": []}),
+            self.stub(ranges={"width": [1, 1]}), self.stub(ranges={"width": [[1]]}), self.stub(ranges={"width": 3}),
+            self.stub(ranges={"width": {"kind": "linear", "low": 0, "high": 1}}), self.stub(ranges={"a b": [1]}),
+            self.stub(method="random"), self.stub(method="random", trials=0), self.stub(method="random", trials=True), self.stub(trials=3),
+            self.stub(method="random", trials=2, ranges={"width": {"kind": "log", "low": 0, "high": 1}}),
+            self.stub(method="random", trials=2, ranges={"width": {"kind": "integer", "low": 0.5, "high": 3}}),
+            self.stub(method="random", trials=2, ranges={"width": {"kind": "linear", "low": 2, "high": 1}}),
+            self.stub(method="halving"), self.stub(halving={}), self.stub(method="halving", halving={"min_budget": 5, "max_budget": 9}),
+            self.halving(fixed={"budget": 3}), self.stub(fixed={"width": 1}), self.stub(direction=None), self.stub(direction="up"),
+            self.stub(command="x {scores}"), self.stub(command="x '"), self.stub(command=""), self.stub(command="x {params!r}"),
+            self.stub(objective="auc"), self.stub(nested=True), self.stub(seed=-1), self.stub(seed=2 ** 31), self.stub(trial_timeout_s=0),
+            {**table, "folds": 1}, {**table, "features": []}, {**table, "features": ["a", "a"]}, {**table, "features": ["a", "run"]},
+            {**table, "group": []}, {**table, "objective": "rmse", "task": "classification"}, {**table, "direction": "minimize"},
+            {**table, "outer_folds": 3}, {**table, "nested": 1}, {**table, "trainer_options": {}},
+            {**table, "trainer_options": {"negative_weights": "drop", "folds": 3}}, {**table, "confirm": {"replicas": 1}},
+            {**table, "confirm": {"vary": "all"}}, {**table, "confirm": {"level": 95}}, {**table, "confirm": {"smallest_effect": 0}},
+            {**table, "asimov_min_background_neff": 5}, {**table, "events": "absent.csv"}, {**table, "events": 3}, {**table, "label": "absent"},
+            {**table, "split_manifest": "absent.json"}, table]
+        for i, config in enumerate(bad):
+            with self.subTest(config=str(config)[:200], number=i):
+                report = self.call("plan", "--config", self.configuration(config), "--out-dir", self.folder / f"bad{i}", code=2)
+                self.assertEqual(report["status"], "rejected")
+                self.assertFalse((self.folder / f"bad{i}" / "search.json").exists())
+        for text in ("", "{", '{"seed": NaN}', '{"seed": 1, "seed": 2}'):
+            (self.folder / "config.json").write_text(text)
+            self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "bad", code=2)
+        self.call("plan", "--config", self.folder / "absent.json", "--out-dir", self.folder / "bad", code=2)
+        manifest = self.planned(self.stub())
+        for options in (["--jobs", 0], ["--round", 1], ["--start", 0], ["--round", 0, "--start", 0, "--stop", 28, "--out", self.folder / "x.json"],
+                        ["--round", 0, "--start", 2, "--stop", 2, "--out", self.folder / "x.json"], ["--rou", 0]):
+            with self.subTest(options=options):
+                self.call("run", "--manifest", manifest, *options, code=2)
+
+
+class BatchCampaign(Workspace):
+    """The planned chunks through the fake scheduler of tests/adapters/batch_shims."""
+
+    def test_chunks_and_local_run_give_the_same_table(self):
+        from tests.adapters.batch_harness import Harness
+        local = self.planned(self.halving(fixed={"broken": 9}), out="local")
+        self.call("run", "--manifest", local, "--jobs", 4)
+        expected = self.call("collect", "--manifest", local)
+        self.assertEqual(expected["counts"]["failed"], 9)
+        manifest = self.planned(self.halving(fixed={"broken": 9}))
+        harness = Harness("slurm")
+        self.addCleanup(harness.cleanup)
+        for number, chunks in ((0, 7), (1, 3), (2, 1)):
+            plan = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", number, "--chunk-size", 4)
+            harness.cfg["campaign_dir"] = f"campaign{number}"
+            harness.write_config()
+            code, report = harness.cli("plan", "--manifest", plan["batch"]["campaign_manifest"], "--cmd", plan["batch"]["worker_command"])
+            self.assertEqual((code, report.get("chunks")), (0, chunks), report)
+            self.assertEqual(harness.cli("submit", "--submit")[0], 0)
+            code, report = harness.cli("status")
+            self.assertEqual(code, 0, report)
+            for path in (self.folder / "out" / "trials").glob(f"*-r{number}-*"):
+                path.unlink()  # only the chunks hold the records now
+            campaign = harness.dir / f"campaign{number}"
+            report = self.call("collect", "--manifest", manifest, "--campaign", campaign, code=0 if number == 2 else 3)
+            self.assertEqual(report["records_from_campaign"], [27, 9, 3][number])
+            self.assertEqual(self.call("collect", "--manifest", manifest, "--campaign", campaign, code=0 if number == 2 else 3)
+                             ["records_from_campaign"], 0)
+        self.assertEqual(self.call("collect", "--manifest", manifest), expected)
+        self.call("collect", "--manifest", local, "--campaign", harness.dir, code=2)
+        chunk = next((campaign / "chunks").glob("*.json"))
+        content = json.loads(chunk.read_text())
+        content["result"]["trials"][0]["objective"] = 0.123
+        chunk.write_text(json.dumps(content))
+        self.assertIn("different results", self.call("collect", "--manifest", manifest, "--campaign", campaign, code=2)["error"])
+        content["result"]["trials"].pop()
+        chunk.write_text(json.dumps(content))
+        self.call("collect", "--manifest", manifest, "--campaign", campaign, code=2)
+
+    def test_a_chunk_lost_by_the_scheduler_is_missing(self):
+        from tests.adapters.batch_harness import Harness
+        manifest = self.planned(self.stub(ranges={"width": [1, 3], "depth": [5], "rate": [0.1]}))
+        plan = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out")
+        harness = Harness("slurm")
+        self.addCleanup(harness.cleanup)
+        harness.cli("plan", "--manifest", plan["batch"]["campaign_manifest"], "--cmd", plan["batch"]["worker_command"])
+        harness.set_faults({"c0001": [{"kind": "vanish"}]})
+        harness.cli("submit", "--submit")
+        harness.cli("status")
+        report = self.call("collect", "--manifest", manifest, "--campaign", harness.cdir, code=3)
+        self.assertEqual(report["missing"], ["all-r0-p00001"])
+
+
+@unittest.skipUnless(np, "NumPy not installed")
+class NumbersAndFolds(Workspace):
+    def test_objectives_against_explicit_sums(self):
+        rng = np.random.default_rng(5)
+        y, w = rng.integers(0, 2, 300).astype(float), np.where(rng.random(300) < 0.2, -0.7, 1.3)
+        s, fold = np.round(rng.normal(size=300) + 0.8 * y, 1), rng.integers(0, 3, 300)  # rounded: many ties
+        s = s + 3.0 * fold  # the models of the folds have different offsets, so a pooled AUC is another number
+        cfg = {"objective": "auc", "asimov_scale": 1.0, "asimov_min_background_neff": None, "command": None}
+
+        def pairs(rows):
+            up = [i for i in rows if y[i] == 1]
+            down = [i for i in rows if y[i] == 0]
+            total = sum(w[i] * w[j] * ((s[i] > s[j]) + 0.5 * (s[i] == s[j])) for i in up for j in down)
+            return total / (sum(w[i] for i in up) * sum(w[j] for j in down))
+        scores = {"y": y, "s": s, "w": w, "fold": fold}
+        value, per_fold = tool.objective_of(cfg, None, scores, 3, {}, 0, None, None)
+        expected = [pairs(np.flatnonzero(fold == k)) for k in range(3)]
+        np.testing.assert_allclose(per_fold, expected, rtol=1e-9)
+        self.assertAlmostEqual(value, sum(expected) / 3, delta=1e-9)
+        self.assertGreater(abs(value - pairs(range(300))), 0.01)
+        value, _ = tool.objective_of({**cfg, "objective": "rmse"}, None, scores, 3, {}, 0, None, None)
+        self.assertAlmostEqual(value, math.sqrt(sum(w[i] * (s[i] - y[i]) ** 2 for i in range(300)) / sum(w)), delta=1e-9)
+
+        def significance(cut):
+            a, b = (sum(w[i] for i in range(300) if y[i] == c and s[i] >= cut) for c in (1, 0))
+            return math.sqrt(2 * ((a + b) * math.log(1 + a / b) - a)) if a > 0 and b > 0 else 0.0
+        value, _ = tool.objective_of({**cfg, "objective": "asimov"}, None, scores, 3, {}, 0, None, None)
+        self.assertAlmostEqual(value, max(significance(c) for c in set(s.tolist())), delta=1e-9)
+
+    def samples(self, folder="out"):
+        out = {}
+        for path in sorted((self.folder / folder / "samples").glob("*.npz")):
+            with np.load(path) as table:
+                out[path.stem] = {k: table[k] for k in table.files}
+        return out
+
+    def test_groups_stay_together_and_unused_events_stay_out(self):
+        table = self.events(groups=240)
+        group_of = dict(zip(table["event"].astype(str).tolist(), table["run"].tolist()))
+        self.planned(self.bdt(nested=True, outer_folds=3, folds=3))
+        samples = self.samples()
+        self.assertEqual(sorted(samples), ["all", "outer0", "outer1", "outer2"])
+        unused = []
+        for name, sample in samples.items():
+            groups = np.array([group_of[i] for i in sample["hpsearch_id"].tolist()])
+            fold, key = sample["hpsearch_key"] % 3, sample["hpsearch_key"]
+            self.assertEqual(len(set(zip(groups.tolist(), fold.tolist()))), len(set(groups.tolist())), name)
+            self.assertEqual(len(set(zip(groups.tolist(), key.tolist()))), len(set(groups.tolist())), name)
+            self.assertEqual(len(set(key.tolist())), len(set(groups.tolist())), name)
+            self.assertTrue(all(abs((fold == k).mean() - 1 / 3) < 0.15 for k in range(3)), name)  # independent of the outer folds
+            if name != "all":
+                left = set(range(240)) - set(groups.tolist())
+                self.assertEqual(len(left) * 3 + len(groups), 720)
+                unused.append(left)
+        self.assertEqual(sorted(g for part in unused for g in part), list(range(240)))
+        self.assertEqual(len(samples["all"]["hpsearch_id"]), 720)
+
+    def test_row_order_and_single_precision_sentinels(self):
+        table = self.events()
+        table["a"][::7] = -999.9
+        table["a"] = table["a"].astype(np.float32)
+        np.savez(self.folder / "events.npz", **table)
+        options = {"negative_weights": "drop", "missing_values": {"a": -999.9}}
+        self.planned(self.bdt(trainer_options=options))
+        first = self.samples()["all"]
+        self.assertEqual(int((first["a"] == -999.9).sum()), len(table["a"][::7]))
+        order = np.random.default_rng(1).permutation(len(table["a"]))
+        np.savez(self.folder / "events.npz", **{k: v[order] for k, v in table.items()})
+        self.planned(self.bdt(trainer_options=options), out="other")
+        second = self.samples("other")["all"]
+        for name in first:
+            np.testing.assert_array_equal(first[name], second[name], name)
+        np.savez(self.folder / "events.npz", **{**table, "run": (table["run"] + 2 ** 24).astype(np.float32)})
+        error = self.call("plan", "--config", self.configuration(self.bdt()), "--out-dir", self.folder / "single", code=2)["error"]
+        self.assertIn("float32", error)
+
+    def test_split_manifest_gives_the_unused_events_or_the_outer_folds(self):
+        table = self.events()
+        ids, groups = table["event"].tolist(), table["run"].tolist()
+
+        def manifest(names, name="split.json"):
+            split = {n: [i for i, g in zip(ids, groups) if names[g % len(names)] == n] for n in sorted(set(names))}
+            (self.folder / name).write_text(json.dumps({**split, "groups": {str(i): str(g) for i, g in zip(ids, groups)}}))
+        manifest(["train", "train", "val", "test"])
+        plan = self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json")), "--out-dir", self.folder / "test")
+        self.assertEqual(plan["searches"]["all"], {"rows": 225, "groups": 75, "unused_rows": 75})
+        manifest(["fold0", "fold1", "fold2"])
+        plan = self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json", nested=True)), "--out-dir", self.folder / "outer")
+        self.assertEqual({n: s["unused_rows"] for n, s in plan["searches"].items()}, {"all": 0, "outer0": 102, "outer1": 99, "outer2": 99})
+        self.assertIn("nested", self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json")), "--out-dir",
+                                          self.folder / "wrong", code=2)["error"])
+        fixture = checks.strict_json(checks.FIXTURES / "split_manifest_hash.json")
+        self.assertEqual(checks.manifest_problems(fixture), [])
+        for damaged in ({"train": ids[:10], "test": ids[10:]}, {"train": ids[:9], "test": ids[9:12]}, fixture):
+            (self.folder / "split.json").write_text(json.dumps(damaged))
+            self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json")), "--out-dir", self.folder / "wrong", code=2)
+
+    def test_folds_without_a_class_and_repeated_ids(self):
+        self.events(groups=3)
+        self.assertIn("fold", self.call("plan", "--config", self.configuration(self.bdt(folds=5)), "--out-dir", self.folder / "o", code=2)["error"])
+        table = self.events()
+        np.savez(self.folder / "events.npz", **{**table, "event": table["run"]})
+        self.assertIn("unique", self.call("plan", "--config", self.configuration(self.bdt()), "--out-dir", self.folder / "o", code=2)["error"])
+        self.events()
+        options = {"negative_weights": "reject"}
+        self.assertIn("negative weights", self.call("plan", "--config", self.configuration(self.bdt(trainer_options=options)), "--out-dir",
+                                                    self.folder / "o", code=2)["error"])
+
+    def comparison(self, shift, rows, smallest, widening=1.0, groups=None, weight=None):
+        """The verdict for a winner whose signal scores are higher by `shift`, on `rows` unused events."""
+        rng = np.random.default_rng(11)
+        y, noise = np.tile([0.0, 1.0], rows // 2), rng.normal(size=rows)
+        unused = {"y": y, "w": np.ones(rows) if weight is None else weight(rows),
+                  "group": np.arange(rows).astype(str) if groups is None else (np.arange(rows) % groups).astype(str)}
+        for arm, extra in (("reference", 0.0), ("winner", shift)):
+            scores = [{"s": noise + (0.5 + extra) * y + 0.02 * rng.normal(size=rows)} for _ in range(3)]
+            tool.write_event_scores(self.folder / f"{arm}-events.npz", {"all": (None, unused, None)}, {"all": scores}, True)
+        self.assertEqual(checks.event_score_pair_problems(self.folder / "reference-events.npz", self.folder / "winner-events.npz"), [])
+        cfg = {"confirm": {**tool.CONFIRM_DEFAULTS, "smallest_effect": smallest}, "seed": 0}
+        effective = tool.effective_groups(unused["group"], y, unused["w"], True)
+        return tool.compare_arms(cfg, self.folder, "auc", widening, effective, 0.6, False)
+
+    def test_verdict_depends_on_what_could_have_been_seen(self):
+        outcome, comparison = self.comparison(0.0, 4000, 0.05)
+        self.assertEqual(outcome["verdict"], "no-better-than-reference")
+        self.assertEqual(outcome["use"], "reference")
+        self.assertLess(comparison["detectable_effect"], 0.05)
+        outcome, _ = self.comparison(0.0, 4000, comparison["detectable_effect"] / 2)
+        self.assertEqual((outcome["verdict"], outcome["use"]), ("inconclusive", None))
+        self.assertEqual(self.comparison(0.5, 4000, 0.05)[0]["verdict"], "better-than-reference")
+        self.assertEqual(self.comparison(-0.4, 4000, 0.05)[0]["verdict"], "worse-than-reference")
+        wide = self.comparison(0.0, 4000, 0.05, widening=2.0)[1]
+        self.assertAlmostEqual(wide["interval"][1] - wide["interval"][0], 2 * (comparison["interval"][1] - comparison["interval"][0]), delta=1e-12)
+        self.assertAlmostEqual(wide["detectable_effect"], 2 * comparison["detectable_effect"], delta=1e-12)
+
+    def test_validity_follows_groups_and_net_weights_not_rows(self):
+        outcome, _ = self.comparison(0.5, 4000, 0.05, groups=8)
+        self.assertEqual(outcome["verdict"], "inconclusive")
+        self.assertIn("effective groups", outcome["reason"])
+
+        def cancelling(rows):  # 2,000 rows of each class whose weights nearly cancel
+            return np.where(np.arange(rows) // 2 % 40 < 21, 1.0, -1.0)
+        weights = cancelling(4000)
+        self.assertLess(tool.effective_groups(np.arange(4000), np.tile([0.0, 1.0], 2000), weights, True), 10)
+        self.assertEqual(self.comparison(0.5, 4000, 0.05, weight=cancelling)[0]["verdict"], "inconclusive")
+        one_heavy = np.ones(4000)
+        one_heavy[:2] = 1e5
+        self.assertLess(tool.effective_groups(np.arange(4000), np.tile([0.0, 1.0], 2000), one_heavy, True), 1.1)
+
+    def test_ranks_and_cross_fitted_significance(self):
+        np.testing.assert_allclose(tool.ranks(np.array([5.0, 1.0, 5.0, 2.0])), np.array([3.5, 1.0, 3.5, 2.0]) / 4)
+        rng = np.random.default_rng(2)
+        rows = 20000
+        y, s = np.repeat([1.0, 0.0], [rows // 10, rows - rows // 10]), rng.random(rows)  # the score knows nothing
+        unused = {"y": y, "w": np.ones(rows), "group": np.arange(rows).astype(str)}
+        cfg = {"confirm": {"replicas": 1}, "seed": 0, "asimov_scale": 1.0, "asimov_min_background_neff": None}
+        found = tool.cross_fitted_asimov(cfg, {"all": (None, unused, None)}, {"all": [{"s": s}]})
+        everything = float(tool.asimov_significance(rows / 10, rows * 0.9)[0])
+        best = tool.best_asimov_cut(y, s, np.ones(rows), 1.0)[0]
+        self.assertGreaterEqual(best, everything)
+        self.assertLessEqual(found, best)
+
+
+@unittest.skipUnless(np is not None and HAS_XGBOOST, "xgboost not installed")
+class SearchOfABdt(Workspace):
+    def test_trials_have_the_numbers_that_the_trainer_reports(self):
+        self.events(groups=150, product=False)
+        for objective in ("auc", "asimov"):
+            manifest = self.planned(self.bdt(objective=objective, ranges={"max_depth": [2]}, asimov_scale=3.0), out=objective)
+            self.call("run", "--manifest", manifest)
+            trial = self.call("collect", "--manifest", manifest)["trials"][0]
+            config = {"features": ["a", "b", "c"], "label": "hpsearch_label", "weight": "hpsearch_weight", "id": "hpsearch_id",
+                      "event_number": "hpsearch_key", "folds": 2, "backend": "xgboost", "objective": objective,
+                      "hyperparameters": {"max_depth": [2], "n_estimators": [10]}, **({"asimov_scale": 3.0} if objective == "asimov" else {})}
+            done = subprocess.run([sys.executable, "-B", str(tool.TRAIN_BDT), "--data", str(self.folder / objective / "samples" / "all.npz"),
+                                   "--config", str(self.configuration(config, "bdt.json")), "--negative-weights", "abs-train-signed-eval",
+                                   "--out-dir", str(self.folder / "by-hand")], capture_output=True, text=True)
+            reported = json.loads(done.stdout)["metrics"]["test"]
+            if objective == "auc":
+                np.testing.assert_allclose(trial["fold_objectives"], reported["auc_weighted_per_fold"], rtol=1e-9)
+                self.assertAlmostEqual(trial["objective"], sum(reported["auc_weighted_per_fold"]) / 2, delta=1e-9)
+            else:
+                self.assertAlmostEqual(trial["objective"], reported["asimov_z_best_cut"], delta=1e-9)
+
+    def test_search_and_confirmation_on_new_events(self):
+        self.events(groups=200)
+        self.events("unused.npz", groups=200, first_group=5000, seed=4)
+        manifest = self.planned(self.bdt(objective="asimov"))
+        self.call("run", "--manifest", manifest, "--jobs", 2)
+        self.assertEqual(self.call("confirm", "--manifest", manifest, code=3)["verdict"], "inconclusive")
+        report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)
+        self.assertEqual((report["verdict"], report["use"]), ("better-than-reference", "winner"))
+        self.assertNotIn("optimization-biased", report["status_labels"])
+        self.assertIn("optimization-biased", report["selected"]["status_labels"])
+        self.assertEqual(report["unused_events"]["groups"], 200)
+        self.assertGreater(report["performance"]["value"], 0.7)
+        self.assertLess(abs(report["performance"]["reference"]["value"] - 0.5), 0.1)
+        self.assertGreater(report["performance"]["asimov"]["winner"], report["performance"]["asimov"]["reference"])
+        self.assertEqual(checks.event_score_pair_problems(*report["event_scores"].values()), [])
+        files = sorted((self.folder / "out").glob("confirmation-*/all-*.npz"))
+        self.assertEqual(len(files), 4)
+        files[0].unlink()  # a stopped confirmation: the missing training is done again, with the same result
+        self.assertEqual(self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz"), report)
+        files[0].write_bytes(b"cut")
+        self.assertIn("damaged", self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", code=2)["error"])
+        self.events("unused.npz", groups=200, first_group=199, seed=4)
+        self.assertIn("1 groups", self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", code=2)["error"])
+
+    def test_unused_events_do_not_reach_the_training(self):
+        """Changing the labels of the unused events must not change a single score."""
+        table = self.events("unused.npz", groups=60, first_group=5000, seed=4)
+        self.events()
+        cfg, _ = tool.load_config(self.configuration(self.bdt()))
+        searched, unused = (tool.read_events(cfg, self.folder / name) for name in ("events.npz", "unused.npz"))
+        first = tool.replica_scores(cfg, self.folder / "x", "all", searched, unused, {"max_depth": 3}, 0)
+        second = tool.replica_scores(cfg, self.folder / "y", "all", searched, {**unused, "y": 1 - unused["y"]}, {"max_depth": 3}, 0)
+        np.testing.assert_array_equal(first["s"], second["s"])
+        self.assertEqual(first["model_hash"], second["model_hash"])
+        self.assertEqual(len(first["s"]), len(table["a"]))
+        groups = tool.replica_scores({**cfg, "confirm": {**cfg["confirm"], "vary": "groups"}}, self.folder / "z", "all", searched, unused,
+                                     {"max_depth": 3}, 1)
+        self.assertNotEqual(groups["model_hash"], first["model_hash"])
+
+    def test_the_same_model_for_every_seed_is_refused(self):
+        self.events()
+        self.events("unused.npz", groups=60, first_group=5000, seed=4)
+        manifest = self.planned(self.bdt(confirm={"replicas": 2, "vary": "seed"}))
+        self.call("run", "--manifest", manifest, "--jobs", 2)
+        error = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4, code=2)["error"]
+        self.assertIn("are the same model", error)
+
+    def test_nothing_to_gain_is_not_called_a_gain(self):
+        """A searched parameter without influence: the best trial equals the reference, whatever its name says."""
+        self.events(groups=150, product=False)
+        ranges = {"min_child_weight": [1e-9, 1e-8, 1e-7]}
+        manifest = self.planned(self.bdt(ranges=ranges, reference={"min_child_weight": 0}, nested=True, outer_folds=2))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        report = self.call("confirm", "--manifest", manifest, "--jobs", 4)
+        self.assertEqual((report["verdict"], report["use"]), ("no-better-than-reference", "reference"))
+        self.assertEqual(report["comparison"]["difference"], 0.0)
+        self.assertAlmostEqual(report["comparison"]["widened_by"], math.sqrt(3), delta=1e-12)
+        self.assertEqual(sorted(report["performance"]["per_sample"]), ["outer0", "outer1"])
+
+    def test_regression(self):
+        table = self.events(product=False)
+        np.savez(self.folder / "events.npz", **{**table, "kind": 2.0 * table["a"] + 5.0, "weight": np.ones(300)})
+        manifest = self.planned(self.bdt(objective="rmse", reference={"max_depth": 1, "learning_rate": 0.01}, nested=True, outer_folds=2))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        found = self.call("collect", "--manifest", manifest)
+        trials = [t for t in found["trials"] if t["search"] == "all"]
+        self.assertEqual(found["searches"]["all"]["winner"]["objective"], min(t["objective"] for t in trials))
+        report = self.call("confirm", "--manifest", manifest, "--jobs", 4)
+        self.assertEqual((report["verdict"], report["performance"]["metric"]), ("better-than-reference", "rmse"))
+        self.assertLess(report["performance"]["value"], report["performance"]["reference"]["value"])
+
+    def test_missing_backend_stops_without_a_record(self):
+        self.events()
+        manifest = self.planned(self.bdt())
+        (self.folder / "blocked").mkdir()
+        (self.folder / "blocked" / "xgboost.py").write_text("raise ImportError('blocked in this test')")
+        done = subprocess.run([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest)], capture_output=True, text=True,
+                              env={**os.environ, "PYTHONPATH": str(self.folder / "blocked")})
+        self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (3, "missing-dependency"), done.stdout + done.stderr)
+        self.assertIn("pip install", json.loads(done.stdout)["install"])
+        self.assertEqual(list((self.folder / "out").glob("trials/*")), [])
+
+    def test_a_trial_the_trainer_refuses_is_a_failed_trial(self):
+        self.events()
+        manifest = self.planned(self.bdt(ranges={"max_depth": [2, "deep"]}))
+        self.call("run", "--manifest", manifest)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual((report["counts"]["ok"], report["counts"]["failed"]), (1, 1))
+        self.assertEqual(report["searches"]["all"]["winner"]["params"]["max_depth"], 2)
+
+    def test_command_reads_the_scores_of_the_trainer(self):
+        self.events()
+        (self.folder / "count.py").write_text("import csv, sys\nrows = list(csv.DictReader(open(sys.argv[1])))\n"
+                                              "print(sum(float(r['weight']) for r in rows) + len(set(r['fold'] for r in rows)))\n")
+        manifest = self.planned(self.bdt(objective="command", direction="maximize", command=f"{shlex.quote(sys.executable)} count.py {{scores}}"))
+        self.call("run", "--manifest", manifest)
+        with np.load(self.folder / "events.npz") as table:
+            expected = float(table["weight"].sum()) + 2
+        self.assertEqual([t["objective"] for t in self.call("collect", "--manifest", manifest)["trials"]], [expected, expected])
+
+
+@unittest.skipUnless(np is not None and HAS_TORCH, "PyTorch not installed")
+class SearchOfANetwork(Workspace):
+    def test_halving_over_epochs_and_confirmation(self):
+        self.events(groups=120, product=False)
+        self.events("unused.npz", groups=120, first_group=5000, seed=4, product=False)
+        config = {k: v for k, v in self.bdt().items() if k not in ("fixed", "trainer_options")}
+        config.update(trainer="train_classifier", method="halving", halving={"min_budget": 1, "max_budget": 2, "factor": 2, "candidates": "grid"},
+                      ranges={"lr": [1e-7, 0.01]}, trainer_options={"hidden_dim": 8, "batch_size": 32, "num_workers": 0},
+                      reference={"lr": 1e-7, "epochs": 1}, confirm={"replicas": 4})
+        manifest = self.planned(config)
+        for path in (self.folder / "out" / "samples").glob("all-fold*.json"):
+            split = json.loads(path.read_text())
+            of = {p: {split["groups"][i] for i in split[p]} for p in ("train", "val", "test")}
+            self.assertTrue(all(of.values()))
+            self.assertFalse(of["train"] & of["val"] or of["train"] & of["test"] or of["val"] & of["test"])
+        self.call("run", "--manifest", manifest, "--jobs", 3)
+        report = self.call("collect", "--manifest", manifest)
+        self.assertEqual([(t["params"]["epochs"], t["status"]) for t in report["trials"]], [(1, "ok"), (1, "ok"), (2, "ok")], report["failures"])
+        self.assertEqual(report["searches"]["all"]["winner"]["params"], {"lr": 0.01, "epochs": 2})
+        report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)
+        self.assertEqual(report["verdict"], "better-than-reference")
 
 
 if __name__ == "__main__":

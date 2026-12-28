@@ -1,0 +1,89 @@
+"""One defect at a time in a copy of search_hyperparameters.py; every one must be caught by a test.
+Usage: broken_variants.py PLUGIN_ROOT OUT.json [PART PARTS]"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root, report_file = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+part, parts = (int(v) for v in sys.argv[3:5]) if len(sys.argv) > 3 else (0, 1)
+script = "skills/hep-ml/scripts/search_hyperparameters.py"
+STUB, FOLDS, BDT, NETWORK, BATCH = "SearchWithAStub", "NumbersAndFolds", "SearchOfABdt", "SearchOfANetwork", "BatchCampaign"
+DEFECTS = [
+    ("folds of rows, not of groups", 'fold = folds_of(sample["group"],', 'fold = folds_of(sample["id"],', [FOLDS]),
+    ("one salt for outer and inner folds", 'f"{cfg[\'seed\']}:inner:{name}", cfg["folds"])\n            check', 'f"{cfg[\'seed\']}:outer", cfg["folds"])\n            check', [FOLDS]),
+    ("absolute weights in the objective", 's, w[None, :])[0])', 's, abs(w)[None, :])[0])', [FOLDS]),
+    ("absolute weights in the significance", 'background = np.where(y == 0, w, 0.0)', 'w = abs(w); background = np.where(y == 0, w, 0.0)', [FOLDS]),
+    ("pooled AUC", 'math.fsum(per_fold) / folds if cfg["objective"] == "auc" else metric_value("rmse",', 'metric_value(cfg["objective"],', [FOLDS]),
+    ("ties split into cuts", 'np.append(s[1:] != s[:-1], True)', 'np.append(s[1:] == s[1:], True)', [FOLDS]),
+    ("minimum and maximum exchanged", 'sign = -1.0 if cfg["direction"] == "maximize"', 'sign = -1.0 if cfg["direction"] == "minimize"', [STUB]),
+    ("failed trial promoted", 'if r["search"] == search and r["status"] == "ok"), key=lambda r: (sign * r["objective"]', 'if r["search"] == search), key=lambda r: (sign * (r["objective"] or 9.0)', [STUB]),
+    ("winner from all rounds", 'best = ranked(cfg, name, rounds[-1][0])[:1]', 'best = ranked(cfg, name, records)[:1]', [STUB]),
+    ("missing trials ignored", 'and not missing\n', '\n', [STUB]),
+    ("failures not counted", '**counts, "missing"', '"ok": counts["ok"], "missing"', [STUB]),
+    ("record of a failed trial not written", 'record.update(status=exc.status, reason=str(exc))', 'raise InputError(str(exc))', [STUB]),
+    ("timeout not applied", 'process.communicate(timeout=timeout)', 'process.communicate(timeout=None)', [STUB]),
+    ("undefined objective accepted", 'if not is_number(value):', 'if False:', [STUB]),
+    ("recorded trials trained again", 'again = set(missing) |', 'again = {t["id"] for t in trials} |', [STUB]),
+    ("record of another trial accepted", 'elif any(record.get(k) != v for k, v in trial.items()):', 'elif False:', [STUB]),
+    ("every round has the full budget", '"budget": b} for r, b in enumerate(budgets)', '"budget": budgets[-1]} for r, b in enumerate(budgets)', [STUB]),
+    ("points move when trials are added", 'np.random.default_rng([cfg["seed"], i])', 'np.random.default_rng([cfg["seed"], i, cfg["trials"]])', [STUB]),
+    ("log range drawn linearly", 'elif r["kind"] == "log":', 'elif r["kind"] == "logarithm":', [STUB]),
+    ("upper end of an integer range never drawn", '(r["high"] - r["low"] + 1)', '(r["high"] - r["low"])', [STUB]),
+    ("chunk records shifted", 'planned = trials[chunk["start"]:chunk.get("stop")]', 'planned = trials[:chunk.get("stop") - chunk["start"]]', [BATCH]),
+    ("disagreeing chunk accepted", '!= without_time(record):', '!= without_time(record) and False:', [BATCH]),
+    ("missing chunk not noticed", 'else:\n            missing.append(trial["id"])', 'else:\n            pass', [BATCH, STUB]),
+    ("unused events in the search", '**{f"outer{k}": (outer != int(k), outer == int(k)) for k in names}', '**{f"outer{k}": (everything, outer == int(k)) for k in names}', [FOLDS]),
+    ("confirmation model sees the unused events", 'fold = np.repeat([0, 1], [len(searched["y"]), len(unused["y"])])', 'fold = np.repeat([0, 1], [len(searched["y"]), len(unused["y"])]); fold[-len(unused["y"]) // 2:] = 0; fold[:len(unused["y"]) // 2] = 1', [BDT]),
+    ("scores of the other fold model", 'hashes[-1]}', 'hashes[0]}', [BDT]),
+    ("shared groups accepted", '        if shared:', '        if False:', [BDT]),
+    ("same model for every replica accepted", 'if len(set(hashes)) == len(hashes) and len(', 'if True or len(', [BDT]),
+    ("groups never resampled", 'events["w"][:len(index)] *= copies', 'copies = copies * 0 + 1', [BDT]),
+    ("inconclusive called no better", '    if detectable <= smallest:', '    if True:', [FOLDS]),
+    ("interval not widened", 'difference + widening * (end - difference)', 'difference + (end - difference)', [FOLDS]),
+    ("sensitivity not widened", 'detectable = widening * ', 'detectable = ', [FOLDS]),
+    ("widening left out for outer folds", 'math.sqrt(1.0 + len(samples) / (len(samples) - 1.0)) if pooled else 1.0', '1.0', [BDT]),
+    ("validity from the number of groups", 'found.append(float(total.sum() ** 2 / (total ** 2).sum()) if total.sum() > 0 else 0.0)', 'found.append(float((total != 0).sum()))', [FOLDS]),
+    ("validity from absolute weights", 'weights=w[rows], minlength=1)', 'weights=abs(w)[rows], minlength=1)', [FOLDS]),
+    ("few groups accepted", '    if effective < MIN_EFFECTIVE_GROUPS:', '    if False:', [FOLDS]),
+    ("label removed without unused events", 'raise Stop("incomplete", verdict="inconclusive", status_labels=list(dict.fromkeys([args.status, BIASED])), **head,\n                   reason="no events', 'raise Stop("incomplete", verdict="inconclusive", status_labels=[args.status], **head,\n                   reason="no events', [STUB]),
+    ("missing backend recorded as a failed trial", 'if report.get("status") == "missing-dependency" or', 'if False and', [BDT]),
+    ("cut chosen on the counted events", 'choose, count = half == k, half != k', 'choose, count = half == k, half == k', [FOLDS]),
+    ("single-precision sentinels missed", 'float(np.float32(sentinels[name]))', 'float(sentinels[name])', [FOLDS]),
+    ("single-precision groups accepted", 'if table[name].dtype.kind == "f" and (np.abs', 'if False and (np.abs', [FOLDS]),
+    ("group in two splits accepted", '    if len(pairs) != len(set(events["group"].tolist())):', '    if False:', [FOLDS]),
+    ("validation part by rows", 'fold_rules.group_fraction(str(g), f"{salt}:validation:{k}") < fraction for g in names])[index]', 'fold_rules.group_fraction(str(g), f"{salt}:validation:{k}") < fraction for g in range(len(index))])', [NETWORK]),
+    ("budget not given to the trainer", 'if budget is not None and cfg["trainer"] != "none":', 'if False:', [NETWORK]),
+    ("best fold instead of the mean", 'math.fsum(per_fold) / folds if', 'max(per_fold) if', [FOLDS]),
+]
+
+
+rows = []
+source = (root / script).read_text()
+with tempfile.TemporaryDirectory() as name:
+    copy = Path(name) / "plugin"
+    for folder in ("skills/hep-ml", "core", "contracts", "adapters", "tests/skills/hep_ml", "tests/adapters", ".claude-plugin"):
+        if (root / folder).is_dir():
+            shutil.copytree(root / folder, copy / folder)
+    for path in [*root.glob("tests/*.py"), *root.glob("tests/skills/*.py")]:
+        shutil.copy(path, copy / path.relative_to(root))
+    module = "tests.skills.hep_ml.test_search_hyperparameters"
+
+    def tests(classes):
+        done = subprocess.run([sys.executable, "-B", "-m", "unittest", *(f"{module}.{c}" for c in classes)], cwd=copy, capture_output=True, text=True)
+        return done.returncode, re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)
+    code, failed = tests([STUB, FOLDS, BDT, NETWORK, BATCH] if part == 0 else [STUB])
+    rows.append({"variant": "none (the script as it is)", "exit": code, "failed_tests": failed, "ok": code == 0})
+    for name, correct, broken, classes in DEFECTS[part::parts]:
+        if source.count(correct) != 1:
+            rows.append({"variant": name, "ok": False, "problem": f"found {source.count(correct)} times"})
+            continue
+        (copy / script).write_text(source.replace(correct, broken))
+        code, failed = tests(classes)
+        rows.append({"variant": name, "exit": code, "failed_tests": sorted(set(failed)), "ok": code != 0 and bool(failed)})
+report_file.write_text(json.dumps({"variants": len(rows) - 1, "killed": sum(r["ok"] for r in rows[1:]), "rows": rows}, indent=1))
+print(json.dumps([r for r in rows if not r["ok"]], indent=1))
+sys.exit(not all(r["ok"] for r in rows))
