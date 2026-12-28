@@ -8901,6 +8901,17 @@ by construction under `implied_reference`, a reference that is looser only where
 (`docs/dev/trigger-selection/rule-inputs.md`). The fake-burst rates of the streaming example take the interaction rate as known. Passing checks show
 software consistency, not physical validity.
 
+## TRIGSEL-T5 (2026-12-28, Slurm and login node, E6): routing, documents, ams-02 and eic profiles for trigger design
+
+At `636354b2c` the full run (4 shards), the slow tier (23 modules) and the static checks pass; two static checks that need a host CLI and the live routing run
+(paid) were not run. `audit_analysis_spec.py --trigger-design` refuses a design whose physics-trigger efficiency is not measured with `unbiased-stream`, and one
+without a rule for events that fire both triggers; claims C255 and C256 were compared with their papers by an independent reviewer. Old specifications give the
+same output as before (3000 changed specifications compared in review).
+
+Three rounds of independent review: 2, 1 and 0 major findings, all corrected. Two versions of the audit judged a rule by its wording, and undecided rules
+passed both. It now refuses only a missing or empty rule and one with a listed marker, and leaves every other rule open for a reader; it does not tell whether a
+rule is right. Passing checks show software consistency, not physical validity.
+
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 
 Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the

@@ -65,11 +65,25 @@
    "reason": "first registration, before the revision and any gate run"
   },
   {
+   "card": "tasks/T5.md",
+   "sha256": "e984f43a5f0d9cebae872e05c1c8502f12c32cc0fd30cd5ae16f420ec6651a11",
+   "registered_at": "2026-12-28T02:08:58Z",
+   "card_commit": "5c738b148948c95be06df766e32b802e82c2104c",
+   "reason": "first registration, before any gate run"
+  },
+  {
    "card": "tasks/T4.md",
    "sha256": "1d37d6fb0100b24432118e4657171d6cf6df918ac1715b08db8c0350b8fec6db",
    "registered_at": "2026-12-28T16:40:36Z",
    "card_commit": "8967b1ef35e6aecfca9691219c12842b4f51cf54",
    "reason": "scope checklist and execution log at the end of the phase; one checklist item relaxed in 0d5a8ad71 (rates-from-monitoring gets a warning, not an error); no threshold changed"
+  },
+  {
+   "card": "tasks/T5.md",
+   "sha256": "b24d1b0f2cb31ac2bf9237895f8d6be7faeb3178ead1639fea9ab14bb030e0a4",
+   "registered_at": "2026-12-28T22:17:57Z",
+   "card_commit": "5541ca1e535a92fb50b06832b71d9a39d2e297d7",
+   "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
   }
  ]
 }

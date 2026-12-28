@@ -136,6 +136,19 @@ listed as unresolved.
 - **Offline cuts on trigger variables** stay on the plateau: the whole selected range lies within `delta_plateau` of the plateau value, in every
   bin of the turn-on. To cut on the turn-on, set `turn_on_applied`, correct for the curve, and put its `shape_uncertainty` into the
   figure of merit. Fit: hep-statistics' `efficiency.py turn-on`.
+- **A cut on a trained score** is the threshold of a path like any other: the score is a variable of each event, and its cut goes into
+  `search_space`. hep-ml trains the score and can give a working point from the ROC curve alone. That curve does not know the
+  budget: its false-positive rate times the input rate of the same event mix is the rate of this path alone, before its prescale. It holds
+  neither the events that other paths keep anyway, nor prescales, event sizes or dead time. So take the cut from unbiased events
+  with the whole menu: the rate of the OR after prescales, in every condition.
+  The optimizer has no limit for a single path: if this path has one, compute its rate at each cut with `trigger_rate.py`, and leave
+  the cuts that break the limit out of `search_space`.
+  Choose the cut on events that did not train the score, and evaluate it on events used for neither. After a new training,
+  or if the online version of the score differs, choose it again. Name `model`, `working_point` and `rate_stability_check` in `paths[].score`.
+  The optimizer writes the path with the `class` `event` and the `op` `threshold`. Set both to `score` in the design: the check compares
+  the cut with `working_point` only for the `op` `score`.
+  List the inputs of the score in `cut_variables` of this node and also in `probed_variables` of the path: a reference that cuts on one of
+  them is not independent, and the check refuses it only if `probed_variables` names the input.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
   `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
   design; `unresolved_inputs` lists what stays open in it, for example reference paths, efficiency plan, robustness and
@@ -148,7 +161,10 @@ listed as unresolved.
   report. Never enter the loosest.
 - **Mistake**: the trigger first and the cuts afterwards. The budget then pays for events that the offline cuts remove.
 
-<!-- example: LHCb; IceCube DeepCore -->
+<!-- example: synthetic numbers; LHCb; IceCube DeepCore -->
+Synthetic: unbiased events arrive at 1 kHz with a score spread evenly between 0 and 1. Another path keeps 100 Hz of them whatever their
+score, and the budget is 300 Hz. The score path alone reaches 300 Hz with a cut at 0.70, but the menu then has 370 Hz. A
+cut at 0.80 gives 200 Hz for the path and 280 Hz for the menu.
 LHCb divided 1 MHz of first-stage output among 35 selections and 80 signal channels by moving 16 thresholds, with the total rate from
 9 million minimally biased events and the thresholds on a grid to avoid tuning on noise. Against thresholds chosen by hand, the
 efficiency rose by about 30 % for beauty and 70 % for charm and semileptonic

@@ -55,6 +55,82 @@ class Sizing(unittest.TestCase):
         self.assertIn("4.6 times as many reference events (3600 against 784)", FLAT)
 
 
+class ScoreCut(unittest.TestCase):
+    """The example of a score cut under a rate budget, with the optimizer: the cut follows from the OR with the other path."""
+
+    @staticmethod
+    def chosen_cut(with_other_path, budget_hz=300.5, draft=False):
+        n = 1000  # one second of unbiased events; every tenth one fires the other path, whatever its score
+
+        def events(k):  # the four samples hold different events
+            return {"score": [(i * 617 % n + 0.2 * (k + 1)) / n for i in range(n)], "other": [int(i % 10 == k) for i in range(n)]}
+        above = lambda name, value: {"op": "threshold", "variable": name, "comparison": ">", "value": value}  # noqa: E731
+        problem = {
+            "problem_id": "score-cut", "condition_bins": [{"id": "all", "prescale_column": "all", "wall_clock_s": 1}],
+            "prescale_columns": [{"id": "all", "prescales": {"score": 1, "other": 1}, "budget": {"headroom": 0, "rate_hz": budget_hz}}],
+            "prescale_model": "independent-random", "dead_time": {"model": "none"},
+            "streams": {"physics": {"bytes": 1000}},
+            "paths": [{"id": "score", "logic": above("score", {"gene": "cut"}), "streams": ["physics"]},
+                      {"id": "other", "logic": above("other", 0.5), "streams": ["physics"], "role": "monitoring"}],
+            "menu": ["score"], "fixed_paths": ["other"] if with_other_path else [],
+            "offline": [{"id": "score_again", "logic": above("score", {"gene": "cut"})}],
+            "search_space": [{"name": "cut", "type": "levels", "levels": [0.6, 0.7, 0.8, 0.9]}],
+            "processes": [{"id": "signal", "kind": "signal", "rate_per_live_second": {"all": 1}}],
+            "objective": {"figure_of_merit": "yield"}, "selection_rule": {"rule": "best-figure-of-merit"},
+            "search": {"method": "grid"},
+            "samples": [{"id": f"{kind}_{role}", "role": role, "kind": kind, "condition_bin": "all", "origin": "synthetic", "status": ["synthetic"],
+                         "weight_column": None, "events": events(k),
+                         **({"source_class": "zero-bias", "live_time_s": 1} if kind == "rate" else {"process": "signal"})}
+                        for k, (kind, role) in enumerate((a, b) for a in ("rate", "signal") for b in ("optimization", "evaluation"))]}
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "problem.json"
+            path.write_text(json.dumps(problem), encoding="utf-8")
+            code, out = run("trigger_selection_optimize.py", "--input", str(path), *(["--out", str(Path(td) / "out")] if draft else []))
+            if draft:
+                return json.loads((Path(td) / "out" / "trigger_design.json").read_text(encoding="utf-8"))
+        chosen = out["chosen"]
+        return code, chosen["design"]["cut"], round(chosen["evaluation"]["columns"][0]["rate_hz"])
+
+    def test_cut_follows_from_the_menu(self):
+        # the path alone fills the budget at 0.70; the menu has 370 Hz there, so the cut moves to 0.80
+        self.assertEqual(self.chosen_cut(False), (0, 0.7, 300))
+        self.assertEqual(self.chosen_cut(True, budget_hz=370.5), (0, 0.7, 370))
+        self.assertEqual(self.chosen_cut(True), (0, 0.8, 280))
+        self.assertIn("alone reaches 300 Hz with a cut at 0.70, but the menu then has 370 Hz. A cut at 0.80 gives 200 Hz for the path "
+                      "and 280 Hz for the menu", FLAT)
+
+    def test_optimizer_writes_a_threshold(self):
+        path = next(p for p in self.chosen_cut(True, draft=True)["extension"]["paths"] if p["id"] == "score")
+        self.assertEqual((path["class"], path["logic"]["op"], path["logic"]["variable"]), ("event", "threshold", "score"))
+
+    def test_what_the_contract_compares(self):
+        """A path of a complete design turned into a cut on a score at 0.8, with the working point 0.5 and an input that the reference
+        sw_jet cuts on."""
+        sys.path.insert(0, str(ROOT))
+        from contracts.validate import validate_artifact
+
+        def codes(op, probed):
+            doc = json.loads((ROOT / "contracts/fixtures/artifacts/valid/trigger_design_complete.json").read_text(encoding="utf-8"))
+            path = next(p for p in doc["extension"]["paths"] if p["id"] == "sw_muon")
+            path.update({"class": "score" if op == "score" else "event", "probed_variables": ["online_muon_pt", "net", *probed],
+                         "logic": {"op": op, "variable": "net", "comparison": ">=", "value": 0.8, "cut_variables": ["online_jet_et"]},
+                         "score": {"model": "network 2", "working_point": 0.5, "rate_stability_check": "rate against intensity"}})
+            return {f.code.split(".")[-1]: f.severity for f in validate_artifact(doc).findings}
+        differs, dependent = "td0_working_point_differs", "td1_reference_not_independent"
+        self.assertNotIn(differs, codes("threshold", []))
+        self.assertEqual(codes("score", []).get(differs), "warning")
+        self.assertNotIn(dependent, codes("score", []))
+        self.assertEqual(codes("score", ["online_jet_et"]).get(dependent), "error")
+
+    def test_passage_names_fields_of_the_schema(self):
+        text = (ROOT / "contracts/schemas/ext_trigger_design.json").read_text(encoding="utf-8")
+        passage = FLAT.split("**A cut on a trained score**", 1)[1].split("- **Artifact**", 1)[0]
+        for name in ("model", "working_point", "rate_stability_check", "cut_variables", "probed_variables", "score"):
+            with self.subTest(name=name):
+                self.assertIn(f"`{name}`" if name != "score" else "`paths[].score`", passage)
+                self.assertIn(f'"{name}": {{', text)
+
+
 class ArtifactFields(unittest.TestCase):
     def test_named_fields_are_in_the_schema(self):
         schema = json.loads((ROOT / "contracts/schemas/ext_trigger_design.json").read_text(encoding="utf-8"))
