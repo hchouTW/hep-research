@@ -1,4 +1,17 @@
 unit: JN-1
-status: building
+status: gates-passed        # waits for the review
 branch: task/hep-ml-jn1
 base: 764678f9c6a72bed8ecc78e614ac70e2afe890ed
+head: 96434600f77b650ee92b0f1ad47fee9095fe30a5   # later commits change only this folder
+card_sha256: 6affdd3691fa08c41f38a8649c4abacf6d13a326132fe8b06085feb8dc1640bd
+interfaces: {I1: "optional nulls_allowed of iter_table", I4: "the check uses the case rule of the record"}
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  broken_variants: {commit: 96434600f, noticed: 39, of: 39, unchanged_copy: passes}
+core_hours: 7.0
+notes:
+  - "First round at f0b468365: G1 failed on one name in a test, and two of the broken variants passed; a case was added for each, all gates repeated"
+  - "W3: most tests were written after the change; that they can fail is shown by the broken variants"
+  - "Changed files of other lanes are allowed in the driver; answers to the list in todo-answers.md"
+next_action: "review of the join"
