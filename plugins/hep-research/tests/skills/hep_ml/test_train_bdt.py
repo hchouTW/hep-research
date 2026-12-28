@@ -744,6 +744,17 @@ class KeyFiles:
                     self.assertEqual((code, out["status"]), (2, "rejected"))
                     self.assertIn(f"has {rows} rows", out["error"])
 
+    def test_a_scalar_key_column_is_refused(self):
+        """A .npz array without rows (one number stored for the whole file) names no event."""
+        import numpy as np
+        for column, keys in (("evt", "evt"), ("evt", ["run", "evt"]), ("run", ["run", "evt"])):
+            with self.subTest(column=column, keys=keys), tempfile.TemporaryDirectory() as d:
+                events = {**shifted_gaussians(n=600), "run": np.ones(600, int), "evt": np.arange(600)}
+                events[column] = np.array(5)
+                code, out, _ = train(d, events, backend=self.backend, event_number=keys)
+                self.assertEqual((code, out["status"]), (2, "rejected"))
+                self.assertIn(f"event-number column {column!r} is a single value", out["error"])
+
     def test_large_event_numbers_fill_every_fold(self):
         """Event numbers from 2^53 on: with K = 2 and 4 half of the folds were empty and the input was refused."""
         import numpy as np
