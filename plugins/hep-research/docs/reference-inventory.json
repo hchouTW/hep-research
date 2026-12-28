@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 305007,
+   "bytes": 310360,
    "uncited": 0
   },
   "hep-review": {
@@ -4765,8 +4765,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 6650,
-   "lines": 100,
+   "bytes": 12003,
+   "lines": 165,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -5119,6 +5119,7 @@
     "skills/hep-ml/references/deep-learning-guide.md",
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/evaluation-strategy.md",
+    "skills/hep-ml/references/fast-simulation-validation.md",
     "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
     "skills/hep-ml/references/monitoring-and-lifecycle.md",
     "skills/hep-ml/references/scientific-machine-learning.md",

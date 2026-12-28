@@ -55,10 +55,11 @@ No single number validates a fast simulation. Report a set:
 1. **High-level feature histograms** (energies, shower moments, layer fractions), each with a separation power or χ²
    against the full simulation, using reference samples independent of the training.
 2. **Classifier two-sample test.** Train a classifier to separate generated from full-simulation showers, on low-level
-   inputs (cells) and on high-level features. AUC = 0.5 means indistinguishable. It is one of the most sensitive
-   CaloChallenge metrics, reported alongside the others; no single metric suffices.
-   - **Calibrate the test:** report the AUC of the same classifier on two independent full-simulation samples, so
-     the 0.5 floor includes finite-sample noise.
+   inputs (cells) and on high-level features. An AUC near 0.5 means that this classifier found no difference in this
+   sample, not that there is none. It is one of the CaloChallenge metrics, reported alongside the others; no single
+   metric suffices.
+   - **Calibrate the test:** give the AUC with an error from the test half, and the AUC of the same classifier on two
+     independent full-simulation samples. Half of a sample gives a larger error, not another expected value.
    - **Report its power.** An AUC of 0.5 alone shows nothing: a weak classifier or a small sample also gives 0.5.
      Inject a known distortion into a full-simulation sample (a few percent on a layer energy, a shifted shower
      depth), rerun the same test, and report the smallest distortion it detects. Classifier two-sample tests:
@@ -96,4 +97,68 @@ model-dependent.
 
 ## Validation report
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/generative_report.py` compares a generated sample with full simulation and states the power of the comparison. Until it is built, a valid call returns `incomplete`.
+`<plugin root>/skills/hep-ml/scripts/generative_report.py` compares two tables of high-level features (`.csv`, `.npz`,
+`.parquet`, `.root`; one row per shower) in bins of the conditions and fills `generative_validation` of the
+`ml-artifact`. It does items 1 to 3 of the metrics; low-level inputs, closure and timing stay to be done.
+
+```bash
+python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference full.npz --generated fast.npz --config report.json --out report_out.json
+```
+
+```json
+{"features": ["shower_depth", {"name": "e_layer1", "threshold": 0.1}],
+ "conditions": [{"column": "energy", "edges": [1, 10, 100]}, {"column": "particle", "values": ["electron", "pion"]}],
+ "distortions": [{"kind": "factor", "feature": "e_layer1", "strength": 0.03},
+                 {"kind": "decorrelate", "feature": "shower_depth", "strength": 0.3}]}
+```
+
+**Verdict**
+
+| `verdict` | Exit | Meaning |
+| --- | --- | --- |
+| `difference-found` | 1 | A test rejects after the correction for all tests in all bins. `findings` names bin, feature and test |
+| `no-difference-found` | 0 | Every test ran, none rejects, and each declared distortion would have been found in every single bin with a power of at least 0.8. It holds for these distortions only; `not_seen` lists the rest |
+| `inconclusive` | 3 | Anything else; `reasons` says what is missing |
+
+**How to use it**
+
+- **Declare the distortions first,** from what the analysis can tolerate: 1% on the energy scale is another requirement than
+  10%. A strength chosen after the first report to make it pass says nothing. `smallest_found_in_every_bin` gives the
+  weakest strength of the scan that the samples can show.
+- **Choose the kind that fits the feature.** `factor` for energies, `shift` and `width` for shapes, `dropout` for cells that
+  are empty too often, `tail-loss` for rare topologies, `decorrelate` for correlations.
+- **Every bin costs power.** The error rate is shared by all tests, and each bin must have the power by itself. Few wide
+  bins with a clear question are better than many empty ones. A fault in one bin can be invisible in the sum of all bins.
+- **Different condition spectra are allowed.** In fine strata of the conditions the script drops rows of the sample that has
+  too many (`compared_rows`). Best is a generated sample at the conditions of the full simulation, which loses none.
+- **Rows that belong together** (showers of one particle, hits of one event) need `group_column`. The features need
+  20 groups per bin in each sample, and tails need more: with a tail of 1%, 1,000 groups. If only one of the samples has
+  groups the power cannot be computed, so finding nothing stays `inconclusive`.
+- **Weights are not used.** The two samples are compared at given conditions, where an event weight has no meaning.
+- **Large samples find everything.** With 10⁶ showers a difference can be significant and harmless. Then read the size:
+  separation power beside its floor, the distances, the closure of the analysis.
+
+**What it computes, per bin and for all bins together**
+
+- *Decides:* the homogeneity χ² of each feature in bins of equal content, Fisher's exact test for the share of rows in each
+  tail, below the threshold and below zero, and the split test of `domain_shift_report.py`
+  ([method](robustness-and-distribution-shift.md)). Cuts come from both samples together, so ties and zeros keep the p-values
+  valid. Features and split tests get half of the error rate each, with Holm's correction.
+- *Describes only:* everything else, with these definitions.
+  - Separation power ½ Σ (h₁ − h₂)² / (h₁ + h₂) of normalized histograms, as in the CaloChallenge report (arXiv:2410.21611,
+    eq. 39), with its expected value for equal distributions, (B − 1)(1/n₁ + 1/n₂)/4 for B bins.
+  - Fréchet distance. Its estimate from a finite sample is biased; arXiv:2211.10295 extrapolates to infinite size from at least
+    20,000 rows. A condition bin seldom has them, so the script removes the 1/n term by the jackknife and gives the error of that.
+    Features are scaled by their standard deviation in full simulation; `"distance_scale": "reference-max"` scales as the
+    JetNet code does. Numbers with different scaling, features or method are not comparable.
+  - Kernel distance with the kernel of fourth order that arXiv:2211.10295 recommends, unbiased, from at most 4,000 rows per sample.
+  - **Floor.** Two random halves of full simulation show what a distance is when nothing is wrong, but at half the size. For
+    equal distributions both distances scale with 1/n₁ + 1/n₂, so the floor is brought to the size of the comparison by this
+    factor. Compare it with `plain` of the Fréchet distance, not with `estimate`, whose floor is 0.
+- *Power:* the rows of both files are dealt out at random to two samples of the present sizes, one is distorted, and the tests
+  run at the level of the report. Drawing full simulation with replacement instead overstates the power, because a shifted
+  copy of the same rows also differs by their finite number.
+
+**What it cannot see:** whether full simulation was used in the training (keep an independent sample), features that are not
+in the list, a fault inside a small part of a bin, extremes beyond the 1% tails. Files that share events are recognized by
+equal rows when the features are continuous. The statement that a sample may be used for a detector study is hep-detector's.
