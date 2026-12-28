@@ -440,6 +440,23 @@ def _more_starts(yn, total: float) -> list:
     return starts
 
 
+def _fit_naive(fit, total: float):
+    """The naive result fit(start) (ln L and the diagnostics last) from the equal split of the data (start None), and from
+    _more_starts when they reach a higher maximum: the search can stop with a yield at its floor although ln L, which is
+    concave in the yields, still rises away from it (a small signal, similar templates). Another start replaces the first
+    only when its ln L is higher by more than BB_START_MARGIN."""
+    best = fit(None)
+    for start in _more_starts(best[0], total):
+        cand = fit(start)
+        if cand[-1]["outcome"] not in FAILED_OUTCOMES and cand[-2] > best[-2] + BB_START_MARGIN:
+            best = cand
+    return best
+
+
+def _fit_naive_yields(counts, m, mc):
+    return _fit_naive(lambda start: _fit_yields_full(counts, m, mc, "naive", start), max(sum(counts), 1.0))
+
+
 def _fit_bb(counts, m, mc, yn):
     """The Barlow-Beeston fit from the naive result yn, and from more starts when they reach a deeper maximum."""
     best = _fit_yields_full(counts, m, mc, "bb", yn)
@@ -456,7 +473,7 @@ def _fit_bb(counts, m, mc, yn):
 def bb_fit(doc: dict) -> dict:
     guard("core.stats.template_fit.bb_fit")
     names, data, m, mc = _load(doc)
-    yn, cn, lln, dn = _fit_yields_full(data, m, mc, "naive")
+    yn, cn, lln, dn = _fit_naive_yields(data, m, mc)
     yb, cb, llb, db = _fit_bb(data, m, mc, yn)
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
@@ -509,7 +526,7 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
     toys, seed = _toys(toys, 20), _seed(seed)
     true = doc.get("true_yields")
     if true is None:
-        yb, _, _ = fit_yields(data, m, mc, "bb")
+        yb = _fit_bb(data, m, mc, _fit_naive_yields(data, m, mc)[0])[0]
         true = {n: v for n, v in zip(names, yb)}
     if not isinstance(true, dict) or set(true) != set(names):
         raise ToyError("true_yields must give a yield for every template")
@@ -524,7 +541,7 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
         if any(sum(row) == 0 for row in mt) or sum(dt) == 0:
             skipped += 1
             continue
-        yn, cn, _, dn = _fit_yields_full(dt, mt, mc, "naive")
+        yn, cn, _, dn = _fit_naive_yields(dt, mt, mc)
         yb, cb, _, db = _fit_bb(dt, mt, mc, yn)
         # each fit is scored on the toys where it succeeded: a naive fit that is infeasible (data in a bin without MC)
         # must not remove the toy from the Barlow-Beeston sample, or the toys that need Barlow-Beeston most are dropped
@@ -912,12 +929,21 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
     return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], unsupported)
 
 
+def _fit_w_naive(data, w, t_tot, c, nuis):
+    """The naive fit of the weighted model, _fit_naive."""
+    return _fit_naive(lambda start: _fit_w_full(data, w, t_tot, c, nuis, "naive", start), max(sum(data), 1.0))
+
+
+def _fit_w_bb(data, w, t_tot, c, nuis, naive):
+    """The Barlow-Beeston fit of the weighted model, _fit_from_naive."""
+    return _fit_from_naive(lambda y: _fit_w_full(data, w, t_tot, c, nuis, "bb", y), naive, max(sum(data), 1.0))
+
+
 def wbb_fit(doc: dict) -> dict:
     guard("core.stats.template_fit.wbb_fit")
     names, data, w, c, t_tot, nuis = _load_w(doc)
-    yn, thn, cn, _, dn = naive = _fit_w_full(data, w, t_tot, c, nuis, "naive")
-    yb, thb, cb, _, db = _fit_from_naive(lambda y: _fit_w_full(data, w, t_tot, c, nuis, "bb", y), naive,
-                                         max(sum(data), 1.0))
+    yn, thn, cn, _, dn = naive = _fit_w_naive(data, w, t_tot, c, nuis)
+    yb, thb, cb, _, db = _fit_w_bb(data, w, t_tot, c, nuis, naive)
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
     result = _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
@@ -961,7 +987,7 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
     toys, seed = _toys(toys, 20), _seed(seed)
     true = doc.get("true_yields")
     if true is None:
-        yb, _, _, _ = _fit_w(data, w, t_tot, c, nuis, "bb")
+        yb = _fit_w_bb(data, w, t_tot, c, nuis, _fit_w_naive(data, w, t_tot, c, nuis))[0]
         true = dict(zip(names, yb))
     if not isinstance(true, dict) or set(true) != set(names):
         raise ToyError("true_yields must give a yield for every template")
@@ -980,9 +1006,8 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
             continue
         # sum of squared weights = c * sumw: the toy MC keeps the nominal c, so sumw2 / sumw = c and T is unchanged
         wt = mt
-        yn, _, cn, _, dn = naive = _fit_w_full(dt, wt, t_tot, c, nuis, "naive")
-        yb, _, cb, _, db = _fit_from_naive(
-            lambda y, _dt=dt, _wt=wt: _fit_w_full(_dt, _wt, t_tot, c, nuis, "bb", y), naive, max(sum(dt), 1.0))
+        yn, _, cn, _, dn = naive = _fit_w_naive(dt, wt, t_tot, c, nuis)
+        yb, _, cb, _, db = _fit_w_bb(dt, wt, t_tot, c, nuis, naive)
         # each fit is scored on the toys where it succeeded: a naive fit that is infeasible (data in a bin without MC)
         # must not remove the toy from the Barlow-Beeston sample, or the toys that need Barlow-Beeston most are dropped
         for kind, y, cv, dg in (("naive", yn, cn, dn), ("barlow_beeston", yb, cb, db)):
@@ -1310,6 +1335,8 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
 def _naive_signed(counts, w, t_tot, nuis, start=None):
     """The naive comparison fit (templates exact): the wbb naive likelihood, which reads only the per-bin sums."""
     c = [[1.0] * len(counts) for _ in w]
+    if start is None:
+        return _fit_w_naive(counts, w, t_tot, c, nuis)
     return _fit_w_full(counts, w, t_tot, c, nuis, "naive", start)
 
 
