@@ -659,9 +659,9 @@ class LookElsewhereUnits(unittest.TestCase):
             top = optimize.minimize_scalar(nll, bounds=(0, 60), args=(row,), method="bounded", options={"xatol": 1e-11})
             want.append(max(0.0, 2 * (nll(0.0, row) - top.fun)))
         self.assertGreater(want[1], 30.0)
-        for u in (1.0, 1e6, 1e-6, 1e-10, 1e-12, 1e-15, 1e-45):
+        for u in (1.0, 1e6, 1e45, 1e-6, 1e-10, 1e-12, 1e-15, 1e-45):
             with self.subTest(unit=u):
-                code, out = run(le, ["local", "--input", "@i"], i=self.doc(1 / u)[0])
+                code, out = run(le, ["local", "--input", "@i"], i=self.doc(u)[0])
                 self.assertEqual(code, 0)
                 for row, q in zip(out["scan"], want):
                     self.assertAlmostEqual(row["q0"], q, delta=1e-6)
