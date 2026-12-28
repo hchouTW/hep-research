@@ -22,6 +22,48 @@ rate: it depends on the binning, can hide miscalibration within a class or slice
 predicting the base rate is "calibrated"), and has a finite-sample floor (`assets/calibration.py` reports it). Report a
 reliability diagram with the scalar, per slice. With event weights, compute all of them weighted.
 
+**Rare signals and density ratios.** ECE is an absolute difference of probabilities and vanishes with the prior: odds
+wrong by a factor of 3 give about 0.16 at prior 0.5 and 2e-5 at 1e-5. There, judge the log-odds: `assets/calibration.py`
+reports their bias per bin and one common offset, with uncertainties (block `log_odds`), and bases its outcome on them
+below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `verdict` first:
+
+- `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in
+  every bin. The comment names the range and what is lacking. The map is written, not shown to be right (exit 3 with new
+  options or more than two classes).
+- `compatible` covers average errors of a bin down to the stated size (for the common offset with a margin set from toys, not derived), not smaller ones and not errors that cancel inside it.
+- `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). With 1,000 signal
+  events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
+
+A rare signal and classes 2 or more standard deviations apart are a trap: a few heavy background events at high score
+determine a fitted offset. With 10,000 events of positive weight per class, 10 % to 20 % of the Platt maps fitted to calibrated
+toy scores were really biased at a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below (separation 2 to 4). Beyond 4 it is
+worse, and the evaluation sample no longer shows it: at separation 5 and 0.1 %, half of the maps had the odds of a typical
+signal event wrong by more than 3.9, a tenth by more than 27.
+
+`map_warnings` (also on stderr) says when fewer than 25 effective terms of the fit sample carry a Platt, isotonic or vector
+map, and when the log-odds are biased after the map and were not found to be before it. Then keep the uncorrected scores or,
+when a prior change was given, the scores with the known prior change applied, without the fitted map:
+`hep_metrics.undo_prior_shift` for two classes; for more, multiply every `score_<class>` by the ratio of its class (1 if none
+was given) and divide by the sum over the classes. The message adds when the evaluation sample does not decide on those
+scores either. If they are biased themselves, enrich the background in the signal-like range (more events of smaller weight),
+or give known class fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top.
+
+An offset alone is less wrong there than a Platt map, but not determined either: at 0.1 % the odds of a mean signal event
+were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5. A temperature is better determined, but
+the count does not tell its good maps from its bad ones: below 25 terms the odds were right within 5 % at separations 3 and 4
+and 0.1 %, and wrong by 3 at separation 6 and 1 %. Its message says "may not". No warning does not mean that the map is right
+far from the overlap of the classes, also with balanced classes: at separation 5 these odds were wrong by about 1.4 to 1.6
+(median) with Platt or a temperature, and only 10 % of the maps were warned about.
+
+Not shown: for well separated classes nearly every fitted map in the toys had a real error, so about half of the sample
+types studied (most of those 4 or more standard deviations apart) had too few correct maps to say how often a correct map is
+called `biased` there. For scores that are calibrated before any map that rate was measured everywhere and stayed below 2 %.
+
+For a density ratio with more classes every pair is tested, because calibrated classes do not imply calibrated ratios.
+Uncertainties take events, or the groups of `--group-col`, as independent, and are too large for samples normalized to
+fixed class totals (about 2 times at a separation of 1.2 standard deviations, 1.2 times at 3). All this judges the sample
+given, not the data.
+
 ## Calibration and uncertainty methods
 
 No single technique is universally correct; match the method to what is actually
@@ -30,6 +72,10 @@ needed:
 - **Temperature scaling** - a single learned scalar rescaling logits post-hoc, fit on a
   held-out set. Cheap and effective for in-distribution miscalibration; does not fix
   miscalibration under distribution shift and does not change ranking/accuracy.
+- **More than two classes** - temperature or vector scaling, softmax(scale · ln p + offset) with
+  one scale and offset per class (`assets/calibration.py --method vector` on `score_<class>`
+  columns). Vector scaling can change the ranking and the most probable class. Judge each class
+  against the rest; for a cut on p_i / (p_i + p_j) use `--working-point I/J=EFF`.
 - **Deep ensembles** - train several models from different seeds/initializations;
   disagreement across members is an epistemic-uncertainty signal. Costs N times the
   training and inference compute; the seed variance already measured for
