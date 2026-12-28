@@ -9093,7 +9093,7 @@ G4SIM-DIGI-INT64-RANGE have regression tests only.
 
 ## HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT (2026-12-28, login node, E6): weighted efficiencies with a declared largest weight
 
-Parent `25826b22f`, change `6f2e7bc81`. Plan `docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md`. The registered study
+Parent `25826b22f`, change `6f2e7bc81`, changes after the review `eab423079`. Plan `docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md`. The registered study
 passed (below).
 
 | Evidence | Result |
@@ -9102,7 +9102,9 @@ passed (below).
 | the same test on the change | pass |
 | exact coverage, 10, 20 and 40 events of two weights, 704 sets of class probabilities, 5 weight ratios (exploration) | declared largest weight: never below the level, lowest 0.770 (0.6827) and 0.970 (0.95); default: lowest 0.001 and 0.10 |
 | equal weights | equal to SciPy's exact binomial interval within 1e-9 |
-| mutants, by hand | 8 of 8 killed (1 of the warning, 7 of the new method) |
+| `test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap` and `test_every_run_without_a_declared_maximum_warns` on the parent | fail by assertion (0.156 again for the first) |
+| the same tests after the review | pass |
+| mutants after the review, by hand | 14 of 14 killed (3 of the warnings, 11 of the new method) |
 
 **Registered study** (Slurm job 9168463, 31 tasks, 0.74 core-hours, commit `6f2e7bc81`, seed 20261228, 20,000 toys at each of 148 points, 7 exact
 points with 60 sets of class probabilities each). Result: `docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_result.json`. The status line of
@@ -9120,8 +9122,20 @@ the plan was frozen before the run and is not changed. All six criteria passed (
 
 The interval is conservative, most of all with few events. The points are synthetic models and do not prove coverage in general.
 
-Known limits: coverage for unequal weights is a conjecture. A declared weight that is too small brings the failure back. `weighted-bootstrap` still warns only by the effective
-count. Synthetic data only. Passing checks show software consistency, not physical validity.
+**Independent review** (2026-12-28), reproduced before the changes of `eab423079`:
+
+| Finding | Result | Change |
+|---|---|---|
+| levels above 0.95, exact sums, W declared correctly | coverage 0.9954 at 0.9973 (3000 events, weight 100), 0.9888 at 0.99 and 0.9933 at 0.9973 (10000 events, weight 250) | refused above 0.95, numbers under `not_used` |
+| one end alone at 0.95, numeric sums | misses in up to 0.040 of the cases instead of 0.025 (1e6 events, weight 10000); two-sided coverage at least 0.9546 | stated in help, contract, output and guides |
+| signed weights, and `weighted-bootstrap` | no warning | both warn in every run; no advice to declare a weight if weights are signed |
+| W above about 1e154 times the weights | division by zero | correct limits for any ratio; other ends change by less than 1e-15 in 3,000 random samples |
+
+The tool file therefore differs from the one of the registered study (hash in its result file). The study was not repeated.
+
+Known limits: coverage for unequal weights is not proven. Only the levels 0.6827 and 0.95 were studied. A declared weight that is
+too small brings the failure back. For signed weights the tool only warns. Synthetic data only. Passing checks show software
+consistency, not physical validity.
 
 ## BLINDING-SEARCH (2026-12-28, E6): two detectors for the advisory search of a hidden value
 

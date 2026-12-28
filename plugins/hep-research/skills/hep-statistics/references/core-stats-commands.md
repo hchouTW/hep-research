@@ -913,8 +913,11 @@ The default level is 0.6827.
   cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
   `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
   warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. `--max-weight W` declares the largest
-  weight an event of the population can have and selects `gamma-max-weight`, which allows for unseen events of that weight;
-  without it `weighted` warns that a class of events missing from the sample is not covered. Measured coverage:
+  weight an event of the population can have and selects `gamma-max-weight`, which allows for unseen events of that weight.
+  It was studied at the levels 0.6827 and 0.95. Above 0.95 the run is refused (exit 1, `interval` null, numbers under
+  `not_used`), because the coverage falls below the level. Do not quote one end as a limit: at 0.95 it can miss in up to 0.04 of
+  the cases instead of 0.025. Every run without a declared largest weight, `weighted-bootstrap` included, warns that a class of
+  events missing from the sample is not covered. Measured coverage:
   [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is

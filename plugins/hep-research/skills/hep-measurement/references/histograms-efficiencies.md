@@ -67,18 +67,31 @@ standard deviation of the weights relative to their mean; "failing x30" means th
 - Both warn when Kish's count of the passing or of the failing events is below 10 `[Proposal]`. At the 67 points where at
   most 10% of the toys carried the warning, the bootstrap stayed above 0.653 and 0.92 too.
 - **No interval is safe when a rare class carries very large weights.** A sample that misses the class does not show it:
-  `weighted` fell to 0.55, and at a nominal 0.95 to 0.63, and up to 36% of such toys carried no warning. Look at the
+  `weighted` fell to 0.55, and at a nominal 0.95 to 0.63, and in up to 36% of such toys the effective counts gave no warning. Look at the
   largest weights that the generator can give, not only at those in the sample, or measure the coverage with toys.
 - **With a known largest weight, use `weighted --max-weight W`.** W is the largest weight any event of the population can
   have, from the generator or the weight formula, not the largest in the sample. The gamma limits of a weighted Poisson
   sum (Fay and Feuer, Stat. Med. 16 (1997) 791, Eq. 11) are taken for the passing and the failing weights and combined
   into one interval (melding, Fay and Hunsberger, arXiv:1904.05416, section 7); one unseen event of weight W is added to
   the sum that pulls each end outwards. Equal weights W give Clopper-Pearson. Coverage has not been proven for unequal
-  weights. Summed over all outcomes of 10, 20 and 40 events of two weights (ratio 2 to 100, 704 sets of class
-  probabilities), it was never below the level, where the default fell below 0.01.
-- The price is width. In exploratory toys with 100 events the 0.683 interval was 1.0 to 1.6 times as wide as the default,
-  and 1.5 to 2.3 times if W is declared three times too large. A W that is too small brings the failure back. Without
-  `--max-weight` the tool warns in every run, because the sample cannot show what it misses.
+  weights.
+- Its registered study (148 synthetic points with 30 to 3000 events, rare classes of up to 250 times the common weight)
+  found at least 0.687 at the level 0.6827 and 0.951 at 0.95, where the default fell to 0.06 and 0.08. Declared three times too
+  large, W also covered.
+- **Only the levels 0.6827 and 0.95 were studied.** Above 0.95 the interval covers less than its level (0.9954 at 0.9973 for 3000
+  events of weight 1 and on average 5 of weight 100), so the tool refuses it. Do not quote one end alone as a limit: at 0.95
+  one end can miss in up to 0.04 of the cases instead of 0.025.
+- The price is width. Median and largest ratio to the default width in the study (without unit weights), W declared correctly:
+
+| Events | median, 0.6827 | largest, 0.6827 | median, 0.95 | largest, 0.95 |
+| --- | --- | --- | --- | --- |
+| 30 | 2.41 | 6.3 | 1.75 | 4.2 |
+| 150 | 1.36 | 5.6 | 1.24 | 4.2 |
+| 700 | 1.09 | 4.7 | 1.04 | 4.1 |
+| 3000 | 1.05 | 3.1 | 1.03 | 2.7 |
+
+- A W that is too small brings the failure back. Without a declared W every run of `weighted` and `weighted-bootstrap` warns,
+  because the sample cannot show what it misses. For signed weights there is no such interval: measure the coverage with toys.
 
 **ROOT's TEfficiency with weights.** Its weighted mode is an approximation. A ROOT developer states the conditions:
 large statistics, a spread of the weights that is not too large, and weights uncorrelated with the binomial process

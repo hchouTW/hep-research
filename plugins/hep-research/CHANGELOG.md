@@ -27,12 +27,15 @@ Software checks establish contract consistency only, not physical validity.
   verdict or label changes.
 - hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and
   gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
-  failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Summed over all outcomes of 10 to
-  40 events of two weights it was never below its level. Coverage is not proven in general, and the interval is wider.
-- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-135; affected since 0.81.0): `weighted` warns in
-  every run without `--max-weight` that a class of events missing from the sample is not covered. Before, 100 events that lack a
-  class of probability 0.01 with 30 times the weight could give an interval without the true efficiency and no warning.
-  **No number changes**: the default interval is the same.
+  failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Its registered study (148 synthetic
+  points) found at least 0.687 at the level 0.6827 and 0.951 at 0.95. Only these two levels were studied: above 0.95 the interval
+  covers too little and the run is refused (exit 1, numbers under `not_used`), and at 0.95 one end alone can miss in up to 0.04 of
+  the cases instead of 0.025. The interval is wider than the default: median 2.41, 1.36, 1.09 and 1.05 times at 30, 150, 700 and
+  3000 events, at most 6.3 times (level 0.6827). Coverage is not proven in general.
+- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-135; affected since 0.81.0): every run of
+  `weighted` without `--max-weight` and every run of `weighted-bootstrap`, also with signed weights, warns that a class of events
+  missing from the sample is not covered. Before, 100 events that lack a class of probability 0.01 with 30 times the weight could
+  give an interval without the true efficiency and no warning. **No number changes**: both intervals are the same.
 - Measurement-spec with `blinding.mode`: the advisory search for a hidden value (`measurement.blinding_value_given`) has a second
   detector next to its patterns, which reads the text as tokens (`contracts/hidden_value.py`). A spec without a mode keeps its outcome.
   - Now found: numbers in words (`hidden offset of three MeV`, simple Chinese numerals and names), `hidden offset (3)`, `[3.25 MeV]`,

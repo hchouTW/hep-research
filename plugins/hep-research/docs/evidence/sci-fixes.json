@@ -21410,13 +21410,15 @@
   },
   {
    "id": "WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED",
-   "title": "efficiency.py weighted gave no warning when the sample misses a rare class of events with large weights and Kish's counts of the passing and failing events look sufficient: the interval then excludes the true efficiency (100 events, a class of probability 0.01 with 30 times the weight: an interval that excludes the truth without a warning in 15.6% of all samples at 0.6827). No interval from the sample can show this. weighted now warns in every run without --max-weight, the declared largest weight of the population; with it a new method allows for unseen events of that weight. The numbers of the default do not change",
+   "title": "efficiency.py weighted and weighted-bootstrap gave no warning when the sample misses a rare class of events with large weights and Kish's counts of the passing and failing events look sufficient: the interval then excludes the true efficiency (100 events, a class of probability 0.01 with 30 times the weight: an interval that excludes the truth without a warning in 15.6% of all samples at 0.6827, with both operations). No interval from the sample can show this. Every run of both operations without a declared largest weight now warns, also for signed weights. weighted takes the declared largest weight as --max-weight, with a new method that allows for unseen events of that weight. The numbers of the default and of the bootstrap do not change",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned"
+    "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_every_run_without_a_declared_maximum_warns",
+    "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned",
+    "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap"
    ],
    "oracle_kinds": [
     "exhaustive",
@@ -21430,7 +21432,21 @@
      "kind": "exhaustive",
      "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned",
      "basis": "exhaustive",
-     "detail": "all 101 samples of 100 events that hold no event of the heavy class, with their probabilities (sum 0.99^100): the interval holds the true efficiency 0.698, from the class probabilities, or the run warns",
+     "detail": "all 101 samples of 100 events that hold no event of the heavy class, with their probabilities (sum 0.99^100): the interval holds the true efficiency 0.698, from the class probabilities, or the run of weighted warns",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap",
+     "basis": "exhaustive",
+     "detail": "all 101 samples of 100 events that hold no event of the heavy class, with their probabilities (sum 0.99^100): the interval holds the true efficiency 0.698, from the class probabilities, or the run of weighted-bootstrap warns",
      "requires": {
       "core": [
        "numpy",
@@ -21444,11 +21460,45 @@
    "commits": {
     "parent": "25826b22f898f56252ddb4ec31ff25c3ad6cc0a8",
     "fix": "6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
-    "follow_up": []
+    "follow_up": [
+     "eab42307944196a6488901437208f85dab197ec4"
+    ]
    },
    "parent_records": [
     {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_every_run_without_a_declared_maximum_warns",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -21471,18 +21521,37 @@
      "detail": "no warning without a declared largest weight",
      "killed_by": [
       "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_declared_maximum_replaces_the_warnings",
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_every_run_without_a_declared_maximum_warns",
       "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::run_weighted_bootstrap",
+     "mutation": "revert",
+     "detail": "no warning in every run",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_every_run_without_a_declared_maximum_warns",
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::run_weighted_bootstrap",
+     "mutation": "other",
+     "detail": "signed weights get the advice to declare a largest weight",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_efficiency.py::LedgerAndRoutes::test_every_run_without_a_declared_maximum_warns"
      ]
     }
    ],
    "gaps": [
-    "the warning comes in every run without --max-weight, also where the interval covers: the sample cannot tell the two cases apart",
-    "weighted-bootstrap has the same limit; its warning still depends on Kish's count and is not raised in every run",
-    "the new method gamma-max-weight is new behaviour, not evidence of this entry: its tests cannot run on the parent. Its coverage is a conjecture in the sources; it was checked by exact sums for two weights, and by the registered study, which passed",
+    "the warning comes in every run without a declared largest weight, also where the interval covers: the sample cannot tell the two cases apart",
+    "for signed weights nothing repairs the interval: the tool only warns",
+    "the new method gamma-max-weight is new behaviour, not evidence of this entry: its tests cannot run on the parent. Its coverage is not proven; the registered study passed at the levels 0.6827 and 0.95 only",
+    "above the level 0.95 that method covers less than its level (0.9954 at 0.9973, 0.9888 at 0.99) and is refused; at 0.95 one end alone can miss in up to 0.04 of the cases instead of 0.025",
     "a declared maximum that is too small brings the failure back; only a value below a weight of the sample is rejected",
     "synthetic inputs only"
    ],
-   "note": "Study plan docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md, result in docs/dev/hep-measurement/studies/weighted-efficiency/max_weight_result.json."
+   "note": "Grades and severity are proposals. S2 because a warning was missing and no number changes. weighted-bootstrap belongs to the scope: it has the same missing warning since the same commit. Registered study docs/dev/hep-measurement/tasks/weighted-efficiency-max-weight.md, criteria M1 to M6 passed. Advisory number to be given."
   },
   {
    "id": "GEANT4-TOLERANCE-SE-OWN-MEAN",
