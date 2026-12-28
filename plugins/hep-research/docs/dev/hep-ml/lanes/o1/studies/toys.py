@@ -260,7 +260,8 @@ CONFIGURATIONS = {
     "copies-in-two-folds": (7, 40, copies_in_two_folds), "permuted-within-groups": (8, 100, permuted_within_groups),
     "split-by-run": (9, 400, split_toy("by-run")), "split-by-feature": (10, 100, split_toy("by-feature")),
     "split-rows-as-groups": (11, 100, split_toy("rows-as-groups")), "source-clean": (12, 400, source_toy("clean")),
-    "codes-and-ratios": (15, 60, codes_and_ratios), "unrelated-features": (16, 300, unrelated_features),
+    "codes-and-ratios": (15, 60, codes_and_ratios), "codes-and-ratios-again": (24, 300, codes_and_ratios),
+    "unrelated-features": (16, 300, unrelated_features),
     "two-widths-0.985": (17, 100, two_widths(0.985)), "two-widths-0.995": (18, 100, two_widths(0.995)),
     "review-code": (19, 100, example_of_the_review("code")), "review-continuous": (20, 100, example_of_the_review("continuous")),
     "small-class": (21, 40, small_class), "copies-under-other-ids": (22, 40, copies_under_other_ids(0.0)),
@@ -319,6 +320,8 @@ def judge(out_dir):
     for name in CODES:
         rows[f"S5 {name}"] = at_most("codes-and-ratios", 0, lambda r: name in r["flagged"])
     rows["S6 ratio of counts"] = at_most("codes-and-ratios", 0.05, lambda r: "ratio" in r["flagged"])
+    rows["S6 ratio of counts, unused tables"] = at_most("codes-and-ratios-again", 0.05, lambda r: "ratio" in r["flagged"])
+    rows["S5 codes, unused tables"] = at_most("codes-and-ratios-again", 0, lambda r: set(CODES) & set(r["flagged"]))
     other = records["copies-under-other-ids"]
     off = float(np.mean([r["permuted_auc"] for r in other])) - 0.5
     rows["L3b copies under other ids, permuted labels"] = {"mean_difference": off, "met": abs(off) <= 0.01}

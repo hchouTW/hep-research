@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 219452,
+   "bytes": 221029,
    "uncited": 0
   },
   "hep-review": {
@@ -63,7 +63,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "aeae259da 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -106,7 +106,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/astroparticle-and-cosmic-ray-papers.md",
@@ -135,7 +135,7 @@
     "hep-citations",
     "hep-measurement"
    ],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/citations-and-bibliography.md",
@@ -166,7 +166,7 @@
     "hep-citations",
     "hep-computing"
    ],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/code-review-report.md",
@@ -181,7 +181,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/code-to-methodology-synthesis.md",
@@ -194,7 +194,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/collaboration-results-lifecycle.md",
@@ -213,7 +213,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ae364d55 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/comment-and-reply-exchange.md",
@@ -228,7 +228,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/conflict-of-interest-and-ethics-statements.md",
@@ -240,7 +240,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/diagram-captions.md",
@@ -253,7 +253,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/diagram-figure-style.md",
@@ -267,7 +267,7 @@
     "skills/hep-authoring/references/physics-plots.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/diagrams-computer-science.md",
@@ -280,7 +280,7 @@
     "skills/hep-authoring/references/academic-diagrams-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/diagrams-hep.md",
@@ -293,7 +293,7 @@
     "skills/hep-authoring/references/academic-diagrams-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/diagrams-statistics.md",
@@ -309,7 +309,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/equation-and-notation-auditing.md",
@@ -329,7 +329,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/erratum-and-corrigendum-drafting.md",
@@ -343,7 +343,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/evidence-linked-writing.md",
@@ -363,7 +363,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "fb46f698c 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/figures-and-tables.md",
@@ -387,7 +387,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/general-diagram-principles.md",
@@ -400,7 +400,7 @@
     "skills/hep-authoring/references/poster-and-talk-design.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/grant-and-fellowship-proposal-writing.md",
@@ -413,7 +413,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/graphviz-patterns.md",
@@ -426,7 +426,7 @@
     "skills/hep-authoring/references/academic-diagrams-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/independent-review.md",
@@ -447,7 +447,7 @@
     "hep-detector",
     "hep-review"
    ],
-   "last_commit": "f1b9bc434 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/latex-mechanics-and-tooling.md",
@@ -469,7 +469,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/latex-venue-setup.md",
@@ -496,7 +496,7 @@
     "tests/skills/hep_authoring/test_venues_and_sources_com4.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "4eae529bb 2026-10-22"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/legends-panels-and-export.md",
@@ -509,7 +509,7 @@
     "skills/hep-authoring/references/diagram-figure-style.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
@@ -533,7 +533,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "3381602b1 2026-12-18"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/manuscript-consistency-auditing.md",
@@ -552,7 +552,7 @@
     "hep-citations",
     "hep-review"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/mermaid-patterns.md",
@@ -565,7 +565,7 @@
     "skills/hep-authoring/references/academic-diagrams-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/multi-venue-reformatting.md",
@@ -578,7 +578,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ae364d55 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/outreach-and-public-facing-summaries.md",
@@ -595,7 +595,7 @@
     "skills/hep-authoring/references/poster-and-talk-design.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
@@ -616,7 +616,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3e60a738c 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -636,7 +636,7 @@
     "tests/skills/hep_authoring/test_paper_blueprints.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
@@ -662,7 +662,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "4f996e9c4 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -693,7 +693,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
@@ -706,7 +706,7 @@
     "tests/skills/hep_authoring/test_handoff_text.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f1b9bc434 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/physics-plots.md",
@@ -730,7 +730,7 @@
    "cited_by_other_skills": [
     "hep-review"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/plagiarism-and-text-reuse-checking.md",
@@ -743,7 +743,7 @@
     "skills/hep-authoring/references/thesis-by-publication-assembly.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/plantuml-patterns.md",
@@ -755,7 +755,7 @@
     "skills/hep-authoring/references/academic-diagrams-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/poster-and-talk-design.md",
@@ -771,7 +771,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/preprint-to-journal-reconciliation.md",
@@ -785,7 +785,7 @@
     "skills/hep-authoring/references/thesis-by-publication-assembly.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/preregistration-and-registered-reports.md",
@@ -797,7 +797,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/reproducibility-auditing.md",
@@ -820,7 +820,7 @@
     "hep-citations",
     "hep-computing"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -839,7 +839,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f1b9bc434 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/revision-impact-tracking.md",
@@ -865,7 +865,7 @@
     "tests/skills/hep_authoring/test_handoff_text.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c888be495 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/scientific-style.md",
@@ -901,7 +901,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/statistics-and-ml-papers.md",
@@ -925,7 +925,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "f3fc151cf 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/submission-and-peer-review.md",
@@ -948,7 +948,7 @@
     "tests/skills/hep_authoring/test_handoff_text.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5b94e1bfc 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/supplementary-material-planning.md",
@@ -961,7 +961,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ae364d55 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/thesis-by-publication-assembly.md",
@@ -975,7 +975,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/tikz-patterns.md",
@@ -994,7 +994,7 @@
     "skills/hep-authoring/scripts/check_diagram_sources.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/citation-databases.md",
@@ -1013,7 +1013,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/citation-verification.md",
@@ -1048,7 +1048,7 @@
     "hep-review",
     "hep-theory"
    ],
-   "last_commit": "fff6c3e51 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
@@ -1080,7 +1080,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "e165721d3 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/interpreting-scientific-graphics.md",
@@ -1100,7 +1100,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/literature-discovery-and-search.md",
@@ -1113,7 +1113,7 @@
     "skills/hep-citations/references/literature-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/literature-guide.md",
@@ -1133,7 +1133,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "fff6c3e51 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/literature-lookup-recipes.md",
@@ -1151,7 +1151,7 @@
     "tests/adapters/fixtures/literature_lookup/rate-limit/inspire-arxiv-2501.99999-429.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/literature-review.md",
@@ -1175,7 +1175,7 @@
     "hep-authoring",
     "hep-review"
    ],
-   "last_commit": "fff6c3e51 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/primary-sources-and-version-checks.md",
@@ -1200,7 +1200,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "1d562e0d0 2026-11-30"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/reading-papers.md",
@@ -1224,7 +1224,7 @@
     "hep-authoring",
     "hep-statistics"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-citations/references/systematic-review-screening.md",
@@ -1238,7 +1238,7 @@
     "skills/hep-citations/references/literature-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/acceptance-criteria.md",
@@ -1252,7 +1252,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "351029c0b 2026-10-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/agile-development-guide.md",
@@ -1273,7 +1273,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/analysis-data-pipelines.md",
@@ -1297,7 +1297,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "5dbb8c4de 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/analysis-workflows.md",
@@ -1315,7 +1315,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7eda91a27 2026-11-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/bash-balanced-design-guidelines.md",
@@ -1329,7 +1329,7 @@
     "skills/hep-computing/references/root-balanced-design-guidelines.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "8eefac0ff 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/batch-scheduling.md",
@@ -1357,7 +1357,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "8f04914b2 2026-12-03"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/batch-site-cern-htcondor.md",
@@ -1370,7 +1370,7 @@
     "skills/hep-computing/references/storage-cern-eos.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6815df4ba 2026-10-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/batch-site-nstccore-slurm.md",
@@ -1382,7 +1382,7 @@
     "skills/hep-computing/references/batch-scheduling.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "62b306645 2026-12-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/cmake-and-build.md",
@@ -1399,7 +1399,7 @@
     "tests/contracts/test_naming_check.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fe8f71ef3 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/columnar-and-large-scale-data.md",
@@ -1414,7 +1414,7 @@
     "tests/skills/hep_computing/test_chunked_histogram_c5.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "63d310622 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/cpp-balanced-design-guidelines.md",
@@ -1431,7 +1431,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "8eefac0ff 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/crash-and-memory-debugging.md",
@@ -1450,7 +1450,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/design-and-estimation.md",
@@ -1464,7 +1464,7 @@
     "tests/tools/test_example_authoring.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/engineering-playbook.md",
@@ -1481,7 +1481,7 @@
     "skills/hep-computing/references/semantic-naming.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a01c4f275 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/environments-and-containers.md",
@@ -1501,7 +1501,7 @@
     "skills/hep-computing/references/sensor-and-gas-simulation-operations.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d3ee1c153 2026-11-01"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/event-display-checklist.md",
@@ -1515,7 +1515,7 @@
     "skills/hep-computing/references/event-displays.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bbb78c3bc 2026-11-01"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/event-display-facts.md",
@@ -1532,7 +1532,7 @@
     "skills/hep-computing/references/event-displays.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bbb78c3bc 2026-11-01"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/event-displays.md",
@@ -1547,7 +1547,7 @@
     "skills/hep-computing/references/event-display-checklist.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bbb78c3bc 2026-11-01"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/host-notes.md",
@@ -1560,7 +1560,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "364918e68 2026-10-09"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/implementation-discipline.md",
@@ -1574,7 +1574,7 @@
     "skills/hep-computing/scripts/validate_agile_notes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/loop-engineering.md",
@@ -1592,7 +1592,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "4665f4332 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/numerical-and-computational-methods.md",
@@ -1614,7 +1614,7 @@
     "hep-citations",
     "hep-theory"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/performance-profiling.md",
@@ -1630,7 +1630,7 @@
     "skills/hep-computing/references/symbolic-and-numerical-computation.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/preservation-checklist.md",
@@ -1644,7 +1644,7 @@
     "tests/skills/hep_computing/test_preservation_checklist_c3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c398d5e0c 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/prompt-engineering-and-token-optimization.md",
@@ -1658,7 +1658,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "351029c0b 2026-10-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/python-balanced-design-guidelines.md",
@@ -1679,7 +1679,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "5dbb8c4de 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/python-hep-coding-patterns.md",
@@ -1700,7 +1700,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/research-workflow-control.md",
@@ -1720,7 +1720,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "a6a9d27b1 2026-10-31"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/risk-and-quality.md",
@@ -1734,7 +1734,7 @@
     "skills/hep-computing/references/software-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/root-balanced-design-guidelines.md",
@@ -1755,7 +1755,7 @@
     "skills/hep-computing/references/root-usage-patterns.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "56a5a6c91 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/root-debugging.md",
@@ -1770,7 +1770,7 @@
     "skills/hep-computing/references/root-balanced-design-guidelines.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/root-usage-patterns.md",
@@ -1791,7 +1791,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/semantic-naming.md",
@@ -1853,7 +1853,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "7be56d2bc 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/sensor-and-gas-simulation-operations.md",
@@ -1871,7 +1871,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "53f6129bb 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/software-architecture.md",
@@ -1886,7 +1886,7 @@
     "skills/hep-computing/references/risk-and-quality.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "351029c0b 2026-10-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/status-updates-and-completion.md",
@@ -1899,7 +1899,7 @@
     "skills/hep-computing/references/implementation-discipline.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "351029c0b 2026-10-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/storage-cern-eos.md",
@@ -1914,7 +1914,7 @@
     "tests/core/test_side_effects_f13.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "50decbd0e 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/symbolic-and-numerical-computation.md",
@@ -1929,7 +1929,7 @@
     "skills/hep-computing/references/numerical-and-computational-methods.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "46cea2cb4 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/task-authoring-guide.md",
@@ -1949,7 +1949,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/task-quality-checklist.md",
@@ -1964,7 +1964,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "351029c0b 2026-10-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-computing/references/validation-and-done.md",
@@ -1982,7 +1982,7 @@
     "skills/hep-computing/references/software-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/beam-test-measurements.md",
@@ -1997,7 +1997,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "97f40f212 2026-12-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
@@ -2056,7 +2056,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "474cfd5c3 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/calibration-residual-propagation.md",
@@ -2072,7 +2072,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "676356852 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -2088,7 +2088,7 @@
     "tests/skills/hep_detector/test_t_ecalpos_shapes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2118,7 +2118,7 @@
     "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/charge-confusion.md",
@@ -2137,7 +2137,7 @@
     "skills/hep-detector/scripts/charge_confusion_rate.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d4db6a954 2026-11-18"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
@@ -2164,7 +2164,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
@@ -2182,7 +2182,7 @@
     "tests/skills/hep_detector/test_cherenkov_ring_reconstruction.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/core-detector-equations.md",
@@ -2201,7 +2201,7 @@
     "tests/skills/hep_detector/test_reference_links.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/cosmic-ray-spectrum-and-composition.md",
@@ -2231,7 +2231,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "1d562e0d0 2026-11-30"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -2253,7 +2253,7 @@
     "skills/hep-detector/references/resolution-shape-models.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "eb683e8fb 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-case-studies-and-checklists.md",
@@ -2269,7 +2269,7 @@
     "skills/hep-detector/references/timing-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-comparison-tables.md",
@@ -2287,7 +2287,7 @@
     "tests/skills/hep_detector/test_detector_atlas.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c812b1248 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-design-principles.md",
@@ -2303,7 +2303,7 @@
     "skills/hep-detector/scripts/tracker_resolution.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "4c00025d0 2026-11-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-glossary.md",
@@ -2320,7 +2320,7 @@
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "229f4b462 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
@@ -2339,7 +2339,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "e7aebe621 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -2369,7 +2369,7 @@
     "hep-citations",
     "hep-measurement"
    ],
-   "last_commit": "229f4b462 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2388,7 +2388,7 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f7f9deb55 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
@@ -2407,7 +2407,7 @@
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f7f9deb55 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
@@ -2423,7 +2423,7 @@
     "skills/hep-detector/references/non-collider-muon-detection.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f7f9deb55 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
@@ -2438,7 +2438,7 @@
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f7f9deb55 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
@@ -2452,7 +2452,7 @@
     "skills/hep-detector/references/radiation-and-aging-effects.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fdc11cd13 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-transition-radiation.md",
@@ -2469,7 +2469,7 @@
     "skills/hep-detector/references/transition-radiation-physics-and-design.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography.md",
@@ -2498,7 +2498,7 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "96592f932 2026-11-30"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-summary.md",
@@ -2514,7 +2514,7 @@
     "tests/skills/hep_detector/test_reference_links.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a635b6398 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-simulation.md",
@@ -2548,7 +2548,7 @@
     "hep-ml",
     "hep-theory"
    ],
-   "last_commit": "1ed3493d5 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/detector-systems-overview.md",
@@ -2576,7 +2576,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
@@ -2593,7 +2593,7 @@
     "tests/skills/hep_detector/test_cherenkov_time_imaging.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/dis-kinematic-reconstruction.md",
@@ -2615,7 +2615,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "3261a0e80 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/event-reconstruction.md",
@@ -2647,7 +2647,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/event-time-and-timing-association.md",
@@ -2662,7 +2662,7 @@
     "skills/hep-detector/references/timing-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fd8a47bba 2026-11-22"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/extensive-air-showers.md",
@@ -2688,7 +2688,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "af7ad3bbf 2026-10-21"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/frequency-and-scan-encoded-spectroscopy-reconstruction.md",
@@ -2701,7 +2701,7 @@
     "skills/hep-detector/references/timestream-to-map-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "81c8d4f67 2026-11-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/front-end-calibration.md",
@@ -2718,7 +2718,7 @@
     "tests/skills/hep_detector/test_frontend_waveforms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "89d379e14 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
@@ -2752,7 +2752,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "89d379e14 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -2772,7 +2772,7 @@
     "skills/hep-detector/references/triggers-luminosity-pileup.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5466c16b1 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/gamma-ray-imaging-and-polarimetry-reconstruction.md",
@@ -2788,7 +2788,7 @@
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "81c8d4f67 2026-11-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md",
@@ -2814,7 +2814,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/gaseous-tracker-distortions.md",
@@ -2827,7 +2827,7 @@
     "skills/hep-detector/references/gaseous-and-specialized-tracking-technologies.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
@@ -2857,7 +2857,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "8c1101d9e 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -2889,7 +2889,7 @@
     "skills/hep-detector/references/signal-formation-and-readout.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md",
@@ -2905,7 +2905,7 @@
     "tests/skills/hep_detector/test_software_compensation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md",
@@ -2920,7 +2920,7 @@
     "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
@@ -2933,7 +2933,7 @@
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "85a15ab58 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
@@ -2969,7 +2969,7 @@
     "hep-ml",
     "hep-statistics"
    ],
-   "last_commit": "267d534a8 2026-10-30"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
@@ -2991,7 +2991,7 @@
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "772fe3eca 2026-12-03"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
@@ -3015,7 +3015,7 @@
     "tests/skills/hep_detector/test_calibration_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/multimessenger-analysis.md",
@@ -3028,7 +3028,7 @@
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "96efe8ed3 2026-12-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -3046,7 +3046,7 @@
     "skills/hep-detector/references/transition-radiation-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/muon-systems.md",
@@ -3074,7 +3074,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/neutrino-astronomy.md",
@@ -3106,7 +3106,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md",
@@ -3138,7 +3138,7 @@
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/non-collider-muon-detection.md",
@@ -3152,7 +3152,7 @@
     "skills/hep-detector/references/muon-systems.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/nuclear-interactions-in-detector-material.md",
@@ -3174,7 +3174,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "4ed1a28d0 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
@@ -3187,7 +3187,7 @@
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "117ee4bc0 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
@@ -3238,7 +3238,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
@@ -3265,7 +3265,7 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/photon-likelihood-reconstruction.md",
@@ -3288,7 +3288,7 @@
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "56c5fd5bd 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/physics-objects-jets-btagging-met.md",
@@ -3310,7 +3310,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/radiation-and-aging-effects.md",
@@ -3330,7 +3330,7 @@
     "skills/hep-detector/references/tracking-and-vertexing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/readout-digitization-and-overlay.md",
@@ -3345,7 +3345,7 @@
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e2957da10 2026-10-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/reconstruction-method-contract.md",
@@ -3357,7 +3357,7 @@
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e49501f26 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
@@ -3385,7 +3385,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "eb683e8fb 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/resolution-shape-models.md",
@@ -3410,7 +3410,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "d8de43c53 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/response-and-forward-folding.md",
@@ -3444,7 +3444,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "aa281a285 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -3461,7 +3461,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/signal-formation-and-readout.md",
@@ -3490,7 +3490,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/silicon-hit-reconstruction.md",
@@ -3508,7 +3508,7 @@
     "skills/hep-detector/scripts/silicon_hits.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/dirc.md",
@@ -3522,7 +3522,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f67550d6f 2026-12-02"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/ecal.md",
@@ -3537,7 +3537,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/hcal.md",
@@ -3569,7 +3569,7 @@
     "tests/skills/hep_detector/test_f_s3_1_calorimeter_zero_terms.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/index.md",
@@ -3701,7 +3701,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "53f6129bb 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/muon-detector.md",
@@ -3714,7 +3714,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1f93d59a2 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/rich.md",
@@ -3728,7 +3728,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f67550d6f 2026-12-02"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/tof.md",
@@ -3742,7 +3742,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3867755f7 2026-11-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/tracker.md",
@@ -3756,7 +3756,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/trd.md",
@@ -3771,7 +3771,7 @@
     "tests/tools/test_check_layering.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/space-based-direct-detection.md",
@@ -3814,7 +3814,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "eb683e8fb 2026-12-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/system-design-workflow.md",
@@ -3834,7 +3834,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "cf1f9a625 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/threshold-and-quantum-sensor-reconstruction.md",
@@ -3846,7 +3846,7 @@
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9359950e2 2026-11-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/timestream-to-map-reconstruction.md",
@@ -3859,7 +3859,7 @@
     "skills/hep-detector/references/frequency-and-scan-encoded-spectroscopy-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9359950e2 2026-11-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/timing-detectors.md",
@@ -3888,7 +3888,7 @@
     "tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
@@ -3906,7 +3906,7 @@
     "tests/skills/hep_detector/test_t_align_split_track_resolution.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/tracking-and-vertexing.md",
@@ -3948,7 +3948,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "80db57adc 2026-11-30"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-detectors.md",
@@ -3965,7 +3965,7 @@
     "tests/skills/hep_detector/test_transition_radiation_controls.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-physics-and-design.md",
@@ -3980,7 +3980,7 @@
     "skills/hep-detector/references/transition-radiation-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "71331ec60 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4014,7 +4014,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "a1267715b 2026-10-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/analysis-design.md",
@@ -4056,7 +4056,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "e129325cb 2026-12-11"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
@@ -4085,7 +4085,7 @@
     "hep-computing",
     "hep-detector"
    ],
-   "last_commit": "86c361b4f 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/backgrounds.md",
@@ -4131,7 +4131,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "3b24c1779 2026-12-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
@@ -4176,7 +4176,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "815ab1fd1 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -4201,7 +4201,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "8cfd31152 2026-12-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/dis-measurements.md",
@@ -4224,7 +4224,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "b933c462c 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
@@ -4249,7 +4249,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "792e7d572 2026-12-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4280,7 +4280,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "0ca070e90 2026-12-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
@@ -4308,7 +4308,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "ee1df07d1 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
@@ -4333,7 +4333,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "ee1df07d1 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/rare-signal-efficiency.md",
@@ -4350,7 +4350,7 @@
     "tests/skills/hep_measurement/test_rare_signal_efficiency.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e4d0ea2f9 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/review-and-artifacts.md",
@@ -4372,7 +4372,7 @@
     "tests/skills/test_review_question_tables.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ee1df07d1 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/systematics.md",
@@ -4443,7 +4443,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "61b14e2cc 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -4474,7 +4474,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "d74f088c0 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ablation-and-design-review.md",
@@ -4500,7 +4500,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "a5896b12e 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/architecture-selection.md",
@@ -4513,7 +4513,7 @@
     "skills/hep-ml/references/optimization-and-training-dynamics.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/checkpointing.md",
@@ -4529,7 +4529,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/custom-autograd-and-hooks.md",
@@ -4543,7 +4543,7 @@
     "skills/hep-ml/references/optimization-and-training-dynamics.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/data-loading.md",
@@ -4557,7 +4557,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/data-strategy.md",
@@ -4572,7 +4572,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -4588,7 +4588,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/deep-learning-guide.md",
@@ -4611,7 +4611,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
@@ -4625,7 +4625,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4640,7 +4640,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/efficient-finetuning.md",
@@ -4656,7 +4656,7 @@
     "skills/hep-ml/references/uncertainty-and-calibration.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/evaluation-metrics.md",
@@ -4671,7 +4671,7 @@
     "skills/hep-ml/references/uncertainty-and-calibration.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/evaluation-strategy.md",
@@ -4688,7 +4688,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/export-and-deployment.md",
@@ -4703,7 +4703,7 @@
     "skills/hep-ml/references/serving-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
@@ -4724,7 +4724,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4740,7 +4740,7 @@
     "skills/hep-ml/references/optimization-and-training-dynamics.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/geometric-and-equivariant-learning.md",
@@ -4755,7 +4755,7 @@
     "skills/hep-ml/references/scientific-machine-learning.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/interpretability-and-explainability.md",
@@ -4769,7 +4769,7 @@
     "skills/hep-ml/references/ml-analysis.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/learned-density-ratio-reweighting.md",
@@ -4783,7 +4783,7 @@
     "skills/hep-ml/references/sbi-training.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "53f6129bb 2026-12-05"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/mixed-precision.md",
@@ -4800,7 +4800,7 @@
     "skills/hep-ml/references/performance-memory.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
@@ -4818,13 +4818,13 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 13073,
-   "lines": 154,
+   "bytes": 14650,
+   "lines": 162,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis.md",
@@ -4838,7 +4838,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "51fe78716 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -4855,7 +4855,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -4876,7 +4876,7 @@
     "tests/skills/hep_ml/test_training_pipeline.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "24a2150d1 2026-11-14"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
@@ -4917,7 +4917,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -4931,7 +4931,7 @@
     "skills/hep-ml/references/robustness-and-distribution-shift.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4960,7 +4960,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "606435db0 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -4972,7 +4972,7 @@
     "skills/hep-ml/references/deep-learning-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/parallelism-strategy.md",
@@ -4988,7 +4988,7 @@
     "tests/skills/hep_ml/test_hep_ml_skill.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/particle-and-jet-architectures.md",
@@ -5007,7 +5007,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/performance-memory.md",
@@ -5024,7 +5024,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/reproducibility.md",
@@ -5045,7 +5045,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
@@ -5071,7 +5071,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "81cf6b4ec 2026-12-09"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5091,7 +5091,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/scientific-machine-learning.md",
@@ -5111,7 +5111,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "fc8606a17 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/sequence-models.md",
@@ -5126,7 +5126,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/serving-architecture.md",
@@ -5139,7 +5139,7 @@
     "skills/hep-ml/references/deep-learning-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/space-and-astroparticle-ml.md",
@@ -5158,7 +5158,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "f3e0ff6d4 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/tensor-shapes.md",
@@ -5170,7 +5170,7 @@
     "skills/hep-ml/references/deep-learning-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/training-at-scale.md",
@@ -5187,7 +5187,7 @@
     "skills/hep-ml/references/optimization-and-training-dynamics.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/training-loop.md",
@@ -5202,7 +5202,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/transfer-learning.md",
@@ -5217,7 +5217,7 @@
     "skills/hep-ml/references/optimization-and-training-dynamics.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/transformer-architectures.md",
@@ -5232,7 +5232,7 @@
     "skills/hep-ml/references/sequence-models.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
@@ -5257,7 +5257,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
@@ -5281,7 +5281,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/computing.md",
@@ -5297,7 +5297,7 @@
     "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "dbebc92ce 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/detector.md",
@@ -5317,7 +5317,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1ea77d4ce 2026-11-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/index.md",
@@ -5449,7 +5449,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
@@ -5473,7 +5473,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "0157533a2 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5526,7 +5526,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "dbebc92ce 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
@@ -5539,7 +5539,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
@@ -5552,7 +5552,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "dbebc92ce 2026-10-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
@@ -5565,7 +5565,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/storage-continuity-and-export.md",
@@ -5578,7 +5578,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/support-matrix.md",
@@ -5599,7 +5599,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "6e67a6249 2026-12-09"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
@@ -5613,7 +5613,7 @@
     "tests/skills/hep_review/test_g1_review_fixes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/applicability.md",
@@ -5729,7 +5729,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "90cd2c3a5 2026-12-11"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5759,7 +5759,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f3fc539c9 2026-12-18"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/attribution-in-correlations.md",
@@ -5776,7 +5776,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "3381602b1 2026-12-18"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/combinations.md",
@@ -5803,7 +5803,7 @@
    "cited_by_other_skills": [
     "hep-review"
    ],
-   "last_commit": "b63e5dcbd 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
@@ -5856,7 +5856,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "4ed1a28d0 2026-12-27"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5897,7 +5897,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "3381602b1 2026-12-18"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/cutflow-statistics.md",
@@ -5918,7 +5918,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "0ca070e90 2026-12-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
@@ -5937,7 +5937,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "37f884249 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/flavour-and-angular-analysis.md",
@@ -5951,7 +5951,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "39bc42e41 2026-12-20"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5989,7 +5989,7 @@
     "hep-ml",
     "hep-review"
    ],
-   "last_commit": "e5c5bb7f4 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -6022,7 +6022,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "4d07e5985 2026-12-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/matrix-element-method.md",
@@ -6038,7 +6038,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "423ef15ca 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/ml-assisted-inference.md",
@@ -6059,7 +6059,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "054b102d5 2026-12-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/multiple-testing.md",
@@ -6083,7 +6083,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "9598d7840 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/nonparametric-background.md",
@@ -6098,7 +6098,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2076edb83 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
@@ -6128,7 +6128,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "e87ad6991 2026-12-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
@@ -6147,7 +6147,7 @@
    "cited_by_other_skills": [
     "hep-theory"
    ],
-   "last_commit": "3acfb97ac 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/python-api.md",
@@ -6161,7 +6161,7 @@
     "skills/hep-statistics/scripts/hep_statistics/__init__.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7fe79f840 2026-12-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/resampling.md",
@@ -6184,7 +6184,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "d8ae89478 2026-12-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/resonance-searches.md",
@@ -6197,7 +6197,7 @@
     "skills/hep-statistics/references/core-stats-commands.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "25f6b114b 2026-12-25"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
@@ -6214,7 +6214,7 @@
     "tests/skills/test_doc_consistency.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "09237aeef 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/simcal.md",
@@ -6230,7 +6230,7 @@
     "tests/routing/make_cases.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "55e0394d0 2026-12-20"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
@@ -6247,7 +6247,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e5c5bb7f4 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/state-space-models.md",
@@ -6262,7 +6262,7 @@
     "skills/hep-statistics/scripts/state_space.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "b5f00c25d 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -6289,7 +6289,7 @@
     "hep-computing",
     "hep-theory"
    ],
-   "last_commit": "af1960b48 2026-12-07"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/statistical-tools.md",
@@ -6304,7 +6304,7 @@
     "skills/hep-statistics/references/inference-recipes.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "578c12ffd 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
@@ -6337,7 +6337,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "6eeb36a9e 2026-12-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/two-sample.md",
@@ -6359,7 +6359,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "b88427571 2026-12-08"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/unfolding.md",
@@ -6406,7 +6406,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "6686eb265 2026-12-10"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/amplitudes-and-widths.md",
@@ -6425,7 +6425,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "83ae4f6b3 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/astroparticle-essentials.md",
@@ -6440,7 +6440,7 @@
     "tests/skills/hep_theory/test_astroparticle_essentials.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "4cedacd82 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/cosmic-ray-new-physics.md",
@@ -6455,7 +6455,7 @@
     "tests/skills/hep_theory/test_cosmic_ray_phenomenology_th13.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d03e18b4d 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/cosmic-ray-phenomenology.md",
@@ -6476,7 +6476,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "47ada7c88 2026-11-29"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
@@ -6515,7 +6515,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1b949c350 2026-12-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/dark-matter-phenomenology.md",
@@ -6533,7 +6533,7 @@
     "tests/skills/hep_theory/test_dark_matter_phenomenology.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "98460703e 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/dis-kinematics.md",
@@ -6555,7 +6555,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "10db758c8 2026-11-12"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/dis-structure-functions.md",
@@ -6580,7 +6580,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "635de4d7f 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/drell-yan.md",
@@ -6596,7 +6596,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9648218d4 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/event-generation.md",
@@ -6620,7 +6620,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "839c78a66 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/exclusive-and-gpd.md",
@@ -6634,7 +6634,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2414de9a3 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/fragmentation-functions.md",
@@ -6648,7 +6648,7 @@
     "skills/hep-theory/references/sidis-and-tmd.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bd9d753e9 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/global-fits-theory-inputs.md",
@@ -6663,7 +6663,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "6c7b8ea31 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/hadron-structure-essentials.md",
@@ -6691,7 +6691,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "635de4d7f 2026-12-24"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/higher-order-predictions.md",
@@ -6709,7 +6709,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bb6cb81eb 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/light-nuclei-coalescence.md",
@@ -6725,7 +6725,7 @@
     "tests/skills/hep_theory/test_light_nuclei_coalescence.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7321e6dcb 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/mathematical-reasoning-and-proof.md",
@@ -6748,7 +6748,7 @@
     "hep-citations",
     "hep-statistics"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/neutrino-oscillations.md",
@@ -6771,7 +6771,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "021e6546f 2026-12-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/nuclear-cross-sections.md",
@@ -6790,7 +6790,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "151889fbb 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/nuclear-parton-effects.md",
@@ -6815,7 +6815,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "f046cc692 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/nuclear-physics-essentials.md",
@@ -6830,7 +6830,7 @@
     "tests/skills/hep_theory/test_nuclear_physics_essentials.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "87421c118 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/particle-physics-essentials.md",
@@ -6845,7 +6845,7 @@
     "tests/skills/hep_theory/test_particle_physics_essentials.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c0b6b6d89 2026-10-17"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/pdfs-and-lhapdf.md",
@@ -6864,7 +6864,7 @@
     "skills/hep-theory/scripts/pdf_uncertainty.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f046cc692 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/polarized-dis.md",
@@ -6881,7 +6881,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "9648218d4 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/recasting-toolchain.md",
@@ -6898,7 +6898,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "b04cd99f6 2026-12-11"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/regularization-and-schemes.md",
@@ -6917,7 +6917,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/selection-rules.md",
@@ -6931,7 +6931,7 @@
     "skills/hep-theory/references/particle-physics-essentials.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "195e4d1e1 2026-10-13"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/sidis-and-tmd.md",
@@ -6949,7 +6949,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bd9d753e9 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/small-x-and-saturation.md",
@@ -6963,7 +6963,7 @@
     "skills/hep-theory/scripts/dipole_lo.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2414de9a3 2026-10-23"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/smeft-and-eft.md",
@@ -6977,7 +6977,7 @@
     "skills/hep-theory/scripts/eft_truncation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "87bf97e36 2026-12-16"
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-theory/references/solar-modulation-models.md",
@@ -6997,7 +6997,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "eb3e6eba8 2026-11-27"
+   "last_commit": "untracked"
   }
  ],
  "overlap_pairs": [

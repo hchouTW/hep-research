@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1505 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 44 | 219 | 0 |
+| hep-ml | 44 | 221 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -112,323 +112,323 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
-| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
-| `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | aeae259da 2026-12-08 |
-| `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
-| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | f3bd1f95d 2026-12-08 |
-| `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 17 | hep-citations, hep-computing | f3bd1f95d 2026-12-08 |
-| `code-review-report.md` | hep-authoring | 5.5 | no | 4 | - | ebb581365 2026-10-19 |
-| `code-to-methodology-synthesis.md` | hep-authoring | 5.7 | no | 2 | - | ebb581365 2026-10-19 |
-| `collaboration-results-lifecycle.md` | hep-authoring | 3.8 | no | 8 | - | 0ae364d55 2026-12-08 |
-| `comment-and-reply-exchange.md` | hep-authoring | 3.4 | yes | 4 | - | ebb581365 2026-10-19 |
-| `conflict-of-interest-and-ethics-statements.md` | hep-authoring | 2.6 | no | 1 | - | ebb581365 2026-10-19 |
-| `diagram-captions.md` | hep-authoring | 3.7 | no | 2 | - | ebb581365 2026-10-19 |
-| `diagram-figure-style.md` | hep-authoring | 6.7 | no | 3 | - | ebb581365 2026-10-19 |
-| `diagrams-computer-science.md` | hep-authoring | 5.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `diagrams-hep.md` | hep-authoring | 7.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `diagrams-statistics.md` | hep-authoring | 6.3 | no | 3 | hep-statistics | ebb581365 2026-10-19 |
-| `equation-and-notation-auditing.md` | hep-authoring | 4.4 | no | 6 | hep-statistics, hep-theory | ebb581365 2026-10-19 |
-| `erratum-and-corrigendum-drafting.md` | hep-authoring | 4.5 | no | 3 | - | ebb581365 2026-10-19 |
-| `evidence-linked-writing.md` | hep-authoring | 5.7 | yes | 7 | hep-citations | fb46f698c 2026-12-05 |
-| `figures-and-tables.md` | hep-authoring | 9.3 | yes | 11 | hep-citations | ebb581365 2026-10-19 |
-| `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
-| `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
-| `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | f1b9bc434 2026-12-08 |
-| `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
-| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
-| `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
-| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | 3381602b1 2026-12-18 |
-| `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
-| `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
-| `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
-| `paper-argument-design.md` | hep-authoring | 7.5 | yes | 10 | - | 3e60a738c 2026-12-08 |
-| `paper-genre-variants.md` | hep-authoring | 14.7 | yes | 9 | - | f3bd1f95d 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.8 | yes | 15 | - | 4f996e9c4 2026-12-08 |
-| `paper-structure.md` | hep-authoring | 20.6 | yes | 18 | hep-citations | f3bd1f95d 2026-12-08 |
-| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | f1b9bc434 2026-12-08 |
-| `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
-| `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | ebb581365 2026-10-19 |
-| `plantuml-patterns.md` | hep-authoring | 3.6 | no | 1 | - | ebb581365 2026-10-19 |
-| `poster-and-talk-design.md` | hep-authoring | 6.2 | yes | 5 | - | ebb581365 2026-10-19 |
-| `preprint-to-journal-reconciliation.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
-| `preregistration-and-registered-reports.md` | hep-authoring | 3.5 | no | 1 | - | ebb581365 2026-10-19 |
-| `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
-| `reviewer-style-assessment.md` | hep-authoring | 9.3 | yes | 8 | - | f1b9bc434 2026-12-08 |
-| `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 15.7 | no | 21 | hep-citations, hep-review, hep-statistics | f3bd1f95d 2026-12-08 |
-| `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
-| `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
-| `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |
-| `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |
-| `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
-| `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
-| `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | fff6c3e51 2026-12-08 |
-| `claim-evidence-mapping.md` | hep-citations | 7.6 | yes | 16 | hep-authoring, hep-review, hep-statistics, hep-theory | e165721d3 2026-12-17 |
-| `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
-| `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
-| `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | fff6c3e51 2026-12-08 |
-| `literature-lookup-recipes.md` | hep-citations | 6.0 | yes | 7 | - | ebb581365 2026-10-19 |
-| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | fff6c3e51 2026-12-08 |
-| `primary-sources-and-version-checks.md` | hep-citations | 14.0 | yes | 11 | hep-detector, hep-measurement | 1d562e0d0 2026-11-30 |
-| `reading-papers.md` | hep-citations | 9.9 | yes | 10 | hep-authoring, hep-statistics | ebb581365 2026-10-19 |
-| `systematic-review-screening.md` | hep-citations | 3.1 | yes | 3 | - | ebb581365 2026-10-19 |
-| `acceptance-criteria.md` | hep-computing | 3.7 | no | 3 | - | 351029c0b 2026-10-07 |
-| `agile-development-guide.md` | hep-computing | 10.9 | yes | 8 | hep-ml | 2295bf8b4 2026-12-05 |
-| `analysis-data-pipelines.md` | hep-computing | 12.6 | yes | 11 | hep-measurement | 5dbb8c4de 2026-10-26 |
-| `analysis-workflows.md` | hep-computing | 9.1 | yes | 7 | - | 7eda91a27 2026-11-13 |
-| `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | 8eefac0ff 2026-10-13 |
-| `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | 8f04914b2 2026-12-03 |
-| `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | 6815df4ba 2026-10-10 |
-| `batch-site-nstccore-slurm.md` | hep-computing | 11.7 | no | 1 | - | 62b306645 2026-12-07 |
-| `cmake-and-build.md` | hep-computing | 2.9 | yes | 6 | - | fe8f71ef3 2026-10-13 |
-| `columnar-and-large-scale-data.md` | hep-computing | 4.5 | yes | 4 | - | 63d310622 2026-10-17 |
-| `cpp-balanced-design-guidelines.md` | hep-computing | 6.6 | yes | 4 | hep-ml | 8eefac0ff 2026-10-13 |
-| `crash-and-memory-debugging.md` | hep-computing | 8.2 | yes | 8 | - | 9257d7b5d 2026-10-15 |
-| `design-and-estimation.md` | hep-computing | 5.1 | no | 3 | - | 2295bf8b4 2026-12-05 |
-| `engineering-playbook.md` | hep-computing | 13.3 | yes | 6 | - | a01c4f275 2026-12-05 |
-| `environments-and-containers.md` | hep-computing | 6.9 | yes | 9 | - | d3ee1c153 2026-11-01 |
-| `event-display-checklist.md` | hep-computing | 3.0 | yes | 3 | - | bbb78c3bc 2026-11-01 |
-| `event-display-facts.md` | hep-computing | 10.5 | yes | 6 | - | bbb78c3bc 2026-11-01 |
-| `event-displays.md` | hep-computing | 10.6 | yes | 4 | - | bbb78c3bc 2026-11-01 |
-| `host-notes.md` | hep-computing | 5.6 | no | 2 | - | 364918e68 2026-10-09 |
-| `implementation-discipline.md` | hep-computing | 7.6 | no | 3 | - | 2295bf8b4 2026-12-05 |
-| `loop-engineering.md` | hep-computing | 7.0 | no | 7 | - | 4665f4332 2026-10-13 |
-| `numerical-and-computational-methods.md` | hep-computing | 9.3 | yes | 7 | hep-authoring, hep-citations, hep-theory | ebb581365 2026-10-19 |
-| `performance-profiling.md` | hep-computing | 6.7 | yes | 5 | - | 9257d7b5d 2026-10-15 |
-| `preservation-checklist.md` | hep-computing | 3.8 | yes | 3 | - | c398d5e0c 2026-10-29 |
-| `prompt-engineering-and-token-optimization.md` | hep-computing | 9.4 | no | 3 | - | 351029c0b 2026-10-07 |
-| `python-balanced-design-guidelines.md` | hep-computing | 7.5 | yes | 8 | hep-ml | 5dbb8c4de 2026-10-26 |
-| `python-hep-coding-patterns.md` | hep-computing | 7.8 | yes | 10 | - | 16214af17 2026-10-26 |
-| `research-workflow-control.md` | hep-computing | 24.8 | no | 6 | hep-detector, hep-statistics | a6a9d27b1 2026-10-31 |
-| `risk-and-quality.md` | hep-computing | 7.4 | no | 3 | - | 2295bf8b4 2026-12-05 |
-| `root-balanced-design-guidelines.md` | hep-computing | 37.3 | yes | 10 | - | 56a5a6c91 2026-10-23 |
-| `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
-| `root-usage-patterns.md` | hep-computing | 7.0 | yes | 7 | hep-measurement, hep-ml | 16214af17 2026-10-26 |
-| `semantic-naming.md` | hep-computing | 17.5 | yes | 42 | hep-authoring, hep-citations, hep-detector, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 7be56d2bc 2026-10-26 |
-| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.8 | no | 5 | hep-detector | 53f6129bb 2026-12-05 |
-| `software-architecture.md` | hep-computing | 7.8 | no | 4 | - | 351029c0b 2026-10-07 |
-| `status-updates-and-completion.md` | hep-computing | 2.0 | no | 2 | - | 351029c0b 2026-10-07 |
-| `storage-cern-eos.md` | hep-computing | 13.4 | yes | 4 | - | 50decbd0e 2026-10-17 |
-| `symbolic-and-numerical-computation.md` | hep-computing | 7.0 | yes | 4 | - | 46cea2cb4 2026-10-13 |
-| `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | 2295bf8b4 2026-12-05 |
-| `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | 351029c0b 2026-10-07 |
-| `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
-| `beam-test-measurements.md` | hep-detector | 24.6 | no | 4 | - | 97f40f212 2026-12-25 |
-| `calibration-and-alignment.md` | hep-detector | 23.5 | yes | 44 | hep-computing, hep-measurement, hep-statistics | 474cfd5c3 2026-12-24 |
-| `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
-| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.7 | no | 5 | - | ef0881a68 2026-11-29 |
-| `calorimetry-ecal-hcal.md` | hep-detector | 18.9 | yes | 19 | - | 1121f8582 2026-11-29 |
-| `charge-confusion.md` | hep-detector | 13.6 | yes | 8 | - | d4db6a954 2026-11-18 |
-| `cherenkov-imaging-variants-and-photosensors.md` | hep-detector | 15.2 | no | 14 | hep-citations | ef0881a68 2026-11-29 |
-| `cherenkov-ring-reconstruction.md` | hep-detector | 25.7 | no | 7 | - | a11144ef5 2026-11-29 |
-| `core-detector-equations.md` | hep-detector | 11.5 | no | 8 | - | 1121f8582 2026-11-29 |
-| `cosmic-ray-spectrum-and-composition.md` | hep-detector | 12.8 | no | 15 | hep-citations, hep-measurement, hep-statistics | 1d562e0d0 2026-11-30 |
-| `data-mc-validation-and-detector-systematics.md` | hep-detector | 13.0 | yes | 11 | - | eb683e8fb 2026-12-23 |
-| `detector-case-studies-and-checklists.md` | hep-detector | 14.1 | no | 5 | - | ebb581365 2026-10-19 |
-| `detector-comparison-tables.md` | hep-detector | 18.1 | no | 7 | - | c812b1248 2026-11-29 |
-| `detector-design-principles.md` | hep-detector | 6.1 | yes | 5 | - | 4c00025d0 2026-11-23 |
-| `detector-glossary.md` | hep-detector | 6.1 | no | 6 | - | 229f4b462 2026-11-19 |
-| `detector-inputs-to-absolute-measurements.md` | hep-detector | 21.8 | no | 6 | hep-measurement | e7aebe621 2026-12-24 |
-| `detector-measurement-framework.md` | hep-detector | 15.3 | yes | 16 | hep-citations, hep-measurement | 229f4b462 2026-11-19 |
-| `detector-principles-bibliography-calibration.md` | hep-detector | 18.3 | no | 8 | - | f7f9deb55 2026-11-29 |
-| `detector-principles-bibliography-calorimetry.md` | hep-detector | 14.2 | no | 8 | - | f7f9deb55 2026-11-29 |
-| `detector-principles-bibliography-muon-systems.md` | hep-detector | 6.9 | no | 5 | - | f7f9deb55 2026-11-29 |
-| `detector-principles-bibliography-particle-identification.md` | hep-detector | 9.2 | no | 4 | - | f7f9deb55 2026-11-29 |
-| `detector-principles-bibliography-radiation.md` | hep-detector | 5.3 | no | 3 | - | fdc11cd13 2026-11-29 |
-| `detector-principles-bibliography-transition-radiation.md` | hep-detector | 6.9 | no | 6 | - | 1121f8582 2026-11-29 |
-| `detector-principles-bibliography.md` | hep-detector | 38.4 | no | 18 | - | 96592f932 2026-11-30 |
-| `detector-principles-summary.md` | hep-detector | 14.5 | yes | 5 | - | a635b6398 2026-11-19 |
-| `detector-simulation.md` | hep-detector | 15.3 | yes | 20 | hep-ml, hep-theory | 1ed3493d5 2026-12-23 |
-| `detector-systems-overview.md` | hep-detector | 12.7 | no | 15 | hep-measurement | 9257d7b5d 2026-10-15 |
-| `dirc-and-time-of-propagation-reconstruction.md` | hep-detector | 15.0 | no | 6 | - | ef0881a68 2026-11-29 |
-| `dis-kinematic-reconstruction.md` | hep-detector | 12.6 | no | 8 | hep-measurement, hep-theory | 3261a0e80 2026-12-24 |
-| `event-reconstruction.md` | hep-detector | 22.8 | no | 19 | hep-computing | 1121f8582 2026-11-29 |
-| `event-time-and-timing-association.md` | hep-detector | 24.3 | no | 4 | - | fd8a47bba 2026-11-22 |
-| `extensive-air-showers.md` | hep-detector | 9.0 | yes | 13 | hep-citations | af7ad3bbf 2026-10-21 |
-| `frequency-and-scan-encoded-spectroscopy-reconstruction.md` | hep-detector | 24.6 | no | 2 | - | 81c8d4f67 2026-11-13 |
-| `front-end-calibration.md` | hep-detector | 6.2 | no | 6 | - | 89d379e14 2026-12-23 |
-| `front-end-electronics-and-signal-processing.md` | hep-detector | 23.3 | yes | 21 | hep-ml | 89d379e14 2026-12-23 |
-| `front-end-waveform-processing.md` | hep-detector | 17.9 | no | 9 | - | 5466c16b1 2026-11-19 |
-| `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | 81c8d4f67 2026-11-13 |
-| `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | a11144ef5 2026-11-29 |
-| `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | ef0881a68 2026-11-29 |
-| `geant4-study-protocol.md` | hep-detector | 51.6 | no | 17 | hep-citations | 8c1101d9e 2026-12-28 |
-| `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | ef0881a68 2026-11-29 |
-| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | 1121f8582 2026-11-29 |
-| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | ef0881a68 2026-11-29 |
-| `hardware-qualification-and-stress-screening.md` | hep-detector | 17.8 | no | 2 | - | 85a15ab58 2026-12-23 |
-| `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
-| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 32.0 | no | 11 | - | 772fe3eca 2026-12-03 |
-| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 13 | - | a11144ef5 2026-11-29 |
-| `multimessenger-analysis.md` | hep-detector | 7.1 | no | 2 | - | 96efe8ed3 2026-12-16 |
-| `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.2 | no | 7 | - | 1121f8582 2026-11-29 |
-| `muon-systems.md` | hep-detector | 24.6 | no | 15 | hep-citations | 1121f8582 2026-11-29 |
-| `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | a11144ef5 2026-11-29 |
-| `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.6 | no | 21 | - | 1121f8582 2026-11-29 |
-| `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | ef0881a68 2026-11-29 |
-| `nuclear-interactions-in-detector-material.md` | hep-detector | 7.4 | yes | 8 | hep-measurement, hep-theory | 4ed1a28d0 2026-12-27 |
-| `operating-conditions-and-environmental-corrections.md` | hep-detector | 16.7 | no | 2 | - | 117ee4bc0 2026-12-24 |
-| `particle-identification.md` | hep-detector | 19.9 | yes | 38 | hep-measurement | a11144ef5 2026-11-29 |
-| `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | ef0881a68 2026-11-29 |
-| `photon-likelihood-reconstruction.md` | hep-detector | 18.2 | yes | 12 | - | 56c5fd5bd 2026-11-19 |
-| `physics-objects-jets-btagging-met.md` | hep-detector | 8.5 | no | 8 | hep-measurement, hep-ml | 9257d7b5d 2026-10-15 |
-| `radiation-and-aging-effects.md` | hep-detector | 29.6 | no | 9 | - | 1121f8582 2026-11-29 |
-| `readout-digitization-and-overlay.md` | hep-detector | 9.6 | no | 4 | - | e2957da10 2026-10-25 |
-| `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | e49501f26 2026-11-19 |
-| `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.8 | yes | 15 | hep-computing | eb683e8fb 2026-12-23 |
-| `resolution-shape-models.md` | hep-detector | 25.0 | no | 12 | hep-statistics | d8de43c53 2026-12-10 |
-| `response-and-forward-folding.md` | hep-detector | 16.1 | yes | 19 | hep-computing, hep-measurement, hep-statistics | aa281a285 2026-12-17 |
-| `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | 2295bf8b4 2026-12-05 |
-| `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 16 | hep-citations | a11144ef5 2026-11-29 |
-| `silicon-hit-reconstruction.md` | hep-detector | 24.8 | no | 7 | - | 1121f8582 2026-11-29 |
-| `simulation-calibration/dirc.md` | hep-detector | 5.1 | no | 3 | - | f67550d6f 2026-12-02 |
-| `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | ef0881a68 2026-11-29 |
-| `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | 1121f8582 2026-11-29 |
-| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 53f6129bb 2026-12-05 |
-| `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | 1f93d59a2 2026-12-05 |
-| `simulation-calibration/rich.md` | hep-detector | 5.5 | no | 3 | - | f67550d6f 2026-12-02 |
-| `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | 3867755f7 2026-11-19 |
-| `simulation-calibration/tracker.md` | hep-detector | 6.4 | no | 3 | - | a11144ef5 2026-11-29 |
-| `simulation-calibration/trd.md` | hep-detector | 4.7 | no | 4 | - | ef0881a68 2026-11-29 |
-| `space-based-direct-detection.md` | hep-detector | 21.3 | yes | 28 | hep-citations, hep-measurement, hep-statistics | eb683e8fb 2026-12-23 |
-| `system-design-workflow.md` | hep-detector | 31.1 | no | 7 | hep-statistics | cf1f9a625 2026-12-10 |
-| `threshold-and-quantum-sensor-reconstruction.md` | hep-detector | 19.1 | no | 1 | - | 9359950e2 2026-11-12 |
-| `timestream-to-map-reconstruction.md` | hep-detector | 7.4 | no | 2 | - | 9359950e2 2026-11-12 |
-| `timing-detectors.md` | hep-detector | 25.6 | no | 18 | - | ef0881a68 2026-11-29 |
-| `track-fit-extensions-and-material-mapping.md` | hep-detector | 26.0 | no | 7 | - | 1121f8582 2026-11-29 |
-| `tracking-and-vertexing.md` | hep-detector | 23.7 | yes | 29 | hep-citations | 80db57adc 2026-11-30 |
-| `transition-radiation-detectors.md` | hep-detector | 21.3 | no | 6 | - | ef0881a68 2026-11-29 |
-| `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
-| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 21 | hep-measurement | a1267715b 2026-10-25 |
-| `analysis-design.md` | hep-measurement | 16.7 | yes | 26 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
-| `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | 86c361b4f 2026-12-27 |
-| `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
-| `correction-chain.md` | hep-measurement | 23.1 | yes | 30 | hep-detector, hep-statistics, hep-theory | 815ab1fd1 2026-12-24 |
-| `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | 8cfd31152 2026-12-26 |
-| `dis-measurements.md` | hep-measurement | 24.8 | no | 9 | hep-detector, hep-theory | b933c462c 2026-12-27 |
-| `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 12 | hep-detector | 792e7d572 2026-12-25 |
-| `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 16 | hep-computing, hep-detector, hep-statistics | 0ca070e90 2026-12-26 |
-| `measurements-and-unfolding.md` | hep-measurement | 19.0 | yes | 14 | hep-detector, hep-statistics | ee1df07d1 2026-12-27 |
-| `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.7 | no | 11 | hep-detector, hep-statistics | ee1df07d1 2026-12-27 |
-| `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |
-| `review-and-artifacts.md` | hep-measurement | 11.3 | yes | 11 | - | ee1df07d1 2026-12-27 |
-| `systematics.md` | hep-measurement | 16.1 | yes | 54 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 61b14e2cc 2026-12-24 |
-| `weights-normalization.md` | hep-measurement | 9.9 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | d74f088c0 2026-12-24 |
-| `ablation-and-design-review.md` | hep-ml | 3.4 | no | 13 | hep-authoring | a5896b12e 2026-12-28 |
-| `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |
-| `checkpointing.md` | hep-ml | 6.0 | no | 5 | - | 9257d7b5d 2026-10-15 |
-| `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `data-loading.md` | hep-ml | 1.8 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `data-strategy.md` | hep-ml | 3.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
-| `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
-| `detector-signal-ml.md` | hep-ml | 1.5 | yes | 3 | - | d8136197d 2026-12-28 |
-| `distributed-training.md` | hep-ml | 4.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `efficient-finetuning.md` | hep-ml | 2.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
-| `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | 9257d7b5d 2026-10-15 |
-| `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | 485e96cb0 2026-10-17 |
-| `fast-simulation-validation.md` | hep-ml | 6.7 | yes | 8 | hep-detector | d8136197d 2026-12-28 |
-| `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | 9257d7b5d 2026-10-15 |
-| `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
-| `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
-| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 7.6 | no | 7 | - | d8136197d 2026-12-28 |
-| `ml-analysis-training-and-data.md` | hep-ml | 13.1 | no | 9 | - | 51fe78716 2026-12-28 |
-| `ml-analysis-validation-and-deployment.md` | hep-ml | 3.3 | no | 6 | - | d8136197d 2026-12-28 |
-| `ml-analysis-weights.md` | hep-ml | 6.6 | no | 10 | - | 24a2150d1 2026-11-14 |
-| `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | d8136197d 2026-12-28 |
-| `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 18.8 | yes | 16 | hep-detector | 606435db0 2026-12-28 |
-| `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
-| `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
-| `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
-| `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
-| `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 5.3 | yes | 13 | hep-statistics | 81cf6b4ec 2026-12-09 |
-| `sbi-training.md` | hep-ml | 5.4 | yes | 7 | hep-statistics | d8136197d 2026-12-28 |
-| `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
-| `sequence-models.md` | hep-ml | 2.2 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `serving-architecture.md` | hep-ml | 1.9 | no | 2 | - | 485e96cb0 2026-10-17 |
-| `space-and-astroparticle-ml.md` | hep-ml | 9.6 | yes | 6 | hep-detector | f3e0ff6d4 2026-10-17 |
-| `tensor-shapes.md` | hep-ml | 1.9 | no | 1 | - | 9257d7b5d 2026-10-15 |
-| `training-at-scale.md` | hep-ml | 3.1 | no | 6 | - | 485e96cb0 2026-10-17 |
-| `training-loop.md` | hep-ml | 1.1 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
-| `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 12 | hep-statistics | 485e96cb0 2026-10-17 |
-| `domains/citations.md` | hep-review | 4.9 | no | 10 | hep-authoring, hep-citations | 0d25b5538 2026-12-08 |
-| `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
-| `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
-| `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
-| `domains/manuscript.md` | hep-review | 13.7 | no | 11 | hep-authoring | 0157533a2 2026-12-08 |
-| `domains/statistics.md` | hep-review | 2.1 | no | 36 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
-| `evaluation-and-claims.md` | hep-review | 3.6 | yes | 2 | - | 0d25b5538 2026-12-08 |
-| `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
-| `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 0d25b5538 2026-12-08 |
-| `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | a238b86a9 2026-12-08 |
-| `support-matrix.md` | hep-review | 6.3 | yes | 8 | hep-authoring | 6e67a6249 2026-12-09 |
-| `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | 0d25b5538 2026-12-08 |
-| `applicability.md` | hep-statistics | 15.9 | no | 105 | - | 90cd2c3a5 2026-12-11 |
-| `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |
-| `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | 3381602b1 2026-12-18 |
-| `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 245.0 | yes | 38 | hep-detector, hep-measurement, hep-theory | 4ed1a28d0 2026-12-27 |
-| `core-stats-guide.md` | hep-statistics | 7.5 | yes | 27 | hep-detector, hep-measurement | 3381602b1 2026-12-18 |
-| `cutflow-statistics.md` | hep-statistics | 18.6 | no | 8 | hep-measurement | 0ca070e90 2026-12-26 |
-| `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
-| `flavour-and-angular-analysis.md` | hep-statistics | 7.6 | no | 3 | - | 39bc42e41 2026-12-20 |
-| `inference-recipes.md` | hep-statistics | 38.2 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | e5c5bb7f4 2026-12-24 |
-| `likelihood-fitting.md` | hep-statistics | 11.7 | yes | 18 | hep-computing, hep-detector, hep-measurement | 4d07e5985 2026-12-12 |
-| `matrix-element-method.md` | hep-statistics | 8.4 | no | 5 | - | 423ef15ca 2026-12-17 |
-| `ml-assisted-inference.md` | hep-statistics | 6.4 | yes | 8 | hep-ml | 054b102d5 2026-12-16 |
-| `multiple-testing.md` | hep-statistics | 17.7 | no | 10 | hep-detector, hep-measurement | 9598d7840 2026-12-17 |
-| `nonparametric-background.md` | hep-statistics | 10.2 | no | 4 | - | 2076edb83 2026-12-10 |
-| `nuisance-modeling.md` | hep-statistics | 32.2 | yes | 16 | hep-computing, hep-measurement | e87ad6991 2026-12-12 |
-| `pdf-fit-statistics.md` | hep-statistics | 8.2 | yes | 6 | hep-theory | 3acfb97ac 2026-12-17 |
-| `python-api.md` | hep-statistics | 8.9 | no | 3 | - | 7fe79f840 2026-12-12 |
-| `resampling.md` | hep-statistics | 16.6 | no | 10 | hep-measurement | d8ae89478 2026-12-25 |
-| `resonance-searches.md` | hep-statistics | 13.1 | no | 2 | - | 25f6b114b 2026-12-25 |
-| `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
-| `simcal.md` | hep-statistics | 4.9 | yes | 5 | - | 55e0394d0 2026-12-20 |
-| `skill-scripts.md` | hep-statistics | 15.0 | no | 6 | - | e5c5bb7f4 2026-12-24 |
-| `state-space-models.md` | hep-statistics | 9.6 | no | 4 | - | b5f00c25d 2026-12-17 |
-| `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
-| `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
-| `time-series-inference.md` | hep-statistics | 24.7 | yes | 19 | hep-detector, hep-measurement | 6eeb36a9e 2026-12-17 |
-| `two-sample.md` | hep-statistics | 16.7 | no | 9 | hep-ml | b88427571 2026-12-08 |
-| `unfolding.md` | hep-statistics | 11.3 | yes | 33 | hep-detector, hep-measurement | 6686eb265 2026-12-10 |
-| `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 6 | hep-statistics | 83ae4f6b3 2026-10-13 |
-| `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
-| `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | d03e18b4d 2026-11-29 |
-| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | 47ada7c88 2026-11-29 |
-| `cosmic-ray-propagation.md` | hep-theory | 25.8 | yes | 26 | hep-detector | 1b949c350 2026-12-16 |
-| `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
-| `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
-| `dis-structure-functions.md` | hep-theory | 13.2 | no | 12 | hep-measurement | 635de4d7f 2026-12-24 |
-| `drell-yan.md` | hep-theory | 10.9 | no | 5 | - | 9648218d4 2026-10-23 |
-| `event-generation.md` | hep-theory | 14.8 | yes | 9 | hep-detector, hep-measurement, hep-statistics | 839c78a66 2026-12-24 |
-| `exclusive-and-gpd.md` | hep-theory | 6.9 | no | 3 | - | 2414de9a3 2026-10-23 |
-| `fragmentation-functions.md` | hep-theory | 3.9 | no | 3 | - | bd9d753e9 2026-10-23 |
-| `global-fits-theory-inputs.md` | hep-theory | 4.9 | no | 2 | hep-statistics | 6c7b8ea31 2026-10-23 |
-| `hadron-structure-essentials.md` | hep-theory | 7.0 | yes | 17 | - | 635de4d7f 2026-12-24 |
-| `higher-order-predictions.md` | hep-theory | 4.4 | yes | 7 | - | bb6cb81eb 2026-10-23 |
-| `light-nuclei-coalescence.md` | hep-theory | 4.0 | yes | 5 | - | 7321e6dcb 2026-10-17 |
-| `mathematical-reasoning-and-proof.md` | hep-theory | 9.1 | yes | 8 | hep-authoring, hep-citations, hep-statistics | ebb581365 2026-10-19 |
-| `neutrino-oscillations.md` | hep-theory | 4.9 | yes | 8 | hep-measurement, hep-review, hep-statistics | 021e6546f 2026-12-16 |
-| `nuclear-cross-sections.md` | hep-theory | 7.8 | yes | 5 | hep-detector, hep-measurement | 151889fbb 2026-10-17 |
-| `nuclear-parton-effects.md` | hep-theory | 11.1 | no | 11 | hep-measurement, hep-statistics | f046cc692 2026-10-23 |
-| `nuclear-physics-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 87421c118 2026-10-17 |
-| `particle-physics-essentials.md` | hep-theory | 4.4 | yes | 4 | - | c0b6b6d89 2026-10-17 |
-| `pdfs-and-lhapdf.md` | hep-theory | 6.5 | yes | 8 | - | f046cc692 2026-10-23 |
-| `polarized-dis.md` | hep-theory | 7.6 | no | 4 | hep-measurement | 9648218d4 2026-10-23 |
-| `recasting-toolchain.md` | hep-theory | 3.7 | yes | 4 | hep-statistics | b04cd99f6 2026-12-11 |
-| `regularization-and-schemes.md` | hep-theory | 8.8 | yes | 6 | hep-computing | 16214af17 2026-10-26 |
-| `selection-rules.md` | hep-theory | 7.7 | yes | 3 | - | 195e4d1e1 2026-10-13 |
-| `sidis-and-tmd.md` | hep-theory | 9.2 | no | 7 | - | bd9d753e9 2026-10-23 |
-| `small-x-and-saturation.md` | hep-theory | 6.9 | no | 3 | - | 2414de9a3 2026-10-23 |
-| `smeft-and-eft.md` | hep-theory | 3.8 | yes | 3 | - | 87bf97e36 2026-12-16 |
-| `solar-modulation-models.md` | hep-theory | 8.4 | no | 7 | hep-measurement | eb3e6eba8 2026-11-27 |
+| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | untracked |
+| `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | untracked |
+| `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | untracked |
+| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | untracked |
+| `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 17 | hep-citations, hep-computing | untracked |
+| `code-review-report.md` | hep-authoring | 5.5 | no | 4 | - | untracked |
+| `code-to-methodology-synthesis.md` | hep-authoring | 5.7 | no | 2 | - | untracked |
+| `collaboration-results-lifecycle.md` | hep-authoring | 3.8 | no | 8 | - | untracked |
+| `comment-and-reply-exchange.md` | hep-authoring | 3.4 | yes | 4 | - | untracked |
+| `conflict-of-interest-and-ethics-statements.md` | hep-authoring | 2.6 | no | 1 | - | untracked |
+| `diagram-captions.md` | hep-authoring | 3.7 | no | 2 | - | untracked |
+| `diagram-figure-style.md` | hep-authoring | 6.7 | no | 3 | - | untracked |
+| `diagrams-computer-science.md` | hep-authoring | 5.6 | no | 2 | - | untracked |
+| `diagrams-hep.md` | hep-authoring | 7.6 | no | 2 | - | untracked |
+| `diagrams-statistics.md` | hep-authoring | 6.3 | no | 3 | hep-statistics | untracked |
+| `equation-and-notation-auditing.md` | hep-authoring | 4.4 | no | 6 | hep-statistics, hep-theory | untracked |
+| `erratum-and-corrigendum-drafting.md` | hep-authoring | 4.5 | no | 3 | - | untracked |
+| `evidence-linked-writing.md` | hep-authoring | 5.7 | yes | 7 | hep-citations | untracked |
+| `figures-and-tables.md` | hep-authoring | 9.3 | yes | 11 | hep-citations | untracked |
+| `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | untracked |
+| `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | untracked |
+| `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | untracked |
+| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | untracked |
+| `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | untracked |
+| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | untracked |
+| `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | untracked |
+| `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | untracked |
+| `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | untracked |
+| `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | untracked |
+| `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | untracked |
+| `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | untracked |
+| `paper-argument-design.md` | hep-authoring | 7.5 | yes | 10 | - | untracked |
+| `paper-genre-variants.md` | hep-authoring | 14.7 | yes | 9 | - | untracked |
+| `paper-planning.md` | hep-authoring | 15.8 | yes | 15 | - | untracked |
+| `paper-structure.md` | hep-authoring | 20.6 | yes | 18 | hep-citations | untracked |
+| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | untracked |
+| `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | untracked |
+| `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | untracked |
+| `plantuml-patterns.md` | hep-authoring | 3.6 | no | 1 | - | untracked |
+| `poster-and-talk-design.md` | hep-authoring | 6.2 | yes | 5 | - | untracked |
+| `preprint-to-journal-reconciliation.md` | hep-authoring | 2.9 | no | 3 | - | untracked |
+| `preregistration-and-registered-reports.md` | hep-authoring | 3.5 | no | 1 | - | untracked |
+| `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | untracked |
+| `reviewer-style-assessment.md` | hep-authoring | 9.3 | yes | 8 | - | untracked |
+| `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | untracked |
+| `scientific-style.md` | hep-authoring | 15.7 | no | 21 | hep-citations, hep-review, hep-statistics | untracked |
+| `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | untracked |
+| `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | untracked |
+| `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | untracked |
+| `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | untracked |
+| `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | untracked |
+| `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | untracked |
+| `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | untracked |
+| `claim-evidence-mapping.md` | hep-citations | 7.6 | yes | 16 | hep-authoring, hep-review, hep-statistics, hep-theory | untracked |
+| `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | untracked |
+| `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | untracked |
+| `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | untracked |
+| `literature-lookup-recipes.md` | hep-citations | 6.0 | yes | 7 | - | untracked |
+| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | untracked |
+| `primary-sources-and-version-checks.md` | hep-citations | 14.0 | yes | 11 | hep-detector, hep-measurement | untracked |
+| `reading-papers.md` | hep-citations | 9.9 | yes | 10 | hep-authoring, hep-statistics | untracked |
+| `systematic-review-screening.md` | hep-citations | 3.1 | yes | 3 | - | untracked |
+| `acceptance-criteria.md` | hep-computing | 3.7 | no | 3 | - | untracked |
+| `agile-development-guide.md` | hep-computing | 10.9 | yes | 8 | hep-ml | untracked |
+| `analysis-data-pipelines.md` | hep-computing | 12.6 | yes | 11 | hep-measurement | untracked |
+| `analysis-workflows.md` | hep-computing | 9.1 | yes | 7 | - | untracked |
+| `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | untracked |
+| `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | untracked |
+| `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | untracked |
+| `batch-site-nstccore-slurm.md` | hep-computing | 11.7 | no | 1 | - | untracked |
+| `cmake-and-build.md` | hep-computing | 2.9 | yes | 6 | - | untracked |
+| `columnar-and-large-scale-data.md` | hep-computing | 4.5 | yes | 4 | - | untracked |
+| `cpp-balanced-design-guidelines.md` | hep-computing | 6.6 | yes | 4 | hep-ml | untracked |
+| `crash-and-memory-debugging.md` | hep-computing | 8.2 | yes | 8 | - | untracked |
+| `design-and-estimation.md` | hep-computing | 5.1 | no | 3 | - | untracked |
+| `engineering-playbook.md` | hep-computing | 13.3 | yes | 6 | - | untracked |
+| `environments-and-containers.md` | hep-computing | 6.9 | yes | 9 | - | untracked |
+| `event-display-checklist.md` | hep-computing | 3.0 | yes | 3 | - | untracked |
+| `event-display-facts.md` | hep-computing | 10.5 | yes | 6 | - | untracked |
+| `event-displays.md` | hep-computing | 10.6 | yes | 4 | - | untracked |
+| `host-notes.md` | hep-computing | 5.6 | no | 2 | - | untracked |
+| `implementation-discipline.md` | hep-computing | 7.6 | no | 3 | - | untracked |
+| `loop-engineering.md` | hep-computing | 7.0 | no | 7 | - | untracked |
+| `numerical-and-computational-methods.md` | hep-computing | 9.3 | yes | 7 | hep-authoring, hep-citations, hep-theory | untracked |
+| `performance-profiling.md` | hep-computing | 6.7 | yes | 5 | - | untracked |
+| `preservation-checklist.md` | hep-computing | 3.8 | yes | 3 | - | untracked |
+| `prompt-engineering-and-token-optimization.md` | hep-computing | 9.4 | no | 3 | - | untracked |
+| `python-balanced-design-guidelines.md` | hep-computing | 7.5 | yes | 8 | hep-ml | untracked |
+| `python-hep-coding-patterns.md` | hep-computing | 7.8 | yes | 10 | - | untracked |
+| `research-workflow-control.md` | hep-computing | 24.8 | no | 6 | hep-detector, hep-statistics | untracked |
+| `risk-and-quality.md` | hep-computing | 7.4 | no | 3 | - | untracked |
+| `root-balanced-design-guidelines.md` | hep-computing | 37.3 | yes | 10 | - | untracked |
+| `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | untracked |
+| `root-usage-patterns.md` | hep-computing | 7.0 | yes | 7 | hep-measurement, hep-ml | untracked |
+| `semantic-naming.md` | hep-computing | 17.5 | yes | 42 | hep-authoring, hep-citations, hep-detector, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | untracked |
+| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.8 | no | 5 | hep-detector | untracked |
+| `software-architecture.md` | hep-computing | 7.8 | no | 4 | - | untracked |
+| `status-updates-and-completion.md` | hep-computing | 2.0 | no | 2 | - | untracked |
+| `storage-cern-eos.md` | hep-computing | 13.4 | yes | 4 | - | untracked |
+| `symbolic-and-numerical-computation.md` | hep-computing | 7.0 | yes | 4 | - | untracked |
+| `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | untracked |
+| `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | untracked |
+| `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | untracked |
+| `beam-test-measurements.md` | hep-detector | 24.6 | no | 4 | - | untracked |
+| `calibration-and-alignment.md` | hep-detector | 23.5 | yes | 44 | hep-computing, hep-measurement, hep-statistics | untracked |
+| `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | untracked |
+| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.7 | no | 5 | - | untracked |
+| `calorimetry-ecal-hcal.md` | hep-detector | 18.9 | yes | 19 | - | untracked |
+| `charge-confusion.md` | hep-detector | 13.6 | yes | 8 | - | untracked |
+| `cherenkov-imaging-variants-and-photosensors.md` | hep-detector | 15.2 | no | 14 | hep-citations | untracked |
+| `cherenkov-ring-reconstruction.md` | hep-detector | 25.7 | no | 7 | - | untracked |
+| `core-detector-equations.md` | hep-detector | 11.5 | no | 8 | - | untracked |
+| `cosmic-ray-spectrum-and-composition.md` | hep-detector | 12.8 | no | 15 | hep-citations, hep-measurement, hep-statistics | untracked |
+| `data-mc-validation-and-detector-systematics.md` | hep-detector | 13.0 | yes | 11 | - | untracked |
+| `detector-case-studies-and-checklists.md` | hep-detector | 14.1 | no | 5 | - | untracked |
+| `detector-comparison-tables.md` | hep-detector | 18.1 | no | 7 | - | untracked |
+| `detector-design-principles.md` | hep-detector | 6.1 | yes | 5 | - | untracked |
+| `detector-glossary.md` | hep-detector | 6.1 | no | 6 | - | untracked |
+| `detector-inputs-to-absolute-measurements.md` | hep-detector | 21.8 | no | 6 | hep-measurement | untracked |
+| `detector-measurement-framework.md` | hep-detector | 15.3 | yes | 16 | hep-citations, hep-measurement | untracked |
+| `detector-principles-bibliography-calibration.md` | hep-detector | 18.3 | no | 8 | - | untracked |
+| `detector-principles-bibliography-calorimetry.md` | hep-detector | 14.2 | no | 8 | - | untracked |
+| `detector-principles-bibliography-muon-systems.md` | hep-detector | 6.9 | no | 5 | - | untracked |
+| `detector-principles-bibliography-particle-identification.md` | hep-detector | 9.2 | no | 4 | - | untracked |
+| `detector-principles-bibliography-radiation.md` | hep-detector | 5.3 | no | 3 | - | untracked |
+| `detector-principles-bibliography-transition-radiation.md` | hep-detector | 6.9 | no | 6 | - | untracked |
+| `detector-principles-bibliography.md` | hep-detector | 38.4 | no | 18 | - | untracked |
+| `detector-principles-summary.md` | hep-detector | 14.5 | yes | 5 | - | untracked |
+| `detector-simulation.md` | hep-detector | 15.3 | yes | 20 | hep-ml, hep-theory | untracked |
+| `detector-systems-overview.md` | hep-detector | 12.7 | no | 15 | hep-measurement | untracked |
+| `dirc-and-time-of-propagation-reconstruction.md` | hep-detector | 15.0 | no | 6 | - | untracked |
+| `dis-kinematic-reconstruction.md` | hep-detector | 12.6 | no | 8 | hep-measurement, hep-theory | untracked |
+| `event-reconstruction.md` | hep-detector | 22.8 | no | 19 | hep-computing | untracked |
+| `event-time-and-timing-association.md` | hep-detector | 24.3 | no | 4 | - | untracked |
+| `extensive-air-showers.md` | hep-detector | 9.0 | yes | 13 | hep-citations | untracked |
+| `frequency-and-scan-encoded-spectroscopy-reconstruction.md` | hep-detector | 24.6 | no | 2 | - | untracked |
+| `front-end-calibration.md` | hep-detector | 6.2 | no | 6 | - | untracked |
+| `front-end-electronics-and-signal-processing.md` | hep-detector | 23.3 | yes | 21 | hep-ml | untracked |
+| `front-end-waveform-processing.md` | hep-detector | 17.9 | no | 9 | - | untracked |
+| `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | untracked |
+| `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | untracked |
+| `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | untracked |
+| `geant4-study-protocol.md` | hep-detector | 51.6 | no | 17 | hep-citations | untracked |
+| `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | untracked |
+| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | untracked |
+| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | untracked |
+| `hardware-qualification-and-stress-screening.md` | hep-detector | 17.8 | no | 2 | - | untracked |
+| `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | untracked |
+| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 32.0 | no | 11 | - | untracked |
+| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 13 | - | untracked |
+| `multimessenger-analysis.md` | hep-detector | 7.1 | no | 2 | - | untracked |
+| `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.2 | no | 7 | - | untracked |
+| `muon-systems.md` | hep-detector | 24.6 | no | 15 | hep-citations | untracked |
+| `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | untracked |
+| `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.6 | no | 21 | - | untracked |
+| `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | untracked |
+| `nuclear-interactions-in-detector-material.md` | hep-detector | 7.4 | yes | 8 | hep-measurement, hep-theory | untracked |
+| `operating-conditions-and-environmental-corrections.md` | hep-detector | 16.7 | no | 2 | - | untracked |
+| `particle-identification.md` | hep-detector | 19.9 | yes | 38 | hep-measurement | untracked |
+| `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | untracked |
+| `photon-likelihood-reconstruction.md` | hep-detector | 18.2 | yes | 12 | - | untracked |
+| `physics-objects-jets-btagging-met.md` | hep-detector | 8.5 | no | 8 | hep-measurement, hep-ml | untracked |
+| `radiation-and-aging-effects.md` | hep-detector | 29.6 | no | 9 | - | untracked |
+| `readout-digitization-and-overlay.md` | hep-detector | 9.6 | no | 4 | - | untracked |
+| `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | untracked |
+| `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.8 | yes | 15 | hep-computing | untracked |
+| `resolution-shape-models.md` | hep-detector | 25.0 | no | 12 | hep-statistics | untracked |
+| `response-and-forward-folding.md` | hep-detector | 16.1 | yes | 19 | hep-computing, hep-measurement, hep-statistics | untracked |
+| `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | untracked |
+| `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 16 | hep-citations | untracked |
+| `silicon-hit-reconstruction.md` | hep-detector | 24.8 | no | 7 | - | untracked |
+| `simulation-calibration/dirc.md` | hep-detector | 5.1 | no | 3 | - | untracked |
+| `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | untracked |
+| `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | untracked |
+| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | untracked |
+| `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | untracked |
+| `simulation-calibration/rich.md` | hep-detector | 5.5 | no | 3 | - | untracked |
+| `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | untracked |
+| `simulation-calibration/tracker.md` | hep-detector | 6.4 | no | 3 | - | untracked |
+| `simulation-calibration/trd.md` | hep-detector | 4.7 | no | 4 | - | untracked |
+| `space-based-direct-detection.md` | hep-detector | 21.3 | yes | 28 | hep-citations, hep-measurement, hep-statistics | untracked |
+| `system-design-workflow.md` | hep-detector | 31.1 | no | 7 | hep-statistics | untracked |
+| `threshold-and-quantum-sensor-reconstruction.md` | hep-detector | 19.1 | no | 1 | - | untracked |
+| `timestream-to-map-reconstruction.md` | hep-detector | 7.4 | no | 2 | - | untracked |
+| `timing-detectors.md` | hep-detector | 25.6 | no | 18 | - | untracked |
+| `track-fit-extensions-and-material-mapping.md` | hep-detector | 26.0 | no | 7 | - | untracked |
+| `tracking-and-vertexing.md` | hep-detector | 23.7 | yes | 29 | hep-citations | untracked |
+| `transition-radiation-detectors.md` | hep-detector | 21.3 | no | 6 | - | untracked |
+| `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | untracked |
+| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 21 | hep-measurement | untracked |
+| `analysis-design.md` | hep-measurement | 16.7 | yes | 26 | hep-computing, hep-detector, hep-review, hep-statistics | untracked |
+| `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | untracked |
+| `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | untracked |
+| `correction-chain.md` | hep-measurement | 23.1 | yes | 30 | hep-detector, hep-statistics, hep-theory | untracked |
+| `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | untracked |
+| `dis-measurements.md` | hep-measurement | 24.8 | no | 9 | hep-detector, hep-theory | untracked |
+| `hep-measurement-guide.md` | hep-measurement | 16.1 | yes | 12 | hep-detector | untracked |
+| `histograms-efficiencies.md` | hep-measurement | 9.8 | yes | 16 | hep-computing, hep-detector, hep-statistics | untracked |
+| `measurements-and-unfolding.md` | hep-measurement | 19.0 | yes | 14 | hep-detector, hep-statistics | untracked |
+| `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.7 | no | 11 | hep-detector, hep-statistics | untracked |
+| `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | untracked |
+| `review-and-artifacts.md` | hep-measurement | 11.3 | yes | 11 | - | untracked |
+| `systematics.md` | hep-measurement | 16.1 | yes | 54 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | untracked |
+| `weights-normalization.md` | hep-measurement | 9.9 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | untracked |
+| `ablation-and-design-review.md` | hep-ml | 3.4 | no | 13 | hep-authoring | untracked |
+| `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | untracked |
+| `checkpointing.md` | hep-ml | 6.0 | no | 5 | - | untracked |
+| `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | untracked |
+| `data-loading.md` | hep-ml | 1.8 | no | 3 | - | untracked |
+| `data-strategy.md` | hep-ml | 3.0 | no | 4 | - | untracked |
+| `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | untracked |
+| `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | untracked |
+| `detector-signal-ml.md` | hep-ml | 1.5 | yes | 3 | - | untracked |
+| `distributed-training.md` | hep-ml | 4.6 | no | 4 | - | untracked |
+| `efficient-finetuning.md` | hep-ml | 2.5 | no | 5 | - | untracked |
+| `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | untracked |
+| `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | untracked |
+| `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | untracked |
+| `fast-simulation-validation.md` | hep-ml | 6.7 | yes | 8 | hep-detector | untracked |
+| `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | untracked |
+| `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | untracked |
+| `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | untracked |
+| `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | untracked |
+| `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | untracked |
+| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 7.6 | no | 7 | - | untracked |
+| `ml-analysis-training-and-data.md` | hep-ml | 14.7 | no | 9 | - | untracked |
+| `ml-analysis-validation-and-deployment.md` | hep-ml | 3.3 | no | 6 | - | untracked |
+| `ml-analysis-weights.md` | hep-ml | 6.6 | no | 10 | - | untracked |
+| `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | untracked |
+| `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | untracked |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 18.8 | yes | 16 | hep-detector | untracked |
+| `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | untracked |
+| `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | untracked |
+| `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | untracked |
+| `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | untracked |
+| `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | untracked |
+| `robustness-and-distribution-shift.md` | hep-ml | 5.3 | yes | 13 | hep-statistics | untracked |
+| `sbi-training.md` | hep-ml | 5.4 | yes | 7 | hep-statistics | untracked |
+| `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | untracked |
+| `sequence-models.md` | hep-ml | 2.2 | no | 4 | - | untracked |
+| `serving-architecture.md` | hep-ml | 1.9 | no | 2 | - | untracked |
+| `space-and-astroparticle-ml.md` | hep-ml | 9.6 | yes | 6 | hep-detector | untracked |
+| `tensor-shapes.md` | hep-ml | 1.9 | no | 1 | - | untracked |
+| `training-at-scale.md` | hep-ml | 3.1 | no | 6 | - | untracked |
+| `training-loop.md` | hep-ml | 1.1 | no | 4 | - | untracked |
+| `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | untracked |
+| `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | untracked |
+| `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 12 | hep-statistics | untracked |
+| `domains/citations.md` | hep-review | 4.9 | no | 10 | hep-authoring, hep-citations | untracked |
+| `domains/computing.md` | hep-review | 1.8 | no | 5 | - | untracked |
+| `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | untracked |
+| `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | untracked |
+| `domains/manuscript.md` | hep-review | 13.7 | no | 11 | hep-authoring | untracked |
+| `domains/statistics.md` | hep-review | 2.1 | no | 36 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | untracked |
+| `evaluation-and-claims.md` | hep-review | 3.6 | yes | 2 | - | untracked |
+| `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | untracked |
+| `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | untracked |
+| `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | untracked |
+| `support-matrix.md` | hep-review | 6.3 | yes | 8 | hep-authoring | untracked |
+| `workflow-and-tiers.md` | hep-review | 6.8 | yes | 3 | - | untracked |
+| `applicability.md` | hep-statistics | 15.9 | no | 105 | - | untracked |
+| `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | untracked |
+| `attribution-in-correlations.md` | hep-statistics | 13.6 | no | 3 | hep-authoring, hep-citations | untracked |
+| `combinations.md` | hep-statistics | 7.4 | yes | 14 | hep-review | untracked |
+| `core-stats-commands.md` | hep-statistics | 245.0 | yes | 38 | hep-detector, hep-measurement, hep-theory | untracked |
+| `core-stats-guide.md` | hep-statistics | 7.5 | yes | 27 | hep-detector, hep-measurement | untracked |
+| `cutflow-statistics.md` | hep-statistics | 18.6 | no | 8 | hep-measurement | untracked |
+| `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | untracked |
+| `flavour-and-angular-analysis.md` | hep-statistics | 7.6 | no | 3 | - | untracked |
+| `inference-recipes.md` | hep-statistics | 38.2 | yes | 22 | hep-detector, hep-measurement, hep-ml, hep-review | untracked |
+| `likelihood-fitting.md` | hep-statistics | 11.7 | yes | 18 | hep-computing, hep-detector, hep-measurement | untracked |
+| `matrix-element-method.md` | hep-statistics | 8.4 | no | 5 | - | untracked |
+| `ml-assisted-inference.md` | hep-statistics | 6.4 | yes | 8 | hep-ml | untracked |
+| `multiple-testing.md` | hep-statistics | 17.7 | no | 10 | hep-detector, hep-measurement | untracked |
+| `nonparametric-background.md` | hep-statistics | 10.2 | no | 4 | - | untracked |
+| `nuisance-modeling.md` | hep-statistics | 32.2 | yes | 16 | hep-computing, hep-measurement | untracked |
+| `pdf-fit-statistics.md` | hep-statistics | 8.2 | yes | 6 | hep-theory | untracked |
+| `python-api.md` | hep-statistics | 8.9 | no | 3 | - | untracked |
+| `resampling.md` | hep-statistics | 16.6 | no | 10 | hep-measurement | untracked |
+| `resonance-searches.md` | hep-statistics | 13.1 | no | 2 | - | untracked |
+| `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | untracked |
+| `simcal.md` | hep-statistics | 4.9 | yes | 5 | - | untracked |
+| `skill-scripts.md` | hep-statistics | 15.0 | no | 6 | - | untracked |
+| `state-space-models.md` | hep-statistics | 9.6 | no | 4 | - | untracked |
+| `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | untracked |
+| `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | untracked |
+| `time-series-inference.md` | hep-statistics | 24.7 | yes | 19 | hep-detector, hep-measurement | untracked |
+| `two-sample.md` | hep-statistics | 16.7 | no | 9 | hep-ml | untracked |
+| `unfolding.md` | hep-statistics | 11.3 | yes | 33 | hep-detector, hep-measurement | untracked |
+| `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 6 | hep-statistics | untracked |
+| `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | untracked |
+| `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | untracked |
+| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | untracked |
+| `cosmic-ray-propagation.md` | hep-theory | 25.8 | yes | 26 | hep-detector | untracked |
+| `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | untracked |
+| `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | untracked |
+| `dis-structure-functions.md` | hep-theory | 13.2 | no | 12 | hep-measurement | untracked |
+| `drell-yan.md` | hep-theory | 10.9 | no | 5 | - | untracked |
+| `event-generation.md` | hep-theory | 14.8 | yes | 9 | hep-detector, hep-measurement, hep-statistics | untracked |
+| `exclusive-and-gpd.md` | hep-theory | 6.9 | no | 3 | - | untracked |
+| `fragmentation-functions.md` | hep-theory | 3.9 | no | 3 | - | untracked |
+| `global-fits-theory-inputs.md` | hep-theory | 4.9 | no | 2 | hep-statistics | untracked |
+| `hadron-structure-essentials.md` | hep-theory | 7.0 | yes | 17 | - | untracked |
+| `higher-order-predictions.md` | hep-theory | 4.4 | yes | 7 | - | untracked |
+| `light-nuclei-coalescence.md` | hep-theory | 4.0 | yes | 5 | - | untracked |
+| `mathematical-reasoning-and-proof.md` | hep-theory | 9.1 | yes | 8 | hep-authoring, hep-citations, hep-statistics | untracked |
+| `neutrino-oscillations.md` | hep-theory | 4.9 | yes | 8 | hep-measurement, hep-review, hep-statistics | untracked |
+| `nuclear-cross-sections.md` | hep-theory | 7.8 | yes | 5 | hep-detector, hep-measurement | untracked |
+| `nuclear-parton-effects.md` | hep-theory | 11.1 | no | 11 | hep-measurement, hep-statistics | untracked |
+| `nuclear-physics-essentials.md` | hep-theory | 4.6 | yes | 4 | - | untracked |
+| `particle-physics-essentials.md` | hep-theory | 4.4 | yes | 4 | - | untracked |
+| `pdfs-and-lhapdf.md` | hep-theory | 6.5 | yes | 8 | - | untracked |
+| `polarized-dis.md` | hep-theory | 7.6 | no | 4 | hep-measurement | untracked |
+| `recasting-toolchain.md` | hep-theory | 3.7 | yes | 4 | hep-statistics | untracked |
+| `regularization-and-schemes.md` | hep-theory | 8.8 | yes | 6 | hep-computing | untracked |
+| `selection-rules.md` | hep-theory | 7.7 | yes | 3 | - | untracked |
+| `sidis-and-tmd.md` | hep-theory | 9.2 | no | 7 | - | untracked |
+| `small-x-and-saturation.md` | hep-theory | 6.9 | no | 3 | - | untracked |
+| `smeft-and-eft.md` | hep-theory | 3.8 | yes | 3 | - | untracked |
+| `solar-modulation-models.md` | hep-theory | 8.4 | no | 7 | hep-measurement | untracked |

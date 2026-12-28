@@ -208,6 +208,7 @@ class SentinelTests(ToolCase):
                  "rounded finer": np.round(peak, 1), "whole numbers": np.round(peak), "counts": rng.poisson(1.2, n),
                  "steep counts": rng.geometric(0.9, n) - 1, "charge": rng.choice([-1, 1], n), "charge with 0": rng.choice([-1, 0, 1], n),
                  "rare flag": rng.random(n) < 0.002, "codes": rng.choice([11, 13, 211, 2212], n), "phi": rng.uniform(-np.pi, np.pi, n),
+                 "a value 12 times": np.concatenate([np.zeros(12), rng.normal(size=4988)]),
                  "many counts": rng.poisson(300, n), "heavy tail": rng.pareto(1.5, n)}
         for name, column in cases.items():
             with self.subTest(name=name):

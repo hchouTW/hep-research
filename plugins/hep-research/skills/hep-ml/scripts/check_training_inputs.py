@@ -8,7 +8,7 @@ Checks (names for --skip):
                -1 below a feature that is never negative, or the limit of a number type, outside the range of the rest; nines and
                limits count from two rows on. far-spike: a repeated value further from the rest (5 or more values) than the rest is
                wide. repeated-extreme and repeated-value: a value at least --spike-ratio times as frequent as the 20 values next
-               to it, and 4 times more so than the fifth such value, in a feature with 50 or more distinct values; a feature with
+               to it, and 6 times more so than the fifth such value, in a feature with 50 or more distinct values; a feature with
                only whole numbers is tested at its maximum only, since small counts repeat by nature. "Repeated" is
                --min-fraction of the rows, and at least 10. NaN and infinity are reported too. No default: -1 in whole numbers
                that have 1 but not 0 (a charge), and a far positive value among fewer than 50 repeated ones (a code, a mass point)
@@ -101,7 +101,7 @@ BINS = 100
 BIN_ROWS = 20             # rows per bin at least
 SEPARATION_CHANCE = 0.001  # probability of a separation finding by chance, all features and classes together
 MAX_UNSPLIT = 0.01        # share of rows without a split from which the split check is incomplete
-STANDS_OUT = 4            # a spike against the fifth strongest value of the feature
+STANDS_OUT = 6            # a spike against the fifth strongest value of the feature
 EXAMPLES = 10             # event keys listed per finding
 NINES = re.compile(r"-?9{2,}[0-9]?(\.9+)?")
 TYPE_LIMITS = (2.0 ** 31 - 1, -2.0 ** 31, 2.0 ** 32 - 1, 2.0 ** 63, -2.0 ** 63, 3.4028234663852886e38, -3.4028234663852886e38,

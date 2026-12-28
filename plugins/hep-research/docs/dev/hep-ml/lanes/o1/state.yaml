@@ -4,7 +4,7 @@ branch: task/hep-ml-o1
 product_commit: 57b9be1ef4f0ab87a888f202a0d6031b510d98bb   # later commits change this record folder only
 reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their own
 interface_change: {I1: version 4, commit: 57b9be1ef, tests_failed_before: yes, csv_time: unchanged}
-card_sha256: 6d89d74da78fdfe4b678ab9b5fa76d08de9adb5a30f3aeec858fc027d7e0f58e
+card_sha256: 81dae7ab9832b6d1fce15448fd2a15113c6e088d0168225652ae32aa4e87f528
 interfaces: {provides: [I1], uses: [I4, I5]}
 studies:
   toys: {commit: 930475aa0, base_seed: 20261229, tasks: 8, toys: 3040, core_hours: 0.29, split_test_from: b8823a69a}
