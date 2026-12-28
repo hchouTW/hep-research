@@ -9597,3 +9597,257 @@ Open, not fixed:
 - `propagation_fit.py profile_interval` doubles its step 12 times and then reports the domain bound with the kind `bound-without-crossing`, although it
   did not reach the bound: one datum 100 +- 1 = s e, e = 0.5 +- 0.4999, s in [0, 1e12] gives 1e12; the crossing is at 1.0e6.
 - Direct callers of `newton_fit` (background families, likelihood_limits, shapes, simulator inference and others) do not use `step_edm`.
+
+## HEPSTATS-CORE-ABSOLUTE-SCALES (2026-12-28, login node, E6): steps, tolerances and search ranges that did not follow the scale of the problem
+
+Thirteen defects from an audit of the finite-difference steps, tolerances and search ranges in `core/`, one commit each, starting from `467a4e5d7`.
+Each evidence test was run on the parent of its commit and on the fix. Six are reached from the command line with a wrong number and exit 0: the
+background yield error, the template-fit errors, the naive template fit, the permutation test, the energy test with `--scale none`, and the emulator
+with observables below 1e-12.
+
+### BACKGROUND-YIELD-ERROR-ROUNDING (S1, SFA-2026-160, `655dc939c`)
+
+Cause: the Hessian was a double difference of the predicted counts with the step 1e-4 max(1, |yield|): for a yield near 0 on 1e6 events the change is
+below the rounding of the counts.
+Change: `means_jacobian` takes the derivative with respect to the yield exactly; the Hessian is J diag(n / nu^2) J^T plus one difference of J r.
+Before and after: 588 seeded fits: yields and -ln L identical; error changes: median 1e-6 to 2e-4, at most 0.06% at 1e3 events, 0.2% at 1e4, 2.9% at
+1e5, 21% at 1e6, 25% at 1e7 (the parent is the wrong one). Some false "not converged" at 1e7 events now converge.
+Rule for old results: |yield| < 0.2 sqrt(N): 1 of 46 errors off by more than 1% missed (1.6%), none of 29 above 2%; 1,282 random fits.
+
+| Test in `tests/core/test_background_yield_error.py` | Parent | Fix |
+|---|---|---|
+| test_jacobian_rows | error | pass |
+| test_negative_control_difference_quotients_in_the_yield | pass | pass |
+| test_error_against_a_scipy_profile (oracle, independent-implementation) | fail (assertion) | pass |
+| test_error_against_a_sympy_hessian (oracle, symbolic) | fail (assertion) | pass |
+| test_mc_error_of_a_spurious_yield | fail (assertion) | pass |
+| test_the_response_does_not_depend_on_the_unit_of_the_yield | fail (assertion) | pass |
+
+Mutants: 1 of 1 killed (the parent's code). Grade C3 D3; S1 proposed.
+
+### TEMPLATE-FIT-HESSIAN-ROUNDING (S1, SFA-2026-161, `529a21ed8`, `c0d8b071e`, `cf8c2478c`)
+
+Cause: second differences of ln L of order 1e8 lose everything below 1e-8 of it; the step of 1e-3 sqrt(yield) changes ln L by 1e-6 or less.
+Change: the likelihood functions take `offset=True` for the differences, which leaves out the large constants; `_hessian_cov` enlarges a step that
+changes ln L by less than 1e-5, to at most a quarter of the yield.
+Before and after: 497 random yields: yields identical; 71 errors change by more than 1% (the parent is the wrong one), all others by at most 3.4e-4.
+Against the closed form the fixed errors are right within 0.4%, the parent's off by up to a factor 3. The committed example of isotope_fraction.py:
+values identical, errors change by up to 6.4e-8 (the test's tolerance for the errors is now 1e-6 relative).
+Rule for old results: more than 1e5 data or template events, or an outcome other than converged: 0 of 71 missed; it flags 434 of the 497.
+
+| Test in `tests/core/test_template_fit_hessian.py` | Parent | Fix |
+|---|---|---|
+| test_background_error_against_a_scipy_profile (oracle, independent-implementation) | fail (assertion) | pass |
+| test_errors_against_a_sympy_hessian (oracle, symbolic) | fail (assertion) | pass |
+| test_finite_mc_never_makes_an_error_smaller | fail (assertion) | pass |
+| test_similar_templates | error | pass |
+| test_negative_control_large_terms_in_the_differences | fail (assertion) | pass |
+| test_the_offset_is_a_constant | error | pass |
+| test_a_yield_far_below_its_error | error | pass |
+
+Mutants: 2 of 2 killed (the parent's code; no enlargement of a step that changes ln L too little). Grade C3 D3; S1 proposed.
+
+### RESAMPLE-PERMUTATION-TIE-TOLERANCE (S1, SFA-2026-162, `ae927cf31`, `c0d8b071e`, `cf8c2478c`)
+
+Cause: ties were decided with 1e-12 max(1, |T|).
+Change: `tie_tolerance`: 1e-12 |T| plus the rounding of the data, 1e-14 of their largest absolute value.
+Before and after: 700 random inputs: 280 p-values change, none with a unit above 1e-6.
+Rule for old results: spread below 1e-7: 0 of 280 missed; with 1e-8 one is missed (by 1.6e-4).
+
+| Test in `tests/core/test_permutation_ties.py` | Parent | Fix |
+|---|---|---|
+| test_a_large_offset_keeps_small_differences | pass | pass |
+| test_against_scipy_permutation_test (oracle, independent-implementation) | fail (assertion) | pass |
+| test_exact_enumeration (oracle, exhaustive) | fail (assertion) | pass |
+| test_negative_control_fixed_tolerance | pass | pass |
+| test_random_arrangements_do_not_depend_on_the_unit | fail (assertion) | pass |
+| test_ties_behind_a_large_offset | pass | pass |
+
+Mutants: 3 of 3 killed (the parent's code; no term for the rounding of the data; the rounding of the data taken as 1e-12 of them). Grade C3 D3; S1
+proposed.
+
+### TWO-SAMPLE-ENERGY-TIE-TOLERANCE (S1, SFA-2026-163, `7b18c5939`)
+
+Cause: `_hits` used 1e-12 max(1, |T|); with unscaled data T is a distance.
+Change: 1 is replaced by the mean pooled distance when the data are not scaled.
+Before and after: 500 random inputs: 160 p-values change, none with a spread above 1e-8.
+Rule for old results: spread below 1e-7: 0 of 160 missed.
+
+| Test in `tests/core/test_energy_ties.py` | Parent | Fix |
+|---|---|---|
+| test_energy_against_enumeration (oracle, exhaustive) | fail (assertion) | pass |
+| test_energy_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_energy_does_not_depend_on_the_unit | fail (assertion) | pass |
+| test_negative_control_fixed_tolerance | pass | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the size of the statistic is 1 also for unscaled data). Grade C3 D3; S1 proposed.
+
+### POOLING-REML-ABSOLUTE-SCALE (S1, SFA-2026-164, `c4a65dc31`)
+
+Cause: the ridge 1e-12 was added to the information and the step compared with 1e-10 max(1, v), v the variance.
+Change: the scoring step is solved, and stopped, in v / se^2.
+Before and after: 180 random inputs with one or two parameters: where the segment errors lie between 0.01 and 100, 37 results change by at most
+2.3e-8; the search is up to 40 times shorter for large units.
+Rule for old results: segment_sigma outside [0.01, 100]: 0 of 66 missed.
+
+| Test in `tests/core/test_simcal_pooling_units.py` | Parent | Fix |
+|---|---|---|
+| test_against_the_density_of_the_contrasts (oracle, independent-implementation) | fail (assertion) | pass |
+| test_equal_errors_against_exact_arithmetic (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_absolute_scale | pass | pass |
+| test_no_spread_gives_zero_in_every_unit | pass | pass |
+
+Mutants: 3 of 3 killed (the parent's code; the stopping rule is absolute; the ridge is absolute). Grade C3 D3; S1 proposed.
+
+### FISHER-MIXED-UNITS-DEGENERATE (S2, SFA-2026-165, `bc3474297`)
+
+Cause: the ratio 1e-10 was applied to eigenvalues in the units of the parameters.
+Change: `covariance` and `eigen_screen` use units of 1 / sqrt(F_ii) when the raw ratio fails and no axis is flat in these units.
+Before and after: a matrix that passes the raw ratio takes the unchanged code; the yield-mass example gives 58.73 and 4.040 MeV in MeV, GeV and TeV.
+Rule for old results: only results that reported a degenerate direction can change (by construction).
+
+| Test in `tests/core/test_fisher_mixed_units.py` | Parent | Fix |
+|---|---|---|
+| test_errors_against_scipy_least_squares (oracle, independent-implementation) | fail (assertion) | pass |
+| test_errors_in_exact_arithmetic (oracle, symbolic) | fail (assertion) | pass |
+| test_the_axes_reproduce_the_covariance | fail (assertion) | pass |
+| test_a_parameter_without_information | pass | pass |
+| test_a_real_degeneracy_is_found_in_every_unit | pass | pass |
+| test_an_axis_wider_than_the_box_stays_flat | fail (assertion) | pass |
+| test_an_ordinary_matrix_is_screened_as_before | pass | pass |
+| test_negative_control_eigenvalues_of_the_raw_matrix | pass | pass |
+
+Mutants: 4 of 4 killed (the parent's code; an axis wider than the box is not refused in the rescaled units; the rescaled axes are not converted to the
+fit coordinates; the covariance is not converted back). Grade C3 D3; S2 proposed.
+
+### SHAPE-FIT-FALSE-BOUND (S2, SFA-2026-166, `ad8c3c289`, `0f02f3f37`)
+
+Cause: with one bound the distance was compared with 1e-6 max(1, |value|).
+Change: with one bound the distance must also be below 1e-3 of the error of the parameter; with two bounds nothing changes.
+Before and after: estimates and errors identical; the warning can only disappear.
+Rule for old results: not needed: no number changes.
+
+| Test in `tests/core/test_shape_fit_bound_units.py` | Parent | Fix |
+|---|---|---|
+| test_a_lifetime_far_from_its_bound | fail (assertion) | pass |
+| test_a_value_at_its_bound_is_reported_in_every_unit | pass | pass |
+| test_against_scipy_densities (oracle, independent-implementation) | fail (assertion) | pass |
+| test_an_upper_bound_only | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; a value with one bound is never near it). Grade C2 D3; S2 proposed.
+
+### EMULATOR-CONSTANT-OBSERVABLE-SCALE (S1, SFA-2026-167, `28acf720f`, `0f02f3f37`)
+
+Cause: `varying` compared the spread with 1e-12 max(1, |mean|).
+Change: 1e-12 |mean|; the box tolerance is 1e-12 of the bounds and the width.
+Before and after: 300 random inputs: 67 change, all with a standard deviation below 1e-12.
+Rule for old results: standard deviation below 1e-12: 0 of 67 missed.
+
+| Test in `tests/core/test_simcal_emulator_units.py` | Parent | Fix |
+|---|---|---|
+| test_a_constant_observable_stays_constant | pass | pass |
+| test_length_against_the_density_of_the_contrasts (oracle, independent-implementation) | fail (assertion) | pass |
+| test_length_is_a_maximum_in_exact_arithmetic (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_a_threshold_that_is_not_relative | pass | pass |
+| test_the_design_box_in_a_small_unit | fail (assertion) | pass |
+| test_the_surrogate_does_not_depend_on_the_unit | fail (assertion) | pass |
+
+Mutants: 3 of 3 killed (the parent's code; every observable counts as varying; the design-box tolerance has the floor 1). Grade C3 D3; S1 proposed.
+
+### TEMPLATE-FIT-NAIVE-STALLED (S1, SFA-2026-168, `2a250f362`, `cf8c2478c`)
+
+Cause: Nelder-Mead from one start stalls on the floor of a yield.
+Change: `_fit_naive`: the starts of `_more_starts`, kept when ln L is higher by more than 0.05; used by bb-fit, wbb-fit, the effective likelihood and
+their toys.
+Before and after: 170 random inputs (2 to 5 templates): 149 naive fits within 0.05 of the parent's ln L, 21 higher (up to 943), none lower by more
+than 0.05. The Barlow-Beeston result changes in 12; where checked, its ln L is higher by 0 to 0.25. With a nuisance (weighted model, 3 to 5
+templates) 77 of 429 naive fits were too low, by up to 1.2e4 in ln L; the Barlow-Beeston result changed in 1 of 25, by 0.03 errors.
+Rule for old results: bb-fit, naive outcome other than converged: 0 of 21 and 0 of 12 missed, 79 of 170 flagged. With nuisances the outcome misses 2
+of 77 (one by 10.7 in ln L), so all fits with three or more templates are named; fits with two templates and nuisances were not scanned.
+
+| Test in `tests/core/test_template_fit_naive_maximum.py` | Parent | Fix |
+|---|---|---|
+| test_a_fit_that_reached_the_maximum_is_unchanged | pass | pass |
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_one_start | pass | pass |
+| test_not_below_the_true_yields (oracle, symbolic) | fail (assertion) | pass |
+
+Mutants: 3 of 3 killed (the parent's code; the further starts are never taken; the weighted model keeps one start). Grade C3 D3; S1 proposed.
+
+### SIMULATOR-FIT-ABSOLUTE-BOUND (S1, SFA-2026-169, `0694e90b9`, `14c6d192d`)
+
+Cause: the active-bound test had the tolerance 1e-12.
+Change: exact comparison with the bound.
+Before and after: the simulator-inference and simcal test modules pass unchanged.
+Rule for old results: a parameter value within 1e-12 of its bound (by construction).
+
+| Test in `tests/core/test_engine_bound_units.py` | Parent | Fix |
+|---|---|---|
+| test_a_value_at_its_bound | fail (assertion) | pass |
+| test_a_value_small_against_its_range | fail (assertion) | pass |
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_the_exact_root (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_a_held_component | pass | pass |
+
+Mutants: 2 of 2 killed (the parent's code; a tolerance relative to the range). Grade C3 D3; S1 proposed.
+
+### COMMON-SCALE-SEARCH-RANGE (S1, SFA-2026-169, `41ea18b12`)
+
+Cause: the upper end of the search was not checked.
+Change: the range is doubled while the likelihood still rises.
+Before and after: unchanged when the maximum lies in the old range.
+Rule for old results: a profiled scale equal to 1 + 12 sigma + 5 (by construction).
+
+| Test in `tests/core/test_common_scale_range.py` | Parent | Fix |
+|---|---|---|
+| test_against_scipy_densities (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_the_exact_root (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_the_old_end_is_not_the_maximum | pass | pass |
+| test_with_simulation_statistics | pass | pass |
+
+Mutants: 3 of 3 killed (the parent's code; the golden-section range is not extended; the bisection range is not extended). Grade C3 D3; S1 proposed.
+
+### UNFOLDING-QUANTILE-RANGE (S1, SFA-2026-169, `9658757b1`, `0f02f3f37`)
+
+Cause: the upper end of the search was not checked.
+Change: the range is doubled until it holds the quantile.
+Before and after: identical for a tail of 1e-9 and above.
+Rule for old results: a confidence level above 1 - 1e-10 (by construction).
+
+| Test in `tests/core/test_unfolding_quantile.py` | Parent | Fix |
+|---|---|---|
+| test_a_probability_of_one_is_refused | fail (assertion) | pass |
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_the_exact_distribution (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_the_old_end | pass | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the range is not extended). Grade C3 D3; S1 proposed.
+
+### FISHER-JACOBIAN-STEP (S1, SFA-2026-169, `6c29666c0`, `0f02f3f37`)
+
+Cause: a fixed step.
+Change: the Jacobian is taken with h and h / 2; the result with h is returned unchanged, or refused.
+Before and after: accepted columns identical.
+Rule for old results: a parameter whose error is below 1e-3 or above 1e6 in its unit.
+
+| Test in `tests/core/test_fisher_jacobian_step.py` | Parent | Fix |
+|---|---|---|
+| test_a_parameter_without_effect | pass | pass |
+| test_a_slope_below_the_rounding | fail (assertion) | pass |
+| test_against_scipy_derivative (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_without_the_check | pass | pass |
+| test_ordinary_columns_are_unchanged | pass | pass |
+| test_right_or_refused | fail (assertion) | pass |
+
+Mutants: 3 of 3 killed (the parent's code; the check never refuses; the check refuses every column with a second-order term). Grade C3 D3; S1
+proposed.
+
+Open, not fixed:
+- `emulator._same_point` compares spot-check points within an absolute 1e-12; a parameter with a range below 1e-12 can match a wrong point. It needs the parameter ranges at each caller.
+- To test again after the change of `fit_diagnostics.newton_fit`: the Landau background in GeV and MeV, exponential-sum backgrounds above 1e6 events, and
+  shape-limit, shape-significance and contour of `likelihood_limits.py` with a small signal unit.
+- The template-fit errors of data that the model does not describe at all (ln L more than 1e4 below the saturated model), with a yield near 0 and
+  similar templates, can still be lost to rounding: the enlarged step is limited to a quarter of the yield.
+
+Not tested: real data; coverage. The random inputs are synthetic. Passing checks show software consistency, not physical validity.

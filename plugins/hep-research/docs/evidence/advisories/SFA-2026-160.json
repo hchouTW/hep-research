@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-160",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BACKGROUND-YIELD-ERROR-ROUNDING"
+ ],
+ "summary": "background_functions.py signal-fit and spurious-signal: with a large background and a fitted signal yield that is small against its error, the printed error of the yield was wrong with exit 0, by factors up to 8 in the inputs tried. The yields and the likelihood values were right.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/background_families.py",
+    "skills/hep-statistics/scripts/background_functions.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "1852d04c87c0b088c77c23b7bfa0301eaba35e7d",
+    "introduced_basis": "poisson_hessian was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "655dc939c007e4c3f95a19fe7021e5960f03634b"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "error of the signal yield",
+   "error columns of the spurious-signal table",
+   "pulls and significances computed from these errors"
+  ],
+  "bias": "in both directions: 622 instead of 78 with 3e6 events; in the grid of 588 fits up to 0.2% at 1e4 events, 2.9% at 1e5, 21% at 1e6",
+  "trigger": "more than about 1e4 events in the fit range and a fitted yield close to zero"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/background_families.py",
+    "skills/hep-statistics/scripts/background_functions.py"
+   ],
+   "how_to_recognize": "a signal-fit or spurious-signal result with |yield| below 0.2 sqrt(N), N the events in the fit range, and N above 1e4"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version. The yield does not change; recompute what uses its error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/655dc939c007e4c3f95a19fe7021e5960f03634b"
+ ]
+}

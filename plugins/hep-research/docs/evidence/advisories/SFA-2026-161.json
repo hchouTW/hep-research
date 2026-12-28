@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-161",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TEMPLATE-FIT-HESSIAN-ROUNDING"
+ ],
+ "summary": "template_fit.py (bb-fit, wbb-fit, effective likelihood), and isotope_fraction.py, which uses its fits: with large data or simulation samples the errors of the yields were wrong with exit 0 and outcome converged, by up to a factor 3 in the inputs tried. The yields were right.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/template_fit.py",
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the Hessian of the template fits was added in this commit; isotope_fraction.py was added later; earlier versions were not run for this advisory",
+    "fixed_commit": "529a21ed82e850314d15baa58793b0e4ad936816"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "errors and covariance of the yields and nuisances",
+   "error inflation of the finite-simulation fit",
+   "pull widths of toys with large samples"
+  ],
+  "bias": "in both directions; 71 of 497 random yields off by more than 1%, factors 0.33 to 1.18 at 5e7 simulated events",
+  "trigger": "more than about 1e5 data events, or a template with more than 1e5 simulated events"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/template_fit.py",
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "how_to_recognize": "a template-fit result with more than 1e5 data events or more than 1e5 simulated events in a template, or whose fit outcome is not converged"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version. The yields do not change; recompute what uses the errors.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/529a21ed82e850314d15baa58793b0e4ad936816"
+ ]
+}

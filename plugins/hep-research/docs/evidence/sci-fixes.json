@@ -24336,6 +24336,2275 @@
     "synthetic inputs only"
    ],
    "note": "S1: printed ends (exit 0) were wrong by factors up to 7.3, with no message. CORE_VERSION is not changed here. VALIDATION HEPSTATS-CORE-PROFILE-STEP. Advisory SFA-2026-146."
+  },
+  {
+   "id": "BACKGROUND-YIELD-ERROR-ROUNDING",
+   "title": "core/stats/background_families.py: the error of a signal yield that is small against the background was lost to rounding, because the Hessian was a double difference of the predicted counts with a step of 1e-4 max(1, |yield|) (3e6 events: error 622 instead of 78). The yield enters linearly, so its derivatives are now exact, and the curvature is first derivatives plus one difference",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_background_yield_error.py::Controls::test_jacobian_rows",
+    "tests/core/test_background_yield_error.py::Controls::test_negative_control_difference_quotients_in_the_yield",
+    "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
+    "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_sympy_hessian",
+    "tests/core/test_background_yield_error.py::YieldError::test_mc_error_of_a_spurious_yield",
+    "tests/core/test_background_yield_error.py::YieldError::test_the_response_does_not_depend_on_the_unit_of_the_yield"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
+     "basis": "third-party",
+     "detail": "half the width of the profile interval from scipy.stats Poisson probabilities, minimized by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_sympy_hessian",
+     "basis": "third-party",
+     "detail": "the inverse of the second derivatives that SymPy takes of the Poisson log likelihood at the fitted point",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "467a4e5d7e1e2bd731c026b27fdcca00237288f6",
+    "fix": "655dc939c007e4c3f95a19fe7021e5960f03634b",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_background_yield_error.py::Controls::test_jacobian_rows",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_yield_error.py::Controls::test_negative_control_difference_quotients_in_the_yield",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_sympy_hessian",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_mc_error_of_a_spurious_yield",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_yield_error.py::YieldError::test_the_response_does_not_depend_on_the_unit_of_the_yield",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/background_families.py::poisson_hessian",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_background_yield_error.py::Controls::test_jacobian_rows",
+      "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
+      "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_sympy_hessian",
+      "tests/core/test_background_yield_error.py::YieldError::test_mc_error_of_a_spurious_yield",
+      "tests/core/test_background_yield_error.py::YieldError::test_the_response_does_not_depend_on_the_unit_of_the_yield"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-160."
+  },
+  {
+   "id": "TEMPLATE-FIT-HESSIAN-ROUNDING",
+   "title": "core/stats/template_fit.py: the errors of the template fits came from second differences of a log likelihood that carries large constants, so with large data or simulation samples they were wrong by up to a factor 3 with outcome converged. The constants are removed before the difference, and a step that changes ln L by less than 1e-5 is enlarged",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_template_fit_hessian.py::LargeSamples::test_background_error_against_a_scipy_profile",
+    "tests/core/test_template_fit_hessian.py::LargeSamples::test_errors_against_a_sympy_hessian",
+    "tests/core/test_template_fit_hessian.py::LargeSamples::test_finite_mc_never_makes_an_error_smaller",
+    "tests/core/test_template_fit_hessian.py::LargeSamples::test_similar_templates",
+    "tests/core/test_template_fit_hessian.py::Offset::test_negative_control_large_terms_in_the_differences",
+    "tests/core/test_template_fit_hessian.py::Offset::test_the_offset_is_a_constant",
+    "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_background_error_against_a_scipy_profile",
+     "basis": "third-party",
+     "detail": "half the width of the profile interval from scipy.stats Poisson probabilities",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_errors_against_a_sympy_hessian",
+     "basis": "third-party",
+     "detail": "the second derivatives that SymPy takes of the Poisson log likelihood",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "655dc939c007e4c3f95a19fe7021e5960f03634b",
+    "fix": "529a21ed82e850314d15baa58793b0e4ad936816",
+    "follow_up": [
+     "c0d8b071e16a84c627728be002de7d589ab65c93",
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_background_error_against_a_scipy_profile",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_errors_against_a_sympy_hessian",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_finite_mc_never_makes_an_error_smaller",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::LargeSamples::test_similar_templates",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::Offset::test_negative_control_large_terms_in_the_differences",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::Offset::test_the_offset_is_a_constant",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_hessian_cov",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_template_fit_hessian.py::LargeSamples::test_background_error_against_a_scipy_profile",
+      "tests/core/test_template_fit_hessian.py::LargeSamples::test_errors_against_a_sympy_hessian",
+      "tests/core/test_template_fit_hessian.py::LargeSamples::test_finite_mc_never_makes_an_error_smaller",
+      "tests/core/test_template_fit_hessian.py::LargeSamples::test_similar_templates",
+      "tests/core/test_template_fit_hessian.py::Offset::test_negative_control_large_terms_in_the_differences",
+      "tests/core/test_template_fit_hessian.py::Offset::test_the_offset_is_a_constant",
+      "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_hessian_cov",
+     "mutation": "other",
+     "detail": "no enlargement of a step that changes ln L too little",
+     "killed_by": [
+      "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested",
+    "with data far from the model (ln L more than 1e4 below the saturated model), a yield near 0 and similar templates the errors can still be lost to rounding"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-161."
+  },
+  {
+   "id": "RESAMPLE-PERMUTATION-TIE-TOLERANCE",
+   "title": "core/stats/resample.py permutation: a permuted difference counted as equal to the observed one within an absolute 1e-12, so for data in a small unit (lifetimes in seconds) every arrangement was a tie and p was 1 instead of 1e-4. The tolerance is now relative to the data",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_permutation_ties.py::Resample::test_a_large_offset_keeps_small_differences",
+    "tests/core/test_permutation_ties.py::Resample::test_against_scipy_permutation_test",
+    "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
+    "tests/core/test_permutation_ties.py::Resample::test_negative_control_fixed_tolerance",
+    "tests/core/test_permutation_ties.py::Resample::test_random_arrangements_do_not_depend_on_the_unit",
+    "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
+     "basis": "exhaustive",
+     "detail": "every arrangement of 11 (or 5 paired) values, compared in rational arithmetic",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_permutation_ties.py::Resample::test_against_scipy_permutation_test",
+     "basis": "third-party",
+     "detail": "scipy.stats.permutation_test over all arrangements, on the same data in picoseconds",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "529a21ed82e850314d15baa58793b0e4ad936816",
+    "fix": "ae927cf319da22fd8f23233ff53b8a6a7e66bf0c",
+    "follow_up": [
+     "c0d8b071e16a84c627728be002de7d589ab65c93",
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_a_large_offset_keeps_small_differences",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_against_scipy_permutation_test",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_negative_control_fixed_tolerance",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_random_arrangements_do_not_depend_on_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/resample.py::tie_tolerance",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_permutation_ties.py::Resample::test_against_scipy_permutation_test",
+      "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
+      "tests/core/test_permutation_ties.py::Resample::test_random_arrangements_do_not_depend_on_the_unit"
+     ]
+    },
+    {
+     "function": "core/stats/resample.py::tie_tolerance",
+     "mutation": "other",
+     "detail": "no term for the rounding of the data",
+     "killed_by": [
+      "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset"
+     ]
+    },
+    {
+     "function": "core/stats/resample.py::tie_tolerance",
+     "mutation": "other",
+     "detail": "the rounding of the data taken as 1e-12 of them",
+     "killed_by": [
+      "tests/core/test_permutation_ties.py::Resample::test_a_large_offset_keeps_small_differences"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-162."
+  },
+  {
+   "id": "TWO-SAMPLE-ENERGY-TIE-TOLERANCE",
+   "title": "core/stats/distribution_tests.py: with unscaled data in a small unit the energy test counted every resampled statistic as equal to the observed one (absolute tolerance 1e-12), so p was 1. The tolerance is now relative to the mean distance of the pooled events",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_energy_ties.py::Energy::test_energy_against_enumeration",
+    "tests/core/test_energy_ties.py::Energy::test_energy_against_scipy",
+    "tests/core/test_energy_ties.py::Energy::test_energy_does_not_depend_on_the_unit",
+    "tests/core/test_energy_ties.py::Energy::test_negative_control_fixed_tolerance"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_energy_ties.py::Energy::test_energy_against_enumeration",
+     "basis": "exhaustive",
+     "detail": "the energy distance of all 252 arrangements in rational arithmetic",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_energy_ties.py::Energy::test_energy_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.energy_distance in each of the 252 arrangements",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ae927cf319da22fd8f23233ff53b8a6a7e66bf0c",
+    "fix": "7b18c5939cb800508925270de0f4bbc2df95389e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_energy_ties.py::Energy::test_energy_against_enumeration",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_ties.py::Energy::test_energy_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_ties.py::Energy::test_energy_does_not_depend_on_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_ties.py::Energy::test_negative_control_fixed_tolerance",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/distribution_tests.py::_hits",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_energy_ties.py::Energy::test_energy_against_enumeration",
+      "tests/core/test_energy_ties.py::Energy::test_energy_against_scipy",
+      "tests/core/test_energy_ties.py::Energy::test_energy_does_not_depend_on_the_unit"
+     ]
+    },
+    {
+     "function": "core/stats/distribution_tests.py::_hits",
+     "mutation": "other",
+     "detail": "the size of the statistic is 1 also for unscaled data",
+     "killed_by": [
+      "tests/core/test_energy_ties.py::Energy::test_energy_against_enumeration",
+      "tests/core/test_energy_ties.py::Energy::test_energy_against_scipy",
+      "tests/core/test_energy_ties.py::Energy::test_energy_does_not_depend_on_the_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-163."
+  },
+  {
+   "id": "POOLING-REML-ABSOLUTE-SCALE",
+   "title": "core/simcal/pooling.py: the ridge and the stopping rule of the REML search for the spread between segments were absolute, so for a parameter far from unit scale the search stopped near its start (0.32 of the right spread in one example). Both now apply to the variance in units of the squared segment standard error",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts",
+    "tests/core/test_simcal_pooling_units.py::Reml::test_equal_errors_against_exact_arithmetic",
+    "tests/core/test_simcal_pooling_units.py::Reml::test_negative_control_absolute_scale",
+    "tests/core/test_simcal_pooling_units.py::Reml::test_no_spread_gives_zero_in_every_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts",
+     "basis": "third-party",
+     "detail": "maximum and crossings of the scipy.stats normal density of the contrasts that remove the mean",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_equal_errors_against_exact_arithmetic",
+     "basis": "third-party",
+     "detail": "the root SymPy finds for the derivative of the sympy.stats density of the contrasts",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7b18c5939cb800508925270de0f4bbc2df95389e",
+    "fix": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_equal_errors_against_exact_arithmetic",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_negative_control_absolute_scale",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_pooling_units.py::Reml::test_no_spread_gives_zero_in_every_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/pooling.py::_maximize",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts",
+      "tests/core/test_simcal_pooling_units.py::Reml::test_equal_errors_against_exact_arithmetic"
+     ]
+    },
+    {
+     "function": "core/simcal/pooling.py::_maximize",
+     "mutation": "other",
+     "detail": "the stopping rule is absolute",
+     "killed_by": [
+      "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts"
+     ]
+    },
+    {
+     "function": "core/simcal/pooling.py::_maximize",
+     "mutation": "other",
+     "detail": "the ridge is absolute",
+     "killed_by": [
+      "tests/core/test_simcal_pooling_units.py::Reml::test_against_the_density_of_the_contrasts",
+      "tests/core/test_simcal_pooling_units.py::Reml::test_equal_errors_against_exact_arithmetic"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-164."
+  },
+  {
+   "id": "FISHER-MIXED-UNITS-DEGENERATE",
+   "title": "core/stats/fisher.py: the degeneracy screen compared the eigenvalues of the Fisher matrix itself, so parameters in very different units (a yield of 1e5 and a mass in TeV) gave a false degenerate direction and no errors. A matrix that fails is judged again, and inverted, with unit diagonal",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_against_scipy_least_squares",
+    "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_in_exact_arithmetic",
+    "tests/core/test_fisher_mixed_units.py::MixedUnits::test_the_axes_reproduce_the_covariance",
+    "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_a_parameter_without_information",
+    "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_a_real_degeneracy_is_found_in_every_unit",
+    "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_axis_wider_than_the_box_stays_flat",
+    "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_ordinary_matrix_is_screened_as_before",
+    "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_negative_control_eigenvalues_of_the_raw_matrix"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_against_scipy_least_squares",
+     "basis": "third-party",
+     "detail": "the covariance of scipy.optimize.curve_fit for the linear model in GeV",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_in_exact_arithmetic",
+     "basis": "third-party",
+     "detail": "SymPy's exact inverse of the normal equations",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "28acf720f7f4ee94a3e19839b14b8909a2d411b3",
+    "fix": "bc3474297f63728e3448bb450006d202f15bdb7f",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_against_scipy_least_squares",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_in_exact_arithmetic",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::MixedUnits::test_the_axes_reproduce_the_covariance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_a_parameter_without_information",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_a_real_degeneracy_is_found_in_every_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_axis_wider_than_the_box_stays_flat",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_ordinary_matrix_is_screened_as_before",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_negative_control_eigenvalues_of_the_raw_matrix",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/fisher.py::eigen_screen, covariance",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_against_scipy_least_squares",
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_in_exact_arithmetic",
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_the_axes_reproduce_the_covariance",
+      "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_axis_wider_than_the_box_stays_flat"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::eigen_screen, covariance",
+     "mutation": "other",
+     "detail": "an axis wider than the box is not refused in the rescaled units",
+     "killed_by": [
+      "tests/core/test_fisher_mixed_units.py::StillDegenerate::test_an_axis_wider_than_the_box_stays_flat"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::eigen_screen, covariance",
+     "mutation": "other",
+     "detail": "the rescaled axes are not converted to the fit coordinates",
+     "killed_by": [
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_the_axes_reproduce_the_covariance"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::eigen_screen, covariance",
+     "mutation": "other",
+     "detail": "the covariance is not converted back",
+     "killed_by": [
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_against_scipy_least_squares",
+      "tests/core/test_fisher_mixed_units.py::MixedUnits::test_errors_in_exact_arithmetic"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S2 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-165."
+  },
+  {
+   "id": "SHAPE-FIT-FALSE-BOUND",
+   "title": "core/stats/shapes.py fit: with one bound only, any value within 1e-6 of it counted as at the bound, so a lifetime in seconds was reported as ended at its bound 0, 20 errors away. The distance is now also compared with the error of the parameter",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_shape_fit_bound_units.py::Bound::test_a_lifetime_far_from_its_bound",
+    "tests/core/test_shape_fit_bound_units.py::Bound::test_a_value_at_its_bound_is_reported_in_every_unit",
+    "tests/core/test_shape_fit_bound_units.py::Bound::test_against_scipy_densities",
+    "tests/core/test_shape_fit_bound_units.py::Bound::test_an_upper_bound_only"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_shape_fit_bound_units.py::Bound::test_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "scipy.stats.expon.fit and the scipy.stats likelihood, which excludes the bound",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "bc3474297f63728e3448bb450006d202f15bdb7f",
+    "fix": "ad8c3c2897e284852ee4399433233b3acc3f3d3e",
+    "follow_up": [
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_shape_fit_bound_units.py::Bound::test_a_lifetime_far_from_its_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_fit_bound_units.py::Bound::test_a_value_at_its_bound_is_reported_in_every_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_fit_bound_units.py::Bound::test_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_fit_bound_units.py::Bound::test_an_upper_bound_only",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/shapes.py::op_fit",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_shape_fit_bound_units.py::Bound::test_a_lifetime_far_from_its_bound",
+      "tests/core/test_shape_fit_bound_units.py::Bound::test_against_scipy_densities",
+      "tests/core/test_shape_fit_bound_units.py::Bound::test_an_upper_bound_only"
+     ]
+    },
+    {
+     "function": "core/stats/shapes.py::op_fit",
+     "mutation": "other",
+     "detail": "a value with one bound is never near it",
+     "killed_by": [
+      "tests/core/test_shape_fit_bound_units.py::Bound::test_a_value_at_its_bound_is_reported_in_every_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S2 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-166."
+  },
+  {
+   "id": "EMULATOR-CONSTANT-OBSERVABLE-SCALE",
+   "title": "core/simcal/emulator.py: an observable whose spread was below an absolute 1e-12 counted as constant, so its correlation length was not fitted (0.05 instead of 0.2) and its interpolation variance was 0. The threshold is now relative to the mean, and the tolerance of the design box relative to the box",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_simcal_emulator_units.py::Units::test_a_constant_observable_stays_constant",
+    "tests/core/test_simcal_emulator_units.py::Units::test_length_against_the_density_of_the_contrasts",
+    "tests/core/test_simcal_emulator_units.py::Units::test_length_is_a_maximum_in_exact_arithmetic",
+    "tests/core/test_simcal_emulator_units.py::Units::test_negative_control_a_threshold_that_is_not_relative",
+    "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit",
+    "tests/core/test_simcal_emulator_units.py::Units::test_the_surrogate_does_not_depend_on_the_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_length_against_the_density_of_the_contrasts",
+     "basis": "third-party",
+     "detail": "the correlation length that maximizes the scipy.stats density of the contrasts that remove the trend",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_length_is_a_maximum_in_exact_arithmetic",
+     "basis": "third-party",
+     "detail": "the same density from sympy.stats with 40 digits, lower at a 5% shorter and longer length",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba",
+    "fix": "28acf720f7f4ee94a3e19839b14b8909a2d411b3",
+    "follow_up": [
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_a_constant_observable_stays_constant",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_length_against_the_density_of_the_contrasts",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_length_is_a_maximum_in_exact_arithmetic",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_negative_control_a_threshold_that_is_not_relative",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_emulator_units.py::Units::test_the_surrogate_does_not_depend_on_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/emulator.py::Surrogate.__init__",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_simcal_emulator_units.py::Units::test_length_against_the_density_of_the_contrasts",
+      "tests/core/test_simcal_emulator_units.py::Units::test_length_is_a_maximum_in_exact_arithmetic",
+      "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit",
+      "tests/core/test_simcal_emulator_units.py::Units::test_the_surrogate_does_not_depend_on_the_unit"
+     ]
+    },
+    {
+     "function": "core/simcal/emulator.py::Surrogate.__init__",
+     "mutation": "other",
+     "detail": "every observable counts as varying",
+     "killed_by": [
+      "tests/core/test_simcal_emulator_units.py::Units::test_a_constant_observable_stays_constant",
+      "tests/core/test_simcal_emulator_units.py::Units::test_negative_control_a_threshold_that_is_not_relative"
+     ]
+    },
+    {
+     "function": "core/simcal/emulator.py::Surrogate.__init__",
+     "mutation": "other",
+     "detail": "the design-box tolerance has the floor 1",
+     "killed_by": [
+      "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested",
+    "_same_point (spot checks) still compares within an absolute 1e-12"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-167."
+  },
+  {
+   "id": "TEMPLATE-FIT-NAIVE-STALLED",
+   "title": "core/stats/template_fit.py: the naive fit started only from the equal split and could stop with a yield at its floor, 14 in ln L below the maximum in one example (with nuisances up to 1.2e4), with status ok; the Barlow-Beeston fit starts from it and could end lower too. The naive fit now uses the same further starts",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+     "basis": "third-party",
+     "detail": "the maximum of the scipy.stats likelihood found by scipy.optimize (SLSQP) from five starts",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
+     "basis": "third-party",
+     "detail": "ln L at the true yields from the sympy.stats Poisson density with 30 digits, which no maximum lies below",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    }
+   ],
+   "commits": {
+    "parent": "6c29666c0416d34702074e6eb74451d317777f33",
+    "fix": "2a250f3624a44942e788b8d4404447cdbe4a0329",
+    "follow_up": [
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_fit_naive",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_fit_naive",
+     "mutation": "other",
+     "detail": "the further starts are never taken",
+     "killed_by": [
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_fit_naive",
+     "mutation": "other",
+     "detail": "the weighted model keeps one start",
+     "killed_by": [
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested",
+    "fits with nuisances have no proof of a global maximum",
+    "the outcome rule misses 2 of 77 weighted fits, so the rule names every such fit with three or more templates"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-168."
+  },
+  {
+   "id": "SIMULATOR-FIT-ABSOLUTE-BOUND",
+   "title": "core/simulator_inference/fit.py minimize: a parameter within an absolute 1e-12 of a bound counted as at it, so the fit of a value near 1e-13 returned its start as converged. The minimizer clips onto its bounds, so the comparison is now exact",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_engine_bound_units.py::Bound::test_a_value_at_its_bound",
+    "tests/core/test_engine_bound_units.py::Bound::test_a_value_small_against_its_range",
+    "tests/core/test_engine_bound_units.py::Bound::test_against_scipy",
+    "tests/core/test_engine_bound_units.py::Bound::test_against_the_exact_root",
+    "tests/core/test_engine_bound_units.py::Bound::test_negative_control_a_held_component"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_against_scipy",
+     "basis": "third-party",
+     "detail": "value and error of scipy.optimize.curve_fit",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_against_the_exact_root",
+     "basis": "third-party",
+     "detail": "the root SymPy finds for the derivative of chi2",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ad8c3c2897e284852ee4399433233b3acc3f3d3e",
+    "fix": "0694e90b98b08c18a00c0a8e0ea56a66c664a4bb",
+    "follow_up": [
+     "14c6d192db63a7c0f4d0f38ff1eb41bc53b8e105"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_a_value_at_its_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_a_value_small_against_its_range",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_against_the_exact_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_engine_bound_units.py::Bound::test_negative_control_a_held_component",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simulator_inference/fit.py::minimize",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_engine_bound_units.py::Bound::test_a_value_at_its_bound",
+      "tests/core/test_engine_bound_units.py::Bound::test_a_value_small_against_its_range",
+      "tests/core/test_engine_bound_units.py::Bound::test_against_scipy",
+      "tests/core/test_engine_bound_units.py::Bound::test_against_the_exact_root"
+     ]
+    },
+    {
+     "function": "core/simulator_inference/fit.py::minimize",
+     "mutation": "other",
+     "detail": "a tolerance relative to the range",
+     "killed_by": [
+      "tests/core/test_engine_bound_units.py::Bound::test_a_value_small_against_its_range"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-169."
+  },
+  {
+   "id": "COMMON-SCALE-SEARCH-RANGE",
+   "title": "core/stats/likelihood_limits.py: the profiled common background scale was searched up to 1 + 12 sigma + 5 and that end was returned when the data pull it further (12.0 instead of 12.4). The range is now extended until the likelihood falls",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_common_scale_range.py::Scale::test_against_scipy_densities",
+    "tests/core/test_common_scale_range.py::Scale::test_against_the_exact_root",
+    "tests/core/test_common_scale_range.py::Scale::test_negative_control_the_old_end_is_not_the_maximum",
+    "tests/core/test_common_scale_range.py::Scale::test_with_simulation_statistics"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_common_scale_range.py::Scale::test_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "the maximum of the scipy.stats Poisson and normal densities",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_common_scale_range.py::Scale::test_against_the_exact_root",
+     "basis": "third-party",
+     "detail": "the root SymPy finds for the derivative of the sympy.stats log densities",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0694e90b98b08c18a00c0a8e0ea56a66c664a4bb",
+    "fix": "41ea18b12d172f686f8e0f9ad4ab091d1749b14e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_common_scale_range.py::Scale::test_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_common_scale_range.py::Scale::test_against_the_exact_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_common_scale_range.py::Scale::test_negative_control_the_old_end_is_not_the_maximum",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_common_scale_range.py::Scale::test_with_simulation_statistics",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/likelihood_limits.py::_prof_nu",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_common_scale_range.py::Scale::test_against_scipy_densities",
+      "tests/core/test_common_scale_range.py::Scale::test_against_the_exact_root"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_prof_nu",
+     "mutation": "other",
+     "detail": "the golden-section range is not extended",
+     "killed_by": [
+      "tests/core/test_common_scale_range.py::Scale::test_with_simulation_statistics"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_prof_nu",
+     "mutation": "other",
+     "detail": "the bisection range is not extended",
+     "killed_by": [
+      "tests/core/test_common_scale_range.py::Scale::test_against_scipy_densities",
+      "tests/core/test_common_scale_range.py::Scale::test_against_the_exact_root",
+      "tests/core/test_common_scale_range.py::Scale::test_with_simulation_statistics"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-169."
+  },
+  {
+   "id": "UNFOLDING-QUANTILE-RANGE",
+   "title": "core/stats/unfolding_diagnostics.py: the chi2 quantile was searched up to ndf + 20 sqrt(ndf) + 20 and that end was returned for tails below about 1e-10 (41.0 instead of 50.8). The range is now extended, and a probability outside [0, 1) is refused",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_unfolding_quantile.py::Quantile::test_a_probability_of_one_is_refused",
+    "tests/core/test_unfolding_quantile.py::Quantile::test_against_scipy",
+    "tests/core/test_unfolding_quantile.py::Quantile::test_against_the_exact_distribution",
+    "tests/core/test_unfolding_quantile.py::Quantile::test_negative_control_the_old_end"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.chi2.ppf",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_against_the_exact_distribution",
+     "basis": "third-party",
+     "detail": "the tail probability from the sympy.stats chi2 distribution with 30 digits",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "41ea18b12d172f686f8e0f9ad4ab091d1749b14e",
+    "fix": "9658757b1e12e75720b520c15cc8fcfec118b445",
+    "follow_up": [
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_a_probability_of_one_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_against_the_exact_distribution",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_unfolding_quantile.py::Quantile::test_negative_control_the_old_end",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/unfolding_diagnostics.py::_chi2_quantile",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_unfolding_quantile.py::Quantile::test_a_probability_of_one_is_refused",
+      "tests/core/test_unfolding_quantile.py::Quantile::test_against_scipy",
+      "tests/core/test_unfolding_quantile.py::Quantile::test_against_the_exact_distribution"
+     ]
+    },
+    {
+     "function": "core/stats/unfolding_diagnostics.py::_chi2_quantile",
+     "mutation": "other",
+     "detail": "the range is not extended",
+     "killed_by": [
+      "tests/core/test_unfolding_quantile.py::Quantile::test_against_scipy",
+      "tests/core/test_unfolding_quantile.py::Quantile::test_against_the_exact_distribution"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-169."
+  },
+  {
+   "id": "FISHER-JACOBIAN-STEP",
+   "title": "core/stats/fisher.py jacobian: the step 1e-5 max(1, |theta|) does not resolve a parameter far from unit scale, and the derivative was wrong without a message. A column that changes by more than 1% when the step is halved is now refused",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_fisher_jacobian_step.py::Step::test_a_parameter_without_effect",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_negative_control_without_the_check",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_ordinary_columns_are_unchanged",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+     "basis": "third-party",
+     "detail": "the adaptive scipy.differentiate.derivative of the model",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+     "basis": "third-party",
+     "detail": "SymPy's derivative of the model",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "9658757b1e12e75720b520c15cc8fcfec118b445",
+    "fix": "6c29666c0416d34702074e6eb74451d317777f33",
+    "follow_up": [
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_parameter_without_effect",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_negative_control_without_the_check",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_ordinary_columns_are_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/fisher.py::jacobian",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::jacobian",
+     "mutation": "other",
+     "detail": "the check never refuses",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::jacobian",
+     "mutation": "other",
+     "detail": "the check refuses every column with a second-order term",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_parameter_without_effect",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_ordinary_columns_are_unchanged",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested",
+    "a column that rounds to 0 is not refused; the information is then 0 and the direction is reported as degenerate"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-169."
   }
  ],
  "documentation_fixes": [

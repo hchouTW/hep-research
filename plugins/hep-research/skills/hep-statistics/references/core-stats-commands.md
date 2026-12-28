@@ -247,7 +247,7 @@ Several templates with free yields and the full per-template Barlow-Beeston like
 nuisance per bin and template with a Poisson constraint from the MC count, profiled bin by bin through the single
 Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hessian.
 
-- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation.
+- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation. Both fits keep the highest of several starts.
 - `bb-toys --input FILE [--toys --seed]`: MC and data redrawn; bias, spread, pull width (standard deviation and robust
   MAD) and coverage per yield for each fit.
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
@@ -1526,7 +1526,9 @@ gate, `gate.projection`).
   Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
-  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`). A matrix whose
+  eigenvalues differ by more than 1e10 only because of the units is screened and inverted with unit diagonal; its
+  `eigen` entries carry `"axes": "unit-diagonal"`.
 - Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
   `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
   `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.

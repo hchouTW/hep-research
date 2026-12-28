@@ -5,6 +5,46 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix BACKGROUND-YIELD-ERROR-ROUNDING (S1, advisory SFA-2026-160; affected since 0.81.0): `background_functions.py` signal-fit and spurious-signal
+  print the right error of a signal yield that is small against the background. **Changed results**: only errors; 3e6 events: 78 instead of 622.
+  Repeat a result with |yield| below 0.2 sqrt(N), N > 1e4 the events in the fit range (this rule misses 1 of the 46 parent errors that are off by more
+  than 1% in 1,282 random fits, off by 1.6%). Yields and -ln L are identical.
+- sci-fix TEMPLATE-FIT-HESSIAN-ROUNDING (S1, advisory SFA-2026-161; affected since 0.3.0): `template_fit.py` prints the right errors with large
+  samples. **Changed results**: errors, covariances and the error inflation; the yields are identical. Repeat a fit with more than 1e5 data events,
+  with more than 1e5 simulated events in a template, or with an outcome other than `converged` (497 random yields: 71 parent errors off by more than
+  1%, none missed by this rule).
+- sci-fix RESAMPLE-PERMUTATION-TIE-TOLERANCE (S1, advisory SFA-2026-162; affected since 0.81.0): `resample.py permutation` does not depend on the unit
+  of the data. **Changed results**: p-values of data with a spread below about 1e-8 (lifetimes in seconds) were too large, up to 1 instead of 1e-4.
+  Repeat a test whose values spread over less than 1e-7 in their unit (700 random inputs: none of 280 changed p-values missed).
+- sci-fix TWO-SAMPLE-ENERGY-TIE-TOLERANCE (S1, advisory SFA-2026-163; affected since 0.81.0): the energy test of `two_sample.py` with `--scale none`
+  does not depend on the unit. **Changed results**: p-values of data with a spread below about 1e-8 were too large, up to 1. Repeat such a test when
+  the coordinates spread over less than 1e-7 in their unit (500 random inputs: none of 160 changed p-values missed). `--scale pooled-std` and the
+  other statistics are not affected.
+- sci-fix POOLING-REML-ABSOLUTE-SCALE (S1, advisory SFA-2026-164; affected since 0.70.0): the pooled spread of `core/simcal/pooling.py` (Python calls)
+  does not depend on the unit. **Changed results**: spreads and limits with a segment error below 0.01 or above 100 can have been wrong (180 random
+  inputs: none of 66 wrong ones missed by this rule). `simcal_fit.py pool` is not affected.
+- sci-fix FISHER-MIXED-UNITS-DEGENERATE (S2, advisory SFA-2026-165; affected since 0.43.0): parameters in very different units no longer give a false
+  degenerate direction in `fisher_forecast.py`, `covariance_fit.py` and `propagation_fit.py`. **Changed results**: errors that were missing are
+  printed; the axes of such a matrix carry `"axes": "unit-diagonal"` and the condition number is that of the rescaled matrix. Printed errors were
+  right. Repeat only results that reported a degenerate direction. Matrices that passed before give identical output.
+- sci-fix SHAPE-FIT-FALSE-BOUND (S2, advisory SFA-2026-166; affected since 0.81.0): `shapes.py fit` no longer warns that a lifetime in seconds ended
+  at its bound 0. Numbers are unchanged; only the false warning goes away. No result needs to be repeated.
+- sci-fix EMULATOR-CONSTANT-OBSERVABLE-SCALE (S1, advisory SFA-2026-167; affected since 0.70.0): `simcal_emulator.py` fits observables in a small
+  unit. **Changed results**: an observable whose training values have a standard deviation below 1e-12 had a wrong correlation length and the variance
+  0; train it again (300 random inputs: none of 67 changed ones missed). Also a parameter whose range is below 1e-12 is held to its design box.
+- sci-fix TEMPLATE-FIT-NAIVE-STALLED (S1, advisory SFA-2026-168; affected since 0.3.0): the naive fit of `template_fit.py` reaches its maximum.
+  **Changed results**: naive yields, and sometimes the Barlow-Beeston yields that start from them. Repeat a fit whose naive diagnostics have an
+  outcome other than `converged` (bb-fit, 170 random inputs: 21 naive fits were more than 0.05 in ln L too low and 12 Barlow-Beeston results changed
+  by more than 0.02 errors; this rule misses none), and every `wbb-fit` or `eff-fit` with three or more templates (429 random fits: 77 naive fits too
+  low, two of them with the outcome `converged`). Toys take longer.
+- sci-fix SIMULATOR-FIT-ABSOLUTE-BOUND (S1, advisory SFA-2026-169; affected since 0.67.0): the engine minimizer (`core/simulator_inference/fit.py`)
+  fits a parameter within 1e-12 of a bound instead of returning its start.
+- sci-fix COMMON-SCALE-SEARCH-RANGE (S1, advisory SFA-2026-169; affected since 0.3.0): `likelihood_limits.py` with a `common_scale` background
+  uncertainty finds a scale above 1 + 12 sigma + 5 (data that far above the background).
+- sci-fix UNFOLDING-QUANTILE-RANGE (S1, advisory SFA-2026-169; affected since 0.6.11): the chi2 quantile of the unfolding coverage is right for tails
+  below 1e-10.
+- sci-fix FISHER-JACOBIAN-STEP (S1, advisory SFA-2026-169; affected since 0.81.0): `fisher.py jacobian` refuses a parameter whose step does not
+  resolve the derivative (`FisherError`, with the advice to change the unit).
 - sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0): `core/stats/intervals.py profile` no
   longer accepts a conditional fit beside the minimum of a flat profile. **Changed results**: with a constrained efficiency or normalization factor
   of the signal, an upper end above about 2000 sqrt(n) (n observed events) can have been too low with exit 0, by a factor up to 7.3 in the inputs
