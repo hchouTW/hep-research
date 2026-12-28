@@ -694,6 +694,16 @@ class KeyFiles:
                         self.assertTrue(got == reference, "folds, keys or scores differ from those of integer keys")
                         self.assertEqual(set(out["folds"].get("key_forms", {}).values()), {"integer"})
 
+    def test_a_key_column_of_another_length_is_refused(self):
+        import numpy as np
+        for rows in (590, 610):
+            for keys in ("evt", ["run", "evt"]):
+                with self.subTest(rows=rows, keys=keys), tempfile.TemporaryDirectory() as d:
+                    events = {**shifted_gaussians(n=600), "run": np.ones(600, int), "evt": np.arange(rows)}
+                    code, out, _ = train(d, events, backend=self.backend, event_number=keys)
+                    self.assertEqual((code, out["status"]), (2, "rejected"))
+                    self.assertIn(f"has {rows} rows", out["error"])
+
     def test_large_event_numbers_fill_every_fold(self):
         """Event numbers from 2^53 on: with K = 2 and 4 half of the folds were empty and the input was refused."""
         import numpy as np

@@ -288,6 +288,8 @@ def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int
     for c in key_cols:
         if c not in cols:
             raise InputError(f"event-number column {c!r} is not in the data")
+        if len(cols[c]) != n:
+            raise InputError(f"event-number column {c!r} has {len(cols[c])} rows, the label column {n}")
     columns, forms = zip(*(key_column(cols[c]) for c in key_cols))
     keys = [json.dumps(list(p)) if len(p) > 1 else p[0] for p in zip(*columns)]
     how = {"key_columns": key_cols, "key_forms": dict(zip(key_cols, forms))}
