@@ -8,7 +8,7 @@
   "COMBINE-LIKELIHOODS-SEARCH-UNIT",
   "PARTIAL-POOLING-REML-TOLERANCE"
  ],
- "summary": "combine_likelihoods.py: for a parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, about 0.06 of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range; partial_pooling.py: the spread between groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0 was refused below about 1e-4; both tolerances now follow the errors.",
+ "summary": "combine_likelihoods.py: for a parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, up to 0.35 of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range; partial_pooling.py: the spread between groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0 was refused below about 1e-4; both tolerances now follow the errors.",
  "affected": [
   {
    "paths": [
@@ -56,7 +56,7 @@
    "combined value and interval",
    "spread tau between groups, and the pooled estimates that use it"
   ],
-  "bias": "the combined value is a point of the search grid, shifts of a few hundredths of the error; tau is the end or middle of its search interval",
+  "bias": "the combined value is a point of the search grid, up to 0.35 of the error from the maximum; tau is the end or middle of its search interval",
   "trigger": "combine_likelihoods: a range high - low of the parameter outside 0.1 to 100; partial_pooling: standard errors below 0.01"
  },
  "applies_to": {

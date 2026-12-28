@@ -3,7 +3,7 @@
  "id": "SFA-2026-177",
  "published": "2026-12-28T00:00:00Z",
  "modified": "2026-12-28T00:00:00Z",
- "severity": "S2",
+ "severity": "S1",
  "ledger": [
   "DEGENERACY-SCAN-EMPTY-INTERVAL"
  ],
