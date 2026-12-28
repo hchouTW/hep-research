@@ -97,6 +97,86 @@
    "loss_se": 0.0002089921323895262
   }
  },
+ "further_seeds": [
+  20263228,
+  20263229,
+  20263230,
+  20263231,
+  20263232,
+  20263233,
+  20263234,
+  20263235,
+  20263236,
+  20263237
+ ],
+ "more_features": {
+  "10": {
+   "true labels": {
+    "auc_mean": 0.8333315537200001,
+    "auc_sd": 0.0012100078027831084,
+    "loss_mean": 0.0,
+    "loss_se": 0.0
+   },
+   "mass window": {
+    "auc_mean": 0.795418454,
+    "auc_sd": 0.0022810858332920265,
+    "loss_mean": 0.03791309971999999,
+    "loss_se": 0.0005902365950208991
+   },
+   "resample": {
+    "auc_mean": 0.8248972531,
+    "auc_sd": 0.001822009623444901,
+    "loss_mean": 0.008434300619999991,
+    "loss_se": 0.0003341444079537213
+   },
+   "average": {
+    "auc_mean": 0.82930057756,
+    "auc_sd": 0.0018812407357127986,
+    "loss_mean": 0.00403097616,
+    "loss_se": 0.0003317092011082702
+   }
+  },
+  "20": {
+   "true labels": {
+    "auc_mean": 0.8325729643600001,
+    "auc_sd": 0.0008064414411730542,
+    "loss_mean": 0.0,
+    "loss_se": 0.0
+   },
+   "mass window": {
+    "auc_mean": 0.79480646778,
+    "auc_sd": 0.001689791865579934,
+    "loss_mean": 0.03776649658000001,
+    "loss_se": 0.00042108997212070417
+   },
+   "resample": {
+    "auc_mean": 0.8145706492,
+    "auc_sd": 0.0016346223601327293,
+    "loss_mean": 0.018002315160000015,
+    "loss_se": 0.00043561151962267857
+   },
+   "average": {
+    "auc_mean": 0.8276674488800001,
+    "auc_sd": 0.0011833381382424031,
+    "loss_mean": 0.00490551548,
+    "loss_se": 0.0002559332586523722
+   }
+  }
+ },
+ "sizes": {
+  "3200/0.0": {
+   "auc_mean": 0.8254489405800001,
+   "auc_sd": 0.0016346603916421944,
+   "loss_mean": 0.0,
+   "loss_se": 0.0
+  },
+  "5000/0.1": {
+   "auc_mean": 0.8219637718199999,
+   "auc_sd": 0.0029006470593312722,
+   "loss_mean": 0.0034851687600000016,
+   "loss_se": 0.0006498475309590486
+  }
+ },
  "efficiencies": [
   {
    "events": 50000,
@@ -194,52 +274,99 @@
  "average_outside_0_1": 0.19434,
  "checks": {
   "mass none, low against high": [
-   2,
-   200
+   1,
+   200,
+   0
   ],
   "mass none, near against far": [
-   6,
-   200
+   4,
+   200,
+   0
   ],
   "mass none, either": [
-   8,
-   200
+   5,
+   200,
+   0
   ],
   "mass linear, low against high": [
    100,
-   100
+   100,
+   0
   ],
   "mass linear, near against far": [
-   6,
-   100
+   0,
+   100,
+   0
   ],
   "mass linear, either": [
    100,
-   100
+   100,
+   0
   ],
   "mass symmetric, low against high": [
-   2,
-   100
+   1,
+   100,
+   0
   ],
   "mass symmetric, near against far": [
    100,
-   100
+   100,
+   0
   ],
   "mass symmetric, either": [
    100,
-   100
+   100,
+   0
   ],
   "tag none, one class": [
    2,
-   200
+   200,
+   0
   ],
   "tag linked, one class": [
    100,
-   100
+   100,
+   0
   ],
   "tag none, classes pooled": [
    100,
-   100
+   100,
+   0
+  ],
+  "tag linked 0.4, loose without tight": [
+   100,
+   100,
+   0
+  ],
+  "tag linked 0.4, loose with tight": [
+   90,
+   100,
+   0
+  ],
+  "tag linked 0.25, loose without tight": [
+   93,
+   100,
+   0
+  ],
+  "tag linked 0.25, loose with tight": [
+   2,
+   100,
+   0
+  ],
+  "tag linked, classes brought together": [
+   200,
+   200,
+   0
+  ],
+  "tag linked, tight and loose brought together": [
+   0,
+   200,
+   0
+  ],
+  "tag linked twice, tight and loose brought together": [
+   200,
+   200,
+   0
   ]
  },
  "exact": {
@@ -247,7 +374,12 @@
   "varying_purity": {
    "auc_pure": 0.841605527975,
    "auc_mixture": 0.837589548279,
-   "auc_mixture_mean_in_100_bins": 0.8415998812382806
+   "auc_mixture_mean_in_100_bins": 0.8415998812382806,
+   "training": {
+    "with the feature": 0.836921641922,
+    "with its copy only": 0.837226869771,
+    "without both": 0.840954036817
+   }
   },
   "average_of_sweights": [
    {

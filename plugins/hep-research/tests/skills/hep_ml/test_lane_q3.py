@@ -1,4 +1,4 @@
-"""Lane Q3: the page data-strategy.md and the section "Training labels from data" of the decorrelation page.
+"""Lane Q3: the page data-strategy.md and its section "Training labels from data", with the summary in the decorrelation page.
 
 Commands, configuration and formulas are taken from the pages and run or evaluated as printed. Expected values come from closed
 forms and from samples with known truth. The numbers from toys and the statements of publications are compared with their records by
@@ -23,7 +23,7 @@ from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 
 ROOT = checks.ML.parents[1]
 DATA_PAGE = checks.ML / "references" / "data-strategy.md"
-LABEL_PAGE = checks.ML / "references" / "ml-analysis-decorrelation-and-systematics.md"
+SUMMARY_PAGE = checks.ML / "references" / "ml-analysis-decorrelation-and-systematics.md"
 HAS_XGB = importlib.util.find_spec("xgboost") is not None
 MU = np.array([0.5, 0.4, 0.3, 0.0])
 FEATURES = ["x0", "x1", "x2", "x3"]
@@ -61,13 +61,14 @@ def auc(one, two):
     return (ranks[:len(one)].sum() - len(one) * (len(one) + 1) / 2) / (len(one) * len(two))
 
 
-def write_table(path, x):
-    np.savetxt(path, x, delimiter=",", header=",".join(FEATURES), comments="", fmt="%.7g")
+def write_table(path, x, first_id=1, weight=None):
+    columns = np.column_stack([np.arange(first_id, first_id + len(x)), x, np.ones(len(x)) if weight is None else weight])
+    np.savetxt(path, columns, delimiter=",", header=",".join(["id", *FEATURES, "weight"]), comments="", fmt="%.9g")
 
 
 class ContaminationTests(unittest.TestCase):
     def setUp(self):
-        self.text = section(LABEL_PAGE, "### Contaminated control samples")
+        self.text = section(DATA_PAGE, "### Contaminated control samples")
 
     def printed(self, name):
         """The formula of the page as a function."""
@@ -88,6 +89,34 @@ class ContaminationTests(unittest.TestCase):
             back = (mixed * (1 - c2) - c1) / ((1 - c1) - mixed * c2)
             np.testing.assert_allclose(back, pure, rtol=1e-9)
         self.assertTrue((np.diff(self.mixture(pure, 0.6, 0.6)) <= 0).all())         # c1 + c2 above 1 turns the order round
+
+    def test_condition_of_the_theorem(self):
+        low, relation, high = re.search(r"which rises with L as long as (c1 \+ c2) ([<>]) (1)\.", flat(self.text)).groups()
+        pure = np.array([0.5, 2.0])
+        for c1, c2 in ((0.1, 0.2), (0.7, 0.2), (0.7, 0.4), (0.9, 0.9)):
+            stated = eval(f"{low} {relation} {high}", {"__builtins__": {}}, {"c1": c1, "c2": c2})  # noqa: S307
+            self.assertEqual(stated, bool(np.diff(self.mixture(pure, c1, c2))[0] > 0), (c1, c2))
+        self.assertIn("when the contaminations add up to less than one", flat(section(SUMMARY_PAGE, "## Training labels from data")))
+
+    def test_purity_or_size(self):
+        text = flat(self.text)
+        self.assertIn("N contaminated events are worth N (1 - c1 - c2)² pure ones", text)
+        self.assertIn("20,000 events at 10% (12,800) are better than 2,000 pure ones", text)
+        self.assertIn("The guide is too hopeful for the less pure sample", text)
+        for n, c, worth in ((20_000, 0.1, 12_800), (5_000, 0.1, 3_200), (20_000, 0.3, 3_200)):
+            self.assertAlmostEqual(n * (1 - 2 * c) ** 2, worth)
+        # the guide is the precision of a direction learned from the difference of the two samples
+        rng = np.random.default_rng(12)
+
+        def spread(n, c):
+            k = int(n * c)
+            one, two = (np.where(np.arange(n) < k, -s, s) * 0.1 + rng.normal(size=(4000, n)) for s in (1, -1))
+            difference = one.mean(axis=1) - two.mean(axis=1)
+            return difference.std() / difference.mean()
+        self.assertAlmostEqual(spread(500, 0.1) / spread(320, 0.0), 1, delta=0.1)
+
+    def test_a_feature_that_follows_the_purity(self):
+        self.assertIn("Train without that feature and without features that follow it", flat(self.text))
 
     def test_a_trained_ranking_survives_ten_percent(self):
         """Linear regression on the sample label, which has the optimal form for this toy."""
@@ -161,15 +190,18 @@ class ContaminationTests(unittest.TestCase):
 class IndependenceCheckTests(unittest.TestCase):
     """The commands of the page, run as printed on tables with and without a dependence."""
 
-    def codes(self, heading, tables):
+    def codes(self, heading, tables, weights=None):
+        """Exit codes of the calls of the report; the tables get ids of their own and weight 1."""
         with tempfile.TemporaryDirectory() as folder:
-            for name, x in tables.items():
-                write_table(Path(folder) / name, x)
-            results = [run(command, folder) for command in commands(section(LABEL_PAGE, heading))]
-        for result in results:
-            self.assertIn(result.returncode, (0, 1), result.stdout + result.stderr)
-            self.assertEqual(json.loads(result.stdout)["shift_detected"], result.returncode == 1)
-        return [result.returncode for result in results]
+            for k, (name, x) in enumerate(tables.items()):
+                write_table(Path(folder) / name, x, 1 + 100_000 * k, (weights or {}).get(name))
+            results = [run(command, folder) for command in commands(section(DATA_PAGE, heading))]
+        reports = [result for result in results if result.stdout]
+        self.assertTrue(all(result.returncode == 0 for result in results if not result.stdout), results)     # the check for shared events
+        for result in reports:
+            self.assertIn(result.returncode, (0, 1, 3), result.stdout + result.stderr)
+            self.assertEqual(json.loads(result.stdout)["shift_detected"], {0: False, 1: True, 3: None}[result.returncode])
+        return [result.returncode for result in reports]
 
     def sidebands(self, seed, linear=0.0, symmetric=0.0):
         rng = np.random.default_rng(seed)
@@ -187,21 +219,87 @@ class IndependenceCheckTests(unittest.TestCase):
         self.assertEqual(self.codes(heading, self.sidebands(2, linear=0.3)), [1, 0])
         self.assertEqual(self.codes(heading, self.sidebands(3, symmetric=0.3)), [0, 1])
 
+    def test_meaning_of_the_exit_codes(self):
+        """The words of the page beside the code of a call on tables with a dependence, too few rows and none."""
+        heading = "### sWeights as training weights"
+        text = flat(section(DATA_PAGE, heading))
+        few = {name: x[:40] for name, x in self.sidebands(1).items()}
+        for tables, words in ((self.sidebands(2, linear=0.3), "means that a dependence was found"), (few, "means no decision"), (self.sidebands(1), "is no proof")):
+            self.assertIn(f"- **Exit code {self.codes(heading, tables)[0]} {words}", text)
+        self.assertIn("do not use the sWeights with these features", text)
+
+    def test_what_the_calls_see(self):
+        heading = "### sWeights as training weights"
+        self.assertIn("The calls see changes of each feature and of the correlation of pairs, not a dependence that is non-linear between features or needs three",
+                      flat(section(DATA_PAGE, heading)))
+        rng = np.random.default_rng(9)
+        for kind, expected in (("pair", 1), ("three", 0)):
+            low, high = rng.normal(size=(2, 1500, 4))
+            if kind == "pair":
+                high[:, 1] = 0.4 * high[:, 0] + np.sqrt(0.84) * high[:, 1]
+            else:                              # the sign of the product of three features is fixed; every pair is independent
+                high[:, 2] = np.abs(high[:, 2]) * np.sign(high[:, 0] * high[:, 1])
+            tables = {"sideband_low.csv": low, "sideband_high.csv": high, "sideband_near.csv": low, "sideband_far.csv": high}
+            self.assertEqual(self.codes(heading, tables), [expected, expected], kind)
+
     def probes(self, seed, link):
         rng = np.random.default_rng(seed)
         hidden = rng.normal(size=2000)
         x = rng.normal(size=(2000, 4))
         x[:, 0] = link * hidden + np.sqrt(1 - link ** 2) * x[:, 0]
-        return x, 0.6 * hidden + 0.8 * rng.normal(size=2000) > 0
+        return x, 0.6 * hidden + 0.8 * rng.normal(size=2000) > 0, hidden
 
     def test_tag_and_probe_call(self):
         heading, found = "### Tag and probe", []
         for seed, link in ((4, 0.0), (5, 0.4)):
-            x, tight = self.probes(seed, link)
+            x, tight, _ = self.probes(seed, link)
             found += self.codes(heading, {"probes_tight_tag.csv": x[tight] + MU, "probes_loose_tag.csv": x[~tight] + MU})
         self.assertEqual(found, [0, 1])
 
+    def test_a_common_variable_explains_the_link(self):
+        """The weights of the page, evaluated as printed: they take a link away, and not one that has another cause."""
+        heading = "### Tag and probe"
+        text = flat(section(DATA_PAGE, heading))
+        printed = re.search(r"inside the class, in each bin of that variable with T tight and L loose probes, give the tight ones the weight (.+?) and the loose ones "
+                            r"(.+?), and run the call again", text).groups()
+        x, tight, common = self.probes(10, 0.4)
+        place = np.searchsorted(np.quantile(common, np.arange(1, 10) / 10), common)
+        scope = {"T": np.bincount(place[tight], minlength=10)[place], "L": np.bincount(place[~tight], minlength=10)[place]}
+        w = np.where(tight, *(eval(term, {"__builtins__": {}}, scope) for term in printed))  # noqa: S307
+        weights = {"probes_tight_tag.csv": w[tight], "probes_loose_tag.csv": w[~tight]}
+        for second, expected in ((0.0, 0), (0.3, 1)):
+            moved = x + np.outer(second * tight, [0, 1, 0, 0])
+            tables = {"probes_tight_tag.csv": moved[tight], "probes_loose_tag.csv": moved[~tight]}
+            self.assertEqual(self.codes(heading, tables), [1])
+            self.assertEqual(self.codes(heading, tables, weights), [expected])
+        # one spectrum for the two classes is no remedy: weights that depend on the common variable only, equal for tight and loose
+        w = np.exp(-0.5 * common)
+        self.assertEqual(self.codes(heading, {"probes_tight_tag.csv": x[tight], "probes_loose_tag.csv": x[~tight]},
+                                    {"probes_tight_tag.csv": w[tight], "probes_loose_tag.csv": w[~tight]}), [1])
+        self.assertIn("in the two classes are another step, for the training only", text)
+
+    def test_loose_that_contains_tight(self):
+        """The first command refuses shared events; without it a link would be lost."""
+        heading = "### Tag and probe"
+        text = flat(section(DATA_PAGE, heading))
+        for words in ("those of loose but not tight ones", "No event may be in both tables"):
+            self.assertIn(words, text)
+        check, report = commands(section(DATA_PAGE, heading))
+        x, tight, _ = self.probes(11, 0.3)
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            everything = np.column_stack([np.arange(1, 2001), x, np.ones(2000)])
+            codes = {}
+            for name, loose in (("apart", ~tight), ("nested", np.ones(2000, dtype=bool))):
+                for table, rows in (("probes_tight_tag.csv", tight), ("probes_loose_tag.csv", loose)):
+                    np.savetxt(folder / table, everything[rows], delimiter=",", header=",".join(["id", *FEATURES, "weight"]), comments="", fmt="%.9g")
+                first = run(check, folder)
+                codes[name] = first.returncode, run(report, folder).returncode
+                self.assertEqual(first.stderr.strip(), f"{tight.sum()} shared" if name == "nested" else "")
+        self.assertEqual(codes, {"apart": (0, 1), "nested": (1, 0)})
+
     def test_pooled_classes_differ_through_the_purity_alone(self):
+        self.assertIn("- Never pool the classes:", section(DATA_PAGE, "### Tag and probe"))
         rng = np.random.default_rng(6)
         pooled = [np.vstack([rng.normal(size=(k, 4)) + MU, rng.normal(size=(1000 - k, 4)) - MU]) for k in (950, 700)]
         self.assertEqual(self.codes("### Tag and probe", {"probes_tight_tag.csv": pooled[0], "probes_loose_tag.csv": pooled[1]}), [1])
@@ -210,7 +308,7 @@ class IndependenceCheckTests(unittest.TestCase):
 class SWeightTests(unittest.TestCase):
     def test_mean_weight_is_the_probability_of_the_signal(self):
         folder = ROOT / "adapters" / "unbinned-fit" / "assets"
-        self.assertIn("`sweights` in `<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py`", flat(section(LABEL_PAGE, "### sWeights as training weights")))
+        self.assertIn("`sweights` in `<plugin root>/adapters/unbinned-fit/assets/unbinned_fit.py`", flat(section(DATA_PAGE, "### sWeights as training weights")))
         sys.path.insert(0, str(folder))
         try:
             from unbinned_fit import sweights
@@ -231,19 +329,24 @@ class SWeightTests(unittest.TestCase):
             self.assertLess(abs(difference.mean()), 4 * difference.std() / np.sqrt(len(difference)))
 
     def test_known_faults_stand_beside_the_advice(self):
-        text = flat(section(LABEL_PAGE, "### sWeights as training weights"))
-        resample = re.search(r"- \*\*Default: `--negative-weights resample`.*?(?= - \*\*)", text).group(0)
-        for words in ("continuous features", "`cell_resample` can then leave negative weights in place"):
+        text = flat(section(DATA_PAGE, "### sWeights as training weights"))
+        resample = re.search(r"- \*\*`--negative-weights resample`\*\*.*?(?= - \*\*)", text).group(0)
+        for words in ("only for few features", "continuous features", "`cell_resample` can then leave negative weights in place"):
             self.assertIn(words, resample)
-        averaged = re.search(r"- \*\*Averaged weights:.*?(?= - \*\*)", text).group(0)
+        averaged = re.search(r"- \*\*Default: averaged weights\..*?(?= - \*\*)", text).group(0)
         for words in ('"task": "regression"', '"objective": "rmse"', "never the fitted variable", "with signed weights they use |w|"):
             self.assertIn(words, averaged)
         evaluate = re.search(r"- \*\*Evaluate with .*", text).group(0)
         self.assertRegex(evaluate, r"^- \*\*Evaluate with the signed sWeights,\*\* never with \|w\|")
         self.assertIn("Exit code 0 is no proof", text)
+        summary = flat(section(SUMMARY_PAGE, "## Training labels from data"))
+        self.assertIn("Train with averaged weights, never with |w|, and evaluate with the signed ones", summary)
+        for page in (summary, flat(section(DATA_PAGE, "## Training labels from data")), flat(section(DATA_PAGE, "## Leakage beyond splits"))):
+            self.assertRegex(page, r"the fitted mass(, the tag)? and (everything|anything) computed from (the tag|them) are no features")
+        self.assertIn("Take whole groups out of the training part only", flat(section(DATA_PAGE, "## How much simulation")))
         chain = flat(section(DATA_PAGE, "## From a table to a trained model"))
         for words in ("can leave negative weights where events repeat in feature space", "a feature with a much smaller spread than the others",
-                      "never a pass"):
+                      "only a part of a large sample with the full model", "never a pass"):
             self.assertIn(words, chain)
 
     @unittest.skipUnless(HAS_XGB, "xgboost is not installed")
@@ -358,7 +461,7 @@ class DataPageTests(unittest.TestCase):
         self.assertAlmostEqual(0.9 * 0.01 + 0.1 * 0.70, 0.079)
 
     def test_named_sections_exist(self):
-        for page in (DATA_PAGE, LABEL_PAGE):
+        for page in (DATA_PAGE, SUMMARY_PAGE):
             text = page.read_text(encoding="utf-8")
             for target, heading in re.findall(r"\]\(([\w-]+\.md)\),\s+\"([^\"]+)\"", text):
                 other = (page.parent / target).read_text(encoding="utf-8")

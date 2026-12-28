@@ -1,19 +1,18 @@
 # Open points of lane Q3
 
 ## For JN-6
-- The section calls `domain_shift_report.py` with `--reference --target --features --control-sample --alpha`; these options exist before and after
-  N1. The rates printed (rows W1, W2, P1, P2 of the card) were measured with the version before N1. After N1 repeat
-  `studies/label_study.py checks` (ten indices, about 0.1 core-hours), merge, and run `studies/check_records.py`: the new version tests pairs of features
-  and halves the error rate per test, so the rates will move. Then the remark that a dependence in the relation of several features can be missed can be made
-  weaker, and exit code 3 (no decision) needs a word.
-- With N1, add `--group-column` to the calls for samples whose runs share an offset. The present version gives false alarms there, so the page
-  does not recommend it.
+- The rates of the independence checks were measured with the report of lane N1; nothing to repeat.
 - `data-strategy.md` names the section "Correcting simulated inputs to data" (Q1) only as a link; neither text names an option of `correct_inputs.py` or
-  the new parts of `calibration.py`. The stub heading exists already. After Q1 and Q2 are merged nothing has to change here.
+  the new parts of `calibration.py`. The stub heading exists already. After Q1 is merged nothing has to change here.
 
 ## Texts for files that this lane does not own
-- `references/ml-analysis.md`, row "Mass sculpting and decorrelation; ...": add "training labels from data (contaminated samples, sWeights, tag and
-  probe)". About 70 bytes; the file is under the limit of G7.
+- `references/ml-analysis-weights.md`, "Negative weights", option 2 (lines 58 to 63), and `references/multivariate-analysis-bdt-nn.md`, lines 164 to 166
+  and "Resampled training weights and user-supplied folds" (lines 243 to 262), recommend cell resampling without a condition on the number of
+  features. Proposed sentence: "Only for few features: with 20 features no neighbour is near, and the averaging blurs the classes
+  ([data-strategy.md](data-strategy.md), "sWeights as training weights")." The numbers there are for sWeights with 37% negative weights;
+  simulation with few negative weights was not measured.
+- `references/ml-analysis.md`, row "Mass sculpting and decorrelation; ...": "training labels from data" now belongs to `data-strategy.md`. About 70
+  bytes; the file is under the limit of G7.
 - `references/ml-analysis-training-and-data.md`, CWoLa entry: link to "Contaminated control samples" for the efficiencies.
 
 ## Found on the way, not repaired
@@ -22,10 +21,5 @@
 - `make_grouped_splits.py`: a manifest of random groups has no record `assignment`, so `--extend` needs `--folds` again; the page says so.
 
 ## Limits of the study
-- One toy (four Gaussian features), one BDT setting without a search. The order of the ways to train with sWeights depends on how the background looks; the
-  page says for which background it was measured.
-
-## Size of the decorrelation page
-- About 26 KB with this section, above the soft limit of 24,576 of `reference_inventory.py` (a warning, no gate); the section of Q1 adds about 10 KB. A
-  page of its own for "Correcting simulated inputs to data" and "Training labels from data" would solve it, but the headings are fixed by the
-  interfaces. Decision of the orchestrator, for T9.
+- One toy (Gaussian features, those after the fourth without information), one BDT setting without a search. The order of the ways to train
+  with sWeights depends on how the background looks; the page says for which background it was measured.

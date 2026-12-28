@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 306537,
+   "bytes": 310176,
    "uncited": 0
   },
   "hep-review": {
@@ -4611,8 +4611,8 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 8592,
-   "lines": 112,
+   "bytes": 22706,
+   "lines": 280,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
@@ -4864,8 +4864,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 27738,
-   "lines": 340,
+   "bytes": 17263,
+   "lines": 210,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4890,7 +4890,6 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
-    "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
     "skills/hep-ml/references/reproducibility.md",
@@ -5138,7 +5137,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "81cf6b4ec 2026-12-09"
+   "last_commit": "f042a7c47 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5329,7 +5328,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "56d457ab9 2026-12-28"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
@@ -6076,7 +6075,7 @@
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
-    "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
