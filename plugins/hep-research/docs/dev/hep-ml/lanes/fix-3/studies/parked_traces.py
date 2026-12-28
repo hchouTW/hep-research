@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--before")
     args = parser.parse_args()
+    args.repository = git(args.repository, "rev-parse", "--show-toplevel").stdout.strip()  # the paths below start there
     found = {}
     for title, (pattern, where) in SEARCHES.items():
         done = git(args.repository, "grep", "-nIE", "-e", pattern, args.revision, "--", *where)
