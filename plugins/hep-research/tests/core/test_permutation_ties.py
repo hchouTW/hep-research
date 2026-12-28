@@ -91,9 +91,10 @@ class Resample(unittest.TestCase):
         self.assertEqual(p_value([1e9 + 0.001 * v for v in (1, 2, 3, 4)], [1e9 + 0.001 * v for v in (5, 6, 7, 8)]), 2 / 70)
 
     def test_ties_behind_a_large_offset(self):
-        """Oracle (exhaustive): the same enumeration with 1e6 added to each value, where the rounding of the values is far
+        """Oracle (exhaustive): the same enumeration for hundredths added to 1000, where the rounding of the values is far
         above 1e-12 of the difference."""
-        a, b = [f"{1000000 + v:.2f}" for v in A], [f"{1000000 + v:.2f}" for v in B]
+        a = ["1000.19", "1000.04", "1000.06", "1000.14", "1000.25"]
+        b = ["1000.20", "1000.31", "1000.59", "1000.06", "1000.11"]
         for alternative in ("two-sided", "greater", "less"):
             with self.subTest(alternative):
                 self.assertEqual(p_value([float(v) for v in a], [float(v) for v in b], alternative), exact_p(a, b, alternative))

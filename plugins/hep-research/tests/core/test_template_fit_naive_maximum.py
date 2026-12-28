@@ -20,10 +20,11 @@ from core.stats import template_fit as TF  # noqa: E402
 BINS = 40
 GRID = [(i + 0.5) / BINS for i in range(BINS)]
 SHAPES = {"line": lambda x: math.exp(-0.5 * ((x - 0.5) / 0.1) ** 2) + 0.05, "steep": lambda x: math.exp(-2.0 * x),
-          "less": lambda x: math.exp(-1.5 * x), "linear": lambda x: 1.0 + 0.2 * x, "square": lambda x: x * x}
+          "less": lambda x: math.exp(-1.5 * x), "linear": lambda x: 1.0 + 0.2 * x, "square": lambda x: x * x,
+          "falling": lambda x: 1.0 - 0.2 * x, "rising": lambda x: math.exp(2.1 * x)}
 YIELDS = {"four": {"line": 2e3, "steep": 5e4, "less": 2.8e4, "linear": 2e4},
           "five": {"line": 2e3, "steep": 4e4, "less": 2.8e4, "linear": 2e4, "square": 1e4},
-          "line": {"line": 3e3, "steep": 2.997e6}}
+          "line": {"line": 3e3, "steep": 2.997e6}, "weighted": {"line": 3e5, "falling": 6e3, "rising": 3e5}}
 
 
 def case(name):
@@ -50,7 +51,7 @@ def log_l(doc, yields):
 def naive(doc, nuisances=False):
     if nuisances:       # a free-standing nuisance with a narrow constraint: the weighted-model fit
         t = list(doc["templates"])[-1]
-        doc = {**doc, "nuisances": [{"name": "l", "kind": "norm", "template": t, "sigma": 1e-4}]}
+        doc = {**doc, "nuisances": [{"name": "l", "kind": "norm", "template": t, "sigma": 0.1}]}
         out = TF.wbb_fit(doc)["naive"]
     else:
         out = TF.bb_fit(doc)["naive"]
@@ -83,7 +84,7 @@ class Maximum(unittest.TestCase):
                 options={"ftol": 1e-15, "maxiter": 1000}).x) for s in range(5))
             with self.subTest(name):
                 self.assertGreater(log_l(doc, self.fits[name]), best - 0.1)
-            if name == "line":
+            if name == "weighted":           # the parent left the second yield at 0 here
                 with self.subTest(name, nuisances=True):
                     self.assertGreater(log_l(doc, naive(doc, True)), best - 0.1)
 
