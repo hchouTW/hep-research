@@ -138,7 +138,7 @@ except ModuleNotFoundError as _exc:
         raise
     if not _EXTERNAL:  # external scores need no PyTorch
         print(json.dumps({"status": "missing-dependency", "error": f"torch not available ({_exc}); check the "
-                          "environment with scripts/check_pytorch_env.py"}))
+                          "environment with scripts/check_pytorch_env.py", "status_label": build_parser().parse_args().status}))
         sys.exit(3)
     torch = None
 
