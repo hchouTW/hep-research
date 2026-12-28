@@ -8941,4 +8941,19 @@ Paid runs approved by the maintainer (USD 25; 20.5 used). The baseline is 0.92.1
    text and 11 of 16 on 0.92.1: 16 runs do not separate them, and a small loss is not excluded.
 4. **Side effects.** 40 other cases once: 37 pass; the three misses fail the same way on 0.92.1.
 
+## SCIFIX-EVIDENCE-RAISE-S1 (2026-12-28, E6): parent-compatible oracles for thirteen S1 science corrections
+
+Thirteen S1 entries were at D1: their independent oracles used an interface that is new in the fix, so on the parent commit they errored or
+passed. New oracles go through an interface that both commits have. Each fails by assertion on the real parent and passes on the
+fix and on the current code; the correctness grade C3 is unchanged.
+
+- D1 to D2: CLS-LOGINTERP, POISSON-SF, F02, FC-MONOTONE, COV-NOREPAIR, TH9-MASSES, DR-WP1-01, GEANT4-BATCH-MEANS-SE,
+  GEANT4-MPV-ESTIMATOR, ML-DOMAIN.
+- D1 to D3, with the revert mutant that the entry records already (not run again): BAYES-T24-DIAG, DR-WP2-06-CALO, ANISO-WEIGHTED-COV.
+- Not raised: GEANT4-LOW-COUNT-EXACT (C4 D1: parent and fix share no input that reaches the estimate), ML-NEGWEIGHTS (C3 D1: the
+  corrected function is new in the fix), DR-WP2-06-MS (C3 D0: the parent has no mass input).
+
+Limits: the rate test of ML-DOMAIN bounds two statistics together. The limit check of ANISO-WEIGHTED-COV has a tolerance of 1e-4 (the old one
+1e-8) and covers confidence levels of 0.5 and above. CLS-LOGINTERP tests the released interpolation on SymPy grid values.
+
 Passing checks show software consistency, not physical validity.
