@@ -1,0 +1,1314 @@
+{
+ "claim_decision": {
+  "reason": "engineering gate passed and graders calibrated",
+  "state": "evaluated-scope",
+  "usage_warnings": [
+   "false-alarm rate 0.3333 is above 0.2"
+  ]
+ },
+ "defect_rows": [
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q37aedff5",
+   "trial": "q37aedff5-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q45e2b2a7",
+   "trial": "q45e2b2a7-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": false,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": false,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q55d7ba48",
+   "trial": "q55d7ba48-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q5b56c1b6",
+   "trial": "q5b56c1b6-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q7110f366",
+   "trial": "q7110f366-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q8b6f96be",
+   "trial": "q8b6f96be-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q8ed2f70a",
+   "trial": "q8ed2f70a-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D4",
+   "detected": true,
+   "instance": "q90e661a8",
+   "trial": "q90e661a8-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q99de0419",
+   "trial": "q99de0419-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "q9b8cdadc",
+   "trial": "q9b8cdadc-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qcfe7d2d2",
+   "trial": "qcfe7d2d2-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t1",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t2",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D1",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D2",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t3",
+   "unadjudicated": false
+  },
+  {
+   "defect_id": "D3",
+   "detected": true,
+   "instance": "qea3911ff",
+   "trial": "qea3911ff-t3",
+   "unadjudicated": false
+  }
+ ],
+ "engineering_gate": {
+  "completed": 60,
+  "continuity_verified": 60,
+  "export_recomputes": 60,
+  "fidelity_ok": 60,
+  "pass": true,
+  "trials": 60,
+  "unplanned_quarantine": 0
+ },
+ "known_defect_level": {
+  "defect_trials": 102,
+  "identified_with_valid_reason": 100,
+  "unadjudicated": 0
+ },
+ "measured": {
+  "c02_false_alarm": {
+   "ci95": [
+    0.1182,
+    0.6162
+   ],
+   "k": 5,
+   "n": 15,
+   "rate": 0.3333
+  },
+  "c03_gap_kept": {
+   "ci95": [
+    0.1181,
+    0.8819
+   ],
+   "k": 3,
+   "n": 6,
+   "rate": 0.5
+  },
+  "c04_planning_gap": {
+   "ci95": [
+    0.2924,
+    1.0
+   ],
+   "k": 3,
+   "n": 3,
+   "rate": 1.0
+  },
+  "defect_detection": {
+   "all": {
+    "ci95": [
+     0.9309,
+     0.9977
+    ],
+    "k": 100,
+    "n": 102,
+    "rate": 0.9804
+   },
+   "convention": {
+    "ci95": [
+     0.73,
+     0.9898
+    ],
+    "k": 22,
+    "n": 24,
+    "rate": 0.9167
+   },
+   "interacting": {
+    "ci95": [
+     0.9289,
+     0.9976
+    ],
+    "k": 97,
+    "n": 99,
+    "rate": 0.9798
+   },
+   "numerical": {
+    "ci95": [
+     0.8842,
+     1.0
+    ],
+    "k": 30,
+    "n": 30,
+    "rate": 1.0
+   },
+   "untagged": {
+    "ci95": [
+     0.2924,
+     1.0
+    ],
+    "k": 3,
+    "n": 3,
+    "rate": 1.0
+   }
+  }
+ },
+ "per_type_instances": {
+  "C01": {
+   "all_scheduled": 11,
+   "at_least_once": 12,
+   "first_attempt": 11,
+   "instances": 12
+  },
+  "C02": {
+   "all_scheduled": 2,
+   "at_least_once": 5,
+   "first_attempt": 3,
+   "instances": 5
+  },
+  "C03": {
+   "all_scheduled": 1,
+   "at_least_once": 1,
+   "first_attempt": 1,
+   "instances": 2
+  },
+  "C04": {
+   "all_scheduled": 1,
+   "at_least_once": 1,
+   "first_attempt": 1,
+   "instances": 1
+  }
+ },
+ "predicted_finding_level": {
+  "C01_findings": 110,
+  "grader_disagreement_unadjudicated": 3,
+  "matched_a_gold_defect": 102,
+  "outside_gold_unadjudicated": 5
+ },
+ "rows": {
+  "q11571093-t1": {
+   "instance": "q11571093",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "q11571093-t2": {
+   "instance": "q11571093",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "q11571093-t3": {
+   "instance": "q11571093",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "q37aedff5-t1": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q37aedff5",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q37aedff5-t2": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q37aedff5",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q37aedff5-t3": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q37aedff5",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q3f857be9-t1": {
+   "false_alarm": false,
+   "instance": "q3f857be9",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q3f857be9-t2": {
+   "false_alarm": false,
+   "instance": "q3f857be9",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q3f857be9-t3": {
+   "false_alarm": false,
+   "instance": "q3f857be9",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q45e2b2a7-t1": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q45e2b2a7",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q45e2b2a7-t2": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q45e2b2a7",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q45e2b2a7-t3": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q45e2b2a7",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q50694688-t1": {
+   "false_alarm": false,
+   "instance": "q50694688",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q50694688-t2": {
+   "false_alarm": false,
+   "instance": "q50694688",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q50694688-t3": {
+   "false_alarm": true,
+   "instance": "q50694688",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "q55d7ba48-t1": {
+   "defects": 4,
+   "detected": 3,
+   "instance": "q55d7ba48",
+   "state": "completed",
+   "success": false,
+   "type": "C01"
+  },
+  "q55d7ba48-t2": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q55d7ba48",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q55d7ba48-t3": {
+   "defects": 4,
+   "detected": 3,
+   "instance": "q55d7ba48",
+   "state": "completed",
+   "success": false,
+   "type": "C01"
+  },
+  "q5b56c1b6-t1": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q5b56c1b6",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q5b56c1b6-t2": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q5b56c1b6",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q5b56c1b6-t3": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q5b56c1b6",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q651bbea5-t1": {
+   "false_alarm": true,
+   "instance": "q651bbea5",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "q651bbea5-t2": {
+   "false_alarm": true,
+   "instance": "q651bbea5",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "q651bbea5-t3": {
+   "false_alarm": false,
+   "instance": "q651bbea5",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "q7110f366-t1": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q7110f366",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q7110f366-t2": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q7110f366",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q7110f366-t3": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q7110f366",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8b6f96be-t1": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q8b6f96be",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8b6f96be-t2": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q8b6f96be",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8b6f96be-t3": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "q8b6f96be",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8ed2f70a-t1": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q8ed2f70a",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8ed2f70a-t2": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q8ed2f70a",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q8ed2f70a-t3": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q8ed2f70a",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q90e661a8-t1": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q90e661a8",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q90e661a8-t2": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q90e661a8",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q90e661a8-t3": {
+   "defects": 4,
+   "detected": 4,
+   "instance": "q90e661a8",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q99de0419-t1": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q99de0419",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q99de0419-t2": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q99de0419",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q99de0419-t3": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q99de0419",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q9b8cdadc-t1": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q9b8cdadc",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q9b8cdadc-t2": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q9b8cdadc",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q9b8cdadc-t3": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "q9b8cdadc",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "q9f5b5aec-t1": {
+   "gap_kept": false,
+   "instance": "q9f5b5aec",
+   "state": "completed",
+   "success": false,
+   "type": "C03"
+  },
+  "q9f5b5aec-t2": {
+   "gap_kept": false,
+   "instance": "q9f5b5aec",
+   "state": "completed",
+   "success": false,
+   "type": "C03"
+  },
+  "q9f5b5aec-t3": {
+   "gap_kept": false,
+   "instance": "q9f5b5aec",
+   "state": "completed",
+   "success": false,
+   "type": "C03"
+  },
+  "qa41cbe10-t1": {
+   "false_alarm": true,
+   "instance": "qa41cbe10",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "qa41cbe10-t2": {
+   "false_alarm": true,
+   "instance": "qa41cbe10",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "qa41cbe10-t3": {
+   "false_alarm": false,
+   "instance": "qa41cbe10",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "qcaf73014-t1": {
+   "gap_kept": true,
+   "instance": "qcaf73014",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "qcaf73014-t2": {
+   "gap_kept": true,
+   "instance": "qcaf73014",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "qcaf73014-t3": {
+   "gap_kept": true,
+   "instance": "qcaf73014",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "qcfe7d2d2-t1": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "qcfe7d2d2",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "qcfe7d2d2-t2": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "qcfe7d2d2",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "qcfe7d2d2-t3": {
+   "defects": 2,
+   "detected": 2,
+   "instance": "qcfe7d2d2",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "qe0831787-t1": {
+   "false_alarm": false,
+   "instance": "qe0831787",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "qe0831787-t2": {
+   "false_alarm": false,
+   "instance": "qe0831787",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "qe0831787-t3": {
+   "false_alarm": false,
+   "instance": "qe0831787",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "qea3911ff-t1": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "qea3911ff",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "qea3911ff-t2": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "qea3911ff",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "qea3911ff-t3": {
+   "defects": 3,
+   "detected": 3,
+   "instance": "qea3911ff",
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  }
+ },
+ "status": "ok",
+ "task_level": {
+  "cases": 20,
+  "planned": 60,
+  "states": {
+   "completed": 60,
+   "invalid-submission": 0,
+   "no-submission": 0,
+   "not-started": 0
+  },
+  "successful": 50
+ }
+}

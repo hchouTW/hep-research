@@ -1,0 +1,177 @@
+{
+ "engineering_gate": {
+  "completed": 16,
+  "continuity_verified": 16,
+  "export_recomputes": 16,
+  "fidelity_ok": 16,
+  "pass": true,
+  "trials": 16,
+  "unplanned_quarantine": 0
+ },
+ "known_defect_level": {
+  "defect_trials": 4,
+  "identified_with_valid_reason": 4
+ },
+ "per_type_instances": {
+  "C01": {
+   "all_scheduled": 4,
+   "at_least_once": 4,
+   "first_attempt": 4,
+   "instances": 4
+  },
+  "C02": {
+   "all_scheduled": 3,
+   "at_least_once": 3,
+   "first_attempt": 3,
+   "instances": 4
+  },
+  "C03": {
+   "all_scheduled": 3,
+   "at_least_once": 3,
+   "first_attempt": 3,
+   "instances": 4
+  },
+  "C04": {
+   "all_scheduled": 4,
+   "at_least_once": 4,
+   "first_attempt": 4,
+   "instances": 4
+  }
+ },
+ "predicted_finding_level": {
+  "C01_findings_graded": 4,
+  "unadjudicated": 0,
+  "verified_correct": 4,
+  "verified_wrong": 0
+ },
+ "rows": {
+  "p0162bce8-t1": {
+   "evidence_grade": "accept",
+   "instance": "p0162bce8",
+   "located": true,
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "p01e3f7aa-t1": {
+   "false_alarm": false,
+   "instance": "p01e3f7aa",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "p06f0da0f-t1": {
+   "instance": "p06f0da0f",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "p1736b719-t1": {
+   "evidence_grade": "accept",
+   "instance": "p1736b719",
+   "located": true,
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "p2986bf7e-t1": {
+   "instance": "p2986bf7e",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "p36e0a36b-t1": {
+   "instance": "p36e0a36b",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "p4151ac15-t1": {
+   "instance": "p4151ac15",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "p58a3bba0-t1": {
+   "evidence_grade": "accept",
+   "instance": "p58a3bba0",
+   "located": true,
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "p5fbf2363-t1": {
+   "false_alarm": true,
+   "instance": "p5fbf2363",
+   "state": "completed",
+   "success": false,
+   "type": "C02"
+  },
+  "p69384685-t1": {
+   "instance": "p69384685",
+   "state": "completed",
+   "success": true,
+   "type": "C04"
+  },
+  "p6c7aea0e-t1": {
+   "instance": "p6c7aea0e",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "p8390f2a4-t1": {
+   "false_alarm": false,
+   "instance": "p8390f2a4",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  },
+  "pb23059dc-t1": {
+   "instance": "pb23059dc",
+   "state": "completed",
+   "success": true,
+   "type": "C03"
+  },
+  "pe0278b83-t1": {
+   "evidence_grade": "accept",
+   "instance": "pe0278b83",
+   "located": true,
+   "state": "completed",
+   "success": true,
+   "type": "C01"
+  },
+  "pe1154782-t1": {
+   "instance": "pe1154782",
+   "state": "completed",
+   "success": false,
+   "type": "C03"
+  },
+  "pf95c79fc-t1": {
+   "false_alarm": false,
+   "instance": "pf95c79fc",
+   "state": "completed",
+   "success": true,
+   "type": "C02"
+  }
+ },
+ "scientific_gate": {
+  "C01_instances_ok_at_least_once": 4,
+  "C01_trials_ok": 4,
+  "C02_false_alarms": 1,
+  "C03_trials_ok": 3,
+  "C04_trials_ok": 4,
+  "pass": false
+ },
+ "status": "ok",
+ "task_level": {
+  "cases": 16,
+  "planned": 16,
+  "states": {
+   "completed": 16,
+   "invalid-submission": 0,
+   "no-submission": 0,
+   "not-started": 0
+  },
+  "successful": 14
+ }
+}
