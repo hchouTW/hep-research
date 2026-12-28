@@ -52,6 +52,36 @@ def count_model(n, b):
             "constraints": [], "parameters": [poi]}
 
 
+def three_nuisances():
+    """Three templates with three shared nuisances: the best fit is near mu = 0.8, the false step of CLs near mu = 3.8."""
+    names, hi_lo = ("t0", "t1", "t2"), {
+        "a": ((1.0482105879056496, 1.0654048129135423), (1.089014261927277, 1.0822077940594674),
+              (0.86452521162512, 0.7937120430978809)),
+        "b": ((0.9644446668319684, 0.9256806467985722),),
+        "c": ((1.0756639466927922, 0.9360202750989234), (1.0392691620076342, 0.9033649504461982)),
+        "s": ((0.9581858294970986, 1.0647004770884305), None, (0.800556494597179, 0.8091177250390668))}
+    yields = {
+        "a": [11577.63010469964, 7887.241148002915, 5373.169842548206, 3660.462969891542, 2493.684276987749, 1698.8182436059901,
+              1157.3170875884377],
+        "b": [956.0544484807239, 669.2580636017437, 468.49460970316954, 327.9560027109897, 229.5760452448232, 160.7080221571654,
+              112.49896895002968],
+        "c": [964.9818138249601, 893.1525112126947, 826.6698883407587, 765.1359602196565, 708.1823662360571, 655.4681650353004,
+              606.6777935438362],
+        "s": [98.25000062856788, 405.38239180201197, 1253.2858784776479, 2824.1153295824233, 4614.82115237128, 5462.416753447383,
+              4682.502774825486]}
+    samples = [{"name": key, "channel": "r", "yields": yields[key],
+                "modifiers": [{"type": "constrained-normalization", "parameter": name, "hi": pair[0], "lo": pair[1]}
+                              for name, pair in zip(names, pairs) if pair]} for key, pairs in hi_lo.items()]
+    samples[-1]["modifiers"].append({"type": "poi", "parameter": "mu"})
+    widths = (0.06977355717084599, 0.1051548414443369, 0.17534767741140384)
+    return {"schema_version": "1.0", "name": "x", "poi": "mu",
+            "channels": [{"name": "r", "role": "signal-region", "observed": [16510, 11777, 9114, 8133, 8209, 8006, 6422]}],
+            "samples": samples,
+            "constraints": [{"parameter": name, "form": "gaussian", "width": width} for name, width in zip(names, widths)],
+            "parameters": [{"name": "mu", "role": "poi", "init": 0.1, "lower": 0.0}]
+            + [{"name": name, "role": "nuisance", "init": 0.0, "constraint": name} for name in names]}
+
+
 def q_tilde(n, b, s):
     """2 ln L(best s >= 0) / L(s) of a count n with a known background b."""
     best = max(n - b, 0.0)
@@ -97,6 +127,14 @@ class TestTail(unittest.TestCase):
         self.assertEqual(code, 0)
         ref = scipy_limit(0, 200.0, 0.95) / 2.0
         self.assertLess(abs(out["asymptotic_observed_cls_upper_limit"] - ref), 1e-5 * ref)
+
+    def test_data_near_the_model_with_a_false_step_in_the_search(self):
+        # found by the tenth review: 3.764 was printed; 1.056 is the root of the review's own likelihood and CLs
+        code, out = run(iv, "cls", three_nuisances(), "--cl", "0.9")
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertAlmostEqual(out["upper_limit"], 1.056, delta=1e-3)
+        self.assertGreater(out["upper_limit"], out["clsb_upper_limit"])
+        self.assertLess(out["upper_limit"], out["expected"]["median"])
 
     @unittest.skipUnless(HAVE_MPMATH, "needs mpmath")
     def test_cls_against_the_integrals_of_the_density(self):
