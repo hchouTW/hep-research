@@ -4,6 +4,7 @@ All specs are SYNTHETIC."""
 import copy
 import json
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -197,6 +198,58 @@ class HiddenValueText(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(added({**OFFSET, "hidden_parameter": name}), [])
 
+    def codes(self, blinding):
+        return {code for _, code, _ in added(blinding)}
+
+    def test_names_with_an_isotope_an_energy_or_a_flavour_count_are_no_value(self):
+        for name in ("half-life of Xe-136", "half-life of Ge-76 (0vbb)", "0vββ rate in Te-130", "mass of the Σ(1385)",
+                     "R(D*) at 13 TeV", "W boson mass (7 TeV data)", "electron (g-2)/2", "mass of the 3+1 sterile neutrino",
+                     "delta_CP (3 flavour)"):
+            with self.subTest(name=name):
+                self.assertEqual(added({**OFFSET, "hidden_parameter": name}), [])
+        for name in ("mass, offset 3.25 MeV", "Xe-136 half-life, 3.25", "offset B-3.25", "mass + 3.25"):
+            with self.subTest(name=name):
+                self.assertIn(GIVEN, self.codes({**OFFSET, "hidden_parameter": name}))
+
+    def test_numbers_of_the_design_are_no_value(self):
+        for extra in ({"custodians": 2}, {"procedure": "two-stage: 10 % of the events are open"},
+                      {"unblinding_criteria": "p-value > 0.05 in all control regions"}):
+            for blinding in (OFFSET, SALTING):
+                with self.subTest(extra=extra, mode=blinding["mode"]):
+                    self.assertNotIn(GIVEN, self.codes({**blinding, **extra}))
+        for extra in ({"procedure": "the offset is 3.25 MeV"}, {"custodians": "A knows the seed: 325"}, {"scale": 2}):
+            with self.subTest(extra=extra):
+                self.assertIn(GIVEN, self.codes({**OFFSET, **extra}))
+
+    def test_the_bounds_of_a_mask(self):
+        for bounds in ({"low": 1.5, "high": 2.5}, {"min": 1.5, "max": 2.5}, {"range": [1.5, 2.5]}, {"edges": [1.5, 2.5]}):
+            for variable, blinding, given in (("mass", OFFSET, False), ("mass", SALTING, False), ("time offset", SALTING, False),
+                                              ("energy shift", SALTING, False), ("energy shift", OFFSET, True)):
+                with self.subTest(bounds=bounds, variable=variable, mode=blinding["mode"]):
+                    mask = {"intervals": [{"variable": variable, **bounds}]}
+                    self.assertEqual(GIVEN in self.codes({**blinding, "mask": mask}), given)
+
+    def test_a_short_value_leaves_the_paths_of_other_findings_alone(self):
+        given, plain = spec({**OFFSET, "offset": 1}), spec(OFFSET)
+        for document in (given, plain):
+            document["extension"]["systematics"][1].pop("applied_via")
+        paths = {f.path for f in report(plain).findings}
+        self.assertIn("$.extension.systematics[1].applied_via", paths)
+        self.assertLessEqual(paths, {f.path for f in report(given).findings})
+
+    def test_the_value_in_another_form_is_not_repeated(self):
+        for value, form in (("3,25", "3.25"), (0.0325, "3.25 %"), (1234567.0, "1.234567e+06"), ("3.250", "3.25")):
+            twice = [{**SPEC["extension"]["systematics"][0], "name": f"x {form}"}] * 2
+            with self.subTest(value=value, form=form):
+                self.assertIn(f"x {form}", self.messages(spec(OFFSET, systematics=twice)))
+                self.assertNotIn(f"x {form}", self.messages(spec({**OFFSET, "offset": value}, systematics=twice)))
+
+    def test_many_values_are_withheld_quickly(self):
+        doc = spec({**OFFSET, "notes": [f"{i}.25 MeV" for i in range(4000)]})
+        start = time.perf_counter()
+        self.assertGreaterEqual(sum(f.code == GIVEN for f in report(doc).findings), 4000)
+        self.assertLess(time.perf_counter() - start, 10.0)
+
     def test_a_unit_is_no_isotope(self):
         for text in ("3MeV", "3 MeV", "5Hz", "mass, 76 GeV", "mass = 3Ge"):
             with self.subTest(text=text):
@@ -239,7 +292,6 @@ class HiddenValueText(unittest.TestCase):
                     self.assertIn(GIVEN, [f.code for f in report(doc).findings])
 
     def test_a_long_text_is_searched_quickly(self):
-        import time
         for text in ("hidden offset" + " " * 20000 + "value" + " " * 20000 + "x", "hidden offset" + "_" * 40000,
                      "hidden offset " * 4000, "blinding a " * 4000, "salt events " * 4000, "a" * 40000, "1" * 40000):
             start = time.perf_counter()

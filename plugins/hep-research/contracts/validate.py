@@ -2090,13 +2090,17 @@ _UNIT = r"(?:[munpfkMGT]?eV|%|per ?cent|[munpf]?s|[mcku]?m)(?![A-Za-z])"
 _NAME_WITH_DIGITS = re.compile(
     r"\b\d{4}-\d\d-\d\d\b|\b(?:in|since) (?:19|20)\d\d\b"
     r"|\b(?:[Ss]ec(?:tion|\.)?|[Rr]un|[Pp]eriod|[Ee]ra|[Pp]hase|[Tt]able|[Ff]ig(?:ure|\.)?|[Ee]q\.?|[Pp]age|[Vv]ersion) ?\d+\b"
-    r"|\bg ?[-−] ?2\b|\bT_?1/2\b|\b[A-Za-z]+_?\{\d/\d\}"                                             # g-2, T_1/2, tau_{1/2}
+    r"|\(g ?[-−] ?2\)/2\b|\bg ?[-−] ?2\b|\bT_?1/2\b|\b[A-Za-z]+_?\{\d/\d\}"                                             # g-2, T_1/2, tau_{1/2}
     r"|(?<![\w.+−-])[02] ?(?:ν|nu|v)(?:ββ|bb|betabeta)?(?!\w)"                                       # 0vbb, 2nubb
     r"|(?<![\w.+−-])\d ?(?:theta|beta|phi|gamma)(?:_\{?\w+\}?)?(?![A-Za-z])"                         # 2theta_13, 2 gamma
-    r"|(?<![\w.+−-])\d-(?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b"
+    r"|(?<![\w.])[A-Z][a-z]?-\d{1,3}m?\b(?!\.\d)|\b3 ?\+ ?[123]\b(?= (?:sterile|neutrino|flavou?r|model|scheme))"    # Xe-136, 3+1
+    r"|\bat \d+(?:\.\d+)? ?TeV\b|\b\d+(?:\.\d+)? ?TeV(?= (?:data|collisions|run)\b)"                   # at 13 TeV
+    r"|(?<![\w.+−-])\d[- ](?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b"
     r"|(?<![\w.+−-])(?<![=:] )\^?\{?\d{1,3}m?\}?(?!Hz|Pa)(?:[A-Z][a-z]|[HBCNOFPSK])(?![A-Za-z])"     # 76Ge, ^{136}Xe, 14C
     r"|(?<![\w.+−-])\d+(?:\.\d+)? ?[MGT]eV (?:Higgs|scalar|boson|resonance)\b"                       # 125 GeV Higgs
-    r"|[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")                           # X(3872), m^2_{21}
+    r"|[^\W\d_][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")                           # X(3872), m^2_{21}
+_DESIGN_KEYS = ("procedure", "custodians", "unblinding_criteria")  # their numbers belong to the design, unless tied to the value
+_BOUNDS = ("low", "high", "min", "max", "range", "edges")
 _WORD_THEN_NUMBER = re.compile(r"(?:offset|shift|value|scale|seed|salt)s?[\W_]*\d", re.I)
 _VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?(?:\s*(?:=|:|\bis\b|\bof\b)\s*|\s+)[+−-]?\.?\d"
                              r"|\d\s+(?:salt|fake|injected)\s+(?:signal\s+)?events?\b", re.I)
@@ -2142,8 +2146,8 @@ def _gives_number(v) -> bool:
 
 def _hidden_values(doc: dict, bl: dict):
     """(path, text) where a blinded spec gives the value that its mode hides; text is the entry or the key that holds it, and
-    the path of a key is that of its parent. In the blinding block every number counts, except the bounds of a mask that is
-    not about the offset, references, dates and names; elsewhere only a number tied to words such as 'hidden offset',
+    the path of a key is that of its parent. In the blinding block every number counts, except in the design texts, the bounds of a
+    mask that is not about a hidden offset, references, dates and names; elsewhere only a number tied to words such as 'hidden offset',
     'blinding seed' or 'salt events'."""
     x = "$.extension.blinding"
     if isinstance(bl.get("mode"), str) and _gives_number(bl["mode"]):
@@ -2163,7 +2167,7 @@ def _hidden_values(doc: dict, bl: dict):
         if key in ("blinded", "mode", "mask"):
             continue
         for path, last, leaf in _leaves(block, f"{x}.{key}", key):
-            if last.endswith(("_ref", "_ids")):  # a reference has digits of its own
+            if key in _DESIGN_KEYS or last.endswith(("_ref", "_ids")):  # a reference has digits of its own
                 found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
             else:
                 found = _gives_number(leaf)
@@ -2172,9 +2176,9 @@ def _hidden_values(doc: dict, bl: dict):
     mask: Any = bl.get("mask") if isinstance(bl.get("mask"), dict) else {}
     for kind, entries in mask.items():
         for i, entry in enumerate(entries if isinstance(entries, list) else [entries]):
-            about_offset = any(isinstance(leaf, str) and _OFFSET_WORD.search(leaf) for _, _, leaf in _leaves(entry, ""))
+            about_offset = bl.get("mode") == "hidden-offset" and any(isinstance(leaf, str) and _OFFSET_WORD.search(leaf) for _, _, leaf in _leaves(entry, ""))
             for path, last, leaf in _leaves(entry, f"{x}.mask.{kind}[{i}]", kind):
-                if about_offset or (_is_number(leaf) and last not in ("low", "high", "edges")):
+                if about_offset or (_is_number(leaf) and last not in _BOUNDS):
                     found = _gives_number(leaf)
                 else:
                     found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
@@ -2206,6 +2210,20 @@ def _hides_a_value(bl) -> bool:
     return isinstance(bl, dict) and bl.get("blinded") is True and bl.get("mode") not in (None, "region")
 
 
+_NUMBER_TOKEN = re.compile(r"(?<![\d.])\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?")
+
+
+def _same_number(token: str) -> str:
+    """One spelling for 3.25, 3,25, 3.250 and 325e-2 (six significant digits)."""
+    return f"{float(token.replace(',', '.')):.5e}"
+
+
+def _number_forms(token: str) -> set[str]:
+    """The number, and with a decimal part also as a percentage and as a fraction."""
+    value = float(token.replace(",", "."))
+    return {f"{v:.5e}" for v in ((value, value * 100, value / 100) if value % 1 else (value,))}
+
+
 def without_hidden_values(doc, findings: list[tuple]) -> list[tuple]:
     """(severity, code, path, message) findings of a measurement-spec, with no hidden value in a path or message: a finding of
     another rule on the same entry would repeat it."""
@@ -2215,14 +2233,24 @@ def without_hidden_values(doc, findings: list[tuple]) -> list[tuple]:
     texts = {text for _, text in _hidden_values(doc, ext["blinding"])}
     if not texts:
         return findings
-    numbers = {n for text in texts for n in re.findall(r"\d+(?:[.,]\d+)?", text) if len(n) > 1}
-    given = re.compile("|".join([re.escape(t) for t in sorted(texts, key=len, reverse=True)]
-                                + [rf"(?<![\d.]){re.escape(n)}(?!\d)" for n in sorted(numbers, key=len, reverse=True)]))
+    numbers: set[str] = set()
+    for text in texts:
+        for token in _NUMBER_TOKEN.findall(text):
+            if len(token) > 1 or text.strip(" +−-") == token:
+                numbers.update(_number_forms(token))
+    phrases = [text for text in texts if not _NUMBER_TOKEN.fullmatch(text.strip(" +−-"))]
+
+    def first(text: str) -> int:
+        """Where the first hidden text or number starts, -1 without one. Numbers are compared by value."""
+        hits = [text.find(phrase) for phrase in phrases if phrase in text]
+        hits += [m.start() for m in _NUMBER_TOKEN.finditer(text) if _same_number(m.group()) in numbers][:1]
+        return min(hits, default=-1)
     out = []
     for severity, code, path, message in findings:
-        if given.search(path):
-            path = re.sub(r"[.\[][^.\[]*$", "", path[:given.search(path).start()]) or "$"
-        if given.search(message):
+        start = first(re.sub(r"\[\d+\]", lambda m: "[" + " " * (len(m.group()) - 2) + "]", path))  # a list index is no value
+        if start >= 0:
+            path = re.sub(r"[.\[][^.\[]*$", "", path[:start]) or "$"
+        if first(message) >= 0:
             message = "text withheld: it may repeat the value that the blinding hides"
         out.append((severity, code, path, message))
     return out
