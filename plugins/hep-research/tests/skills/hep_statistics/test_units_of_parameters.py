@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
+import build_covariance as bc  # noqa: E402
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
 import look_elsewhere as le  # noqa: E402
@@ -670,6 +671,66 @@ class LookElsewhereUnits(unittest.TestCase):
         b = np.full(20, 10.0)
         full, one = le.q0_scan(n, b, t * 1e12)[0, 1], le.q0_scan(n, b, t * 1e12, iters=1)[0, 1]
         self.assertGreater(full - one, 1.0)
+
+
+class CovarianceCheckUnits(unittest.TestCase):
+    """BUILD-COVARIANCE-PSD-SCALE: a covariance that is not one is refused for errors of any size."""
+
+    @staticmethod
+    def doc(r, sigma):
+        return {"values": [1.0] * len(sigma), "sources": [{"name": "a", "sigma": list(sigma), "model": "matrix",
+                                                           "correlation": [[float(v) for v in row] for row in r]}]}
+
+    @staticmethod
+    def positive(r):
+        """Positive semidefinite, in exact fractions: every principal minor is >= 0 (3 x 3, unit diagonal)."""
+        a, b, c = r[0][1], r[0][2], r[1][2]
+        return all(1 - v * v >= 0 for v in (a, b, c)) and 1 + 2 * a * b * c - a * a - b * b - c * c >= 0
+
+    def test_all_correlations_on_a_grid(self):
+        grid = [Fraction(k, 10) for k in (-9, -5, 0, 5, 9)]
+        seen = {True: 0, False: 0}
+        for a in grid:
+            for b in grid:
+                for c in grid:
+                    r = [[Fraction(1), a, b], [a, Fraction(1), c], [b, c, Fraction(1)]]
+                    want = self.positive(r)
+                    seen[want] += 1
+                    for sigma in ((1.0, 1.0, 1.0), (1e-6,) * 3, (1e-45,) * 3, (1e3, 1.0, 1e-5), (1e6,) * 3):
+                        res = bc.build(self.doc(r, sigma))
+                        self.assertEqual((res["checks"]["a"]["psd"], res["total_check"]["psd"]), (want, want), (a, b, c, sigma))
+        self.assertGreater(min(seen.values()), 20)
+
+    def test_a_combination_with_negative_variance(self):
+        # v = (1, -1, 1) has variance 3 - 6 x 0.9 = -2.4 (in sigma^2): no random variables have this covariance
+        r = [[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]]
+        self.assertEqual(sum(Fraction(str(r[i][j])) * (-1) ** (i + j) for i in range(3) for j in range(3)), Fraction(-24, 10))
+        for u in (1.0, 1e-4, 1e-8, 1e-20, 1e4):
+            with self.subTest(unit=u):
+                code, out = run(bc, ["build", "--input", "@i"], i=self.doc(r, [0.1 * u] * 3))
+                self.assertEqual((code, out["checks"]["a"]["psd"]), (1, False))
+
+    def test_a_good_covariance_passes_in_every_unit(self):
+        x = np.geomspace(1, 1000, 40)
+        for u in (1.0, 1e-8, 1e-45, 1e8):
+            with self.subTest(unit=u):
+                doc = {"values": (u * x ** -2.7).tolist(), "x": x.tolist(),
+                       "sources": [{"name": "full", "sigma": (0.01 * u * x ** -2.7).tolist(), "model": "full"},
+                                   {"name": "length", "sigma": (0.02 * u * x ** -2.7).tolist(), "model": "length", "length": 1.0},
+                                   {"name": "none", "sigma": [0.0] * 40, "model": "none"}]}
+                code, out = run(bc, ["build", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["total_check"]["psd"]), (0, True))
+
+    def test_a_point_without_variance_has_no_covariance(self):
+        self.assertTrue(bc._check(np, np.diag([1.0, 0.0]))["psd"])
+        self.assertFalse(bc._check(np, np.array([[1.0, 1e-9], [1e-9, 0.0]]))["psd"])
+
+    def test_negative_control_a_tolerance_of_absolute_size_lets_it_pass(self):
+        m = 1e-10 * np.array([[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]])
+        low = float(np.linalg.eigvalsh(m).min())
+        self.assertLess(low, -5e-11)
+        self.assertGreaterEqual(low, -1e-10 * max(1.0, float(np.abs(m).max())))
+        self.assertFalse(bc._check(np, m)["psd"])
 
 
 if __name__ == "__main__":
