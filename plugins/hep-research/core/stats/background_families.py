@@ -35,7 +35,7 @@ Fits (fit): binned Poisson likelihood -ln L = sum (nu_i - n_i + n_i ln(n_i / nu_
 signal template; mu free, fixed or absent); n may be non-integer (a template). Starts: weighted least squares of
 ln max(n, 0.5) on the log-linear families, linear least squares for bernstein; then BFGS and Nelder-Mead, and
 core.stats.fit_diagnostics.newton_fit polishes the best point and gives the convergence verdict (the single judge).
-The covariance is the inverse of the numerical Hessian of -ln L; the linear response of the fitted parameters to the
+The covariance is the inverse of the Hessian of -ln L (poisson_hessian); the linear response of the fitted parameters to the
 bin contents, d theta / d n = H^-1 G (G_ji = (d nu_i / d theta_j) / nu_i), gives the template MC error of a fitted
 yield (yield_scan).
 """
@@ -395,22 +395,36 @@ def _jacobian(nu_fn, z, rel: float = 1e-6):
     return np.array(out)
 
 
-def poisson_hessian(nu_fn, z, counts, rel: float = 1e-4):
-    """Observed information of the Poisson bins at z: central differences of the gradient
-    J (1 - n / nu), whose Jacobian J is itself a central difference (more precise than second differences of -ln L)."""
+def means_jacobian(model: Model, z, free_mu: bool):
+    """d nu_i / d z_j, shape (len(z), bins), at the internal coordinates z = (phi, mu) (Model.T). The mean is linear in
+    the signal yield, so its row is the signal template itself: a difference quotient with a step relative to the
+    yield is lost in the rounding of the background when the yield is near 0. The background's rows are analytic where
+    the family allows it, else central differences."""
+    import numpy as np
+    z = np.asarray(z, float)
+    k = model.k
+    jb = model.background_jacobian(model.T @ z[:k])
+    rows = (jb @ model.T).T if jb is not None else _jacobian(lambda phi: model.background(model.T @ phi), z[:k])
+    return np.vstack([rows, model.signal]) if free_mu else rows
+
+
+def poisson_hessian(model: Model, z, counts, mu="free", rel: float = 1e-4):
+    """Observed information of the Poisson bins at z (mu as in fit: free, held at a number, or None):
+    J diag(n / nu^2) J^T + sum_i (1 - n_i / nu_i) d2 nu_i, with J = means_jacobian and the second derivatives of the
+    means from central differences of J (0 for a linear coordinate)."""
     import numpy as np
     n = np.asarray(counts, float)
     z = np.asarray(z, float)
-
-    def grad(y):
-        return _jacobian(nu_fn, y) @ (1.0 - n / nu_fn(y))
-    k = len(z)
-    h = np.zeros((k, k))
-    for j in range(k):
+    free_mu = mu == "free"
+    nu = model.means(model.T @ z[:model.k], z[model.k] if free_mu else mu)
+    jac = means_jacobian(model, z, free_mu)
+    r = 1.0 - n / nu
+    h = (jac * (n / nu ** 2)) @ jac.T
+    for j in range(model.k):
         d = rel * max(1.0, abs(z[j]))
-        e = np.zeros(k)
+        e = np.zeros(len(z))
         e[j] = d
-        h[:, j] = (grad(z + e) - grad(z - e)) / (2 * d)
+        h[:, j] += (means_jacobian(model, z + e, free_mu) @ r - means_jacobian(model, z - e, free_mu) @ r) / (2 * d)
     return 0.5 * (h + h.T)
 
 
@@ -496,7 +510,7 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     full[:k, :k] = T
     if res.ok:
         try:
-            h = poisson_hessian(nu_z, x, n)
+            h = poisson_hessian(model, x, n, "free" if free_mu else held)
             c = np.linalg.inv(h)
             if np.all(np.isfinite(c)) and np.all(np.linalg.eigvalsh(0.5 * (c + c.T)) > 0):
                 cov = full @ c @ full.T          # of (theta, mu)
@@ -516,12 +530,9 @@ def response(model: Model, x, counts, free_mu: bool):
     full = np.eye(len(x))
     full[:k, :k] = model.T
     x = np.linalg.solve(full, np.asarray(x, float))      # internal coordinates (Model.T)
-
-    def nu(z):
-        return model.means(model.T @ z[:k], z[k] if free_mu else None)
-
-    h = poisson_hessian(nu, x, n)
-    return full @ np.linalg.solve(h, _jacobian(nu, x) / nu(x)[None, :])
+    nu = model.means(model.T @ x[:k], x[k] if free_mu else None)
+    h = poisson_hessian(model, x, n, "free" if free_mu else None)
+    return full @ np.linalg.solve(h, means_jacobian(model, x, free_mu) / nu[None, :])
 
 
 # ============================================================================ tests between functions

@@ -193,12 +193,15 @@ class Statistic:
         sizes = np.array(pooled.sizes, dtype=float)
         self.pair_factor = {(i, j): sizes[i] * sizes[j] / n for i in range(k) for j in range(i + 1, k)}
         self.info: dict = {}
+        self.unit = 1.0          # the size of the statistic, for the tie tolerance of _hits
         if name in ("energy", "mmd"):
             dist = pairwise_distances(pooled.z)
         elif name == "knn":
             dist = difference_distances(pooled.z)
         if name == "energy":
             self.matrix = -dist
+            if pooled.scale == "none":      # the statistic is a distance, in the unit of the data
+                self.unit = float(dist.mean())
         elif name == "mmd":
             if bandwidth is None or bandwidth == "median":
                 h, rule = median_bandwidth(dist), "median heuristic: median pooled pairwise distance (label-free)"
@@ -328,9 +331,10 @@ class Statistic:
         return float(self.value([m[:, None] for m in p.observed_masses()])[0])
 
 
-def _hits(values, t_obs: float) -> int:
+def _hits(values, t_obs: float, unit: float = 1.0) -> int:
+    """Values at or above t_obs; equal within TIE_RTOL of the larger of |t_obs| and `unit`, the size of the statistic."""
     import numpy as np
-    eps = TIE_RTOL * max(1.0, abs(t_obs))
+    eps = TIE_RTOL * max(unit, abs(t_obs))
     return int((np.asarray(values) >= t_obs - eps).sum())
 
 
@@ -351,7 +355,7 @@ def permutation_null(stat: Statistic, resamples: int, rng) -> dict:
     for b in _batches(resamples):
         labels = np.stack([rng.permutation(p.labels) for _ in range(b)], axis=1)
         vals = stat.label_value(labels) if stat.name == "knn" else stat.value(p.masses(labels))
-        hits += _hits(vals, t_obs)
+        hits += _hits(vals, t_obs, stat.unit)
     return _p_value(t_obs, hits, resamples)
 
 
@@ -377,7 +381,7 @@ def bootstrap_null(stat: Statistic, resamples: int, rng) -> dict:
             if np.any(tot <= 0):
                 raise DistributionTestError(f"a bootstrap resample of sample {i} has zero total weight")
             centered.append(mass / tot - observed[i][:, None])
-        hits += _hits(stat.value(centered, centered=True), t_obs)
+        hits += _hits(stat.value(centered, centered=True), t_obs, stat.unit)
     return _p_value(t_obs, hits, resamples)
 
 

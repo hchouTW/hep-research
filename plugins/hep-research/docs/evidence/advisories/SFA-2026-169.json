@@ -1,0 +1,127 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-169",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SIMULATOR-FIT-ABSOLUTE-BOUND",
+  "COMMON-SCALE-SEARCH-RANGE",
+  "UNFOLDING-QUANTILE-RANGE",
+  "FISHER-JACOBIAN-STEP"
+ ],
+ "summary": "Four functions called from Python used an absolute tolerance, step or search range and returned a wrong number without a message for inputs far from the usual scale: the engine minimizer (a value within 1e-12 of its bound), the common background scale of likelihood_limits.py (data far above the background), the chi2 quantile of unfolding_diagnostics.py (tails below 1e-10) and the Jacobian of fisher.py (a nonlinear model of a parameter in a small unit). No command line was found that reaches them with realistic input.",
+ "affected": [
+  {
+   "paths": [
+    "core/simulator_inference/fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.84.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "55e0394d0e6354ccb257b31558e55cfbc5d2704c",
+    "introduced_basis": "the file was moved here in this commit; its code was in core/simcal/fit.py, and before that in core/calibration/fit.py, since 0.67.0; earlier versions were not run for this advisory",
+    "fixed_commit": "14c6d192db63a7c0f4d0f38ff1eb41bc53b8e105"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the search range was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "41ea18b12d172f686f8e0f9ad4ab091d1749b14e"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/unfolding_diagnostics.py",
+    "skills/hep-statistics/scripts/unfolding_coverage_gate.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "bb0774f099ea025fb768f0d3b494b498cebb1cfa",
+    "introduced_basis": "the quantile was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "9658757b1e12e75720b520c15cc8fcfec118b445"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/fisher.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "667a3c64b54bb616d8b4497e493a397537298f95",
+    "introduced_basis": "the Jacobian was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "6c29666c0416d34702074e6eb74451d317777f33"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "fitted parameter near a bound",
+   "profiled background scale",
+   "chi2 quantile far in the tail",
+   "finite-difference Jacobian and the Fisher errors from it"
+  ],
+  "bias": "the start, or the end of the search range, was returned; the Jacobian was wrong in both directions",
+  "trigger": "a parameter value within 1e-12 of its bound; a background scale above 1 + 12 sigma + 5; a confidence level above 1 - 1e-10; a parameter error below 1e-3 or above 1e6 in its unit"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simulator_inference/fit.py",
+    "core/stats/fisher.py",
+    "core/stats/likelihood_limits.py",
+    "core/stats/unfolding_diagnostics.py",
+    "skills/hep-statistics/scripts/unfolding_coverage_gate.py"
+   ],
+   "how_to_recognize": "a call of one of these functions from your own code with such an input"
+  }
+ },
+ "remedy": "Repeat the call with the fixed version, or give the parameter in a unit near its error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0694e90b98b08c18a00c0a8e0ea56a66c664a4bb",
+  "https://github.com/hchouTW/hep-research/commit/41ea18b12d172f686f8e0f9ad4ab091d1749b14e",
+  "https://github.com/hchouTW/hep-research/commit/9658757b1e12e75720b520c15cc8fcfec118b445",
+  "https://github.com/hchouTW/hep-research/commit/6c29666c0416d34702074e6eb74451d317777f33"
+ ]
+}

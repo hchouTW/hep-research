@@ -464,6 +464,8 @@ class _Model:
             g = (math.sqrt(5) - 1) / 2
             f = lambda t: self._common_mc(ns, aux, mu, t)[0] - (t - th0) ** 2 / (2 * sg * sg)
             lo, hi = 1e-9, max(th0, 0.0) + 12.0 * sg + 5.0
+            while hi < 1e15 and f(hi) > f(hi * (1.0 - 1e-6)):       # f still rises at hi: the maximum lies above it
+                hi *= 2.0
             x1, x2 = hi - g * (hi - lo), lo + g * (hi - lo)
             f1, f2 = f(x1), f(x2)
             for _ in range(80):
@@ -483,6 +485,8 @@ class _Model:
                        for n, s, b in zip(ns, self.s, self.b)) - (t - th0) / (sg * sg)
 
         lo, hi = 0.0, th0 + 12.0 * sg + 5.0
+        while hi < 1e15 and deriv(hi) > 0:
+            hi *= 2.0
         if deriv(lo) <= 0:
             t = 0.0
         else:

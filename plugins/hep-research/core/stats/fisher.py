@@ -1,8 +1,8 @@
 """Fisher-information algebra shared by the forecast, the degeneracy screen and simcal (hep-statistics UNC-5). Needs NumPy.
 
 One implementation of the Fisher steps that were spread over three tools:
-- eigen_screen: the eigen-decomposition screen of degeneracy.py (flat directions of a Fisher matrix), moved here
-  unchanged; degeneracy.fisher_screen calls it (covariance_fit.py and propagation_fit.py reach it through that name).
+- eigen_screen: the eigen-decomposition screen of degeneracy.py (flat directions of a Fisher matrix), moved here;
+  degeneracy.fisher_screen calls it (covariance_fit.py and propagation_fit.py reach it through that name).
 - correlation_measures: the identifiability measures of core/simcal/identify.py (lambda_min of the correlation matrix
   of Sigma, sigma_post / sigma_prior), moved here unchanged; identify.measures calls it.
 - the forecast algebra of skills/hep-statistics/scripts/fisher_forecast.py (below). project_uncertainty.py keeps its
@@ -19,7 +19,11 @@ Cramer-Rao covariance is Sigma = F^-1 (simcal works with D = -2 ln L and Sigma =
   fixed (conditional <= marginal always; forgetting to profile is the classic optimistic forecast).
 - covariance() inverts F through its eigen-decomposition and returns None when F is not positive definite or any
   eigenvalue is at most degenerate_eig times the largest (a degenerate direction: no marginal error exists).
-- jacobian(): central differences with step h_i = step * max(1, |theta_i|), one-sided at a declared bound.
+  The eigenvalues of F depend on the units (a yield of 1e4 and a mass in TeV give a ratio of 1e-10 or less without any
+  degeneracy), so a matrix that fails the ratio is judged again, and inverted, in units of the conditional errors
+  1 / sqrt(F_ii), where its diagonal is 1. eigen_screen does the same.
+- jacobian(): central differences with step h_i = step * max(1, |theta_i|), one-sided at a declared bound. A column that
+  changes by more than JACOBIAN_TOL when the step is halved is refused (a parameter in a unit far from its scale).
 - Comparison with toys (the R1 approximation rule of the hep-statistics plan, section R2): relative difference
   delta = sigma_forecast / sigma_toys - 1, sigma_comb = the relative standard error of the toy standard deviation by the
   delta method with the sample kurtosis, sqrt((m4 / m2^2 - 1) / (4 N)); fails when |delta| > tau + z_{1-alpha/(2m)}
@@ -38,6 +42,7 @@ from statistics import NormalDist
 import numpy as np
 
 DEGENERATE_EIG = 1e-10     # eigenvalue / largest eigenvalue below which a direction is degenerate (degeneracy.py's value)
+JACOBIAN_TOL = 0.01        # largest change of a Jacobian column between the step h and h / 2, relative to its largest entry
 SYMMETRY_TOL = 1e-12       # |C - C^T| <= SYMMETRY_TOL * max|C|
 BETA = 0.2                 # the plan's power convention (R2: beta = 0.2 [Proposal])
 
@@ -110,13 +115,30 @@ def add_gaussian_priors(fisher, widths) -> np.ndarray:
     return f
 
 
+def _unit_diagonal(f: np.ndarray, degenerate_eig: float):
+    """The eigenvalues and eigenvectors of F in units u_i = 1 / sqrt(F_ii) (unit diagonal), and u; None when a diagonal
+    element is not positive or F has a degenerate direction in these units too."""
+    d = np.diag(f)
+    if not np.all(d > 0.0):
+        return None
+    u = 1.0 / np.sqrt(d)
+    ev, evec = np.linalg.eigh(f * u * u[:, None])
+    return None if float(ev[0]) <= degenerate_eig * float(ev[-1]) else (ev, evec, u)
+
+
 def covariance(fisher, degenerate_eig: float = DEGENERATE_EIG) -> np.ndarray | None:
-    """Sigma = F^-1, or None when F has a degenerate direction (an eigenvalue <= degenerate_eig x the largest, or <= 0)."""
+    """Sigma = F^-1, or None when F has a degenerate direction (an eigenvalue <= degenerate_eig x the largest, or <= 0,
+    also with the parameters in units of their conditional errors)."""
     f = np.array(fisher, dtype=float)
-    ev, evec = np.linalg.eigh(0.5 * (f + f.T))
+    f = 0.5 * (f + f.T)
+    ev, evec = np.linalg.eigh(f)
     lam_max = float(ev[-1])
     if not lam_max > 0.0 or float(ev[0]) <= degenerate_eig * lam_max:
-        return None
+        scaled = _unit_diagonal(f, degenerate_eig)
+        if scaled is None:
+            return None
+        ev, evec, u = scaled
+        evec = evec * u[:, None]
     s = (evec / ev) @ evec.T
     return 0.5 * (s + s.T)
 
@@ -142,7 +164,21 @@ def scale_information(parts: dict, k: float) -> np.ndarray:
 
 
 def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndarray:
-    """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector."""
+    """d func / d theta by central differences (one-sided where theta +- h would cross a bound); func returns a vector.
+    Refuses a parameter whose column is not stable under halving of the step."""
+    out = _differences(func, theta, lower, upper, step)
+    half = _differences(func, theta, lower, upper, 0.5 * step)
+    if not (np.all(np.isfinite(out)) and np.all(np.isfinite(half))):
+        raise FisherError("the Jacobian has a non-finite entry at theta0")
+    for i in range(out.shape[1]):
+        if np.max(np.abs(out[:, i] - half[:, i])) > JACOBIAN_TOL * np.max(np.abs(out[:, i])):
+            raise FisherError(f"parameter {i}: the finite-difference step {step * max(1.0, abs(float(theta[i]))):.3g} does not "
+                              "resolve the derivative (it changes when the step is halved): give the parameter in a unit "
+                              "in which its error is between about 1e-3 and 1e6")
+    return out
+
+
+def _differences(func, theta, lower, upper, step: float) -> np.ndarray:
     th = np.array(theta, dtype=float)
     base = np.asarray(func(th), dtype=float)
     out = np.empty((base.size, th.size))
@@ -163,17 +199,46 @@ def jacobian(func, theta, lower=None, upper=None, step: float = 1e-5) -> np.ndar
             out[:, i] = (base - np.asarray(func(lo_t), dtype=float)) / h
         else:
             raise FisherError(f"parameter {i}: the bounds leave no room for a finite difference")
-    if not np.all(np.isfinite(out)):
-        raise FisherError("the Jacobian has a non-finite entry at theta0")
     return out
 
 
-# ------------------------------------------------------------------------- moved unchanged from degeneracy.py
+# ----------------------------------------------- moved from degeneracy.py; the unit-diagonal axes were added later
+def _unit_axes(scaled, names, span):
+    """The result of eigen_screen from the axes of _unit_diagonal; None when the 1-sigma half-width of one of them is
+    beyond half the box (then the direction is flat and the ordinary screen reports it)."""
+    ev, evec, u = scaled
+    eig, keep = [], []
+    for lam, v in zip(ev, evec.T):
+        chord = float(min(span[i] / (u[i] * abs(v[i])) for i in range(len(names)) if abs(v[i]) > 1e-12))
+        sigma = float(1 / math.sqrt(lam))
+        if sigma > chord / 2:
+            return None
+        raw = u * v
+        length = float(np.linalg.norm(raw))
+        raw = raw / length
+        raw = raw * (1 if raw[np.argmax(np.abs(raw))] > 0 else -1)
+        entry = {"eigenvalue": float(lam) / length ** 2, "eigenvector": dict(zip(names, map(float, raw))),
+                 "sigma": sigma * length, "grid_chord": chord * length, "degenerate": False, "axes": "unit-diagonal"}
+        eig.append(entry)
+        keep.append((entry, raw, entry["eigenvalue"]))
+    return float(ev[-1] / ev[0]), eig, [], keep
+
+
 def eigen_screen(fisher, names, span, degenerate_eig=DEGENERATE_EIG):
     """Eigen-decomposition of a Fisher matrix in the fit coordinates. Returns (condition number, eigen entries,
-    degenerate [(entry, v, lambda)], kept [(entry, v, lambda)]); span = the box width per coordinate."""
+    degenerate [(entry, v, lambda)], kept [(entry, v, lambda)]); span = the box width per coordinate. Where an eigenvalue
+    fails the ratio only because of the units (no flat axis with the parameters in units of 1 / sqrt(F_ii)), the entries
+    are those axes instead, marked "axes": "unit-diagonal" and written in the fit coordinates: unit vectors v, in general
+    not orthogonal, with sum v v^T / lambda = F^-1; the condition number is that of the rescaled matrix."""
     k = len(names)
-    ev, evec = np.linalg.eigh(0.5 * (fisher + fisher.T))
+    fisher = 0.5 * (fisher + fisher.T)
+    ev, evec = np.linalg.eigh(fisher)
+    if float(ev[0]) <= degenerate_eig * max(float(ev[-1]), 1e-300):
+        scaled = _unit_diagonal(fisher, degenerate_eig)
+        if scaled is not None:
+            axes = _unit_axes(scaled, names, span)
+            if axes is not None:
+                return axes
     lam_max = max(float(ev[-1]), 1e-300)
     cond = float(lam_max / ev[0]) if ev[0] > 0 else None
     eig, degenerate, keep = [], [], []
