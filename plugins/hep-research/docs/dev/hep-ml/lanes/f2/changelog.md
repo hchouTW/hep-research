@@ -1,4 +1,4 @@
-- hep-ml: `train_bdt.py` is faster with more than 20,000 events and needs less memory. At 200,000 events a run takes 0.40 of the time with the default
+- hep-ml: `train_bdt.py` is faster with more than 20,000 events and needs less memory. At 200,000 events a run takes about 0.4 of the time with the default
   settings. Most of that comes from the TreeSHAP subsample of the next entry: with `"importance_events": "all"` it is 0.92, and 0.95 with the scikit-learn
   backend. Up to 20,000 events nothing is gained with one grid point. Memory is 0.66 at 200,000 and 0.51 at 5,000,000 events. On the CPU models, scores,
   selection and metrics stay byte-identical.

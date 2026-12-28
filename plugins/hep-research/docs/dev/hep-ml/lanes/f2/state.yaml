@@ -1,11 +1,21 @@
 unit: F2
-status: built, gates passed, waits for its review; JN-7 not started
-base: 2f0692f1451f3165aba78580b455ac82898af86c
-head: 20754d7fb16dd5dbc7f10db948ac0dd62f5df49e  # product files; later commits change only this folder
+status: review round 1 answered, gates passed, waits for the recheck; JN-7 not started
+base: 01572d486  # task/hep-ml after train 17, taken in; first review: base 2f0692f14, product head 20754d7fb
+head: 572d6d8cd4bc2a00f2effcdf43893d8ab3e054d6  # product files; later commits change only this folder
 card_sha256: 9684500d78bcc8f842f4024d3f0501b5ec5fe88c8371241547f817371f760e6a
 gates:  # evidence in <work root>/lanes/f2/evidence/
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no statement from a publication
-run_folders: {times: [553, 554, 555, 563, 587], variants: 557, importance: 558, static: 559, modules: 560, backends: 561, readers: 562, compare: 583}
+run_folders:
+  first review: {times: [553, 554, 555, 563, 587], variants: 557, importance: 558, static: 559, modules: 560, backends: 561, readers: 562, compare: 583}
+  now: {compare: 677, variants: 678, importance: 666, readers: 679, static: 680, backends: 681, modules: 682, times: 683}  # 666 at 334187dd1, whose backend code is the same
+failed_runs:  # what followed from each
+  541: compare, exit 1, 9 unexpected cases. Code changed for a null mass and an empty missing_values list; the comparison then expected null
+    features to be taken, a list in missing_values and NaN in any key to be refused, and one corrected type of a key column (CORRECTED)
+  545: variants, exit 1, 5 of 62 not found. Three got a test; two were removed as harmless, a chunk one row larger and device "cpu" passed on
+  642: importance, exit 1. For a flag set in about 2 drawn events the draw often had none of them, and an error was still given. Code
+    changed (events_off_the_common_value), the gate was not; one feature without a gate was added, few far values in one that varies otherwise
+  643: variants, exit 1, 2 of 79 not found. Both got a test
+  646: backends, the torch part ran into its time limit of 24 minutes on a busy node; bdt part passed. Repeated on the final head
 times_of_the_parent:  # median ratio head/parent; files byte-identical in all; importance at its default unless named
   2000 events, 15 pairs: {default: 0.97 (pairs 0.86 to 1.11), sklearn: 1.03 (0.87 to 1.12)}  # no gain
   20000 events, 7 pairs: {default: 1.00 (0.88 to 1.18), grid of 4: 0.90}  # no gain with one grid point
@@ -13,10 +23,26 @@ times_of_the_parent:  # median ratio head/parent; files byte-identical in all; i
     all events explained: 0.92 (0.87 to 1.02), sklearn: 0.95 (0.89 to 0.97)}
   1000000 events, 1 pair: {default: 0.33, csv: 0.41, five folds and grid of 4: 0.52}
   5000000 events, 1 pair: {default: 0.34}  # 310 s to 106 s
+check_after_round_1: {200000 events, 5 pairs, default: 0.42 (0.41 to 0.46), memory: 0.66}
 memory_of_the_parent: {2000: 1.01, 20000: 0.90, 200000: 0.66, 1000000: 0.55, 5000000: 0.51}  # default; 8.5 GB to 4.3 GB at 5,000,000
-review: {rounds: 0, open_findings: 0}
+review: {rounds: 1, open_findings: 0}  # answered here; the reviewer has not rechecked them
+review_round_1:
+  1 (major): fixed; the last part of a leaf name is taken when one leaf has it, an ambiguous one is refused with the full names; the configured name
+    stays in models and output. Tested with a file of ROOT 6
+  2 (major): fixed; a Parquet folder is read part by part in the order of pyarrow.parquet.read_table, with its hive partitions
+  3: fixed in bdt_inputs.py; table_reader.py is not changed
+  4: fixed; what is still refused is in changelog.md, case by case. Taken again, dates, decimals, bytes as ids, blank CSV lines, repeated names of
+    columns that are not needed, loose quotes, empty cells after the last column, NaN in a key that the tool does not know
+  5: fixed in changelog.md
+  6: fixed; the error is null when fewer than 25 drawn events carry the value. The limit comes from the Poisson distribution, a value given with an error
+    is then wrong by more than 1.96 errors in at most 0.063 of the draws. importance_events is at least 1000
+  7: fixed; the page names the subsample and "all"
+  8: fixed; see failed_runs
+gate_of_round_1:  # fixed before run 642
+  importance_error.py: given with an error and more than 1.96 errors off in at most 0.063 plus 4 standard deviations of the draws, flags set in 2 to 200
+    drawn events; passed in run 666
 joins_passed: []
-core_hours: 7.3
+core_hours: 16.8
 open_points:
   - most of the time gained above 20,000 events comes from the TreeSHAP subsample; with "importance_events" "all" the gain is 8 percent at 200,000
   - memory at 2,000 events is 1 percent above the parent's (136.5 MB against 135.3 MB); the card limits memory at 200,000 events only
@@ -24,8 +50,10 @@ open_points:
   - the error of a TreeSHAP value covers the draw of the subsample, not the spread of the training sample
   - device "cuda" was not run on a GPU; only the refusal without one is tested
   - the regression report still uses absolute weights, against ml-analysis-weights.md; older fault, on the author's list
-  - the base has no C2; joined with C2 on the login node its tests (31), those of apply_bdt.py (65) and of this lane (27) passed; B1 not tried
+  - apply_bdt.py reads through table_reader.py; it does not know the short name of a split leaf, nor a Parquet folder, nor an RNTuple field with a dot.
+    A model trained on such a table needs a table with the feature names, or the reader learns them after JN-1 and JN-3
+  - a few far values of a feature that varies otherwise are not noticed when the draw misses them all
 for_jn7:
   - mark_missing() in bdt_inputs.py is the only place where the trainer compares values with a sentinel
   - texts of B2 and C2 for the docstring of train_bdt.py are not entered
-next_action: review of this lane's own diff
+next_action: recheck of review round 1, then JN-7
