@@ -1099,6 +1099,7 @@ class RuleTests(Workspace):
                                        "--status", "synthetic", "--chunk-rows", "5000"])
                 self.assertEqual((code, json.loads(text.getvalue())["status"], len(dropped), len(passes)), (3, "incomplete", 1, 1))
                 self.assertIn("SIGTERM", json.loads(text.getvalue())["reason"])
+                self.assertEqual(apply_bdt.Interrupted.received, [])
                 self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
 
     def test_repeated_and_empty_ids(self):

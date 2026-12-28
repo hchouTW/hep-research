@@ -69,6 +69,7 @@ VARIANTS = {
     "ambiguous key taken": (APPLY, "for full in header) == 1:", "for full in header) >= 1:"),
     "late fields not announced by apply": (APPLY, 'if events.suffix.lower() == ".root" else []:', "if False else []:"),
     "dropped signal forgotten": (APPLY, "    Interrupted.received.append(signal.Signals(number).name)\n    raise Interrupted(Interrupted.received[0])", "    raise Interrupted(signal.Signals(number).name)"),
+    "signal kept for the next run": (APPLY, "        Interrupted.received.clear()  #", "        #"),
     "dropped signal not seen by the chunks": (APPLY, "        end_if_interrupted()\n", ""),
     "dropped signal not seen before the output": (APPLY, "    ignore_signals()\n    end_if_interrupted()\n", "    ignore_signals()\n"),
     # correction, calibration, one class, folder

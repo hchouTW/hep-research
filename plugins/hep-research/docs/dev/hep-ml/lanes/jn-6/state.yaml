@@ -1,6 +1,7 @@
 unit: JN-6
 status: gates-running
 branch: task/hep-ml-jn6
+found_by_the_gates: apply_bdt.py ignored SIGTERM or SIGINT that arrived while Python closed a file, and wrote its scores; an old fault (JN-1), repaired here with a test
 base: f1198dd7c13911ab4e003dbbda660016bd4da16b  # train 23
 taken_in: 34221e5deb640ced6f214d2544c8000233bdb5ce  # train 25 (JN-4 and I)
 head: PENDING
@@ -26,9 +27,10 @@ rows:
   R1, R2, S2, T1, T2, T3, W1: tests of the normal run
   R3, S1: met, 93 answers of the readers and 17 files or calls of both BDT tools equal
   R4: met, 5 pairs for each format, time 0.97 to 1.02 and memory 1.00 of the base
-  T4: PENDING-2
+  T4: met with the split test of the base, run 840 - null 4 and 1 of 200 (limit 19), fault of one bin found 100 of 100 with "all bins" silent 100, 100 events inconclusive
+    51 of 51. Toys, seeds and limits of the study of lane I (its card rows Z1, L1, P2), fixed there before this run
   W2: met, at most 0.1% for every k; 200 of 200 real cases named
-  variants: 55 of 55 found
+  variants: 58 of 58 found (55 in run 841, 3 for the signal alone on the login node)
 notes:
   - T3, one file per process: no finding, but exit 3, because the asked comparison of sources does not exist; this is the rule of lane O1
   - check_training_inputs.py keeps its answer "split-test-not-installed"; its tests use it
@@ -39,5 +41,7 @@ failed_runs:
   831: speed part ended by a KeyError in the study itself (table for ROOT); study corrected, run again as 834
   832: variants, 2 of 56 not found. "rows of a folder numbered from 0": test added, found since. "baskets of the short name": taken out, uproot finds a leaf by its
     short name too, so the change has no effect
+  839: gates at 7138c8099, 2 of 12 tasks failed. (1) test_a_signal_leaves_nothing: the fault above, a rare race. (2) test_pyproject: a new test in test_apply_bdt_formats.py
+    needed xgboost, but the module is not in that list; test moved to test_join_split_test.py
 core_hours: PENDING
 next_action: review
