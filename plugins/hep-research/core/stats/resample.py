@@ -100,6 +100,7 @@ FAMILIES = ("gaussian", "exponential", "uniform")
 MAX_RESAMPLES = 100_000                      # resample counts are partitioned, never lifted
 MAX_DRAWS = 50_000_000                       # resamples x sample size: the validated runtime (overridable)
 MAX_SAMPLE = 1_000_000
+EPS = 2.220446049250313e-16
 EXACT_MAX = 200_000                          # exact permutation enumeration up to this many arrangements
 MIN_RESAMPLES = 100
 _N = NormalDist()
@@ -338,20 +339,73 @@ def t_quantile(p: float, df: float) -> float:
 
 
 # ----------------------------------------------------------------------------- permutation
-def tie_tolerance(t_obs: float, a, b) -> float:
-    """The difference below which a permuted mean or median difference counts as equal to the observed one: 1e-12 of the
-    observed one plus the rounding of the data, 1e-14 of their largest absolute value. It scales with the unit of the
-    data; a fixed tolerance would make every arrangement of data in a small unit a tie."""
-    return 1e-12 * abs(t_obs) + 1e-14 * max(abs(v) for v in (*a, *b))
+def common_grid(values):
+    """(m, step) with values = min + m step within the rounding of the values, m whole numbers from 0; None without such a
+    step. Values read or computed on a grid (0.1 near 1000, milliseconds near 1.7e9) are off it by a rounding that hides
+    ties between their differences; whole numbers have none. The step is the greatest common divisor of the gaps, with
+    the error of each estimate carried along; it is accepted only when it is well above that error, so replacing a value
+    by its grid point changes nothing beyond its rounding."""
+    def rounding(v, w):
+        return 2.0 * EPS * max(abs(v), abs(w))
+    u = sorted(set(values))
+    gaps = [(w - v, rounding(v, w)) for v, w in zip(u, u[1:])]
+    real = [(d, e) for d, e in gaps if d > e]
+    if not real:
+        return [0] * len(values), 1.0
+    step, err = min(real)
+    for _ in range(200):
+        for d, e in real:
+            q = round(d / step)
+            rest, noise = abs(d - q * step), e + q * err
+            if rest > noise:
+                step, err = rest, noise
+                break
+            if e < q * err:
+                step, err = d / q, e / q
+        else:
+            break
+        if step <= 8.0 * err:
+            return None
+    else:
+        return None
+    if step <= 8.0 * max(e for _, e in gaps):
+        return None
+    place, at = {u[0]: 0}, 0
+    for v, (d, e) in zip(u[1:], gaps):
+        at += round(d / step) if d > e else 0
+        place[v] = at
+    step, slack = (u[-1] - u[0]) / at, rounding(u[-1], u[0])
+    if any(abs(v - u[0] - m * step) > 2.0 * (rounding(v, u[0]) + slack) for v, m in place.items()):
+        return None
+    # the shortest decimal within the error, so that the coordinates of an event keep a common step
+    step = next(w for w in (float(f"{step:.{k}g}") for k in range(1, 18)) if abs(w - step) * at <= slack)
+    return [place[v] for v in values], step
+
+
+def tie_tolerance(t_obs: float, *sizes: float) -> float:
+    """The difference below which a permuted statistic counts as equal to the observed one: the rounding of the arithmetic,
+    1e-12 of the observed one and 1e-14 of `sizes`, the statistic of the two samples and of all data. It scales with the
+    unit of the data; a fixed tolerance would make every arrangement of data in a small unit a tie. The common offset of
+    the values is taken out before: a tolerance that grew with it would make small differences ties."""
+    return 1e-12 * abs(t_obs) + 1e-14 * max(map(abs, sizes))
 
 
 def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int, rng: random.Random) -> dict:
     """Permutation test of the difference stat(b) - stat(a) (paired: stat of the differences b - a under sign flips).
     Exact enumeration up to EXACT_MAX arrangements (p = k / N, the identity included, as compare_model_runs.py of
     hep-ml); otherwise resamples random arrangements and p = (1 + k) / (B + 1)."""
+    pooled, na = [*a, *b], len(a)
+    grid = common_grid(pooled)
+    printed = stat([bv - av for av, bv in zip(a, b)]) if paired else stat(b) - stat(a)
+    if grid is not None:        # exact differences, so that ties are ties
+        pooled = [float(m) for m in grid[0]]
+    elif not paired:
+        low = min(pooled)
+        pooled = [v - low for v in pooled]
     if paired:
-        d = [bv - av for av, bv in zip(a, b)]
+        d = [bv - av for av, bv in zip(pooled[:na], pooled[na:])]
         t_obs = stat(d)
+        eps = tie_tolerance(t_obs, stat([abs(v) for v in d]))
         total = 2 ** len(d)
         exact = total <= EXACT_MAX
 
@@ -364,8 +418,8 @@ def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int,
                     yield stat([v if rng.random() < 0.5 else -v for v in d])
         values = paired_arrangements()
     else:
-        pooled, na = list(a) + list(b), len(a)
-        t_obs = stat(b) - stat(a)
+        t_obs = stat(pooled[na:]) - stat(pooled[:na])
+        eps = tie_tolerance(t_obs, stat(pooled[na:]), stat(pooled[:na]), stat(pooled))
         total = math.comb(len(pooled), na)
         exact = total <= EXACT_MAX
 
@@ -382,7 +436,6 @@ def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int,
                     rng.shuffle(work)
                     yield stat(work[na:]) - stat(work[:na])
         values = pooled_arrangements()
-    eps = tie_tolerance(t_obs, a, b)
     if alternative == "two-sided":
         hit = lambda t: abs(t) >= abs(t_obs) - eps  # noqa: E731
     elif alternative == "greater":
@@ -394,9 +447,9 @@ def permutation_test(a, b, stat, paired: bool, alternative: str, resamples: int,
         count += 1
         k += hit(t)
     if exact:
-        return {"statistic_observed": t_obs, "p_value": k / count, "method": "exact", "arrangements": count,
+        return {"statistic_observed": printed, "p_value": k / count, "method": "exact", "arrangements": count,
                 "exceedances": k, "smallest_reportable_p": 1.0 / count}
-    return {"statistic_observed": t_obs, "p_value": (1 + k) / (count + 1), "method": "monte-carlo",
+    return {"statistic_observed": printed, "p_value": (1 + k) / (count + 1), "method": "monte-carlo",
             "arrangements": count, "arrangements_total": total, "exceedances": k,
             "smallest_reportable_p": 1.0 / (count + 1),
             "p_value_rule": "(1 + #{T_b >= T_obs}) / (B + 1)"}

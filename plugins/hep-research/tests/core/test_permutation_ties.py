@@ -86,6 +86,16 @@ class Resample(unittest.TestCase):
             with self.subTest(offset=offset, paired=paired):
                 self.assertEqual(p_value(a, b, paired=paired), exact_p(a, b, "two-sided", paired))
 
+    def test_the_tolerance_does_not_grow_with_the_offset(self):
+        """Metamorphic: unix times that spread over 0.1 ms, with the p-value of the same times minus 1.7e9 (exact in double
+        precision). A tolerance relative to the values made nearby arrangements ties."""
+        rng = random.Random(8)
+        for paired in (False, True):
+            a, b = [1.7e9 + rng.gauss(0.0, 1e-4) for _ in range(60)], [1.7e9 + rng.gauss(3e-5, 1e-4) for _ in range(60)]
+            with self.subTest(paired=paired):
+                self.assertEqual(p_value(a, b, paired=paired),
+                                 p_value([v - 1.7e9 for v in a], [v - 1.7e9 for v in b], paired=paired))
+
     def test_random_arrangements_do_not_depend_on_the_unit(self):
         rng = random.Random(3)
         a, b = [rng.gauss(1.50, 0.02) for _ in range(12)], [rng.gauss(1.55, 0.02) for _ in range(12)]
@@ -109,7 +119,8 @@ class Resample(unittest.TestCase):
                 self.assertEqual(p_value([float(v) for v in a], [float(v) for v in b], alternative), exact_p(a, b, alternative))
 
     def test_negative_control_fixed_tolerance(self):
-        with mock.patch.object(rs, "tie_tolerance", lambda t, a, b: 1e-12 * max(1.0, abs(t)), create=True):
+        with mock.patch.object(rs, "tie_tolerance", lambda t, *sizes: 1e-12 * max(1.0, abs(t)), create=True), \
+                mock.patch.object(rs, "common_grid", lambda values: None, create=True):
             if p_value(A, B) < 0.5:
                 self.assertEqual(p_value(scaled(A, 1e-12), scaled(B, 1e-12)), 1.0)
 
