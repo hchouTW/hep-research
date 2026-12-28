@@ -26,8 +26,6 @@ VARIANTS = {
     "allowance not recorded": ('"rounding_allowance": allowance}', '"rounding_allowance": 1.0}'),
     "constant tolerance of zero": ("tolerance[j] = ", "_ = "),
     "constant judged by the fitted rows": ("low, high = limits(j)", "low, high = lowest[j], highest[j]"),
-    "constant only when exactly equal": ("constant = (highest - lowest <= 2 * ROUNDING * size) | (lowest.astype(np.float32) == highest.astype(np.float32))",
-                                         "constant = highest == lowest"),
     "constants not in the bound": ("constant = 3 * int(model.white.constant.sum()) / (rows + 1)", "constant = 0"),
     "NaN found after the training": ("json.dumps(cfg[key], allow_nan=False)", "json.dumps(cfg[key])"),
     "groups ignored": ("groups if len(set(groups)) < len(groups) else None)", "None)"),

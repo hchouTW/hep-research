@@ -39,7 +39,7 @@ orchestrator): a flag describes the training sample as a whole, not the training
 1. Patterns of missing values from the feature matrix, column by column.
 2. For each of the most frequent patterns with enough rows: a seeded subsample; features shifted and scaled to spread one
    before the fit, and the stored model transformed back, so that the result does not depend on units; a feature that is
-   constant in single precision is set aside.
+   constant is set aside.
 3. Held-out part. The 1% is shared by two statistics, so each threshold is the 99.5% quantile of n held-out values: the one of rank
    ceil(0.995 (n + 1)). This rank exists for n >= 199 only; with fewer events the largest value stands in, and more than 0.5% is flagged.
    So at least 200 events are held out, and at least as many are fitted: **minimum 400 rows per pattern**, otherwise no model and an

@@ -210,12 +210,12 @@ class DomainModelTests(unittest.TestCase):
                     self.assertGreater(flags(model, population(500, broken=20 * 2.0 ** -24 * 2 * (ratio + 4))).mean(), 0.99)
 
     def test_a_feature_near_its_rounding_does_not_weaken_the_others(self):
-        """A time in seconds within one minute, beside features that have nothing to do with it."""
+        """A time in seconds within one minute, beside features that have nothing to do with it, two of them with an exact sum."""
         rng = np.random.default_rng(14)
         x = np.column_stack([rng.normal(1.7e9, 60, 5000), rng.normal(size=(5000, 3))])
-        fields, (model,) = domain_models(x)
-        self.assertEqual((model.white.dim, model.white.dropped), (3, 1))
-        displaced = np.array([[1.7e9, 7, 0, 0], [1.7e9 + 1200, 0, 0, 0], [1.7e9, 0, 0, 0]])
+        fields, (model,) = domain_models(np.column_stack([x, x[:, 1] + x[:, 2]]))
+        self.assertEqual((model.white.dim, model.white.dropped), (3, 2))
+        displaced = np.array([[1.7e9, 0, 0, 7, 0], [1.7e9 + 1200, 0, 0, 0, 0], [1.7e9, 0, 0, 0, 0]])
         self.assertEqual(flags(model, displaced).tolist(), [True, True, False])
 
     def test_no_model_when_rounding_decides(self):
@@ -281,6 +281,8 @@ class DomainModelTests(unittest.TestCase):
         self.assertEqual((entry["held_out_events"] % 5, len(np.unique(model.z_fit.round(9), axis=0)) * 5), (0, model.n_fit))
         self.assertEqual((entry["flagged_fraction"]["expected_at_most"], entry["flagged_fraction"]["limit_95"]), (None, None))
         self.assertIn("group", entry["flagged_fraction"]["reason"])
+        fields, models = domain_models(np.repeat(x, 2, axis=0)[:2000], groups=["a"] * 1000 + ["b"] * 1000)
+        self.assertIn("belong to one group", fields["domain_not_modelled"]["patterns"][0]["reason"])
         for groups in (["one"] * 1500, ["large"] * 1400 + ["small"] * 100):
             fields, models = domain_models(x, groups=groups)
             self.assertEqual((models, len(fields["domain_not_modelled"]["patterns"])), ([], 1))

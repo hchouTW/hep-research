@@ -131,7 +131,7 @@ def fit_domain_model(np, x, limits, seed: int, groups=None):
     sample = x[fitted]
     lowest, highest = sample.min(axis=0), sample.max(axis=0)
     size = np.maximum(np.abs(lowest), np.abs(highest))
-    constant = (highest - lowest <= 2 * ROUNDING * size) | (lowest.astype(np.float32) == highest.astype(np.float32))
+    constant = lowest == highest
     mean, tolerance = lowest.copy(), np.zeros(len(size))
     for j in np.flatnonzero(constant):  # every value of the training rows is allowed, in both precisions
         low, high = limits(j)
