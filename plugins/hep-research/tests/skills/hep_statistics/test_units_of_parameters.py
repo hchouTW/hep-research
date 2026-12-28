@@ -647,11 +647,11 @@ class CovarianceFitUnits(unittest.TestCase):
     def test_a_line_against_exact_least_squares(self):
         x, y, theta, errors, chi2 = self.line()
         for u in self.UNITS:
-            data = {"y": [float(v) * u for v in y], "cov": np.diag([(float(v) * u / 100) ** 2 for v in y]).tolist(),
+            observed = {"y": [float(v) * u for v in y], "cov": np.diag([(float(v) * u / 100) ** 2 for v in y]).tolist(),
                     "x": [float(v) for v in x]}
             for form in ("plain", "datasets"):
                 with self.subTest(unit=u, form=form):
-                    doc = dict(data, model="line") if form == "plain" else {"model": "line", "datasets": [dict(data, name="a")]}
+                    doc = dict(observed, model="line") if form == "plain" else {"model": "line", "datasets": [dict(observed, name="a")]}
                     code, out = run(cf, ["fit", "--input", "@i"], i=doc)
                     self.assertEqual((code, out["dof"]), (0, 4))
                     self.assertAlmostEqual(out["chi2"], chi2, delta=1e-5)
@@ -960,11 +960,11 @@ class CombinedLikelihoodUnits(unittest.TestCase):
 
 class PoolingUnits(unittest.TestCase):
     """PARTIAL-POOLING-REML-TOLERANCE: the spread between groups for fluxes and efficiencies of any size."""
-    SE = (0.1, 0.12, 0.1, 0.15, 0.2)
+    GROUP_ERRORS = (0.1, 0.12, 0.1, 0.15, 0.2)
 
     def test_tau_against_scipy(self):
         for f in (0.5, 0.6, 0.8, 1.0):
-            y, s = 1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * f, np.array(self.SE)
+            y, s = 1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * f, np.array(self.GROUP_ERRORS)
 
             def score(t2):     # d ln L_REML / d tau^2, written with matrices (Harville 1977): y^T P P y - tr P
                 w = np.diag(1 / (s ** 2 + t2))
@@ -1009,7 +1009,7 @@ class PoolingUnits(unittest.TestCase):
 
         def coarse(fun, bounds, method, options):
             return real(fun, bounds=bounds, method=method, options={"xatol": 1e-12 * max(1.0, bounds[1])})
-        y, s = (1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * 0.6) * 1e-6, np.array(self.SE) * 1e-6
+        y, s = (1 + (np.array([1.0, 1.3, 0.8, 1.6, 1.1]) - 1) * 0.6) * 1e-6, np.array(self.GROUP_ERRORS) * 1e-6
         good = math.sqrt(pp.reml_tau(y, s)["tau2"])
         with mock.patch.object(optimize, "minimize_scalar", coarse):
             self.assertGreater(abs(math.sqrt(pp.reml_tau(y, s)["tau2"]) / good - 1), 5e-3)

@@ -91,13 +91,13 @@ def fit_yields(F):
         except np.linalg.LinAlgError:
             raise SWeightError("the yield fit is singular: signal and background are not distinct") from None
         for _ in range(60):
-            new = neg_log_l(y + step)
-            if new <= value + 1e-12 * (1.0 + abs(value)):   # rounding of a sum over the events
+            trial_value = neg_log_l(y + step)
+            if trial_value <= value + 1e-12 * (1.0 + abs(value)):   # rounding of a sum over the events
                 break
             step = 0.5 * step
         else:
             break
-        y, value = y + step, new
+        y, value = y + step, trial_value
         if np.max(np.abs(step)) < max(1e-10, 1e-11 * F.shape[0]):   # events; rounding grows with the sample
             return y
     raise SWeightError("the yield fit did not converge in 100 Newton steps")
