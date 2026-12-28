@@ -26,6 +26,9 @@ Software checks establish contract consistency only, not physical validity.
   everything, required seeds that are off, implied references that are not looser (`reference_not_looser`, `reference_loses_all`), seeds shared by
   subsystems, counts without named channels, window lists, checks in synthetic designs, and warnings for a stage that makes events smaller, a variation
   taken from monitoring and an uncertainty of 0.
+  A second probe (126 designs, simulated logic pairs) led to a last round: number, window and thresholds of a count with terms are compared as one
+  condition (a reference with a tighter window passed before); one `accept` path that takes everything makes a stage unreduced; a seed with
+  its own plan ends its branch; seeds that are off ask for no plan; counts known only by their number are not compared between different `subsystems`.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon

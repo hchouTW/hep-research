@@ -503,7 +503,7 @@ CASES = {
         "wrong": {
             "behind a seed without a plan": (steps(path_without_cut(), in_block(plan_of("hardware_tag_and_probe"), path="hw_coincidence")), {
                 "error td1_plan_missing"}),
-            "behind a monitoring seed that cuts": (unmeasured_gate, {
+            "behind a monitoring seed that cuts": (steps(unmeasured_gate, in_block(path_of("sw_scouting"), seeds=["hw_tower"])), {
                 "error td1_plan_missing", "warning td1_cut_not_probed", NOT_BOUND, STREAMS}),
             "with terms": (steps(beam_gate("physics"), in_block(lambda e: path_of("hw_beam_gate")(e)["logic"], terms=[threshold("beam_phase", 1.0)])), {
                 "error td0_accept_with_condition"}),
@@ -753,6 +753,38 @@ def later_stage(seeds: tuple = (), size: float = 1.0, role: str = "physics", log
     return edit
 
 
+def copy_prescale(prescale):
+    """Another prescale of the path of later_stage(): one for all columns, or {column: prescale}."""
+    def edit(ext: dict) -> None:
+        if isinstance(prescale, dict):
+            named(ext["paths"], "copy_all").pop("prescale")
+        else:
+            named(ext["paths"], "copy_all")["prescale"] = prescale
+        for column in ext["prescale_columns"] if isinstance(prescale, dict) else []:
+            column["prescales"]["copy_all"] = prescale.get(column["id"], 1)
+        for column in rate_columns(ext):
+            for table in [column["stages"][-1]["pattern_table"]] if "pattern_table" in column["stages"][-1] else []:
+                if prescale == 0 or (isinstance(prescale, dict) and prescale.get(column["column"]) == 0):
+                    table["patterns"][0]["paths"] = ["copy_towers"]
+                    table["patterns"] = table["patterns"][:1]
+    return edit
+
+
+def low_path(value: float):
+    """hw_low: a prescaled reference in the first stage, on the variable of hw_muon."""
+    def edit(ext: dict) -> None:
+        ext["paths"].append({"id": "hw_low", "stage": "hardware", "class": "event", "role": "reference", "streams": ["monitor"], "prescale": 20,
+                             "budget_share": 0.01, "logic": threshold("online_muon_pt", value)})
+        for column in rate_columns(ext):
+            for table in [column["stages"][0]["pattern_table"]] if "pattern_table" in column["stages"][0] else []:
+                table["patterns"].append({"paths": ["hw_low"], "rate_hz": 0.0, "bandwidth_Bps": 0.0})
+        for plan in ext["efficiency_plan"]:
+            if plan.get("reference_path") == "hw_low":
+                plan["sizing"].update(prescale=20)
+                plan["sizing"]["bins"][0]["signal_probes"] = 1.0e6
+    return edit
+
+
 def cutting_path(prescale: int):
     """A second path of later_stage() with a threshold."""
     def edit(ext: dict) -> None:
@@ -772,7 +804,7 @@ def own_plan(path_id: str, reference: str, **fields):
     def edit(ext: dict) -> None:
         plan = copy.deepcopy(named(ext["efficiency_plan"], "muon_orthogonal"))
         ext["efficiency_plan"].append({**plan, "id": f"{path_id}_plan", "path": path_id, "reference_path": reference, **fields})
-        if reference == "sw_muon_loose":
+        if reference in ("sw_muon_loose", "hw_low"):
             ext["efficiency_plan"][-1]["sizing"].update(prescale=20)
             ext["efficiency_plan"][-1]["sizing"]["bins"][0]["signal_probes"] = 1.0e6
     return edit
@@ -897,20 +929,212 @@ def variation_from(source_class: str):
 UNDECIDED, NOT_IMPLIED = "unresolved td1_implication_not_decided", "error td1_reference_not_implied"
 SAME_LOGIC = "error td1_reference_not_looser"
 NO_SAMPLE = "error td8_unreduced_sample_missing"
+
+
+# ---- corrections after the second probe
+LAYERS = [f"layer_{i}_charge" for i in range(1, 5)]
+PLANES = [f"plane_{i}_charge" for i in range(1, 5)]
+
+
+def layers(k: int, window: float | None = 1e-7, value: float = 1.0, first: float | None = None, names: list | None = None) -> dict:
+    """k of four layers above a threshold in a window; first: the threshold of the first layer; names: other channels than LAYERS."""
+    node = {"op": "k-of-n", "k": k, "n": 4, "terms": [threshold(v, first if first and v == LAYERS[0] else value) for v in names or LAYERS]}
+    return node if window is None else {**node, "window_s": window, "accidentals": accidentals(window_s=window), "channel_independence": independence()}
+
+
+def both_hold(*terms: dict) -> dict:
+    return {"op": "and", "terms": list(terms)}
+
+
+def layers_reference(of_path: dict, of_reference: dict, parts: tuple = (), chain: str | None = None):
+    """count_reference() with the layers as cut variables. chain: the variable of a bootstrap, whose reference has a looser cut on it."""
+    def edit(ext: dict) -> None:
+        count_reference(of_path, of_reference, parts, reference_class="event", chain=bool(chain))(ext)
+        names = [*LAYERS, *([chain] if chain else [])]
+        named(ext["paths"], "hw_coincidence")["probed_variables"] = names
+        named(ext["offline_binding"], "time_difference")["trigger_variables"] = names
+        if chain:
+            named(ext["efficiency_plan"], "coincidence_unbiased")["chain"]["variable"] = chain
+    return edit
+
+
+def layers_in_stages(of_seed: dict, of_path: dict, of_reference: dict):
+    """The seed hw_muon and the path sw_muon count the layers; hw_layers, a reference of its own, counts them, too."""
+    def edit(ext: dict) -> None:
+        second_seed(blocks=())(ext)
+        reference = named(ext["paths"], "hw_tower")
+        reference.update(id="hw_layers", role="reference", budget_share=0.01, logic=of_reference)
+        for column in ext["prescale_columns"]:
+            del column["prescales"]["hw_tower"]
+        for column in rate_columns(ext):
+            for table in [column["stages"][0]["pattern_table"]] if "pattern_table" in column["stages"][0] else []:
+                table["patterns"][-1]["paths"] = ["hw_layers"]
+        for name, logic in (("hw_muon", of_seed), ("sw_muon", of_path)):
+            named(ext["paths"], name).update(logic=logic, probed_variables=list(LAYERS))
+        named(ext["paths"], "sw_muon")["seeds"] = ["hw_muon"]
+        for binding in ext["offline_binding"]:
+            if binding["variable"] == "muon_pt" or binding["id"] in ("muon_pt", "seeded_muon_pt"):
+                binding["trigger_variables"] = ["online_muon_pt", *LAYERS] if "sw_muon_tight" in binding["paths"] else list(LAYERS)
+        named(ext["paths"], "sw_jet")["role"] = "monitoring"
+        named(ext["efficiency_plan"], "muon_orthogonal").update(reference_path="hw_layers", implied_reference=dict(INEFFICIENCY))
+    return edit
+
+
+def calibration_seed(prescale: int = 0):
+    """sw_scouting accepts what hw_muon, a planned path that is no physics path here, and the calibration path hw_tower give."""
+    def edit(ext: dict) -> None:
+        unmeasured_gate(ext)
+        named(ext["paths"], "hw_tower").update(role="calibration", prescale=prescale)
+        named(ext["paths"], "hw_muon")["role"] = "monitoring"
+        if not prescale:
+            for column in rate_columns(ext):
+                for pattern in column["stages"][0].get("pattern_table", {}).get("patterns", []):
+                    pattern["paths"].remove("hw_tower")
+    return edit
+
+
+def copy_of_a_copy(planned: bool = True, second: bool = False, dependent: bool = False):
+    """copy_all accepts what sw_scouting accepts, and that what the monitoring path hw_tower accepts. planned: sw_scouting has a plan;
+    second: copy_all also takes what the monitoring path sw_towers accepts, which has none; dependent: copy_all has a plan, too, with a
+    reference that cuts on the variable of hw_tower."""
+    def edit(ext: dict) -> None:
+        unmeasured_gate(ext)
+        named(ext["paths"], "sw_scouting")["seeds"] = ["hw_tower"]
+        if planned:
+            own_plan("sw_scouting", "sw_jet")(ext)
+        ext["offline_binding"].append({**copy.deepcopy(named(ext["offline_binding"], "muon_pt")), "id": "towers", "paths": ["sw_scouting", "copy_all"],
+                                       "trigger_variables": ["tower_et"]})
+        later_stage(seeds=("sw_scouting", *(("sw_towers",) if second else ())))(ext)
+        if second:
+            named(ext["paths"], "sw_scouting")["role"] = "monitoring"
+            ext["paths"].append({"id": "sw_towers", "stage": "software", "class": "event", "role": "monitoring", "prescale": 1, "seeds": ["hw_random"],
+                                 "streams": ["monitor"], "logic": threshold("tower_et", 9.0)})
+            for column in rate_columns(ext):
+                for table in [column["stages"][1]["pattern_table"]] if "pattern_table" in column["stages"][1] else []:
+                    table["patterns"].append({"paths": ["sw_towers"], "rate_hz": 0.0, "bandwidth_Bps": 0.0})
+        if dependent:
+            named(ext["paths"], "sw_jet")["logic"] = threshold("tower_et", 50.0)
+            own_plan("copy_all", "sw_jet")(ext)
+    return edit
+
+
+def majority_in_veto(widths: int, channels: int = 4):
+    """A coincidence of one term, the majority 2 of `channels`, with a veto; both state a list of windows."""
+    window = [1e-7] * widths
+
+    def edit(ext: dict) -> None:
+        stated = {"window_s": window, "accidentals": accidentals(window_s=window), "channel_independence": independence()}
+        majority = {"op": "k-of-n", "k": 2, "n": channels, "terms": [threshold("chamber_charge", 1.0)], **stated, "window_s": [1e-7] * channels,
+                    "accidentals": accidentals(window_s=[1e-7] * channels)}
+        path = named(ext["paths"], "hw_coincidence")
+        path["logic"] = {"op": "coincidence-veto", "terms": [majority], "veto": threshold("veto_hits", 5.0, "count"), "random_veto_loss": 0.01,
+                         "veto_self_inefficiency": 0.001, **stated}
+        path["probed_variables"] = ["chamber_charge", "veto_hits"]
+        named(ext["offline_binding"], "time_difference")["trigger_variables"] = ["chamber_charge", "veto_hits"]
+    return edit
+
+
+def bound_with_the_plan(ext: dict) -> None:
+    """The binding of sw_muon requires the seed hw_muon, and so does its plan; the other seed hw_tower cuts on tower_et."""
+    second_seed(variable="tower_et")(ext)
+    for block in (plan_of("muon_orthogonal")(ext), ext["offline_binding"][-1]):
+        block["required_seeds"] = {"sw_muon": ["hw_muon"]}
+
+
+def charge_count(k: int) -> dict:
+    """k of 8 channels above one threshold: nothing but the number names the channels."""
+    return {**counted(k, variables=None), "terms": [threshold("time_difference", 1.0)]}
+
+
+OTHER_PART, ONE_PART, MORE_PARTS = (("top",), ("bottom",)), (("top",), ("top",)), (("top", "veto"), ("top",))
+NOT_DECIDED_CHAIN = "unresolved td1_chain_not_decided"
+SECOND_CORRECTIONS = {
+    "A named seeds": {
+        "right: a physics path, a reference and the random trigger": (path_without_cut(seeds=("hw_muon", "hw_random")), set()),
+        "right: a monitoring path that cuts beside a physics path": (unmeasured_gate, {STREAMS}),
+        "the monitoring path alone": (steps(unmeasured_gate, in_block(path_of("sw_scouting"), seeds=["hw_tower"])), {
+            "error td1_plan_missing", "warning td1_cut_not_probed", NOT_BOUND, STREAMS})},
+    "B plan against one of the seeds": {
+        "right: looser than the physics seed": (steps(path_without_cut(seeds=("hw_muon", "hw_low")), low_path(5.0), own_plan(
+            "sw_scouting", "hw_low", implied_reference=dict(INEFFICIENCY))), set()),
+        "as tight as the physics seed": (steps(path_without_cut(seeds=("hw_muon", "hw_low")), low_path(20.0), own_plan(
+            "sw_scouting", "hw_low", implied_reference=dict(INEFFICIENCY))), {SAME_LOGIC}),
+        "tighter than the physics seed": (steps(path_without_cut(seeds=("hw_muon", "hw_low")), low_path(30.0), own_plan(
+            "sw_scouting", "hw_low", implied_reference=dict(INEFFICIENCY))), {NOT_IMPLIED})},
+    "C counts with terms": {
+        "right: fewer layers": (layers_reference(layers(3), layers(2)), set()),
+        "right: longer window and lower thresholds": (layers_reference(layers(3), layers(3, 2e-7, 0.5)), set()),
+        "right: one of two counts is looser": (layers_reference(both_hold(layers(3), layers(4, 2e-7)), both_hold(layers(2), layers(4, 2e-7))), set()),
+        "right: across stages": (layers_in_stages(layers(2), layers(3, 2e-7), layers(2, 2e-7)), set()),
+        "k of one count, window of the other": (layers_reference(both_hold(layers(2), layers(3, 2e-7)), layers(3)), {UNDECIDED}),
+        "k of one count, window of the other, across stages": (layers_in_stages(layers(2), layers(3, 2e-7), layers(3)), {UNDECIDED}),
+        "window of one count, thresholds of the other": (layers_reference(both_hold(layers(2), layers(4, None, 3.0)), layers(4, 1e-7, 3.0)), {
+            UNDECIDED, "error td7_statement_missing"}),
+        "one threshold of the other count": (layers_reference(both_hold(layers(3), layers(3, 2e-7, first=5.0)), layers(3, first=5.0)), {UNDECIDED}),
+        "bootstrap, k of one count, window of the other": (layers_reference(
+            both_hold(layers(2), layers(3, 2e-7), threshold("tower_et", 9.0)), both_hold(layers(3), threshold("tower_et", 5.0)), chain="tower_et"), {
+                NOT_DECIDED_CHAIN}),
+        "window of one count, layers of the other": (layers_reference(both_hold(layers(3), layers(3, None, names=PLANES)), layers(3, names=PLANES)), {
+            UNDECIDED, "error td7_statement_missing", "warning td1_cut_not_probed", NOT_BOUND}),
+        "more layers": (layers_reference(layers(2), layers(3)), {NOT_IMPLIED}),
+        "the same count": (layers_reference(layers(3), layers(3)), {SAME_LOGIC})},
+    "D one path takes everything": {
+        "right: beside a path that cuts": (steps(later_stage(streaming=True, role="monitoring"), cutting_path(1)), set()),
+        "takes the events of one path only": (steps(later_stage(seeds=("sw_muon",), streaming=True), cutting_path(1)), {NO_SAMPLE}),
+        "has a prescale": (steps(later_stage(streaming=True, role="monitoring"), cutting_path(1), copy_prescale(10)), {NO_SAMPLE}),
+        "is off": (steps(later_stage(streaming=True, role="monitoring"), cutting_path(1), copy_prescale(0)), {NO_SAMPLE}),
+        "is off in one column": (steps(later_stage(streaming=True, role="monitoring"), cutting_path(1), copy_prescale({"high_intensity": 0})), {NO_SAMPLE}),
+        "has an unknown prescale": (steps(later_stage(streaming=True, role="monitoring"), cutting_path(1), copy_prescale("unknown")), {
+            "unresolved td8_input_unknown", "error unresolved_not_listed"})},
+    "E plan before the seed": {
+        "right: the seed has a plan": (copy_of_a_copy(), {STREAMS}),
+        "it has none": (copy_of_a_copy(planned=False), {"error td1_plan_missing", "warning td1_cut_not_probed", STREAMS}),
+        "another seed has none": (copy_of_a_copy(second=True), {"error td1_plan_missing", "warning td1_cut_not_probed", STREAMS}),
+        "a second plan whose reference cuts on the same variable": (copy_of_a_copy(dependent=True), {DEPENDENT, STREAMS})},
+    "F named seed that is off": {
+        "right: off in every column": (calibration_seed(), set()),
+        "on": (calibration_seed(prescale=1), {"error td1_plan_missing", "warning td1_cut_not_probed", NOT_BOUND, STREAMS})},
+    "G windows of a majority in a veto": {
+        "right: one for each channel": (majority_in_veto(4), set()),
+        "one for each term": (majority_in_veto(1), {"error td7_windows_not_by_channel"}),
+        "three for four channels": (majority_in_veto(3), {"error td7_windows_not_by_channel"})},
+    "H detector parts": {
+        "right: the same part, one threshold for all channels": (count_reference(charge_count(3), charge_count(2), ONE_PART), set()),
+        "two parts, one threshold for all channels": (count_reference(charge_count(3), charge_count(2), OTHER_PART), {UNDECIDED}),
+        "a further part, one threshold for all channels": (count_reference(charge_count(3), charge_count(2), MORE_PARTS), {UNDECIDED}),
+        "right: a further part of the path, each channel named": (layers_reference(layers(3), layers(2), MORE_PARTS), set()),
+        "two parts, each channel named": (layers_reference(layers(3), layers(2), OTHER_PART), {UNDECIDED}),
+        "two parts, no window": (steps(layers_reference(layers(3, None), layers(2, None), OTHER_PART), in_block(
+            path_of("hw_coincidence"), **{"class": "event"})), {UNDECIDED, "warning td7_window_not_stated"}),
+        "two parts, no cut variable": (count_reference(counted(3, variables=()), counted(3, variables=()), OTHER_PART), {
+            UNDECIDED, "warning td1_probed_not_cut", "unresolved td5_binding_not_linked"})},
+    "I1 count of one": {
+        "right: a count of two in a longer window": (count_reference(counted(2), counted(2, window=2e-7)), set()),
+        "longer window": (count_reference(counted(1), counted(1, window=2e-7)), {SAME_LOGIC}),
+        "longer window, with terms": (layers_reference(layers(1), layers(1, 2e-7)), {SAME_LOGIC})},
+    "I2 smaller events": {
+        "takes everything": (later_stage(streaming=True, size=0.3), {"warning td8_events_made_smaller"}),
+        "right: takes the events of one path": (later_stage(seeds=("sw_muon",), streaming=True, size=0.3), set()),
+        "right: has a prescale": (steps(later_stage(streaming=True, role="monitoring", size=0.3), copy_prescale(10)), set())},
+    "I4 seed that nobody requires": {
+        "right: left out by plan and binding": (bound_with_the_plan, set()),
+        "left out by the plan only": (steps(bound_with_the_plan, lambda e: e["offline_binding"][-1].pop("required_seeds")), {
+            "warning td1_cut_not_probed", NOT_BOUND, "warning td5_required_seeds_differ"})},
+}
 # the number of the finding -> {case: (design, its findings)}; each has a design that passes and a wrong one beside it
 CORRECTIONS = {
     "1 streaming stage that accepts everything": {
         "right: copies the events": (later_stage(streaming=True), set()),
         "with a threshold": (later_stage(streaming=True, role="monitoring", logic=threshold("tower_et", 5.0)), {NO_SAMPLE}),
-        "with a threshold in a second path": (steps(later_stage(streaming=True), cutting_path(1)), {NO_SAMPLE}),
+        "right: with a threshold in a second path": (steps(later_stage(streaming=True), cutting_path(1)), set()),
         "right: with a threshold in a path that is off": (steps(later_stage(streaming=True), cutting_path(0)), set()),
         "self-triggered": (later_stage(streaming=True, kind="front-end-self-trigger"), {NO_SAMPLE}),
         "makes the events smaller": (later_stage(streaming=True, size=0.3), {"warning td8_events_made_smaller"})},
     "2 seeds that claim no efficiency": {
         "right: every path of the menu": (later_stage(), set()),
         "right: makes the events smaller": (later_stage(size=0.3), set()),
-        "names a reference path as a seed": (later_stage(seeds=("sw_muon", "sw_jet")), {
-            "error td1_plan_missing", NOT_BOUND, "warning td1_cut_not_probed"}),
+        "right: names a reference path beside a physics path": (later_stage(seeds=("sw_muon", "sw_jet")), set()),
+        "names reference paths only": (later_stage(seeds=("sw_jet",)), {"error td1_plan_missing", NOT_BOUND, "warning td1_cut_not_probed"}),
         "a physics path without a plan": (steps(later_stage(), in_roles("physics", "sw_jet"), in_block(
             plan_of("muon_orthogonal"), reference_path="hw_random", method="unbiased-stream")), {
                 "error td1_plan_missing", "error td1_probed_variables_missing", NOT_BOUND}),
@@ -919,7 +1143,7 @@ CORRECTIONS = {
     "3 plan of a path that accepts everything": {
         "right: independent reference": (steps(path_without_cut(), own_plan("sw_scouting", "sw_jet")), set()),
         "right: names the seed that counts": (steps(unmeasured_gate, own_plan("sw_scouting", "sw_jet", required_seeds={"sw_scouting": ["hw_muon"]})), {
-            "warning td1_cut_not_probed", NOT_BOUND, STREAMS}),
+            STREAMS}),
         "reference that cuts on the variable of the seed": (steps(path_without_cut(), own_plan("sw_scouting", "sw_muon_loose")), {DEPENDENT}),
         "the same, for the seed of a seed": (steps(later_stage(seeds=("sw_muon",)), own_plan("copy_all", "sw_muon_loose")), {DEPENDENT}),
         "the same, behind another path that accepts everything": (steps(path_without_cut(), later_stage(seeds=("sw_scouting",)), own_plan(
@@ -990,7 +1214,37 @@ CORRECTIONS = {
 }
 
 
+# (point, case) -> the finding, what its message says, and what it does not say
+SECOND_MESSAGES = (
+    ("C counts with terms", "k of one count, window of the other", "td1_implication_not_decided", (
+        "at least 3 of 4 channels (layer_1_charge >= 1.0", "within 1e-07 s", "at least 2 of 4 channels"), ("{", '"op"')),
+    ("G windows of a majority in a veto", "three for four channels", "td7_windows_not_by_channel", ("n = 4 channels of the majority",), ()),
+    ("H detector parts", "a further part, one threshold for all channels", "td1_implication_not_decided", (
+        "the stated subsystems differ", "['top', 'veto']", "['top']"), ()),
+)
+
+
 class AcceptedDesigns(unittest.TestCase):
+    def test_the_second_corrections(self):
+        for finding, cases in SECOND_CORRECTIONS.items():
+            self.assertTrue(any(name.startswith("right") for name in cases) and any(not name.startswith("right") for name in cases), finding)
+            for name, (design, expected) in cases.items():
+                with self.subTest(finding=finding, case=name):
+                    self.assertEqual(findings(design), expected)
+
+    def test_the_messages_of_the_second_corrections(self):
+        rows = [(SECOND_CORRECTIONS[point][case][0], *row) for point, case, *row in SECOND_MESSAGES]
+        rows.append((CORRECTIONS["6 seeds of the measured path"]["calorimeter seed, calorimeter reference"][0], "td1_subsystem_shared", (
+            "'hw_tower' uses ['calorimeter']", "'sw_jet' uses ['calorimeter']"), ("'sw_muon' uses",)))
+        rows.append((CORRECTIONS["13 simulation in a synthetic design"]["nothing says which sample was simulated"][0], "td1_bias_check_not_on_data", (
+            "provided that sizing.samples names the simulated sample",), ()))
+        for design, code, said, unsaid in rows:
+            found = [f.message for f in validate_artifact(trigger_design(lambda _d, ext: design(ext))).findings if f.code == f"trigger_design.{code}"]
+            with self.subTest(code=code):
+                self.assertTrue(found)
+                for message in found:
+                    self.assertEqual([w for w in said if w not in message] + [w for w in unsaid if w in message], [], message)
+
     def test_a_synthetic_sample_stands_for_data_in_a_synthetic_design_only(self):
         design = synthetic_simulation(("sample_b",), ["sample_a"])
         for status, refused in (("synthetic", False), (None, True)):
@@ -1008,7 +1262,8 @@ class AcceptedDesigns(unittest.TestCase):
         first, longer = count(3, 1.0), count(4, 2.0)
         for reference, expected in (({"op": "or", "terms": [first, {"op": "and", "terms": [first, longer]}]}, False),
                                     ({"op": "or", "terms": [first, longer]}, True), (count(2, 1.0), True), (count(3, 2.0), True),
-                                    ({"op": "or", "terms": [{"op": "and", "terms": [count(2, 1.0), first]}, count(1, 2.0)]}, None)):
+                                    ({"op": "or", "terms": [{"op": "and", "terms": [count(2, 1.0), first]}, count(1, 2.0)]}, True),
+                                    ({"op": "or", "terms": [{"op": "and", "terms": [count(2, 1.0), first]}, count(2, 2.0)]}, None)):
             tight, loose = (node_region(with_origin(node, {"class": "event"}), "path") for node in (first, reference))
             pair = RegionPair(tight, loose)
             with self.subTest(reference=reference):
@@ -1029,7 +1284,7 @@ class AcceptedDesigns(unittest.TestCase):
         for (finding, case), code, words in (
                 (("10 veto on conditions of one event record", "coincidence"), "td7_statement_missing", "write them as 'and' with the veto"),
                 (("11 seed of a seed", "its seed"), "td0_required_seed_not_possible", "only direct ones, not a seed of a seed"),
-                (("2 seeds that claim no efficiency", "names a reference path as a seed"), "td1_plan_missing", "names in required_seeds the seeds"),
+                (("2 seeds that claim no efficiency", "names reference paths only"), "td1_plan_missing", "names in required_seeds the seeds"),
                 (("8 dead time of a stage without paths", "rates with the dead time"), "td3_passed_rate_differs", "its own dead time is not in them")):
             design = CORRECTIONS[finding][case][0]
             found = [f.message for f in validate_artifact(trigger_design(lambda _d, ext: design(ext))).findings if f.code == f"trigger_design.{code}"]

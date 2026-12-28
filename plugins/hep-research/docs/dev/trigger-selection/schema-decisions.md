@@ -90,3 +90,16 @@ The streaming example found both. They are part of the same revision.
 - In a synthetic design a second synthetic sample stands for data in the bias check of the method `simulation`.
 - New findings: warnings for a result with uncertainty 0 and for a variation from the monitoring; errors for a veto that rejects every event and for
   columns that overlap for every value of an unknown edge.
+
+### Second round
+
+A second probe and the audit of the example of the space spectrometer gave these corrections, again without a new field. The cases are in
+`SECOND_CORRECTIONS` of the same test file.
+
+- `accept`: naming the seeds means the same as `[]`. The logic, the looser reference and the plans are those of the physics seeds if there is one.
+  A seed with a plan ends its branch, and a seed that is off in every column asks for nothing.
+- A count with terms is one condition. Before, its window was compared apart from its number, so a wrong reference passed.
+- An unreduced sample is not asked where one `accept` path takes everything, whatever the other paths of the stage do.
+- Unlike `subsystems`: the list belongs to the path. In the example the path `charge_one` lists the time of flight and the veto counter, the reference the time
+  of flight only, and both count the same four named planes. So named channels stay open only if the lists have no part in common; counts
+  that only a number identifies stay open if the lists differ.
