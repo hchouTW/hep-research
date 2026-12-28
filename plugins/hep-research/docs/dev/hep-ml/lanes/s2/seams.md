@@ -65,3 +65,19 @@ Refusals in `assign_folds` come before the output folder is made. The order for 
   ValueError and still does, with another text; and the names `whole_number`, `PLAIN_INTEGER`, `Skl` and `js_distance`, which no
   test and no tool imports, are gone from `train_bdt.py`, as are `load_config`, `read_table`, `need`, the metric functions and the backends.
 - No test patches a name of `train_bdt.py`; the names that tests call are imported there and are the same objects.
+
+## What the checks showed
+
+- **Comparison** (`compare_outputs.py`): 197 runs (127 good, 70 refused, incomplete or failed) and 841 configurations with one or two
+  faults are byte-identical to the parent's. Two runs of the parent do not differ either, so nothing is normalized; only the folder
+  of the program is replaced in stderr, and of a traceback the last line is compared. All 11 deliberate changes are found. In the
+  first round four were not: one named a text that had moved to another module, and for three no case could show the change. Three
+  cases were added (a sentinel inside the range of the feature, a noisy validation loss, 40 working points).
+- **Examples** (`example_lanes.py`): 37 checks hold. A first version asked for a signal efficiency within 0.03 of its target
+  in each bin; one bin gave 0.54. That is a property of the present working points, not of the seams: with few shallow trees many
+  events share a score and cannot be separated. The example now recounts the efficiency from `scores.csv`. Lane B1 should not test
+  end-to-end efficiencies more tightly than the ties allow.
+- **Time** (`timing.py`, 200,000 events, 20 features): the first measurement failed its limit (1.06 against 1.03, medians of three).
+  It read the parent from the local disk and the new code from the shared file system, and single runs took 10 to 19 s. Repeated with
+  both on the local disk and nine repetitions: wall time 1.003, processor time 1.007, memory 0.985. The rest is about 0.1 s in
+  `event_keys`, because `fold_rules.py` does more checks per key than the old code; lane B2 can remove it (WP-F item 3).

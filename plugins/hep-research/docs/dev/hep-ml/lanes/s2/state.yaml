@@ -1,0 +1,14 @@
+unit: S2
+status: gates passed, waits for review
+base: 68f71970e
+head: 5e2c4ad1965ecb8f26f9b3673699c667035eb9a5  # product files; later commits change only this folder
+card_sha256: fddfe3ec1fc3f12e1e6efc2eda000c066752500e7a2fa72873c7cb05e146670a
+gates:  # all at head; evidence in <work root>/lanes/s2/evidence/
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no statement from a publication
+run_folders: {examples: 202, timing: 203, readers: 204, compare: 205, backends: 209, modules: 217, static: 218}
+review: {rounds: 0, open_findings: 0}
+joins_passed: []
+core_hours: 8.5
+open_points:
+  - two entries of tools/naming_known_gaps.json (Skl and js_distance in train_bdt.py) are stale and can be deleted at T9; not an error
+next_action: review, the seams first (seams.md)
