@@ -54,13 +54,13 @@ def open_output(args, state: dict) -> None:
 
 
 def write_scores(args, state: dict) -> None:
-    ids, fold, y, w, score, reg = (state[name] for name in ("ids", "fold", "y", "w", "score", "regression"))
+    reg = state["regression"]
+    columns = [state["ids"], *(state[name].tolist() for name in ("fold", "y", "w", "score"))]  # Python numbers: faster to write
     with open(state["out_dir"] / "scores.csv", "w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
         wr.writerow(["id", "fold", "label", "weight", "prediction" if reg else "score"])
-        for i in range(state["n"]):
-            wr.writerow([ids[i], int(fold[i]), repr(float(y[i])) if reg else int(y[i]), repr(float(w[i])),
-                         repr(float(score[i]))])
+        for row_id, fold, label, weight, score in zip(*columns):
+            wr.writerow([row_id, fold, repr(label) if reg else int(label), repr(weight), repr(score)])
 
 
 def save_models(args, state: dict) -> None:

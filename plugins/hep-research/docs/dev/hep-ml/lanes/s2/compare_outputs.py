@@ -288,7 +288,7 @@ VARIANTS = (
     ("bdt_evaluation.py", "float(target) - 1e-12", "float(target) + 1e-3"),
     ("bdt_evaluation.py", "np.abs(ratio - med) > 5 * res", "np.abs(ratio - med) > 3 * res"),
     ("bdt_backends.py", '"device": "cpu", "precision": "fp32"', '"precision": "fp32", "device": "cpu"'),
-    ("bdt_records.py", "repr(float(score[i]))", "str(round(float(score[i]), 15))"))
+    ("bdt_records.py", "repr(weight), repr(score)", "repr(weight), repr(round(score, 15))"))
 
 
 def main():
