@@ -1,0 +1,39 @@
+{
+ "format": "hep-ml-scored-sample/1",
+ "scores_sha256": "sha256:fcaa85893eded2ddc1c9d59b69ad8160088c0474908e3dd825be3b085c32a235",
+ "rows": 12,
+ "score_columns": [
+  "score"
+ ],
+ "calibrated_score_columns": [
+  "calibrated_score"
+ ],
+ "kept_columns": [
+  "label",
+  "weight",
+  "weight_scale_up",
+  "mass",
+  "period"
+ ],
+ "score_kind": "probability",
+ "model_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+ "calibration": {
+  "sha256": "sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "method": "temperature"
+ },
+ "fold_rule": {
+  "rule": "own-fold",
+  "k": 2,
+  "method": "sha256(event key) mod 2",
+  "salt": null,
+  "reason": null
+ },
+ "sample_kind": "simulation",
+ "region": null,
+ "domain": {
+  "checked": 11,
+  "out_of_domain": 2,
+  "not_checked": 1
+ },
+ "status_label": "synthetic"
+}

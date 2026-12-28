@@ -93,3 +93,7 @@ model-dependent.
 - the list of known failures (tails, edges, rare particle types) and the regions where the fast simulation must not
   be used;
 - handoff to hep-detector for the detector-level validation statement.
+
+## Validation report
+
+In preparation: `<plugin root>/skills/hep-ml/scripts/generative_report.py` compares a generated sample with full simulation and states the power of the comparison. Until it is built, a valid call returns `incomplete`.

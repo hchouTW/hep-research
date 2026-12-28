@@ -1,0 +1,22 @@
+unit: S1
+status: review round 1 answered, gates passed again, ready for the recheck
+head: a706e9abdd579ff7f8189329b775536ab7d4b47c
+card_sha256: 94514377a528fff87c34673310969a484345786c6c94767294de1c385037c0e4
+gates:  # all at head; evidence in <work root>/lanes/s1/
+  G1: pass
+  G2: pass
+  G3: pass
+  G4: pass
+  G5: pass
+  G6: pass
+  G7: pass
+  G8: pass
+  G9: na  # no statement from a publication
+  ACC: pass
+review: {rounds: 1, open_findings: 0}  # 3 major and 8 minor, all answered by the author; not yet rechecked
+joins_passed: []
+core_hours: 8.1
+open_points:
+  - driver job 66 has no Slurm id (its submit was interrupted); the orchestrator must close it
+  - no rows in docs/capability-map.json for the ten tools; the matrix rows say proposed
+next_action: recheck of the eleven findings by the reviewer

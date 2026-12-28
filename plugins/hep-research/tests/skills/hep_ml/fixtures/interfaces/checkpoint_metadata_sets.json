@@ -1,0 +1,89 @@
+{
+ "task": "classification",
+ "features": [],
+ "units": {
+  "pt": "GeV",
+  "eta": ""
+ },
+ "labels": [
+  "background",
+  "signal"
+ ],
+ "model": {
+  "type": "PFN",
+  "n_feat": 2,
+  "hidden": 8,
+  "latent": 4,
+  "pool": "sum",
+  "n_out": 1
+ },
+ "preprocessing": [
+  {
+   "step": "standardize-particles",
+   "features": [
+    "pt",
+    "eta"
+   ],
+   "mean": [
+    12.0,
+    0.1
+   ],
+   "std": [
+    9.0,
+    1.1
+   ]
+  }
+ ],
+ "training_domain": {
+  "min": [
+   0.0,
+   0.0,
+   -2.5
+  ],
+  "max": [
+   9.0,
+   160.0,
+   2.5
+  ],
+  "fit_on": "train",
+  "quantile": 0.999,
+  "method": "box-only",
+  "model": null,
+  "range_role": "the only check"
+ },
+ "weights": {
+  "training": {
+   "source": "column:weight",
+   "negative_weight_treatment": "signed"
+  },
+  "evaluation": {
+   "source": "column:weight",
+   "treatment": "signed, unmodified"
+  }
+ },
+ "seeds": {
+  "torch": 1,
+  "numpy": 1,
+  "python": 1
+ },
+ "precision": "fp32",
+ "grouping_key": "run",
+ "split_manifest": "splits.json",
+ "split_manifest_sha256": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+ "inputs": {
+  "kind": "sets",
+  "particle_features": [
+   "pt",
+   "eta"
+  ],
+  "mask": "particle_mask",
+  "event_features": [],
+  "max_particles": 4,
+  "truncated_fraction": 0.02
+ },
+ "domain_features": [
+  "multiplicity",
+  "sum:pt",
+  "max:eta"
+ ]
+}

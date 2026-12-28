@@ -263,7 +263,6 @@
   "naming.common.forbidden|N1:skills/hep-measurement/scripts/isotope_fraction.py#main/data": 1,
   "naming.common.forbidden|N1:skills/hep-ml/assets/calibration.py#fit_platt/new": 1,
   "naming.common.forbidden|N1:skills/hep-ml/assets/inference.py#leakage_check/test": 1,
-  "naming.common.forbidden|N1:skills/hep-ml/assets/train_classifier.py#assign_splits/data": 1,
   "naming.common.forbidden|N1:skills/hep-ml/assets/train_classifier.py#build_parser/data": 1,
   "naming.common.forbidden|N1:skills/hep-ml/assets/train_classifier.py#run/data": 1,
   "naming.common.forbidden|N1:skills/hep-ml/assets/train_classifier.py#run/test": 1,

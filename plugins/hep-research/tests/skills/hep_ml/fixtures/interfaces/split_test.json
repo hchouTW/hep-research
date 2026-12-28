@@ -1,0 +1,44 @@
+{
+ "ok": {
+  "status": "ok",
+  "reason": null,
+  "rejects": true,
+  "auc": 0.57,
+  "auc_se": 0.02,
+  "t": 3.5,
+  "dof": 31.5,
+  "p": 0.0007,
+  "perfect_separation": false,
+  "n_test_groups": {
+   "reference": 20,
+   "target": 20
+  },
+  "n_train_rows": 2000,
+  "n_columns": 5,
+  "critical_auc": 0.5406,
+  "classifier": "logistic",
+  "alpha": 0.025,
+  "seed": 0
+ },
+ "not_run": {
+  "status": "not-run",
+  "reason": "too-few-groups",
+  "rejects": null,
+  "auc": null,
+  "auc_se": null,
+  "t": null,
+  "dof": null,
+  "p": null,
+  "perfect_separation": false,
+  "n_test_groups": {
+   "reference": 20,
+   "target": 2
+  },
+  "n_train_rows": 2000,
+  "n_columns": 5,
+  "critical_auc": null,
+  "classifier": "logistic",
+  "alpha": 0.025,
+  "seed": 0
+ }
+}

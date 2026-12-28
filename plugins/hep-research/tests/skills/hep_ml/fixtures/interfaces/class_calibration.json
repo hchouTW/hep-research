@@ -1,0 +1,54 @@
+{
+ "status": "ok",
+ "status_label": "synthetic",
+ "model_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+ "calibration": {
+  "method": "vector",
+  "classes": [
+   "light",
+   "charm",
+   "bottom",
+   "tau"
+  ],
+  "params": {
+   "scale": [
+    0.5,
+    0.6,
+    0.7,
+    0.5
+   ],
+   "offset": [
+    0.0,
+    0.1,
+    -0.2,
+    0.05
+   ],
+   "input": "log-probability"
+  },
+  "fit_sample": "val_scores.csv",
+  "validation": {
+   "metric": "ece",
+   "sample": "test_scores.csv",
+   "before": 0.08,
+   "after": 0.011,
+   "bins": 15,
+   "binning": "equal-mass",
+   "floor": 0.01
+  },
+  "sample_check": {
+   "disjoint": true
+  },
+  "outcome": "improved",
+  "warnings": []
+ },
+ "ratio_working_points": [
+  {
+   "numerator": "bottom",
+   "denominator": "charm",
+   "target_efficiency": 0.7,
+   "cut": 0.62,
+   "numerator_efficiency": 0.7,
+   "denominator_efficiency": 0.12
+  }
+ ]
+}
