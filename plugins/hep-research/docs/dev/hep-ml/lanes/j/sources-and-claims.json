@@ -1,0 +1,20 @@
+{
+ "read": "PDF from arxiv.org, 2026-12-28, text by pdftotext",
+ "sources": [
+  {"arxiv": "2302.03026", "title": "Sampling-Based Accuracy Testing of Posterior Estimators for General Inference", "status": "Proc. 40th Int. Conf. on Machine Learning, PMLR 202 (2023), as printed on page 1",
+   "read_level": "full text of Sections 2 to 5",
+   "claims": [
+    {"claim": "Fraction of draws closer to a reference point than the true value; expected coverage is the fraction of simulations below a level", "place": "Algorithm 2", "used_in": "script, page",
+     "phrases": ["Calculation of ECP", "using the TARP method"]},
+    {"claim": "Parameters scaled to [0, 1], reference points uniform in the box", "place": "Section 4", "phrases": ["we generate reference points uniformly in the D-dimensional hypercube"]},
+    {"claim": "With reference points independent of x, an estimator equal to the prior passes", "place": "Section 4.3 and Section 5", "used_in": "table on the page",
+     "phrases": ["Interestingly, the same happens when we use TARP regions with reference points selected randomly from the prior"]}],
+   "difference": "The paper takes the fraction k/L. The script counts ranks among L + 1 and breaks ties at random, which is exact at finite L"},
+  {"arxiv": "1804.06788", "title": "Validating Bayesian Inference Algorithms with Simulation-Based Calibration", "status": "preprint", "read_level": "Sections 2 to 5",
+   "claims": [
+    {"claim": "Ranks are uniform on 0..L for draws of the exact posterior", "place": "Theorem 1", "used_in": "script, page"},
+    {"claim": "Too narrow: U shape; too wide: inverted U; draws biased to smaller values give higher ranks", "place": "Section 4.2", "used_in": "names of the shapes"},
+    {"claim": "Correlated draws distort the ranks; chains are thinned", "place": "Section 5.1", "used_in": "--draws-are correlated"}],
+   "difference": "The paper thins by the effective sample size. The script thins to an autocorrelation of at most 0.02"}],
+ "not_from_a_source": "The bound of a sum of unequal Bernoulli variables by the binomial law is known from Hoeffding (1956), which was not read; the test test_binomial_bound checks the use made of it against the exact law"
+}

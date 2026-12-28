@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 307176,
+   "bytes": 324006,
    "uncited": 0
   },
   "hep-review": {
@@ -4862,8 +4862,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 16821,
-   "lines": 205,
+   "bytes": 28276,
+   "lines": 317,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/detector-signal-ml.md",
@@ -4877,7 +4877,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fb5903cfb 2026-12-28"
+   "last_commit": "9b234f284 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -5137,8 +5137,8 @@
   {
    "path": "skills/hep-ml/references/sbi-training.md",
    "owner": "hep-ml",
-   "bytes": 5351,
-   "lines": 67,
+   "bytes": 10726,
+   "lines": 121,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5152,7 +5152,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "8196497ce 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/scientific-machine-learning.md",

@@ -50,7 +50,9 @@ on 2026-10-13. For a review of the field, see Cranmer, Brehmer, Louppe, PNAS 117
    - **Simulation-based calibration (SBC):** rank histograms should be uniform (Talts et al., arXiv:1804.06788).
    - **TARP**, an expected-coverage test that needs only samples from the estimated posterior (Lemos et al.,
      arXiv:2302.03026).
-   - **Coverage as a function of θ:** report it per θ, because averaging over the prior can hide regions that fail.
+   - **Coverage in bins of the data:** averaging over the prior can hide regions that fail. A correct posterior is nominal in every bin of a
+     quantity computed from the data alone, but not in bins of the true θ. Coverage at fixed θ is a frequentist property, checked by
+     hep-statistics for the final interval.
 4. **Sharpness beside coverage.** A posterior can be calibrated and uninformative (the prior is calibrated); report
    its width (for example the posterior standard deviation or the expected interval length per θ) next to coverage.
    Neural posterior and ratio estimators can be overconfident: a benchmark found that NPE, NRE, NLE and ABC variants
@@ -63,4 +65,56 @@ on 2026-10-13. For a review of the field, see Cranmer, Brehmer, Louppe, PNAS 117
 
 ## Diagnostics from files
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/sbi_diagnostics.py` checks posterior samples and ratio estimates of any framework. Until it is built, a valid call returns `incomplete`.
+`<plugin root>/skills/hep-ml/scripts/sbi_diagnostics.py` checks posterior draws or ratio estimates of any framework, stored as `.npz`,
+Parquet, ROOT or CSV. Its error rate (default 5%) is that of the whole report. Exit 0: every check ran, found nothing and could have found the
+declared faults; 1: miscalibrated; 3: inconclusive, with the reasons.
+
+```
+python3 sbi_diagnostics.py --estimates posterior.npz --kind posterior --draws-are independent \
+  --truth-columns theta --draw-columns draws --data-columns x_mean        # theta [N, D], draws [N, L, D], x_mean [N]
+python3 sbi_diagnostics.py --estimates ratio.npz --kind ratio --log-ratio-column log_r    # label 1: drawn from p1, the numerator
+```
+
+**Input.** True parameters from the prior of the posterior, one simulated data set each, none used in training. The first axis is the
+simulation; some frameworks return the draws first. Draws count once each: weighted draws, for example after importance reweighting, are
+resampled to unweighted ones first, from many more draws than are kept, since copies are not independent draws. Memory grows with N x L (about 7 GB for
+100,000 x 1,000): for more, use fewer draws of each simulation or a random part of the simulations.
+
+| Check | What a correct posterior does | Blind to |
+|---|---|---|
+| Ranks (SBC) | The true value has L + 1 equally likely ranks among L draws | Faults that cancel over the prior |
+| TARP | The same for the distance to a random point, for all parameters at once | A posterior that ignores the data, if the point does not depend on them (arXiv:2302.03026, Section 4.3) |
+| Bins of the data | The same in every bin | What does not change along the chosen quantity |
+| Sharpness | – (no verdict) | Width 1 relative to the prior: calibrated and useless |
+
+- **Levels are counted in ranks.** Central intervals accept a..L-a and have the nominal level (L + 1 - 2a)/(L + 1). Sample quantiles and k/L are
+  off by about 1/L, which large samples of simulations report as a fault.
+- **Bins come from the data alone:** a summary statistic, an energy, a number of hits. Not from the true parameter: for a correct posterior the
+  coverage is then too high in the middle of the prior and too low at its edge (`--true-value-bins` shows it, without a verdict). Not from
+  the draws under test, which share their fluctuation with the ranks. The tool names a column that is recognized as one of these; a noisy
+  copy of the true value, a mixture of several parameters or a column of a few draws can escape. Data that fix a parameter almost exactly
+  look the same if the posterior is far too wide: the message names both readings. Checks that the values do not allow are listed as not made.
+- **Which quantity?** One that the posterior should depend on, and one that describes the conditions (multiplicity, angle, exposure). Every
+  further column and bin raises the number of tests, and so the size of the fault that can still be found.
+- **Draws must be independent.** Declare chains with `--draws-are correlated`, in the order of the sampler and without burn-in: they are
+  thinned until the autocorrelation is at most 0.02, or 3 of its standard errors for few or short chains; the limit used and the number of
+  draws left are reported, and above 0.1 the chains are not tested. Serial correlation, copies and shared
+  random numbers in draws that were called independent make the report inconclusive. Shuffled chains and chains that all missed a mode
+  look like independent draws.
+- **Finding nothing needs power.** The report gives the chance to find a posterior too narrow by 0.7 or shifted by 0.3 of its width, everywhere
+  and in one bin, for the given numbers of simulations, draws and tests. Below 0.8 it is inconclusive: use more simulations or fewer
+  tests, not a larger error rate. These faults are a choice (`--power-width`, `--power-shift`); smaller ones can remain. A wrong correlation between
+  parameters shows only in TARP, or in a parameter that you add yourself, such as a sum or a product.
+- **Reading a finding.** `too-narrow`: overconfident; `shifted-low`: the draws lie below the true values. Found in bins only: look which bins, and
+  compare with the training domain. After a change of the estimator, test on new simulations.
+
+**Ratios.** r = p1/p0 is tested through the probability of p1 that it implies, which is bounded, in bins of r. E0[r] = 1 and E1[1/r] = 1 are listed with
+their errors and tested only when the error of the mean means something: with rare large ratios the mean lies below 1 in most samples even
+for an exact ratio, and the report is then inconclusive and gives the effective number of events. If the two samples are too far
+apart for that, check the ratio between closer hypotheses, or the final interval. Events count once: weighted events and several ratios
+from one simulation are outside the method. A ratio that depends on parameters is checked
+at one pair of points per call, or over the prior: label 1 for pairs (θ, x) simulated together, label 0 for pairs whose θ comes from
+another draw of the prior, with different simulations for the two labels.
+
+The output has the block `sbi_validation` for `write_ml_artifact.py` (posteriors only). It covers the trained estimator on its simulator; the coverage of the
+final interval belongs to hep-statistics, and a wrong simulator is not seen here.
