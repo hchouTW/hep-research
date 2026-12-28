@@ -222,11 +222,18 @@ warning and count as a confirmation. A confirmation whose record and scores were
 
 **What `--confirm-data` checks.** It refuses a group or id of the searched table, compared by value (`007` and 7 are the same run). Case is ignored
 (`Run1` and `RUN1`) unless two names of one table differ only in case; `not_checked` then says so. It counts the rows with the features and
-label of a searched one and refuses the table when chance does not explain so many. Values that repeat by chance (few possible values, rounding,
-events without hits) do so inside the two tables as well as between them; the limit is a probability of 0.001 [Proposal]. With continuous features ten
-copied events from ten different groups reach it, or about 100 from one run. Every value that repeats inside a table, also inside a group, raises
-these numbers: with one, ten copies are not enough. Fewer are reported in `identical_rows` and `not_checked` and are
-yours to explain. A copied event with other features (another calibration, rounding) and other names is not noticed.
+label of a searched one. Values that repeat by chance (few possible values, rounding, events without hits) do so inside the two tables as well as
+between them, so **copies are refused only when they clearly outnumber the values that repeat inside the tables**: the limit is a probability of
+0.001 [Proposal]. With continuous features that never repeat, ten copied events from ten different groups reach it, or about 100 from one run. With 1%
+of 3,000 events written twice in both tables, 100 copied events passed and 200 were refused; with all of them written twice, 2,500 of 3,000 passed.
+A table with several equal rows per event is in practice not checked by content: give an `id` column or keep the original group
+names. What passes is reported in `identical_rows` and `not_checked` and is yours to explain. A copied event with other features
+(another calibration, rounding) and other names is not noticed.
+
+The rule can also refuse independent tables. Known cases: more than ten rows that all follow from one discrete value of their
+group (60 rows for each of 100 groups, 10,000 possible values: about one table in seven), for which one row per group is enough;
+and tables in which a value occurs at most once per group, such as one row for each channel of a run with an integer signal, when a few rows
+do repeat inside a group. Without such repetitions the groups are counted instead of the rows and the tables are accepted.
 
 The training samples of outer folds overlap, so their results vary together. The interval of a nested search is therefore widened by
 sqrt(1 + K/(K-1)) for K outer folds. The factor follows from the corrected resampled t-test (Nadeau and Bengio, NIPS 12, 1999, p. 310: the

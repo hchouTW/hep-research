@@ -17,7 +17,8 @@ bootstrap over the test groups with the seeds fixed, and a seed part, from the s
 the seed differences (paired when both files name the same seeds). The interval is
 Student-t with Welch-Satterthwaite degrees of freedom; the test part has the effective
 number of groups (of the smaller class for auc) minus one. Chance variation of single
-scores between seeds enters both parts, which widens the interval. With very few seeds
+scores between seeds enters both parts, which widens the interval. The detectable effect
+is the true difference that the interval of --level shows with 80% probability. With very few seeds
 whose spread dominates it is too narrow: in toys with equal models a 95% interval
 excluded zero in up to 13% of the cases with 2 seeds and 8% with 3; use 5 or more.
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
@@ -126,7 +127,7 @@ def bootstrap_interval(samples, level=0.95, resamples=DEFAULT_RESAMPLES, seed=0)
 
 
 def minimum_detectable_effect(stdev, n):
-    """Smallest mean difference detectable at 5% two-sided with 80% power."""
+    """Smallest mean difference detectable at 5% two-sided with 80% power (seed scores; compare_events follows its level)."""
     if n < 2:
         raise ValueError("need at least two observations")
     return T_POWER_FACTOR.get(n, POWER_CONSTANT) * stdev / math.sqrt(n)
@@ -524,7 +525,7 @@ def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAUL
         dof = 1.0 / sum(share ** 2 / d for share, d in shares)
         error = math.sqrt(total)
         half = _t_quantile(1.0 - (1.0 - level) / 2.0, dof) * error
-        detectable = (_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error
+        detectable = half + _t_quantile(0.80, dof) * error  # seen with 80% probability by the interval of this level
     elif abs(mean_difference) <= rounding:
         dof, half, detectable, mean_difference = None, 0.0, 0.0, 0.0
     else:
@@ -568,7 +569,7 @@ def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAUL
 
 def _event_verdict(result):
     direction = "better" if result["mean_difference"] > 0 else "worse"
-    interval = (f"the {result['level'] * 100:.0f}% interval on the difference, which covers the test sample and the "
+    interval = (f"the {result['level'] * 100:g}% interval on the difference, which covers the test sample and the "
                 "seeds,")
     if result["interval_excludes_zero"]:
         lines = [f"Supported: {interval} excludes zero, so the variant is {direction}."]
@@ -626,6 +627,8 @@ def verdict(result):
 
 
 def _format(result, lines):
+    per_event = result["comparison_kind"] == "per-event"  # the detectable effect of seed scores is always that of 5%
+    size = f"{100 * (1 - result['level']) if per_event else 5:g}"
     out = [
         f"{'Arm':<10} {'n':>3} {'mean':>12} {'stdev':>12} {'spread':>12}",
         f"{'baseline':<10} {result['baseline']['n']:>3} "
@@ -637,13 +640,13 @@ def _format(result, lines):
         "",
         f"Comparison:        {'paired' if result['paired'] else 'unpaired'}",
         f"Mean difference:   {result['mean_difference']:.6g}",
-        f"{result['level'] * 100:.0f}% interval:     "
+        f"{result['level'] * 100:{'g' if per_event else '.0f'}}% interval:     "
         f"[{result['interval'][0]:.6g}, {result['interval'][1]:.6g}]",
         f"Seed noise floor:  {result['seed_noise_floor']:.6g}",
         f"Detectable effect: {result['minimum_detectable_effect']:.6g}  "
-        f"(5% two-sided, 80% power)",
+        f"({size}% two-sided, 80% power)",
     ]
-    if result["comparison_kind"] == "per-event":
+    if per_event:
         parts = result["uncertainty"]
         out.append(f"Standard errors:   {math.sqrt(parts['test_sample_variance']):.6g} from the test sample "
                    f"({parts['n_groups']} groups), {math.sqrt(parts['seed_variance']):.6g} from the seeds")

@@ -31,9 +31,10 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
              the second on, the label repeated-confirmation is set and number k uses the level 1 - (1 - confirm.level)/k.
              Scores without a record give a warning and count. A search in another folder is not known here.
   new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
-             when more rows have the features and label of searched ones than chance explains (probability below 0.001;
-             with continuous features ten copies from ten groups reach it, or about 100 from one group; more are needed when
-             rows repeat inside a table). Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
+             when rows with the features and label of searched ones clearly outnumber the values that repeat inside the
+             tables (probability below 0.001; with continuous features ten copies from ten groups reach it, or about 100 from
+             one group). A table with several equal rows per event is in practice not checked by content: use an id or the
+             original group names. Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
              two names of one table differ only in case; not_checked says so.
 
 Input of plan, --config JSON (paths are relative to its folder):
@@ -116,6 +117,7 @@ PLUGIN = HERE.parents[2]
 for _folder in (HERE, HERE.parent / "assets", PLUGIN):
     sys.path.insert(0, str(_folder))
 import apply_bdt  # noqa: E402
+import bdt_weights  # noqa: E402
 import compare_model_runs  # noqa: E402
 import fold_rules  # noqa: E402
 import table_reader  # noqa: E402
@@ -130,6 +132,7 @@ PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search
 CONFIRMATION_FORMAT, REPEATED = "hep-ml-search-confirmation/1", "repeated-confirmation"
 OTHER_MODEL_ATTEMPTS = 5
 BIASED = "optimization-biased"
+REPEATED_BY_GROUPS = 0.25  # [Proposal] see identical_rows; independent tables of one law have about half as many or more
 COPIES_BY_CHANCE = 1e-3  # [Proposal] a table is refused when chance gives so many identical rows less often; 10 copies from 10 groups reach it
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
 PERFORMANCE_RESAMPLES = 500
@@ -442,8 +445,8 @@ def check_table_keys(cfg: dict, defaults: list[str]) -> None:
     if trainer == "train_classifier":
         check_full_names("trainer_options", options)
     if trainer == "train_bdt":
-        if options.get("negative_weights") not in ("reject", "abs-train-signed-eval", "drop"):
-            raise InputError("trainer_options needs negative_weights: reject, abs-train-signed-eval or drop (no default)")
+        if options.get("negative_weights") not in bdt_weights.POLICIES:
+            raise InputError(f"trainer_options needs negative_weights: {bdt_weights.policy_names()} (no default)")
         if "backend" not in options:
             options["backend"] = "xgboost"
             defaults.append("trainer_options.backend")
@@ -539,7 +542,7 @@ def read_events(cfg: dict, path: Path) -> dict:
         raise InputError(f"{path}: a weight or target is not finite")
     if cfg["trainer"] == "train_bdt" and cfg["trainer_options"]["negative_weights"] == "reject" and (w < 0).any():
         raise InputError(f"{path}: {int((w < 0).sum())} negative weights under negative_weights reject; every trial would "
-                         "stop. Choose abs-train-signed-eval or drop")
+                         "stop. Choose resample, abs-train-signed-eval or drop")
     order = np.argsort(ids, kind="stable") if cfg["id"] else np.arange(rows)
     return {"id": ids[order], "group": group[order], "x": x[order], "y": y[order], "w": w[order]}
 
@@ -1403,12 +1406,17 @@ def chance_of_both(times: int, first: int, second: int) -> float:
 
 def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     """Rows of the other table with the features and label of a searched row (single precision), the number of different
-    values they have, and an upper limit of the probability of so many shared values if the tables are independent.
+    values they have, and an upper limit of the probability of so many shared values if the tables are independent and
+    every row can hold every value.
 
-    A value in t rows is then in both tables with probability chance_of_both(t) at most, whatever its frequency in each table
-    and the sizes of the groups: values that repeat by chance do so inside the tables too. A frequent value (no hits, a
-    sentinel) counts once. Values that are in the same groups, r of them, are not independent: the logarithm is divided by
-    the mean of r over the values, r cut at 10."""
+    A value in t rows is then in both tables with probability chance_of_both(t) at most, whatever its frequency in each
+    table: values that repeat by chance do so inside the tables too. A frequent value (no hits, a sentinel) counts once.
+    Values that are in the same groups, r of them, are not independent: the logarithm is divided by the mean of r over the
+    values, r cut at 10.
+    A value that a group can hold only once (one row for each channel of a run) has the groups as places, not the rows. That
+    is assumed, and the larger of the two limits is taken, when no value repeats inside a group and many repeat inside a table:
+    at least REPEATED_BY_GROUPS times the shared ones, which a copied group does not give. Known false refusals: such tables with a
+    few rows that do repeat inside a group, and more than 10 rows that all follow from one discrete value of their group."""
     np = numpy()
     with np.errstate(over="ignore"):
         rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
@@ -1429,7 +1437,10 @@ def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     where = np.add.reduceat(name[group[np.argsort(value, kind="stable")]], np.cumsum(times) - times)  # equal for the same groups
     _, index, alike = np.unique(where[again], return_inverse=True, return_counts=True)
     size, of = np.unique(np.minimum(times[again], 60), return_inverse=True)
-    limit = np.array([chance_of_both(int(t), count, len(other["y"])) for t in size])
+    places, inside = [(count, len(other["y"]))], again & ((searched_times > 1) | (times - searched_times > 1))
+    if inside.sum() >= max(REPEATED_BY_GROUPS * shared.sum(), 1) and len(np.unique(value * (int(group.max()) + 1) + group)) == len(value):
+        places.append((int(first.max()) + 1, int(second.max()) + 1))
+    limit = np.array([max(chance_of_both(int(t), *p) for p in places) for t in size])
     theta = np.linspace(0.0, 50.0, 1001)[:, None]  # Chernoff bound of a sum of independent yes/no numbers
     exponent = (np.log1p(limit * np.expm1(theta)) * np.bincount(of.ravel())).sum(axis=1) - theta[:, 0] * shared.sum()
     return found, int(shared.sum()), float(np.exp(min(exponent.min(), 0.0) / np.minimum(alike[index.ravel()], 10).mean()))
@@ -1455,11 +1466,14 @@ def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
     found, values, probability = identical_rows(searched, other)
     if probability < COPIES_BY_CHANCE:
         raise InputError(f"{found} rows of {path} have the features and label of a searched row (single precision), {values} different values. "
-                         f"Chance does not explain so many: values that repeat by chance do so inside the two tables as well, "
-                         f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search")
+                         f"Independent rows do not explain so many: values that repeat by chance do so inside the two tables as well, "
+                         f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search. If "
+                         "the rows of a group follow from one discrete value of it, the tables can be independent all the same: give one row "
+                         "for each group")
     if found:
-        unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). Chance can explain this "
-                       "number, so it proves no copy and excludes none: if the features are continuous, look where these rows come from")
+        unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). This rule cannot tell "
+                       "them from values that repeat inside the tables, so the number proves no copy and excludes none: if the features are "
+                       "continuous, look where these rows come from")
     unknown.append("copies whose features were changed, for example by another calibration or by rounding")
     return {"identical_rows": found, "not_checked": unknown}
 
@@ -1826,23 +1840,13 @@ def compare_arms(cfg: dict, target: Path, metric: str, widening: float, effectiv
     return judge(cfg, metric, result, widening, effective, reference_value, same)
 
 
-def seen_with_80_percent(result: dict) -> float:
-    """The true gain for which the interval of this level lies above zero with 80% probability, before any widening.
-    minimum_detectable_effect of compare_model_runs.py is that of the level 0.95 whatever --level says."""
-    variance, dof = result["uncertainty"], result["uncertainty"]["dof"]
-    if dof is None:  # no variance at all: the arms are the same
-        return 0.0
-    quantiles = [compare_model_runs.student_t_quantile(p, dof) for p in (1.0 - (1.0 - result["level"]) / 2.0, 0.80)]
-    return sum(quantiles) * math.sqrt(variance["test_sample_variance"] + variance["seed_variance"])
-
-
 def judge(cfg: dict, metric: str, result: dict, widening: float, effective: float, reference_value, same: bool) -> tuple[dict, dict]:
     """The verdict. "No better" says that a gain of smallest_effect is not there, so the interval must exclude it."""
     difference, smallest, level = result["mean_difference"], cfg["confirm"]["smallest_effect"], result["level"]
     if smallest is None:
         smallest = 0.01 if metric == "auc" else 0.02 * (reference_value or 0.0)
     low, high = (difference + widening * (end - difference) for end in result["interval"])
-    detectable = widening * seen_with_80_percent(result)
+    detectable = widening * result["minimum_detectable_effect"]  # at the level of the interval
     comparison = {"tool": "compare_model_runs.py", "metric": metric, "difference": difference, "interval": [low, high],
                   "level": level, "widened_by": widening, "detectable_effect": detectable, "smallest_effect": smallest,
                   "positive_means": "the winner is better", "uncertainty": result["uncertainty"], "vary": cfg["confirm"]["vary"]}
