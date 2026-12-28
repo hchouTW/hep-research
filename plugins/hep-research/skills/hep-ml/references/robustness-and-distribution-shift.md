@@ -83,7 +83,8 @@ p-values of the distances come from a bootstrap of whole groups within each samp
     the value is missing: the false alarms are as frequent as that, up to 83% in the table below. `remark`, also in the
     `domain_shift` block, then names the values: the distance rests on values that a sample with unequal weights lacks. A
     real loss looks the same. Check whether that sample can hold these values and with which weights, in its rows before the
-    selection or in a larger sample, before you call it a shift.
+    selection or in a larger sample, before you call it a shift. The remark looks at the distances only: a shift that comes
+    from the classifier test alone never has one, so a report without it does not exclude a missing value of large weight.
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
@@ -143,7 +144,9 @@ the distances do not run, so `true` is the only possible decision and its share 
 | 2% of the weight; 5,000 weighted rows (simulation) beside 20 unit runs of 100 rows (data) | 4% | 4% | 12% | 37% | 62% |
 
 These are false alarms among 400 comparisons each. Whenever the flag was missing in the weighted sample the verdict was
-`true`, and the `remark` was there each time. In five kinds of real shift between weighted samples it appeared in 0% to
+`true`, and the `remark` was there each time. This holds for a flag. When the heavy rows are a tail of a continuous feature
+(5% of the weight, rows 100 times heavier, 20 weighted runs of 40 beside 20,000 unit rows), 15 of 60 comparisons were `true`, 8
+of them by the classifier test alone, and only 6 had a `remark`. In five kinds of real shift between weighted samples it appeared in 0% to
 2.5%.
 
 | Real change, 2 features, runs of 100 rows, offsets 0.3 | `true` | `false` | `null` |
