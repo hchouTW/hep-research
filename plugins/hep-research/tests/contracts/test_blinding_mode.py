@@ -299,6 +299,82 @@ class HiddenValueText(unittest.TestCase):
             self.assertLess(time.perf_counter() - start, 5.0, text[:20])
 
 
+class ValueSearch(unittest.TestCase):
+    """The tokenizer behind the search: values in words and other forms, and numbers that belong to something else."""
+    FOUND = ("hidden offset of three MeV", "hidden offset (3)", "hidden offset [3.25 MeV]", "hidden offset -> 3.25", "hidden offset 1e-3",
+             "hidden offset has the value 3.25 MeV", "hidden offset is roughly 3.25 MeV", "blinding phase 1.2 rad",
+             "hidden offset, namely 3.4 MeV", "hidden offset, i.e. 3.4 MeV,", "hidden offset 1/3 MeV", "2.5 MeV blinding shift",
+             "hidden offset on the X(3872) mass is 0.4 MeV", "hidden offset on sin2beta is 0.11", "salt fraction 3 %",
+             "the blinding offset has been chosen to be 6 MeV", "The blinding offset turned out as 6.5 MeV",
+             "The offset that we hide is 3.4 MeV", "mass shifted by +3.4 MeV (hidden)",
+             "隐藏偏移量为 3.25 MeV", "盲化偏移 = 3.25 MeV", "隐藏偏移量为三 MeV", "The hiddenOffset is 3.25")
+    LEFT = ("The hidden shift is applied to 1.5 fb^-1 of data", "hidden offset is 1 of 2 methods", "salt events of 2 kinds",
+            "hidden offset is one of two methods", "hidden offset (Table 3)", "hidden offset [12]",
+            "hidden offset applied; the fit error is 0.3 MeV", "signal region 5.2-5.3 GeV (blinded)", "blinding phase 2 starts in May",
+            "the blinded value of the 95 % CL limit", "The hidden offset is described in arXiv:1234.5678")
+
+    def test_values_in_words_and_other_forms_are_found(self):
+        for text in self.FOUND:
+            with self.subTest(text=text):
+                self.assertIn(("error", GIVEN, "$.extension.notes"), added(OFFSET, notes=text))
+
+    def test_numbers_of_something_else_are_left_alone(self):
+        for text in self.LEFT:
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+
+    def test_a_key_in_camel_case_names_the_value(self):
+        for key, given in (("hiddenOffset", True), ("blindingSeed", True), ("timeOffset", False), ("hidden_valley_mass", False)):
+            with self.subTest(key=key):
+                self.assertEqual(GIVEN in [f[1] for f in added(OFFSET, experiment_fields={f"synthetic:{key}": 3.25})], given)
+
+    def test_words_in_the_blinding_block(self):
+        for key, text, given in (("hidden_parameter", "mass shifted by three MeV", True), ("hidden_parameter", "seven", True),
+                                 ("hidden_parameter", "质量偏移三 MeV", True), ("procedure", "the seed is forty-two", True),
+                                 ("hidden_parameter", "mass of the two-photon system", False),
+                                 ("hidden_parameter", "one-prong tau mass", False), ("hidden_parameter", "five sigma excess", False),
+                                 ("hidden_parameter", "upper limit at 90 % CL", False),
+                                 ("hidden_parameter", "0nbb half-life of 82Se", False), ("notes", "fixed in March 2026", False),
+                                 ("notes", "see note 2026-03, Sec. 4", False), ("notes", "approved by two custodians", False),
+                                 ("unblinding_criteria", "a p-value of 0.05 or more", False)):
+            with self.subTest(text=text):
+                self.assertEqual(GIVEN in [f[1] for f in added({**OFFSET, key: text})], given)
+
+    def test_the_search_runs_after_an_unrelated_type_error(self):
+        for blinding, fields in (({**OFFSET, "offset": 3.25}, {}), (OFFSET, {"notes": "hidden offset of 3.25 MeV"})):
+            doc = spec(blinding, **fields)
+            doc["status"] = 3
+            with self.subTest(fields=fields):
+                self.assertIn("schema.type", [f[1] for f in findings(doc)])
+                self.assertEqual([f[1] for f in findings(doc)].count(GIVEN), 1)
+                self.assertEqual(rms.draft(doc)["verdict"], "blocked")
+        doc = spec({"blinded": True, "mask": MASK, "offset": 3.25}, notes="hidden offset of 3.25 MeV")
+        doc["status"] = 3
+        self.assertNotIn(GIVEN, [f[1] for f in findings(doc)])
+
+    def test_a_value_in_words_is_not_repeated(self):
+        for value, form in (("three MeV", "three MeV"), ("three MeV", "Three  MeV"), ("twenty-five keV", "25 keV"), ("3 MeV", "3 MeV"),
+                            ("one point five MeV", "1.5 MeV"), ("4×10^-3", "4×10^-3"), ("三 MeV", "三 MeV")):
+            doc = spec(OFFSET, notes=f"hidden offset of {value}",
+                       systematics=[{**SPEC["extension"]["systematics"][0], "name": f"x {form}"}] * 2)
+            with self.subTest(value=value, form=form):
+                shown = " ".join(f"{f.path} {f.message}" for f in report(doc).findings) + rms.markdown(rms.draft(doc), "SYNTHETIC", "x")
+                self.assertIn(GIVEN, shown)
+                self.assertNotIn(f"x {form}", shown)
+
+    def test_long_texts_and_many_values_are_searched_quickly(self):
+        for part in ("hidden offset is ", "three ", "minus ", "hidden 3 MeV ", "one point ", "offset used for ", "hidden offset (", "盲", "三",
+                     "3 ", "hundred ", "nine hundred ", "1.", "1,1", "[1", "x_", "aB", "B0", "hidden offset of three MeV "):
+            text = part * (40000 // len(part))
+            start = time.perf_counter()
+            report(spec({**OFFSET, "procedure": text, "hidden_parameter": text}, notes=text))
+            self.assertLess(time.perf_counter() - start, 5.0, part)
+        doc = spec(OFFSET, experiment_fields={"synthetic:x": [f"hidden offset of {i}.25 MeV" for i in range(4000)]})
+        start = time.perf_counter()
+        self.assertEqual(sum(f.code == GIVEN for f in report(doc).findings), 4000)
+        self.assertLess(time.perf_counter() - start, 10.0)
+
+
 class Salting(unittest.TestCase):
     def test_the_mask_and_the_procedure_are_needed(self):
         mask = ("error", "measurement.blinding_mask_missing", f"{B}.mask")
