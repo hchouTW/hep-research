@@ -121,3 +121,23 @@ smallest independent unit (events, not files), for which the condition applies.
 | Unchanged | the cases of `same_output.py` against 6ddf54874 | 8 per case | identical without the condition (for groups in one sample but for the advice text); otherwise only `shift` to `inconclusive` |
 
 Cost: about 18,000 toys of 0.6 s = 3 h, comparison 0.5 h, broken variants 0.5 h; together at most 5 core-hours.
+
+## Results of round 2 (code of ae01a807d and adb390a9a, the same script but for a help text; `results.json`)
+| Row | Result |
+| --- | --- |
+| Size from a ratio of 1.6 to 62.5 | met in 61 of 61 cases: `shift` in 0 to 3 of 240, 12 of 14,640; present 2 to 197 |
+| Size at a ratio of 1 to 1.4, output unchanged | met in 7 of 7 cases: 3 to 12 of 240 (most with five flags), 49 of 1,680 |
+| Power | met in 12 of 12 cases: 97 to 100 of 100 |
+| Power, reported | shift 0.3 with offsets 0.3 beside 56, 64, 80, 120, 2,500 groups: 97, 58, 68, 80, 91 of 100; present 97, 95, 98, 98, 100. 20 runs, shift 0.5: 98. Flag 4% to 1%: 0, all inconclusive |
+| Unchanged | met: 2,221 of 2,221 outputs identical (552 without groups, 800 with one grouped sample but for the advice, 869 with similar numbers); the 35 with a ratio from 1.5 on keep their verdict |
+| First cases again, same toys as in round 1 | 2,500 events beside 40 runs: 2% 146 to 2, 5% 49 to 0; 100 beside 40: 12 to 0; 40 beside 40: 7, unchanged; of 300 each |
+| Groups with the flag 3, 5, 10 times larger | 5% of the rows: 0 of 240 each. 5% of the groups (added after the run): 15, 17, 16 of 120 beside single rows, 20, 8, 28 beside 2,500 groups |
+| **Files beside groups that share the flag, similar numbers** | **116 of 240 (40 beside 40) and 31 (100 beside 100)**; 0.93.0: 16 and 23 |
+
+The step at 1.5 is a loss of power for weak shifts, as the exploration said. The last row is a fault that stays: the numbers of groups do not show it, and the output for similar numbers was not to change. A signal that is there: two
+different names of the group columns say that the groups are of different kinds (`same_group_kind=False`). Applying the condition then would repair the case for users who name them, at the price of the power above.
+
+No mark in the output for groups whose size depends on the content: in the cases that go wrong the few groups hold no such group, so nothing in them shows it.
+
+Broken variants: 42 of 42 caught (40 in run 0847; the other two by `test_error_of_the_larger_sample_counts`, written for them, each checked by hand).
+The full modules of the callers on task/hep-ml f5ee7c992 with this script (run 0846): test_correct_inputs, test_check_training_inputs 49, test_generative_report 52, all pass.

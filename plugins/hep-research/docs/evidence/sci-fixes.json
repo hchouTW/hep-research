@@ -22062,7 +22062,7 @@
   },
   {
    "id": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
-   "title": "domain_shift_report.py used --group-column for the classifier folds only; the p-values of the Kolmogorov-Smirnov distance and the binned chi2 counted every row as independent, so samples of one population in runs were called shifted. With a group column they come from a centred bootstrap of whole groups now, with the delete-one-group variance, and there is none when a sample, grouped or not, has fewer than 8 effective units (1 / sum of the squared weight shares of its groups or rows) or without the degrees of freedom to find a shift of 1 sigma. The p-value is the larger one of this bootstrap and of independent rows drawn from the pooled cell fractions; the latter also decides without groups for features with ties, where the asymptotic p-value is far too large. With groups in one sample only a rejection also needs a likelihood-ratio test of the group fractions over all laws on [0, 1], because whole groups can share a value that the groups taken miss",
+   "title": "domain_shift_report.py used --group-column for the classifier folds only; the p-values of the Kolmogorov-Smirnov distance and the binned chi2 counted every row as independent, so samples of one population in runs were called shifted. With a group column they come from a centred bootstrap of whole groups now, with the delete-one-group variance, and there is none when a sample, grouped or not, has fewer than 8 effective units (1 / sum of the squared weight shares of its groups or rows) or without the degrees of freedom to find a shift of 1 sigma. The p-value is the larger one of this bootstrap and of independent rows drawn from the pooled cell fractions; the latter also decides without groups for features with ties, where the asymptotic p-value is far too large. With groups in one sample only, or at least 1.5 times as many effective groups in one sample as in the other, a rejection also needs a likelihood-ratio test of the group fractions over all laws on [0, 1], because whole groups can share a value that the groups taken miss",
    "changelog": {
     "kind": "unreleased",
     "detail": "domain-shift report"
@@ -22082,7 +22082,9 @@
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found",
     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share",
-    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found"
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_false_alarms_beside_many_small_groups",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_real_changes_beside_many_small_groups_are_found"
    ],
    "oracle_kinds": [
     "exhaustive",
@@ -22091,14 +22093,16 @@
    "gaps": [
     "the bootstrap is asymptotic in the number of groups: measured sizes of the verdict are in the reference page",
     "unequal groups make the test conservative; with 20 groups, one of them with more than about 18% of the rows, it never reports no shift",
-    "a value shared by whole groups is covered when the other sample has no groups: no false shift in 120 comparisons each for 2% of 40, 5% of 40 and 1% of 100 groups, where the version before (6f98cec3a, never released) gave 50, 24 and 40 and release 0.93.0 gave 11, 44 and 2; at most 3 of 400 in 53 further cases. It is not covered when both samples have groups and one has very many small ones: 2,500 events of two rows beside 40 runs, flag shared by 2% and 5% of them, 146 and 49 of 300 (0.93.0: 26 and 93)",
+    "a value shared by whole groups is covered when the other sample has no groups: no false shift in 120 comparisons each for 2% of 40, 5% of 40 and 1% of 100 groups, where the version before (6f98cec3a, never released) gave 50, 24 and 40 and release 0.93.0 gave 11, 44 and 2; at most 3 of 400 in 53 further cases. It is also covered when both samples have groups and one has at least 1.5 times as many effective ones: 2,500 events of two rows beside 40 runs, flag shared by 2% and 5% of them, 2 and 0 of 300 (b9c889c09, never released: 146 and 49; 0.93.0: 26 and 93); at most 3 of 240 in 61 cases with 1.6 to 62.5 times as many groups, before 2 to 197. Below that ratio nothing is added: 3 to 12 of 240 in 7 cases with 1 to 1.4 times as many",
+    "similar numbers of groups of different kinds are not covered: a flag in 2% of the rows of each of 40 files beside a flag shared by 2% of 40 groups gives 116 false shifts in 240 comparisons, 100 beside 100 gives 31 (0.93.0: 16 and 23). The numbers of groups do not show it. With the events as groups, or without a group column for that sample, the test for missed groups applies",
+    "from 1.5 times as many groups on weak changes are found less often: a shift of 0.3 sigma with run-to-run offsets of 0.3 beside 40 runs of 50 rows in 58, 68, 80 and 91 of 100 comparisons with 64, 80, 120 and 2,500 groups, before in 95 to 100; with 56 groups 97 as before",
     "a sample in groups that holds less of a value than the single rows is undecided unless the missing share is large (about 12% with 40 groups, 5% with 100). The study asked for at least 180 of 200 with a flag in 4% of the single rows and 1% of the rows of 40 groups and got 1; no valid test can decide it, because 40 groups miss 3% of all groups with a probability of 30%. The condition stands as not met",
-    "the content of a group is taken as independent of its size in the test for missed groups; with groups of the value twice as large there was no false shift in 600 comparisons",
+    "the content of a group is taken as independent of its size in the test for missed groups; with groups of the value twice as large there was no false shift in 600 comparisons, but if 5% of 40 groups have it and are 3, 5 or 10 times larger, 15, 17 and 16 of 120 comparisons were false shifts beside single rows and 20, 8 and 28 beside 2,500 groups. The groups taken do not show it, so the output has no mark",
     "a value with large weights that a weighted sample does not contain is not covered when the other sample is unweighted, for example weighted simulation beside data in runs: false alarms in 3% to 81% of 400 comparisons for 800 single weighted rows whose rows of the value weigh 5 to 200 times the others, 0% to 61% for 5,000 weighted rows beside 20 runs, none for 20 weighted runs beside unweighted single rows; release 0.93.0 gave 11% to 56% beside 800 single weighted rows and 2% to 4% with runs. A remark in the output names the values when the feature distances rest on them. A shift from the classifier test alone never has the remark, so its absence does not exclude a missing value of large weight",
     "with both samples weighted alike and the value 50 to 100 times heavier the rate of false alarms is 10% to 14% for single rows, above the 10% limit of the study, mostly from the classifier test; no remark; the version before gave 33% and 44% there. With 20 runs in one sample there was none in 400",
     "the enumeration covers a feature with two values and nine groups per sample; the grid for many values is covered by an analytic check of the spread and by the toy study"
    ],
-   "note": "Present since the script exists (1a844ba0d, 0.14.0). Input without a group column keeps its distances, and their p-values from 8 effective rows on; below there is none any more. For features with ties p_ties decides there, so the verdict can change to a shift. The first version of the fix (e9a96e956, never released) held its rate for groups of equal size only, and the second (b8823a69a, never released) called samples 1 sigma apart no shift when one group held 25% to 30% of the rows. The third (308f140e6, never released) gave false alarms for a weighted sample of single rows with few dominating weights beside a grouped one, and for a value in 1% of the rows beside 8 short groups. The fourth (321f553d7, never released) stopped these with the Kolmogorov distribution, which is far too strict for ties: a flag in 1% against 4% of the rows in 20 runs of 100 was no shift in most cases. The fifth (6f98cec3a and 1d9ca1982, never released) called equal samples shifted when only one had groups, no group had a value that whole groups share, and the other had single rows with it; the fix commit named here is the one at which all evidence tests pass. The price is power for few or unequal groups: rates are on the reference page. VALIDATION DOMAIN-SHIFT-GROUPS-AS-ROWS. Advisory SFA-2026-138.",
+   "note": "Present since the script exists (1a844ba0d, 0.14.0). Input without a group column keeps its distances, and their p-values from 8 effective rows on; below there is none any more. For features with ties p_ties decides there, so the verdict can change to a shift. The first version of the fix (e9a96e956, never released) held its rate for groups of equal size only, and the second (b8823a69a, never released) called samples 1 sigma apart no shift when one group held 25% to 30% of the rows. The third (308f140e6, never released) gave false alarms for a weighted sample of single rows with few dominating weights beside a grouped one, and for a value in 1% of the rows beside 8 short groups. The fourth (321f553d7, never released) stopped these with the Kolmogorov distribution, which is far too strict for ties: a flag in 1% against 4% of the rows in 20 runs of 100 was no shift in most cases. The fifth (6f98cec3a and 1d9ca1982, never released) called equal samples shifted when only one had groups, no group had a value that whole groups share, and the other had single rows with it; the sixth (b9c889c09, never released) still did so when the other sample had groups too, but many more; the fix commit named here is the one at which all evidence tests pass. The price is power for few or unequal groups: rates are on the reference page. VALIDATION DOMAIN-SHIFT-GROUPS-AS-ROWS. Advisory SFA-2026-138.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -22131,7 +22135,7 @@
    ],
    "commits": {
     "parent": "b4d2a292004812db396e107cc28a413dab25e331",
-    "fix": "b9c889c09eceeb9e4c511a654f15bf3a8f109490",
+    "fix": "adb390a9aa959a3c4f57e470ec5c397e6f7e8248",
     "follow_up": []
    },
    "parent_records": [
@@ -22310,6 +22314,38 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_false_alarms_beside_many_small_groups",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_real_changes_beside_many_small_groups_are_found",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -22419,6 +22455,39 @@
      "detail": "an undecided distance counts as no shift",
      "killed_by": [
       "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSample::test_undecided_difference_is_neither_shift_nor_agreement"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::side_with_few_groups",
+     "mutation": "revert",
+     "detail": "two grouped samples without the test for missed groups",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroups::test_undecided_difference_names_both_numbers_of_groups",
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroups::test_more_groups_decide"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::side_with_few_groups",
+     "mutation": "other",
+     "detail": "ratio of the plain instead of the effective numbers of groups",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroups::test_condition_starts_at_the_ratio_of_the_effective_numbers"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::bootstrap_p_values",
+     "mutation": "other",
+     "detail": "rows of the larger grouped sample counted as single rows",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroups::test_error_of_the_larger_sample_counts"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_group_fractions",
+     "mutation": "other",
+     "detail": "weights that depend on the content of a group not used",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroups::test_weights_that_depend_on_the_content"
      ]
     }
    ]
