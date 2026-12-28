@@ -1,0 +1,183 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-203",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "POISSON-CLS-UNDERFLOW",
+  "UPPER-TAIL-P-VALUE"
+ ],
+ "summary": "p-values below about 1e-13 lost their digits and were printed as 0 below 1e-16 (about 8.3 sigma), with exit 0, in intervals.py lrt, background_functions.py signal-fit and order-select, split_consistency.py, tail_extrapolation.py target sf and the weighted kappa test of data_driven_background.py. The discovery count of expected_bands.py power-curve could be one event off for a threshold near 8 sigma. poisson_diagnostics.py cls-limit gave a limit too low when P(N <= n | b) is below 1e-308.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/poisson_diagnostics.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "added in this commit; 0.3.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "0b3491732e06a0c5b79eb736b0d86410f07ac67e"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/split_consistency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "bb2e0465fc5e7518abd153bf486af497b15e379a",
+    "introduced_basis": "added in this commit; 0.14.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/background_families.py",
+    "skills/hep-statistics/scripts/background_functions.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "1852d04c87c0b088c77c23b7bfa0301eaba35e7d",
+    "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/data_driven_background.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "01486eed206d36209592bb258c86a5d7ad67dd80",
+    "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "00060f43262257a1d6c73acb2697ba2ed9ed816c",
+    "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/tail_extrapolation.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.89.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "1b8bff62379febb621218b28fdcc5701b7ad0c40",
+    "introduced_basis": "added in this commit; 0.89.0 and 0.93.0 were run and print the wrong number",
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "p-values and significances beyond 7.5 sigma",
+   "CLs limits of a count far below a background above 709 events"
+  ],
+  "bias": "p-values: up to tens of percent below 1e-15, then 0; the CLs limit: up to a factor 2.6 too low",
+  "trigger": "a p-value below 1e-13; --z above 7.5 in power-curve; for cls-limit P(N <= n | b) below 1e-308, for example 0 events over 709 to 745"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/poisson_diagnostics.py",
+    "skills/hep-statistics/scripts/background_functions.py",
+    "skills/hep-statistics/scripts/data_driven_background.py",
+    "skills/hep-statistics/scripts/expected_bands.py",
+    "skills/hep-statistics/scripts/split_consistency.py",
+    "skills/hep-statistics/scripts/tail_extrapolation.py"
+   ],
+   "how_to_recognize": "a printed p-value of 0 or below 1e-13; expected_bands.py power-curve with z above 7.5; poisson_diagnostics.py cls-limit with b above 700 and n far below b"
+  }
+ },
+ "remedy": "Repeat the command with the fixed version. A decision that compares such a p-value with an alpha above 1e-13 stays the same.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0b3491732e06a0c5b79eb736b0d86410f07ac67e",
+  "https://github.com/hchouTW/hep-research/commit/dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+ ]
+}

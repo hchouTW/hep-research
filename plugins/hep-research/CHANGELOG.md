@@ -21,6 +21,13 @@ Software checks establish contract consistency only, not physical validity.
 - `intervals.py cls` and `pcl` (asymptotic): a CLs+b limit or band not found because `--poi-range` is short is named in the warning
   `limit-beyond-grid`; the status does not change. A CLs limit beyond the POI's upper bound is named in the refusal (exit 2, before: `fit_failed`). A
   `--poi-range` that ends below the limit no longer causes a refusal when the limits lie below the POI's upper bound.
+- sci-fix UPPER-TAIL-P-VALUE (S1, advisory SFA-2026-203; affected since 0.14.0, 0.81.0 or 0.89.0 by script): p-values below 1e-13 keep their digits,
+  and are no longer 0 below 1e-16, in `intervals.py lrt` (`z_asymptotic` is finite for every q), `background_functions.py signal-fit` and
+  `order-select` (F test), `split_consistency.py` (`p_sidak`), `tail_extrapolation.py` (target `sf`) and `data_driven_background.py` (weighted kappa
+  test). `expected_bands.py power-curve`: `n_critical` 68 instead of 67 for b = 20 at z = 8.2, and no traceback from z = 8.3. Ordinary p-values change
+  in the last digits only.
+- sci-fix POISSON-CLS-UNDERFLOW (S1, advisory SFA-2026-203; affected since 0.3.0): `poisson_diagnostics.py cls-limit` for a count far below a
+  background above 709 events: 3.00 instead of 1.13 (0 events over 744), and no traceback beyond 745. Other limits are identical.
 - sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
   `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
   "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`

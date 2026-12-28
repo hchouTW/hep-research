@@ -10333,6 +10333,50 @@ Two smaller findings, no ledger entry: the warning for a missing CLs+b limit (B1
 Not changed: `poisson_diagnostics.py cls-limit` ends in a traceback for a count whose P(N <= n | b) is below 1e-308 (n = 0, b = 800); `intervals.py
 lrt` prints p = 0 beyond 8.3 sigma (1 - Phi).
 
+### Sixth part (branch fix/ninth-units, small tails)
+
+**POISSON-CLS-UNDERFLOW (S1, SFA-2026-203, `0b3491732`)**. core/stats/poisson_diagnostics.py cls-limit: P(N <= n | s + b) / P(N <= n | b) lost its
+digits when both probabilities fell below 1e-308 (from b = 709 at n = 0): the limit was 1.13 instead of 3.00 at b = 744, with status ok, and a
+traceback beyond 745. Below 1e-250 the ratio now comes from the logarithms. 120 random counts with b up to 300: identical to the parent.
+
+| Test in `tests/core/test_poisson_cls_underflow.py` | Parent | Now |
+|---|---|---|
+| test_background_error | fail (assertion) | pass |
+| test_cls_at_the_limit_by_the_sums | fail (assertion) | pass |
+| test_limit_against_scipy | fail (assertion) | pass |
+| test_negative_control_the_rounded_ratio | pass | pass |
+| test_no_events_whatever_the_background | fail (assertion) | pass |
+
+Mutants, all killed: poisson_diagnostics.py::cls_limit, the parent's code; poisson_diagnostics.py::cls_limit, the logarithms start at 1e-321 only.
+
+**UPPER-TAIL-P-VALUE (S1, SFA-2026-203, `dbfc2db9e`)**. Small p-values were formed as 1 minus a number near 1, or with NormalDist.cdf(-z) = (1 +
+erf(-z / sqrt 2)) / 2: digits lost below 1e-13 and 0 below 1e-16 with status ok. 400 random ordinary inputs each against the parent: `lrt`, the F test
+and the kappa test differ by at most 2e-15, `n_critical` is identical. The defect includes Python's `NormalDist.cdf(-z)`: it is (1 + erf) / 2, 2 % off
+at 8 sigma and 0 at 9.
+
+| Test in `tests/skills/hep_statistics/test_upper_tail_p_values.py` | Parent | Now |
+|---|---|---|
+| test_discovery_threshold | fail (assertion) | pass |
+| test_extrapolated_correction_factor | fail (assertion) | pass |
+| test_functions_against_mpmath | fail (assertion) | pass |
+| test_likelihood_ratio | fail (assertion) | pass |
+| test_order_selection | fail (assertion) | pass |
+| test_ordinary_values_and_negative_control | pass | pass |
+| test_signal_fit | fail (assertion) | pass |
+| test_significance_where_the_p_value_underflows | fail (assertion) | pass |
+| test_split_pairs | fail (assertion) | pass |
+| test_weighted_cells | fail (assertion) | pass |
+
+Mutants, all killed: intervals.py::p_reference, the parent's code; background_families.py::f_test, the parent's code;
+background_functions.py::op_signal_fit, the parent's code; split_consistency.py::p_sidak, the parent's code; tail_extrapolation.py::_sf_validate, the
+parent's code; data_driven_background.py::kappa_from_cells, the parent's code; expected_bands.py::_n_critical, the parent's code;
+intervals.py::z_reference, the significance is null where p underflows.
+
+Not changed, with the reason: `oscillation_stats.py mass-ordering` (a tail that small has no toy beyond it, so the calibration is undecided and the
+exit code 3); `expected_bands.py` CLs of a count (b at most 200, no underflow); `intervals.py _clsb_asymptotic` (compared with alpha, error 1e-16);
+band quantiles at -2 to 2 sigma. `core/simcal/deps.py tost` has the same form (p printed as 0 below 1e-16, the decision is right); it is outside the
+statistics scripts.
+
 ## STEP-SIZE-OTHER (2026-12-28, login node, E6; pyhf rows with pyhf 0.7.6): absolute steps and tolerances in the adapters and in hep-measurement and hep-computing scripts
 
 One audit, twelve corrections (advisories SFA-2026-180 to SFA-2026-189). Common cause but for the first and the break: a finite-difference step, a search resolution or a

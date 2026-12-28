@@ -37080,6 +37080,460 @@
     "the asymptotic formula itself is not a good approximation for a few events; only its evaluation is corrected"
    ],
    "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-204."
+  },
+  {
+   "id": "POISSON-CLS-UNDERFLOW",
+   "title": "core/stats/poisson_diagnostics.py cls-limit: P(N <= n | s + b) / P(N <= n | b) lost its digits when both probabilities fell below 1e-308 (from b = 709 at n = 0): the limit was 1.13 instead of 3.00 at b = 744, with status ok, and a traceback beyond 745. Below 1e-250 the ratio now comes from the logarithms",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_background_error",
+    "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_cls_at_the_limit_by_the_sums",
+    "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_limit_against_scipy",
+    "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_negative_control_the_rounded_ratio",
+    "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_no_events_whatever_the_background"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_limit_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.poisson.logpmf with logsumexp, solved with brentq",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_cls_at_the_limit_by_the_sums",
+     "basis": "third-party",
+     "detail": "the n + 1 Poisson terms summed by mpmath with 40 digits at the printed limit",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "99eddb10be27cc997f02c6b9dd548caf6788ea8a",
+    "fix": "0b3491732e06a0c5b79eb736b0d86410f07ac67e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_background_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_cls_at_the_limit_by_the_sums",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_limit_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_negative_control_the_rounded_ratio",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_no_events_whatever_the_background",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/poisson_diagnostics.py::cls_limit",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_background_error",
+      "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_cls_at_the_limit_by_the_sums",
+      "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_limit_against_scipy",
+      "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_no_events_whatever_the_background"
+     ]
+    },
+    {
+     "function": "core/stats/poisson_diagnostics.py::cls_limit",
+     "mutation": "other",
+     "detail": "the logarithms start at 1e-321 only",
+     "killed_by": [
+      "tests/core/test_poisson_cls_underflow.py::TestUnderflow::test_no_events_whatever_the_background"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; the oracles were written by the assistant on third-party functions"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-203."
+  },
+  {
+   "id": "UPPER-TAIL-P-VALUE",
+   "title": "Small p-values were formed as 1 minus a number near 1, or with NormalDist.cdf(-z) = (1 + erf(-z / sqrt 2)) / 2: digits lost below 1e-13 and 0 below 1e-16 with status ok, in intervals.py lrt (significance null), background_functions.py signal-fit and order-select, split_consistency.py, tail_extrapolation.py target sf and data_driven_background.py; expected_bands.py power-curve gave n_critical 67 instead of 68 at z = 8.2 and a traceback at 9. Now erfc, the upper incomplete beta function and expm1",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_discovery_threshold",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_extrapolated_correction_factor",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_functions_against_mpmath",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_likelihood_ratio",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_order_selection",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_ordinary_values_and_negative_control",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_signal_fit",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_significance_where_the_p_value_underflows",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_split_pairs",
+    "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_weighted_cells"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_likelihood_ratio",
+     "basis": "third-party",
+     "detail": "scipy.stats.chi2.sf and norm.logsf of the closed-form statistic of a count",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_functions_against_mpmath",
+     "basis": "third-party",
+     "detail": "the incomplete gamma and beta functions of mpmath with 40 digits",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0b3491732e06a0c5b79eb736b0d86410f07ac67e",
+    "fix": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_discovery_threshold",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_extrapolated_correction_factor",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_functions_against_mpmath",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_likelihood_ratio",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_order_selection",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_ordinary_values_and_negative_control",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_signal_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_significance_where_the_p_value_underflows",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_split_pairs",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_weighted_cells",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::p_reference",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_functions_against_mpmath",
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_likelihood_ratio",
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_significance_where_the_p_value_underflows"
+     ]
+    },
+    {
+     "function": "core/stats/background_families.py::f_test",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_functions_against_mpmath",
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_order_selection"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/background_functions.py::op_signal_fit",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_signal_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/split_consistency.py::p_sidak",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_split_pairs"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/tail_extrapolation.py::_sf_validate",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_extrapolated_correction_factor"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/data_driven_background.py::kappa_from_cells",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_weighted_cells"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/expected_bands.py::_n_critical",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_discovery_threshold"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::z_reference",
+     "mutation": "other",
+     "detail": "the significance is null where p underflows",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_upper_tail_p_values.py::UpperTail::test_significance_where_the_p_value_underflows"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; the oracles were written by the assistant on third-party functions",
+    "no test decision of 0.93.0 could change at an ordinary size alpha: a p-value printed as 0 is below every alpha above 1e-16",
+    "oscillation_stats.py mass-ordering prints the same rounding in its normal approximation, only with status incomplete (exit 3); not changed"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-203."
   }
  ],
  "documentation_fixes": [
