@@ -123,8 +123,8 @@
    },
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; the defect was in the example benchmark script only"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -439,8 +439,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -771,8 +771,8 @@
    ],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-01",
-    "scope": "whole entry, with the stated gaps: discrimination D1, below the S1 minimum (the analytic oracle test_ar1_bulk_ess passes on the parent bb0774f0, so it is not shown to catch the defect); the mutant record names the mutated rule, not the function"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D3, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-01)"
    }
   },
   {
@@ -1107,8 +1107,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -1256,8 +1256,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -1448,8 +1448,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -1699,8 +1699,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; severity S1 kept as recorded although the advisory states a ~1e-9 relative shift"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -1855,8 +1855,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; the fix commit failed its own z^2 oracle and errored on the Frank-Tamm oracle (core.constants absent) until 0.14.0, as the gaps state"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -2124,8 +2124,8 @@
    ],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D3, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -4107,8 +4107,8 @@
    ],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -5095,8 +5095,8 @@
    ],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-11-30",
-    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D3, accepted as recorded with the stated gaps (renews the sign-off of 2026-11-30)"
    }
   },
   {
@@ -6706,8 +6706,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-10-24",
-    "scope": "whole entry"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-10-24)"
    }
   },
   {
@@ -6980,8 +6980,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-10-24",
-    "scope": "whole entry"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-10-24)"
    }
   },
   {
@@ -16181,8 +16181,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-20",
-    "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-20)"
    }
   },
   {
@@ -16450,8 +16450,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-20",
-    "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-20)"
    }
   },
   {
@@ -16630,8 +16630,8 @@
    "mutants": [],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-20",
-    "scope": "whole entry; C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-20)"
    }
   },
   {
@@ -17009,8 +17009,8 @@
    "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-23",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the nuisance scan range of 8 prior widths"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-23)"
    }
   },
   {
@@ -17154,8 +17154,8 @@
    "note": "Advisory SFA-2026-092 (draft). S1 because the outer range was given as the place of the true end and left out allowed values without a warning. Accepted values, p-values, inner branch ends and CLs limits were right and do not change.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-23",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-23)"
    }
   },
   {
@@ -17449,8 +17449,8 @@
    "note": "Advisory SFA-2026-093. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-24)"
    }
   },
   {
@@ -17747,8 +17747,8 @@
    "note": "Advisory SFA-2026-094. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-24)"
    }
   },
   {
@@ -17929,8 +17929,8 @@
    "note": "Advisory SFA-2026-095. S1 because toys from a wrong generation point were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-24)"
    }
   },
   {
@@ -18087,8 +18087,8 @@
    "note": "Advisory SFA-2026-096. S1 because toys from a wrong generation point were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-24)"
    }
   },
   {
@@ -18213,8 +18213,8 @@
    "note": "Advisory SFA-2026-097. S1 because the values of exchanged auxiliary measurements were returned without a warning.",
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-24",
-    "scope": "whole entry; S1, C2 D2, below the S1 minimum (C3), accepted as recorded with the stated gaps, including the refusal of a list in the implementation's own order when the document's constraints have another order"
+    "date": "2026-12-28",
+    "scope": "whole entry with the evidence raised on 2026-12-28; S1, C3 D2, accepted as recorded with the stated gaps (renews the sign-off of 2026-12-24)"
    }
   },
   {
@@ -20815,7 +20815,12 @@
     "two different identifiers that differ only in case or separators count as one effect",
     "synthetic inputs only"
    ],
-   "note": "Present since the gate was added (351029c0b, 0.3.0). A plan that applies an effect which the prediction already lists in another spelling is refused at the step (transformations[i]) and no longer under 'corrections'. A radiative step in another spelling still does not move the radiative level. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-132."
+   "note": "Present since the gate was added (351029c0b, 0.3.0). A plan that applies an effect which the prediction already lists in another spelling is refused at the step (transformations[i]) and no longer under 'corrections'. A radiative step in another spelling still does not move the radiative level. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-132.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-28",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "GATE-TOP-LEVELS-NOT-CORRECTED",
@@ -20966,7 +20971,12 @@
     "the rule does not know which effects belong to which level: every effect the data list and the plan applies is refused",
     "synthetic inputs only"
    ],
-   "note": "The levels exist since contracts 2.12.0 (7a5849546), first released in 0.14.0. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-133."
+   "note": "The levels exist since contracts 2.12.0 (7a5849546), first released in 0.14.0. No field changes and no artifact changes its validator outcome. VALIDATION GATE-CORRECTED-LEVELS-AND-SPELLING. Advisory SFA-2026-133.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-28",
+    "scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "GEANT4-LOSS-SE-OWN-MEAN",
@@ -21151,7 +21161,12 @@
    "regression_of": [
     "GEANT4-DETECTION-LIMIT",
     "GEANT4-BATCH-MEANS-SE"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-28",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [

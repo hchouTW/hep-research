@@ -8846,8 +8846,8 @@ the release branch after this section, and verified on that export.
 
 ## GATE-CORRECTED-LEVELS-AND-SPELLING (2026-12-27, E6): two sci-fixes of the comparison gate, its notes in the fitters
 
-**GATE-CORRECTION-SPELLING-NOT-READ** (S2, C2 D3, advisory SFA-2026-132; sign-off pending): fix `312686632` on parent `b4f9ccbd9`.
-**GATE-TOP-LEVELS-NOT-CORRECTED** (S2, C2 D3, advisory SFA-2026-133; sign-off pending): fix `c638f6abf` on parent `312686632`; the
+**GATE-CORRECTION-SPELLING-NOT-READ** (S2, C2 D3, advisory SFA-2026-132; signed off by the maintainer on 2026-12-28): fix `312686632` on parent `b4f9ccbd9`.
+**GATE-TOP-LEVELS-NOT-CORRECTED** (S2, C2 D3, advisory SFA-2026-133; signed off by the maintainer on 2026-12-28): fix `c638f6abf` on parent `312686632`; the
 maintainer decided on 2026-12-27 that both top levels count as corrected, as `contracts/vocab/core.json` defines them.
 
 | Check | Result |
@@ -8919,7 +8919,7 @@ CALORIMETER-SHAPE-FIT-WARNINGS stops at the minimizer. Thresholds marked as prop
 
 ## GEANT4-LOSS-SE-OWN-MEAN (2026-12-28, E6): sci-fix, standard error of the stopping-power benchmark
 
-S1, C3 D3, advisory SFA-2026-134; sign-off pending. Fix `d82f0113b` on parent `0d0285852`. The program rule A1.10 gives the standard error of
+S1, C3 D3, advisory SFA-2026-134; signed off by the maintainer on 2026-12-28. Fix `d82f0113b` on parent `0d0285852`. The program rule A1.10 gives the standard error of
 the shift as sqrt(SE_control^2 + SE_nominal^2) / |reference|; the script divided each one by the mean of its own run.
 
 | Check | Result |
@@ -8971,6 +8971,8 @@ fix and on the current code; the correctness grade C3 is unchanged.
 Limits: the rate test of ML-DOMAIN bounds two statistics together. The limit check of ANISO-WEIGHTED-COV has a tolerance of 1e-4 (the old one
 1e-8) and covers confidence levels of 0.5 and above. CLS-LOGINTERP tests the released interpolation on SymPy grid values.
 
+The maintainer renewed the sign-off of the raised entries, as recorded, on 2026-12-28.
+
 ## SCIFIX-EVIDENCE-RAISE-S1B (2026-12-28, E6): a second independent kind for ten S1 science corrections
 
 Ten S1 entries were at C2 D2 with one independent kind. Each has a second kind now and is at C3 D2; every new oracle fails by
@@ -8990,5 +8992,7 @@ assertion on the parent and passes on the fix and on the current code. The nodes
 Not raised: G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE, G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3; no second independent kind found).
 Two tests were changed after a first failure on the fix: the in-test control of C90 used a wrongly guessed standard error, and
 the outer-end test ignored a grid point that the tool adds. The tolerances of the oracles did not change.
+
+The maintainer renewed the sign-off of the raised entries, as recorded, on 2026-12-28.
 
 Passing checks show software consistency, not physical validity.
