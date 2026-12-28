@@ -592,6 +592,25 @@ class OutputFolder(unittest.TestCase):
                 self.assertIn("trigger_design.json" if writes else "pareto.json", errors)
                 self.assertEqual({p.name: p.read_bytes() for p in (root / "artifacts").iterdir()}, kept)
 
+    def test_a_file_that_changes_while_writing_is_left_and_the_message_says_so(self):
+        """Only the mode of one file changes: the run ends as rejected, the other files are removed and this one is not called removed."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "problem.json").write_text(json.dumps(small_problem(count=60)), encoding="utf-8")
+            original = tool.NewFiles.write_json
+
+            def changed(target, name, document):
+                digest = original(target, name, document)
+                if name == "trigger_design.json":
+                    (target.folder / "pareto.json").chmod(0o600)
+                return digest
+            with mock.patch.object(tool.NewFiles, "write_json", changed):
+                code, report, errors = self.during("search", lambda: None, root)
+            self.assertEqual((code, report["status"]), (2, "rejected"))
+            self.assertEqual([p.name for p in (root / "artifacts").iterdir()], ["pareto.json"])
+            self.assertIn("pareto.json: removed or changed by another program while the files were written, and left as found", errors)
+            self.assertNotIn("no files were left", errors)
+
     def test_inputs_that_change_during_the_search(self):
         """The cutflow needs the samples again: another content, no content or no file ends the writing, not the report."""
         for name, content in (("signal.csv", "x\n0.5\n2.5\n"), ("signal.csv", "x\n"), ("signal.csv", None), ("problem.json", "{}"), ("problem.json", None)):
