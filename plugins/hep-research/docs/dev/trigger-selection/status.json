@@ -473,7 +473,7 @@
    "kind": "units array 1-4",
    "commit": "ef9c73854",
    "state": "COMPLETED",
-   "result": "two shards with a failing naming check, corrected afterwards"
+   "result": "four tests failed (streaming and collider examples, subprocess timeouts), corrected afterwards"
   },
   {
    "id": "9152423",
@@ -489,7 +489,7 @@
    "kind": "units array 1-4",
    "commit": "644f8f3fd",
    "state": "COMPLETED",
-   "result": "one shard with a failing test, corrected afterwards"
+   "result": "one test failed (verdict snapshot), corrected afterwards"
   },
   {
    "id": "9153481",
