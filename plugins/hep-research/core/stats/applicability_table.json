@@ -7288,11 +7288,11 @@
       },
       "on_fail": "refuse",
       "threshold": {
-       "value": 0.95,
+       "value": 0.9973,
        "proposal": false,
        "overridable": false
       },
-      "reason": "with --max-weight the interval is given up to the level 0.95 only. It was studied at 0.6827 and 0.95; above, it covers less than its level: 0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100, 0.9888 at 0.99 for 10000 events with weight 250. The wider limits under not_used are not judged by a registered study yet"
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {

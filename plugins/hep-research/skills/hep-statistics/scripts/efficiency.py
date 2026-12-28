@@ -20,10 +20,10 @@ weighted           weighted events (--input JSON {"passed": [0/1 ...], "weights"
                    [Proposal]: the sample may then miss large weights, and no interval from it can show that.
                    With --max-weight W, the largest weight any event of the population can have (from the generator or the
                    weight formula, not from the sample), the method is gamma-max-weight, which allows for one unseen event
-                   of weight W on either side. Studied at the levels 0.6827 and 0.95; above 0.95 it needs wider limits,
-                   whose study is not judged yet, and the run is refused, with those limits under not_used. At 0.95 one
-                   end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and weighted-bootstrap warns
-                   that classes missing from the sample are not covered.
+                   of weight W on either side. Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 (wider limits above 0.95); above
+                   0.9973 the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to
+                   about 0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and
+                   weighted-bootstrap warns that classes missing from the sample are not covered.
 weighted-bootstrap event-level Poisson bootstrap percentile interval (signed weights allowed; never clipped to [0, 1]).
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
                    (--input JSON {"points": [...]}), A fixed (--plateau, default 1) or free (--free-plateau); inverse
@@ -99,7 +99,7 @@ COVERAGE_GRID = sorted([i / 100 for i in range(1, 100)] + _LOG + [1.0 - e for e 
 METHODS = ("wilson", "jeffreys", "clopper-pearson", "wald")
 WEIGHTED_METHODS = ("ess-clopper-pearson", "ess-wilson", "ess-jeffreys", "normal")  # the first is the default
 MAX_WEIGHT_METHOD = "gamma-max-weight"  # the method with a declared largest weight; only with --max-weight
-MAX_WEIGHT_LEVEL = 0.95  # no interval of that method above this level; the contract holds the same threshold
+MAX_WEIGHT_LEVEL = 0.9973  # no interval of that method above this level; the contract holds the same threshold
 MAX_WEIGHT_LEVEL_PLAIN = 0.95  # above this level the limits of that method also use the shifted gamma
 
 
@@ -390,13 +390,14 @@ def gamma_max_weight(p, w, cl: float, max_weight: float, shifted: bool | None = 
     (Stat. Med. 16 (1997) 791, Eq. 11): mean y and variance v for the lower limit, y + W and v + W^2 for the upper one.
     Each end of the efficiency combines the lower gamma of one sum with the upper gamma of the other (melding, Fay and
     Hunsberger, arXiv:1904.05416, section 7). With all weights equal to W this is Clopper-Pearson. No proof of
-    coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95; above, the plain limits cover less than their level
-    (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
+    coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95, and in a second study
+    at 0.97, 0.99 and 0.9973; nothing is known above 0.9973. Above 0.95 the plain limits cover less than their level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
     to about 0.05 of the cases, twice the nominal 0.025: 0.0445 with 1e6 events (two-sided coverage 0.955), 0.049 with 1e8
     (0.951). The two-sided coverage falls slightly below 0.95 with 1e7 events or more (lowest found 0.949, 0.946 with 1e10).
     Above 0.95 the sum that pulls an end outwards is also taken as y - v/W + W Gamma(v/W^2 + 1), which has the same mean and
-    variance and the longer tail of a Poisson number of events of weight W, and the wider limit is used; no registered study of it is judged yet. shifted: True or
-    False forces this on or off (for studies)."""
+    variance and the longer tail of a Poisson number of events of weight W, and the wider limit is used. This step is ours,
+    without a published source or proof. Its study (30 to 1e8 events) found no point below the level, two-sided or for one end
+    alone. shifted: True or False forces this step on or off (for studies)."""
     if isinstance(max_weight, bool) or not isinstance(max_weight, (int, float)) or not (math.isfinite(max_weight) and max_weight > 0):
         raise EfficiencyError(f"--max-weight must be a positive finite number, got {max_weight}")
     if not np.all(w > 0):
@@ -424,14 +425,15 @@ def weighted(p, w, cl: float = DEFAULT_CL, method: str | None = None, max_weight
         ends = list(gamma_max_weight(p, w, cl, max_weight))
         usable = cl <= MAX_WEIGHT_LEVEL
         given = {"interval": ends} if usable else {"interval": None, "not_used": {
-            "interval": ends, "reason": f"no interval is given above the level {MAX_WEIGHT_LEVEL}: the coverage of these wider limits has not "
-                                       "been judged by a registered study, and the limits used up to that level cover too little there"}}
+            "interval": ends, "reason": f"no interval is given above the level {MAX_WEIGHT_LEVEL}: the coverage was not studied there"}}
+        one_end = ("At 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as "
+                   "a limit" if cl <= MAX_WEIGHT_LEVEL_PLAIN else
+                   "At 0.97, 0.99 and 0.9973 each end alone missed no more often than (1 - level)/2 in the study")
         return {"label": LABEL, "cl": cl, **weighted_summary(p, w), "method": method, "n_eff_used": None, **given,
                 "max_weight": {"declared": float(max_weight), "largest_in_sample": float(w.max())}, "binomial_likelihood": False,
                 "method_note": "gamma limits of the passing and failing weight sums, one unseen event of the declared largest "
                                "weight added to the sum that pulls each end outwards; valid only if no event can weigh more. "
-                               "Studied at the levels 0.6827 and 0.95 as a two-sided interval: at 0.95 one end alone can miss in "
-                               "up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as a limit"}
+                               "Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 with synthetic events; no proof of coverage. " + one_end}
     s = weighted_summary(p, w)
     eps, n_eff = s["estimate"], s["n_eff"]
     n_used = n_eff
@@ -791,7 +793,7 @@ def _warn_missing_class(ctx, w, cl: float) -> None:
     advice = ""
     if cl <= MAX_WEIGHT_LEVEL and np.all(w >= 0):
         advice = ("; with a known largest weight of all possible events use weighted --max-weight (studied with 30 to 3000 events, "
-                  "a rare class of up to 250 times the common weight, and the levels 0.6827 and 0.95)"
+                  "a rare class of up to 250 times the common weight, and with larger samples; levels 0.6827 to 0.9973)"
                   + ("" if np.all(w > 0) else ", without the events of weight zero"))
     ctx.check("largest-weight-declared", False, message=ctx.conditions["largest-weight-declared"]["reason"] + advice)
 
@@ -912,7 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
                            help=f"default {WEIGHTED_METHODS[0]}; not together with --max-weight")
             p.add_argument("--max-weight", type=float, default=None,
                            help="largest weight any event of the population can have (not the largest in the sample); "
-                                "studied at --cl 0.6827 and 0.95, refused above 0.95")
+                                "studied at --cl 0.6827 to 0.9973, refused above 0.9973")
         p.add_argument("--n-boot", type=int, default=2000)
         p.add_argument("--seed", type=int, default=1)
         common(p)

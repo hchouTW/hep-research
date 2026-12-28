@@ -352,10 +352,10 @@ class Oracles(Base):
             with self.assertRaises(self.e.EfficiencyError):
                 self.e.weighted(p, np.where(np.arange(20) == 3, bad, 2.0), max_weight=5.0)
 
-    def test_declared_maximum_not_usable_above_the_studied_levels(self):
+    def test_declared_maximum_covers_above_the_level_of_the_plain_limits(self):
         """Oracle (sum over the binomial numbers of events): 3000 events of weight 1 that pass with 0.5, and on average 5 of
-        weight 100 that fail. With the plain gamma limits the interval covers at 0.95 and does not at 0.9973; the wider limits,
-        given under not_used above 0.95, do."""
+        weight 100 that fail. With the plain gamma limits the interval covers at 0.95 and does not at 0.9973; the interval
+        that the tool gives covers at both."""
         n, share, heavy = 3000, 5 / 3000, 100.0
         truth = (1 - share) * 0.5 / (1 - share + share * heavy)
         for level, plain_covers in ((0.95, True), (0.9973, False)):
@@ -367,8 +367,7 @@ class Oracles(Base):
                     p = np.arange(n) < k
                     w = np.where(np.arange(n) < light, 1.0, heavy)
                     out = self.e.weighted(p, w, level, max_weight=heavy)
-                    self.assertEqual(out["interval"] is not None, level <= 0.95)
-                    lo, hi = out["interval"] or out["not_used"]["interval"]
+                    lo, hi = out["interval"]
                     total += chance
                     given += chance * (lo <= truth <= hi)
                     lo, hi = self.e.gamma_max_weight(p, w, level, heavy, shifted=False)
@@ -663,11 +662,11 @@ class LedgerAndRoutes(Base):
             self.assertNotIn("--max-weight", json.dumps(cli(op, "--input", few)[1]))
 
     def test_no_advice_that_the_tool_refuses(self):
-        """--max-weight is advised only where it is accepted: positive weights and a level up to 0.95."""
+        """--max-weight is advised only where it is accepted: positive weights and a level up to 0.9973."""
         f = self.write("advice.json", {"passed": [1] * 95 + [0] * 5, "weights": [1.0, 2.0] * 50})
-        for level in (0.95, 0.950001):
+        for level in (0.95, 0.950001, 0.9973, 0.997301):
             accepted = cli("weighted", "--input", f, "--cl", level, "--max-weight", 2)[0] == 0
-            self.assertEqual(accepted, level <= 0.95)
+            self.assertEqual(accepted, level <= 0.9973)
             for op in ("weighted", "weighted-bootstrap"):
                 rc, out, _ = cli(op, "--input", f, "--cl", level, "--n-boot", 1000)
                 self.assertEqual((rc, ledger(out)["largest-weight-declared"]["action"]), (0, "warned"))
@@ -675,7 +674,7 @@ class LedgerAndRoutes(Base):
 
     def test_declared_maximum_refused_above_the_studied_levels(self):
         f = self.write("level.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
-        for level, usable in ((0.6827, True), (0.95, True), (0.950001, False), (0.9973, False)):
+        for level, usable in ((0.6827, True), (0.95, True), (0.950001, True), (0.99, True), (0.9973, True), (0.997301, False), (0.9999, False)):
             rc, out, _ = cli("weighted", "--input", f, "--max-weight", 30, "--cl", level)
             self.assertEqual((rc, out["status"]), (0, "ok") if usable else (1, "refused"))
             self.assertEqual("not_used" in out, not usable)
@@ -683,12 +682,14 @@ class LedgerAndRoutes(Base):
             item = ledger(out)["declared-maximum-level"]
             self.assertEqual(item["result"], "pass" if usable else "fail")
             self.assertEqual(item["evidence"]["threshold"], self.e.MAX_WEIGHT_LEVEL)
+            one_end = out["method_note"].split("Studied", 1)[1]  # one end alone kept its nominal miss only above 0.95
+            self.assertEqual("do not quote one end" in one_end, level <= 0.95, level)
         for text in ("0.6827", "0.95", "0.9973"):
             self.assertIn(text, item["note"])
-        self.assertEqual(cli("weighted", "--input", f, "--cl", 0.9973)[0], 0)  # the default has its own warning
-        for change in ({"holds": True}, {"value": 0.999}):
+        self.assertEqual(cli("weighted", "--input", f, "--cl", 0.9999)[0], 0)  # the default has its own warning
+        for change in ({"holds": True}, {"value": 0.99999}):
             lift = self.write("lift.json", {"overrides": [{"condition": "declared-maximum-level", "justification": "test", **change}]})
-            self.assertEqual(cli("weighted", "--input", f, "--max-weight", 30, "--cl", 0.9973, "--applicability", lift)[0], 2)
+            self.assertEqual(cli("weighted", "--input", f, "--max-weight", 30, "--cl", 0.9999, "--applicability", lift)[0], 2)
 
     def test_normal_approximation_warns(self):
         f = self.write("w.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})

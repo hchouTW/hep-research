@@ -78,9 +78,20 @@ standard deviation of the weights relative to their mean; "failing x30" means th
 - Its registered study (148 synthetic points with 30 to 3000 events, rare classes of up to 250 times the common weight)
   found at least 0.687 at the level 0.6827 and 0.951 at 0.95, where the default fell to 0.06 and 0.08. Declared three times too
   large, W also covered.
-- **Only the levels 0.6827 and 0.95 were studied.** Above 0.95 the interval covers less than its level (0.9954 at 0.9973 for 3000
-  events of weight 1 and on average 5 of weight 100), so the tool refuses it; the wider limits it then gives under `not_used` have no judged study yet. Do not quote one end alone as a limit: at 0.95
-  one end can miss in up to about 0.05 of the cases, twice the nominal 0.025 (0.0445 with 1e6 events, 0.049 with 1e8). The
+- **Above the level 0.95 the tool uses wider limits.** The limits above cover less than their level there (0.9954 at 0.9973 for
+  3000 events of weight 1 and on average 5 of weight 100). The sum that pulls an end outwards is therefore also taken as a
+  constant plus W times a gamma variable, with the same mean and variance and a longer tail, and the wider limit is used. This
+  step has no published source or proof. A second registered study (2315 synthetic points, 30 to 1e8 events) found no
+  point below the level at 0.97, 0.99 and 0.9973. Largest misses, nominal values in brackets:
+
+| Level | two-sided | lower end alone | upper end alone |
+| --- | --- | --- | --- |
+| 0.97 | 0.0292 (0.0300) | 0.0148 (0.0150) | 0.0144 (0.0150) |
+| 0.99 | 0.0096 (0.0100) | 0.0049 (0.0050) | 0.0047 (0.0050) |
+| 0.9973 | 0.0026 (0.0027) | 0.0013 (0.00135) | 0.0013 (0.00135) |
+
+- Above 0.9973 nothing was studied, and the tool refuses.
+- **At 0.95 do not quote one end alone as a limit:** one end can miss in up to about 0.05 of the cases, twice the nominal 0.025 (0.0445 with 1e6 events, 0.049 with 1e8). The
   two-sided coverage at these points was 0.955 and 0.951. It falls slightly below 0.95 with 1e7 events or more (lowest found: 0.949 with
   1e7, 0.948 with 1e8, 0.946 with 1e10).
 - The price is width. Median and largest ratio to the default width in the study (without unit weights), W declared correctly:
