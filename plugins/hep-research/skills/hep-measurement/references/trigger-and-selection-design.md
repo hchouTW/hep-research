@@ -148,7 +148,9 @@ listed as unresolved.
   Choose the cut on events that did not train the score, and evaluate it on events used for neither. After a new training,
   or if the online version of the score differs, choose it again. Name `model`, `working_point` and `rate_stability_check` in `paths[].score`.
   The optimizer writes the path with the `class` `event` and the `op` `threshold`. Set both to `score` in the design: the check compares
-  the cut with `working_point` only for the `op` `score`.
+  the cut with `working_point` only for the `op` `score`. This has a price: the check does not compare two `score` nodes, so a `bootstrap` plan
+  whose reference is a looser cut on the same score stays `unresolved`. For such a pair keep `event` and `threshold` in both paths, and
+  compare the cut with `working_point` yourself.
   List the inputs of the score in `cut_variables` of this node and also in `probed_variables` of the path: a reference that cuts on one of
   them is not independent, and the check refuses it only if `probed_variables` names the input.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
