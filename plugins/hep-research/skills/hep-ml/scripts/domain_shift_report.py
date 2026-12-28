@@ -9,20 +9,24 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                --bins quantile bins of the pooled sample, chi2 = sum (w_r/W_r - w_t/W_t)^2 / (s_r/W_r^2 + s_t/W_t^2)
                (s = sum of w^2 in the bin), ndf = bins - 1.
   grouped      with a group column for either sample the p-values of KS, chi2 and the per-period KS come from a bootstrap
-               of whole groups within each sample: the observed distance is compared with the distances of the centred
-               resamples, p = (1 + number not smaller) / (resamples + 1), on a fixed grid of at most 1,024 cells per
-               feature. Rows without a group column count as one group each; they are drawn as multinomial cell counts,
+               of whole groups within each sample. A group enters a draw with the change of the distribution when it is
+               left out, times sqrt(f / chi2(f)) per draw as in Student's t (f below). The observed distance is compared
+               with these centred draws, p = (1 + number not smaller) / (resamples + 1), on a fixed grid of at most
+               1,024 cells per feature. Rows without a group column count as one group each; they are drawn as multinomial cell counts,
                or with weights as normal cell sums of variance sum w^2. More than 1,024 groups are merged at random into
-               1,024 blocks of whole groups. Below 8 groups in a grouped sample there is no p-value.
+               1,024 blocks of whole groups. Below 8 effective groups in a grouped sample there is no p-value.
   classifier   split_test: a classifier is trained on half of the groups of each sample (without a group column each
                row is a group) and scored on the other half. AUC = P(score of target > score of reference), ties count
-               half. Its variance is V_r + V_t, from the sums of the AUC influence terms over the G_r and G_t test
-               groups; (AUC - 0.5) / sqrt(V_r + V_t) is compared with Student's t with the Welch-Satterthwaite degrees of
-               freedom (V_r + V_t)^2 / (V_r^2 / (G_r - 1) + V_t^2 / (G_t - 1)), one-sided. A group label found in both
-               samples stays on one side. logistic: standardized features, their squares and the products of feature
-               pairs (all, or --pairs), ridge 1e-3, Newton steps; bdt: xgboost trees (extra `bdt`).
-               It needs 8 groups per sample and 10 training rows per column; above 50 features the products need
-               --pairs. The output field blind_to says what the test cannot see.
+               half. Its variance is V_r + V_t with V = (n - 1) / n sum (u - mean u)^2 over the n test groups of a
+               sample, u the change of the AUC when the group is left out. (AUC - 0.5) / sqrt(V_r + V_t) is compared
+               with Student's t, one-sided, with (V_r + V_t)^2 / (V_r^2 / f_r + V_t^2 / f_t) degrees of freedom
+               (Welch-Satterthwaite), f = (sum s^2)^2 / sum s^4 - 1 for the weight shares s of the groups: n - 1 for equal
+               groups, less for unequal ones, at least 1. A group label found in both samples stays on one side.
+               logistic: standardized features, their squares and the products of feature pairs (all, or --pairs), ridge
+               1e-3, Newton steps; bdt: xgboost trees (extra `bdt`).
+               It needs 8 effective groups (1 / sum s^2) per sample, 10 training rows per column counted over both
+               samples together, and one per column in each sample alone. Above 50 features the products need --pairs.
+               The output field blind_to says what the test cannot see, and limits holds these numbers.
   drivers      features whose KS p-value passes the threshold alpha / 2 / n_features, ordered by D.
   pair_drivers the pairs with the largest difference of the weighted linear correlation, with its standard error
                (descriptive; not part of the verdict).
@@ -34,8 +38,8 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
 The block records how the check ran (status "checked") and what it found; what was done about a shift ("outcome":
 no-shift, corrected, bounded-by-nuisance, uncorrected) is the analyst's declaration through --outcome, and
 bounded-by-nuisance or uncorrected need --nuisance (ml-artifact 2.8.0).
-Assumptions: rows are independent apart from the declared groups, and groups are independent; a large sample makes tiny shifts significant, so
-read the distances and the driver ranking, not only the p-values.
+Assumptions: rows are independent apart from the declared groups, and groups are independent; a large sample makes tiny
+shifts significant, so read the distances and the driver ranking, not only the p-values.
 Input: CSV with a header (or .npz, loaded without pickle) for --reference and --target; numeric feature columns.
 Usage:
   domain_shift_report.py --reference SIM.csv --target DATA.csv --features a,b,c --control-sample TEXT
@@ -46,7 +50,7 @@ Usage:
 --folds is still accepted and checked, but the split test does not use it.
 Output JSON: status (ok, failed, incomplete, rejected, missing-dependency), status_label, inputs, defaults_used,
 features, classifier_test, drivers, pair_drivers, periods, resamples, shift_detected, verdict (shift, no-shift, inconclusive),
-not_run, domain_shift.
+not_run, groups (number, effective number and blocks per sample), limits, domain_shift.
 Exit codes: 0 no shift found; 1 a shift was found; 2 bad input; 3 no decision, or a package is missing.
 """
 from __future__ import annotations
@@ -80,8 +84,8 @@ OUTCOMES = ("no-shift", "corrected", "bounded-by-nuisance", "uncorrected")
 INSTALL = "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
 INSTALL_BDT = "pip install 'xgboost>=3.4,<4'"
 CLASSIFIERS = ("logistic", "bdt")
-MIN_GROUPS = 8  # smallest number of groups of a sample
-MIN_ROWS_PER_COLUMN = 10  # training rows per column of the classifier
+MIN_GROUPS = 8  # smallest effective number of groups of a sample, 1 / sum of the squared weight shares
+MIN_ROWS_PER_COLUMN = 10  # training rows of both samples together per column of the classifier
 MAX_FEATURES_ALL_PAIRS = 50
 RIDGE = 1e-3
 MAX_NEWTON_STEPS = 100
@@ -94,10 +98,14 @@ RESAMPLES_PER_CHUNK = 2000
 BDT_ROUNDS = 200
 BDT_PARAMETERS = {"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "min_child_weight": 10.0,
                   "tree_method": "hist", "nthread": 1}
+LIMITS = {"effective_groups_per_sample": MIN_GROUPS, "training_rows_of_both_samples_per_column": MIN_ROWS_PER_COLUMN,
+          "training_rows_of_each_sample_per_column": 1, "features_with_all_pairs": MAX_FEATURES_ALL_PAIRS,
+          "blocks_of_groups": MAX_BLOCKS, "cells_per_feature": MAX_CELLS}
 BLIND_TO = {
     "logistic": "differences that keep the means, the variances and the correlations of the listed pairs: higher moments "
                 "(the feature distances see those of a single feature), non-linear dependence between two features, and "
-                "dependence that shows only among three or more features. --classifier bdt sees some of these",
+                "dependence that shows only among three or more features. --classifier bdt sees some of these. Heavy tails "
+                "(log-normal, Cauchy) hide a change of correlation from the products: transform such features first",
     "bdt": "differences too weak or too fine for trees of depth 4 at this sample size"}
 
 
@@ -170,7 +178,9 @@ def binned_chi2(xr, wr, xt, wt, bins: int) -> dict:
 
 
 class _Resampler:
-    """Centred bootstrap of the cumulative weighted distribution of one sample over numbered cells."""
+    """Centred bootstrap of the cumulative weighted distribution of one sample over numbered cells. A group enters each
+    draw with the change of the distribution when it is left out, so the draws have the delete-one-group variance. The factor
+    sqrt(f / chi2(f)) per draw carries the error of a variance estimated from few groups, as in Student's t."""
 
     def __init__(self, cells, w, codes, n_cells: int, rng):
         import numpy as np
@@ -181,8 +191,12 @@ class _Resampler:
             n = int(codes.max()) + 1
             if n > MAX_BLOCKS:
                 codes, n = (rng.permutation(n) % MAX_BLOCKS)[codes], MAX_BLOCKS
-            table = np.bincount(codes * n_cells + cells, w, minlength=n * n_cells).reshape(n, n_cells)
-            self.table = np.cumsum(table, axis=1)
+            table = np.bincount(codes * n_cells + cells, w, minlength=n * n_cells).reshape(n, n_cells) / w.sum()
+            share = table.sum(axis=1, keepdims=True)
+            # change of the distribution when a group is left out: whole groups, also those that hold much of the weight
+            left_out = (np.cumsum(table, axis=1) - share * self.observed) / (1 - share)
+            self.table = math.sqrt((n - 1) / n) * (left_out - left_out.mean(axis=0))
+            self.freedom = _variance_dof(share[:, 0])
         elif (w == w[0]).all():
             self.rows, self.fractions = len(w), content / content.sum()
         else:
@@ -193,8 +207,8 @@ class _Resampler:
         import numpy as np
         if self.table is not None:
             n = len(self.table)
-            sums = self.rng.multinomial(n, np.full(n, 1 / n), size=m) @ self.table
-            return sums / sums[:, -1:] - self.observed
+            draws = self.rng.multinomial(n, np.full(n, 1 / n), size=m) @ self.table
+            return draws * np.sqrt(self.freedom / self.rng.chisquare(self.freedom, size=(m, 1)))
         if self.fractions is not None:
             return np.cumsum(self.rng.multinomial(self.rows, self.fractions, size=m), axis=1) / self.rows - self.observed
         sums = np.cumsum(self.rng.normal(size=(m, len(self.spread))) * self.spread, axis=1)
@@ -245,7 +259,7 @@ def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=
         drawn.append(chi2(binned[0].deviations(m) - binned[1].deviations(m)))
         not_smaller += [np.sum(d >= o - 1e-12 * max(1.0, o)) for d, o in zip(drawn, observed)]
     p = ((1 + not_smaller) / (resamples + 1)).tolist()
-    return {"ks": p[0], "parts": p[1:-1], "chi2": p[-1]}
+    return {"ks": p[0], "parts": p[1:-1], "chi2": p[-1], "cells": len(grid)}
 
 
 def _group_codes(labels, name: str):
@@ -256,10 +270,30 @@ def _group_codes(labels, name: str):
     if values.dtype.kind == "f" and not np.isfinite(values).all():
         raise InputError(f"{name}: a group label is not finite")
     text = [str(int(v)) if values.dtype.kind == "f" and v == int(v) else str(v).strip() for v in values]
-    if "" in text:
-        raise InputError(f"{name}: a group label is empty")
+    if any(v.lower().lstrip("+-") in ("", "nan") for v in text):
+        raise InputError(f"{name}: a group label is empty or nan")
     names, merged = np.unique(np.array(text), return_inverse=True)
     return names, merged[codes.ravel()]
+
+
+def effective_groups(w, codes=None) -> float:
+    """1 / sum of the squared weight shares of the groups (of the rows without codes): n for n equal groups, near 1 when
+    one group holds almost everything."""
+    import numpy as np
+    share = (w if codes is None else np.bincount(codes, w)) / w.sum()
+    return 1 / float(np.sum(share ** 2))
+
+
+def _variance_dof(share) -> float:
+    """Degrees of freedom of a variance estimated from groups with these weight shares: the estimate is close to a sum of
+    share^2 chi2(1) terms, whose mean and variance give (sum share^2)^2 / sum share^4 (Satterthwaite), less one for the
+    mean. It is n - 1 for n equal groups, and at least 1: one group that holds almost everything is one term."""
+    import numpy as np
+    return max(float(np.sum(share ** 2) ** 2 / np.sum(share ** 4)) - 1, 1.0)
+
+
+def _enough_groups(w, codes=None) -> bool:
+    return effective_groups(w, codes) >= MIN_GROUPS * (1 - 1e-9)
 
 
 def _rng(seed: int, stream: int):
@@ -314,22 +348,27 @@ def auc_test(sr, wr, kr, st, wt, kt, alpha: float) -> dict:
     """One-sided test of AUC = 0.5 for the scores s, positive weights w and group codes k of the test rows."""
     import numpy as np
     from scipy.special import stdtr, stdtrit
-    variances, groups = [], []
+    variances, groups, effective, freedom = [], [], [], []
     auc = float(np.sum(wt * _below(st, sr, wr)) / wt.sum())
     for w, codes, placement in ((wr, kr, 1.0 - _below(sr, st, wt)), (wt, kt, _below(st, sr, wr))):
-        influence = w * (placement - np.sum(w * placement) / w.sum()) / w.sum()
         g = np.unique(codes, return_inverse=True)[1].ravel()
-        n = int(g.max()) + 1
-        sums = np.bincount(g, influence)
-        spread = float(np.sum(sums ** 2)) * n / (n - 1)
+        share = np.bincount(g, w) / w.sum()
+        # change of the AUC when a group is left out; its spread is the delete-one-group variance
+        change = np.bincount(g, w * (placement - np.sum(w * placement) / w.sum())) / w.sum() / (1 - share)
+        n = len(share)
+        spread = float(np.sum((change - change.mean()) ** 2)) * (n - 1) / n
         variances.append(spread if spread > 1e-24 else 0.0)  # below: rounding of equal placements
         groups.append(n)
-    out = {"auc": auc, "auc_se": math.sqrt(sum(variances)), "n_test_groups": dict(zip(("reference", "target"), groups))}
+        effective.append(1 / float(np.sum(share ** 2)))
+        freedom.append(_variance_dof(share))
+    names = ("reference", "target")
+    out = {"auc": auc, "auc_se": math.sqrt(sum(variances)), "n_test_groups": dict(zip(names, groups)),
+           "n_eff_test_groups": dict(zip(names, effective))}
     above = auc > 0.5 + 1e-12
     if sum(variances) == 0:
         return {**out, "t": None, "dof": None, "p": 0.0 if above else 1.0, "rejects": above,
                 "perfect_separation": auc > 1 - 1e-12, "critical_auc": None}
-    dof = sum(variances) ** 2 / sum(v ** 2 / (n - 1) for v, n in zip(variances, groups))
+    dof = sum(variances) ** 2 / sum(v ** 2 / f for v, f in zip(variances, freedom))
     critical = 0.5 - float(stdtrit(dof, alpha)) * out["auc_se"]
     t = (auc - 0.5) / out["auc_se"]
     return {**out, "t": t, "dof": dof, "p": float(stdtr(dof, -t)), "rejects": auc > critical,
@@ -467,13 +506,16 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
     out = {"status": "not-run", "reason": None, "rejects": None, "auc": None, "auc_se": None, "t": None, "dof": None,
            "p": None, "perfect_separation": False,
            "n_test_groups": {"reference": len(np.unique(kr[held_r])), "target": len(np.unique(kt[held_t]))},
+           "n_eff_test_groups": {"reference": effective_groups(wr[held_r], kr[held_r]) if held_r.any() else 0.0,
+                                 "target": effective_groups(wt[held_t], kt[held_t]) if held_t.any() else 0.0},
+           "n_train_rows_per_sample": {"reference": int((~held_r).sum()), "target": int((~held_t).sum())},
            "n_train_rows": n_train, "n_columns": n_columns, "critical_auc": None, "classifier": classifier,
            "alpha": alpha, "seed": seed}
-    if min(len(np.unique(kr)), len(np.unique(kt))) < MIN_GROUPS:
+    if not (_enough_groups(wr, kr) and _enough_groups(wt, kt)):
         return {**out, "reason": "too-few-groups"}
     if classifier == "logistic" and products is None:
         return {**out, "reason": "too-many-pairs"}
-    if n_train < MIN_ROWS_PER_COLUMN * n_columns:
+    if n_train < MIN_ROWS_PER_COLUMN * n_columns or min(out["n_train_rows_per_sample"].values()) < n_columns:
         return {**out, "reason": "too-few-rows-per-column"}
     X = np.vstack([Xr[~held_r], Xt[~held_t]])
     y = np.concatenate([np.zeros((~held_r).sum()), np.ones((~held_t).sum())])
@@ -594,7 +636,7 @@ def analyse(args) -> dict:
     clf = out["classifier_test"]
     clf["folds"], clf["folds_used"] = args.folds, False
     result = {"shift_detected": out["shift_detected"], "classifier_auc": clf["auc"], "classifier_z": clf["z"],
-              "drivers": out["drivers"], "pair_drivers": out["pair_drivers"], "not_run": out["not_run"],
+              "drivers": out["drivers"], "pair_drivers": out["pair_drivers"], "not_run": out["not_run"], "groups": out["groups"],
               "per_feature": {f: {"ks_d": v["ks"]["d"], "ks_p": v["ks"]["p"], "wasserstein": v["wasserstein"]}
                               for f, v in out["features"].items()}}
     if out["periods"]:
@@ -649,7 +691,12 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
     if clf["status"] == "not-run":
         not_run.append({"test": "classifier", "reason": clf["reason"]})
     shift = True if drivers or clf["rejects"] else None if not_run else False
-    return {"features": features, "classifier_test": clf, "drivers": drivers,
+    groups = {}
+    for sample, w, g in (("reference", wr, gr), ("target", wt, gt)):
+        codes = None if g is None else _group_codes(g, sample)[1]
+        n = None if g is None else len(np.unique(codes[w > 0]))
+        groups[sample] = {"groups": n, "effective": effective_groups(w, codes), "blocks": None if n is None else min(n, MAX_BLOCKS)}
+    return {"groups": groups, "limits": LIMITS, "features": features, "classifier_test": clf, "drivers": drivers,
             "pair_drivers": pair_drivers(Xr, wr, gr, Xt, wt, gt, feats, pairs), "feature_threshold": thr,
             "periods": periods, "resamples": resamples, "shift_detected": shift,
             "verdict": {True: "shift", False: "no-shift", None: "inconclusive"}[shift], "not_run": not_run}
@@ -657,7 +704,7 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
 
 def _group_p_values(features, periods, reference, target, period, bins, resamples, rng) -> bool:
     """Replace the row-level p-values by those of the group bootstrap, or by None where a grouped sample or the part of a
-    period has fewer than MIN_GROUPS groups. Returns whether the two samples as a whole have enough groups."""
+    period has fewer than MIN_GROUPS effective groups. Returns whether the two samples as a whole have enough groups."""
     import numpy as np
     if period is not None:
         period = period[target[1] > 0]
@@ -666,16 +713,14 @@ def _group_p_values(features, periods, reference, target, period, bins, resample
     kr = None if gr is None else _group_codes(gr, "reference groups")[1]
     kt = None if gt is None else _group_codes(gt, "target groups")[1]
 
-    def enough(codes):
-        return codes is None or len(np.unique(codes)) >= MIN_GROUPS
-
-    whole = enough(kr) and enough(kt)
+    whole = (kr is None or _enough_groups(wr, kr)) and (kt is None or _enough_groups(wt, kt))
     masks = {} if period is None else {str(v): period == v for v in sorted(set(period.tolist()))}
-    usable = [v for v, m in masks.items() if whole and enough(None if kt is None else kt[m])]
+    usable = [v for v, m in masks.items() if whole and (kt is None or _enough_groups(wt[m], kt[m]))]
     for i, name in enumerate(features):
-        p = {"ks": None, "chi2": None, "parts": []}
+        p = {"ks": None, "chi2": None, "parts": [], "cells": None}
         if whole:
             p = bootstrap_p_values((Xr[:, i], wr, kr), (Xt[:, i], wt, kt), bins, resamples, rng, [masks[v] for v in usable])
+        features[name]["ks"]["cells"] = p["cells"]
         features[name]["ks"]["p"], features[name]["binned_chi2"]["p"] = p["ks"], p["chi2"]
         for v in periods:
             periods[v][name]["ks_p"] = dict(zip(usable, p["parts"])).get(v)

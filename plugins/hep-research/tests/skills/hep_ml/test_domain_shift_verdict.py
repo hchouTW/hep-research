@@ -1,8 +1,8 @@
 """Verdicts of domain_shift_report.py: a change of correlation between features is found, and the split test behind the
 classifier verdict has a valid null; with a group column the p-values of the distances count groups, not rows. Oracles:
-SciPy's log-likelihood ratio of correlated Gaussians, scipy.stats.brunnermunzel, and the enumeration of all resamples of
-eight groups. The classes named ...Oracle run on the version before the fix too: they use only its command
-line and output keys. All inputs are SYNTHETIC."""
+SciPy's log-likelihood ratio of correlated Gaussians, scipy.stats.brunnermunzel, mannwhitneyu and ttest_ind, and the
+enumeration of all resamples of nine groups. The classes named ...Oracle run on the version before the fix too: they use
+only its command line and output keys. All inputs are SYNTHETIC."""
 import contextlib
 import importlib.util
 import io
@@ -26,7 +26,8 @@ import domain_shift_report as dsr  # noqa: E402
 
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 RETURNED_KEYS = {"status", "reason", "rejects", "auc", "auc_se", "t", "dof", "p", "perfect_separation", "n_test_groups",
-                 "n_train_rows", "n_columns", "critical_auc", "classifier", "alpha", "seed"}
+                 "n_train_rows", "n_columns", "critical_auc", "classifier", "alpha", "seed", "n_eff_test_groups",
+                 "n_train_rows_per_sample"}
 
 
 def report(reference: dict, target: dict, *extra) -> tuple[int, dict]:
@@ -118,6 +119,26 @@ class SplitTest(unittest.TestCase):
         for key in ("auc", "auc_se", "t", "dof", "p", "critical_auc"):
             self.assertAlmostEqual(single[key], rows[key], places=10)
 
+    def test_standard_error_leaves_out_one_group_at_a_time(self):
+        """Third-party oracle: SciPy's rank statistic gives the AUC of all rows and of the rows without each group. The
+        delete-one-group variance of each sample is (n - 1) / n sum (u - mean u)^2 of the changes u. One group of each
+        sample holds half of the rows."""
+        sizes = np.array([200, 60, 40, 35, 30, 25, 10])
+        k = np.repeat(np.arange(7), sizes)
+        a, b = (self.rng.normal(size=400) + self.rng.normal(0, 0.7, 7)[k] for _ in range(2))
+
+        def auc(x, y):
+            return stats.mannwhitneyu(y, x).statistic / (len(x) * len(y))
+
+        variance = 0.0
+        for changes in ([auc(a[k != g], b) for g in range(7)], [auc(a, b[k != g]) for g in range(7)]):
+            variance += 6 * np.var(changes)
+        got = dsr.auc_test(a, np.ones(400), k, b, np.ones(400), k, 0.05)
+        np.testing.assert_allclose(got["auc"], auc(a, b), rtol=1e-12)
+        np.testing.assert_allclose(got["auc_se"], np.sqrt(variance), rtol=1e-9)
+        self.assertLess(got["dof"], 3)
+        self.assertAlmostEqual(got["n_eff_test_groups"]["target"], 400 ** 2 / np.sum(sizes ** 2), places=10)
+
     def test_critical_auc_is_the_edge_of_the_rejection(self):
         x, y = gaussian_pair(self.rng, 2000, 0.3)
         out = self.split(x, y)
@@ -162,9 +183,13 @@ class SplitTest(unittest.TestCase):
         g = np.repeat(np.arange(8), 50)
         self.assertEqual(self.split(x, y, gr=g, gt=g)["status"], "ok")
         self.assertEqual(self.split(x, y, gt=np.minimum(g, 6))["reason"], "too-few-groups")
+        one_large = np.maximum(np.arange(400) - 200, 0) // 10  # 20 labels, but one holds half of the rows
+        self.assertEqual(self.split(x, y, gr=g, gt=one_large)["reason"], "too-few-groups")
         wide = self.rng.normal(size=(300, 10))
         self.assertEqual(self.split(wide, wide)["reason"], "too-few-rows-per-column")
         self.assertEqual(self.split(wide, wide, pairs=[(0, 1)])["status"], "ok")
+        beside = self.split(self.rng.normal(size=(5000, 5)), self.rng.normal(size=(30, 5)))  # 15 rows, 21 columns
+        self.assertEqual((beside["reason"], beside["n_train_rows_per_sample"]["target"]), ("too-few-rows-per-column", 15))
         many = self.rng.normal(size=(1500, 51))
         self.assertEqual(self.split(many, many)["reason"], "too-many-pairs")
         self.assertEqual(self.split(many, many, pairs=[(0, 50)])["n_columns"], 104)
@@ -180,7 +205,7 @@ class SplitTest(unittest.TestCase):
         good = {"Xr": x, "wr": one, "gr": None, "Xt": x, "wt": one, "gt": None, "alpha": 0.05, "seed": 0}
         for change in ({"Xr": nan}, {"Xt": x[:, :1]}, {"wr": -one}, {"wr": one[:5]}, {"wt": 0 * one}, {"alpha": 0},
                        {"classifier": "tree"}, {"pairs": "some"}, {"pairs": [(0, 0)]}, {"pairs": [(0, 2)]},
-                       {"gr": np.zeros(3)}, {"gt": np.array([""] * 20)}, {"gt": np.full(20, np.nan)}, {"seed": 1.5}):
+                       {"gr": np.zeros(3)}, {"gt": np.array([""] * 20)}, {"gt": np.array(["7", "NaN"] * 10)}, {"gt": np.full(20, np.nan)}, {"seed": 1.5}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 dsr.split_test(**{**good, **change})
 
@@ -256,8 +281,9 @@ class Verdict(unittest.TestCase):
             self.assertTrue(schema.validate(out["domain_shift"], whole["properties"]["domain_shift"]).ok)
 
 
-def runs(rng, prefix: str, offset: float, features: int = 2, groups: int = 20, rows: int = 100, shift: float = 0.0):
-    """One population in runs: unit Gaussians with a common Gaussian offset of every run in the first feature."""
+def runs(rng, prefix: str, offset: float, features: int = 2, groups: int = 20, rows=100, shift: float = 0.0):
+    """One population in runs: unit Gaussians with a common Gaussian offset of every run in the first feature. rows: the
+    number of rows of every run, or one number per run."""
     index = np.repeat(np.arange(groups), rows)
     x = rng.normal(size=(len(index), features))
     x[:, 0] += rng.normal(0, offset, groups)[index] + shift
@@ -269,39 +295,74 @@ class GroupedDataOracle(unittest.TestCase):
 
     @staticmethod
     def resampled_differences(ones, sizes):
-        """Every value of (resampled minus observed) fraction of ones, with its probability, for resamples of whole groups:
-        all multisets of the groups with their multinomial probabilities."""
-        n = len(sizes)
-        values, chances = [], []
-        for chosen in itertools.combinations_with_replacement(range(n), n):
-            times = np.bincount(chosen, minlength=n)
-            values.append(times @ ones / (times @ sizes))
-            chances.append(math.factorial(n) / math.prod(math.factorial(k) for k in times) / n ** n)
+        """Every value that a resample of whole groups can give, with its probability: all multisets of the groups with
+        their multinomial probabilities. A group adds the change of the fraction of ones when it is left out, less the
+        mean change, times sqrt((n - 1) / n). Also the degrees of freedom of the variance."""
+        n, total = len(sizes), sizes.sum()
+        change = ones.sum() / total - (ones.sum() - ones) / (total - sizes)
+        change = math.sqrt((n - 1) / n) * (change - change.mean())
+        chosen = np.array(list(itertools.combinations_with_replacement(range(n), n)))
+        times = (chosen[:, :, None] == np.arange(n)).sum(axis=1)
+        factorials = np.array([math.factorial(i) for i in range(n + 1)], dtype=float)
+        chances = factorials[n] / factorials[times].prod(axis=1) / n ** n
+        values, share = times @ change, sizes / total
         order = np.argsort(values)
-        return np.array(values)[order] - ones.sum() / sizes.sum(), np.array(chances)[order]
+        return values[order], chances[order], (share ** 2).sum() ** 2 / (share ** 4).sum() - 1
 
     def test_p_value_agrees_with_the_enumeration_of_all_resamples(self):
         """Exhaustive oracle: a two-valued feature has one cell boundary, so the distance is the difference of the
-        fractions of ones. All 6435 x 6435 pairs of resamples of eight groups each give the exact p-value. Tolerance:
-        four standard deviations of the drawing of the resamples plus 1 / (B + 1)."""
+        fractions of ones. All 24310 x 24310 pairs of resamples of nine groups each, averaged over the factor
+        sqrt(f / chi2(f)) of each sample (40 midpoint quantiles from SciPy), give the p-value. Tolerance: four standard
+        deviations of the drawing of the resamples plus 1 / (B + 1)."""
         rng = np.random.default_rng(81)
         for shift in (0.0, 0.1, 0.2):
             with self.subTest(shift=shift):
                 samples, exact = [], []
                 for prefix, centre in (("a", 0.5 - shift / 2), ("b", 0.5 + shift / 2)):
-                    sizes = rng.integers(60, 140, 8)
-                    ones = rng.binomial(sizes, np.clip(centre + rng.normal(0, 0.12, 8), 0, 1))
+                    sizes = rng.integers(80, 140, 9)
+                    ones = rng.binomial(sizes, np.clip(centre + rng.normal(0, 0.12, 9), 0, 1))
                     samples.append({"x0": np.concatenate([np.arange(n) < k for n, k in zip(sizes, ones)]).astype(float),
-                                    "run": np.repeat([f"{prefix}{i}" for i in range(8)], sizes)})
+                                    "run": np.repeat([f"{prefix}{i}" for i in range(9)], sizes)})
                     exact.append((*self.resampled_differences(ones, sizes), ones.sum() / sizes.sum()))
-                (a, pa, fa), (b, pb, fb) = exact
-                observed, below = abs(fa - fb) - 1e-12, np.concatenate([[0.0], np.cumsum(pb)])
-                inside = below[np.searchsorted(b, a + observed, "left")] - below[np.searchsorted(b, a - observed, "right")]
-                expected = 1 - float(pa @ inside)
+                (a, pa, fa, mean_a), (b, pb, fb, mean_b) = exact
+                observed, below = abs(mean_a - mean_b) - 1e-12, np.concatenate([[0.0], np.cumsum(pb)])
+                middle, expected = (np.arange(40) + 0.5) / 40, 0.0
+                for scale_a in np.sqrt(fa / stats.chi2.ppf(middle, fa)):
+                    for scale_b in np.sqrt(fb / stats.chi2.ppf(middle, fb)):
+                        high = np.searchsorted(b, (scale_a * a + observed) / scale_b, "left")
+                        low = np.searchsorted(b, (scale_a * a - observed) / scale_b, "right")
+                        expected += (1 - float(pa @ (below[high] - below[low]))) / 1600
                 _, out = report(*samples, "--group-column", "run")
                 b_resamples = 2000
                 delta = 4 * math.sqrt(expected * (1 - expected) / b_resamples) + 1 / (b_resamples + 1)
                 self.assertAlmostEqual(out["features"]["x0"]["ks"]["p"], expected, delta=delta)
+
+    def test_p_value_agrees_with_the_t_test_of_the_runs(self):
+        """Third-party oracle: for a two-valued feature in runs of equal size the run fractions are the data, and SciPy's
+        Welch test compares their means. Tolerance 0.02; 40,000 resamples give 0.0025."""
+        rng = np.random.default_rng(84)
+        for shift in (0.0, 0.08, 0.12):
+            with self.subTest(shift=shift):
+                samples, fractions = [], []
+                for prefix, centre in (("a", 0.5 - shift / 2), ("b", 0.5 + shift / 2)):
+                    ones = rng.binomial(100, centre + rng.normal(0, 0.1, 20))
+                    samples.append({"x0": (np.arange(100) < ones[:, None]).astype(float).ravel(),
+                                    "run": np.repeat([f"{prefix}{i}" for i in range(20)], 100)})
+                    fractions.append(ones / 100)
+                _, out = report(*samples, "--group-column", "run", "--seed", 5)
+                extra = [] if "resamples" not in out else ["--resamples", 40000]
+                _, out = report(*samples, "--group-column", "run", "--seed", 5, *extra)
+                expected = stats.ttest_ind(*fractions, equal_var=False).pvalue
+                self.assertAlmostEqual(out["features"]["x0"]["ks"]["p"], expected, delta=0.02)
+
+    def test_false_alarms_with_one_large_run(self):
+        """General result, as above: one run of 20 holds 80% of the rows. At most 10% true alarms: more than 17 of 100 have
+        a probability of 1.0% (binomial). A refusal to decide is no alarm."""
+        rng = np.random.default_rng(85)
+        rows = np.r_[1900, np.full(19, 25)]
+        alarms = sum(report(runs(rng, "a", 1.0, rows=rows), runs(rng, "b", 1.0, rows=rows),
+                            "--group-column", "run")[1]["shift_detected"] is True for _ in range(100))
+        self.assertLessEqual(alarms, 17)
 
     def test_false_alarms_of_one_population_in_runs(self):
         """General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
@@ -321,6 +382,25 @@ class GroupedData(unittest.TestCase):
     def test_shift_beyond_the_run_offsets_is_found(self):
         code, out = report(runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3, shift=0.6), "--group-column", "run")
         self.assertEqual((code, out["drivers"], out["resamples"]), (1, ["x0"], 2000))
+
+    def test_output_records_groups_blocks_and_cells(self):
+        x = self.rng.normal(size=(6000, 1))
+        reference, target = columns(x[:4000], run=np.arange(4000) // 2), columns(x[4000:].round(1), run=np.arange(2000) // 100)
+        _, out = report(reference, target, "--group-column", "run")
+        self.assertEqual((out["groups"]["reference"]["groups"], out["groups"]["reference"]["blocks"]), (2000, 1024))
+        self.assertAlmostEqual(out["groups"]["reference"]["effective"], 2000, places=6)
+        self.assertEqual((out["groups"]["target"]["groups"], out["groups"]["target"]["blocks"]), (20, 20))
+        self.assertTrue(500 < out["features"]["x0"]["ks"]["cells"] <= 1024)
+        self.assertEqual(out["limits"]["effective_groups_per_sample"], 8)
+        self.assertEqual(out["domain_shift"]["result"]["groups"], out["groups"])
+
+    def test_decides_with_moderately_unequal_runs(self):
+        rows = np.tile([50, 100, 150], 8)
+        a, b = (runs(self.rng, name, 0.3, groups=24, rows=rows) for name in "ab")
+        code, out = report(a, b, "--group-column", "run")
+        self.assertIn(code, (0, 1))
+        self.assertAlmostEqual(out["groups"]["target"]["effective"], rows.sum() ** 2 / np.sum(rows ** 2), places=9)
+        self.assertEqual(out["not_run"], [])
 
     def test_reference_without_groups(self):
         """The grouped side sets the error: the row-level p-value of this sample is far too small."""
