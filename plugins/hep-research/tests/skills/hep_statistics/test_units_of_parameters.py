@@ -770,6 +770,146 @@ class CovarianceFitUnits(unittest.TestCase):
         self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
 
 
+class BoxNarrowerThanError(unittest.TestCase):
+    """COVARIANCE-FIT-PARAMETER-UNIT, second part: a box that is narrower than the error of the parameter in it. The minimum of a weighted mean in a box is the mean, or the end nearest to it."""
+    VALUES, ERROR = (1.1, 0.7, 1.3, 0.98), 3.0
+    BOXES = ((0.0, 1.9), (0.0, 4.0), (0.9, 1.1), (1.05, 1.5), (0.1, 0.8))
+    UNITS = (1.0, 1e-8, 1e-3, 1e-45, 1e6)
+
+    def expected(self, lo, hi):
+        mean = sum(Fraction(str(v)) for v in self.VALUES) / 4
+        at = float(min(max(mean, Fraction(str(lo))), Fraction(str(hi))))
+        return at, sum((v - at) ** 2 for v in self.VALUES) / self.ERROR ** 2
+
+    def test_covariance_fit(self):
+        for lo, hi in self.BOXES:
+            want, chi2 = self.expected(lo, hi)
+            for u in self.UNITS:
+                for part in (0.05, 0.3, 0.75, 0.95):
+                    with self.subTest(box=(lo, hi), unit=u, start=part):
+                        doc = {"model": "constant", "start": [(lo + part * (hi - lo)) * u], "bounds": [[lo * u, hi * u]],
+                               "datasets": [{"name": "a", "x": [1, 2, 3, 4], "y": [v * u for v in self.VALUES],
+                                             "cov": (np.eye(4) * (self.ERROR * u) ** 2).tolist()}]}
+                        code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                        self.assertEqual((code, out["at_bound"]), (0, [] if lo < want < hi else [0]))
+                        self.assertAlmostEqual(out["theta"][0] / u, want, delta=1e-4 * self.ERROR)
+                        self.assertAlmostEqual(out["chi2"], chi2, delta=1e-6)
+                        if lo < want < hi:
+                            self.assertAlmostEqual(out["theta_errors"][0] / u, self.ERROR / 2, delta=1e-3)
+
+    def test_against_scipy(self):
+        # a line with both parameters in boxes of 0.3 to 3 errors: bounded linear least squares (SciPy, BVLS)
+        x, rng = np.arange(1.0, 9.0), np.random.default_rng(14)
+        for case in range(12):
+            y = 1.0 + 0.2 * x + 0.5 * rng.standard_normal(8)
+            a = np.column_stack([np.ones(8), x]) / 0.5
+            cov = np.linalg.inv(a.T @ a)
+            free, e = cov @ a.T @ (y / 0.5), np.sqrt(np.diag(cov))
+            lo = free - e * rng.uniform(0.1, 1.5, 2)
+            hi = free + e * rng.uniform(0.1, 1.5, 2)
+            if case % 3 == 0:
+                lo[1], hi[1] = free[1] + 0.2 * e[1], free[1] + 0.6 * e[1]
+            want = optimize.lsq_linear(a, y / 0.5, (lo, hi), method="bvls", tol=1e-15)
+            for u in self.UNITS:
+                with self.subTest(case=case, unit=u):
+                    start = lo + rng.uniform(0.05, 0.95, 2) * (hi - lo)
+                    doc = {"model": "line", "start": (start * u).tolist(), "bounds": (np.array([lo, hi]).T * u).tolist(),
+                           "datasets": [{"name": "a", "x": x.tolist(), "y": (y * u).tolist(), "cov": (np.eye(8) * 0.25 * u * u).tolist()}]}
+                    code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                    self.assertEqual(code, 0, str(out)[:300])
+                    self.assertAlmostEqual(out["chi2"], 2 * want.cost, delta=1e-6)
+                    for got, v, s in zip(out["theta"], want.x, e):
+                        self.assertAlmostEqual(got / u, v, delta=2e-3 * s)
+
+    def test_negative_control_with_unit_one(self):
+        doc = {"model": "constant", "start": [1.4e-8], "bounds": [[0, 1.9e-8]], "datasets": [
+            {"name": "a", "x": [1, 2, 3, 4], "y": [v * 1e-8 for v in self.VALUES], "cov": (np.eye(4) * 9e-16).tolist()}]}
+        with mock.patch.object(cf, "_parameter_units", lambda fun, x, bounds=None: np.ones(len(x))):
+            code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+        self.assertFalse(code == 0 and abs(out["theta"][0] - 1.02e-8) < 1e-10)
+
+
+class NarrowPeak(unittest.TestCase):
+    """COVARIANCE-FIT-PARAMETER-UNIT, second part: a parameter that is 1e4 to 1e7 times its error (a gamma line at
+    1332.492 keV). The Hessian's step was 1e-4 of the parameter. For an exact input the covariance is (J^T J)^-1."""
+    MASS = 1332.492
+    WIDTHS = (1e-3, 1e-4, 5e-5, 2e-5, 1e-6)
+
+    def fit(self, y, x, width, unit, start):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "line.py")
+            path.write_text("import numpy as np\ndef line(p, x):\n    return p[2] + p[1] * np.exp(-0.5 * ((x - p[0]) / "
+                            f"{width * unit!r}) ** 2)\n")
+            doc = {"model": "plugin", "model_options": {"plugin": {"path": str(path), "function": "line", "n_params": 3}},
+                   "start": start, "x": (x * unit).tolist(), "y": y.tolist(), "cov": (np.eye(len(x)) * 9).tolist()}
+            return run(cf, ["fit", "--allow-plugin", "--input", "@i"], i=doc)
+
+    def points(self, relative):
+        w = relative * self.MASS
+        x = self.MASS + np.linspace(-5, 5, 41) * w
+        f = np.exp(-0.5 * ((x - self.MASS) / w) ** 2)
+        jac = np.column_stack([100 * f * (x - self.MASS) / w ** 2, f, np.ones(41)]) / 3
+        return w, x, 20 + 100 * f, np.sqrt(np.diag(np.linalg.inv(jac.T @ jac)))
+
+    def test_errors_in_closed_form(self):
+        for relative in self.WIDTHS:
+            w, x, y, want = self.points(relative)
+            for unit in (1.0, 1e3, 1e-3):
+                with self.subTest(width=relative, unit=unit):
+                    code, out = self.fit(y, x, w, unit, [self.MASS * unit, 100.0, 20.0])
+                    self.assertEqual(code, 0, str(out)[:300])
+                    for got, e, size in zip(out["theta_errors"], want, (unit, 1.0, 1.0)):
+                        self.assertAlmostEqual(got / size / e, 1.0, delta=2e-3)
+
+    def test_noisy_points_against_scipy(self):
+        for relative in self.WIDTHS:
+            w, x, y, sigma = self.points(relative)
+            y = y + 3 * np.random.default_rng(11).standard_normal(41)
+            z = (x - self.MASS) / w                  # SciPy's fit in the distance from the line in widths
+
+            def cost(p):
+                return (y - p[2] - p[1] * np.exp(-0.5 * (z - p[0]) ** 2)) / 3
+            want = optimize.least_squares(cost, [0.0, 100.0, 20.0], xtol=1e-15, ftol=1e-15, gtol=1e-15)
+            h = 1e-3 * np.array([1.0, 100.0, 20.0])
+
+            def chi2(p):
+                return 0.5 * float(np.sum(cost(p) ** 2))
+            hess = np.array([[(chi2(want.x + a + b) - chi2(want.x + a - b) - chi2(want.x - a + b) + chi2(want.x - a - b))
+                              / (4 * a.sum() * b.sum()) for b in np.diag(h)] for a in np.diag(h)])
+            errors = np.sqrt(np.diag(np.linalg.inv(hess)))
+            for unit in (1.0, 1e3):
+                with self.subTest(width=relative, unit=unit):
+                    code, out = self.fit(y, x, w, unit, [(self.MASS + 0.3 * w) * unit, 90.0, 25.0])
+                    self.assertEqual(code, 0, str(out)[:300])
+                    self.assertAlmostEqual((out["theta"][0] / unit - self.MASS) / w, want.x[0], delta=0.01 * errors[0])
+                    self.assertAlmostEqual(out["theta_errors"][0] / unit / w / errors[0], 1.0, delta=5e-3)
+
+    def test_a_line_far_from_the_origin(self):
+        # intercept and slope are correlated to 1 - 1e-7: exact fractions
+        x = [Fraction(5000 + k) for k in range(8)]
+        y = [Fraction(v, 10) for v in (12, 9, 14, 16, 13, 18, 17, 21)]
+        s = [sum(v ** k for v in x) for k in range(3)]
+        det = s[0] * s[2] - s[1] ** 2
+        want = (math.sqrt(s[2] / det / 4), math.sqrt(s[0] / det / 4))
+        for u in (1.0, 1e-8, 1e6):
+            with self.subTest(unit=u):
+                doc = {"model": "line", "x": [float(v) for v in x], "y": [float(v) * u for v in y], "start": [1.0 * u, 0.0],
+                       "cov": (np.eye(8) * 0.25 * u * u).tolist()}
+                code, out = run(cf, ["fit", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["dof"]), (0, 6))
+                for got, e in zip(out["theta_errors"], want):
+                    self.assertAlmostEqual(got / u / e, 1.0, delta=5e-3)
+
+    def test_negative_control_with_a_step_of_the_parameter(self):
+        w, x, y, want = self.points(5e-5)
+
+        def chi2(m):
+            return float(np.sum(((y - 20 - 100 * np.exp(-0.5 * ((x - m) / w) ** 2)) / 3) ** 2))
+        h = 1e-4 * self.MASS
+        wrong = math.sqrt(2 / ((chi2(self.MASS + h) - 2 * chi2(self.MASS) + chi2(self.MASS - h)) / h ** 2))
+        self.assertGreater(wrong / want[0], 1.2)
+
+
 class LookElsewhereUnits(unittest.TestCase):
     """LOOK-ELSEWHERE-NEWTON-STOP: templates in events per cm^2, strengths of any size."""
 
