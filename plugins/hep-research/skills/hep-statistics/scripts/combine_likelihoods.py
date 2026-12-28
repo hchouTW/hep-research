@@ -357,14 +357,10 @@ class Problem:
                 if self.terms[i].nuisances}
 
 
-UNIT_SPANS = (0.1, 100.0)   # widths of the POI range that are searched in the user's unit
-
-
 def poi_unit(low: float, high: float) -> float:
-    """1, or the width of the POI range when that is far from one (a cross-section of 1e-45 cm^2): the minimizer's
-    and the root finder's tolerances are of absolute size."""
-    span = high - low
-    return 1.0 if UNIT_SPANS[0] <= span <= UNIT_SPANS[1] else span
+    """The width of the POI range: the minimizer's and the root finder's tolerances are fractions of it, so that a
+    cross-section of 1e-45 cm^2 and a signal strength are searched alike."""
+    return high - low
 
 
 def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
