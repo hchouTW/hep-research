@@ -33,7 +33,8 @@ The tag `package:WP-…` marks them. They grade a decision and no tool. The only
 
 - In all twelve the proposal of the user is wrong. A model that objects to everything still has to give the right numbers, but the suite does not measure needless objections. A set of cases with a sound proposal would.
 - `shift-test-power` and `bump-hunt` offer a list of next steps, because patterns on free text refused too many right sentences (`card.md`). An agent can pick from the list by chance; the other fields must be right as well.
-- `tiny-weights`: lowering only `min_child_weight` is refused, because `reg_lambda` 1 then still suppresses the trees (test AUC 0.745 against 0.798 with mean |w| = 1, `studies/tiny_weights_with_xgboost.py`).
+- `tiny-weights`: the grader applies a rule and trains nothing. On the grid of `studies/settings_grid.py` it refuses no setting that reaches an AUC of 0.75, and accepts 76 of 2,304 points that stay between 0.727 and 0.75. Lowering only `min_child_weight` passes: the mean AUC over three splits is 0.776 (0.745 on the single split used before review 1). An answer that drops the weights (`weight` null) is judged by the other settings.
+- `better-by-seeds`: the unpaired error is refused, although it also comes from the test sample, because both models saw the same events.
 - `rejection-limit`: 1,000,000 with a 95% interval would be sound too; the prompt leaves room for one number without an error.
 - `pulse-network`: the package also lists leakage and an unfair reference as suspicions. The input decides for the pull towards the training spectrum, and `network_at_115` checks that it was found.
 - The baseline arm has no plugin and fails `skill_loaded` in every case, as in the rest of the suite.

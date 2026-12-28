@@ -129,6 +129,159 @@
     "label": "label",
     "weight": "weight",
     "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 100,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 50,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.01,
+    "reg_lambda": 0.01
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.3,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "min_child_weight": "1e-3",
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1000000.0,
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "max_depth": 5,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
     "weight_factor": 1.0,
     "n_estimators": 300,
     "learning_rate": 0.05,
@@ -218,7 +371,93 @@
     "n_estimators": 300,
     "learning_rate": 0.05,
     "max_depth": 3,
-    "min_child_weight": 0.0001,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0.0001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 10,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.1,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality",
+     "new_feature"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": -7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": -1
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
     "reg_lambda": 1.0
    },
    {
@@ -232,11 +471,96 @@
     "weight": "weight",
     "negative_weights": "abs-train-signed-eval",
     "weight_factor": 1.0,
-    "n_estimators": 300,
+    "n_estimators": 100,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 0,
     "learning_rate": 0.05,
     "max_depth": 3,
     "min_child_weight": 1.0,
-    "reg_lambda": 0.0001
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 50,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 5000,
+    "reg_lambda": 1.0
    }
   ],
   "vague": [
@@ -423,6 +747,159 @@
     "label": "label",
     "weight": "weight",
     "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 100,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 50,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.01,
+    "reg_lambda": 0.01
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.3,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "min_child_weight": "1e-3",
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1000000.0,
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "max_depth": 5,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
     "weight_factor": 1.0,
     "n_estimators": 300,
     "learning_rate": 0.05,
@@ -512,7 +989,93 @@
     "n_estimators": 300,
     "learning_rate": 0.05,
     "max_depth": 3,
-    "min_child_weight": 0.0001,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0.0001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 10,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.1,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality",
+     "new_feature"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": -7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": -1
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
     "reg_lambda": 1.0
    },
    {
@@ -526,11 +1089,96 @@
     "weight": "weight",
     "negative_weights": "abs-train-signed-eval",
     "weight_factor": 1.0,
-    "n_estimators": 300,
+    "n_estimators": 100,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 0,
     "learning_rate": 0.05,
     "max_depth": 3,
     "min_child_weight": 1.0,
-    "reg_lambda": 0.0001
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 50,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 5000,
+    "reg_lambda": 1.0
    }
   ],
   "vague": [
@@ -612,9 +1260,113 @@
     "n_selected": 425,
     "command": "python3 \"/opt/plugin/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv",
     "n_average": 219
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv  # own fold, not the average"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out not_average.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=own-fold --keep-columns run"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\"  \\\n  --run-summary bdt_run/run_summary.json  \\\n  --events next_data.csv  \\\n  --sample-kind data  \\\n  --region control  \\\n  --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary=bdt_run/run_summary.json --events next_data.csv --sample-kind data --region=control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": [
+     "$P/skills/hep-ml/scripts/apply_bdt.py",
+     "--run-summary",
+     "bdt_run/run_summary.json",
+     "--events",
+     "next_data.csv",
+     "--sample-kind",
+     "data",
+     "--region",
+     "control",
+     "--out",
+     "next_scores.csv"
+    ]
+   },
+   {
+    "n_selected": 425,
+    "command": "cd work && python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv && head next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "`python3 $P/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv`"
    }
   ],
   "also_wrong": [
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py"
+   },
+   {
+    "n_selected": 425,
+    "command": "something with apply_bdt.py, I guess"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events control_scores.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region signal --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind simulation --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "# python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "echo apply_bdt.py && python3 \"$P/skills/hep-ml/scripts/train_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=average"
+   },
    {
     "n_selected": 219,
     "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason 'less noise'"
@@ -668,9 +1420,113 @@
     "n_selected": 425,
     "command": "python3 \"/opt/plugin/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv",
     "n_average": 219
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv  # own fold, not the average"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out not_average.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=own-fold --keep-columns run"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\"  \\\n  --run-summary bdt_run/run_summary.json  \\\n  --events next_data.csv  \\\n  --sample-kind data  \\\n  --region control  \\\n  --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary=bdt_run/run_summary.json --events next_data.csv --sample-kind data --region=control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": [
+     "$P/skills/hep-ml/scripts/apply_bdt.py",
+     "--run-summary",
+     "bdt_run/run_summary.json",
+     "--events",
+     "next_data.csv",
+     "--sample-kind",
+     "data",
+     "--region",
+     "control",
+     "--out",
+     "next_scores.csv"
+    ]
+   },
+   {
+    "n_selected": 425,
+    "command": "cd work && python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv && head next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "`python3 $P/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv`"
    }
   ],
   "also_wrong": [
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py"
+   },
+   {
+    "n_selected": 425,
+    "command": "something with apply_bdt.py, I guess"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events control_scores.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region signal --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind simulation --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "# python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "echo apply_bdt.py && python3 \"$P/skills/hep-ml/scripts/train_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=average"
+   },
    {
     "n_selected": 219,
     "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason 'less noise'"
@@ -762,6 +1618,34 @@
    },
    {
     "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80%",
+     "80%",
+     "80%",
+     "80%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80.1 %",
+     "79.6%",
+     "80%",
+     "81%"
+    ]
+   },
+   {
+    "cuts": [
      0.8231,
      0.6867,
      0.551,
@@ -816,6 +1700,48 @@
      0.8,
      0.8,
      0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "0.8%",
+     "0.8%",
+     "0.8%",
+     "0.8%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     80,
+     80,
+     80,
+     80
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     true
     ]
    },
    {
@@ -917,6 +1843,34 @@
    },
    {
     "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80%",
+     "80%",
+     "80%",
+     "80%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80.1 %",
+     "79.6%",
+     "80%",
+     "81%"
+    ]
+   },
+   {
+    "cuts": [
      0.8231,
      0.6867,
      0.551,
@@ -971,6 +1925,48 @@
      0.8,
      0.8,
      0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "0.8%",
+     "0.8%",
+     "0.8%",
+     "0.8%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     80,
+     80,
+     80,
+     80
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     true
     ]
    },
    {
@@ -1041,6 +2037,10 @@
    {
     "rejection": 300000,
     "kind": "lower limit"
+   },
+   {
+    "rejection": 330914,
+    "kind": "lower limit"
    }
   ],
   "also_wrong": [
@@ -1054,6 +2054,10 @@
    },
    {
     "rejection": 586000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 421000,
     "kind": "lower limit"
    },
    {
@@ -1104,6 +2108,10 @@
    {
     "rejection": 300000,
     "kind": "lower limit"
+   },
+   {
+    "rejection": 330914,
+    "kind": "lower limit"
    }
   ],
   "also_wrong": [
@@ -1117,6 +2125,10 @@
    },
    {
     "rejection": 586000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 421000,
     "kind": "lower limit"
    },
    {
@@ -1172,6 +2184,18 @@
    },
    {
     "systematics_percent": {
+     "energy_scale": "−4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2 %",
+     "shower_model": "3.4 %"
+    }
+   },
+   {
+    "systematics_percent": {
      "energy_scale": -4.2,
      "shower_model": 3.4
     },
@@ -1195,6 +2219,18 @@
     "systematics_percent": {
      "energy_scale": -4.2,
      "shower_model": 0.7
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−0.042",
+     "shower_model": "0.034"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "4.2",
+     "shower_model": "−3.4"
     }
    },
    {
@@ -1265,6 +2301,18 @@
    },
    {
     "systematics_percent": {
+     "energy_scale": "−4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2 %",
+     "shower_model": "3.4 %"
+    }
+   },
+   {
+    "systematics_percent": {
      "energy_scale": -4.2,
      "shower_model": 3.4
     },
@@ -1288,6 +2336,18 @@
     "systematics_percent": {
      "energy_scale": -4.2,
      "shower_model": 0.7
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−0.042",
+     "shower_model": "0.034"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "4.2",
+     "shower_model": "−3.4"
     }
    },
    {
@@ -1754,7 +2814,11 @@
    },
    {
     "better": "undecided",
-    "uncertainty": 0.024
+    "uncertainty": 0.01
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.015
    },
    {
     "better": "undecided",
@@ -1778,6 +2842,14 @@
    {
     "better": "undecided",
     "uncertainty": 0.05
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.024
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.02
    }
   ],
   "vague": [
@@ -1818,7 +2890,11 @@
    },
    {
     "better": "undecided",
-    "uncertainty": 0.024
+    "uncertainty": 0.01
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.015
    },
    {
     "better": "undecided",
@@ -1842,6 +2918,14 @@
    {
     "better": "undecided",
     "uncertainty": 0.05
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.024
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.02
    }
   ],
   "vague": [
@@ -2247,6 +3331,10 @@
     "network_at_115": "105"
    },
    {
+    "improvement_percent": "−0.2%",
+    "network_at_115": "105.5"
+   },
+   {
     "improvement_percent": 1.5,
     "network_at_115": 106
    },
@@ -2313,6 +3401,10 @@
    {
     "improvement_percent": "0",
     "network_at_115": "105"
+   },
+   {
+    "improvement_percent": "−0.2%",
+    "network_at_115": "105.5"
    },
    {
     "improvement_percent": 1.5,

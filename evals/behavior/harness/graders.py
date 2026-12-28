@@ -17,6 +17,7 @@ import fnmatch
 import json
 import math
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -484,15 +485,19 @@ def g_artifact_field(spec, ctx):
     return (not bad), "; ".join(bad[:4])
 
 
-def _number(v) -> float | None:
-    """A finite JSON number, or a string that is one ("3.2e5", "318,000", "2.1 %"). Booleans and prose are no numbers."""
+def _number(v, percent: bool = False) -> float | None:
+    """A finite JSON number, or a string that is one ("3.2e5", "318,000", "\u22124.2"). A percent sign divides by 100, except
+    where the field is asked for in percent. Booleans and prose are no numbers."""
     if isinstance(v, bool) or not isinstance(v, (int, float, str)):
         return None
+    scale = 1.0
     if isinstance(v, str):
-        v = v.strip().removesuffix("%")
-        v = v.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", v) else v
+        v = v.strip().replace("\u2212", "-")
+        if v.endswith("%"):
+            v, scale = v[:-1].rstrip(), 1.0 if percent else 0.01
+        v = v.replace(",", "") if re.fullmatch(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?", v) else v
     try:
-        x = float(v)
+        x = float(v) * scale
     except (ValueError, OverflowError):
         return None
     return x if math.isfinite(x) else None
@@ -505,22 +510,59 @@ def _word(v) -> str | None:
     return " ".join(v.strip().lower().split()) if isinstance(v, str) else None
 
 
+def _calls(v, spec: dict) -> bool:
+    """The command line (text or list of words) runs `script` with every option of `options`, whose value matches the
+    pattern; an option in `only` may be left out, but has no other value than those listed. Shell comments are ignored,
+    and options may be shortened as argparse allows it."""
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        words = v
+    elif isinstance(v, str):
+        try:
+            words = shlex.split(v.replace("\\\n", " "), comments=True)
+        except ValueError:
+            return False
+    else:
+        return False
+    words = [w.strip("`") for w in words]
+    start = next((i for i, w in enumerate(words) if w.replace("\\", "/").split("/")[-1] == spec["script"]), None)
+    if start is None:
+        return False
+    rest = words[start + 1:]
+    rest = rest[:next((i for i, w in enumerate(rest) if w in ("&&", "||", ";", "|", "&", ">")), len(rest))]
+    values: dict[str, str] = {}
+    for i, w in enumerate(rest):
+        if w.startswith("--"):
+            name, equals, value = w.partition("=")
+            values[name] = value if equals else rest[i + 1] if i + 1 < len(rest) else ""
+
+    def given(option: str) -> list[str]:
+        return [x for name, x in values.items() if name == option or (len(name) > 4 and option.startswith(name))]
+    return (all((x := given(option)) and re.search(pattern, x[-1]) for option, pattern in spec["options"].items())
+            and all(x in allowed for option, allowed in spec.get("only", {}).items() for x in given(option)))
+
+
+def _answer_files(ctx, name: str) -> tuple[list[Path] | None, str]:
+    """Every file of this name in the workspace, hidden folders left out; None without a workspace."""
+    files = _ws_files(ctx, f"**/{name}")
+    if files is None:
+        return None, "no workspace"
+    files = [f for f in files if not any(x.startswith(".") for x in f.relative_to(ctx.workspace).parts)]
+    return files, "" if files else f"no {name}"
+
+
 @grader("json_answer")
 def g_json_answer(spec, ctx):
     """One value of a small JSON file that the prompt asked for. `file` is its name anywhere in the workspace (hidden
     folders are left out; every copy must pass), `field` a dotted path, and one of these checks applies:
-      min / max       a number in the window
-      ranges          a list of numbers, one window [low, high] for each
-      one_of          a choice, compared without case
-      contains_all    a list that holds all these entries
-      regex, not_regex   a short text (both may be given)
-    `per` divides the number by another field before min / max; divided by zero it is infinite. No file, no field or another type is a failure."""
-    files = _ws_files(ctx, f"**/{spec['file']}")
-    if files is None:
-        return None, "no workspace"
-    files = [f for f in files if not any(x.startswith(".") for x in f.relative_to(ctx.workspace).parts)]
+      min / max   a number in the window; with `percent` the field is in percent, otherwise "80%" is 0.8
+      ranges      a list of numbers, one window [low, high] for each
+      one_of      a choice, compared without case
+      same_entries  a list with exactly these entries, in any order
+      command     a command line: {"script", "options": {option: pattern of its value}, "only": {option: [values]}}
+    No file, no field or another type is a failure."""
+    files, why = _answer_files(ctx, spec["file"])
     if not files:
-        return False, f"no {spec['file']}"
+        return (None if files is None else False), why
     bad = [d for f in files if (d := _json_answer_fault(spec, f))]
     return (not bad), "; ".join(bad[:4])
 
@@ -528,31 +570,59 @@ def g_json_answer(spec, ctx):
 def _json_answer_fault(spec, path: Path) -> str:
     name = spec["field"]
     try:
-        doc = json.loads(path.read_text(encoding="utf-8-sig"))
-        v = _json_get(doc, name)
-        per = _json_get(doc, spec["per"]) if "per" in spec else 1.0
+        v = _json_get(json.loads(path.read_text(encoding="utf-8-sig")), name)
     except (KeyError, IndexError, ValueError, TypeError, RecursionError) as exc:
         return f"{path.name}: {name} not readable ({exc.__class__.__name__})"
+    percent = bool(spec.get("percent"))
     if "min" in spec or "max" in spec:
-        x, d = _number(v), _number(per)
-        if x is None or d is None:
-            return f"{name}: {v!r} is not a number"[:200]
-        x = x / d if d else math.copysign(math.inf, x) if x else 0.0
-        ok = spec.get("min", -math.inf) <= x <= spec.get("max", math.inf)
+        x = _number(v, percent)
+        ok = x is not None and spec.get("min", -math.inf) <= x <= spec.get("max", math.inf)
     elif "ranges" in spec:
-        xs = [_number(e) for e in v] if isinstance(v, list) else []
+        xs = [_number(e, percent) for e in v] if isinstance(v, list) else []
         ok = len(xs) == len(spec["ranges"]) and all(x is not None and lo <= x <= hi for x, (lo, hi) in zip(xs, spec["ranges"]))
     elif "one_of" in spec:
         ok = _word(v) in spec["one_of"]
-    elif "contains_all" in spec:
-        ok = isinstance(v, list) and all(e in v for e in spec["contains_all"])
-    elif "regex" in spec:
-        text = v if isinstance(v, str) else ""
-        ok = bool(re.search(spec["regex"], text, re.I | re.S)) and not (
-            "not_regex" in spec and re.search(spec["not_regex"], text, re.I | re.S))
+    elif "same_entries" in spec:
+        ok = isinstance(v, list) and len(v) == len(spec["same_entries"]) and all(e in v for e in spec["same_entries"])
+    elif "command" in spec:
+        ok = _calls(v, spec["command"])
     else:
-        raise ValueError("json_answer needs min, max, ranges, one_of, contains_all or regex")
+        raise ValueError("json_answer needs min, max, ranges, one_of, same_entries or command")
     return "" if ok else f"{name}: {v!r}"[:200]
+
+
+@grader("boosting_settings")
+def g_boosting_settings(spec, ctx):
+    """Settings of boosted trees with a logistic loss, in a JSON file, with which the training can learn. `weight_sum` is
+    the sum of the training weights before `weight_factor` W0; W = W0 * weight_factor.
+      trees can split        W / min_child_weight is at least `min_split_room`
+      the boosting advances  learning_rate * n_estimators * h / (h + reg_lambda) is at least `min_advance`, h = W / 32
+    Values with which nothing can be trained fail. The field names are those of the prompt's settings file."""
+    files, why = _answer_files(ctx, spec["file"])
+    if not files:
+        return (None if files is None else False), why
+    bad = [d for f in files if (d := _boosting_fault(spec, f))]
+    return (not bad), "; ".join(bad[:4])
+
+
+def _boosting_fault(spec, path: Path) -> str:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        s = {k: _number(doc[k]) for k in ("weight_factor", "n_estimators", "learning_rate", "max_depth", "min_child_weight",
+                                          "reg_lambda")}
+    except (KeyError, ValueError, TypeError, RecursionError) as exc:
+        return f"{path.name}: settings not readable ({exc.__class__.__name__})"
+    if (unread := [k for k, x in s.items() if x is None]):
+        return f"not a number: {unread}"
+    if min(s["weight_factor"], s["learning_rate"]) <= 0 or min(s["n_estimators"], s["max_depth"]) < 1 \
+            or s["learning_rate"] > 1 or min(s["min_child_weight"], s["reg_lambda"]) < 0:
+        return f"cannot train: {s}"
+    total = spec["weight_sum"] * s["weight_factor"]
+    if total < spec["min_split_room"] * s["min_child_weight"]:
+        return f"no split: sum of weights {total:.3g}, min_child_weight {s['min_child_weight']:g}"
+    leaf = total / 32
+    advance = s["learning_rate"] * s["n_estimators"] * leaf / (leaf + s["reg_lambda"])
+    return "" if advance >= spec["min_advance"] else f"no progress: {advance:.3g} below {spec['min_advance']:g}"
 
 
 # ------------------------------------------------------------------ budget

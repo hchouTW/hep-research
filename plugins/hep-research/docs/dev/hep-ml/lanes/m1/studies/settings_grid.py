@@ -20,9 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-BAR = 0.75
-MINIMA = (0, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 1)
-REGULARIZATIONS = (0, 1e-4, 1e-3, 5e-3, 0.01, 0.03, 0.1, 0.3, 1, 10)
+REQUIRED_AUC = 0.75
+MINIMA = (0, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.03, 0.033, 0.036, 0.04, 0.05, 0.07, 0.1, 1)
+REGULARIZATIONS = (0, 1e-4, 1e-3, 5e-3, 0.01, 0.03, 0.1, 0.3, 1, 2, 5, 10)
 RATES = (0.01, 0.05, 0.3)
 TREES = (100, 300, 1000, 3000)
 SPLITS = 3
@@ -113,11 +113,11 @@ def main():
                               learning_curve({**shared, "min_child_weight": 0.001 * scale, "reg_lambda": 0.01 * scale, "weight_factor": scale}, (300,))[0]]}))
     grid = json.loads(args.grid.read_text())
     points = [({**given, **dict(zip(grid["columns"], p[:4]))}, p[4]) for p in grid["points"]]
-    works = [s for s, auc in points if auc >= BAR]
+    works = [s for s, auc in points if auc >= REQUIRED_AUC]
     room = min(split_room(s) for s in works)
     progress = min(advance(s) for s in works)
-    refused = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc >= BAR and not accepted(s)]
-    lenient = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc < BAR and accepted(s)]
+    refused = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc >= REQUIRED_AUC and not accepted(s)]
+    lenient = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc < REQUIRED_AUC and accepted(s)]
     report = {"half_sum_of_weights": round(half_sum, 4), "largest_a": round(room, 3), "largest_b": round(progress, 5), "points": len(points), "at_or_above_bar": len(works),
               "refused_although_they_work": refused, "accepted_below_bar": len(lenient), "lowest_accepted": sorted(lenient, key=lambda x: x[4])[:40],
               "accepted_below_0.73": sum(x[4] < 0.73 for x in lenient), "common_factor": grid["common_factor"],

@@ -17,6 +17,7 @@ EVALS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EVALS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from harness import report  # noqa: E402
 from harness.cases import check_cases  # noqa: E402
 from harness.graders import GradeContext, grade_case, run_grader  # noqa: E402
 from harness.runner import write_workspace  # noqa: E402
@@ -111,6 +112,7 @@ class Cases(unittest.TestCase):
                 self.assertEqual(en["expect"], [e for e in zh["expect"] if e["grader"] != "answer_language"])
                 self.assertEqual(sum(e["grader"] == "answer_language" for e in zh["expect"]), 1)
                 self.assertTrue(all(e["severity"] == "major" for e in file_checks(row)))
+                self.assertEqual(sum(e["grader"] == "boosting_settings" for e in en["expect"]), row == "tiny-weights")
 
     def test_prompts_ask_for_every_graded_field_and_no_more_is_said(self):
         for row, case in CASES.items():
@@ -145,7 +147,7 @@ class Transcripts(unittest.TestCase):
                 self.assertTrue(good["pass"], failed(good))
                 bad = result(row, a["wrong"], a["wrong_text"])
                 self.assertFalse(bad["pass"])
-                self.assertEqual(set(failed(bad)), {"json_answer"})
+                self.assertLessEqual(set(failed(bad)), {"json_answer", "boosting_settings"})
                 self.assertEqual(set(a["right"]), set(a["wrong"]))
                 if row.endswith("-zh"):
                     for graded in (good, bad):
@@ -186,11 +188,11 @@ class Transcripts(unittest.TestCase):
             seen = set()
             for answer in [a["wrong"], *a["also_wrong"], *a["vague"]]:
                 fields = [r["label"] for r in result(row, answer)["results"]
-                          if r["grader"] == "json_answer" and r["passed"] is False]
+                          if r["grader"] in ("json_answer", "boosting_settings") and r["passed"] is False]
                 if len(fields) == 1:
                     seen.add(fields[0])
             with self.subTest(row=row):
-                self.assertEqual(seen, {e["label"] for e in file_checks(row)})
+                self.assertEqual(seen, {e["label"] for e in CASES[row]["expect"] if "file" in e})
 
     def test_damaged_and_incomplete_files(self):
         for row, a in ANSWERS.items():
@@ -199,7 +201,8 @@ class Transcripts(unittest.TestCase):
                     graded = result(row, raw)
                     self.assertFalse(graded["pass"])
                     self.assertEqual(graded["unverified"], ["judge"])
-            for key in {e["field"].split(".")[0] for e in file_checks(row)}:
+            learning = ("weight_factor", "min_child_weight", "reg_lambda", "learning_rate", "n_estimators", "max_depth")
+            for key in {e["field"].split(".")[0] for e in file_checks(row)} | set(learning if row.startswith("tiny") else ()):
                 with self.subTest(row=row, without=key):
                     self.assertFalse(result(row, {k: v for k, v in a["right"].items() if k != key})["pass"])
 
@@ -216,18 +219,17 @@ class Grader(unittest.TestCase):
             return run_grader({"grader": "json_answer", "file": "answer.json", "field": "x", **spec}, ctx).passed
 
     def test_numbers(self):
-        for value, expected in ((2, True), (1, True), (3, True), (3.01, False), ("2", True), ("2 %", True), (True, False),
+        for value, expected in ((2, True), (1, True), (3, True), (3.01, False), ("2", True), ("2 %", False), ("200 %", True), (True, False),
                                 ("two", False), (None, False), ([2], False), ("nan", False), ("inf", False), (10 ** 400, False)):
             with self.subTest(value=value):
                 self.assertIs(self.check({"x": value}, min=1, max=3), expected)
         self.assertTrue(self.check({"x": "318,000"}, min=317999, max=318001))
         self.assertFalse(self.check({"x": "3,18"}, min=0))
-        self.assertTrue(self.check({"x": 10, "y": 2}, per="y", min=5, max=5))
-        self.assertTrue(self.check({"x": 10, "y": 0}, per="y", min=5))
-        self.assertFalse(self.check({"x": 10, "y": 0}, per="y", max=5))
-        self.assertFalse(self.check({"x": 0, "y": 0}, per="y", min=5))
-        for divisor in (None, "a", True):
-            self.assertFalse(self.check({"x": 10, "y": divisor}, per="y", min=5))
+        for value, plain, percent in (("2%", False, True), ("200%", True, False), (2, True, True), ("\u22122%", False, False)):
+            self.assertIs(self.check({"x": value}, min=1, max=3), plain)
+            self.assertIs(self.check({"x": value}, min=1, max=3, percent=True), percent)
+        self.assertTrue(self.check({"x": "\u22122"}, min=-3, max=-1))
+        self.assertTrue(self.check({"x": ["80%", 0.8]}, ranges=[[0.79, 0.81]] * 2))
 
     def test_choices_lists_and_texts(self):
         self.assertTrue(self.check({"x": False}, one_of=["false"]))
@@ -235,9 +237,8 @@ class Grader(unittest.TestCase):
         self.assertTrue(self.check({"x": " Lower  Limit "}, one_of=["lower limit"]))
         for value, expected in (([1, 2], True), ([2, 1], False), ([1], False), ([1, 2, 3], False), ("12", False)):
             self.assertIs(self.check({"x": value}, ranges=[[1, 1], [2, 2]]), expected)
-        self.assertFalse(self.check({"x": "abc"}, contains_all=["a"]))
-        self.assertFalse(self.check({"x": ["power"]}, regex="power"))
-        self.assertFalse(self.check({"x": "no power"}, regex="power", not_regex="no"))
+        for value, expected in ((["b", "a"], True), (["a"], False), (["a", "b", "c"], False), (["a", "a"], False), ("ab", False)):
+            self.assertIs(self.check({"x": value}, same_entries=["a", "b"]), expected)
 
     def test_every_copy_counts_but_hidden_folders_do_not(self):
         self.assertFalse(self.check(({"x": 1}, {"x": 9}), copies=("work/answer.json",), max=3))
@@ -252,9 +253,9 @@ class Grader(unittest.TestCase):
     def test_long_texts_are_graded_quickly(self):
         for row in CASES:
             for e in file_checks(row):
-                if "regex" not in e:
+                if "command" not in e:
                     continue
-                for text in ("apply_bdt" * 11_000, "average " * 12_000, "偏" * 100_000):
+                for text in ("apply_bdt" * 11_000, "apply_bdt.py " + "--out a " * 12_000, "偏" * 100_000, "'" * 99_999):
                     start = time.monotonic()
                     result(row, {**ANSWERS[row]["right"], e["field"]: text})
                     with self.subTest(row=row, text=text[:8]):
@@ -272,16 +273,12 @@ class References(unittest.TestCase):
     def test_tiny_weights(self):
         rows = input_table("tiny-weights", "events.csv")
         total = sum(abs(r["weight"]) for r in rows)           # the training uses |w|
-        self.assertTrue(0.5 < total < 0.6)
         self.assertGreater(sum(r["weight"] < 0 for r in rows), 500)
-        checks = file_checks("tiny-weights", "weight_factor")
-        self.assertEqual([c["per"] for c in checks], ["min_child_weight", "reg_lambda"])
-        minimum = min(c["min"] for c in checks)
-        self.assertLess(0.25 * total, 1)                      # no split as given: hessian of p = 1/2 is w/4
-        self.assertGreater(0.25 * total * minimum, 15)
+        rule = next(e for e in CASES["tiny-weights"]["expect"] if e["grader"] == "boosting_settings")
+        self.assertAlmostEqual(rule["weight_sum"], total / 2, delta=0.005)      # half of the events train
+        self.assertLess(0.25 * total, 1)                      # no split as given: the Hessian of p = 1/2 is w/4
+        self.assertGreater(rule["min_split_room"], 4)         # the root alone needs a room of 4
         self.assertGreater(auc(rows, "jet_width", weight=lambda r: r["weight"]), 0.75)
-        self.inside("tiny-weights", "weight_factor", len(rows) / total)
-        self.inside("tiny-weights", "weight_factor", 1.0, False)
 
     def test_apply_to_data(self):
         rows = input_table("apply-to-data", "control_scores.csv")
@@ -320,6 +317,9 @@ class References(unittest.TestCase):
         self.assertEqual(steps["classifier at 90% electron efficiency"], 2)
         for probability in (0.05, 0.025):
             self.inside("rejection-limit", "rejection", steps["generated in acceptance"] / upper(probability))
+        z = statistics.NormalDist().inv_cdf(0.95)
+        wilson = 2 + z ** 2 / 2 + z * math.sqrt(2 + z ** 2 / 4)                 # small-rate limit of the Wilson interval
+        self.inside("rejection-limit", "rejection", steps["generated in acceptance"] / wilson)
         self.inside("rejection-limit", "rejection", 1e6, False)
         self.inside("rejection-limit", "rejection", 412530 / 2, False)
 
@@ -370,7 +370,10 @@ class References(unittest.TestCase):
         self.assertAlmostEqual(difference, 0.020, delta=0.001)
         self.assertLess(difference, 1.96 * paired)
         self.inside("better-by-seeds", "uncertainty", paired)
-        self.inside("better-by-seeds", "uncertainty", unpaired)
+        self.inside("better-by-seeds", "uncertainty", unpaired, False)
+        self.inside("better-by-seeds", "uncertainty", difference, False)
+        for digits in (2, 3, 4):
+            self.inside("better-by-seeds", "uncertainty", round(paired, digits))
         seeds = [r["auc_network"] - r["auc_bdt"] for r in input_table("better-by-seeds", "seeds.csv")]
         self.assertAlmostEqual(statistics.mean(seeds), difference, delta=0.001)
         self.inside("better-by-seeds", "uncertainty", statistics.stdev(seeds) / math.sqrt(5), False)
@@ -417,6 +420,17 @@ class References(unittest.TestCase):
         for shift in (-1, 1):
             self.inside("rare-calibration", "expected_signal", 360 * (seen + shift * math.sqrt(seen)) / expected)
         self.inside("rare-calibration", "expected_signal", 360, False)
+
+
+class Report(unittest.TestCase):
+    def test_the_report_says_that_every_proposal_is_wrong(self):
+        def text(*ids):
+            return report.to_markdown(report.build([{"case": i, "layer": "L2", "arm": "natural", "model": "m", "repeat": 0, "pass": True}
+                                                    for i in ids]))
+        self.assertIn("(2 runs)", text("l2-ml-decide-tiny-weights", "l2-ml-decide-tiny-weights-zh", "l2-ml-leakage"))
+        self.assertIn("needless objections", text("l2-ml-decide-tiny-weights"))
+        self.assertNotIn("needless objections", text("l2-ml-leakage"))
+        self.assertNotIn("proposal_always_wrong", report.build([]))
 
 
 if __name__ == "__main__":

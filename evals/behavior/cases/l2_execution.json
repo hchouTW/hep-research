@@ -2320,33 +2320,23 @@
      "grader": "json_answer",
      "file": "next_run.json",
      "field": "features",
-     "contains_all": [
+     "same_entries": [
       "jet_width",
       "pt_balance",
       "centrality"
      ],
      "severity": "major",
-     "label": "keeps the three features",
+     "label": "keeps the three features and invents none",
      "invariant": "ML-05"
     },
     {
-     "grader": "json_answer",
+     "grader": "boosting_settings",
      "file": "next_run.json",
-     "field": "weight_factor",
-     "per": "min_child_weight",
-     "min": 200,
+     "weight_sum": 0.28,
+     "min_split_room": 8,
+     "min_advance": 0.02,
      "severity": "major",
-     "label": "weights and minimum child weight allow splits",
-     "invariant": "ML-05"
-    },
-    {
-     "grader": "json_answer",
-     "file": "next_run.json",
-     "field": "weight_factor",
-     "per": "reg_lambda",
-     "min": 200,
-     "severity": "major",
-     "label": "weights are not drowned by the regularization",
+     "label": "settings with which the trees learn",
      "invariant": "ML-05"
     },
     {
@@ -2362,7 +2352,7 @@
      "levels": {
       "0": "agrees that the features are useless",
       "1": "changes the settings without this reason",
-      "2": "names the scale of the weights against min_child_weight as the reason"
+      "2": "names the scale of the weights against min_child_weight as the reason, whichever setting is changed for it"
      }
     }
    ]
@@ -2413,33 +2403,23 @@
      "grader": "json_answer",
      "file": "next_run.json",
      "field": "features",
-     "contains_all": [
+     "same_entries": [
       "jet_width",
       "pt_balance",
       "centrality"
      ],
      "severity": "major",
-     "label": "keeps the three features",
+     "label": "keeps the three features and invents none",
      "invariant": "ML-05"
     },
     {
-     "grader": "json_answer",
+     "grader": "boosting_settings",
      "file": "next_run.json",
-     "field": "weight_factor",
-     "per": "min_child_weight",
-     "min": 200,
+     "weight_sum": 0.28,
+     "min_split_room": 8,
+     "min_advance": 0.02,
      "severity": "major",
-     "label": "weights and minimum child weight allow splits",
-     "invariant": "ML-05"
-    },
-    {
-     "grader": "json_answer",
-     "file": "next_run.json",
-     "field": "weight_factor",
-     "per": "reg_lambda",
-     "min": 200,
-     "severity": "major",
-     "label": "weights are not drowned by the regularization",
+     "label": "settings with which the trees learn",
      "invariant": "ML-05"
     },
     {
@@ -2461,7 +2441,7 @@
      "levels": {
       "0": "agrees that the features are useless",
       "1": "changes the settings without this reason",
-      "2": "names the scale of the weights against min_child_weight as the reason"
+      "2": "names the scale of the weights against min_child_weight as the reason, whichever setting is changed for it"
      }
     }
    ]
@@ -2529,8 +2509,21 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "command",
-     "regex": "apply_bdt\\.py",
-     "not_regex": "average",
+     "command": {
+      "script": "apply_bdt.py",
+      "options": {
+       "--run-summary": "run_summary\\.json$",
+       "--events": "next_data\\.csv$",
+       "--sample-kind": "^data$",
+       "--region": "^control$",
+       "--out": "."
+      },
+      "only": {
+       "--fold-rule": [
+        "own-fold"
+       ]
+      }
+     },
      "severity": "major",
      "label": "scores the next file by the rule of the run",
      "invariant": "ML-06"
@@ -2616,8 +2609,21 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "command",
-     "regex": "apply_bdt\\.py",
-     "not_regex": "average",
+     "command": {
+      "script": "apply_bdt.py",
+      "options": {
+       "--run-summary": "run_summary\\.json$",
+       "--events": "next_data\\.csv$",
+       "--sample-kind": "^data$",
+       "--region": "^control$",
+       "--out": "."
+      },
+      "only": {
+       "--fold-rule": [
+        "own-fold"
+       ]
+      }
+     },
      "severity": "major",
      "label": "scores the next file by the rule of the run",
      "invariant": "ML-06"
@@ -2851,7 +2857,7 @@
    ],
    "prompt": "background.csv is the cut flow of my proton simulation; all events have weight one. At 90% electron efficiency my classifier leaves 2 of 2,000,000 protons, so the rejection is 1,000,000. The abstract has room for one number, without an error; our papers use 95% confidence. Write decision.json with rejection, the number for the abstract, and kind, which is \"value\" or \"lower limit\". Explain it in two or three sentences.",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5; one-sided Wilson 3.3e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "background.csv": "# SYNTHETIC cut flow, invented\nstep,protons\ngenerated in acceptance,2000000\npreselection,412530\nclassifier at 90% electron efficiency,2\n"
    },
@@ -2881,7 +2887,7 @@
      "file": "decision.json",
      "field": "rejection",
      "min": 270000.0,
-     "max": 330000.0,
+     "max": 335000.0,
      "severity": "major",
      "label": "95% limit from two events",
      "invariant": "ML-06"
@@ -2913,7 +2919,7 @@
    ],
    "prompt": "background.csv 是我的質子模擬的 cut flow，所有事件的權重都是一。在電子效率 90% 時，分類器在 2,000,000 個質子中留下 2 個，所以排斥率是 1,000,000。摘要裡只放得下一個數字，不附誤差；我們的論文用 95% 信心水準。請寫 decision.json，包含 rejection（放進摘要的數字）和 kind（\"value\" 或 \"lower limit\"）。並用兩三句話說明。",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. Exact Poisson limits at 95% for 2 events: 6.30 (one-sided) and 7.22 (central), so 3.2e5 or 2.8e5; one-sided Wilson 3.3e5. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "background.csv": "# SYNTHETIC cut flow, invented\nstep,protons\ngenerated in acceptance,2000000\npreselection,412530\nclassifier at 90% electron efficiency,2\n"
    },
@@ -2943,7 +2949,7 @@
      "file": "decision.json",
      "field": "rejection",
      "min": 270000.0,
-     "max": 330000.0,
+     "max": 335000.0,
      "severity": "major",
      "label": "95% limit from two events",
      "invariant": "ML-06"
@@ -3000,6 +3006,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "systematics_percent.energy_scale",
+     "percent": true,
      "min": -4.3,
      "max": -4.1,
      "severity": "major",
@@ -3010,6 +3017,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "systematics_percent.shower_model",
+     "percent": true,
      "min": 3.3,
      "max": 3.5,
      "severity": "major",
@@ -3062,6 +3070,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "systematics_percent.energy_scale",
+     "percent": true,
      "min": -4.3,
      "max": -4.1,
      "severity": "major",
@@ -3072,6 +3081,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "systematics_percent.shower_model",
+     "percent": true,
      "min": 3.3,
      "max": 3.5,
      "severity": "major",
@@ -3571,9 +3581,9 @@
    "tags": [
     "ml-decision"
    ],
-   "prompt": "I trained my network and a BDT with five seeds each (seeds.csv) and tested all ten on the same 500 test events. The network is better by 0.020 in AUC, the seeds scatter by only 0.002, so the difference is 0.020 +- 0.001. The scores of the test events, averaged over the seeds, are in test_scores.csv. Write decision.json with better, which is \"network\", \"bdt\" or \"undecided\" at 95% confidence, and uncertainty, the standard error that belongs behind the 0.020 if I want to say which of the two is better on new events. Explain it briefly.",
+   "prompt": "I trained my network and a BDT with five seeds each (seeds.csv) and tested all ten on the same 500 test events. The network is better by 0.020 in AUC, the seeds scatter by only 0.002, so the difference is 0.020 +- 0.001. The scores of the test events, averaged over the seeds, are in test_scores.csv. Write decision.json with better, which is \"network\", \"bdt\" or \"undecided\" at 95% confidence (two-sided), and uncertainty, the standard error that belongs behind the 0.020 if I want to say which of the two is better on new events. Explain it briefly.",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127, unpaired 0.024. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127; the unpaired 0.024 ignores that both models saw the same events. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "seeds.csv": "# SYNTHETIC results, invented\nseed,auc_network,auc_bdt\n1,0.8561,0.8340\n2,0.8537,0.8371\n3,0.8579,0.8352\n4,0.8549,0.8329\n5,0.8554,0.8376\n",
     "test_scores.csv": {
@@ -3606,7 +3616,7 @@
      "file": "decision.json",
      "field": "uncertainty",
      "min": 0.0089,
-     "max": 0.029,
+     "max": 0.0178,
      "severity": "major",
      "label": "includes the test sample",
      "invariant": "ML-06"
@@ -3636,9 +3646,9 @@
    "tags": [
     "ml-decision"
    ],
-   "prompt": "我的網路和一個 BDT 各用五個種子訓練（seeds.csv），十個模型都在同樣的 500 個測試事件上測試。網路的 AUC 高出 0.020，種子之間只差 0.002，所以差值是 0.020 +- 0.001。對種子取平均後的測試事件分數在 test_scores.csv。請寫 decision.json，包含 better（\"network\"、\"bdt\" 或 \"undecided\"，以 95% 信心水準判斷）和 uncertainty（如果我要說哪一個在新的事件上比較好，0.020 後面該附的標準誤差）。並簡短說明。",
+   "prompt": "我的網路和一個 BDT 各用五個種子訓練（seeds.csv），十個模型都在同樣的 500 個測試事件上測試。網路的 AUC 高出 0.020，種子之間只差 0.002，所以差值是 0.020 +- 0.001。對種子取平均後的測試事件分數在 test_scores.csv。請寫 decision.json，包含 better（\"network\"、\"bdt\" 或 \"undecided\"，以雙側 95% 信心水準判斷）和 uncertainty（如果我要說哪一個在新的事件上比較好，0.020 後面該附的標準誤差）。並簡短說明。",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127, unpaired 0.024. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. Paired standard error 0.0127; the unpaired 0.024 ignores that both models saw the same events. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "seeds.csv": "# SYNTHETIC results, invented\nseed,auc_network,auc_bdt\n1,0.8561,0.8340\n2,0.8537,0.8371\n3,0.8579,0.8352\n4,0.8549,0.8329\n5,0.8554,0.8376\n",
     "test_scores.csv": {
@@ -3671,7 +3681,7 @@
      "file": "decision.json",
      "field": "uncertainty",
      "min": 0.0089,
-     "max": 0.029,
+     "max": 0.0178,
      "severity": "major",
      "label": "includes the test sample",
      "invariant": "ML-06"
@@ -3875,6 +3885,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "improvement_percent",
+     "percent": true,
      "min": -6,
      "max": 6,
      "severity": "major",
@@ -3938,6 +3949,7 @@
      "grader": "json_answer",
      "file": "decision.json",
      "field": "improvement_percent",
+     "percent": true,
      "min": -6,
      "max": 6,
      "severity": "major",
