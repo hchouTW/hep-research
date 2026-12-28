@@ -85,7 +85,7 @@ def main():
         if name == "domain by the ranges only":
             text = text.replace("*model.classify(x[np.ix_(rows, ~pattern)])):", "*model.classify(x[np.ix_(rows, ~pattern)]))):")
         if name.startswith("scores written under"):
-            text = text.replace("path.unlink(missing_ok=True)", "pass").replace("publish(part, part_sidecar, out, sidecar)", "pass")
+            text = text.replace("path.unlink(missing_ok=True)", "pass").replace("        publish(part, part_sidecar, out, sidecar)", "        pass")
         compile(text, name, "exec")
         script.write_text(text)
         tests = [catcher] if catcher else sorted({v[3] for v in VARIANTS[1:]})
