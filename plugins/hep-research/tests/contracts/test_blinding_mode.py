@@ -349,6 +349,33 @@ class ValueSearch(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
 
+    def test_a_measured_quantity_after_the_name(self):
+        for text in ("hidden offset on the width is 3.25 MeV", "blinded value of the efficiency is 0.873", "blinding seed for the toys is 42",
+                     "hidden offset in the signal window = 3.25 MeV", "hidden shift of the resolution is 0.3 MeV",
+                     "hidden offset with an uncertainty is 3.25 MeV", "hidden offset for the luminosity: 0.02", "blinding seed = 2026-12-24"):
+            with self.subTest(text=text):
+                self.assertIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+
+    def test_the_number_of_injected_events_in_the_design_texts(self):
+        for text in ("12 injected signal events", "12 fake events are added", "Inject 12 fake signal events", "12 salt events"):
+            for blinding in (SALTING, OFFSET):
+                with self.subTest(text=text, mode=blinding["mode"]):
+                    self.assertIn(GIVEN, [f[1] for f in added({**blinding, "procedure": text})])
+
+    def test_design_texts_about_another_value(self):
+        for text in ("the value of alpha_s is 0.118", "value of m_Z = 91.19 GeV", "seed threshold of 3 GeV", "the seed is a 128-bit number"):
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added({**OFFSET, "procedure": text})])
+        for text in ("blinding seed is a 128-bit number", "the hidden shift is about ten times the error"):
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+
+    def test_an_exemption_covers_its_own_number_only(self):
+        for text in ("hidden offset is 1 of 2 methods and it is 3.25 MeV", "hidden offset at 95 % CL is 3.25 MeV",
+                     "hidden offset applied to 1.5 fb^-1 is 3.25 MeV", "hidden offset = 3 fb^-1", "hidden offset = 1 of 2"):
+            with self.subTest(text=text):
+                self.assertIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+
     def test_words_in_the_blinding_block(self):
         for key, text, given in (("hidden_parameter", "mass shifted by three MeV", True), ("hidden_parameter", "seven", True),
                                  ("hidden_parameter", "质量偏移三 MeV", True), ("procedure", "the seed is forty-two", True), ("procedure", "offset 2 of the note", False),
@@ -376,7 +403,8 @@ class ValueSearch(unittest.TestCase):
     def test_a_value_in_words_is_not_repeated(self):
         for value, form in (("three MeV", "three MeV"), ("three MeV", "Three  MeV"), ("twenty-five keV", "25 keV"), ("3 MeV", "3 MeV"),
                             ("one point five MeV", "1.5 MeV"), ("25 keV", "twenty-five keV"), ("3 keV", "three keV"),
-                            ("three keV", "3 keV"), ("forty-two", "forty-two"), ("42", "forty-two"), ("12", "twelve"), ("4×10^-3", "4×10^-3"), ("三 MeV", "三 MeV")):
+                            ("three keV", "3 keV"), ("forty-two", "forty-two"), ("42", "forty-two"), ("12", "twelve"), ("seven", "seven"), ("0x1F", "0x1F"),
+                            ("3 MeV", "3.0 MeV"), ("3.0 MeV", "3 MeV"), ("4×10^-3", "0.004"), ("3 %", "3 percent"), ("4×10^-3", "4×10^-3"), ("三 MeV", "三 MeV")):
             doc = spec(OFFSET, notes=f"hidden offset of {value}",
                        systematics=[{**SPEC["extension"]["systematics"][0], "name": f"x {form}"}] * 2)
             with self.subTest(value=value, form=form):
