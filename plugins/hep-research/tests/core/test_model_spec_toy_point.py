@@ -15,6 +15,7 @@ sys.path.insert(0, str(PLUGIN))
 
 from core.stats import fit_diagnostics as fd  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
+from tests.core.test_bounded_minimum_step import fixed_step_minimum  # noqa: E402
 
 try:
     from scipy import optimize, stats
@@ -131,7 +132,8 @@ class ToyPoint(unittest.TestCase):
 
     def test_negative_control_step_in_the_own_unit(self):
         with mock.patch.object(fd, "resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(fd, "conditional_units", own_unit, create=True):
+                mock.patch.object(fd, "conditional_units", own_unit, create=True), \
+                mock.patch.object(fd, "bounded_minimum", fixed_step_minimum):
             for case in CASES:
                 with self.subTest(case):
                     try:
