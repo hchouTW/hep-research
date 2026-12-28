@@ -102,7 +102,8 @@ from core.stats import extension_points as xp
 from core.stats import model_spec as ms
 from core.stats import toy_ensemble as te
 from core.stats._linalg import LinAlgError, cholesky, jacobi_eigh, solve
-from core.stats.fit_diagnostics import DNLL_TOL, EDM_TOL, FitLog, FitResult, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import (DNLL_TOL, EDM_TOL, FitLog, FitResult, boundary_minimum, conditional_units,
+                                        resolved_fit)
 
 LABEL = "[General method]"
 ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
@@ -110,8 +111,6 @@ SIDES = ("unified", "upper", "lower")
 ORDERING_STATISTIC = {"feldman-cousins": "two-sided", "upper": "upper", "central": "central"}
 MIN_EXPECTED_COUNT = 10.0           # [Proposal] asymptotic-counts threshold (the contract's default)
 BOUND_TOL = 1e-4                    # a fitted value within BOUND_TOL max(1, |bound|) of a bound is tested as on it
-STEP_WIDTH = 0.02                   # finite-difference step of a refit, in conditional standard deviations
-STEP_REFITS = 3                     # refits with a finer step before a fit is refused
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
 MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
 MAX_GRID = 2001                     # grid values of a toy construction
@@ -325,32 +324,36 @@ class _Verdict:
         self.warnings: list[str] = []
 
 
-def _resolved_fit(g, x0) -> FitResult:
-    """newton_fit whose finite-difference step resolves the minimum it accepts. That step is 1e-4 max(1, |x|) whatever
-    the width of the minimum; where the width is comparable or smaller, the difference quotient vanishes beside the
-    minimum and the fit accepts that point. FitResult.step_edm measures this error. Above EDM_TOL the fit is repeated
-    from its end in coordinates in which the step is STEP_WIDTH conditional standard deviations (never a coarser step,
-    and a quarter of it when g was not defined at the doubled step); a fit that stays unresolved is refused."""
-    r = newton_fit(g, x0)
-    unit = [max(1.0, abs(v)) for v in r.x]
-    for _ in range(STEP_REFITS):
-        if not r.ok or r.step_edm is None or r.step_edm <= EDM_TOL:
-            return r
-        x1, keep = list(r.x), 1.0 if math.isfinite(r.step_edm) else 0.25
-        unit = [min(keep * w, STEP_WIDTH * 1e4 / math.sqrt(c)) for w, c in zip(unit, cast(list, r.curvature))]
+def _bounded_fit(f, x0, free, lower, upper) -> Fit:
+    """The fit within bounds (_active_set_fit). Its bound tolerances and one-sided steps are absolute, so a fit that failed
+    or stopped on a bound is repeated in units of the conditional widths (fit_diagnostics.conditional_units) when a
+    parameter is known better than those steps assume, from a point one conditional width inside the bound."""
+    r = _active_set_fit(f, x0, free, lower, upper)
+    if r.ok and not r.at_bound:
+        return r
+    unit = [1.0] * len(r.x)
+    for i, w in zip(free, conditional_units(f, r.x, free)):
+        unit[i] = w
+    if all(unit[i] >= max(1.0, abs(r.x[i])) for i in free):
+        return r
+    origin, start = list(r.x), [0.0] * len(r.x)
+    for i, side in r.at_bound.items():
+        start[i] = -0.005 if side == "upper" else 0.005      # one conditional width (1 / 200 of the unit)
+    lo, up = ([None if b is None else (b - c) / w for b, c, w in zip(side, origin, unit)] for side in (lower, upper))
 
-        def scaled(u, _x=x1, _unit=unit):
-            return g([v + w * t for v, w, t in zip(_x, _unit, u)])
-        r = newton_fit(scaled, [0.0] * len(x1))
-        r.x = [v + w * t for v, w, t in zip(x1, unit, r.x)]
-        r.curvature = None if r.curvature is None else [c / (w * w) for c, w in zip(r.curvature, unit)]
-    if r.ok and r.step_edm is not None and r.step_edm > EDM_TOL:
-        r.status, r.reasons = "failed", ["step_too_coarse"]
-    return r
+    def physical(u):
+        return [c + w * t for c, w, t in zip(origin, unit, u)]
+    if not math.isfinite(f(physical(start))):
+        start = [0.0] * len(start)
+    s = _active_set_fit(lambda u: f(physical(u)), start, free, lo, up)
+    x = physical(s.x)
+    for i, side in s.at_bound.items():
+        x[i] = upper[i] if side == "upper" else lower[i]
+    return Fit(x, f(x), s.ok, s.reasons, s.at_bound, s.boundary)
 
 
-def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
-    """newton_fit (_resolved_fit) on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
+def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
+    """newton_fit (resolved_fit) on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
     rest refitted (an active set), and the stop is then judged by boundary_minimum (first- and second-order KKT)."""
     x = list(x0)
     active: dict[int, tuple[float, bool]] = {}
@@ -365,7 +368,7 @@ def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
                 w[i] = z[a]
             return f(w)
         if sub:
-            r = _resolved_fit(g, [x[i] for i in sub])
+            r = resolved_fit(g, [x[i] for i in sub])
             for a, i in enumerate(sub):
                 x[i] = r.x[a]
         else:
@@ -404,7 +407,7 @@ def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
         for i in idx:
             bound, up = active[i]
             x1[i] = bound - STALL_TOL * max(1.0, abs(bound)) if up else bound + STALL_TOL * max(1.0, abs(bound))
-        again = _bounded_fit(f, x1, free, lower, upper, _release=False)
+        again = _active_set_fit(f, x1, free, lower, upper, _release=False)
         if again.ok:
             return again
     if not br.ok:

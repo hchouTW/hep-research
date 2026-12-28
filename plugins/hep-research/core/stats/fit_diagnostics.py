@@ -101,6 +101,9 @@ MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (sim
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simulator_inference/fit.py)
 NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
 NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
+STEP_WIDTH = 0.02           # finite-difference step of a refit, in conditional standard deviations
+STEP_REFITS = 4             # refits with a finer step
+STEP_TARGET = 1e-9          # step_edm above which a fit is repeated with a finer step (accepted up to EDM_TOL)
 COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
 _EPS = 2.220446049250313e-16
 
@@ -321,6 +324,66 @@ def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: fl
             stop = "step_small"
             break
     return _verdict(f, x, free, fx, stop, it, edm_tol)
+
+
+def conditional_units(f, x, free, unit=None) -> list:
+    """The unit of each free parameter in which the fixed steps and tolerances of this module fit it: the finite-difference
+    step 1e-4 is then STEP_WIDTH conditional standard deviations (1 / sqrt of the second derivative of f at x), and never
+    coarser than in the parameter's own unit, max(1, |x|). unit: units already in use, only made finer. The derivative is
+    one-sided beside a bound, and its step is made smaller where f is not finite or not convex over it."""
+    fx = f(x)
+    out = []
+    for a, i in enumerate(free):
+        w = max(1.0, abs(x[i])) if unit is None else unit[a]
+        h = 1e-4 * w
+        for _ in range(16):
+            def at(m, _i=i, _h=h):
+                return f([v + m * _h if j == _i else v for j, v in enumerate(x)])
+            up, down = at(1.0), at(-1.0)
+            curv = up - 2.0 * fx + down
+            if not math.isfinite(curv):
+                curv = next((c for c in (fx - 2.0 * up + at(2.0), fx - 2.0 * down + at(-2.0)) if math.isfinite(c)), 0.0)
+            if curv > 0.0:
+                w = min(w, STEP_WIDTH * 1e4 * h / math.sqrt(curv))
+                if 1e-4 * w >= 0.5 * h:      # the step was no wider than the width it measured
+                    break
+                h = 1e-4 * w
+            else:
+                h /= 4.0
+        out.append(w)
+    return out
+
+
+def resolved_fit(f, x0) -> FitResult:
+    """newton_fit whose finite-difference step resolves the minimum. That step is 1e-4 max(1, |x|) whatever the width of
+    the minimum; where the width is comparable or smaller, the difference quotient vanishes beside the minimum and the
+    fit accepts that point, or stalls. A fit whose step_edm is above STEP_TARGET, or that failed, is repeated from its
+    end in conditional_units (a quarter of them when f was not defined at the doubled step), as long as they get finer.
+    Returned is the accepted fit with the smallest step_edm; one above EDM_TOL is refused. The target is tighter than
+    EDM_TOL because an end of an almost flat profile moves by many per cent with 1e-5 in f."""
+    r = best = newton_fit(f, x0)
+    free = range(len(r.x))
+    unit = [max(1.0, abs(v)) for v in r.x]
+    for _ in range(STEP_REFITS):
+        if not math.isfinite(r.fval) or r.ok and (r.step_edm is None or r.step_edm <= STEP_TARGET):
+            break
+        x1, finer = list(r.x), conditional_units(f, r.x, free, unit)
+        if r.ok and r.step_edm == math.inf:
+            finer = [0.25 * w for w in finer]
+        if finer == unit:
+            break
+        unit = finer
+
+        def scaled(u, _x=x1, _unit=unit):
+            return f([v + w * t for v, w, t in zip(_x, _unit, u)])
+        r = newton_fit(scaled, [0.0] * len(x1))
+        r.x = [v + w * t for v, w, t in zip(x1, unit, r.x)]
+        r.curvature = None if r.curvature is None else [c / (w * w) for c, w in zip(r.curvature, unit)]
+        if not best.ok or r.ok and (r.step_edm or 0.0) < (best.step_edm or 0.0):
+            best = r
+    if best.ok and best.step_edm is not None and best.step_edm > EDM_TOL:
+        best.status, best.reasons = "failed", ["step_too_coarse"]
+    return best
 
 
 def bounded_minimum(f, x0, bounds) -> list:

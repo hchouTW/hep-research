@@ -1147,9 +1147,9 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   1e6.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
-  A conditional fit whose minimum is too narrow for the fitter's finite-difference step is repeated with a finer step
-  or refused, and a refused fit gives no end. For a constrained efficiency or normalization factor write the factor in
-  a unit in which its values stay above 1 over the scan; the step is then relative to the value.
+  A fit that fails, stops on a bound or has a minimum too narrow for the fitter's finite-difference step is repeated in
+  units of the parameters' conditional widths, or refused; a refused fit gives no end. The unit in which a constrained
+  factor is written then does not matter (it did up to 0.93.0).
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
