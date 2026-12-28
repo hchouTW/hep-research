@@ -176,6 +176,7 @@ def _lnl(n: float, mu: float) -> float:
 
 # ------------------------------------------------------------------- single bin
 NO_ERROR = 1e-9             # relative error of the background below which it counts as exact
+SMALL_ERROR = 1e-6          # error of the background, in units of s + b0, below which the shift of the profiled background is solved for directly
 
 
 def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
@@ -183,6 +184,10 @@ def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
     possible in a two-POI fit, cannot make the Poisson mean negative)."""
     if sig == 0.0:
         return b0
+    mean, var = s + b0, sig * sig
+    if sig < SMALL_ERROR * mean:        # the shift from b0 itself: in the formula below its rounding is that of the mean, not of sig
+        shift = 2.0 * var * (n - mean) / (mean + var + math.sqrt(max((mean + var) ** 2 + 4.0 * var * (n - mean), 0.0)))
+        return max(b0 + shift, 0.0, -s)
     a = sig * sig + s - b0
     c = s * (sig * sig - b0) - n * sig * sig
     return max((-a + math.sqrt(max(a * a - 4.0 * c, 0.0))) / 2.0, 0.0, -s)
