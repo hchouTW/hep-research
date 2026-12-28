@@ -23,6 +23,7 @@ ranges the network was trained on where it has free parameters. The predicted si
 Channels count as single trials: the result on held-out channels has the uncertainty of their number, not of the pulses.
 How close the network comes to the ideal shrinkage at the edges depends on the number of training pulses.
 A saturated pulse keeps its estimate and is flagged; without a saturation level nothing is checked, and the output says so.
+The level is an upper one: change the sign of negative pulses first.
 
 CLI: python3 waveform_regressor.py --example single-pulse --out-dir out/
      python3 waveform_regressor.py --example noise --print-config > my.json;  ... --config my.json --out-dir out/
@@ -739,7 +740,9 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
         truth, value, sigma = shift[name], found["value"][:, k], found["sigma"][:, k]
         usable = np.all([np.isfinite(e[name]) for e in classical.values()], axis=0)  # the same pulses for all estimators
         pull = (value - truth) / sigma
+        low, high = limits[name]
         part = {"without_classical_estimate": int((~usable).sum()),
+                "outside_training_range": int(np.sum((truth < low) | (truth > high))),  # in the errors, in no bin below
                 "pull": {"all": pull_summary(pull), "not_saturated": pull_summary(pull[~flagged]),
                          "saturated": pull_summary(pull[flagged])}}
         kept, truth, value, sigma = flagged[usable], truth[usable], value[usable], sigma[usable]
@@ -751,7 +754,6 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
         part["errors"] = errors(slice(None))
         if flagged.any():
             part["errors_saturated"], part["errors_not_saturated"] = errors(kept), errors(~kept)
-        low, high = limits[name]
         part["response"] = response_table(truth, value, estimators[reference_name], np.linspace(low, high, config["bins"] + 1),
                                           sigma)
         if name == "amplitude":

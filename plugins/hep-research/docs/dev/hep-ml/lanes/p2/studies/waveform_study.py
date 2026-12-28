@@ -1,6 +1,7 @@
 """Study of lane P2: the examples of waveform_regressor.py for five training seeds and both networks.
 
-  waveform_study.py run TASK OUT      task 0-9: seed 1 + TASK // 2, network conv (even) or dense (odd); writes OUT/result-TASK.json
+  waveform_study.py run TASK OUT      seed 1 + TASK // 2, network conv (even) or dense (odd); writes OUT/result-TASK.json.
+                                      Tasks 0-9 are the study of the card (seeds 1-5), 10-19 its repetition (seeds 6-10)
   waveform_study.py collect FOLDER    adds the ten files: the rows W5 to W13 of the card per training, and the table for P1
 Run from plugins/hep-research."""
 import json

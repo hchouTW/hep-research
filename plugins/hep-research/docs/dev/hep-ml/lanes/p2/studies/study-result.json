@@ -1,0 +1,1347 @@
+{
+ "rows": {
+  "W5 correlated 0.5": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W6 correlated 0.5": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W8 correlated 0.5": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W5 white": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W6 white": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W8 white": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W5 correlated 0.7": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W6 correlated 0.7": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W8 correlated 0.7": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W8 two-pulses": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W8 saturation": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W9": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W10": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "W11": {
+   "conv 1": null,
+   "dense 1": null,
+   "conv 2": null,
+   "dense 2": null,
+   "conv 3": null,
+   "dense 3": null,
+   "conv 4": null,
+   "dense 4": null,
+   "conv 5": null,
+   "dense 5": null
+  },
+  "W11 clear second pulse": {
+   "conv 1": null,
+   "dense 1": null,
+   "conv 2": null,
+   "dense 2": null,
+   "conv 3": null,
+   "dense 3": null,
+   "conv 4": null,
+   "dense 4": null,
+   "conv 5": null,
+   "dense 5": null
+  },
+  "W12": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  },
+  "noise the other way round": {
+   "conv 1": null,
+   "dense 1": null,
+   "conv 2": null,
+   "dense 2": null,
+   "conv 3": null,
+   "dense 3": null,
+   "conv 4": null,
+   "dense 4": null,
+   "conv 5": null,
+   "dense 5": null
+  },
+  "W13": {
+   "conv 1": true,
+   "dense 1": true,
+   "conv 2": true,
+   "dense 2": true,
+   "conv 3": true,
+   "dense 3": true,
+   "conv 4": true,
+   "dense 4": true,
+   "conv 5": true,
+   "dense 5": true
+  }
+ },
+ "numbers": {
+  "W5 correlated 0.5": {
+   "conv": {
+    "ratio": [
+     0.9998,
+     0.0009
+    ],
+    "error": [
+     0.0006,
+     0.0001
+    ],
+    "lowest single bin in errors": [
+     -1.5011,
+     0.4112
+    ]
+   },
+   "dense": {
+    "ratio": [
+     1.0001,
+     0.0008
+    ],
+    "error": [
+     0.0005,
+     0.0
+    ],
+    "lowest single bin in errors": [
+     -1.8033,
+     0.6125
+    ]
+   }
+  },
+  "W6 correlated 0.5": {
+   "conv": {
+    "lower bias / network": [
+     0.6365,
+     0.0208
+    ],
+    "lower bias / optimal_filter": [
+     -0.0117,
+     0.0179
+    ],
+    "lower bias / posterior_mean": [
+     0.6324,
+     0.0098
+    ],
+    "lower spread / network": [
+     0.5641,
+     0.0118
+    ],
+    "lower spread / optimal_filter": [
+     0.993,
+     0.0195
+    ],
+    "lower spread / posterior_mean": [
+     0.5573,
+     0.0125
+    ],
+    "upper bias / network": [
+     -0.6421,
+     0.0152
+    ],
+    "upper bias / optimal_filter": [
+     -0.0002,
+     0.0256
+    ],
+    "upper bias / posterior_mean": [
+     -0.6418,
+     0.013
+    ],
+    "upper spread / network": [
+     0.5609,
+     0.011
+    ],
+    "upper spread / optimal_filter": [
+     0.9961,
+     0.0072
+    ],
+    "upper spread / posterior_mean": [
+     0.5512,
+     0.0098
+    ]
+   },
+   "dense": {
+    "lower bias / network": [
+     0.6348,
+     0.0236
+    ],
+    "lower bias / optimal_filter": [
+     -0.0117,
+     0.0179
+    ],
+    "lower bias / posterior_mean": [
+     0.6324,
+     0.0098
+    ],
+    "lower spread / network": [
+     0.5654,
+     0.0119
+    ],
+    "lower spread / optimal_filter": [
+     0.993,
+     0.0195
+    ],
+    "lower spread / posterior_mean": [
+     0.5573,
+     0.0125
+    ],
+    "upper bias / network": [
+     -0.646,
+     0.0104
+    ],
+    "upper bias / optimal_filter": [
+     -0.0002,
+     0.0256
+    ],
+    "upper bias / posterior_mean": [
+     -0.6418,
+     0.013
+    ],
+    "upper spread / network": [
+     0.5601,
+     0.0123
+    ],
+    "upper spread / optimal_filter": [
+     0.9961,
+     0.0072
+    ],
+    "upper spread / posterior_mean": [
+     0.5512,
+     0.0098
+    ]
+   }
+  },
+  "W8 correlated 0.5": {
+   "conv": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     0.0008,
+     0.0091
+    ],
+    "width": [
+     1.0005,
+     0.0028
+    ],
+    "within_1_sigma": [
+     0.6817,
+     0.0016
+    ],
+    "within_2_sigma": [
+     0.9556,
+     0.0015
+    ]
+   },
+   "dense": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0066,
+     0.0112
+    ],
+    "width": [
+     0.9988,
+     0.0048
+    ],
+    "within_1_sigma": [
+     0.6838,
+     0.0028
+    ],
+    "within_2_sigma": [
+     0.9556,
+     0.0016
+    ]
+   }
+  },
+  "W5 white": {
+   "conv": {
+    "ratio": [
+     1.0,
+     0.0007
+    ],
+    "error": [
+     0.0005,
+     0.0
+    ],
+    "lowest single bin in errors": [
+     -1.7781,
+     0.4873
+    ]
+   },
+   "dense": {
+    "ratio": [
+     1.0,
+     0.0005
+    ],
+    "error": [
+     0.0004,
+     0.0
+    ],
+    "lowest single bin in errors": [
+     -1.7351,
+     0.3714
+    ]
+   }
+  },
+  "W6 white": {
+   "conv": {
+    "lower bias / network": [
+     0.6441,
+     0.0279
+    ],
+    "lower bias / optimal_filter": [
+     -0.0057,
+     0.0329
+    ],
+    "lower bias / posterior_mean": [
+     0.6348,
+     0.0153
+    ],
+    "lower spread / network": [
+     0.568,
+     0.0135
+    ],
+    "lower spread / optimal_filter": [
+     0.9901,
+     0.0175
+    ],
+    "lower spread / posterior_mean": [
+     0.5571,
+     0.0119
+    ],
+    "upper bias / network": [
+     -0.6412,
+     0.0055
+    ],
+    "upper bias / optimal_filter": [
+     0.0033,
+     0.0303
+    ],
+    "upper bias / posterior_mean": [
+     -0.6376,
+     0.0129
+    ],
+    "upper spread / network": [
+     0.5692,
+     0.0057
+    ],
+    "upper spread / optimal_filter": [
+     0.9934,
+     0.0188
+    ],
+    "upper spread / posterior_mean": [
+     0.5533,
+     0.0092
+    ]
+   },
+   "dense": {
+    "lower bias / network": [
+     0.6485,
+     0.0252
+    ],
+    "lower bias / optimal_filter": [
+     -0.0057,
+     0.0329
+    ],
+    "lower bias / posterior_mean": [
+     0.6348,
+     0.0153
+    ],
+    "lower spread / network": [
+     0.576,
+     0.0201
+    ],
+    "lower spread / optimal_filter": [
+     0.9901,
+     0.0175
+    ],
+    "lower spread / posterior_mean": [
+     0.5571,
+     0.0119
+    ],
+    "upper bias / network": [
+     -0.6439,
+     0.0149
+    ],
+    "upper bias / optimal_filter": [
+     0.0033,
+     0.0303
+    ],
+    "upper bias / posterior_mean": [
+     -0.6376,
+     0.0129
+    ],
+    "upper spread / network": [
+     0.5725,
+     0.0219
+    ],
+    "upper spread / optimal_filter": [
+     0.9934,
+     0.0188
+    ],
+    "upper spread / posterior_mean": [
+     0.5533,
+     0.0092
+    ]
+   }
+  },
+  "W8 white": {
+   "conv": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     0.0008,
+     0.0077
+    ],
+    "width": [
+     1.0008,
+     0.0017
+    ],
+    "within_1_sigma": [
+     0.6836,
+     0.0019
+    ],
+    "within_2_sigma": [
+     0.9549,
+     0.0011
+    ]
+   },
+   "dense": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0022,
+     0.0089
+    ],
+    "width": [
+     0.9994,
+     0.0026
+    ],
+    "within_1_sigma": [
+     0.6841,
+     0.0015
+    ],
+    "within_2_sigma": [
+     0.9548,
+     0.0013
+    ]
+   }
+  },
+  "W5 correlated 0.7": {
+   "conv": {
+    "ratio": [
+     1.0,
+     0.0008
+    ],
+    "error": [
+     0.0005,
+     0.0001
+    ],
+    "lowest single bin in errors": [
+     -1.7308,
+     0.4522
+    ]
+   },
+   "dense": {
+    "ratio": [
+     1.0001,
+     0.0007
+    ],
+    "error": [
+     0.0004,
+     0.0
+    ],
+    "lowest single bin in errors": [
+     -1.4258,
+     0.3966
+    ]
+   }
+  },
+  "W6 correlated 0.7": {
+   "conv": {
+    "lower bias / network": [
+     0.6358,
+     0.0267
+    ],
+    "lower bias / optimal_filter": [
+     -0.0046,
+     0.0112
+    ],
+    "lower bias / posterior_mean": [
+     0.6372,
+     0.0089
+    ],
+    "lower spread / network": [
+     0.5697,
+     0.0221
+    ],
+    "lower spread / optimal_filter": [
+     0.9963,
+     0.0301
+    ],
+    "lower spread / posterior_mean": [
+     0.5574,
+     0.0188
+    ],
+    "upper bias / network": [
+     -0.649,
+     0.0145
+    ],
+    "upper bias / optimal_filter": [
+     0.0018,
+     0.0256
+    ],
+    "upper bias / posterior_mean": [
+     -0.6424,
+     0.0123
+    ],
+    "upper spread / network": [
+     0.5704,
+     0.0118
+    ],
+    "upper spread / optimal_filter": [
+     1.0065,
+     0.0083
+    ],
+    "upper spread / posterior_mean": [
+     0.5556,
+     0.0104
+    ]
+   },
+   "dense": {
+    "lower bias / network": [
+     0.6428,
+     0.0234
+    ],
+    "lower bias / optimal_filter": [
+     -0.0046,
+     0.0112
+    ],
+    "lower bias / posterior_mean": [
+     0.6372,
+     0.0089
+    ],
+    "lower spread / network": [
+     0.5723,
+     0.0084
+    ],
+    "lower spread / optimal_filter": [
+     0.9963,
+     0.0301
+    ],
+    "lower spread / posterior_mean": [
+     0.5574,
+     0.0188
+    ],
+    "upper bias / network": [
+     -0.6505,
+     0.0091
+    ],
+    "upper bias / optimal_filter": [
+     0.0018,
+     0.0256
+    ],
+    "upper bias / posterior_mean": [
+     -0.6424,
+     0.0123
+    ],
+    "upper spread / network": [
+     0.5792,
+     0.0191
+    ],
+    "upper spread / optimal_filter": [
+     1.0065,
+     0.0083
+    ],
+    "upper spread / posterior_mean": [
+     0.5556,
+     0.0104
+    ]
+   }
+  },
+  "W8 correlated 0.7": {
+   "conv": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0001,
+     0.0088
+    ],
+    "width": [
+     0.9995,
+     0.0028
+    ],
+    "within_1_sigma": [
+     0.6821,
+     0.0027
+    ],
+    "within_2_sigma": [
+     0.9556,
+     0.0011
+    ]
+   },
+   "dense": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     0.0009,
+     0.0082
+    ],
+    "width": [
+     0.9992,
+     0.0037
+    ],
+    "within_1_sigma": [
+     0.6829,
+     0.0028
+    ],
+    "within_2_sigma": [
+     0.9553,
+     0.0015
+    ]
+   }
+  },
+  "W8 two-pulses": {
+   "conv": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     0.0,
+     0.0097
+    ],
+    "width": [
+     1.0115,
+     0.0042
+    ],
+    "within_1_sigma": [
+     0.6914,
+     0.003
+    ],
+    "within_2_sigma": [
+     0.954,
+     0.0007
+    ]
+   },
+   "dense": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0046,
+     0.0053
+    ],
+    "width": [
+     1.0079,
+     0.0056
+    ],
+    "within_1_sigma": [
+     0.6938,
+     0.004
+    ],
+    "within_2_sigma": [
+     0.9547,
+     0.0011
+    ]
+   }
+  },
+  "W8 saturation": {
+   "conv": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0016,
+     0.0064
+    ],
+    "width": [
+     0.9994,
+     0.0026
+    ],
+    "within_1_sigma": [
+     0.6815,
+     0.0018
+    ],
+    "within_2_sigma": [
+     0.9557,
+     0.001
+    ]
+   },
+   "dense": {
+    "pulses": [
+     40000.0,
+     0.0
+    ],
+    "mean": [
+     -0.0026,
+     0.0067
+    ],
+    "width": [
+     0.9984,
+     0.0034
+    ],
+    "within_1_sigma": [
+     0.6818,
+     0.0022
+    ],
+    "within_2_sigma": [
+     0.9559,
+     0.0014
+    ]
+   }
+  },
+  "W9": {
+   "conv": {
+    "saturated": [
+     0.9987,
+     0.0041
+    ],
+    "not_saturated": [
+     0.9997,
+     0.003
+    ],
+    "errors_saturated / network": [
+     1.0483,
+     0.0043
+    ],
+    "errors_saturated / optimal_filter": [
+     1.2925,
+     0.0062
+    ],
+    "errors_not_saturated / network": [
+     0.772,
+     0.0013
+    ],
+    "errors_not_saturated / optimal_filter": [
+     0.7921,
+     0.0012
+    ]
+   },
+   "dense": {
+    "saturated": [
+     0.998,
+     0.0046
+    ],
+    "not_saturated": [
+     0.9985,
+     0.0045
+    ],
+    "errors_saturated / network": [
+     1.0476,
+     0.0046
+    ],
+    "errors_saturated / optimal_filter": [
+     1.2925,
+     0.0062
+    ],
+    "errors_not_saturated / network": [
+     0.7723,
+     0.0015
+    ],
+    "errors_not_saturated / optimal_filter": [
+     0.7921,
+     0.0012
+    ]
+   }
+  },
+  "W10": {
+   "conv": {
+    "saturated": [
+     2.0645,
+     0.0368
+    ],
+    "not_saturated": [
+     0.9956,
+     0.0056
+    ],
+    "bias_saturated": [
+     -2.5263,
+     0.0226
+    ]
+   },
+   "dense": {
+    "saturated": [
+     1.9746,
+     0.0303
+    ],
+    "not_saturated": [
+     1.001,
+     0.0041
+    ],
+    "bias_saturated": [
+     -2.5341,
+     0.0169
+    ]
+   }
+  },
+  "W11": {
+   "conv": {
+    "0-1 / network": [
+     3.3217,
+     0.0436
+    ],
+    "0-1 / template_fit": [
+     4.3834,
+     0.0423
+    ],
+    "1-2 / network": [
+     1.413,
+     0.0128
+    ],
+    "1-2 / template_fit": [
+     1.7382,
+     0.0515
+    ],
+    "2-3 / network": [
+     0.9393,
+     0.0127
+    ],
+    "2-3 / template_fit": [
+     1.245,
+     0.0446
+    ],
+    "3-4 / network": [
+     0.871,
+     0.009
+    ],
+    "3-4 / template_fit": [
+     1.163,
+     0.1121
+    ],
+    "4-5 / network": [
+     0.8729,
+     0.0165
+    ],
+    "4-5 / template_fit": [
+     1.1608,
+     0.0661
+    ],
+    "5-6 / network": [
+     0.8976,
+     0.0088
+    ],
+    "5-6 / template_fit": [
+     1.1924,
+     0.0585
+    ]
+   },
+   "dense": {
+    "0-1 / network": [
+     3.3118,
+     0.0417
+    ],
+    "0-1 / template_fit": [
+     4.3834,
+     0.0423
+    ],
+    "1-2 / network": [
+     1.4186,
+     0.0143
+    ],
+    "1-2 / template_fit": [
+     1.7382,
+     0.0515
+    ],
+    "2-3 / network": [
+     0.9472,
+     0.0144
+    ],
+    "2-3 / template_fit": [
+     1.245,
+     0.0446
+    ],
+    "3-4 / network": [
+     0.8781,
+     0.0141
+    ],
+    "3-4 / template_fit": [
+     1.163,
+     0.1121
+    ],
+    "4-5 / network": [
+     0.8755,
+     0.0131
+    ],
+    "4-5 / template_fit": [
+     1.1608,
+     0.0661
+    ],
+    "5-6 / network": [
+     0.9049,
+     0.0119
+    ],
+    "5-6 / template_fit": [
+     1.1924,
+     0.0585
+    ]
+   }
+  },
+  "W11 clear second pulse": {
+   "conv": {
+    "0-1 / network": [
+     3.5979,
+     0.0563
+    ],
+    "0-1 / template_fit": [
+     4.4814,
+     0.0469
+    ],
+    "1-2 / network": [
+     1.3186,
+     0.023
+    ],
+    "1-2 / template_fit": [
+     1.4052,
+     0.0175
+    ],
+    "2-3 / network": [
+     0.8171,
+     0.0058
+    ],
+    "2-3 / template_fit": [
+     0.833,
+     0.0048
+    ],
+    "3-4 / network": [
+     0.7702,
+     0.0104
+    ],
+    "3-4 / template_fit": [
+     0.7805,
+     0.011
+    ],
+    "4-5 / network": [
+     0.773,
+     0.0057
+    ],
+    "4-5 / template_fit": [
+     0.7831,
+     0.0058
+    ],
+    "5-6 / network": [
+     0.7746,
+     0.0076
+    ],
+    "5-6 / template_fit": [
+     0.7817,
+     0.0063
+    ]
+   },
+   "dense": {
+    "0-1 / network": [
+     3.5788,
+     0.05
+    ],
+    "0-1 / template_fit": [
+     4.4814,
+     0.0469
+    ],
+    "1-2 / network": [
+     1.3216,
+     0.0192
+    ],
+    "1-2 / template_fit": [
+     1.4052,
+     0.0175
+    ],
+    "2-3 / network": [
+     0.8203,
+     0.0067
+    ],
+    "2-3 / template_fit": [
+     0.833,
+     0.0048
+    ],
+    "3-4 / network": [
+     0.7712,
+     0.0106
+    ],
+    "3-4 / template_fit": [
+     0.7805,
+     0.011
+    ],
+    "4-5 / network": [
+     0.774,
+     0.0054
+    ],
+    "4-5 / template_fit": [
+     0.7831,
+     0.0058
+    ],
+    "5-6 / network": [
+     0.7748,
+     0.0064
+    ],
+    "5-6 / template_fit": [
+     0.7817,
+     0.0063
+    ]
+   }
+  },
+  "W12": {
+   "conv": {
+    "resolution over matched filter": [
+     1.5044,
+     0.0251
+    ],
+    "resolution over filter for white noise": [
+     1.0081,
+     0.0168
+    ],
+    "pull width": [
+     1.5422,
+     0.0059
+    ],
+    "pull width on white noise": [
+     1.0008,
+     0.0017
+    ],
+    "matched filter sigma": [
+     0.8254,
+     0.0
+    ],
+    "white-noise filter sigma": [
+     1.2317,
+     0.0
+    ],
+    "out of domain": [
+     0.0181,
+     0.0042
+    ]
+   },
+   "dense": {
+    "resolution over matched filter": [
+     1.5049,
+     0.0251
+    ],
+    "resolution over filter for white noise": [
+     1.0084,
+     0.0168
+    ],
+    "pull width": [
+     1.5373,
+     0.0049
+    ],
+    "pull width on white noise": [
+     0.9994,
+     0.0026
+    ],
+    "matched filter sigma": [
+     0.8254,
+     0.0
+    ],
+    "white-noise filter sigma": [
+     1.2317,
+     0.0
+    ],
+    "out of domain": [
+     0.0181,
+     0.0042
+    ]
+   }
+  },
+  "noise the other way round": {
+   "conv": {
+    "resolution over matched filter": [
+     1.4741,
+     0.0128
+    ],
+    "pull width": [
+     1.3965,
+     0.01
+    ]
+   },
+   "dense": {
+    "resolution over matched filter": [
+     1.4729,
+     0.0129
+    ],
+    "pull width": [
+     1.3802,
+     0.0047
+    ]
+   }
+  },
+  "W13": {
+   "conv": {
+    "same channels / network": [
+     1.4258,
+     0.1656
+    ],
+    "same channels / optimal_filter": [
+     1.8245,
+     0.268
+    ],
+    "same channels / optimal_filter_known_channel": [
+     0.9485,
+     0.0063
+    ],
+    "same channels / pull width": [
+     1.0027,
+     0.0088
+    ],
+    "same channels / network by channel": [
+     1.426,
+     0.1656
+    ],
+    "same channels / uncertainty": [
+     0.1132,
+     0.038
+    ],
+    "same channels / worst channel": [
+     2.3361,
+     0.4284
+    ],
+    "held-out channels / network": [
+     1.9816,
+     0.2809
+    ],
+    "held-out channels / optimal_filter": [
+     2.0757,
+     0.1132
+    ],
+    "held-out channels / optimal_filter_known_channel": [
+     0.959,
+     0.0082
+    ],
+    "held-out channels / pull width": [
+     1.4265,
+     0.1291
+    ],
+    "held-out channels / network by channel": [
+     1.9843,
+     0.2838
+    ],
+    "held-out channels / uncertainty": [
+     0.0875,
+     0.0337
+    ],
+    "held-out channels / worst channel": [
+     6.1005,
+     1.8808
+    ]
+   },
+   "dense": {
+    "same channels / network": [
+     1.4271,
+     0.1669
+    ],
+    "same channels / optimal_filter": [
+     1.8245,
+     0.268
+    ],
+    "same channels / optimal_filter_known_channel": [
+     0.9485,
+     0.0063
+    ],
+    "same channels / pull width": [
+     1.0043,
+     0.0053
+    ],
+    "same channels / network by channel": [
+     1.4272,
+     0.167
+    ],
+    "same channels / uncertainty": [
+     0.1138,
+     0.0396
+    ],
+    "same channels / worst channel": [
+     2.3415,
+     0.4542
+    ],
+    "held-out channels / network": [
+     2.0054,
+     0.3525
+    ],
+    "held-out channels / optimal_filter": [
+     2.0757,
+     0.1132
+    ],
+    "held-out channels / optimal_filter_known_channel": [
+     0.959,
+     0.0082
+    ],
+    "held-out channels / pull width": [
+     1.7777,
+     0.5906
+    ],
+    "held-out channels / network by channel": [
+     2.0075,
+     0.3556
+    ],
+    "held-out channels / uncertainty": [
+     0.0904,
+     0.0428
+    ],
+    "held-out channels / worst channel": [
+     6.2419,
+     2.4288
+    ]
+   }
+  }
+ },
+ "seconds_per_case": {
+  "single-pulse": 63.5,
+  "trained on white noise": 60.9,
+  "trained on correlated noise": 59.1,
+  "saturation": 58.8,
+  "two-pulses": 58.1,
+  "channels": 57.6
+ },
+ "peak_memory_mb": 529.76171875
+}

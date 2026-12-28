@@ -462,7 +462,8 @@ class NetworkTests(unittest.TestCase):
 
     def test_command_line(self):
         """W16: two runs with one seed give the same report; strict JSON; the example of the help."""
-        small = {**wave.EXAMPLES["saturation"], "training": {"pulses": 1000, "validation_pulses": 300, "epochs": 2},
+        small = {**wave.EXAMPLES["saturation"], "test_samples": {"nominal": {}, "larger": {"amplitude": [0.0, 40.0]}},
+                 "training": {"pulses": 1000, "validation_pulses": 300, "epochs": 2},
                  "test_pulses": 1000, "bins": 5}
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -479,6 +480,9 @@ class NetworkTests(unittest.TestCase):
             report = json.loads(reports[0], parse_constant=self.fail)
             self.assertIn("training.batch_size", report["config"]["defaults_used"])
             self.assertNotIn("training.epochs", report["config"]["defaults_used"])
+            outside = [report["samples"][s]["targets"]["amplitude"]["outside_training_range"] for s in ("nominal", "larger")]
+            self.assertEqual(outside[0], 0)
+            self.assertAlmostEqual(outside[1], 500, delta=80)
             again = run("--config", str(folder / "small.json"), "--out-dir", str(folder / "first"))
             self.assertEqual((again.returncode, json.loads(again.stdout)["status"]), (2, "rejected"))
             wild = {**small, "training": {**small["training"], "learning_rate": 1e30}}
