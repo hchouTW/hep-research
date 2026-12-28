@@ -112,8 +112,8 @@ class Second:
 
 
 def run(command, doc, *options):
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "card.json"
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "card.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
         out = io.StringIO()
         with redirect_stdout(out):
