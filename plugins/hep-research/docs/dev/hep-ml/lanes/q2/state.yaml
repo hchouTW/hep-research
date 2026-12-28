@@ -1,34 +1,42 @@
 unit: Q2
-status: gates passed, waits for REVIEW
+status: fix round 1 done, waits for the re-review
 branch: task/hep-ml-q2
 base: 5faffc5f0
-head: 403d2e4cdda7415ba470917e816e2afa0ba97bc3  # last commit that changes a product file
-card_sha256: 0a5626ed1fddc553012fe6931c75634c0e0186ba8904364227618b47057b2c7b
+head: eede73e79767a41224679e3e5a67e93daaa7bca5  # last commit that changes a product file
+card_sha256: 4e557b342f89472522d402e4902a1eb327d848891da2ddb265bbe909949bbfca
 interfaces: "version 4; I8 as written, with the optional fields calibration.scope and the uncertainties of the working points"
-gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: pass}
-studies:  # all at head, seeds in the scripts
-  compare_with_parent: {parent: 5faffc5f0, calls: 180, unchanged: all}
-  broken_variants: {defects: 49, caught: 49, control_without_defect: passes}
-  coverage_toys: {cases: 27, toys_per_case: 2000, within_the_card: 27}
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: "pass, with row S2 not met, condition disputed"}
+studies:
+  toys_first_fresh_run: {commit: 791b6dc9d, seed: 20261229, result: "failed: 181 of 192 cases (OverflowError in 4 of 24 shares), S3 not met in cases 37 and 79"}
+  toys_second_fresh_run:
+    commit: f4e021e9f  # the module differs from head in its docstring only
+    seed: 20270101
+    toys_per_case: 1000
+    cases: 192
+    S1: "false biased 0.31% on average, at most 1.4% in a case"
+    S2: "improved and worse met; biased NOT MET in 16 cases with separation 2 to 4 and prior 1e-2 or below; condition disputed"
+    S2b: "met in 89 cases, too few toys in 88, not met in none"
+    S2c: "met in 172 cases, too few toys in 5, not met in none"
+    S3_S4_S5_S8: met
+  compare_with_parent: {parent: 5faffc5f0, calls: 450, unchanged: all}
+  broken_variants: {defects: 86, caught: 86, control_without_defect: passes}
   with_inference: {lane: D2 at f099f85bf, cases: 3, largest_difference: 0.0, tests_of_the_lane: "24 passed, 6 skipped (they wait for the reader of O1)"}
-  largest_input: {rows: "1,000,000 in each sample", vector_four_classes: "16 s, 1.3 GB", platt_two_classes: "5 s, 0.6 GB"}
-reviews: {rounds: 0}
+  largest_input: {rows: "1,000,000 in each sample", vector_four_classes: "20 s, 1.4 GB", platt_two_classes: "6 s, 0.7 GB"}
+reviews: {rounds: 1, dispositions: review-dispositions.md}
 joins: {JN-3: open}
-core_hours: 9
+core_hours: 36.2  # limit raised by the orchestrator from 25 to 40; about 6.5 of them were booked for finished tasks that hung in a failed node
 decisions:
   - >-
-    The outcome on the log-odds is stricter than the rule for ECE. improved needs a significant bias before, worse one after, and both a
-    difference of two floors. The plain rule gave worse in up to 29% of the toys with 100 signal events and calibrated input (card: 5%).
-    The value biased is new: the calibrated log-odds are biased, without a clear change by the map.
+    Verdict inconclusive gives status incomplete and exit 3 in calls with more than two classes or a new option; old two-class calls keep
+    exit 0 with a warning on stderr. Orchestrator.
   - >-
-    An evaluation bin that cannot be judged forbids the verdict compatible.
+    Row S2 is reported as not met; S2b and S2c stand beside it, with the error of the map taken from the densities of the generator.
+    The unit of that error is the size that the output promises to find at the sample size of the case. Orchestrator, unit by the lane.
   - >-
-    The basis also changes to the log-odds when the background, not the signal, has a fraction below 1%: ECE is blind there as well.
-  - >-
-    Outcomes worse, biased and inconclusive keep status ok and exit 0, because the map itself was made and present calls must keep
-    working (D3). Gate G8 asks for incomplete and exit 3 for an inconclusive result. The orchestrator decides.
+    An evaluation bin that cannot be judged forbids the verdict compatible. The basis also changes to the log-odds when the background
+    has a fraction below 1%.
 open_points:
-  - the uncertainties take events as independent; with fixed class totals in a simulated sample they are too large, not too small
-  - more classes are judged against the rest; the calibration of p_i / p_j itself is not tested, also not with --output-semantics density-ratio
-  - inference.py does not read the outcome of a calibration; it applies a map whose outcome is biased or inconclusive without a warning (lane D2)
-next_action: review
+  - row S2, whether the condition or the code is wrong (re-review)
+  - in 88 of 177 cases, most with separation 4 or more, too few fitted maps were correct to measure how often a correct map is called biased
+  - inference.py applies a map whose outcome is biased or inconclusive without a warning (JN-3)
+next_action: re-review
