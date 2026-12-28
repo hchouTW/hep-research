@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -163,7 +164,9 @@ class RuleTests(unittest.TestCase):
                              ("權重TBD", "tbd"), ("ＴＯＤＯ: ask the trigger group", "todo"), ("counted once; to do", "to do"), ("FIXME weight", "fixme"), ("xxx", "xxx"),
                              ("placeholder for the rule", "placeholder"), ("still undecided", "undecided"), ("we decide later", "decide later"),
                              ("If an event fires both triggers the weight is to be agreed.", "to be agreed"), ("Not  yet\ndefined!", "not yet defined"),
-                             ("weight one, to-be-confirmed", "to be confirmed"), ("the weight is yet to be determined", "yet to be determined"),
+                             ("weight one, to-be-confirmed", "to be confirmed"),
+                             *((f"weight one, to{h}be{h}decided", "to be decided") for h in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uff0d"),
+                             ("the weight is yet to be determined", "yet to be determined"),
                              ("兩個觸發都有的事例權重待定", "待定"), ("計一次，待確認", "待確認"), ("权重尚未决定", "尚未决定"), ("稍後再決定", "稍後再決定"),
                              ("權重未定", "未定"), ("N/A", "n/a"), (" none. ", "none"), ("Unknown", "unknown"),
                              ("events whose charge is not yet defined are counted once", "not yet defined")):  # a real rule: reword it
@@ -179,9 +182,47 @@ class RuleTests(unittest.TestCase):
         for marker in aas.MARKERS_ALONE:
             self.assertIn("marker", aas._rule_problem(marker))
             self.assertIsNone(aas._rule_problem(f"{marker} is lost, weight one"))
-        simplified = str.maketrans("决确认讨论后", "決確認討論後")
-        for word in (*aas.MARKER_WORDS, *aas.MARKER_STARTS, *aas.MARKER_VERBS, *aas.MARKERS_ALONE, *(m.translate(simplified) for m in aas.MARKERS_ZH)):
-            self.assertIn(word, page)
+        words, starts, chinese, alone = re.findall(r"^  - (.+)[;.]$", page[page.index("**No rule**"):page.index("- A marker counts wherever")], re.M)
+        starts, verbs = starts.split(" directly before ")
+        chinese = chinese.split(" (but not 未定義)")[0].split(", ")
+        simplified = [m.translate(str.maketrans("決確認討論後", "决确认讨论后")) for m in chinese]
+        for printed, used in ((words.split(", "), aas.MARKER_WORDS), (re.findall('"(.+?)"', starts), aas.MARKER_STARTS),
+                              (re.split(", | or ", verbs), aas.MARKER_VERBS),
+                              (chinese + simplified, aas.MARKERS_ZH), (alone.split(", only")[0].split(", "), aas.MARKERS_ALONE)):
+            self.assertEqual(set(printed), set(used))  # both directions: a marker lost in the code or in the page
+
+    def test_page_and_help_say_which_rules_are_not_read_and_that_no_field_closes_the_item(self):
+        page = (ROOT / "modules" / "methods" / "analysis-artifacts.md").read_text(encoding="utf-8")
+        for text in (page, " ".join(aas.__doc__.split())):
+            for part in ("o field closes ", "trigger_design.invalid",
+                         "breaks the schema or has an error in its structure, such as an unknown or repeated id or a gap",
+                         "off in every prescale column, and the rules of plans of other methods"):
+                self.assertIn(part, text)
+
+        def repeated_id(design):
+            design["extension"]["paths"].append(dict(design["extension"]["paths"][0]))
+
+        def gap(design):
+            design["extension"]["prescale_columns"][0]["intervals"] = {"cutoff_rigidity": {"high": 8.0}}  # the range ends at 16
+        no_text = [change("ions", both_fired_rule=value) for value in (None, 7, ["once"], {"a": 1}, True)]  # the schema refuses them
+        for edit in (*no_text, repeated_id, gap):
+            design_rows = rows(both(edit, change("single_charge", both_fired_rule="TBD")))
+            listed = [f for f in design_rows if f["code"] in (NO_RULE, TO_CONFIRM, "trigger_design.invalid")]
+            self.assertEqual([(f["code"], f["severity"]) for f in listed], [("trigger_design.invalid", "error")])
+        off = rows(both(switched_off("ions"), change("ions", both_fired_rule="TBD")))
+        self.assertFalse([f for f in off if f["path"].endswith(".ions_from_unbiased") and f["code"] in (NO_RULE, TO_CONFIRM)])
+        self.assertIn("trigger_design.physics_path_off", [f["code"] for f in off])
+
+    def test_markdown_shows_the_rule_in_a_code_span(self):
+        for text in ("weight is 1/<prescale> for both", "a `b` and ``c``", "*one* | [x](y) <!-- z", "it's \"one\"", "is \"x'. A reader must answer: `", "a\nb",
+                     "`<tbd>`", "is 'tbd'"):
+            design_rows = self.of_ions(text)
+            markdown = aas.render_markdown({"counts": {"error": 1, "warning": 0}, "findings": design_rows, "verdict": "blocked", "note": ""})
+            line = next(x for x in markdown.split("\n") if ".ions_from_unbiased`" in x)
+            spans = [m.group(2) for m in re.finditer(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", line)]  # as CommonMark pairs them
+            self.assertEqual(spans[2:], [repr(text)], text)
+            self.assertIn(repr(text), design_rows[0]["message"])
+            self.assertNotIn(f"`{text!r}", design_rows[0]["message"])  # JSON keeps the plain message
 
     def test_no_text_is_an_error(self):
         for text in ("", "  ", "-", "?!", "……"):
@@ -217,7 +258,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual((report["verdict"], report["counts"]), ("acceptable with open inputs", dict(before, unresolved=before["unresolved"] + 2)))
         text = aas.render_markdown(report)
         rule = plan(json.loads(DESIGN.read_text(encoding="utf-8")), "ions")["both_fired_rule"]
-        self.assertIn(repr(rule), text[text.index("## Unresolved inputs"):])
+        self.assertIn(f"`{rule!r}`", text[text.index("## Unresolved inputs"):])
 
     def test_the_missing_rule_does_not_cite_the_case_of_two_unbiased_triggers(self):
         row = self.of_ions("unknown")[0]
@@ -321,7 +362,8 @@ class SwitchedOffAndOverlapTests(unittest.TestCase):
                      "weight one; for events with unbiased_em too the prescale is TBD", "the prescale is 90.99 with unbiased_em; rest to be decided"):
             named = [change(k, both_fired_rule=text) for k in ("ions", "single_charge")]
             self.assertEqual(found(both(second_unbiased(), *named)).get(self.OVERLAP), "warning", text)
-        for text in ("與 unbiased_em 同時觸發者，預縮放為 90.99", "weight one. With unbiased_em the prescale is 90.99."):
+        for text in ("與 unbiased_em 同時觸發者，預縮放為 90.99", "weight one; pre\u2011scaled with unbiased_em by 90.99",
+                     "weight one. With unbiased_em the prescale is 90.99."):
             named = [change(k, both_fired_rule=text) for k in ("ions", "single_charge")]
             self.assertNotIn(self.OVERLAP, found(both(second_unbiased(), *named)), text)
 
