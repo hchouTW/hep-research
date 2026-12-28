@@ -30,8 +30,8 @@ subprocess.run(["tar", "-x", "-C", str(work)], input=archive.stdout, check=True)
 cases = []
 for classes in (2, 4):
     run = work / f"run{classes}"
-    code, _, err = call(assets.parents[2] / "skills/hep-ml/assets/train_classifier.py", "--epochs", 3, "--num-classes", classes,
-                        "--num-features", 6, "--output-dir", run, "--seed", 5)
+    code, _, err = call(assets / "train_classifier.py", "--epochs", 3, "--num-classes", classes,
+                        "--input-dim", 6, "--output-dir", run, "--seed", 5)
     assert code == 0, err
     checkpoint = next(run.rglob("best.pt"))
     for rows in (4000, 20000):
