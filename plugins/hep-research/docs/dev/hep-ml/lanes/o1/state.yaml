@@ -1,0 +1,4 @@
+unit: O1
+status: building
+card_sha256: 6c8e113a21ede4d21c45417d96514bbbfbdf7d6336087c3bf3e51775687a9030
+joins: {JN-1: open, JN-3: open, JN-6: open}

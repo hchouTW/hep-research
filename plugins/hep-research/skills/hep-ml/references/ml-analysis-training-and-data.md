@@ -134,6 +134,8 @@ could not run. Give `--group-column`, `--event-column` and the split; without th
   not enter the verdict, since files of different processes differ for good reason.
 - **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
   splits. A file that is itself the group cannot be judged.
+- **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
+  clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
 - **Not covered:** near-duplicates, a leak that only a combination of features shows, and a default inside the range of a feature of small whole
   numbers. An empty report is no proof of a clean table.
 - Do not run it on observed data of a blinded region: it prints values and fractions of the features.

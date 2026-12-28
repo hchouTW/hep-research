@@ -498,8 +498,8 @@ def permutation_probe(np, sample, args) -> dict:
         neighbours.append((tested, nearest_rows(np, X, train, tested)))
     means = []
     for _ in range(args.permutations):
-        new = permuted_labels(np, labels, units, rng)
-        aucs = [balanced_auc(np, new[near], new[tested], n_classes) for tested, near in neighbours]
+        shuffled = permuted_labels(np, labels, units, rng)
+        aucs = [balanced_auc(np, shuffled[near], shuffled[tested], n_classes) for tested, near in neighbours]
         aucs = [a for a in aucs if a is not None]
         if aucs:
             means.append(float(np.mean(aucs)))
@@ -570,11 +570,11 @@ def split_questions(np, sample) -> list[dict]:
 
 def source_questions(np, sample) -> list[dict]:
     """Every source against the others of the same class and process."""
-    process = np.full(len(sample["X"]), "") if sample["process"] is None else sample["process"]
+    process_names = np.full(len(sample["X"]), "") if sample["process"] is None else sample["process"]
     keys = sample["group"] if sample["group"] is not None else sample["event"]
     out = []
-    for label, name in sorted(set(zip(sample["label"].tolist(), process.tolist()))):
-        rows = np.flatnonzero((sample["label"] == label) & (process == name))
+    for label, name in sorted(set(zip(sample["label"].tolist(), process_names.tolist()))):
+        rows = np.flatnonzero((sample["label"] == label) & (process_names == name))
         sources = np.unique(sample["source"][rows]).tolist()
         for source in (sources[1:] if len(sources) == 2 else sources if len(sources) > 1 else []):
             inside = sample["source"][rows] == source

@@ -1,0 +1,134 @@
+{
+ "all_met": true,
+ "rows": {
+  "S3 clean features": {
+   "count": 0,
+   "toys": 200,
+   "limit": 0,
+   "met": true
+  },
+  "L1 label copy": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 1,
+   "met": true
+  },
+  "L1 simulation flag": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 1,
+   "met": true
+  },
+  "L1 duplicated events": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 1,
+   "met": true
+  },
+  "L2 one-file-per-process": {
+   "count": 28,
+   "toys": 400,
+   "limit": 0.1,
+   "met": true
+  },
+  "L2 one-file-per-process, permuted labels": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0.01,
+   "met": true
+  },
+  "L2 one-file-per-process, checks without a test": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0,
+   "met": true
+  },
+  "L2 pairs-of-rows": {
+   "count": 19,
+   "toys": 400,
+   "limit": 0.1,
+   "met": true
+  },
+  "L2 pairs-of-rows, permuted labels": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0.01,
+   "met": true
+  },
+  "L2 pairs-of-rows, checks without a test": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0,
+   "met": true
+  },
+  "L2 mixture": {
+   "count": 15,
+   "toys": 400,
+   "limit": 0.1,
+   "met": true
+  },
+  "L2 mixture, permuted labels": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0.01,
+   "met": true
+  },
+  "L2 mixture, checks without a test": {
+   "count": 0,
+   "toys": 400,
+   "limit": 0,
+   "met": true
+  },
+  "L3 closed form": {
+   "mean_difference": -6.379139547383894e-05,
+   "rms": 0.002356958031196187,
+   "largest": 0.004941371163466268,
+   "met": true
+  },
+  "L4 permuted within groups": {
+   "mean_auc": 0.5321967909575235,
+   "met": true
+  },
+  "L5 split by run": {
+   "count": 20,
+   "toys": 400,
+   "limit": 0.1,
+   "met": true
+  },
+  "L5 split by a feature": {
+   "count": 100,
+   "toys": 100,
+   "at_least": 0.95,
+   "met": true
+  },
+  "L5 rows as groups (reported)": {
+   "count": 57,
+   "toys": 100,
+   "limit": 1,
+   "met": true
+  },
+  "L6 clean sources": {
+   "count": 23,
+   "toys": 400,
+   "limit": 0.1,
+   "met": true
+  },
+  "L6 shifted source": {
+   "count": 97,
+   "toys": 100,
+   "at_least": 0.95,
+   "met": true
+  },
+  "L6 no declared process": {
+   "count": 0,
+   "toys": 100,
+   "limit": 0,
+   "met": true
+  }
+ },
+ "mean_permuted_auc_of_clean_tables": {
+  "one-file-per-process": 0.4996473618035263,
+  "pairs-of-rows": 0.5000011983640283,
+  "mixture": 0.5000752461628715
+ }
+}
