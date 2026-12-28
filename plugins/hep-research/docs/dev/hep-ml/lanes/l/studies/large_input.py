@@ -38,6 +38,6 @@ if len(sys.argv) > 4:
     cProfile.run("comparison.main(call[1:])", sys.argv[4])
     sys.exit()
 start = time.time()
-res = subprocess.run([sys.executable, "-B", *call], capture_output=True, text=True)
+res = subprocess.run([sys.executable, "-B", *call], capture_output=True, text=True, timeout=900)
 print(json.dumps({"events": events, "exit_code": res.returncode, "verdict": json.loads(res.stdout).get("verdict"), "seconds": round(time.time() - start, 1),
                   "peak_memory_mb": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)}))

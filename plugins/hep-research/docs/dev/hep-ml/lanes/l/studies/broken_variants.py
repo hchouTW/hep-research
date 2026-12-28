@@ -77,7 +77,7 @@ def outcome(item):
             shutil.copy(source, place / part)
     shutil.copy(root / PAGE, place / PAGE)
     (place / SCRIPT).write_text(text.replace(old, changed) if old else text)
-    res = subprocess.run([sys.executable, "-B", "-m", "unittest", MODULE], cwd=place, capture_output=True, text=True)
+    res = subprocess.run([sys.executable, "-B", "-m", "unittest", MODULE], cwd=place, capture_output=True, text=True, timeout=900)
     caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
     shutil.rmtree(place)
     return title, res.returncode, caught

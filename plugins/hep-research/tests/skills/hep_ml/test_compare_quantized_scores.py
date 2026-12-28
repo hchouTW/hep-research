@@ -634,7 +634,7 @@ class Verdicts(ComparisonCase):
         before = sorted(self.folder.iterdir())
         for quantized, code in ((path, 0), (self.folder / "none.csv", 2)):
             res = subprocess.run([sys.executable, "-B", str(SCRIPT), "--reference", str(path), "--quantized", str(quantized), "--tolerances",
-                                  str(settings), "--status", "synthetic"], capture_output=True, text=True, cwd=self.folder)
+                                  str(settings), "--status", "synthetic"], capture_output=True, text=True, cwd=self.folder, timeout=300)
             self.assertEqual(res.returncode, code, res.stderr)
             self.assertEqual(json.loads(res.stdout)["status_label"], "synthetic")
             self.assertNotIn("Traceback", res.stderr)
