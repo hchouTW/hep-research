@@ -38,8 +38,8 @@ Subcommands:
                     Gaussian measurement (or known); the interval {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, s-hat
                     the MLE bounded at s >= 0, z = Phi^-1((1 + CL)/2) (two-sided, so the interval goes over from an
                     upper limit to two-sided without a choice; profile fits are the engine's, replaced by the exact
-                    minimum of the convex problem when they fail or stop above it: with toys counted as the event
-                    rolke_exact_minimum of fit_diagnostics). Below the
+                    minimum of the convex problem when they fail or stop above it; replaced_fits counts these for
+                    the asymptotic interval, the toys' generation points and the toy construction). Below the
                     asymptotic-counts threshold the asymptotic interval needs calibration: with --toys the engine's
                     Feldman-Cousins construction on this model replaces it (method switched), without toys the run is
                     incomplete (exit 3) and the asymptotic interval is reported under not_used.
