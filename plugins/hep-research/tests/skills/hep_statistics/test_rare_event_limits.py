@@ -827,6 +827,24 @@ class Rolke(unittest.TestCase):
             self.assertAlmostEqual(out["rolke"]["s_hat_bounded"] / expected, 1.0, delta=1e-6)
             self.assertTrue(out["interval"]["lower"] < expected < out["interval"]["upper"])
 
+    def test_a_correct_run_with_few_toys_seldom_fails_the_ensemble_check(self):
+        """Oracle (third party): scipy.stats' Poisson probabilities. A correct run fails when all T toys show the same OFF
+        count k and the check decides; over all k that has probability sum p_k^T, at most 1e-3. With the probability of the
+        observed count alone as the limit (the check before) it was 2.2 % for 2 toys."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        setup = R.RolkeSetup(165, off=160, tau=1.0)
+        chance = {k: stats.poisson.pmf(k, 160.0) for k in range(40, 400)}
+        for toys in (2, 3, 5, 10, 50):
+            with self.subTest(toys):
+                fails = [k for k in chance if setup.ensemble_undecidable(
+                    "conditional-fluctuated-aux", [[float(k)]] * toys, [[0.0, 160.0, 1.0]] * toys) is None]
+                self.assertTrue(fails)
+                self.assertLessEqual(math.fsum(chance[k] ** toys for k in fails), 1e-3)
+        self.assertGreater(math.fsum(p ** 2 for p in chance.values() if p ** 2 < 1e-3), 0.02)
+
     def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
         """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
         engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
@@ -1233,8 +1251,8 @@ class Rolke(unittest.TestCase):
             self.assertEqual(item["result"], "not-checked", (ensemble, item))
 
     def test_undecided_ensemble_states_its_probability(self):
-        """2 of 2 trials, no event, signals 2.0005 and 2.001, 20 toys: the note and the evidence give scipy.stats' binomial
-        probability of 20 equal toys at the later signal, where the toys tell more."""
+        """2 of 2 trials, no event, signals 2.0005 and 2.001, 20 toys: the note and the evidence give the bound from scipy.stats'
+        binomial probability of one toy, to the power 20 - 1, at the later signal, where the toys tell more."""
         try:
             from scipy import stats
         except ImportError:
@@ -1244,7 +1262,7 @@ class Rolke(unittest.TestCase):
                                  "--points", "2")
         item = ledger(out)["ensemble-consistency"]
         e = 2 / 2.001
-        same = (stats.binom.pmf(2, 2, e) / stats.binom.sf(0, 2, e)) ** 20
+        same = (stats.binom.pmf(2, 2, e) / stats.binom.sf(0, 2, e)) ** 19
         self.assertEqual((item["result"], item["evidence"]["signal"], item["evidence"]["inspected_toys"]), ("not-checked", 2.001, 20))
         self.assertAlmostEqual(item["evidence"]["probability_equal_toys"], same, delta=1e-6)
         self.assertIn(f"probability {same:.3g}", item["note"])
@@ -1268,7 +1286,7 @@ class Rolke(unittest.TestCase):
             self.assertNotEqual((code, out["status"]), (1, "failed"), (m, lo))
 
     def test_constant_auxiliary_probability(self):
-        """The probability of equal counts in 50 toys against scipy.stats' Poisson and binomial (without 0 passed, which is
+        """The bound on the probability of 50 toys as constant as these, one toy's to the power 49, against scipy.stats' Poisson and binomial (without 0 passed, which is
         no toy), with the limit of 1e-3; at 200 of 200, toys held at a count the declared ensemble cannot give (199) are
         decidable and fail."""
         try:
@@ -1281,12 +1299,12 @@ class Rolke(unittest.TestCase):
                 for tau_b, off in ((0.0, 0), (0.01, 0), (0.2, 0), (2.0, 2)):
                     setup = R.RolkeSetup(3, off=off, tau=2.0, eff_trials=m, eff_passed=k)
                     one = stats.poisson.pmf(off, tau_b) * stats.binom.pmf(k, m, e) / stats.binom.sf(0, m, e)
-                    expected = bool(one ** 50 >= 1e-3)
+                    expected = bool(one ** 49 >= 1e-3)
                     found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[float(off), float(k)]] * 50,
                                                        [[0.0, 0.5 * tau_b, e]] * 50)
-                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 50))
+                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 49))
                     if expected:
-                        self.assertAlmostEqual(found / one ** 50, 1.0, delta=1e-6)
+                        self.assertAlmostEqual(found / one ** 49, 1.0, delta=1e-6)
                     seen.add(expected)
         self.assertEqual(seen, {True, False})
         setup = R.RolkeSetup(3, b=1.0, eff_trials=200, eff_passed=200)

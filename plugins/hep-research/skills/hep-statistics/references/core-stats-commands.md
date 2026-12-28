@@ -2264,8 +2264,9 @@ window, into a limit on the parameter.
   Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
   `--toys` the engine's Feldman-Cousins construction on the same model replaces it (method switched, its ledger
   included); without toys the run is incomplete (exit 3) and the asymptotic interval is printed under `not_used`.
-  `ensemble-consistency` is `not-checked` when the declared ensemble gives toys with equal auxiliary counts at every
-  grid value with probability 1e-3 or more (for example e = 1 with all trials passed); note and evidence state it.
+  `ensemble-consistency` is `not-checked` when the declared ensemble can give toys as constant as the inspected ones at
+  every grid value with probability 1e-3 or more (for example e = 1 with all trials passed, or 2 toys); note and
+  evidence state the bound p^(T - 1), p the probability of the counts in one of the T toys.
 - `discovery --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]`: the smallest signal that reaches Z (3 by
   default) with probability P. A known background uses the exact Poisson tail of `expected_bands.py`; with
   `--sigma-b` only the median (P = 0.5) is defined, the Asimov signal with Z_A(s, b, sigma_b) = Z of
