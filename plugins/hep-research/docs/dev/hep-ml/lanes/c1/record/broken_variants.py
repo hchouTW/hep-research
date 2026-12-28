@@ -70,7 +70,7 @@ VARIANTS = [
     ("names not compared by value", "abs(near - number) <= max(NAME_TOLERANCE * abs(near), self._step)", "near == number",
      RULES + "test_random_forms_of_training_groups_get_their_fold_or_are_refused"),
     ("no absolute part near zero", "max(NAME_TOLERANCE * abs(near), self._step)", "NAME_TOLERANCE * abs(near)",
-     RULES + "test_random_forms_of_training_groups_get_their_fold_or_are_refused"),
+     RULES + "test_new_groups_on_the_training_grid"),
     ("half precision not compared", "for kind in (np.float32, np.float16):", "for kind in (np.float32,):",
      RULES + "test_random_forms_of_training_groups_get_their_fold_or_are_refused"),
     ("whole numbers compared with a tolerance", "        if isinstance(number, int):  # neigh", "        if False:  # neigh",

@@ -804,7 +804,8 @@ class RuleTests(Workspace):
                         cases["right"] += 1
                         continue
                     stored = column.astype(float)
-                    kept = np.any([np.abs(stored - image) <= 1e-6 * np.abs(image) for image in images], axis=0)
+                    near = np.maximum(1e-6 * np.abs(images), 1e-3 * np.diff(np.sort(numbers)).min())  # the tolerances of the card
+                    kept = (np.abs(stored - images) <= near).any(axis=0)
                     names = [apply_bdt.canonical_key(v) for v in column.tolist()]
                     unknown = np.array([n not in texts for n in names])
                     # printed with few digits, 1000.01 is the training text 1000; after a change of the type this is refused
@@ -835,6 +836,13 @@ class RuleTests(Workspace):
                 self.assertEqual(sample.unknown_group_report()["events"], 2)
         self.assertEqual(refused, [1000.5])
         self.assertEqual(self.read_names(run, np.array(["g1000.50"]), x)[1], None)
+        # a relative tolerance is empty at zero: 1e-3 of the training step (0.1) holds there
+        path, x, _ = self.hash_run("zero", [f"{0.1 * i:.1g}" for i in range(-10, 11)])
+        run = apply_bdt.TrainingRun(path)
+        for noise in (5.55e-17, -5.55e-17, 9e-5):
+            self.assertIn("give it a name that is not a number near", self.read_names(run, np.array([noise] * 2), x)[1] or "accepted")
+        for value in (0.05, 2e-4):
+            self.assertEqual(self.read_names(run, np.array([value] * 2), x)[1], None)
         # neighboring whole numbers, also large ones, are other names
         path, x, _ = self.hash_run("whole", [str(2 ** 53 + 2 * i) for i in range(40)])
         run = apply_bdt.TrainingRun(path)
