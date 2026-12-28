@@ -196,13 +196,19 @@ class KnownPairTests(unittest.TestCase):
                         np.testing.assert_array_equal(part[column], whole[column][part["id"]])
 
     def test_damaged_correction_is_refused(self):
-        for damage in ("trees", "record", "missing"):
+        for damage in ("trees", "exchanged", "record", "missing"):
             with self.subTest(damage), tempfile.TemporaryDirectory() as folder:
                 copy = Path(folder) / "correction"
                 shutil.copytree(self.work.folder / "out" / "correction", copy)
                 if damage == "trees":
                     path = next(copy.glob("*quantiles.json"))
                     path.write_bytes(path.read_bytes()[:-20])
+                elif damage == "exchanged":     # both files can be read: only the hash tells
+                    first, second = sorted(copy.glob("*quantiles.json"))[:2]
+                    contents = first.read_bytes(), second.read_bytes()
+                    self.assertNotEqual(*contents)
+                    first.write_bytes(contents[1])
+                    second.write_bytes(contents[0])
                 elif damage == "missing":
                     next(copy.glob("*quantiles.json")).unlink()
                 else:
@@ -326,12 +332,17 @@ class ChainTests(unittest.TestCase):
         events, judged = signed(40_000), signed(40_000)
         target, reference = (rows_of([x], [1.2 * rng.normal(size=40_000) + x]) for x in rng.uniform(0, 1, (2, 40_000)))
         self.assertAlmostEqual((events["w"] < 0).mean(), 0.2, delta=0.01)
-        found = {}
+        found, chains = {}, {}
         for name, weights in (("signed", events["w"]), ("absolute", np.abs(events["w"]))):
-            moved = fitted(config, {**events, "w": weights}, target).correct(judged["C"], judged["Y"], np.zeros_like(judged["Y"]))
+            chains[name] = fitted(config, {**events, "w": weights}, target)
+            moved = chains[name].correct(judged["C"], judged["Y"], np.zeros_like(judged["Y"]))
             found[name] = distance(moved[:, 0], reference["Y"][:, 0], judged["w"])
         self.assertLessEqual(found["signed"], 0.03)
         self.assertGreater(found["absolute"], 0.03)
+        # the judgement of the tool uses the signs as well
+        domain = tool.Domain.fit(events, target, rng)
+        result = tool.judge(tool.Trees(config, THREADS), chains["signed"], [], domain, judged, reference, (events, target), 0.0, 0)
+        self.assertLessEqual(result["largest_ks"], 0.03)
 
     def test_background_subtracted_from_data(self):
         """B4: data = signal and background with weight 1, and a background sample with weight -1."""

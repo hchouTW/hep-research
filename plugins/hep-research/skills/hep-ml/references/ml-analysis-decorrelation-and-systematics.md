@@ -235,7 +235,9 @@ sample before the split; no false `closes` occurred in any of them):
 | 40,000, equal | 25% | 97% | 100% | 100% | 0.013; 0.025 |
 | 40,000, 20% negative | 1% | 71% | 97% | 100% | 0.015; 0.026 |
 
-@C1@ Groups that share an offset, more features and spread weights cost further rows. Set the tolerance by the effect
+In 1,000 toys per case, a difference exactly at the tolerance was called `closes` in at most 5.5% and `does-not-close` in at most 3.2%;
+a difference of twice the tolerance was never missed as `closes` in more than 0.1%, but often ended `inconclusive`. Groups that share an offset, more features and
+spread weights cost further rows. Set the tolerance by the effect
 on the result, before the run; loosening it until the verdict is `closes` makes the verdict worthless.
 
 **What the verdict does not see.** A dependence among three or more variables; differences inside a kinematic bin (name

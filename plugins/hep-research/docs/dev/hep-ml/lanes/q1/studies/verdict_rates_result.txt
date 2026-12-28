@@ -1,0 +1,84 @@
+   500 rows   0 groups (none  ) equal    1 features tol 0.15 none                      closes 0.518  does-not-close 0.000  inconclusive 0.482
+   500 rows   0 groups (none  ) equal    1 features tol 0.15 ks-at-tolerance           closes 0.002  does-not-close 0.000  inconclusive 0.998
+   500 rows   0 groups (none  ) equal    1 features tol 0.15 correlation-at-tolerance  closes 0.053  does-not-close 0.022  inconclusive 0.925
+   500 rows   0 groups (none  ) equal    1 features tol 0.15 ks-twice                  closes 0.000  does-not-close 0.810  inconclusive 0.190
+   500 rows   0 groups (none  ) equal    1 features tol 0.15 correlation-twice         closes 0.001  does-not-close 0.697  inconclusive 0.302
+   500 rows   0 groups (none  ) spread   1 features tol 0.25 none                      closes 0.568  does-not-close 0.000  inconclusive 0.432
+   500 rows   0 groups (none  ) spread   1 features tol 0.25 ks-at-tolerance           closes 0.001  does-not-close 0.000  inconclusive 0.999
+   500 rows   0 groups (none  ) spread   1 features tol 0.25 correlation-at-tolerance  closes 0.050  does-not-close 0.023  inconclusive 0.927
+   500 rows   0 groups (none  ) spread   1 features tol 0.25 ks-twice                  closes 0.000  does-not-close 0.876  inconclusive 0.124
+   500 rows   0 groups (none  ) spread   1 features tol 0.25 correlation-twice         closes 0.000  does-not-close 0.770  inconclusive 0.230
+   500 rows   0 groups (none  ) negative 1 features tol 0.25 none                      closes 0.464  does-not-close 0.000  inconclusive 0.536
+   500 rows   0 groups (none  ) negative 1 features tol 0.25 ks-at-tolerance           closes 0.001  does-not-close 0.000  inconclusive 0.999
+   500 rows   0 groups (none  ) negative 1 features tol 0.25 correlation-at-tolerance  closes 0.053  does-not-close 0.026  inconclusive 0.921
+   500 rows   0 groups (none  ) negative 1 features tol 0.25 ks-twice                  closes 0.000  does-not-close 0.840  inconclusive 0.160
+   500 rows   0 groups (none  ) negative 1 features tol 0.25 correlation-twice         closes 0.000  does-not-close 0.727  inconclusive 0.273
+  5000 rows   0 groups (none  ) equal    1 features tol 0.05 none                      closes 0.596  does-not-close 0.000  inconclusive 0.404
+  5000 rows   0 groups (none  ) equal    1 features tol 0.05 ks-at-tolerance           closes 0.004  does-not-close 0.000  inconclusive 0.996
+  5000 rows   0 groups (none  ) equal    1 features tol 0.05 correlation-at-tolerance  closes 0.052  does-not-close 0.020  inconclusive 0.928
+  5000 rows   0 groups (none  ) equal    1 features tol 0.05 ks-twice                  closes 0.000  does-not-close 0.836  inconclusive 0.164
+  5000 rows   0 groups (none  ) equal    1 features tol 0.05 correlation-twice         closes 0.000  does-not-close 0.721  inconclusive 0.279
+  5000 rows   0 groups (none  ) spread   1 features tol 0.08 none                      closes 0.561  does-not-close 0.000  inconclusive 0.439
+  5000 rows   0 groups (none  ) spread   1 features tol 0.08 ks-at-tolerance           closes 0.005  does-not-close 0.000  inconclusive 0.995
+  5000 rows   0 groups (none  ) spread   1 features tol 0.08 correlation-at-tolerance  closes 0.046  does-not-close 0.026  inconclusive 0.928
+  5000 rows   0 groups (none  ) spread   1 features tol 0.08 ks-twice                  closes 0.000  does-not-close 0.813  inconclusive 0.187
+  5000 rows   0 groups (none  ) spread   1 features tol 0.08 correlation-twice         closes 0.000  does-not-close 0.691  inconclusive 0.309
+  5000 rows   0 groups (none  ) negative 1 features tol 0.08 none                      closes 0.542  does-not-close 0.000  inconclusive 0.458
+  5000 rows   0 groups (none  ) negative 1 features tol 0.08 ks-at-tolerance           closes 0.002  does-not-close 0.000  inconclusive 0.998
+  5000 rows   0 groups (none  ) negative 1 features tol 0.08 correlation-at-tolerance  closes 0.050  does-not-close 0.024  inconclusive 0.926
+  5000 rows   0 groups (none  ) negative 1 features tol 0.08 ks-twice                  closes 0.000  does-not-close 0.797  inconclusive 0.203
+  5000 rows   0 groups (none  ) negative 1 features tol 0.08 correlation-twice         closes 0.000  does-not-close 0.695  inconclusive 0.305
+ 50000 rows   0 groups (none  ) equal    1 features tol 0.02 none                      closes 0.870  does-not-close 0.000  inconclusive 0.130
+ 50000 rows   0 groups (none  ) equal    1 features tol 0.02 ks-at-tolerance           closes 0.007  does-not-close 0.000  inconclusive 0.993
+ 50000 rows   0 groups (none  ) equal    1 features tol 0.02 correlation-at-tolerance  closes 0.039  does-not-close 0.026  inconclusive 0.935
+ 50000 rows   0 groups (none  ) equal    1 features tol 0.02 ks-twice                  closes 0.000  does-not-close 0.988  inconclusive 0.012
+ 50000 rows   0 groups (none  ) equal    1 features tol 0.02 correlation-twice         closes 0.000  does-not-close 0.896  inconclusive 0.104
+ 50000 rows   0 groups (none  ) spread   1 features tol 0.03 none                      closes 0.773  does-not-close 0.000  inconclusive 0.227
+ 50000 rows   0 groups (none  ) spread   1 features tol 0.03 ks-at-tolerance           closes 0.002  does-not-close 0.000  inconclusive 0.998
+ 50000 rows   0 groups (none  ) spread   1 features tol 0.03 correlation-at-tolerance  closes 0.033  does-not-close 0.023  inconclusive 0.944
+ 50000 rows   0 groups (none  ) spread   1 features tol 0.03 ks-twice                  closes 0.000  does-not-close 0.956  inconclusive 0.044
+ 50000 rows   0 groups (none  ) spread   1 features tol 0.03 correlation-twice         closes 0.000  does-not-close 0.836  inconclusive 0.164
+ 50000 rows   0 groups (none  ) negative 1 features tol 0.03 none                      closes 0.773  does-not-close 0.000  inconclusive 0.227
+ 50000 rows   0 groups (none  ) negative 1 features tol 0.03 ks-at-tolerance           closes 0.001  does-not-close 0.000  inconclusive 0.999
+ 50000 rows   0 groups (none  ) negative 1 features tol 0.03 correlation-at-tolerance  closes 0.040  does-not-close 0.032  inconclusive 0.928
+ 50000 rows   0 groups (none  ) negative 1 features tol 0.03 ks-twice                  closes 0.000  does-not-close 0.951  inconclusive 0.049
+ 50000 rows   0 groups (none  ) negative 1 features tol 0.03 correlation-twice         closes 0.000  does-not-close 0.809  inconclusive 0.191
+ 20000 rows   0 groups (none  ) equal    3 features tol 0.04 none                      closes 0.883  does-not-close 0.000  inconclusive 0.117
+ 20000 rows   0 groups (none  ) equal    3 features tol 0.04 ks-at-tolerance           closes 0.003  does-not-close 0.000  inconclusive 0.997
+ 20000 rows   0 groups (none  ) equal    3 features tol 0.04 correlation-at-tolerance  closes 0.051  does-not-close 0.001  inconclusive 0.948
+ 20000 rows   0 groups (none  ) equal    3 features tol 0.04 ks-twice                  closes 0.000  does-not-close 0.986  inconclusive 0.014
+ 20000 rows   0 groups (none  ) equal    3 features tol 0.04 correlation-twice         closes 0.000  does-not-close 0.921  inconclusive 0.079
+ 20000 rows   0 groups (none  ) negative 3 features tol 0.06 none                      closes 0.717  does-not-close 0.000  inconclusive 0.283
+ 20000 rows   0 groups (none  ) negative 3 features tol 0.06 ks-at-tolerance           closes 0.002  does-not-close 0.000  inconclusive 0.998
+ 20000 rows   0 groups (none  ) negative 3 features tol 0.06 correlation-at-tolerance  closes 0.055  does-not-close 0.004  inconclusive 0.941
+ 20000 rows   0 groups (none  ) negative 3 features tol 0.06 ks-twice                  closes 0.000  does-not-close 0.938  inconclusive 0.062
+ 20000 rows   0 groups (none  ) negative 3 features tol 0.06 correlation-twice         closes 0.000  does-not-close 0.814  inconclusive 0.186
+ 20000 rows   0 groups (none  ) equal    8 features tol 0.04 none                      closes 0.512  does-not-close 0.000  inconclusive 0.488
+ 20000 rows   0 groups (none  ) equal    8 features tol 0.04 ks-at-tolerance           closes 0.007  does-not-close 0.000  inconclusive 0.993
+ 20000 rows   0 groups (none  ) equal    8 features tol 0.04 correlation-at-tolerance  closes 0.021  does-not-close 0.000  inconclusive 0.979
+ 20000 rows   0 groups (none  ) equal    8 features tol 0.04 ks-twice                  closes 0.000  does-not-close 0.831  inconclusive 0.169
+ 20000 rows   0 groups (none  ) equal    8 features tol 0.04 correlation-twice         closes 0.000  does-not-close 0.798  inconclusive 0.202
+ 20000 rows   0 groups (none  ) negative 8 features tol 0.06 none                      closes 0.137  does-not-close 0.000  inconclusive 0.863
+ 20000 rows   0 groups (none  ) negative 8 features tol 0.06 ks-at-tolerance           closes 0.001  does-not-close 0.000  inconclusive 0.999
+ 20000 rows   0 groups (none  ) negative 8 features tol 0.06 correlation-at-tolerance  closes 0.005  does-not-close 0.001  inconclusive 0.994
+ 20000 rows   0 groups (none  ) negative 8 features tol 0.06 ks-twice                  closes 0.000  does-not-close 0.579  inconclusive 0.421
+ 20000 rows   0 groups (none  ) negative 8 features tol 0.06 correlation-twice         closes 0.000  does-not-close 0.669  inconclusive 0.331
+  1200 rows  12 groups (both  ) equal    2 features tol 0.18 none                      closes 0.642  does-not-close 0.000  inconclusive 0.358
+  1200 rows  12 groups (both  ) equal    2 features tol 0.18 ks-at-tolerance           closes 0.016  does-not-close 0.000  inconclusive 0.984
+  1200 rows  12 groups (both  ) equal    2 features tol 0.18 ks-twice                  closes 0.000  does-not-close 0.496  inconclusive 0.504
+  1200 rows  12 groups (target) equal    2 features tol 0.18 none                      closes 0.905  does-not-close 0.000  inconclusive 0.095
+  1200 rows  12 groups (target) equal    2 features tol 0.18 ks-at-tolerance           closes 0.015  does-not-close 0.000  inconclusive 0.985
+  1200 rows  12 groups (target) equal    2 features tol 0.18 ks-twice                  closes 0.000  does-not-close 0.749  inconclusive 0.251
+  2000 rows  20 groups (both  ) equal    2 features tol 0.14 none                      closes 0.704  does-not-close 0.000  inconclusive 0.296
+  2000 rows  20 groups (both  ) equal    2 features tol 0.14 ks-at-tolerance           closes 0.021  does-not-close 0.000  inconclusive 0.979
+  2000 rows  20 groups (both  ) equal    2 features tol 0.14 ks-twice                  closes 0.000  does-not-close 0.505  inconclusive 0.495
+  2000 rows  20 groups (target) equal    2 features tol 0.14 none                      closes 0.926  does-not-close 0.000  inconclusive 0.074
+  2000 rows  20 groups (target) equal    2 features tol 0.14 ks-at-tolerance           closes 0.011  does-not-close 0.000  inconclusive 0.989
+  2000 rows  20 groups (target) equal    2 features tol 0.14 ks-twice                  closes 0.000  does-not-close 0.800  inconclusive 0.200
+ 10000 rows 100 groups (both  ) equal    2 features tol 0.06 none                      closes 0.669  does-not-close 0.000  inconclusive 0.331
+ 10000 rows 100 groups (both  ) equal    2 features tol 0.06 ks-at-tolerance           closes 0.015  does-not-close 0.000  inconclusive 0.985
+ 10000 rows 100 groups (both  ) equal    2 features tol 0.06 ks-twice                  closes 0.000  does-not-close 0.456  inconclusive 0.544
+ 10000 rows 100 groups (target) equal    2 features tol 0.06 none                      closes 0.923  does-not-close 0.000  inconclusive 0.077
+ 10000 rows 100 groups (target) equal    2 features tol 0.06 ks-at-tolerance           closes 0.020  does-not-close 0.000  inconclusive 0.980
+ 10000 rows 100 groups (target) equal    2 features tol 0.06 ks-twice                  closes 0.000  does-not-close 0.741  inconclusive 0.259
+0 case(s) above the limit

@@ -2,6 +2,7 @@
 Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [TASK TASKS]; one line per variant, exit 1 when one survives."""
 import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ root, work = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
 task, tasks = (int(a) for a in sys.argv[3:5]) if len(sys.argv) > 3 else (0, 1)
 SCRIPT, MODULE = "skills/hep-ml/scripts/correct_inputs.py", "tests.skills.hep_ml.test_correct_inputs"
 JUDGED = 'domain, parts["events"][1], parts["target"][1], (events, target)'
+LIMIT = 1000     # seconds for one variant; the unchanged script takes about 150
 VARIANTS = [
     ("unchanged", "", ""),
     ("closure on the derivation rows", JUDGED, 'domain, events, target, (events, target)'),
@@ -58,9 +60,18 @@ def outcome(number, title, old, changed):
     place = work / f"variant{number}"
     shutil.copytree(root, place, ignore=shutil.ignore_patterns("__pycache__", "*.md"))
     (place / SCRIPT).write_text(text.replace(old, changed) if old else text)
-    res = subprocess.run([sys.executable, "-B", "-m", "unittest", MODULE], cwd=place, capture_output=True, text=True)
+    run = subprocess.Popen([sys.executable, "-B", "-X", "faulthandler", "-m", "unittest", "--durations", "3", MODULE], cwd=place,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    try:
+        text = run.communicate(timeout=LIMIT)[1]
+    except subprocess.TimeoutExpired:
+        run.send_signal(signal.SIGABRT)     # writes the stack; a run that is only long is not caught
+        print(run.communicate()[1][-3000:], file=sys.stderr, flush=True)
+        shutil.rmtree(place)
+        return None, [f"no end after {LIMIT} s"]
     shutil.rmtree(place)
-    return res.returncode, sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
+    print(title, re.findall(r"^([\d.]+s) +(\w+)", text, re.M), file=sys.stderr, flush=True)
+    return run.returncode, sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", text, re.M)))
 
 
 work.mkdir(parents=True, exist_ok=True)
