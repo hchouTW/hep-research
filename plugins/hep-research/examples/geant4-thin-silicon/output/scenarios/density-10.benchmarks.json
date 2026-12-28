@@ -10,7 +10,7 @@
     "sha256": "3df4a381c6b1d0538b6c71d537a8592e5df557fd03ea1493466b4a4aa2eca048"
    },
    "configuration_gap": null,
-   "detection_limit_relative": 0.1338039337790409,
+   "detection_limit_relative": 0.13413591912440517,
    "estimator": "batch means of block means",
    "geant4": 14.956526848479669,
    "geant4_dof": 15,
@@ -29,7 +29,7 @@
      {
       "at_claimed_detection_limit": true,
       "csv": null,
-      "detection_limit_relative": 0.13357111489637238,
+      "detection_limit_relative": 0.13390310024173666,
       "injected": "silicon density x 1.038 on the Geant4 side (reference keeps 2.329 g/cm3)",
       "injected_relative": 0.038,
       "relative_difference": 0.036212073161258074,
@@ -44,7 +44,7 @@
      {
       "at_claimed_detection_limit": true,
       "csv": null,
-      "detection_limit_relative": 0.1338039337790409,
+      "detection_limit_relative": 0.13413591912440517,
       "injected": "silicon density x 0.960 on the Geant4 side (reference keeps 2.329 g/cm3)",
       "injected_relative": -0.04,
       "relative_difference": -0.04156097251946652,
@@ -57,7 +57,7 @@
       "verdict_on_control": "fail"
      }
     ],
-    "detection_limit_relative": 0.1338039337790409,
+    "detection_limit_relative": 0.13413591912440517,
     "detection_limit_sign": "-",
     "status": "caught"
    },
@@ -70,7 +70,7 @@
    "relative_difference": 0.0970924126536375,
    "relative_se": 0.0012504190374127682,
    "scope": {
-    "detection_limit_relative": 0.1338039337790409,
+    "detection_limit_relative": 0.13413591912440517,
     "detection_limit_sign": "-",
     "energy_MeV": 100.0,
     "material": "Si_study",
@@ -99,10 +99,10 @@
     "parts": {
      "binning": 0.0,
      "k_sigma": 3,
-     "mc_statistics": 0.003419271766874039,
+     "mc_statistics": 0.0037512571122383046,
      "reference_accuracy": 0.03
     },
-    "total": 0.03341927176687404
+    "total": 0.0337512571122383
    },
    "validation_evidence": false,
    "verdict": "fail",

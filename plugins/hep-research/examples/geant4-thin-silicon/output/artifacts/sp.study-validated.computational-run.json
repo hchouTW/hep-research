@@ -70,7 +70,7 @@
    },
    {
     "path": "output/benchmarks-sp.json",
-    "sha256": "65517c24f92c11b6a1890310c6dc0ff57f74a9922d208cee73883aee0d0ad669"
+    "sha256": "6d19afe3ea66dcb6875e72d8a322d96dde0920463dc1bf3b8a94a980ca62e7fb"
    },
    {
     "path": "output/convergence-sp.json",
@@ -99,7 +99,7 @@
       "sha256": "609c932bbe38a006919b1202c8218a847939939618e65f3f7006834a1345bcc6"
      },
      "configuration_gap": null,
-     "detection_limit_relative": 0.03935217608289542,
+     "detection_limit_relative": 0.03934469419117247,
      "estimator": "batch means of block means",
      "geant4": 13.605636582872334,
      "geant4_dof": 15,
@@ -118,7 +118,7 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.039135170343981715,
+        "detection_limit_relative": 0.039127688452258766,
         "injected": "silicon density x 1.038 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": 0.038,
         "relative_difference": 0.036212073161258074,
@@ -133,7 +133,7 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.03935217608289542,
+        "detection_limit_relative": 0.03934469419117247,
         "injected": "silicon density x 0.960 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": -0.04,
         "relative_difference": -0.04156097251946652,
@@ -146,7 +146,7 @@
         "verdict_on_control": "fail"
        }
       ],
-      "detection_limit_relative": 0.03935217608289542,
+      "detection_limit_relative": 0.03934469419117247,
       "detection_limit_sign": "+-",
       "status": "caught"
      },
@@ -159,7 +159,7 @@
      "relative_difference": -0.0018499429437009848,
      "relative_se": 0.0013456362128322174,
      "scope": {
-      "detection_limit_relative": 0.03935217608289542,
+      "detection_limit_relative": 0.03934469419117247,
       "detection_limit_sign": "+-",
       "energy_MeV": 100.0,
       "material": "Si_study",
@@ -188,10 +188,10 @@
       "parts": {
        "binning": 0.0,
        "k_sigma": 3,
-       "mc_statistics": 0.004044390530219603,
+       "mc_statistics": 0.004036908638496652,
        "reference_accuracy": 0.03
       },
-      "total": 0.0340443905302196
+      "total": 0.03403690863849665
      },
      "validation_evidence": true,
      "verdict": "pass",
@@ -270,7 +270,7 @@
     {
      "benchmark": "stopping-power",
      "scope": {
-      "detection_limit_relative": 0.03935217608289542,
+      "detection_limit_relative": 0.03934469419117247,
       "detection_limit_sign": "+-",
       "energy_MeV": 100.0,
       "material": "Si_study",
@@ -367,7 +367,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "654549c64b30b2c4"
+    "version": "54f4a5164ab9738e"
    }
   ]
  },
@@ -426,7 +426,7 @@
  "unresolved_inputs": [],
  "versions": {
   "contracts": "3.39.0",
-  "plugin": "0.92.1",
+  "plugin": "0.93.0",
   "profiles": {}
  }
 }

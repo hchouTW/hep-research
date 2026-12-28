@@ -38,7 +38,7 @@
   ],
   "density-10": [
    "stopping-power: negative controls in one direction only: the detection limit is claimed for sign - only",
-   "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03342 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
+   "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03375 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
    "no reference benchmark is validation evidence for this study (R5 not met)"
   ],
   "dump-reference": [
@@ -78,7 +78,7 @@
   "sp": {
    "benchmarks": {
     "stopping-power": {
-     "detection_limit": 0.03935217608289542,
+     "detection_limit": 0.03934469419117247,
      "negative_control": "caught",
      "relative_difference": -0.0018499429437009848,
      "validation_evidence": true,

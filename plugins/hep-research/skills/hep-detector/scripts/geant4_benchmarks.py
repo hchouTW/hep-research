@@ -658,6 +658,8 @@ def material(study: dict, name: str, need: tuple = FULL_INPUTS) -> dict:
 
 
 def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float]:
+    """The total tolerance on |value - reference| / reference, its parts, and total + 2 se_rel. se_rel is the SE in units
+    of the reference, as the difference it is compared with, never of the run's own value."""
     t = b.get("tolerance", {})
     acc = t.get("reference_accuracy_relative")
     k = t.get("k_sigma", 3.0)
@@ -729,7 +731,7 @@ def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
     _, _, bg = kinematics(b["energy_MeV"], mass)
     applicable = 0.1 <= bg <= 1000
     rel = (g4 - ref) / ref
-    tol, parts, _ = _tol(b, e["se"] / mean_loss)
+    tol, parts, _ = _tol(b, e["se"] / t_cm / ref)
     return {"statistic": "mean energy loss of transmitted primaries / thickness (MeV/cm); deposit is not energy loss",
             "geant4": g4, "geant4_se": e["se"] / t_cm, "geant4_dof": e["dof"], "reference_value": ref,
             "relative_difference": rel, "relative_se": e["se"] / t_cm / ref, "tolerance": {"total": tol, "parts": parts},
@@ -763,7 +765,7 @@ def bench_range(b: dict, summ: Summary, study: dict, cfg_dir: Path) -> dict:
     scale = mat["density_g_cm3"] / 10
     g4, se = (est["value"] - x0) * scale, est["se"] * scale
     rel = (g4 - ref) / ref
-    tol, parts, _ = _tol(b, se / g4)
+    tol, parts, _ = _tol(b, se / ref)
     return {"statistic": "mean projected stopping depth (g/cm^2) of primaries that stopped without a hadronic process",
             "geant4": g4, "geant4_se": se, "geant4_dof": est["dof"], "reference_value": ref,
             "relative_difference": rel, "relative_se": se / ref, "tolerance": {"total": tol, "parts": parts},
@@ -1056,7 +1058,7 @@ def bench_profile(b: dict, summ: Summary) -> dict:
         raise BenchmarkError("longitudinal-profile: systematic_relative must be a nonnegative number")
     b = {**b, "tolerance": {**b.get("tolerance", {}), "reference_accuracy_relative": ref_se / ref + syst}}
     rel = (est["value"] - ref) / ref
-    tol, parts, _ = _tol(b, est["se"] / est["value"])
+    tol, parts, _ = _tol(b, est["se"] / ref)
     parts["published_uncertainty"], parts["systematic"] = ref_se / ref, syst
     return {"statistic": "shower maximum t_max = (alpha - 1) / beta of the Gamma fit to the per-layer mean deposits "
                          "(layer units)",
