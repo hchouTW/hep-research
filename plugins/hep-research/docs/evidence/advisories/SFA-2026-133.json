@@ -35,7 +35,7 @@
    "the status 'comparable' of contracts/comparison/gate.py and of the tools that call it with a transformation plan"
   ],
   "bias": "the correction is applied on both sides, so the prediction is off by the size of that correction and a fit or a comparison built on the verdict inherits it; no number is written by the gate itself",
-  "trigger": "a dataset-record or measurement-spec at level top-of-instrument or top-of-atmosphere that names an effect in corrections[] or observable.included_corrections, and a plan with that effect in an apply-correction step"
+  "trigger": "a dataset-record or measurement-spec at level top-of-instrument or top-of-atmosphere that names an effect in corrections[] or observable.included_corrections, and a plan with that effect in an apply-correction step; or, without a plan, an effect in corrections[] that the prediction lists in its observable.included_corrections"
  },
  "applies_to": {
   "artifact_types": [],
@@ -43,7 +43,7 @@
    "producer": [
     "contracts/comparison/gate.py"
    ],
-   "how_to_recognize": "the gate output says comparable for data at one of the two levels, and an effect in final_prediction_state.corrections that a step of its transformations applied is also listed in corrections[] or observable.included_corrections of the measurement"
+   "how_to_recognize": "the gate output says comparable for data at one of the two levels, and an effect in final_prediction_state.corrections that a step of its transformations applied is also listed in corrections[] or observable.included_corrections of the measurement; or an effect in corrections[] of the measurement is listed in observable.included_corrections of the prediction"
   }
  },
  "remedy": "Run the gate again with the fixed version. Where it reports the correction, remove the step from the plan, or compare with data without that correction.",

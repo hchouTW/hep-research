@@ -19370,7 +19370,7 @@
   },
   {
    "id": "GATE-TOP-LEVELS-NOT-CORRECTED",
-   "title": "contracts/comparison/gate.py did not count the levels top-of-instrument and top-of-atmosphere as corrected, although vocab/core.json defines both as corrected for detector effects or the atmosphere. For such data, the usual levels of published cosmic-ray fluxes, an effect in corrections[] that the plan applied to the prediction too gave 'comparable' without a message, and one in included_corrections only a note. Both are a mismatch now. At detector level and at a profile's own level an effect in corrections[] gives a note",
+   "title": "contracts/comparison/gate.py did not count the levels top-of-instrument and top-of-atmosphere as corrected, although vocab/core.json defines both as corrected for detector effects or the atmosphere. For such data, the usual levels of published cosmic-ray fluxes, an effect in corrections[] that the plan applied to the prediction too gave 'comparable' without a message, and one in included_corrections only a note. Both are a mismatch now, and so is an effect in corrections[] that the prediction itself includes without a plan. At detector level and at a profile's own level an effect in corrections[] gives a note",
    "changelog": {
     "kind": "unreleased",
     "detail": "comparison gate, corrected levels (review of PR #534; maintainer decision 2026-12-27)"

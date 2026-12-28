@@ -11,7 +11,8 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix GATE-TOP-LEVELS-NOT-CORRECTED (S2, advisory SFA-2026-133; affected since 0.14.0): data at `top-of-instrument` and
   `top-of-atmosphere` count as corrected, as the core vocabulary defines them. **Changed results**: a plan that applies an effect
   which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
-  note. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+  note. The same holds without a plan, if the prediction itself lists in `included_corrections` an effect of the data's
+  `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
 - hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
   under `gate`. Results and exit codes are unchanged.
 - Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
@@ -19,10 +20,12 @@ Software checks establish contract consistency only, not physical validity.
   - `hidden-offset`: needs `blinding.hidden_parameter`, the name of the hidden parameter or offset
     (`measurement.blinding_hidden_parameter_missing`). A mask is no longer needed for it. An offset named as a region of the
     mask, the form used until now, stays valid.
+  - A spec that already had a `mode` key with another text, which no rule read before, is an error now (`schema.enum`).
   - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
     (`measurement.blinding_procedure_missing`), and still needs its mask.
   - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
-    `measurement.blinding_value_given`. The message does not repeat the value. The search is partial: no finding is not proof.
+    `measurement.blinding_value_given`. No message,
+    path or review line repeats the value. The search is partial: no finding is not proof.
   - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
 - hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
   parameter measurements, on salting and on the review describe the modes.

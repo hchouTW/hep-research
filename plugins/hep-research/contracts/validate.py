@@ -2083,17 +2083,38 @@ def _mask_names_something(mask: dict) -> bool:
 
 
 # blinding.mode (contracts 3.39.0). A hidden value (offset, seed, salt) is looked for only while the spec is blinded and
-# states a mode other than region. The search is advisory: numbers written in words, for example, are not found.
+# states a mode other than region. The search is by pattern and partial: numbers written in words, for example, are not found.
 _OFFSET_WORD = re.compile(r"offset|shift", re.I)
-# digits that belong to a name: B0, D*(2010)+, X(3872), psi(2S), sin^2(theta), m^2_{21}, 4-lepton
-_NAME_WITH_DIGITS = re.compile(r"(?<![\w.+-])\d-(?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b|[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")
+_UNIT = r"(?:[munpfkMGT]?eV|%|per ?cent|[munpf]?s|[mcku]?m)(?![A-Za-z])"
+# digits that belong to a name, a date or a pointer. Order matters: the general word with digits comes last.
+_NAME_WITH_DIGITS = re.compile(
+    r"\b\d{4}-\d\d-\d\d\b|\b(?:in|since) (?:19|20)\d\d\b"
+    r"|\b(?:[Ss]ec(?:tion|\.)?|[Rr]un|[Pp]eriod|[Ee]ra|[Pp]hase|[Tt]able|[Ff]ig(?:ure|\.)?|[Ee]q\.?|[Pp]age|[Vv]ersion) ?\d+\b"
+    r"|\bg ?[-−] ?2\b|\bT_?1/2\b|\b[A-Za-z]+_?\{\d/\d\}"                                             # g-2, T_1/2, tau_{1/2}
+    r"|(?<![\w.+−-])[02] ?(?:ν|nu|v)(?:ββ|bb|betabeta)?(?!\w)"                                       # 0vbb, 2nubb
+    r"|(?<![\w.+−-])\d ?(?:theta|beta|phi|gamma)(?:_\{?\w+\}?)?(?![A-Za-z])"                         # 2theta_13, 2 gamma
+    r"|(?<![\w.+−-])\d-(?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b"
+    r"|(?<![\w.+−-])(?<![=:] )\^?\{?\d{1,3}m?\}?(?!Hz|Pa)(?:[A-Z][a-z]|[HBCNOFPSK])(?![A-Za-z])"     # 76Ge, ^{136}Xe, 14C
+    r"|(?<![\w.+−-])\d+(?:\.\d+)? ?[MGT]eV (?:Higgs|scalar|boson|resonance)\b"                       # 125 GeV Higgs
+    r"|[A-Za-z][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")                           # X(3872), m^2_{21}
 _WORD_THEN_NUMBER = re.compile(r"(?:offset|shift|value|scale|seed|salt)s?[\W_]*\d", re.I)
-_VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?\s*(?:=|:|\bis\b|\bof\b)\s*[+-]?\.?\d"
+_VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?(?:\s*(?:=|:|\bis\b|\bof\b)\s*|\s+)[+−-]?\.?\d"
                              r"|\d\s+(?:salt|fake|injected)\s+(?:signal\s+)?events?\b", re.I)
-_HIDDEN_OFFSET = r"(?<![A-Za-z])(?:blind(?:ing|ed)?|hidden|secret)[\s_-]+(?:[A-Za-z0-9]+[\s_-]+){0,2}?(?:offset|shift)s?(?![A-Za-z])"
-_HIDDEN_OFFSET_NAME = re.compile(_HIDDEN_OFFSET, re.I)
-_HIDDEN_OFFSET_VALUE = re.compile(_HIDDEN_OFFSET + r"(?:[\s_]*(?:value\s*)?(?:=|:|\bof\b)?|[^.;\d]{0,60}(?:=|\bis\b|\bwas\b))\s*[+-]?\.?\d"
-                                  r"|\d\s+salt(?:ed)?\s+events?\b", re.I)
+# Outside the blinding block (white space and '_' collapsed to one blank first, so that no run of blanks is searched twice)
+_HIDDEN_NAME = (r"(?:(?<![A-Za-z])(?:blind(?:ing|ed)?|hidden|secret)[ -](?:[A-Za-z0-9]+[ -]){0,2}?(?:offset|shift|seed|value)s?(?![A-Za-z])"
+                r"|(?<![A-Za-z])salt(?:ed)? events?(?![A-Za-z]))")
+_NUMBER = r"[+−-]? ?\.?\d"
+_NUMBER_AS_VALUE = r"[+−-]? ?(?:\d+\.\d|\.\d|\d{1,30} ?" + _UNIT + ")"
+_HIDDEN_VALUE_NAME = re.compile(_HIDDEN_NAME, re.I)
+_HIDDEN_VALUE = re.compile(
+    _HIDDEN_NAME + r"(?: ?(?:(?:[=:~≈±]|of|by|is|was|are|were|equals?|about|approximately|around) ?){1,4}" + _NUMBER
+    + r"| ?[(,]? ?" + _NUMBER_AS_VALUE + "| " + _NUMBER + r"\d{0,30}(?=$|[.,;)])"
+    + r"|[^.;\d]{0,60}(?:=| is| was| equals) ?" + _NUMBER + r"|[^.;\d]{0,60} (?:of|by|to) (?:about )?" + _NUMBER_AS_VALUE + ")"
+    r"|\d (?:(?:injected|fake|hidden|added|synthetic) )?salt(?:ed)? events?\b", re.I)
+
+
+def _one_blank(text: str) -> str:
+    return re.sub(r"[\s_]+", " ", text)
 
 
 def _leaves(value, path: str, key: str = ""):
@@ -2120,10 +2141,24 @@ def _gives_number(v) -> bool:
 
 
 def _hidden_values(doc: dict, bl: dict):
-    """Paths where a blinded spec gives the value that its mode hides. In the blinding block every number counts, except
-    the bounds of a mask that is not about the offset, and references; elsewhere only a number tied to the words 'hidden
-    offset' (or blinding, secret; shift) or 'salt events'."""
+    """(path, text) where a blinded spec gives the value that its mode hides; text is the entry or the key that holds it, and
+    the path of a key is that of its parent. In the blinding block every number counts, except the bounds of a mask that is
+    not about the offset, references, dates and names; elsewhere only a number tied to words such as 'hidden offset',
+    'blinding seed' or 'salt events'."""
     x = "$.extension.blinding"
+    if isinstance(bl.get("mode"), str) and _gives_number(bl["mode"]):
+        yield f"{x}.mode", bl["mode"]
+
+    def keys(value, path):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                if _gives_number(str(k)):
+                    yield path, str(k)
+                yield from keys(v, f"{path}.{k}")
+        elif isinstance(value, list):
+            for i, v in enumerate(value):
+                yield from keys(v, f"{path}[{i}]")
+    yield from keys(bl, x)
     for key, block in bl.items():
         if key in ("blinded", "mode", "mask"):
             continue
@@ -2133,7 +2168,7 @@ def _hidden_values(doc: dict, bl: dict):
             else:
                 found = _gives_number(leaf)
             if found:
-                yield path
+                yield path, str(leaf)
     mask: Any = bl.get("mask") if isinstance(bl.get("mask"), dict) else {}
     for kind, entries in mask.items():
         for i, entry in enumerate(entries if isinstance(entries, list) else [entries]):
@@ -2144,24 +2179,53 @@ def _hidden_values(doc: dict, bl: dict):
                 else:
                     found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
                 if found:
-                    yield path
+                    yield path, str(leaf)
 
     def walk(value, path, named=False):
-        """named: a key or name above says that the numbers here are those of a hidden offset."""
+        """named: a key or name above says that the numbers here are those of a hidden value."""
         if isinstance(value, dict):
-            own = any(isinstance(value.get(k), str) and _HIDDEN_OFFSET_NAME.search(value[k])
+            own = any(isinstance(value.get(k), str) and _HIDDEN_VALUE_NAME.search(_one_blank(value[k]))
                       for k in ("name", "id", "effect_id", "source", "parameter"))
             for k, v in value.items():
                 if path == "$.extension" and k == "blinding":
                     continue
-                yield from walk(v, f"{path}.{k}", named or bool(_HIDDEN_OFFSET_NAME.search(str(k)))
+                key = _one_blank(str(k))
+                if _HIDDEN_VALUE.search(key):
+                    yield path, str(k)
+                yield from walk(v, f"{path}.{k}", named or bool(_HIDDEN_VALUE_NAME.search(key))
                                 or (own and k in ("value", "magnitude", "offset", "shift")))
         elif isinstance(value, list):
             for i, v in enumerate(value):
                 yield from walk(v, f"{path}[{i}]", named)
-        elif (named and _gives_number(value)) or (isinstance(value, str) and _HIDDEN_OFFSET_VALUE.search(value)):
-            yield path
+        elif (named and _gives_number(value)) or (isinstance(value, str) and _HIDDEN_VALUE.search(_one_blank(value))):
+            yield path, str(value)
     yield from walk(doc, "$")
+
+
+def _hides_a_value(bl) -> bool:
+    return isinstance(bl, dict) and bl.get("blinded") is True and bl.get("mode") not in (None, "region")
+
+
+def without_hidden_values(doc, findings: list[tuple]) -> list[tuple]:
+    """(severity, code, path, message) findings of a measurement-spec, with no hidden value in a path or message: a finding of
+    another rule on the same entry would repeat it."""
+    ext: Any = doc.get("extension") if isinstance(doc, dict) else None
+    if not isinstance(ext, dict) or doc.get("artifact_type") != "measurement-spec" or not _hides_a_value(ext.get("blinding")):
+        return findings
+    texts = {text for _, text in _hidden_values(doc, ext["blinding"])}
+    if not texts:
+        return findings
+    numbers = {n for text in texts for n in re.findall(r"\d+(?:[.,]\d+)?", text) if len(n) > 1}
+    given = re.compile("|".join([re.escape(t) for t in sorted(texts, key=len, reverse=True)]
+                                + [rf"(?<![\d.]){re.escape(n)}(?!\d)" for n in sorted(numbers, key=len, reverse=True)]))
+    out = []
+    for severity, code, path, message in findings:
+        if given.search(path):
+            path = re.sub(r"[.\[][^.\[]*$", "", path[:given.search(path).start()]) or "$"
+        if given.search(message):
+            message = "text withheld: it may repeat the value that the blinding hides"
+        out.append((severity, code, path, message))
+    return out
 
 
 def _names_something(v) -> bool:
@@ -2179,7 +2243,7 @@ def _blinding_mode_rules(doc: dict, bl: dict, rep: Report) -> None:
     if mode == "salting" and not _names_something(bl.get("procedure_ref")):
         rep.add("error", f"{x}.procedure_ref", "measurement.blinding_procedure_missing",
                 "salting needs a reference to the collaboration's procedure (injection, population, removal)")
-    for path in _hidden_values(doc, bl):  # the message never repeats the value
+    for path in sorted({path for path, _ in _hidden_values(doc, bl)}):  # the message never repeats the value
         rep.add("error", path, "measurement.blinding_value_given",
                 "this entry looks like the value that the blinding hides (offset, seed or salt): remove it from the "
                 "spec, keep only the name, and report that it was seen")
@@ -3501,6 +3565,11 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
                         _observable_source(doc, ext, rep)
     if any(f.code == "ml.handoff_unknown" for f in rep.findings):  # the ml rule already reports the unknown handoff
         rep.findings = [f for f in rep.findings if f.code != skill_names.HANDOFF_CODE]
+    if at == "measurement-spec":
+        rows = [(f.severity, f.code, f.path, f.message) for f in rep.findings]
+        for f, row, new in zip(rep.findings, rows, without_hidden_values(doc, rows)):
+            if new != row:
+                f.path, f.message = new[2], new[3]
     return rep
 
 

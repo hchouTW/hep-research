@@ -8854,6 +8854,7 @@ maintainer decided on 2026-12-27 that both top levels count as corrected, as `co
 |---|---|
 | spelling: three evidence tests, one of them all 64 combinations of names and corrected levels | fail by assertion on the parent, pass on the fix |
 | levels: four evidence tests, one of them all 448 combinations of levels and lists | fail by assertion on the parent, pass on the fix |
+| no plan, the prediction lists the effect itself: a mismatch at all six corrected levels (at the two top levels new) | own test, added after the independent review |
 | 18 local mutants of the gate, the reverts of both fixes among them | all killed; three survived at first and got tests |
 | notes in `covariance_fit.py` and `propagation_fit.py` | reported once with their count, or per dataset; the fitted numbers are the same |
 
@@ -8876,10 +8877,15 @@ Follow-up T7-2 of the hep-measurement task. The maintainer first declined the fi
 4. **No protection relaxed.** `blinded_observed` and the injection-plan rule hold in every mode. No release, scan or project
    check reads the mode, and the closed `blinding` block of the project config refuses a `mode` key.
 
-Limits: the search for the hidden value is by pattern. It misses numbers in words, and outside `blinding` it needs words such as
-"hidden offset" or "salt events" next to the number. A number in a name it does not know is
-reported although it is no value; particle counts such as "4-lepton" are known. A reader of contracts 3.38 ignores the new keys: it still blocks a hidden offset without a
-mask, but does not check a salting spec for its procedure. The full test suite was not run for this entry.
+5. **Independent review** (2026-12-28). It found three defects, each fixed with tests first: a value in a dictionary key or in `mode`
+   was repeated by messages of other rules, usual forms of the value in a text were missed (`hidden offset (3.25 MeV)`,
+   `blinding seed = 325`, `salt events: 12`), and names such as `76Ge`, `0vbb`, `g-2` were taken for a value. One pattern was quadratic in runs of
+   blanks (22.6 s for 40,000 blanks); it is not any more. `tests/contracts/test_blinding_mode.py` has 29 tests now.
+
+Limits: the search for the hidden value is by pattern. It misses numbers in words, a value far from the words that name it, and
+other names for the offset. In `blinding` a number under an unknown key or in a name that the patterns do not know is reported although it
+may be harmless. A spec that had a free text in `blinding.mode` before gets a new error. A reader of contracts 3.38 ignores the new
+keys: it still blocks a hidden offset without a mask, but does not check a salting spec for its procedure.
 
 ## SCIFIX-EVIDENCE-RAISE-S2A (2026-12-27, E6): independent oracles for eleven S2 science corrections
 

@@ -282,6 +282,16 @@ class GateTests(unittest.TestCase):
                     self.assertEqual((chain["status"], self.fields(chain)), (res["status"], self.fields(res)))
                     self.assertEqual(self.fields(self._included(level, [effect], effect, corrections=[effect])), ["corrections"])
 
+    def test_a_correction_of_the_data_that_the_prediction_contains_without_a_plan(self):
+        """The data were corrected for the effect, the prediction names it as included, no step applies it."""
+        for level in ("unfolded", "particle-fiducial", "parton", "parameter", "top-of-instrument", "top-of-atmosphere"):
+            with self.subTest(level=level):
+                res = self._included(level, [], prediction=["efficiency"], corrections=["Efficiency"])
+                self.assertEqual((res["status"], self.fields(res)), ("not-comparable", ["corrections"]))
+                self.assertIn("the prediction contains it", res["mismatches"][0]["reason"])
+                self.assertIn("applied to the prediction", self._included(level, [], "efficiency", corrections=["efficiency"])["mismatches"][0]["reason"])
+        self.assertTrue(self._included("detector", [], prediction=["efficiency"], corrections=["efficiency"])["comparable"])
+
     def test_every_way_to_list_and_apply_two_effects(self):
         """All levels and all subsets of two effects: included in the data, in their chain, applied by the plan."""
         effects = ("efficiency", "acceptance")

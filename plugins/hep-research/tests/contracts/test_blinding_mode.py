@@ -174,6 +174,79 @@ class HiddenOffset(unittest.TestCase):
                       added({**without(OFFSET, "hidden_parameter"), "hidden_paramter": "mass"}))
 
 
+class HiddenValueText(unittest.TestCase):
+    """What the search finds, what it leaves alone, and that no finding repeats the value."""
+    NAMES = ("136Xe 0vbb half-life", "half-life of 76Ge", "half-life of ^{76}Ge", "2nubb half-life", "0νββ half-life of 136Xe",
+             "sin^2 2theta_13", "muon g-2 anomaly a_mu", "tau_{1/2} of 136Xe", "T_1/2 of 14C", "mass of the 125 GeV Higgs boson",
+             "offset on m (Run 2)", "BR(H->2 gamma)")
+    VALUES = ("hidden offset = −3.25 MeV", "hidden offset (3.25 MeV)", "hidden offset ~3.25 MeV", "hidden offset ≈ 3.25 MeV",
+              "hidden offset of about 3.25 MeV", "hidden offset by 3.25 MeV", "hidden offset equals 3.25", "hidden offset: 3.25",
+              "The blinding offset, 3.25 MeV, is applied", "hidden constant offset on the fitted mass of 3.25 MeV",
+              "blinding seed = 325", "The blinding seed is 325", "hidden value 3.25", "salt events: 12",
+              "number of salt events is 12", "12 injected salt events", "12 salt events", "hidden  offset \n of 3.25 MeV")
+    HARMLESS = ("The fit runs with the hidden offset on 10 toy samples.", "hidden offset 2 of the note",
+                "hidden offset, tested on 100 toys", "the hidden offset is described in section 3",
+                "10 toys with salt events", "salt events follow the procedure of 2025")
+
+    def messages(self, doc):
+        rep = report(doc)
+        return " ".join(f"{f.path} {f.message}" for f in rep.findings) + rms.markdown(rms.draft(doc), "SYNTHETIC", "synthetic")
+
+    def test_names_of_rare_event_parameters_are_no_value(self):
+        for name in self.NAMES:
+            with self.subTest(name=name):
+                self.assertEqual(added({**OFFSET, "hidden_parameter": name}), [])
+
+    def test_a_unit_is_no_isotope(self):
+        for text in ("3MeV", "3 MeV", "5Hz", "mass, 76 GeV", "mass = 3Ge"):
+            with self.subTest(text=text):
+                self.assertIn(GIVEN, [f[1] for f in added({**OFFSET, "hidden_parameter": text})])
+
+    def test_usual_forms_of_the_value_in_a_text_are_found(self):
+        for text in self.VALUES:
+            for blinding in (OFFSET, SALTING):
+                with self.subTest(text=text, mode=blinding["mode"]):
+                    self.assertIn(("error", GIVEN, "$.extension.notes"), added(blinding, notes=text))
+
+    def test_other_numbers_near_the_words_are_left_alone(self):
+        for text in self.HARMLESS:
+            with self.subTest(text=text):
+                self.assertNotIn(GIVEN, [f[1] for f in added(OFFSET, notes=text)])
+
+    def test_a_reference_that_gives_the_value(self):
+        for key, text in (("unblinding_record_ref", "offset 3.25 MeV"), ("procedure_ref", "seed 325")):
+            self.assertIn(("error", GIVEN, f"{B}.{key}"), added({**OFFSET, key: text}))
+
+    def test_dates_and_sections_in_the_blinding_block_are_no_value(self):
+        for extra in ({"approved_on": "2026-12-01"}, {"notes": "fixed in 2025, see section 4"}):
+            with self.subTest(extra=extra):
+                self.assertNotIn(GIVEN, [f[1] for f in added({**OFFSET, **extra})])
+
+    def test_no_message_path_or_review_repeats_the_value(self):
+        systematic = SPEC["extension"]["systematics"][0]
+        twice = [{**systematic, "name": "hidden offset 3.25 MeV"}] * 2
+        for name, doc in {
+                "mode": spec({"blinded": True, "mode": "hidden offset 3.25 MeV", "mask": MASK}),
+                "key in blinding": spec({**OFFSET, "offset 3.25 MeV": "x"}),
+                "nested key": spec({**OFFSET, "notes": {"offset 3.25 MeV": "x"}}),
+                "key elsewhere": spec(OFFSET, experiment_fields={"synthetic:hidden_offset_3.25_MeV": "x"}),
+                "repeated systematic": spec(OFFSET, systematics=twice),
+                "status": {**spec(OFFSET), "status": ["hidden offset 3.25 MeV"]},
+                "with a type error": {**spec({**OFFSET, "offset 3.25 MeV": "x"}), "status": 3}}.items():
+            with self.subTest(place=name):
+                self.assertNotIn("3.25", self.messages(doc))
+                if name != "with a type error":
+                    self.assertIn(GIVEN, [f.code for f in report(doc).findings])
+
+    def test_a_long_text_is_searched_quickly(self):
+        import time
+        for text in ("hidden offset" + " " * 20000 + "value" + " " * 20000 + "x", "hidden offset" + "_" * 40000,
+                     "hidden offset " * 4000, "blinding a " * 4000, "salt events " * 4000, "a" * 40000, "1" * 40000):
+            start = time.perf_counter()
+            report(spec({**OFFSET, "notes": text}, notes=text))
+            self.assertLess(time.perf_counter() - start, 5.0, text[:20])
+
+
 class Salting(unittest.TestCase):
     def test_the_mask_and_the_procedure_are_needed(self):
         mask = ("error", "measurement.blinding_mask_missing", f"{B}.mask")

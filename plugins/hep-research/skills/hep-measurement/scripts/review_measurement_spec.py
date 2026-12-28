@@ -67,7 +67,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root, also under python3 -I
-from contracts.validate import PLACEHOLDER_TOKENS, validate_artifact  # noqa: E402
+from contracts.validate import PLACEHOLDER_TOKENS, validate_artifact, without_hidden_values  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
@@ -354,6 +354,7 @@ def draft(doc: dict, vocab: Vocabulary | None = None, era_checks: bool = True, c
         found += proxy_species_findings(doc['extension'])
     if radiative_level_checks and isinstance(doc.get('extension'), dict):
         found += radiative_level_findings(doc['extension'])
+    found = without_hidden_values(doc, found)  # a blinded spec: no finding repeats the hidden value
     rank = {c: i for i, c in enumerate(BLOCKING)}
     errors = sorted((f for f in found if f[0] == 'error'), key=lambda f: (rank.get(f[1], len(BLOCKING)), f[2]))
     defects = [{'rank': i + 1, 'code': c, 'evidence': p, 'why': m,

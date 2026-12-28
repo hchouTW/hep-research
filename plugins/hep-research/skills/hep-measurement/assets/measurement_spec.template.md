@@ -48,9 +48,10 @@ agent never fills it, and no field authorizes unblinding.
 
 - **Never write the hidden value** (the offset, its seed, the number of salt events) anywhere in the spec. With
   `hidden-offset`, `salting` or a mode that is still `unknown`, a number in `blinding` is
-  `measurement.blinding_value_given`; the bounds of a mask, references and digits in names such as X(3872) are allowed.
-  Elsewhere in the spec the check finds only a number next to words such as "hidden offset". No finding is not proof
-  that nothing leaks.
+  `measurement.blinding_value_given`; the bounds of a mask, references, dates and digits in names such as X(3872)
+  or 76Ge are allowed. If a name with digits is reported, write it without them ("half-life of the signal isotope").
+  Elsewhere in the spec the check finds only a number tied to words such as "hidden offset", "blinding seed" or "salt
+  events". No finding is not proof that nothing leaks.
 - **The mode protects no data.** It describes the analysis. An offset on the result alone does not blind the inputs:
   whoever can run the analysis on them can compute the result. The project's `blinding` block and the custodian's
   release protect the data, and neither reads the mode.

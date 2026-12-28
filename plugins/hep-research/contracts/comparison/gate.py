@@ -614,7 +614,8 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
             continue  # both sides end at one stated level without radiation: two different factors, nothing twice
         if corrected(name) and name in described | by_plan:  # a step in another spelling did not move the level (_apply)
             twice.add(name)
-            _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and applied to the prediction too",
+            _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and " + (
+                "applied to the prediction too" if name in by_plan else "the prediction contains it (its included_corrections)"),
                 "apply each correction on one side only")
         elif name in by_plan and name not in noted:
             noted.add(name)
