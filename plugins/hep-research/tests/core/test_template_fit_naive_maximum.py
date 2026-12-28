@@ -115,7 +115,8 @@ class Maximum(unittest.TestCase):
 
     def test_negative_control_one_start(self):
         doc = case("five")
-        with mock.patch.object(TF, "_fit_naive", lambda fit, total: fit(None), create=True):
+        with mock.patch.object(TF, "_fit_naive", lambda fit, total: fit(None), create=True), \
+                mock.patch.object(TF, "_polish", lambda ll, x, data, probs: x, create=True):
             self.assertLess(log_l(doc, naive(doc)), log_l(doc, list(YIELDS["five"].values())) - 0.1)
 
 

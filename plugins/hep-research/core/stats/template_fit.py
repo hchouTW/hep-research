@@ -117,6 +117,7 @@ from typing import Any
 from core import trace
 from core.stats import _caps, applicability
 from core.stats._linalg import solve
+from core.stats.fit_diagnostics import FitError, bounded_minimum
 from core.protected.guard import guard, protected_main
 from core.stats.statistical_toys import ToyError, _num, _seed, _std, _toys, poisson_draw
 
@@ -306,6 +307,34 @@ def _diagnostics(infos, ll_max, cov, y, unsupported) -> dict:
 FAILED_OUTCOMES = {"infeasible", "not-converged"}
 
 
+POLISH_MIN_GAIN = 1e-4      # a rise of ln L (0.014 standard deviations) below which the end point of the search is kept
+
+
+def _polish(ll, x, data, probs):
+    """The maximum of ll near x (the yields, then any nuisance values) by fit_diagnostics.bounded_minimum when ll is
+    higher there than at x by more than POLISH_MIN_GAIN, else x itself. A search whose steps and tolerance suit the large
+    yields can stop far from the best value of a yield of a few events. The unit of a yield is 50 times its error with the
+    others held; probs: the bin contents of each template for a unit yield."""
+    k = len(probs)
+    nu = [sum(v * p[i] for v, p in zip(x, probs)) for i in range(len(data))]
+    info = [sum(n * (p[i] / v) ** 2 for i, (n, v) in enumerate(zip(data, nu)) if n > 0 and v > 0) for p in probs]
+    unit = [50.0 / math.sqrt(v) if v > 0 else max(1.0, y) for v, y in zip(info, x)] + [1.0] * (len(x) - k)
+
+    def point(u):
+        z = [t * w for t, w in zip(u, unit)]
+        return [max(v, YIELD_FLOOR) for v in z[:k]] + z[k:]
+
+    def neg(u):
+        v = ll(point(u))
+        return -v if v > NEG / 2 else math.inf
+    try:
+        best = point(bounded_minimum(neg, [v / w for v, w in zip(x, unit)],
+                                     [(YIELD_FLOOR / w, None) for w in unit[:k]] + [(None, None)] * (len(x) - k)))
+    except FitError:
+        return x
+    return best if ll(best) > ll(x) + POLISH_MIN_GAIN else x
+
+
 def _fit_yields_full(data, m, mc, kind: str, start=None):
     """(yields, covariance or None, ll_max, diagnostics) for kind 'naive' or 'bb'."""
     k = len(m)
@@ -322,7 +351,13 @@ def _fit_yields_full(data, m, mc, kind: str, start=None):
     x, val = _nelder_mead(neg, x0, steps, info=i1)
     x, val = _nelder_mead(neg, x, [0.05 * max(v, 1.0) for v in x], info=i2)
     y = [max(v, 1e-9) for v in x]
-    cov = _hessian_cov(lambda z: ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True), y)
+    better = _polish(lambda z: ll_fn(data, m, mc, z, True), y, data, [[c / t for c in row] for row, t in zip(m, mc)])
+    if better is not y:
+        y, val = better, neg(better)
+
+    def top(z):
+        return ll_fn(data, m, mc, [max(v, 1e-9) for v in z], True)
+    cov = _hessian_cov(top, y)
     # only the naive fit can be infeasible: Barlow-Beeston lets a template's true content be positive where its MC has none
     return y, cov, -val, _diagnostics([i1, i2], -val, cov, y, _unsupported_bins(data, m) if kind == "naive" else [])
 
@@ -920,8 +955,10 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
         infos = [i3]
     else:
         full = full0
+    top = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True)  # noqa: E731
+    full = _polish(top, full, data, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind)
-    inv = _hessian_cov(lambda z: _ll_w(data, w, t_tot, c, nuis, z, kind, True), full)
+    inv = _hessian_cov(top, full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     unsupported = [i for i, n in enumerate(data) if n > 0 and all(row[i] <= 0 for row in w)
@@ -1325,8 +1362,10 @@ def _fit_eff_full(counts, w, s2, t_tot, nuis, empty=(), start=None):
         fneg = lambda z: -_ll_eff(counts, w, s2, t_tot, nuis, z, empty) if min(z[:k]) > 0 else 1e300  # noqa: E731
         full, _ = _joint_min(fneg, full, [max(abs(v), 1.0) for v in y0] + [1.0] * nth, k, i3)
         infos = [i3]
+    top = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True)  # noqa: E731
+    full = _polish(top, full, counts, [[v / t for v in row] for row, t in zip(w, t_tot)])
     ll = lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty)  # noqa: E731
-    inv = _hessian_cov(lambda z: _ll_eff(counts, w, s2, t_tot, nuis, z, empty, True), full)
+    inv = _hessian_cov(top, full)
     cov = [row[:k] for row in inv[:k]] if inv is not None else None
     llv = ll(full)
     return full[:k], full[k:], cov, llv, _diagnostics(infos, llv, cov, full[:k], [])
