@@ -6,7 +6,8 @@
   search or successive halving, with grouped folds and one record per trial (failed and timed-out ones too). `plan`, `run`, `collect`; a
   stopped run is resumed, and the trials can run as a campaign of the batch adapter. The value of the winner carries the label
   `optimization-biased`. `confirm` compares it with a reference configuration on events that no trial used (outer folds, a test split or a
-  second table) and says better, worse, no better, or inconclusive when the events could not have shown the declared smallest effect.
+  second table) and says better, worse, no better (a gain of the declared smallest effect is excluded) or inconclusive. Every confirmation of a
+  search is registered, numbered and listed; later ones use a stricter level.
 
 **`skills/hep-ml/README.md`**: take `search_hyperparameters.py` out of the line "In preparation" and add to the list:
 

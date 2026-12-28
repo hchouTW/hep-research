@@ -22,9 +22,15 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
              changes which groups form the validation part, "groups" resamples the groups, "seed" changes the seed of the
              trainer only and is refused when it gives the same model twice (a BDT without subsampling).
   verdict    from compare_model_runs.py with per-event scores: better-than-reference, worse-than-reference,
-             no-better-than-reference (only when a gain of confirm.smallest_effect would have been seen with 80%
-             probability) or inconclusive (status incomplete, exit 3; always below 10 effective unused groups). For outer
-             folds the scores become ranks inside their fold, and the interval is widened by sqrt(1 + K/(K-1)).
+             no-better-than-reference (the interval includes zero and excludes a gain of confirm.smallest_effect) or
+             inconclusive (it includes both, or fewer than 10 effective unused groups; status incomplete, exit 3).
+             detectable_effect is the true gain that is seen with 80% probability at this level; it decides nothing. For
+             outer folds the scores become ranks inside their fold, and the interval is widened by sqrt(1 + K/(K-1)).
+  sequence   every confirmation with other events is registered in confirmations/ before it starts and keeps its number;
+             confirm and collect list them all. From the second on, the label repeated-confirmation is set and number k
+             uses the level 1 - (1 - confirm.level)/k. A search in another folder is not known here.
+  new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
+             when rows have the features and label of searched ones, unless the features repeat between groups anyway.
 
 Input of plan, --config JSON (paths are relative to its folder):
   {"trainer": "train_bdt"|"train_classifier"|"none", "events": TABLE, "features": [...], "label": COL, "group": COL or [COLS],
@@ -43,12 +49,14 @@ Input of plan, --config JSON (paths are relative to its folder):
   command runs without a shell, in the folder of the configuration, with {scores} (CSV id, fold, label, weight, score),
   {run_dir}, {params} (JSON file), {seed} and {budget} filled in. With trainer "none" it trains by itself: no table, no
   folds, no confirm, and only {params}, {seed} and {budget}.
-Output: search.json, samples/, rounds/, trials/ (one record per trial, failed ones too) and confirmation-*/ in --out-dir; one
+Output: search.json, samples/, rounds/, trials/ (one record per trial, failed ones too), confirmations/ and confirmation-*/ in --out-dir; one
 JSON object on stdout with "status" and "status_label" (--status, default unvalidated).
+Stopping: SIGTERM, SIGINT (Ctrl-C) and SIGHUP end the running trainings too, exit 3, and leave no record of them; after
+SIGKILL they run on.
 Resume: run and confirm skip what is recorded, so a stopped call is simply repeated. A failed or timed-out trial stays
 recorded; run --retry-failed trains it again.
 Batch: plan prints the command for batch_campaign.py plan; the folder must be visible from the nodes. One campaign for each
-round: collect --campaign DIR, then plan --round R for the next.
+round: collect --campaign DIR, then plan --round R for the next. In collect a success replaces a recorded failure.
 Limits: a small budget favours points that learn fast (a small learning rate can lose in an early round). confirm runs
 here with --jobs trainings at a time; it is not split into chunks. A training has one thread (n_threads of the BDT)
 unless OMP_NUM_THREADS is set. A resampled table repeats a group as a weight.
@@ -82,12 +90,14 @@ import itertools
 import json
 import math
 import os
+import re
 import shlex
 import signal
 import string
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -97,6 +107,7 @@ HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[2]
 for _folder in (HERE, HERE.parent / "assets", PLUGIN):
     sys.path.insert(0, str(_folder))
+import apply_bdt  # noqa: E402
 import compare_model_runs  # noqa: E402
 import fold_rules  # noqa: E402
 import table_reader  # noqa: E402
@@ -108,6 +119,8 @@ TRAIN_BDT, TRAIN_NETWORK = HERE / "train_bdt.py", HERE.parent / "assets" / "trai
 COMPARE, SPLIT_CHECK = HERE / "compare_model_runs.py", HERE / "check_split_integrity.py"
 CAMPAIGN = "<plugin root>/adapters/batch-schedulers/batch_campaign.py"  # printed for the user, never loaded or started
 PLAN_FORMAT, ROUND_FORMAT, TRIAL_FORMAT = "hep-ml-search-plan/1", "hep-ml-search-round/1", "hep-ml-search-trial/1"
+CONFIRMATION_FORMAT, REPEATED = "hep-ml-search-confirmation/1", "repeated-confirmation"
+OTHER_MODEL_ATTEMPTS = 5
 BIASED = "optimization-biased"
 MIN_EFFECTIVE_GROUPS = 10.0  # [Proposal] below this the bootstrap over the unused groups says too little
 PERFORMANCE_RESAMPLES = 500
@@ -140,6 +153,10 @@ class Stop(Exception):
     def __init__(self, status, **fields):
         super().__init__(fields.get("reason") or fields.get("error"))
         self.status, self.fields = status, fields
+
+
+class Interrupted(BaseException):
+    """SIGTERM, SIGINT or SIGHUP. No Exception, so that nothing records a stopped training as a failed one."""
 
 
 class TrialError(Exception):
@@ -282,6 +299,16 @@ def check_parameters(name: str, given, trainer: str) -> None:
         raise InputError(f"{name}: {taken} are set by the search itself")
     if bad := sorted(k for k in given if not k.isidentifier()):
         raise InputError(f"{name}: {bad} are no parameter names (letters, digits and _)")
+    if trainer == "train_classifier":
+        check_full_names(name, given)
+
+
+def check_full_names(name: str, given) -> None:
+    """The network trainer accepts the beginning of an option: "see" would set --seed, under another name in the records."""
+    options = {o.replace("-", "_") for o in re.findall(r'add_argument\(\s*"--([a-z0-9-]+)"', TRAIN_NETWORK.read_text(encoding="utf-8"))}
+    for key in sorted({k.replace("-", "_") for k in given} - options):
+        if meant := sorted(o for o in options | NETWORK_RESERVED if o.startswith(key)):
+            raise InputError(f"{name}: {key!r} is no option of train_classifier.py but the beginning of {meant}; write the full name")
 
 
 def load_config(path) -> tuple[dict, list[str]]:
@@ -403,6 +430,8 @@ def check_table_keys(cfg: dict, defaults: list[str]) -> None:
     options, trainer = cfg["trainer_options"], cfg["trainer"]
     if taken := sorted((BDT_RESERVED if trainer == "train_bdt" else NETWORK_RESERVED) & {k.replace("-", "_") for k in options}):
         raise InputError(f"trainer_options: {taken} are set by the search itself")
+    if trainer == "train_classifier":
+        check_full_names("trainer_options", options)
     if trainer == "train_bdt":
         if options.get("negative_weights") not in ("reject", "abs-train-signed-eval", "drop"):
             raise InputError("trainer_options needs negative_weights: reject, abs-train-signed-eval or drop (no default)")
@@ -573,17 +602,27 @@ def held_out_parts(cfg: dict, base: Path, events: dict) -> dict:
 
 # ---------------------------------------------------------------- what the trainers read
 
-def write_training_input(cfg: dict, folder: Path, name: str, events: dict, fold, folds: int, scored: list[int], salt: str) -> dict:
+def hash_order(names, salt: str):
+    """The place of every group in the order of the salted hashes."""
+    np = numpy()
+    hashes = [fold_rules.group_hash(str(g), salt) for g in names]
+    place = np.empty(len(names), dtype=np.int64)
+    place[sorted(range(len(names)), key=lambda i: (hashes[i], str(names[i])))] = np.arange(len(names))
+    return place
+
+
+def write_training_input(cfg: dict, folder: Path, name: str, events: dict, fold, folds: int, scored: list[int], salt: str,
+                         position=None) -> dict:
     """The table (and for a network the manifests) of one training call. Fold f of the table is scored by a model that
-    was trained on the other folds. The salt decides which groups go into the validation part."""
+    was trained on the other folds. The salt decides which groups go into the validation part; for a BDT, position (one
+    number per row, the same for a group) can be given instead."""
     np = numpy()
     names, index = np.unique(events["group"], return_inverse=True)
     if cfg["trainer"] == "train_bdt":  # its rule for an integer key: fold = key mod K; the validation part hashes the key
-        hashes = [fold_rules.group_hash(str(g), salt) for g in names]
-        position = np.empty(len(names), dtype=np.int64)
-        position[sorted(range(len(names)), key=lambda i: (hashes[i], str(names[i])))] = np.arange(len(names))
+        if position is None:
+            position = hash_order(names, salt)[index]
         arrays = {**{f: events["x"][:, j] for j, f in enumerate(cfg["features"])}, ID: events["id"], LABEL: events["y"],
-                  WEIGHT: events["w"], KEY: position[index] * folds + fold}
+                  WEIGHT: events["w"], KEY: position * folds + fold}
 
         def save(path):
             with open(path, "wb") as handle:
@@ -611,24 +650,67 @@ def write_training_input(cfg: dict, folder: Path, name: str, events: dict, fold,
     return {"table": f"{name}.csv", "manifests": manifests}
 
 
+STARTED: set = set()  # the running programs that this process started
+STOPPED: list = []  # name of the signal that ended this call
+
+
+def end_program(program) -> None:
+    """End a program that this process started, together with the programs of its own session."""
+    if program.poll() is None:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(program.pid, signal.SIGKILL)
+
+
+def interrupt(number, frame):
+    if STOPPED:
+        return
+    STOPPED.append(signal.Signals(number).name)
+    for program in list(STARTED):
+        end_program(program)
+    raise Interrupted(STOPPED[0])
+
+
+@contextlib.contextmanager
+def ended_by_signals():
+    """SIGTERM, SIGINT and SIGHUP end the trainings of this process too. Handlers exist in the main thread only."""
+    STOPPED.clear()
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    before = {s: signal.signal(s, interrupt) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
 def call(arguments: list, timeout, cwd=None, threads=1) -> subprocess.CompletedProcess:
     """Run a program. After the timeout it is ended together with the programs it started. The number of threads is fixed
     and does not follow the machine, so that --jobs trainings share it and a sum comes out the same everywhere."""
     limits = {name: os.environ.get(name, str(threads)) for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+    if STOPPED:
+        raise Interrupted(STOPPED[0])
     try:
         trainer_run = subprocess.Popen([str(a) for a in arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                                   text=True, errors="replace", cwd=cwd, start_new_session=True, env={**os.environ, **limits})
+                                       text=True, errors="replace", cwd=cwd, start_new_session=True, env={**os.environ, **limits})
     except OSError as exc:
         raise TrialError(f"cannot start {arguments[0]}: {exc}") from exc
+    STARTED.add(trainer_run)
     try:
+        if STOPPED:  # the signal came between the start and the line above
+            raise Interrupted(STOPPED[0])
         out, err = trainer_run.communicate(timeout=timeout)
     except BaseException as exc:
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(trainer_run.pid, signal.SIGKILL)
+        end_program(trainer_run)
         trainer_run.communicate()
         if isinstance(exc, subprocess.TimeoutExpired):
             raise TrialError(f"stopped after trial_timeout_s = {timeout:g}", "timed-out") from None
         raise
+    finally:
+        STARTED.discard(trainer_run)
+    if STOPPED:
+        raise Interrupted(STOPPED[0])
     return subprocess.CompletedProcess(arguments, trainer_run.returncode, out, err)
 
 
@@ -831,7 +913,7 @@ def check_sample(cfg: dict, name: str, events: dict, fold, folds: int) -> None:
 def plan(args) -> tuple[str, dict]:
     cfg, defaults = load_config(args.config)
     base, out = Path(args.config).resolve().parent, Path(args.out_dir).resolve()
-    if args.chunk_size < 1:
+    if args.chunk_size is not None and args.chunk_size < 1:
         raise InputError("--chunk-size must be at least 1")
     events_path = base / cfg["events"] if cfg["trainer"] != "none" else None
     identity = {"config": cfg, "events": file_hash(events_path) if events_path else None,
@@ -847,10 +929,11 @@ def plan(args) -> tuple[str, dict]:
         document = new_plan(cfg, base, out, events_path, identity)
         write_whole(path, document)
     trials = plan_round(document, out, args.round, args.chunk_size)
+    campaign = max(campaign_files(out, args.round), key=chunk_size_of) if args.chunk_size is None else campaign_file(out, args.round, args.chunk_size)
     report = {"manifest": str(path), "plan": document["plan"], "round": args.round, "rounds": document["schedule"],
               "searches": {name: {k: s[k] for k in ("rows", "groups", "unused_rows")} for name, s in document["searches"].items()},
               "trials_in_round": len(trials), "duplicate_points": document["duplicate_points"], "budget": budget_record(document),
-              "warnings": plan_warnings(document), "batch": batch_commands(path, args.round), "defaults_used": defaults}
+              "warnings": plan_warnings(document), "batch": batch_commands(path, args.round, campaign), "defaults_used": defaults}
     return "ok", report
 
 
@@ -927,7 +1010,7 @@ def load_round(document: dict, folder: Path, number: int) -> list[dict]:
     return content["trials"]
 
 
-def plan_round(document: dict, folder: Path, number: int, chunk_size: int = 1) -> list[dict]:
+def plan_round(document: dict, folder: Path, number: int, chunk_size: int | None = None) -> list[dict]:
     """The trials of a round. A later round holds the best points of the round before; it needs all its records."""
     if not 0 <= number < len(document["schedule"]):
         raise InputError(f"round {number} does not exist; the search has {len(document['schedule'])}, counted from 0")
@@ -952,21 +1035,30 @@ def plan_round(document: dict, folder: Path, number: int, chunk_size: int = 1) -
     else:
         write_whole(path, {"format": ROUND_FORMAT, "plan": document["plan"], "round": number, "trials": trials})
     job = f"hpsearch-{document['plan'][7:19]}-round{number}"
-    write_whole(campaign_file(folder, number), make_manifest(job, len(trials), chunk_size, cfg["seed"]))
+    if chunk_size is not None or not campaign_files(folder, number):  # one file per chunk size: a running campaign keeps its own
+        size = chunk_size or 1
+        write_whole(campaign_file(folder, number, size), make_manifest(job, len(trials), size, cfg["seed"]))
     return trials
 
 
-def campaign_file(folder: Path, number: int) -> Path:
-    return folder / "rounds" / f"round{number}-campaign.json"
+def campaign_file(folder: Path, number: int, chunk_size: int) -> Path:
+    return folder / "rounds" / f"round{number}-campaign-chunks-of-{chunk_size}.json"
 
 
-def batch_commands(path: Path, number: int) -> dict:
+def campaign_files(folder: Path, number: int) -> list[Path]:
+    return sorted((folder / "rounds").glob(f"round{number}-campaign-chunks-of-*.json"))
+
+
+def chunk_size_of(path: Path) -> int:
+    return int(path.stem.rsplit("-", 1)[1])
+
+
+def batch_commands(path: Path, number: int, campaign: Path) -> dict:
     def text(value):
         return shlex.quote(str(value).replace("{", "{{").replace("}", "}}"))
     worker = " ".join([text(sys.executable), "-B", text(Path(__file__).resolve()), "run", "--manifest", text(path), "--round", str(number),
                        "--start", "{start}", "--stop", "{stop}", "--out", "{out}"])
-    campaign = campaign_file(path.parent, number)
-    return {"campaign_manifest": str(campaign), "worker_command": worker,
+    return {"campaign_manifest": str(campaign), "chunk_size": chunk_size_of(campaign), "worker_command": worker,
             "plan_command": " ".join(["python3", shlex.quote(CAMPAIGN), "plan", "--config", "<your batch configuration>", "--manifest",
                                       shlex.quote(str(campaign)), "--cmd", shlex.quote(worker)]),
             "note": "one campaign_dir per round; submit only with batch_campaign.py and your approval; then collect --campaign "
@@ -1096,17 +1188,21 @@ def run(args) -> tuple[str, dict]:
 
 # ---------------------------------------------------------------- collect
 
-def take_campaign(document: dict, folder: Path, campaign: Path) -> int:
-    """Copy the trial records out of the collected chunks of a campaign. Returns how many were new."""
+def take_campaign(document: dict, folder: Path, campaign: Path) -> dict:
+    """Copy the trial records out of the collected chunks of a campaign, and count them. A success replaces a recorded
+    failure (a retry, or a chunk that came after --missing-as-failed), never the reverse."""
     if not (campaign / "chunks").is_dir():
         raise InputError(f"{campaign} is no campaign folder (no chunks/)")
     digest = read_json(campaign / "manifest.json", "campaign manifest")
     digest = digest.get("manifest_hash") if isinstance(digest, dict) else None
-    number = next((r for r in range(len(document["schedule"])) if campaign_file(folder, r).is_file()
-                   and read_json(campaign_file(folder, r), "campaign manifest").get("manifest_hash") == digest), None)
-    if number is None:
+
+    def is_planned(path):
+        planned = read_json(path, "campaign manifest")
+        return isinstance(planned, dict) and planned.get("manifest_hash") == digest
+    number = next((r for r in range(len(document["schedule"])) if any(map(is_planned, campaign_files(folder, r)))), None)
+    if number is None or digest is None:
         raise InputError(f"{campaign} is no campaign of a round of this search")
-    trials, copied = load_round(document, folder, number), 0
+    trials, counts = load_round(document, folder, number), {"records_from_campaign": 0, "failures_replaced": 0, "too_late": 0}
     for path in sorted((campaign / "chunks").glob("*.json")):
         chunk = read_json(path, "chunk")
         result = chunk.get("result") if isinstance(chunk, dict) else None
@@ -1119,12 +1215,19 @@ def take_campaign(document: dict, folder: Path, campaign: Path) -> int:
         for trial, record in zip(planned, records):
             check_record(record, trial, document["plan"], path)
             target = record_file(folder, trial)
-            if not target.exists():
+            stored = check_record(read_json(target, "trial record"), trial, document["plan"], target) if target.exists() else None
+            if stored is None:
                 write_whole(target, record)
-                copied += 1
-            elif without_time(check_record(read_json(target, "trial record"), trial, document["plan"], target)) != without_time(record):
+                counts["records_from_campaign"] += 1
+            elif record["status"] == "ok" and stored["status"] != "ok":
+                if round_file(folder, number + 1).exists():
+                    counts["too_late"] += 1  # the next round was planned from the failure
+                else:
+                    write_whole(target, record)
+                    counts["failures_replaced"] += 1
+            elif record["status"] == stored["status"] == "ok" and without_time(stored) != without_time(record):
                 raise InputError(f"{path} and {target} hold different results of {trial['id']}")
-    return copied
+    return counts
 
 
 def without_time(record: dict) -> dict:
@@ -1195,7 +1298,7 @@ def at_edge(cfg: dict, params: dict) -> list[str]:
 
 def collect(args) -> tuple[str, dict]:
     document, folder = load_plan(args.manifest), Path(args.manifest).resolve().parent
-    copied = take_campaign(document, folder, Path(args.campaign)) if args.campaign else 0
+    taken = take_campaign(document, folder, Path(args.campaign)) if args.campaign else {}
     if args.missing_as_failed:
         for number in range(len(document["schedule"])):
             if round_file(folder, number).is_file():
@@ -1210,16 +1313,130 @@ def collect(args) -> tuple[str, dict]:
     return status, {"status_labels": list(dict.fromkeys([args.status, BIASED])),
                     "note": "the objective of a winner is the largest of many trials on the events that chose it: it is too good on "
                             "average and is not the performance of the model. confirm gives that, on events that no trial used",
-                    **({"records_from_campaign": copied} if args.campaign else {}), **report}
+                    **taken, **report, "confirmations": confirmations_of(document, folder)}
 
 
 # ---------------------------------------------------------------- confirm
 
-def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict]:
-    """What was kept unused, and {name: (events searched, events unused, parameters of the winner)}."""
+def same_names(known: set[str], others: set[str]) -> dict[str, str]:
+    """{name: the known name it equals}: as text without regard to case, or as a number up to rounding (007 and 7, 7.0000001
+    and 7), by the rule of apply_bdt.py."""
+    numbers, lower = apply_bdt.KnownTexts(known), {k.casefold(): k for k in known}
+    found = {o: o if o in known else numbers.other_text(o) or lower.get(o.casefold()) for o in others}
+    return {o: k for o, k in found.items() if k is not None}
+
+
+def shared_groups(cfg: dict, searched, others) -> list[tuple[str, str]]:
+    """(group, the group of the searched table that it equals), compared column by column."""
+    def parts(groups):
+        return {g: (g,) if len(cfg["group"]) == 1 else tuple(json.loads(g)) for g in set(groups.tolist())}
+    known, new_names = parts(searched), parts(others)
+    columns = [same_names({k[i] for k in known.values()}, {p[i] for p in new_names.values()}) for i in range(len(cfg["group"]))]
+    written = {names: g for g, names in known.items()}
+    pairs = ((g, written.get(tuple(c.get(p) for c, p in zip(columns, names)))) for g, names in new_names.items())
+    return sorted((g, k) for g, k in pairs if k is not None)
+
+
+def identical_rows(searched: dict, other: dict) -> tuple[int, float]:
+    """Rows of the other table with the features and label of a searched row, in single precision, and the number expected
+    by chance: the fraction of searched rows that occur again in another searched group."""
+    np = numpy()
+    with np.errstate(over="ignore"):
+        rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
+    rows[rows == 0] = 0.0  # one form of zero and of nan
+    rows[np.isnan(rows)] = np.nan
+    rows = np.ascontiguousarray(rows)
+    index = np.unique(rows.view(np.dtype((np.void, rows.shape[1] * 4))).ravel(), return_inverse=True)[1].ravel()
+    count = len(searched["y"])
+    group = np.unique(searched["group"], return_inverse=True)[1]
+    first, last = np.full(index.max() + 1, len(group)), np.full(index.max() + 1, -1)
+    np.minimum.at(first, index[:count], group)
+    np.maximum.at(last, index[:count], group)
+    found = int((last[index[count:]] >= 0).sum())
+    return found, float((first != last)[index[:count]].mean()) * len(other["y"])
+
+
+def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
+    """Refuse a table that holds events of the search, by group, id or content. Returns what was found and not checked."""
+    if shared := shared_groups(cfg, searched["group"], other["group"]):
+        raise InputError(f"{len(shared)} groups of {path} are also in the searched table, first {shared[0][0]!r} (there {shared[0][1]!r}). Leave "
+                         "them out; if they only have the same number, add a column that tells the samples apart to group")
+    unknown = []
+    if cfg["id"]:
+        if same := same_names(set(searched["id"].tolist()), set(other["id"].tolist())):
+            first = min(same)
+            raise InputError(f"{len(same)} ids of {path} are also in the searched table, first {first!r} (there {same[first]!r}). Leave these "
+                             "events out; if only the numbering is the same, make the ids different in the two tables")
+    else:
+        unknown.append("ids: the configuration names no id column")
+    found, chance = identical_rows(searched, other)
+    if found > 1.5 * chance + 5.0 * math.sqrt(chance):
+        raise InputError(f"{found} rows of {path} have the features and label of a searched event (single precision); {chance:.3g} are expected "
+                         "from the repetitions between the groups of the searched table. They are events of the search under other names: "
+                         "leave them out")
+    if found:
+        unknown.append(f"content: {found} rows equal a searched row, as many as features that repeat between groups explain, so a copied event "
+                       "would not be noticed by its content")
+    unknown.append("copies whose features were changed, for example by another calibration or by rounding")
+    return {"identical_rows": found, "not_checked": unknown}
+
+
+# ---------------------------------------------------------------- the confirmations of a search
+
+def confirmations_of(document: dict, folder: Path) -> list[dict]:
+    """Every confirmation of this search in the order of their start, from confirmations/<number>.json."""
+    found = []
+    for path in sorted((folder / "confirmations").glob("[0-9]*.json")):
+        record = read_json(path, "confirmation record")
+        if not isinstance(record, dict) or record.get("format") != CONFIRMATION_FORMAT or record.get("plan") != document["plan"] \
+                or record.get("number") != len(found) + 1 or not isinstance(record.get("key"), str):
+            raise InputError(f"{path} is no confirmation record of this search, or one before it is missing")
+        found.append(record)
+    return found
+
+
+def register_confirmation(document: dict, folder: Path, key: str, source: str, data) -> dict:
+    """The record of this confirmation, written before its first training. The same events keep their number."""
+    while True:
+        before = confirmations_of(document, folder)
+        if known := next((r for r in before if r["key"] == key), None):
+            return known
+        record = {"format": CONFIRMATION_FORMAT, "plan": document["plan"], "number": len(before) + 1, "key": key, "source": source,
+                  "table": None if data is None else Path(data).name, "verdict": None, "outcome": "started, no result recorded"}
+        path = confirmation_file(folder, record["number"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle, name = tempfile.mkstemp(dir=path.parent, prefix=".part-")
+        with os.fdopen(handle, "w", encoding="utf-8") as part:
+            json.dump(record, part, indent=1)
+        try:
+            os.link(name, path)  # fails if another call took this number meanwhile
+            return record
+        except FileExistsError:
+            continue
+        finally:
+            Path(name).unlink()
+
+
+def confirmation_file(folder: Path, number: int) -> Path:
+    return folder / "confirmations" / f"{number:04d}.json"
+
+
+def place_in_the_sequence(cfg: dict, number: int, total: int, others: list[dict]) -> dict:
+    """What a reader must know about the other confirmations of the same search, and the level that follows."""
+    level = cfg["confirm"]["level"] if number == 1 else 1.0 - (1.0 - cfg["confirm"]["level"]) / number
+    bound = (1.0 - cfg["confirm"]["level"]) * math.fsum(1.0 / k for k in range(1, total + 1))
+    return {"number": number, "of": total, "level": level,
+            "others": [{k: r.get(k) for k in ("number", "source", "table", "outcome", "verdict", "difference", "interval", "level")} for r in others],
+            "note": "the only confirmation of this search so far" if total == 1 else
+            f"confirmation {number} of {total} of the same search. Report all of them, not the one with the best verdict. Confirmation k uses the "
+            f"level 1 - (1 - {cfg['confirm']['level']:g})/k; the probability of at least one false claim among the {total} is then at most {min(bound, 1.0):.3g}"}
+
+
+def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict]:
+    """What was kept unused, {name: (events searched, events unused, parameters of the winner)}, and the checks of a new table."""
     cfg, base = document["config"], Path(document["config_folder"])
     if cfg["trainer"] == "none":
-        return "none", {}
+        return "none", {}, {}
     path = base / cfg["events"]
     if file_hash(path) != document["events"]:
         raise InputError(f"{path} was changed after plan read it")
@@ -1227,13 +1444,10 @@ def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict]:
     parts = held_out_parts(cfg, base, events)
     if args.confirm_data:
         other = read_events(cfg, Path(args.confirm_data))
-        shared = sorted(set(events["group"].tolist()) & set(other["group"].tolist()))
-        if shared:
-            raise InputError(f"{len(shared)} groups of {args.confirm_data} are also in the searched table, first {shared[0]!r}. Leave them "
-                             "out; if they only have the same number, add a column that tells the samples apart to group")
-        return "confirm-data", {"all": (subset(events, parts["all"][0]), other, winners["all"])}
+        checks = check_new_events(cfg, args.confirm_data, events, other)
+        return "confirm-data", {"all": (subset(events, parts["all"][0]), other, winners["all"])}, checks
     kept = {name: (subset(events, rows), subset(events, unused), winners[name]) for name, (rows, unused) in parts.items() if unused.any()}
-    return ("outer folds" if cfg["nested"] else "split manifest" if kept else "none"), kept
+    return ("outer folds" if cfg["nested"] else "split manifest" if kept else "none"), kept, {}
 
 
 def replica_scores(cfg: dict, folder: Path, name: str, searched: dict, unused: dict, params: dict, replica: int) -> dict:
@@ -1260,12 +1474,13 @@ def replica_scores(cfg: dict, folder: Path, name: str, searched: dict, unused: d
         rows = np.append(copies > 0, np.ones(len(unused["y"]), bool))
         events, fold = subset(events, rows), fold[rows]
     salt = f"{cfg['seed']}:replica:{replica if vary == 'split' else 0}"
-    with tempfile.TemporaryDirectory(prefix="hpsearch-") as work_name:
-        work = Path(work_name)
-        # two folds: the model that scores fold 1 (unused) is trained on fold 0 (searched) alone; the BDT trainer also
-        # trains a model the other way round, which is not used
-        inputs = write_training_input(cfg, work, "confirm", events, fold, 2, [1], salt)
-        scores, hashes = train(cfg, work, inputs, 2, params, seed, work)
+    # two folds: the model that scores fold 1 (unused) is trained on fold 0 (searched) alone
+    if cfg["trainer"] == "train_bdt":
+        scores, hashes = train_beside_copies(cfg, events, fold, params, seed, salt)
+    else:
+        with tempfile.TemporaryDirectory(prefix="hpsearch-") as work_name:
+            inputs = write_training_input(cfg, Path(work_name), "confirm", events, fold, 2, [1], salt)
+            scores, hashes = train(cfg, Path(work_name), inputs, 2, params, seed, Path(work_name))
     found = dict(zip(scores["id"].tolist(), scores["s"].tolist()))
     kept = {"s": np.array([found[f"u{i}"] for i in range(len(unused["y"]))]), "model_hash": hashes[-1]}
 
@@ -1274,6 +1489,33 @@ def replica_scores(cfg: dict, folder: Path, name: str, searched: dict, unused: d
             np.savez(handle, **kept)
     write_whole(path, save)
     return kept
+
+
+def train_beside_copies(cfg: dict, events: dict, fold, params: dict, seed: int, salt: str) -> tuple[dict, list[str]]:
+    """The BDT trainer also trains a model the other way round, on fold 1, which is not used here but would fail the whole
+    call when fold 1 is small. So fold 1 holds copies of the searched events besides the unused ones, which have no weight.
+    If the other model still fails, the copies get another validation part; the wanted model stays the same."""
+    np = numpy()
+    searched = subset(events, fold == 0)
+    whole_table = {k: np.concatenate([v, searched[k]]) for k, v in events.items()}
+    whole_table["id"] = np.concatenate([events["id"], np.char.add("copy-", searched["id"])])
+    whole_table["w"][:len(fold)][fold == 1] = 0.0
+    both = np.append(fold, np.ones(len(searched["y"]), int))
+    names, index = np.unique(events["group"], return_inverse=True)
+    own = hash_order(names, salt)[index]
+    timeout = cfg["trial_timeout_s"]
+    doubled = {**cfg, "trial_timeout_s": None if timeout is None else 2 * timeout}  # two models of this size are trained
+    for attempt in range(OTHER_MODEL_ATTEMPTS):
+        position = np.concatenate([own, len(names) * (attempt + 1) + own[fold == 0]])
+        with tempfile.TemporaryDirectory(prefix="hpsearch-") as name:
+            inputs = write_training_input(cfg, Path(name), "confirm", whole_table, both, 2, [1], salt, position)
+            try:
+                return train(doubled, Path(name), inputs, 2, params, seed, Path(name))
+            except TrialError as exc:
+                if exc.status != "failed" or not re.search(r"\bfold 0\b(?!, 1)", str(exc)):
+                    raise
+                reason = exc
+    raise TrialError(f"the second model that train_bdt.py trains beside the wanted one failed {OTHER_MODEL_ATTEMPTS} times: {reason}") from reason
 
 
 def check_replicas(cfg: dict, arm: str, name: str, replicas: list[dict]) -> None:
@@ -1367,9 +1609,9 @@ def confirm(args) -> tuple[str, dict]:
         raise InputError("trainer none reads no table; --confirm-data does not apply")
     if args.confirm_data and cfg["split_manifest"] and not cfg["nested"]:
         raise InputError("the split manifest already keeps events unused; leave out --confirm-data")
-    source, samples = unused_samples(document, args, winners)
+    source, samples, new_events = unused_samples(document, args, winners)
     selected = {**found["searches"]["all"]["winner"], "status_labels": list(dict.fromkeys([args.status, BIASED]))}
-    head = {"selected": selected, "counts": found["counts"], "failures": found["failures"], "unused_events": {"source": source}}
+    head = {"selected": selected, "counts": found["counts"], "failures": found["failures"], "unused_events": {"source": source, **new_events}}
     if not samples:
         raise Stop("incomplete", verdict="inconclusive", status_labels=list(dict.fromkeys([args.status, BIASED])), **head,
                    reason="no events are left that no trial used, so the selected point cannot be judged. Give --confirm-data, or plan "
@@ -1379,6 +1621,11 @@ def confirm(args) -> tuple[str, dict]:
     reference = {**cfg["fixed"], **(cfg["reference"] or {})}
     key = object_hash([document["plan"], file_hash(args.confirm_data) if args.confirm_data else None])[7:19]
     target = folder / f"confirmation-{key}"
+    record = register_confirmation(document, folder, key, source, args.confirm_data)
+    others = [r for r in confirmations_of(document, folder) if r["key"] != key]
+    place = place_in_the_sequence(cfg, record["number"], len(others) + 1, others)
+    repeated = [REPEATED] if others else []
+    head["confirmation"] = place
     fits = {(name, object_hash(p), r): (p, r) for name, (_, _, won) in samples.items() for p in (reference, won)
             for r in range(cfg["confirm"]["replicas"])}
     results, problems = {}, []
@@ -1391,7 +1638,8 @@ def confirm(args) -> tuple[str, dict]:
             problems.append({"sample": name, "params": params, "replica": replica, "status": exc.status, "reason": str(exc)})
     in_parallel(fit, list(fits.items()), args.jobs)
     if problems:
-        raise Stop("incomplete", verdict="inconclusive", status_labels=list(dict.fromkeys([args.status, BIASED])), **head,
+        write_whole(confirmation_file(folder, record["number"]), {**record, "outcome": "trainings failed, no comparison"})
+        raise Stop("incomplete", verdict="inconclusive", status_labels=list(dict.fromkeys([args.status, BIASED, *repeated])), **head,
                    reason=f"{len(problems)} of {len(fits)} trainings of the confirmation failed",
                    confirmation_failures=sorted(problems, key=lambda p: (p["sample"], p["replica"], str(p["params"]))))
     arms = {arm: {name: [results[(name, object_hash(reference if arm == "reference" else won), r)] for r in range(cfg["confirm"]["replicas"])]
@@ -1407,7 +1655,7 @@ def confirm(args) -> tuple[str, dict]:
     joined = {c: numpy().concatenate([unused[c] for _, unused, _ in samples.values()]) for c in ("group", "y", "w")}
     effective = effective_groups(joined["group"], joined["y"], joined["w"], metric == "auc")
     performance = {arm: performance_of(cfg, metric, samples, scores, widening) for arm, scores in arms.items()}
-    report = {"status_labels": [args.status], **head, "reference": {"params": reference, "declared": cfg["reference"] is not None},
+    report = {"status_labels": list(dict.fromkeys([args.status, *repeated])), **head, "reference": {"params": reference, "declared": cfg["reference"] is not None},
               "performance": {"metric": metric, "of": "the search procedure: every outer fold may have another winner" if pooled else "the selected point",
                               **performance["winner"], "reference": performance["reference"]}}
     report["unused_events"].update(rows=len(joined["y"]), groups=len(set(joined["group"].tolist())), effective_groups=effective)
@@ -1421,7 +1669,11 @@ def confirm(args) -> tuple[str, dict]:
     elif cfg["objective"] == "command":
         report["performance"]["command"] = "not evaluated on the unused events; the verdict rests on the AUC"
     same = all(object_hash(won) == object_hash(reference) for _, _, won in samples.values())
-    outcome, comparison = compare_arms(cfg, target, metric, widening, effective, performance["reference"]["value"], same)
+    outcome, comparison = compare_arms(cfg, target, metric, widening, effective, performance["reference"]["value"], same, place["level"])
+    write_whole(confirmation_file(folder, record["number"]), {
+        **record, "outcome": "compared", "verdict": outcome["verdict"], **{k: (comparison or {}).get(k) for k in ("difference", "interval", "level")}})
+    if others:
+        outcome["reason"] = f"confirmation {place['number']} of {place['of']} of this search: {outcome['reason']}"
     report.update(outcome, comparison=comparison)
     report["event_scores"] = {arm: str(target / f"{arm}-events.npz") for arm in arms}
     if cfg["confirm"]["replicas"] < 5:
@@ -1433,40 +1685,59 @@ def identity_changed(document: dict) -> bool:
     return file_hash(Path(document["config_folder"]) / document["config"]["split_manifest"]) != document["split_manifest"]
 
 
-def compare_arms(cfg: dict, target: Path, metric: str, widening: float, effective: float, reference_value, same: bool) -> tuple[dict, dict | None]:
-    """The verdict from compare_model_runs.py. A test that could not have seen the smallest effect is inconclusive."""
-    done = subprocess.run([sys.executable, "-B", str(COMPARE), "--baseline-events", str(target / "reference-events.npz"), "--variant-events",
-                           str(target / "winner-events.npz"), "--metric", metric, "--level", str(cfg["confirm"]["level"]), "--seed",
-                           str(cfg["seed"]), "--json"], capture_output=True, text=True)
+def compare_arms(cfg: dict, target: Path, metric: str, widening: float, effective: float, reference_value, same: bool,
+                 level: float) -> tuple[dict, dict | None]:
+    """The difference and its interval from compare_model_runs.py, and the verdict."""
     try:
+        done = call([sys.executable, "-B", COMPARE, "--baseline-events", target / "reference-events.npz", "--variant-events",
+                     target / "winner-events.npz", "--metric", metric, "--level", repr(level), "--seed", cfg["seed"], "--json"], None)
         result = json.loads(done.stdout)
     except ValueError:
         result = {"status": "failed", "error": done.stderr.strip()[-300:]}
+    except TrialError as exc:
+        result = {"status": "failed", "error": str(exc)}
     if result.get("status") != "ok":
         return {"verdict": "inconclusive", "reason": f"compare_model_runs.py: {result.get('reason') or result.get('error')}", "use": None}, None
-    difference, smallest = result["mean_difference"], cfg["confirm"]["smallest_effect"]
+    return judge(cfg, metric, result, widening, effective, reference_value, same)
+
+
+def seen_with_80_percent(result: dict) -> float:
+    """The true gain for which the interval of this level lies above zero with 80% probability, before any widening.
+    minimum_detectable_effect of compare_model_runs.py is that of the level 0.95 whatever --level says."""
+    variance, dof = result["uncertainty"], result["uncertainty"]["dof"]
+    if dof is None:  # no variance at all: the arms are the same
+        return 0.0
+    quantiles = [compare_model_runs.student_t_quantile(p, dof) for p in (1.0 - (1.0 - result["level"]) / 2.0, 0.80)]
+    return sum(quantiles) * math.sqrt(variance["test_sample_variance"] + variance["seed_variance"])
+
+
+def judge(cfg: dict, metric: str, result: dict, widening: float, effective: float, reference_value, same: bool) -> tuple[dict, dict]:
+    """The verdict. "No better" says that a gain of smallest_effect is not there, so the interval must exclude it."""
+    difference, smallest, level = result["mean_difference"], cfg["confirm"]["smallest_effect"], result["level"]
     if smallest is None:
         smallest = 0.01 if metric == "auc" else 0.02 * (reference_value or 0.0)
     low, high = (difference + widening * (end - difference) for end in result["interval"])
-    detectable = widening * result["minimum_detectable_effect"]
+    detectable = widening * seen_with_80_percent(result)
     comparison = {"tool": "compare_model_runs.py", "metric": metric, "difference": difference, "interval": [low, high],
-                  "level": cfg["confirm"]["level"], "widened_by": widening, "detectable_effect": detectable, "smallest_effect": smallest,
+                  "level": level, "widened_by": widening, "detectable_effect": detectable, "smallest_effect": smallest,
                   "positive_means": "the winner is better", "uncertainty": result["uncertainty"], "vary": cfg["confirm"]["vary"]}
-    where = f"difference {difference:.4g}, interval {low:.4g} to {high:.4g}"
+    where = f"difference {difference:.4g}, {100 * level:.6g}% interval {low:.4g} to {high:.4g}"
     if same:
         return {"verdict": "no-better-than-reference", "use": "reference", "reason": "the selected point is the reference itself"}, comparison
     if effective < MIN_EFFECTIVE_GROUPS:
         return {"verdict": "inconclusive", "use": None, "reason": f"the unused events have only {effective:.3g} effective groups in the poorer "
                 f"class; at least {MIN_EFFECTIVE_GROUPS:g} are needed"}, comparison
     if low > 0:
-        return {"verdict": "better-than-reference", "use": "winner", "reason": f"the interval excludes zero: {where}"}, comparison
+        size = "" if low >= smallest else f"; whether the gain reaches smallest_effect = {smallest:.3g} is not shown"
+        return {"verdict": "better-than-reference", "use": "winner", "reason": f"the interval excludes zero: {where}{size}"}, comparison
     if high < 0:
         return {"verdict": "worse-than-reference", "use": "reference", "reason": f"the interval excludes zero: {where}"}, comparison
-    if detectable <= smallest:
-        return {"verdict": "no-better-than-reference", "use": "reference", "reason": f"{where}; a gain of {smallest:.3g} would have been "
-                "seen with 80% probability"}, comparison
-    return {"verdict": "inconclusive", "use": None, "reason": f"{where}; only a gain above {detectable:.3g} is reliably seen with these unused "
-            f"events, and smallest_effect is {smallest:.3g}. This is no evidence that the two are equal: use more unused events"}, comparison
+    if high < smallest:
+        return {"verdict": "no-better-than-reference", "use": "reference",
+                "reason": f"the interval includes zero and excludes a gain of smallest_effect = {smallest:.3g}: {where}"}, comparison
+    return {"verdict": "inconclusive", "use": None, "reason": f"the interval includes both zero and a gain of smallest_effect = {smallest:.3g}: "
+            f"{where}. This is no evidence that the two are equal: use more unused events. With these a true gain of {detectable:.3g} is "
+            "seen with 80% probability"}, comparison
 
 
 # ---------------------------------------------------------------- command line
@@ -1478,7 +1749,8 @@ def main(argv=None) -> int:
     planner.add_argument("--config", required=True, metavar="FILE", help="JSON: trainer, ranges, method, objective, folds")
     planner.add_argument("--out-dir", required=True, help="folder for the manifest, the tables and the records")
     planner.add_argument("--round", type=int, default=0, metavar="R", help="round of a halving (default 0); needs the records of round R-1")
-    planner.add_argument("--chunk-size", type=int, default=1, metavar="N", help="trials per chunk of the batch campaign (default 1)")
+    planner.add_argument("--chunk-size", type=int, metavar="N",
+                         help="trials per chunk of the batch campaign (default: the largest size planned before for this round, else 1)")
     planner.set_defaults(run=plan)
     runner = commands.add_parser("run", help="run the trials that have no record yet, here or as one chunk of a campaign", allow_abbrev=False)
     runner.add_argument("--manifest", required=True, metavar="FILE", help="search.json that plan wrote")
@@ -1503,7 +1775,11 @@ def main(argv=None) -> int:
         add_status_argument(command)
     args = parser.parse_args(argv)
     try:
-        status, report = args.run(args)
+        with ended_by_signals():
+            status, report = args.run(args)
+    except Interrupted as exc:
+        status, report = "incomplete", {"reason": f"stopped by {exc}; the trainings of this call were ended and are not recorded. Repeat the "
+                                                  "command to go on"}
     except InputError as exc:
         status, report = "rejected", {"error": str(exc)}
     except Stop as stop:

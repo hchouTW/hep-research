@@ -16,6 +16,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -63,7 +64,8 @@ class Workspace(unittest.TestCase):
             except SystemExit as exc:
                 found = exc.code
         report = json.loads(out.getvalue())
-        self.assertEqual(found, code, report)
+        if code is not None:  # None: the verdict of a small sample is not the point of the test
+            self.assertEqual(found, code, report)
         return report
 
     def configuration(self, config, name="config.json"):
@@ -241,6 +243,40 @@ class SearchWithAStub(Workspace):
         self.assertIn("optimization-biased", report["status_labels"])
         self.assertIn("no events are left", report["reason"])
 
+    def test_signals_end_the_trainings_and_leave_no_record(self):
+        for number in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(signal=number.name):
+                out = f"out{number}"
+                manifest = self.planned(self.stub(ranges={"width": [1, 3, 9], "depth": [5], "rate": [0.1]}), out=out)
+                (self.folder / "stub.py").write_text("import os, time\nopen(f'started-{os.getpid()}', 'w').close()\ntime.sleep(40)\n")
+                search_run = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
+                                              stdout=subprocess.PIPE, text=True)
+                deadline = time.monotonic() + 60
+                while len(started := list(self.folder.glob("started-*"))) < 2 and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                search_run.send_signal(number)
+                report = json.loads(search_run.communicate(timeout=10)[0])
+                self.assertEqual((search_run.returncode, report["status"]), (3, "incomplete"))
+                self.assertIn(number.name, report["reason"])
+                for path in started:
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(int(path.name.split("-")[1]), 0)
+                    path.unlink()
+                self.assertEqual(list((self.folder / out).glob("trials/*")), [])
+                self.assertEqual(list(self.folder.glob("started-*")), [])  # the third trial was never started
+                (self.folder / "stub.py").write_text(STUB)
+                self.assertEqual(self.call("run", "--manifest", manifest)["counts"]["ok"], 3)
+
+    def test_the_beginning_of_an_option_is_refused(self):
+        for given in ({"ranges": {"see": [1, 2]}}, {"ranges": {"drop": [0.1, 0.2]}}, {"trainer_options": {"output_di": "elsewhere"}},
+                      {"fixed": {"conf": "x"}}, {"reference": {"hidden": 8}}):
+            with self.subTest(given=given):
+                config = {"trainer": "train_classifier", "events": "e.csv", "features": ["a"], "label": "y", "group": "g", "folds": 2,
+                          "method": "grid", "objective": "auc", "ranges": {"lr": [0.1, 0.2]}, **given}
+                error = self.call("plan", "--config", self.configuration(config), "--out-dir", self.folder / "o", code=2)["error"]
+                self.assertIn("beginning of", error)
+        tool.check_full_names("fixed", {"lr": 0.1, "weight-decay": 0.0, "hidden_dim": 8, "loss": "mse", "model": "mlp"})
+
     def test_bad_configurations_are_refused(self):
         table = {**self.bdt(), "events": "events.csv"}
         (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n1,2,3,1,1,1,1\n")
@@ -313,6 +349,8 @@ class BatchCampaign(Workspace):
                              ["records_from_campaign"], 0)
         self.assertEqual(self.call("collect", "--manifest", manifest), expected)
         self.call("collect", "--manifest", local, "--campaign", harness.dir, code=2)
+        again = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out", "--round", 2)
+        self.assertEqual(again["batch"], plan["batch"])  # the command of the running campaign, not one with another chunk size
         chunk = next((campaign / "chunks").glob("*.json"))
         content = json.loads(chunk.read_text())
         content["result"]["trials"][0]["objective"] = 0.123
@@ -321,6 +359,29 @@ class BatchCampaign(Workspace):
         content["result"]["trials"].pop()
         chunk.write_text(json.dumps(content))
         self.call("collect", "--manifest", manifest, "--campaign", campaign, code=2)
+
+    def test_a_success_replaces_a_recorded_failure(self):
+        """A trial fails in a campaign and is retried here; then the campaign is collected again. The reverse as well."""
+        from tests.adapters.batch_harness import Harness
+        (self.folder / "once.py").write_text("import json, os, sys\np = json.load(open(sys.argv[1]))\n"
+                                             "if p['width'] == 1 and not os.path.exists('repaired'):\n    sys.exit('disk full')\nprint(p['width'])\n")
+        manifest = self.planned(self.stub(ranges={"width": [1, 2]}, command=f"{shlex.quote(sys.executable)} once.py {{params}}"))
+        plan = self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "out")
+        harness = Harness("slurm")
+        self.addCleanup(harness.cleanup)
+        harness.cli("plan", "--manifest", plan["batch"]["campaign_manifest"], "--cmd", plan["batch"]["worker_command"])
+        harness.cli("submit", "--submit")
+        harness.cli("status")
+        campaign = harness.dir / harness.cfg["campaign_dir"]
+        self.assertEqual(self.call("collect", "--manifest", manifest, "--campaign", campaign)["counts"]["failed"], 1)
+        (self.folder / "repaired").touch()
+        self.assertEqual(self.call("run", "--manifest", manifest, "--retry-failed")["counts"]["failed"], 0)
+        report = self.call("collect", "--manifest", manifest, "--campaign", campaign)
+        self.assertEqual((report["counts"]["ok"], report["failures_replaced"]), (2, 0))
+        (self.folder / "out" / "trials" / "all-r0-p00001.json").unlink()  # declared failed, then its chunk arrives
+        self.assertEqual(self.call("collect", "--manifest", manifest, "--missing-as-failed")["counts"]["failed"], 1)
+        report = self.call("collect", "--manifest", manifest, "--campaign", campaign)
+        self.assertEqual((report["counts"]["ok"], report["failures_replaced"]), (2, 1))
 
     def test_a_chunk_lost_by_the_scheduler_is_missing(self):
         from tests.adapters.batch_harness import Harness
@@ -451,7 +512,7 @@ class NumbersAndFolds(Workspace):
         self.assertIn("negative weights", self.call("plan", "--config", self.configuration(self.bdt(trainer_options=options)), "--out-dir",
                                                     self.folder / "o", code=2)["error"])
 
-    def comparison(self, shift, rows, smallest, widening=1.0, groups=None, weight=None):
+    def comparison(self, shift, rows, smallest, widening=1.0, groups=None, weight=None, level=0.95):
         """The verdict for a winner whose signal scores are higher by `shift`, on `rows` unused events."""
         rng = np.random.default_rng(11)
         y, noise = np.tile([0.0, 1.0], rows // 2), rng.normal(size=rows)
@@ -463,15 +524,40 @@ class NumbersAndFolds(Workspace):
         self.assertEqual(checks.event_score_pair_problems(self.folder / "reference-events.npz", self.folder / "winner-events.npz"), [])
         cfg = {"confirm": {**tool.CONFIRM_DEFAULTS, "smallest_effect": smallest}, "seed": 0}
         effective = tool.effective_groups(unused["group"], y, unused["w"], True)
-        return tool.compare_arms(cfg, self.folder, "auc", widening, effective, 0.6, False)
+        return tool.compare_arms(cfg, self.folder, "auc", widening, effective, 0.6, False, level)
 
-    def test_verdict_depends_on_what_could_have_been_seen(self):
+    def test_no_better_needs_an_interval_that_excludes_the_smallest_effect(self):
         outcome, comparison = self.comparison(0.0, 4000, 0.05)
-        self.assertEqual(outcome["verdict"], "no-better-than-reference")
-        self.assertEqual(outcome["use"], "reference")
-        self.assertLess(comparison["detectable_effect"], 0.05)
-        outcome, _ = self.comparison(0.0, 4000, comparison["detectable_effect"] / 2)
+        self.assertEqual((outcome["verdict"], outcome["use"]), ("no-better-than-reference", "reference"))
+        low, high = comparison["interval"]
+        self.assertTrue(low <= 0 < high < 0.05)
+        for smallest, verdict in ((high * 1.001, "no-better-than-reference"), (high * 0.999, "inconclusive")):
+            outcome, found = self.comparison(0.0, 4000, smallest)
+            self.assertEqual((outcome["verdict"], found["interval"]), (verdict, [low, high]))
+        # a test that could have seen the gain with 80% probability, but whose interval contains it
+        result = {"mean_difference": 0.01, "interval": [-0.01, 0.03], "level": 0.95, "uncertainty": {
+            "dof": 1000.0, "test_sample_variance": 0.0001, "seed_variance": 0.0}}
+        cfg = {"confirm": {**tool.CONFIRM_DEFAULTS, "smallest_effect": 0.0285}}
+        outcome, found = tool.judge(cfg, "auc", result, 1.0, 100.0, 0.6, False)
+        self.assertLess(found["detectable_effect"], 0.0285)
         self.assertEqual((outcome["verdict"], outcome["use"]), ("inconclusive", None))
+
+    def test_level_changes_the_interval_and_the_effect_that_is_seen(self):
+        """Oracle: the tail of Student's density, integrated numerically."""
+        def tail(x, dof):
+            grid = np.linspace(x, x + 60.0, 600001)
+            density = np.exp(math.lgamma((dof + 1) / 2) - math.lgamma(dof / 2) - (dof + 1) / 2 * np.log1p(grid ** 2 / dof)) / math.sqrt(dof * math.pi)
+            return float(((density[1:] + density[:-1]) / 2).sum() * (grid[1] - grid[0]))
+        for level in (0.9, 0.95, 0.99, 0.999):
+            found = self.comparison(0.0, 4000, 0.05, level=level)[1]
+            variance = found["uncertainty"]
+            error = math.sqrt(variance["test_sample_variance"] + variance["seed_variance"])
+            half = (found["interval"][1] - found["interval"][0]) / 2
+            self.assertAlmostEqual(tail(half / error, variance["dof"]) / (0.5 - level / 2), 1.0, delta=1e-4)
+            self.assertAlmostEqual(tail((found["detectable_effect"] - half) / error, variance["dof"]), 0.2, delta=1e-5)
+
+    def test_verdicts_and_widening(self):
+        comparison = self.comparison(0.0, 4000, 0.05)[1]
         self.assertEqual(self.comparison(0.5, 4000, 0.05)[0]["verdict"], "better-than-reference")
         self.assertEqual(self.comparison(-0.4, 4000, 0.05)[0]["verdict"], "worse-than-reference")
         wide = self.comparison(0.0, 4000, 0.05, widening=2.0)[1]
@@ -491,6 +577,35 @@ class NumbersAndFolds(Workspace):
         one_heavy = np.ones(4000)
         one_heavy[:2] = 1e5
         self.assertLess(tool.effective_groups(np.arange(4000), np.tile([0.0, 1.0], 2000), one_heavy, True), 1.1)
+
+    def test_events_of_the_search_are_no_new_events(self):
+        rng = np.random.default_rng(5)
+        cfg = {"group": ["run", "event"], "id": "event"}
+
+        def sample(runs, first_id, x=None, rows=60):
+            texts = [runs(i) for i in range(rows)]
+            return {"group": np.array([fold_rules.event_key([r, str(i % 3)]) for i, r in enumerate(texts)]), "id": np.array([str(first_id + i) for i in range(rows)]),
+                    "x": rng.normal(size=(rows, 2)) if x is None else x, "y": np.arange(rows) % 2.0, "w": np.ones(rows)}
+        searched = sample(lambda i: str(i // 6), 0)
+        for name, runs in {"zeros": lambda i: f"{i // 6:04d}", "decimal": lambda i: f"{i // 6}.0", "noise": lambda i: repr(i // 6 + 1e-9),
+                           "same": lambda i: str(i // 6)}.items():
+            with self.subTest(groups=name):
+                with self.assertRaisesRegex(tool.InputError, "groups of"):
+                    tool.check_new_events(cfg, "table", searched, sample(runs, 1000))
+        with self.assertRaisesRegex(tool.InputError, "^1 ids of"):
+            tool.check_new_events(cfg, "table", searched, sample(lambda i: str(100 + i), 59))
+        for x in (searched["x"], searched["x"].astype(np.float32)):
+            with self.assertRaisesRegex(tool.InputError, "60 rows"):
+                tool.check_new_events(cfg, "table", searched, sample(lambda i: str(100 + i), 1000, x))
+        with self.assertRaisesRegex(tool.InputError, "^1 rows"):  # one copied event is enough
+            tool.check_new_events(cfg, "table", searched, sample(lambda i: str(100 + i), 1000, np.vstack([searched["x"][:1], rng.normal(size=(59, 2))])))
+        found = tool.check_new_events({**cfg, "id": None}, "table", searched, sample(lambda i: str(100 + i), 0))
+        self.assertEqual(found["identical_rows"], 0)
+        self.assertIn("no id column", found["not_checked"][0])
+        cells = [rng.integers(0, 4, (600, 2)).astype(float) for _ in range(2)]  # features with few values repeat by chance
+        found = tool.check_new_events(cfg, "table", sample(lambda i: str(i // 6), 0, cells[0], 600), sample(lambda i: str(1000 + i), 1000, cells[1], 600))
+        self.assertGreater(found["identical_rows"], 500)
+        self.assertIn("would not be noticed", found["not_checked"][0])
 
     def test_ranks_and_cross_fitted_significance(self):
         np.testing.assert_allclose(tool.ranks(np.array([5.0, 1.0, 5.0, 2.0])), np.array([3.5, 1.0, 3.5, 2.0]) / 4)
@@ -550,6 +665,78 @@ class SearchOfABdt(Workspace):
         self.assertIn("damaged", self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", code=2)["error"])
         self.events("unused.npz", groups=200, first_group=199, seed=4)
         self.assertIn("1 groups", self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", code=2)["error"])
+
+    def test_later_confirmations_are_numbered_and_stricter(self):
+        self.events()
+        manifest = self.planned(self.bdt(confirm={"replicas": 2, "smallest_effect": 0.02, "level": 0.9}))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        self.assertEqual(self.call("collect", "--manifest", manifest)["confirmations"], [])
+
+        def confirm(number):
+            path = self.folder / f"unused{number}.npz"
+            if not path.exists():
+                self.events(path.name, groups=60, first_group=5000 * number, seed=40 + number)
+            found = self.call("confirm", "--manifest", manifest, "--confirm-data", path, "--jobs", 4, code=None)
+            return found
+        first = confirm(1)
+        self.assertEqual((first["confirmation"]["number"], first["confirmation"]["of"], first["confirmation"]["level"]), (1, 1, 0.9))
+        self.assertNotIn("repeated-confirmation", first["status_labels"])
+        self.assertFalse(first["reason"].startswith("confirmation"))
+        for number in (2, 3):
+            found = confirm(number)
+            self.assertIn("repeated-confirmation", found["status_labels"])
+            self.assertTrue(found["reason"].startswith(f"confirmation {number} of {number} of this search"))
+            self.assertAlmostEqual(found["comparison"]["level"], 1 - 0.1 / number, delta=1e-12)
+            self.assertEqual([r["number"] for r in found["confirmation"]["others"]], list(range(1, number)))
+            self.assertEqual(found["confirmation"]["others"][0]["verdict"], first["verdict"])
+        self.assertIn("at most 0.183", found["confirmation"]["note"])  # 0.1 (1 + 1/2 + 1/3)
+        again = confirm(1)
+        self.assertEqual((again["confirmation"]["number"], again["confirmation"]["of"], again["comparison"]), (1, 3, first["comparison"]))
+        self.assertIn("repeated-confirmation", again["status_labels"])
+        listed = self.call("collect", "--manifest", manifest)["confirmations"]
+        self.assertEqual([(r["number"], r["table"], r["outcome"]) for r in listed], [(k, f"unused{k}.npz", "compared") for k in (1, 2, 3)])
+        (self.folder / "out" / "confirmations" / "0001.json").unlink()
+        self.assertIn("missing", self.call("collect", "--manifest", manifest, code=2)["error"])
+
+    def test_few_unused_events_and_a_large_child_weight(self):
+        """The model trained the other way round has too few events for a split; it must not decide."""
+        self.events(groups=1000, product=False, weight=np.ones(3000))
+        self.events("unused.npz", groups=40, first_group=5000, seed=4, product=False, weight=np.ones(120))
+        manifest = self.planned(self.bdt(fixed={"n_estimators": 10, "min_child_weight": 30}, trainer_options={"negative_weights": "reject"}))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4, code=None)
+        self.assertNotIn("confirmation_failures", report)
+        self.assertGreater(report["performance"]["value"], 0.7)
+        with mock.patch.object(tool, "train", side_effect=tool.TrialError("the selected model of fold 0 has no split")) as training:
+            with self.assertRaisesRegex(tool.TrialError, "second model"):
+                self.train_copies()
+            self.assertEqual(training.call_count, tool.OTHER_MODEL_ATTEMPTS)
+        with mock.patch.object(tool, "train", side_effect=tool.TrialError("the selected model of fold 0, 1 has no split")) as training:
+            with self.assertRaisesRegex(tool.TrialError, "fold 0, 1"):
+                self.train_copies()
+            self.assertEqual(training.call_count, 1)
+
+    def train_copies(self):
+        cfg, _ = tool.load_config(self.folder / "config.json")
+        events = tool.read_events(cfg, self.folder / "unused.npz")
+        return tool.train_beside_copies(cfg, events, np.arange(120) // 60, {}, 0, "salt")
+
+    def test_signal_during_a_confirmation(self):
+        self.events()
+        self.events("unused.npz", groups=60, first_group=5000, seed=4)
+        manifest = self.planned(self.bdt(confirm={"replicas": 5, "smallest_effect": 0.02}))
+        self.call("run", "--manifest", manifest, "--jobs", 4)
+        arguments = ["confirm", "--manifest", str(manifest), "--confirm-data", str(self.folder / "unused.npz")]
+        judge = subprocess.Popen([sys.executable, "-B", str(SCRIPT), *arguments], stdout=subprocess.PIPE, text=True)
+        deadline = time.monotonic() + 60
+        while not list((self.folder / "out").glob("confirmation-*/all-*.npz")) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        judge.send_signal(signal.SIGINT)
+        report = json.loads(judge.communicate(timeout=10)[0])
+        self.assertEqual((judge.returncode, report["status"]), (3, "incomplete"))
+        self.assertIn("SIGINT", report["reason"])
+        self.assertIn("no result", self.call("collect", "--manifest", manifest)["confirmations"][0]["outcome"])
+        self.assertEqual(self.call(*arguments, "--jobs", 4, code=None)["confirmation"]["number"], 1)
 
     def test_unused_events_do_not_reach_the_training(self):
         """Changing the labels of the unused events must not change a single score."""

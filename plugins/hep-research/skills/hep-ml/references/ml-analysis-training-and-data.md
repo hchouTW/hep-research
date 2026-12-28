@@ -197,7 +197,7 @@ signal at all the best of many trials still lies above an AUC of 0.5. `collect` 
 |---|---|---|
 | Outer folds | `nested: true` | The search procedure: each outer fold has its own search and may have another winner. Costs `outer_folds + 1` searches; all events are used |
 | Test split | `split_manifest` with a split `test` | The selected point |
-| Second sample | `confirm --confirm-data FILE`; no group in common with the searched table | The selected point |
+| Second sample | `confirm --confirm-data FILE`; no event in common with the searched table | The selected point |
 
 Without them `confirm` ends with `incomplete`. New seeds do not replace them: they use the events that chose the winner again, and a BDT
 without row or column subsampling gives the same model for every seed. `confirm` refuses replicas that are the same model.
@@ -206,14 +206,32 @@ without row or column subsampling gives the same model for every seed. `confirm`
 each trained several times and compared by `compare_model_runs.py` on the unused events, with an interval for test sample and replicas:
 
 - `better-than-reference`, `worse-than-reference`: the interval excludes zero.
-- `no-better-than-reference`: it includes zero, and a gain of `smallest_effect` would have been seen with 80% probability. Keep the reference.
-- `inconclusive` (exit 3): such a gain would not have been seen, or fewer than 10 effective groups are unused. This is no sign
-  that the two are equal. Set `smallest_effect` from what matters to the analysis before the search, not from the result.
+- `no-better-than-reference`: it includes zero and excludes a gain of `smallest_effect`. Keep the reference. If the true gain is that
+  large, this verdict is wrong with probability (1 - level)/2 (2.5% at the default level 0.95).
+- `inconclusive` (exit 3): it includes both, or fewer than 10 effective groups are unused. This is no sign that the two are equal.
 
-The training samples of outer folds overlap, so their results vary together; the interval of a nested search is widened by
-sqrt(1 + K/(K-1)) for K outer folds (a [Proposal] in the spirit of the corrected resampled t-test of Nadeau and Bengio, 2003; source
-`unverified`; checked in null toys). The verdict holds for this training sample and rests on AUC or RMSE, also when the objective is the
-Asimov significance or a user command. For Asimov, `performance` also gives the significance on the unused events, with each cut chosen on the
+Set `smallest_effect` from what matters to the analysis before the search, not from the result. `detectable_effect` is the true gain
+that is seen with 80% probability at `confirm.level`. It tells how many events a next test needs and decides nothing: a test that could have seen a
+gain has not excluded it when the interval contains it.
+
+**Only the first confirmation is a fresh one.** Each call with other events is registered before it starts, keeps its number, and is
+listed by `confirm` and `collect`. From the second on, all carry the label `repeated-confirmation`, and number k uses the level 1 - (1 - level)/k. The
+probability of at least one false claim in k confirmations is then at most (1 - level)(1 + 1/2 + ... + 1/k): 7.5% for two at 0.95. Report all
+of them, not the best. The tool does not know confirmations in another search folder.
+
+**What `--confirm-data` checks.** It refuses a group or id of the searched table, compared by value (`007` and 7 are the same run), and rows with the
+features and label of a searched event. If the features repeat between groups anyway, a copy cannot be told from chance, and `not_checked`
+says so. A copied event with other features (another calibration, rounding) and other names is not noticed.
+
+The training samples of outer folds overlap, so their results vary together. The interval of a nested search is therefore widened by
+sqrt(1 + K/(K-1)) for K outer folds. The factor follows from the corrected resampled t-test (Nadeau and Bengio, NIPS 12, 1999, p. 310: the
+variance between J splits times 1/J + n2/n1, here with J = K and n2/n1 = 1/(K-1)). There it multiplies the variance between splits, and it can
+be too large or too small; here it is applied to a bootstrap variance of the unused events, a [Proposal]. In toys without a gain it was
+conservative: with 600 to 1,500 groups the interval excluded zero in 0.4% to 1.7% of the toys even without it (5% is nominal). With 300 groups
+8 of 60 did so without it and none with it. It costs sensitivity; a test split or a second sample needs no such factor.
+
+The verdict holds for this training sample and rests on AUC or RMSE, also when the objective is the Asimov significance or a user
+command. For Asimov, `performance` also gives the significance on the unused events, with each cut chosen on the
 other half of the groups; it scales with the yields of these events and has no uncertainty.
 
 **Choices that matter**
@@ -229,6 +247,7 @@ other half of the groups; it scales with the yields of these events and has no u
 that tool and your approval, and the search folder must be visible from the nodes. Then `collect --campaign <campaign_dir>`; the adapter's
 `merge` would add objectives up. Halving needs one campaign per round: `plan --round 1` after round 0 is collected, and so on. A chunk
 without output counts as `missing` until it is run again or `--missing-as-failed` declares it failed. `confirm` is one call, or one job.
+Ctrl-C and SIGTERM end the running trainings too; repeat the command to go on.
 
 ## Null and injection tests
 
