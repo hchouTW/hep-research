@@ -80,6 +80,19 @@ Tolerance T for the numerical error of the reference: a third of the statistical
 - The uncertainty for held-out channels from the choice of the training channels: standard deviation over the ten seeds, reported.
 - Core-hours: 25 for the lane.
 
+### Rows added after review round 2
+Fixed before any run of the changed code. All earlier rows stay as they are.
+
+When the delay of a second pulse is undetermined: with fitted amplitude A, unit pulse h at the fitted time and h' its derivative with respect to the time, the samples fix the delay to 1 / (A sqrt(h'^T R^-1 h')) at best, even if all else is known. A delay that is flat over a range of width D has the standard deviation D / sqrt(12) without any measurement. Where the first number is not below the second, the pulse says nothing about its delay, so the limit is A = sqrt(12) / (D sqrt(h'^T R^-1 h')). Amplitude 0 is always below it. Only unsaturated samples count.
+
+| Id | Check | Expected value and tolerance | Kind |
+| --- | --- | --- | --- |
+| W25 | Two pulses, targets amplitude, second_amplitude and second_delay, probability 1 and 0.5, default scan, 20 seeds of 8,000 pulses each | no refusal; with fit_grid 3 a refusal for every seed | behavioral |
+| W26 | Errors of second_delay | pulses with an undetermined delay in none of them, neither for the fit nor for the network; number and share in the report; the limit equals the formula with a numerical derivative within 1e-3 | analytic |
+| W27 | Test sample with the set of training and another spread | no channel counts as seen, warning; same constants: all seen | behavioral |
+
+- Core-hours: 32 for the lane.
+
 ## Validation
 - The test module on the login node or as a job; G1, lane-level G2 and G3 as jobs; the study as an array of 10 tasks at the commit under test.
 
