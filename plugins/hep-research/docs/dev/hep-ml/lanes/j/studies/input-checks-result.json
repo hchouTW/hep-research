@@ -1,0 +1,1713 @@
+{
+ "failed": 0,
+ "D2 together": {
+  "counts": {
+   "runs": 1800,
+   "column refused": 0,
+   "draws refused": 0,
+   "verdict miscalibrated": 78
+  },
+  "conditions": {
+   "at most 1 column refused": true,
+   "at most 1 set of draws refused": true,
+   "at most 118 false alarms": true
+  }
+ },
+ "results": [
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.01, 300",
+   "counts": {
+    "seconds": 7.5,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.01, 1000",
+   "counts": {
+    "seconds": 13.9,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.01, 3000",
+   "counts": {
+    "seconds": 11.9,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.01, 10000",
+   "counts": {
+    "seconds": 17.1,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.05, 300",
+   "counts": {
+    "seconds": 7.1,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.05, 1000",
+   "counts": {
+    "seconds": 13.0,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.05, 3000",
+   "counts": {
+    "seconds": 11.0,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.05, 10000",
+   "counts": {
+    "seconds": 17.1,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.2, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.2, 1000",
+   "counts": {
+    "seconds": 13.0,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.2, 3000",
+   "counts": {
+    "seconds": 11.0,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 2 decades, resolution 0.2, 10000",
+   "counts": {
+    "seconds": 17.1,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.01, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.01, 1000",
+   "counts": {
+    "seconds": 13.0,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.01, 3000",
+   "counts": {
+    "seconds": 10.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.01, 10000",
+   "counts": {
+    "seconds": 16.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.05, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.05, 1000",
+   "counts": {
+    "seconds": 13.1,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.05, 3000",
+   "counts": {
+    "seconds": 10.9,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.05, 10000",
+   "counts": {
+    "seconds": 16.9,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.2, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.2, 1000",
+   "counts": {
+    "seconds": 13.0,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.2, 3000",
+   "counts": {
+    "seconds": 11.0,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3 decades, resolution 0.2, 10000",
+   "counts": {
+    "seconds": 17.0,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.01, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.01, 1000",
+   "counts": {
+    "seconds": 13.0,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.01, 3000",
+   "counts": {
+    "seconds": 10.9,
+    "runs": 25,
+    "verdict no-problem-found": 21,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.01, 10000",
+   "counts": {
+    "seconds": 16.9,
+    "runs": 25,
+    "verdict no-problem-found": 21,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.05, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.05, 1000",
+   "counts": {
+    "seconds": 12.9,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.05, 3000",
+   "counts": {
+    "seconds": 10.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.05, 10000",
+   "counts": {
+    "seconds": 16.8,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.2, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.2, 1000",
+   "counts": {
+    "seconds": 12.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.2, 3000",
+   "counts": {
+    "seconds": 11.0,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 3.5 decades, resolution 0.2, 10000",
+   "counts": {
+    "seconds": 16.8,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.01, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.01, 1000",
+   "counts": {
+    "seconds": 12.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.01, 3000",
+   "counts": {
+    "seconds": 10.6,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.01, 10000",
+   "counts": {
+    "seconds": 16.4,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.05, 300",
+   "counts": {
+    "seconds": 7.0,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.05, 1000",
+   "counts": {
+    "seconds": 12.5,
+    "runs": 25,
+    "verdict miscalibrated": 3,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict no-problem-found": 22
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.05, 3000",
+   "counts": {
+    "seconds": 10.5,
+    "runs": 25,
+    "verdict no-problem-found": 23,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.05, 10000",
+   "counts": {
+    "seconds": 16.5,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.2, 300",
+   "counts": {
+    "seconds": 6.9,
+    "runs": 25,
+    "verdict inconclusive": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.2, 1000",
+   "counts": {
+    "seconds": 12.9,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.2, 3000",
+   "counts": {
+    "seconds": 10.7,
+    "runs": 25,
+    "verdict no-problem-found": 25,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "log-uniform, 4 decades, resolution 0.2, 10000",
+   "counts": {
+    "seconds": 16.5,
+    "runs": 25,
+    "verdict no-problem-found": 24,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 25,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "two regions",
+   "counts": {
+    "seconds": 21.0,
+    "runs": 50,
+    "verdict no-problem-found": 47,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "two modes",
+   "counts": {
+    "seconds": 21.2,
+    "runs": 50,
+    "verdict no-problem-found": 48,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "Cauchy",
+   "counts": {
+    "seconds": 21.6,
+    "runs": 50,
+    "verdict no-problem-found": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "never uninformative": true,
+    "no note": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "3 significant digits",
+   "counts": {
+    "seconds": 51.8,
+    "runs": 50,
+    "verdict no-problem-found": 49,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "noise-free sum",
+   "counts": {
+    "seconds": 34.3,
+    "runs": 50,
+    "verdict no-problem-found": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "2 decimals",
+   "counts": {
+    "seconds": 76.2,
+    "runs": 50,
+    "verdict no-problem-found": 47,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "4 decimals",
+   "counts": {
+    "seconds": 64.8,
+    "runs": 50,
+    "verdict no-problem-found": 49,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "counts, 3 draws",
+   "counts": {
+    "seconds": 12.2,
+    "runs": 50,
+    "verdict inconclusive": 45,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 5
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "counts, 4 draws",
+   "counts": {
+    "seconds": 14.2,
+    "runs": 50,
+    "verdict inconclusive": 41,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict no-problem-found": 6,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "counts, 5 draws",
+   "counts": {
+    "seconds": 16.2,
+    "runs": 50,
+    "verdict no-problem-found": 33,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict inconclusive": 16,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "counts, 6 draws",
+   "counts": {
+    "seconds": 18.1,
+    "runs": 50,
+    "verdict no-problem-found": 29,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict inconclusive": 17,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D2",
+   "case": "counts, 100 draws",
+   "counts": {
+    "seconds": 55.1,
+    "runs": 50,
+    "verdict no-problem-found": 35,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: -": 50,
+    "verdict miscalibrated": 4,
+    "verdict inconclusive": 11
+   },
+   "conditions": {
+    "all runs": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "exp(truth), all decimals",
+   "counts": {
+    "seconds": 20.2,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, all decimals",
+   "counts": {
+    "seconds": 21.3,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, all decimals",
+   "counts": {
+    "seconds": 22.7,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "a random draw, all decimals",
+   "counts": {
+    "seconds": 20.6,
+    "runs": 50,
+    "verdict inconclusive": 46,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: is one of the draws of truth": 50,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, all decimals",
+   "counts": {
+    "seconds": 51.3,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "exp(truth), 5 decimals",
+   "counts": {
+    "seconds": 27.9,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, 5 decimals",
+   "counts": {
+    "seconds": 28.3,
+    "runs": 50,
+    "verdict inconclusive": 47,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, 5 decimals",
+   "counts": {
+    "seconds": 28.8,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 49,
+    "verdict miscalibrated": 2,
+    "problem: follows the mean of the tested draws of truth more closely t": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "a random draw, 5 decimals",
+   "counts": {
+    "seconds": 27.4,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: is one of the draws of truth": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, 5 decimals",
+   "counts": {
+    "seconds": 50.7,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "exp(truth), 4 decimals",
+   "counts": {
+    "seconds": 30.0,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, 4 decimals",
+   "counts": {
+    "seconds": 27.3,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, 4 decimals",
+   "counts": {
+    "seconds": 28.2,
+    "runs": 50,
+    "verdict inconclusive": 46,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 48,
+    "verdict miscalibrated": 4,
+    "problem: follows the mean of the tested draws of truth more closely t": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "a random draw, 4 decimals",
+   "counts": {
+    "seconds": 26.9,
+    "runs": 50,
+    "verdict inconclusive": 47,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: is one of the draws of truth": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, 4 decimals",
+   "counts": {
+    "seconds": 58.1,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "exp(truth), 3 decimals",
+   "counts": {
+    "seconds": 27.5,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, 3 decimals",
+   "counts": {
+    "seconds": 28.2,
+    "runs": 50,
+    "verdict inconclusive": 46,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, 3 decimals",
+   "counts": {
+    "seconds": 29.8,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "a random draw, 3 decimals",
+   "counts": {
+    "seconds": 28.7,
+    "runs": 50,
+    "verdict inconclusive": 47,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: is one of the draws of truth": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, 3 decimals",
+   "counts": {
+    "seconds": 75.4,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "square of the truth, log-uniform, 3 decades, resolution 0.05",
+   "counts": {
+    "seconds": 20.1,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "square of the truth, log-uniform, 3 decades, resolution 0.2",
+   "counts": {
+    "seconds": 20.0,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, log-uniform, 3 decades, resolution 0.05",
+   "counts": {
+    "seconds": 21.2,
+    "runs": 50,
+    "verdict inconclusive": 45,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 5
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "function of the mean, log-uniform, 3 decades, resolution 0.2",
+   "counts": {
+    "seconds": 21.2,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the mean of the tested draws of truth more closely t": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, log-uniform, 3 decades, resolution 0.05",
+   "counts": {
+    "seconds": 22.5,
+    "runs": 50,
+    "verdict inconclusive": 49,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 50,
+    "verdict miscalibrated": 1
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "median, log-uniform, 3 decades, resolution 0.2",
+   "counts": {
+    "seconds": 22.7,
+    "runs": 50,
+    "verdict inconclusive": 46,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: follows the median of the tested draws of truth more closely": 50,
+    "verdict miscalibrated": 4
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, log-uniform, 3 decades, resolution 0.05",
+   "counts": {
+    "seconds": 51.4,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "copies of 60, log-uniform, 3 decades, resolution 0.2",
+   "counts": {
+    "seconds": 51.2,
+    "runs": 50,
+    "verdict inconclusive": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 50,
+    "problem: -": 50,
+    "found: truth: draws are copies of each other (resampled, ": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "truth, counts",
+   "counts": {
+    "seconds": 14.0,
+    "runs": 50,
+    "verdict inconclusive": 48,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: is the true value of truth": 50,
+    "verdict miscalibrated": 2
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D3",
+   "case": "square of the truth, counts",
+   "counts": {
+    "seconds": 14.3,
+    "runs": 50,
+    "verdict inconclusive": 47,
+    "column refused": 50,
+    "column noted": 0,
+    "checks not made": 50,
+    "draws refused": 0,
+    "problem: fixes the true value of truth far better than the posterior ": 50,
+    "verdict miscalibrated": 3
+   },
+   "conditions": {
+    "all runs": true,
+    "named in all": true
+   }
+  },
+  {
+   "row": "D4",
+   "case": "10 times too wide",
+   "counts": {
+    "seconds": 18.9,
+    "runs": 50,
+    "verdict miscalibrated": 50,
+    "column refused": 0,
+    "column noted": 50,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "miscalibrated in all": true
+   }
+  },
+  {
+   "row": "D4",
+   "case": "5 times too narrow, 3 decimals",
+   "counts": {
+    "seconds": 46.1,
+    "runs": 50,
+    "verdict miscalibrated": 50,
+    "column refused": 0,
+    "column noted": 0,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "miscalibrated in all": true
+   }
+  },
+  {
+   "row": "D4",
+   "case": "half too wide, log-uniform",
+   "counts": {
+    "seconds": 19.8,
+    "runs": 50,
+    "verdict miscalibrated": 50,
+    "column refused": 0,
+    "column noted": 50,
+    "checks not made": 0,
+    "draws refused": 0,
+    "problem: -": 50
+   },
+   "conditions": {
+    "all runs": true,
+    "miscalibrated in all": true
+   }
+  }
+ ]
+}
