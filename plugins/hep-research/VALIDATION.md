@@ -8897,7 +8897,8 @@ Raised to the S2 minimum or above: ML-SMALL-C24, ML-SMALL-C10, ML-SPLITS, ML-CAL
 ROBUST-CAMPAIGN, RC-A2, ADVISORY-MATCH-V2 (C2 D2), RC-A5 and RC-A6 (C4 D2). Older oracles that error or pass on the parent stay as
 parent records and leave `independence`, as in SCIFIX-F03-D2.
 
-Not raised: ML-SMALL-C25 and ML-SMALL-C26 (C1 D2). Their tests need PyTorch, which the environment of this work lacks.
+ML-SMALL-C25 followed on 2026-12-28 (C2 D2) in an environment with PyTorch 2.14.1 (CPU). ML-SMALL-C26 stays at C1 D2: its new test
+reads the checkpoint without PyTorch, but repeats the tool's own hash recipe.
 Limits: ML-SPLITS covers the group keys, not the chronology checks. The expected values of ML-K05 come from a formula
 transcribed from the cited review.
 
@@ -8955,5 +8956,25 @@ fix and on the current code; the correctness grade C3 is unchanged.
 
 Limits: the rate test of ML-DOMAIN bounds two statistics together. The limit check of ANISO-WEIGHTED-COV has a tolerance of 1e-4 (the old one
 1e-8) and covers confidence levels of 0.5 and above. CLS-LOGINTERP tests the released interpolation on SymPy grid values.
+
+## SCIFIX-EVIDENCE-RAISE-S1B (2026-12-28, E6): a second independent kind for ten S1 science corrections
+
+Ten S1 entries were at C2 D2 with one independent kind. Each has a second kind now and is at C3 D2; every new oracle fails by
+assertion on the parent and passes on the fix and on the current code. The nodes with the real pyhf ran with pyhf 0.7.6.
+
+| Entry | Second kind |
+|---|---|
+| ROLKE-UNBOUNDED-END | analytic: unbounded exactly when the efficiency is not significant |
+| AMPLITUDE-FIT-FINITE-SAMPLE-BIAS | symbolic expansion of the estimate |
+| C90-FIT-DT-FIRST-ORDER-BIAS | symbolic expansion; the corrected estimate has the true mean to first order |
+| RESONANCE-MISSED-GLOBAL-MINIMUM | symbolic: all stationary points |
+| RESONANCE-OUTER-BRANCH-END | published: ends printed by Feldman and Cousins, Tables IV and VI |
+| PYHF-ADAPTER-PARAMETER-ORDER, MODEL-SPEC-PARAMETER-NAMES | symbolic best fits |
+| PYHF-ADAPTER-CONDITIONAL-TOYS, BUILTIN-CONDITIONAL-TOYS | symbolic conditional best fits |
+| MODEL-SPEC-AUXILIARY-ORDER | analytic: the minimum lies at the point that generated the expected values |
+
+Not raised: G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE, G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3; no second independent kind found).
+Two tests were changed after a first failure on the fix: the in-test control of C90 used a wrongly guessed standard error, and
+the outer-end test ignored a grid point that the tool adds. The tolerances of the oracles did not change.
 
 Passing checks show software consistency, not physical validity.

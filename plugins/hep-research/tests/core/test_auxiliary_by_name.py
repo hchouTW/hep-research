@@ -76,7 +76,8 @@ class Values(unittest.TestCase):
         arXiv:1007.1727v3, sec. 3.2, eqs. (23)-(25), p. 10). With 100 times the yields the counts at POINT are the
         integers 2260 and 1856, and the auxiliary values, listed in the order of the constraints, are alpha = 1 and
         beta = -1: an accepted list must put the minimum of -ln L at POINT (steps of 0.01 in every parameter go up).
-        Negative control: with other auxiliary values (both 0) the minimum is elsewhere."""
+        Negative control: with the two auxiliary values exchanged, as an accepted list was read before the fix, the
+        minimum is elsewhere."""
         steps = [(p, d) for p in POINT for d in (0.01, -0.01)]
 
         def at_minimum(m):
@@ -96,7 +97,7 @@ class Values(unittest.TestCase):
                     continue
                 accepted += 1
                 self.assertTrue(at_minimum(m), m.aux_obs())
-                self.assertFalse(at_minimum(ms.from_document(doc, dataset={"aux": [0.0, 0.0]})))
+                self.assertFalse(at_minimum(ms.from_document(doc, dataset={"aux": [POINT[p] for p in reversed(order)]})))
         self.assertEqual(accepted, 4)
 
     def test_values_by_name(self):

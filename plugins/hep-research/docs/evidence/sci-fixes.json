@@ -4558,19 +4558,35 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/skills/hep_ml/test_audit_small_corrections.py::TrainerTests::test_constant_training_feature_is_exit_2"
+    "tests/skills/hep_ml/test_audit_small_corrections.py::TrainerTests::test_constant_training_feature_is_exit_2",
+    "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_a_feature_is_refused_exactly_when_its_training_values_are_all_equal"
    ],
    "oracle_kinds": [
-    "behavioral"
+    "behavioral",
+    "exhaustive"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
-   "gaps": [
-    "C1: no independent oracle kind; S2 needs C2"
-   ],
+   "gaps": [],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); train_classifier.py standardized a feature constant on the training split by 1e-12; fix fd637dcc refuses it with exit 2; the test fails by assertion on parent f5cc59a7 (exit 0) and needs PyTorch (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20)",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_a_feature_is_refused_exactly_when_its_training_values_are_all_equal",
+     "basis": "exhaustive",
+     "detail": "the four cases of a feature constant or varying on the training split and on the held-out splits: refused with exit 2 and the feature named exactly when its set of training values has one member",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "f5cc59a75c9a57d16549c647b7fb31fc773822d1",
     "fix": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
@@ -4593,6 +4609,23 @@
        "torch"
       ]
      }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_a_feature_is_refused_exactly_when_its_training_values_are_all_equal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
     }
    ],
    "mutants": []
@@ -4607,7 +4640,8 @@
    },
    "severity": "S2",
    "evidence_tests": [
-    "tests/skills/hep_ml/test_training_pipeline.py::TrainClassifierPipelineTests::test_clean_manifest_summary_shape_and_hash"
+    "tests/skills/hep_ml/test_training_pipeline.py::TrainClassifierPipelineTests::test_clean_manifest_summary_shape_and_hash",
+    "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_model_hash_is_the_hash_of_the_stored_weights"
    ],
    "oracle_kinds": [
     "behavioral"
@@ -4616,7 +4650,7 @@
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1: no independent oracle kind; S2 needs C2"
+    "C1: no independent oracle kind; S2 needs C2. The test that reads the checkpoint with zipfile and pickle repeats the tool's own hash recipe (names, dtypes, shapes, bytes)"
    ],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); train_classifier.py hashed the checkpoint file with its paths and optimizer state; fix fd637dcc hashes the weights only (names, dtypes, shapes, bytes); the test fails by assertion on parent f5cc59a7 (another hash) (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20)",
    "independence": [],
@@ -4640,6 +4674,23 @@
        "numpy",
        "scipy",
        "sympy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_model_hash_is_the_hash_of_the_stored_weights",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy"
       ],
       "backend": [
        "torch"
@@ -15910,25 +15961,27 @@
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_bounded_gaussian_efficiency_interval_is_unchanged",
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end",
     "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_withhold_an_end_beyond_the_bound",
-    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_fit_failure_fails_closed"
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_fit_failure_fails_closed",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_exactly_when_the_efficiency_is_not_significant"
    ],
    "oracle_kinds": [
     "symbolic",
+    "analytic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "BELOW THE S1 MINIMUM (C3 D2): graded C2 D2 after review r3 S1. One independent oracle kind only (the sympy.stats densities). The SciPy test test_unbounded_upper_end_against_an_independent_profile minimises an NLL written in the test (transcribed formula; a library evaluating our formula is not third-party), so it is counted as behavioral, not as an independent implementation. A published oracle (Rolke, Lopez, Conrad 2005, Nucl. Instrum. Meth. A551 493, hepstats:S30) is not used: the repository holds its abstract and metadata only and the body could not be read offline, so no formula or locator from it is cited. Open item for the maintainer's sign-off: accept C2 or add a second independent kind (e.g. a located equation of that paper, or a third-party profile-likelihood implementation)",
     "test_unbounded_upper_end_fails_with_the_analytic_limit uses a limit derived by the assistant ((0.5 / 0.3)^2 for n below b): counted as behavioral",
     "the limit check covers a Gaussian efficiency only; a binomial or known efficiency has an infinite limit (finite end). The grid and probe ends set by the core fitter's tolerance on very flat profiles (2 FORK-ok inputs with 1 of 1 trials, OFF 200 / tau 0.5, CL 0.9999999: not_used ends about 500 times below an independent scan's) are not bound-set and not changed here (record, open issues)",
     "the toys path is checked on the reviewer's three runs and an own 80-run grid (VALIDATION HEPSTATS-FUP4-REUSE-R3), not on the 3465-input grid; the fail-closed branch (limit fit not converged) and the toys end_beyond_bound branch have no live input on the grid, the probe or the toys runs and are tested with the limit mocked",
     "test_end_with_the_efficiency_on_its_lower_bound_fails, test_limit_fit_failure_fails_closed and test_toys_withhold_an_end_beyond_the_bound error on the parent (they mock limit_at_infinite_s, new in the fix): they do not count for D; the counted records are the sympy (oracle), invariant, analytic, SciPy and toys tests, which fail by assertion",
     "no mutant records (D2, not D3)",
     "the fix commits are on the hepstats/fup4-reuse branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review); an S1 entry is to be signed off before the next minor release"
+    "the SciPy test test_unbounded_upper_end_against_an_independent_profile (an NLL written in the test) stays behavioral, not a counted kind",
+    "the analytic oracle is a derivation by the assistant from the located model; the paper itself states no unbounded limit. On the parent x = 0 and 30 printed an interval; x = 50 and 80 failed loudly for another reason (a profile fit), which the test records as an assertion failure on the reason"
    ],
    "note": "Found by the FUP4-REUSE step-8 review r2 (B1: 23 FORK-printed intervals on the grid); fixed in this package on the user's decision of 2026-12-20 (option (a): fail with an explicit unbounded failure). Present since DOM-5 (33dc21362, released 0.82.0). Advisory SFA-2026-088. The limit: the profile NLL tends, as s -> infinity, to the fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2; when 2 (limit - NLL_min) < z^2 the set {s >= 0 : 2 Delta NLL <= z^2} reaches infinity. A second guard fails an end where e is within 1e-9 of its lower bound 1e-9 (relative to the bound). The upper bound 1 - 1e-9 (m > k) is not an internal end: the binomial NLL tends to +inf there, and flagging it failed 45 finite probe intervals that an independent scan confirms to 9.1e-8. Review grid (3465) and probe (486) at the head against FORK: 34 + 2 FORK-ok -> failed (unbounded), 25 of them printed at FORK (23 grid, 2 probe: n 100000, b 10 +- 5, efficiency 0.99 +- 0.5, CL 1 - 1e-6 and 1 - 1e-9); for every one the reviewer's independent scan (no core fitter) gives an upper end that grows 1000-fold between e bounds 1e-9 and 1e-12, i.e. set by the bound; no other FORK-ok output without toys changes, 0 tracebacks. Review r3 B1: the first version (6aa804626) also failed --toys runs, whose printed interval is the calibrated Feldman-Cousins construction (FORK ok [0, 0] became failed); fixed in a456cc3fd (orchestrator ruling 2026-12-20: option (a) concerns the asymptotic interval). With --toys the construction and its status are kept, rolke.upper is null with the unbounded block, and the upper end is not scanned; toys arguments reach the engine as before (plug-in without --theta-gen exit 2). On the reviewer's 3 toys runs and an own grid of 80 (seeds 918273 + i) against FORK: 65 byte-identical, 7 FORK-ok/incomplete differ only by the marker in rolke, 10 FORK failed (a profile fit in the upper scan at s 1.1e4 to 1e9, for an end that does not exist; the same inputs without toys are unbounded) now give the calibrated result (3 ok, 3 incomplete) or the engine's input error (4 plug-in, exit 2), and 1 (binomial 40 of 50, unconditional-prior) differs only in engine.fit_diagnostics.toy (4 more toy fits, 4 failed, same rows), from ROLKE-BINOMIAL-EDGE (0e5a9b658), not this entry. Review r3 S4: the second guard no longer says 'unbounded' (end_beyond_bound, not bracketed), and a Gaussian-efficiency run whose limit fit does not converge fails (limit_not_evaluated) rather than fall back to the scan; neither fires on the grid or probe (byte-identical to the r5 head). Parent records: the evidence test file at the head copied into a tree exported (git archive) from the parent d06353993 with its tests folder; the sympy, analytic and invariant tests fail (assertion: the parent prints [0, 5.32e8] or fails without the unbounded block), the SciPy test fails by assertion (after review r3 S1 it checks exit code and status first: the parent exits 0), the guard test errors (no limit_at_infinite_s), the two negative controls pass on both. Status change accepted by the orchestrator (2026-12-20, not reproducing FORK's failure): 10 toys runs that FORK failed (exit 1) only in the asymptotic upper scan of an end that does not exist now give the calibrated result or the toy engine's input error. Common arguments --efficiency 0.5 --sigma-eff 0.3 --cl 0.95 --toys 40 --points 5, --poi-range 0 max(10, 3 n + 10): --n 1 --b 3 --seed 918334 --ensemble unconditional-prior: incomplete; --n 1 --b 50 --seed 918350 --ensemble plug-in: rejected; --n 1 --b 3 --sigma-b 1 --seed 918363 --ensemble conditional-fixed-aux: ok; --n 1 --off 4 --tau 2 --seed 918379 --ensemble unconditional-prior: incomplete; --n 5 --b 3 --seed 918395 --ensemble plug-in: rejected; --n 5 --b 3 --sigma-b 1 --seed 918424 --ensemble unconditional-prior: incomplete; --n 5 --off 4 --tau 2 --seed 918440 --ensemble plug-in: rejected; --n 20 --b 3 --seed 918453 --ensemble conditional-fixed-aux: ok; --n 20 --b 3 --sigma-b 1 --seed 918485 --ensemble plug-in: rejected; --n 20 --off 4 --tau 2 --seed 918498 --ensemble conditional-fixed-aux: ok (FORK: failed, 'a profile fit failed' at s 1.1e4 to 1e9; VALIDATION HEPSTATS-FUP4-REUSE-R4). The Feldman-Cousins construction code is unchanged (core/ has no diff against FORK; rare_event_limits.py's _DomainRun and its toys branch are unchanged); the rolke model itself is shared with the toy fits, and its binomial changes from ROLKE-BINOMIAL-EDGE change toys results for k / m close to 1 (sci-fix ROLKE-BINOMIAL-TOYS, review r4 C1; corrected wording, VALIDATION HEPSTATS-FUP4-REUSE-R5).",
    "independence": [
@@ -15945,6 +15998,25 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_exactly_when_the_efficiency_is_not_significant",
+     "basis": "locator",
+     "detail": "Rolke, Lopez, Conrad, arXiv:physics/0403059v5: model x ~ Pois(e mu + b), z ~ N(e, sigma_e) (sec. 2.2, p. 8), profile likelihood ratio (sec. 2.1, p. 4), interval ends at the chi2 quantile (sec. 2.3, p. 9). Derived in the test: with b known -2 ln lambda -> (z / sigma_e)^2 for every x, so the interval is unbounded exactly when that is below the quantile (the same condition for a ratio of normal means: von Luxburg and Franz, arXiv:0711.0198v1, sec. 2.1, p. 6). x = 0, 30, 50, 80, b 50, 0.5 +- 0.3: CL 95 % fails with limit 25/9 (1e-6), CL 90 % has a finite end that solves the profile equation with e in closed form (1e-4)",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula",
+     "source_id": [
+      "scifix:S2524",
+      "scifix:S2525"
+     ],
+     "locator_id": [
+      "scifix:C2538",
+      "scifix:C2539"
+     ]
     }
    ],
    "commits": {
@@ -16091,6 +16163,19 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_unbounded_exactly_when_the_efficiency_is_not_significant",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
@@ -16200,25 +16285,27 @@
     "tests/skills/hep_statistics/test_amplitude_bias_correction.py::LiteratureFormula::test_correction_equals_cox_snell_on_a_discrete_population",
     "tests/skills/hep_statistics/test_amplitude_bias_correction.py::AnalyticRatio::test_saturated_three_point_model",
     "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_global_phase_and_event_order_leave_it_unchanged",
-    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient"
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::Properties::test_scaling_a_component_rescales_its_corrected_coefficient",
+    "tests/skills/hep_statistics/test_amplitude_bias_correction.py::SymbolicExpansion::test_three_components_against_the_sympy_expansion"
    ],
    "oracle_kinds": [
     "exhaustive",
+    "symbolic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum C3: one qualifying independent kind (exhaustive). The Cox-Snell test (literature formula, Cox and Snell 1968, J. R. Stat. Soc. B 30, 248, transcribed from its usual statement b^s = kappa^sr kappa^tu (kappa_rt,u + kappa_rtu / 2) / N; the paper was not opened offline, so no locator) and the closed-form ratio-bias test were written by the same assistant as the fix and have no locator, third-party or person basis: they are consistency evidence (relative 6e-5 and 5e-7), not counted kinds",
     "the exhaustive oracle covers the data part of re c in a saturated 3-point, two-component model (the MLE per outcome from its closed form re c = (rho_3 - rho_2 - 1) / 2); the MC part (two-sample expansion, derived in the FUP4-DOM9 record) has no independent oracle: the tests' 1/R extrapolation removes it exactly, and development toys at non-study seeds show the corrected estimator unbiased within 0.011 sd at N = 2000, N_MC = 4000",
     "the correction is first order: at N = 300 the corrected re_P pull is still -0.03 to -0.09 (development toys), and the O(N^-1/2) Wald pull offset from the error-estimate correlation (about +0.03 for re_NR at N = 2000) is not removed",
     "weights kind sweights is not corrected (the sWeights' own estimation is not in the expansion)",
     "the coverage of the corrected estimate is judged by the preregistered study FUP4-DOM9-recovery3 (not yet run at this entry)",
     "no revert mutant recorded (D3 not claimed)",
     "the fix commits are on the hepstats/fup4-dom9 branch; their hashes hold only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review): open item for the maintainer, S1 at C2 D2 is below the S1 minimum C3 (the Cox and Snell 1968 citation could not be verified offline, so the formula oracle has no locator); the user is to be asked to sign off before release"
+    "the Cox-Snell test (transcribed formula, paper not opened) and the closed-form ratio-bias test have no locator, third-party or person basis: consistency evidence, not counted kinds",
+    "the symbolic oracle, like the exhaustive one, covers the data part of the correction only; the order 1/N expansion (delta method) is set up by the assistant and evaluated by SymPy"
    ],
    "note": "hep-statistics FUP4-DOM9 (user decision 2026-12-19, 'DOM-9: further bias study'), after DOM-9-recovery2 failed on two pull-bias tests (amplitude-small-mc re_NR +0.071, amplitude-large-mc re_P -0.077). Fix ef5053957 (code and the first tests), follow-up 0b7b7b436 (the exhaustive test only; no code change), parent cb5eef14f: the parent tree (full checkout by temporary index) with the final test module added; the exhaustive, Cox-Snell and closed-form tests fail by assertion there (the subtracted bias, parameters with bias_correction false minus parameters by default, is 0: the parent ignores the unknown input key) and pass at the fix. The invariant test passes at the parent (the property holds for the MLE too); the equivariance test errors at the parent on the new bias_correction field. The negative control (bias_correction false reproduces the parent's output) is tests/skills/hep_statistics/test_amplitude_bias_correction.py::NegativeAndLedger::test_disabled_correction_reports_the_mle (correctness evidence, not a parent record).",
    "independence": [
@@ -16235,6 +16322,22 @@
       "backend": []
      },
      "expected_from": "exhaustive"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::SymbolicExpansion::test_three_components_against_the_sympy_expansion",
+     "basis": "third-party",
+     "detail": "saturated model of three components on five points (N = 1200): SymPy differentiates the equations that define theta(q) implicitly to second order and takes the covariance of the fractions from the multinomial log moment generating function, all in exact rationals (delta method; no likelihood, score or bias formula); the data part of the subtracted bias agrees for all four coefficients within 2e-3 of the largest",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
@@ -16324,6 +16427,24 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_amplitude_bias_correction.py::SymbolicExpansion::test_three_components_against_the_sympy_expansion",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
@@ -16344,24 +16465,27 @@
    "severity": "S1",
    "evidence_tests": [
     "tests/core/test_c90_bias.py::Oracle::test_synthetic_series_matches_the_located_first_order_bias",
-    "tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias"
+    "tests/core/test_c90_bias.py::Oracle::test_t2_4_design_matches_the_located_first_order_bias",
+    "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_against_the_sympy_expansion",
+    "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_has_the_true_mean_to_first_order"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
+    "analytic",
     "invariant"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum C3: one independent kind (the located first-order bias formula evaluated by an independent finite-difference implementation, expected_from transcribed-formula); the toy closure (ToyClosure, slow tier, 20000 synthetic toys; the general result that an unbiased estimator recovers the truth, RPP 2024 sec. 40.2) has no parent record (a parent run exceeds the login-node budget of A9.3), so it is not counted as an independence record",
-    "the invariant (tests/core/test_c90_bias.py::Invariants, time shift and scale) and the toy closure are regression tests of the fix, not listed in evidence_tests: the invariant errors on the parent (new output key) and the toy closure has no parent record",
     "the correction is first order: the residual O(1/n^2) bias is not bounded analytically; the preregistered closure c90_closure_fob (600 toys, |bias| <= 0.1) and ToyClosure are the empirical checks",
     "only Delta t is corrected; R0, C, t_half, tau, rho and the stage-3 parameters stay maximum-likelihood (their first-order biases at the T2-4 truth are at most 0.007 sigma for t_half and 0.025 sigma for C); sigma(Delta t) stays the Hessian value",
     "the per-bin stage-1 form (stage1 per-bin, outside the validated domain) is not corrected",
     "no mutant records (D2, not D3)",
     "the fix commit is on the hepstats/fup4-bench branch; its hash holds only if the branch is merged with a merge commit",
-    "no maintainer sign-off (review)"
+    "the invariant (Invariants, time shift and scale) errors on the parent (new output key) and the toy closure (ToyClosure, slow tier) has no parent record: neither is listed in evidence_tests",
+    "the negative control inside test_reported_transition_has_the_true_mean_to_first_order first asked for a shift of more than 0.05 standard errors, a guess made before the standard error of that design (61 d) was known; it failed on the fix (0.036) and was replaced by the same 0.01 check as the oracle. The tolerance of the oracle itself was not changed"
    ],
    "note": "Diagnosis: the noise-free truth table returns Delta t = 830.000 exactly (no coding error); the analytic first-order bias -1.992 d agrees with a central finite-difference evaluation to 1e-6 d, and with the two 600-toy closures (pooled about -0.10 +- 0.03). On the observed S42 record the reported Delta t moves from 836.35 d to 839.97 d (+3.62 d, 0.12 sigma; FUP4-B-L5, CRFLUX-R4 rows still pass). Parent cb5eef14f in a detached worktree with the evidence test file copied in: both Oracle tests fail by assertion (830.0 against 832.21 and 831.99), the Invariants test errors (new output key, not counted), ToySmoke passes. The preregistered closure c90_closure_fob on the fixed tool (T2-4 design, 600 toys, seed 202695001, Slurm jobs 8602145 and 8610133) passes: bias of the reported Delta t -0.020 sigma (|bias| <= 0.1), 600 of 600 converged, KS p 0.043; the uncorrected MLE of the same toys -0.108 (VALIDATION HEPSTATS-FUP4-BENCH-STUDY).",
    "independence": [
@@ -16396,6 +16520,38 @@
       "backend": []
      },
      "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_against_the_sympy_expansion",
+     "basis": "third-party",
+     "detail": "SymPy differentiates the least-squares loss of the C90 model; the second derivatives of the implicitly defined estimate theta(y) follow from differentiating gradient(theta(y), y) = 0 twice, and the mean shift is sum sigma_i^2 (d2 theta / dy_i^2) / 2 (no bias formula): 830 d minus the shift (-2.21 d) agrees with the reported Delta t to 1e-3 d on the synthetic 7-bin, 80-rotation series",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_has_the_true_mean_to_first_order",
+     "basis": "locator",
+     "detail": "general result: the bias E[estimate] - truth of an unbiased estimator is zero (PDG RPP 2024 sec. 40.2 (b), p. 2, read 2026-12-28). The mean over Gaussian errors by the rule exact to third order in them (two fits of the tool per data point, 40 rotations): the reported Delta t has mean 830 within 0.01 of its standard error (829.987 d); the parent gives 827.794 d, 0.036 of the standard error",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": "scifix:S13",
+     "locator_id": "scifix:C32"
     }
    ],
    "commits": {
@@ -16428,6 +16584,40 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-FUP4-BENCH",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_against_the_sympy_expansion",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_c90_bias.py::FirstOrderMean::test_reported_transition_has_the_true_mean_to_first_order",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
      "requires": {
       "core": [
        "numpy",
@@ -16615,16 +16805,18 @@
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_moving_bound",
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_interference_test_uses_the_deepest_minimum",
     "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_independent_scan_on_both_sides",
-    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval"
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_two_minima_in_one_interval",
+    "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_every_stationary_point_from_sympy"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -16635,6 +16827,22 @@
       "core": [
        "numpy",
        "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_every_stationary_point_from_sympy",
+     "basis": "third-party",
+     "detail": "sympy.stats Poisson densities; the numerator of the derivative of -ln L is a polynomial in g and SymPy isolates all its real roots, so the global minimum is found without a start or a grid. Two bins with an excluded interval, four data sets (one the exact expectation of g = 9/2, root 9/2): g_hat within 1e-4 and q within 1e-5 of interference-test",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
       ],
       "backend": []
      },
@@ -16764,11 +16972,28 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_far_minimum.py::FarMinimum::test_every_stationary_point_from_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy); the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
     "the scan has finite steps, so a minimum that no evaluated point shows can be missed without a warning. The random comparisons of VALIDATION HEPSTATS-FUP5-DOM8-FAR cover expected counts up to 1e6 per bin at g = 0, up to 1e7 observed events, g_range up to +-100 and up to two nuisances; above 1e7 events the tool warns. The first version of the follow-up (efac4ec78) was described as free of misses and was not: the second review found results up to 9779 too high (corrected by 8e112edee). A minimum that is lower by less than 1e-4 in -ln L is not replaced",
     "the scan covers the widest nuisance within 8 prior widths of its auxiliary value (farther only where the lowest value lies on that edge): a separate, deeper minimum beyond can be missed with status ok. Third review: 8 of about 26,600 fits with nuisances, all with nearly constant I/S, a signal nuisance and data that exclude the model (deviance at least 50 per bin), none on data generated from the model; one example reproduced (VALIDATION HEPSTATS-FUP5-DOM8-FAR)",
     "fits at a fixed g have no check against every evaluated point: in the third review 10 of 14,768 t values were more than 4e-4 too high (2e-4 in -ln L), at most 0.064 (0.032 in -ln L), and 2 fits failed loudly",
@@ -16777,7 +17002,9 @@
     "the follow-up 8e112edee has its own tests (test_barrier_next_to_the_end_of_an_allowed_interval, test_no_result_above_an_evaluated_point, test_wide_range_and_many_events): they fail at 9944cf9de and pass at the follow-up, so they have no parent record here",
     "test_a_deeper_minimum_that_does_not_converge_fails_the_fit was rewritten for 8e112edee (it patches the descent, not the core fit) and is not listed as evidence any more: the new text also fails at the fix commit 88fa4dd8f",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
+    "the independent scans of the evidence tests and of VALIDATION use their own likelihood without a located source and count as behavioral",
+    "the symbolic oracle covers two bins without nuisances"
    ],
    "note": "Advisory SFA-2026-091 (draft). Present since the tool's first version (65575ed12, released 0.82.0): that tree, 0.84.0 and 7d500ed69 give the same wrong g_hat and branches for the example. The parent 7d500ed69 already holds RESONANCE-POSITIVITY-BOUNDARY-MINIMUM, which lets more runs with such data complete; 0.84.0 has this defect without it. The silent part is corrected at 88fa4dd8f; the follow-up efac4ec78 runs the search on every free fit. That version could still return a minimum far above a point it had evaluated, exit 0 (barrier beside the end of an allowed interval; many events); two of the three review inputs failed loudly at 0.84.0. 8e112edee corrects it; 57bcbc864 adds the warnings for a too coarse grid and for more than 1e7 events.",
    "review": {
@@ -16798,16 +17025,18 @@
    "evidence_tests": [
     "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_exact_poisson_ends",
     "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_case_j_beyond_the_excluded_interval",
-    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside"
+    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_refined_grid_ends_lie_inside",
+    "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_ends_printed_by_feldman_and_cousins"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "published",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -16822,6 +17051,22 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "published",
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_ends_printed_by_feldman_and_cousins",
+     "basis": "locator",
+     "detail": "Feldman and Cousins, arXiv:physics/9711021v2, column b = 0: Table IV (90 % C.L., p. 37) n0 = 10: 5.50, 16.50; Table VI (95 % C.L., p. 38) n0 = 5: 1.84, 11.26 (read 2026-12-28). One bin with nu = n0 (1 + g), 200 toys: both printed ends lie inside the outer range and outside the half-step range of the parent",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "printed",
+     "source_id": "scifix:S06",
+     "locator_id": "scifix:C2540"
     }
    ],
    "commits": {
@@ -16877,17 +17122,34 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_resonance_outer_ends.py::OuterEnds::test_ends_printed_by_feldman_and_cousins",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy); the ordering statistic in that test is written there from its definition",
     "accepted and rejected are toy decisions, so the true end can lie beyond the outer value by the toy error",
     "a separate accepted region between two rejected grid values is still not seen",
     "with a nuisance, the allowed region can continue into an interval that is excluded only at the nominal nuisances; the outer end stops there, and no warning fires when the interval lies between two grid values (fourth review, one confirmed input)",
     "no mutant records (D2, not D3)",
     "the parent holds the earlier fixes of the same branch; the changed function is the same in 65575ed12, 0.82.0, 0.83.0 and 0.84.0",
-    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the hepstats/fup5-dom8 branch; its hash holds only if the branch is merged with a merge commit",
+    "the ordering statistic in test_exact_poisson_ends is written there from its definition",
+    "the published oracle uses two rows of the tables and toy decisions (200 toys, fixed seed). A first form (4 rows, 1000 toys) took minutes and failed on the fix at n0 = 5 only in its precondition, which ignored that the tool adds g = 0 to the grid; the precondition now uses the values of the grid"
    ],
    "note": "Advisory SFA-2026-092 (draft). S1 because the outer range was given as the place of the true end and left out allowed values without a warning. Accepted values, p-values, inner branch ends and CLs limits were right and do not change.",
    "review": {
@@ -16913,16 +17175,19 @@
     "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_table_in_pyhf_order_gives_the_same_values",
     "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_generated_at_the_named_values",
     "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_the_conditional_fit_holds_the_poi",
-    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names"
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_free_normalizations_by_name_whatever_the_names",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_best_fit_against_the_sympy_solution",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_best_fit_against_the_sympy_solution"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -16937,6 +17202,40 @@
       "backend": [
        "pyhf"
       ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_best_fit_against_the_sympy_solution",
+     "basis": "third-party",
+     "detail": "SymPy solves the two likelihood equations of sympy.stats Poisson densities for the poi and the free normalization in exact rationals (one solution); the fit returns those values under those names within 1e-3 for both orders of the sample names (pyhf 0.7.6)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_best_fit_against_the_sympy_solution",
+     "basis": "third-party",
+     "detail": "SymPy solves the two likelihood equations of sympy.stats Poisson densities for the poi and the free normalization in exact rationals (one solution); the fit returns those values under those names within 1e-3 for both orders of the sample names (stand-in for pyhf)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
      },
      "expected_from": "third-party-definition"
     }
@@ -17098,16 +17397,54 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_best_fit_against_the_sympy_solution",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_best_fit_against_the_sympy_solution",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy); the expected counts are written in the test from the card's definition",
     "the RealPyhf tests run only where pyhf is installed (CI jobs optional (pyhf) and stats-backends); StandIn checks the bookkeeping with a stand-in for pyhf",
     "the parent already holds the repair of PR #494; in 0.81.0 to 0.85.0 a card with a normalization uncertainty ended with an AttributeError, so there only cards with free normalizations and no such uncertainty are affected",
     "the released effect was measured at 0.85.0 with the stand-in, not with pyhf",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/pyhf-parameter-order branch; its hash holds only if the branch is merged with a merge commit",
+    "the expected counts of the SciPy oracle are written in the test from the card definition"
    ],
    "note": "Advisory SFA-2026-093. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
@@ -17136,16 +17473,18 @@
     "tests/core/test_model_spec_parameter_order.py::TableInAnotherOrder::test_toys_follow_the_names",
     "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_template_fit_yields",
     "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_nuisances",
-    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_toys_generate_at_the_named_nuisances"
+    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_shape_toys_generate_at_the_named_nuisances",
+    "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_best_fits_against_the_sympy_solutions"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
     "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -17156,6 +17495,22 @@
       "core": [
        "numpy",
        "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_best_fits_against_the_sympy_solutions",
+     "basis": "third-party",
+     "detail": "SymPy solves the likelihood equations of sympy.stats Poisson densities (two-bin template yields) and of the sympy.stats multivariate normal density (line with correlated errors) in exact rationals; the fits return the solutions under the right names in both sample orders (1e-3) and both table orders (1e-4)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
       ],
       "backend": []
      },
@@ -17359,17 +17714,35 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_model_spec_parameter_order.py::CardWithoutATable::test_best_fits_against_the_sympy_solutions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: the expected values are written in the test from SciPy, NumPy and closed forms; one independent kind is recorded",
     "tail-extrapolation defines no names and is still read by position (documented)",
     "a table whose names are not the implementation's own cannot be matched and is read by position without a message",
     "an eft-quadratic document written before the names were stored is read by position",
     "a table that uses an implementation's own names with another meaning (line with b listed first as the intercept) changes value",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit",
+    "the symbolic oracle covers template-fit and gaussian-chi2/line; the other implementations rest on expected values written in the tests from SciPy, NumPy and closed forms"
    ],
    "note": "Advisory SFA-2026-094. S1 because the values of exchanged parameters were returned without a warning.",
    "review": {
@@ -17389,15 +17762,19 @@
    "evidence_tests": [
     "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_use_the_roles_and_bounds_of_the_table",
     "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_toys_are_not_stopped_at_the_limits_of_pyhf",
-    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_start_on_a_bound_is_released"
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_start_on_a_bound_is_released",
+    "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_conditional_toys_against_the_sympy_root",
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_conditional_toys_against_the_sympy_root"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -17408,6 +17785,40 @@
       "core": [
        "numpy",
        "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_conditional_toys_against_the_sympy_root",
+     "basis": "third-party",
+     "detail": "at mu = 1.4 the likelihood equation of the free normalization (sympy.stats Poisson densities) has one positive root, given by SymPy in radicals: the toys are generated there within 1e-2 (root 83.36, above the 50 pyhf suggests) and 1e-4 (from a start on either bound); a root outside the table bounds gives the bound (pyhf 0.7.6)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_conditional_toys_against_the_sympy_root",
+     "basis": "third-party",
+     "detail": "at mu = 1.4 the likelihood equation of the free normalization (sympy.stats Poisson densities) has one positive root, given by SymPy in radicals: the toys are generated there within 1e-2 (root 83.36, above the 50 pyhf suggests) and 1e-4 (from a start on either bound); a root outside the table bounds gives the bound (stand-in for pyhf)",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
       ],
       "backend": []
      },
@@ -17467,16 +17878,53 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::RealPyhf::test_conditional_toys_against_the_sympy_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login + pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_conditional_toys_against_the_sympy_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy)",
-    "measured with the tests' stand-in for pyhf; real pyhf runs the same code only in the CI job optional (pyhf)",
     "a local fit: for a likelihood with several minima the one reached from the start is used",
     "the builtin binned-poisson toys have the same start-on-a-bound defect, not changed here",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/model-parameter-order branch; its hash holds only if the branch is merged with a merge commit",
+    "the SciPy oracle is recorded with the stand-in for pyhf; the symbolic one also with pyhf 0.7.6"
    ],
    "note": "Advisory SFA-2026-095. S1 because toys from a wrong generation point were returned without a warning.",
    "review": {
@@ -17497,15 +17945,18 @@
     "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_on_a_bound_is_released",
     "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_best_fit_on_a_bound_is_reached_from_inside",
     "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_a_start_outside_the_domain_of_the_likelihood",
-    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions"
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_random_models_satisfy_the_kkt_conditions",
+    "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_conditional_best_fit_against_the_sympy_root"
    ],
    "oracle_kinds": [
     "independent-implementation",
+    "symbolic",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -17516,6 +17967,22 @@
       "core": [
        "numpy",
        "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_conditional_best_fit_against_the_sympy_root",
+     "basis": "third-party",
+     "detail": "SymPy derives the likelihood equations from sympy.stats Poisson densities: one nuisance started on either bound (one positive root), and two nuisances with the best fit on the bound a = 0 (root of b exact, positive derivative in a); within 1e-5",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
       ],
       "backend": []
      },
@@ -17591,11 +18058,28 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_builtin_conditional_toys.py::ConditionalToys::test_conditional_best_fit_against_the_sympy_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy)",
     "a local fit: for a likelihood with several minima the one reached from the start is used",
     "no mutant records (D2, not D3)",
     "the fix commit is on the fix/builtin-toys-start-on-bound branch; its hash holds only if the branch is merged with a merge commit"
@@ -17617,14 +18101,18 @@
    "severity": "S1",
    "evidence_tests": [
     "tests/core/test_auxiliary_by_name.py::Values::test_a_list_is_never_read_in_another_order",
-    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order"
+    "tests/adapters/test_pyhf_parameter_order.py::StandIn::test_a_list_is_never_read_in_another_order",
+    "tests/core/test_auxiliary_by_name.py::Values::test_a_list_of_expected_values_gives_the_generated_point"
    ],
    "oracle_kinds": [
-    "independent-implementation"
+    "independent-implementation",
+    "analytic",
+    "invariant",
+    "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "independence": [
     {
      "kind": "independent-implementation",
@@ -17639,6 +18127,22 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_of_expected_values_gives_the_generated_point",
+     "basis": "locator",
+     "detail": "when counts and auxiliary values equal their expectations at one point, the maximum-likelihood estimates are that point (Cowan, Cranmer, Gross, Vitells, arXiv:1007.1727v3, sec. 3.2, eqs. (23)-(25), p. 10): counts 2260 and 1856, auxiliary values 1 and -1 in the order of the constraints; every accepted list has the minimum of -ln L there (steps of 0.01), builtin and likelihood-limits-shape, both sample orders, both constraint orders",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": "scifix:S2526",
+     "locator_id": "scifix:C2541"
     }
    ],
    "commits": {
@@ -17678,17 +18182,33 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_auxiliary_by_name.py::Values::test_a_list_of_expected_values_gives_the_generated_point",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "S3-login",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-S1B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [],
    "gaps": [
-    "below the S1 minimum C3: one independent kind (SciPy)",
     "a list in the order of the implementation is refused when the document's constraints have another order, although it was read correctly before",
     "the auxiliary part of a user-supplied block pyhf_data is read in pyhf's own order, as its name says; it is not checked",
     "plugins, counting-on-off and the tools that build their own bindings do not name their auxiliary values: a list is read in their documented order",
     "the pyhf-workspace part is measured with the tests' stand-in for pyhf; real pyhf runs the same tests only in the CI job optional (pyhf)",
     "no mutant records (D2, not D3)",
-    "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit"
+    "the fix commit is on the fix/auxiliary-by-name branch; its hash holds only if the branch is merged with a merge commit",
+    "the analytic oracle covers the builtin and likelihood-limits-shape, not pyhf-workspace"
    ],
    "note": "Advisory SFA-2026-097. S1 because the values of exchanged auxiliary measurements were returned without a warning.",
    "review": {

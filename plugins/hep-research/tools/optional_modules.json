@@ -76,6 +76,7 @@
    "tests.skills.hep_ml.test_hep_losses",
    "tests.skills.hep_ml.test_hep_ml_skill",
    "tests.skills.hep_ml.test_set_classifier",
+   "tests.skills.hep_ml.test_trainer_oracles",
    "tests.skills.hep_ml.test_training_pipeline"
   ]
  }
