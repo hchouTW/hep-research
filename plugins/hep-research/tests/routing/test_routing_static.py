@@ -1,5 +1,6 @@
 """Runs the static routing check (tools/check_routing_static.py) as part of the test suite."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -80,24 +81,52 @@ class JourneyChains(unittest.TestCase):
 
 
 class TriggerOwners(unittest.TestCase):
-    """The skills agree on who owns a cut on a trained score and a turn-on fit."""
+    """hep-measurement and the routing contract agree on the owner of a cut on a trained score, of recorded prescaled data and of a
+    turn-on fit. The tests look for the topic and the owner in one table row; the wording is free. Not read: hep-ml."""
+
+    @staticmethod
+    def rows(name, *words):
+        """The table rows of a file that hold every word, whatever the case."""
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        return [x for x in lines if x.startswith("|") and all(w in x.lower() for w in words)]
+
+    @staticmethod
+    def unlimited(rows):
+        """Rows that hand a working point to hep-ml without the limit to the ROC curve."""
+        return [x for x in rows if "hep-ml" in x and re.search(r"working[ -]points?", x, re.I) and not
+                (re.search(r"\bROC\b", x) and re.search(r"\b(alone|only)\b", x, re.I))]
 
     def test_measurement_hands_over_only_the_roc_working_point(self):
-        for name in ("SKILL.md", "README.md"):
-            text = (ROOT / "skills" / "hep-measurement" / name).read_text(encoding="utf-8")
-            rows = [x for x in text.splitlines() if x.startswith("|") and "working point" in x and "hep-ml" in x]
+        for name in ("skills/hep-measurement/SKILL.md", "skills/hep-measurement/README.md"):
             with self.subTest(file=name):
-                self.assertEqual(len(rows), 1)
-                self.assertIn("working point from the ROC curve alone", rows[0])
-                self.assertIn("score cut under a rate budget" if name == "SKILL.md" else "a cut on a trained score under a trigger", text)
+                self.assertEqual(self.unlimited(self.rows(name)), [])
+                self.assertTrue(self.rows(name, "score", "cut", "budget"), "the score cut under a rate budget is not named")
+
+    def test_wording_is_free(self):
+        for row in ("| Classifier or BDT training | hep-ml |", "| Working point from the ROC curve alone (budgets stay here) | hep-ml |",
+                    "| Training; working point taken from the ROC curve only | hep-ml |"):
+            self.assertEqual(self.unlimited([row]), [])
+        for row in ("| Classifier training, working point | hep-ml |", "| Working points, e.g. from the ROC curve | hep-ml |"):
+            self.assertEqual(self.unlimited([row]), [row])
+
+    def test_contract_names_the_owner_of_a_score_cut_under_a_budget(self):
+        contract = "docs/routing-contract.md"
+        owner = [x.split("|")[2].strip() for x in self.rows(contract, "score", "rate budget") if len(x.split("|")) == 6
+                 and x.split("|")[2].strip().startswith("hep-")]
+        self.assertEqual(owner, ["hep-measurement"])
+        row, = self.rows(contract, "| hep-ml | \"")
+        sent = re.findall(r'"([^"]*)" \u2192 (hep-[a-z]+)', row)
+        self.assertEqual([skill for text, skill in sent if "score" in text and "Hz" in text], ["hep-measurement"])
+
+    def test_prescaled_data_are_named_where_they_are_looked_for(self):
+        self.assertTrue(any("weights-normalization.md" in x for x in self.rows("skills/hep-measurement/SKILL.md", "prescale")))
+        self.assertTrue(any(x.split("|")[2].strip() == "hep-measurement" for x in self.rows("skills/hep-detector/README.md", "prescaled")))
 
     def test_turn_on_fits_go_to_statistics(self):
-        cases = json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]
-        fits = [c for c in cases if "turn-on" in c["prompt"].lower() and ("fit " in c["prompt"].lower() or "擬合" in c["prompt"])]
-        self.assertGreaterEqual(len(fits), 2)
-        for c in fits:
-            with self.subTest(case=c["id"]):
-                self.assertEqual(c["expected_primary"], "hep-statistics")
+        cases = {c["id"]: c for c in json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]}
+        for cid in ("ts-turnon-nb-1", "ts-turnon-nb-2"):
+            with self.subTest(case=cid):
+                self.assertEqual(cases[cid]["expected_primary"], "hep-statistics")
 
 
 class LanguageIndependenceSTH46(unittest.TestCase):

@@ -59,7 +59,7 @@ class ScoreCut(unittest.TestCase):
     """The example of a score cut under a rate budget, with the optimizer: the cut follows from the OR with the other path."""
 
     @staticmethod
-    def chosen_cut(with_other_path, budget_hz=300.5):
+    def chosen_cut(with_other_path, budget_hz=300.5, draft=False):
         n = 1000  # one second of unbiased events; every tenth one fires the other path, whatever its score
 
         def events(k):  # the four samples hold different events
@@ -85,7 +85,9 @@ class ScoreCut(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "problem.json"
             path.write_text(json.dumps(problem), encoding="utf-8")
-            code, out = run("trigger_selection_optimize.py", "--input", str(path))
+            code, out = run("trigger_selection_optimize.py", "--input", str(path), *(["--out", str(Path(td) / "out")] if draft else []))
+            if draft:
+                return json.loads((Path(td) / "out" / "trigger_design.json").read_text(encoding="utf-8"))
         chosen = out["chosen"]
         return code, chosen["design"]["cut"], round(chosen["evaluation"]["columns"][0]["rate_hz"])
 
@@ -97,10 +99,33 @@ class ScoreCut(unittest.TestCase):
         self.assertIn("alone reaches 300 Hz with a cut at 0.70, but the menu then has 370 Hz. A cut at 0.80 gives 200 Hz for the path "
                       "and 280 Hz for the menu", FLAT)
 
+    def test_optimizer_writes_a_threshold(self):
+        path = next(p for p in self.chosen_cut(True, draft=True)["extension"]["paths"] if p["id"] == "score")
+        self.assertEqual((path["class"], path["logic"]["op"], path["logic"]["variable"]), ("event", "threshold", "score"))
+
+    def test_what_the_contract_compares(self):
+        """A path of a complete design turned into a cut on a score at 0.8, with the working point 0.5 and an input that the reference
+        sw_jet cuts on."""
+        sys.path.insert(0, str(ROOT))
+        from contracts.validate import validate_artifact
+
+        def codes(op, probed):
+            doc = json.loads((ROOT / "contracts/fixtures/artifacts/valid/trigger_design_complete.json").read_text(encoding="utf-8"))
+            path = next(p for p in doc["extension"]["paths"] if p["id"] == "sw_muon")
+            path.update({"class": "score" if op == "score" else "event", "probed_variables": ["online_muon_pt", "net", *probed],
+                         "logic": {"op": op, "variable": "net", "comparison": ">=", "value": 0.8, "cut_variables": ["online_jet_et"]},
+                         "score": {"model": "network 2", "working_point": 0.5, "rate_stability_check": "rate against intensity"}})
+            return {f.code.split(".")[-1]: f.severity for f in validate_artifact(doc).findings}
+        differs, dependent = "td0_working_point_differs", "td1_reference_not_independent"
+        self.assertNotIn(differs, codes("threshold", []))
+        self.assertEqual(codes("score", []).get(differs), "warning")
+        self.assertNotIn(dependent, codes("score", []))
+        self.assertEqual(codes("score", ["online_jet_et"]).get(dependent), "error")
+
     def test_passage_names_fields_of_the_schema(self):
         text = (ROOT / "contracts/schemas/ext_trigger_design.json").read_text(encoding="utf-8")
         passage = FLAT.split("**A cut on a trained score**", 1)[1].split("- **Artifact**", 1)[0]
-        for name in ("model", "working_point", "rate_stability_check", "cut_variables", "score"):
+        for name in ("model", "working_point", "rate_stability_check", "cut_variables", "probed_variables", "score"):
             with self.subTest(name=name):
                 self.assertIn(f"`{name}`" if name != "score" else "`paths[].score`", passage)
                 self.assertIn(f'"{name}": {{', text)

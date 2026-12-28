@@ -140,10 +140,15 @@ listed as unresolved.
   `search_space`. hep-ml trains the score and can give a working point from the ROC curve alone. That curve does not know the
   budget: its false-positive rate times the input rate of the same event mix is the rate of this path alone, before its prescale. It holds
   neither the events that other paths keep anyway, nor prescales, event sizes or dead time. So take the cut from unbiased events
-  with the whole menu: the rate of the OR after prescales, in every condition. A limit on this path alone comes on top.
+  with the whole menu: the rate of the OR after prescales, in every condition.
+  The optimizer has no limit for a single path: if this path has one, compute its rate at each cut with `trigger_rate.py`, and leave
+  the cuts that break the limit out of `search_space`.
   Choose the cut on events that did not train the score, and evaluate it on events used for neither. After a new training,
-  or if the online version of the score differs, choose it again. Name `model`, `working_point` and `rate_stability_check` in `paths[].score`, and
-  list the inputs of the score in `cut_variables`: a reference that cuts on one of them is not independent.
+  or if the online version of the score differs, choose it again. Name `model`, `working_point` and `rate_stability_check` in `paths[].score`.
+  The optimizer writes the path with the `class` `event` and the `op` `threshold`. Set both to `score` in the design: the check compares
+  the cut with `working_point` only for the `op` `score`.
+  List the inputs of the score in `cut_variables` of this node and also in `probed_variables` of the path: a reference that cuts on one of
+  them is not independent, and the check refuses it only if `probed_variables` names the input.
 - **Artifact**: `optimization` (`search_space`, `method`, `evaluations`, `optimization_samples`, `search_run`), `prescale_columns[]`,
   `offline_binding[]`. The tool writes the offline selection as `cutflow/1` and, with evaluation samples or cross-fitting, a draft
   design; `unresolved_inputs` lists what stays open in it, for example reference paths, efficiency plan, robustness and

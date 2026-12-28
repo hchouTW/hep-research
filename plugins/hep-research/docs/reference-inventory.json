@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 241617,
+   "bytes": 242082,
    "uncited": 0
   },
   "hep-ml": {
@@ -4468,8 +4468,8 @@
   {
    "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
    "owner": "hep-measurement",
-   "bytes": 24170,
-   "lines": 279,
+   "bytes": 24635,
+   "lines": 284,
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/trigger-space-spectrometer/README.md",
@@ -4485,7 +4485,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "426d2b985 2026-12-28"
+   "last_commit": "ef7be560e 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -4507,6 +4507,7 @@
     "skills/hep-statistics/references/likelihood-fitting.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-theory/references/event-generation.md",
+    "tests/routing/test_routing_static.py",
     "tests/skills/hep_measurement/test_weight_references.py"
    ],
    "cited_by_other_skills": [

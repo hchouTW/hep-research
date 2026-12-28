@@ -51,7 +51,7 @@ description: "Use when the deliverable is the design or review of a measurement 
 | Efficiencies, acceptance from generation, exposure, live/collection time, luminosity, POT | [correction chain](references/correction-chain.md); `acceptance_from_generation.py`, `collection_time.py` |
 | Backgrounds: control regions, ABCD, sidebands | [backgrounds](references/backgrounds.md) |
 | Physical sources of systematics, variations, scaling class | [systematics](references/systematics.md); `check_systematic_variations.py`, `systematics_table_tex.py` |
-| Normalization, signed weights, cutflows, yields | [weights and normalization](references/weights-normalization.md); `make_yield_table.py` |
+| Normalization, signed weights, prescaled data, cutflows, yields | [weights and normalization](references/weights-normalization.md); `make_yield_table.py` |
 | Histograms, efficiencies with uncertainties | [histograms and efficiencies](references/histograms-efficiencies.md) |
 | Validation, review checks, preservation | [analysis validation](references/analysis-validation.md) |
 | Review a spec or a change; deliverables | [review and artifacts](references/review-and-artifacts.md); `review_measurement_spec.py`, `review_analysis_change.py` |

@@ -32,6 +32,7 @@ Not for:
 |---|---|
 | Unfolding, fits on the response; tag-and-probe pass/fail fit, trigger turn-on fit, pileup systematics; limits | hep-statistics |
 | Measurement design using these numbers; choosing trigger settings under budgets, with or without the offline cuts | hep-measurement |
+| Use of data recorded with prescaled triggers in a measurement: event weights or effective luminosity, combining triggers without double counting | hep-measurement |
 | Theory; the truth-level prediction to fold comes from hep-theory as a `prediction` | hep-theory |
 | Simulation production, conditions code, generic code | hep-computing |
 | ML-based reconstruction or calibration; training a learned fast simulation or ML response model | hep-ml |
