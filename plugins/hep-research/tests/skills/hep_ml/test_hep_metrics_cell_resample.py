@@ -13,9 +13,9 @@ class HepMetricsCellResampleTests(unittest.TestCase):
         from hep_metrics import cell_resample
         rng = np.random.default_rng(3)
         w = np.where(rng.uniform(size=300) < 0.15, -1.0, 1.0)
-        new, _ = cell_resample(rng.normal(size=(300, 2)), w)
-        self.assertAlmostEqual(new.sum(), w.sum(), places=9)
-        self.assertGreaterEqual(new.min(), 0.0)
+        changed, _ = cell_resample(rng.normal(size=(300, 2)), w)
+        self.assertAlmostEqual(changed.sum(), w.sum(), places=9)
+        self.assertGreaterEqual(changed.min(), 0.0)
 
 
 if __name__ == "__main__":

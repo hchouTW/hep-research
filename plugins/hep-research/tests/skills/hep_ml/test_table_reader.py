@@ -25,7 +25,7 @@ class TableReaderTests(unittest.TestCase):
         path.write_text(text, **{"encoding": "utf-8", **kwargs})
         return path
 
-    def npz(self, name="t.npz", **arrays):
+    def archive(self, name="t.npz", **arrays):
         path = self.dir / name
         np.savez(path, **arrays)
         return path
@@ -36,7 +36,7 @@ class TableReaderTests(unittest.TestCase):
         self.assertEqual(table["id"].tolist(), [str(BIG), "12"])
         self.assertEqual(table["run"].tolist(), ["007", "8"])
         self.assertEqual((table["pt"].tolist(), table["pt"].dtype), ([1.5, 2.0], np.dtype("float64")))
-        path = self.npz(id=np.array([BIG, 12]), run=np.array(["007", "8"]), pt=np.array([1.5, 2], dtype="float32"))
+        path = self.archive(id=np.array([BIG, 12]), run=np.array(["007", "8"]), pt=np.array([1.5, 2], dtype="float32"))
         table = reader.read_table(path, as_stored=("id", "run"))
         self.assertEqual((table["id"].tolist(), table["id"].dtype.kind), ([BIG, 12], "i"))
         self.assertEqual(table["run"].tolist(), ["007", "8"])
@@ -44,7 +44,7 @@ class TableReaderTests(unittest.TestCase):
         self.assertEqual(reader.read_cells(path, ["id"]), {"id": [BIG, 12]})
 
     def test_only_the_wanted_columns_in_the_wanted_order(self):
-        for path in (self.csv("a,b,c\n1,x,3\n"), self.npz(a=[1], b=["x"], c=[3])):
+        for path in (self.csv("a,b,c\n1,x,3\n"), self.archive(a=[1], b=["x"], c=[3])):
             self.assertEqual(reader.table_columns(path), ["a", "b", "c"])
             table = reader.read_table(path, ["c", "a"], dtype="float32")
             self.assertEqual((list(table), table["c"].dtype), (["c", "a"], np.dtype("float32")))
@@ -55,7 +55,7 @@ class TableReaderTests(unittest.TestCase):
         values = np.random.default_rng(1).normal(size=rows)
         ids = [f"e{i}" for i in range(rows)]
         for path in (self.csv("id,x\n" + "".join(f"{i},{float(v)!r}\n" for i, v in zip(ids, values))),
-                     self.npz(id=np.array(ids), x=values)):
+                     self.archive(id=np.array(ids), x=values)):
             for size in (1, 7, 25, 100, None):
                 with self.subTest(path=path.suffix, size=size):
                     chunks = list(reader.iter_table(path, as_stored="id", chunk_rows=size))
@@ -64,12 +64,12 @@ class TableReaderTests(unittest.TestCase):
                     self.assertEqual(np.concatenate([c["id"] for c in chunks]).tolist(), ids)
 
     def test_no_rows_gives_empty_columns(self):
-        for path in (self.csv("id,x\n"), self.npz(id=np.array([], dtype=str), x=np.array([]))):
+        for path in (self.csv("id,x\n"), self.archive(id=np.array([], dtype=str), x=np.array([]))):
             chunks = list(reader.iter_table(path, as_stored=["id"]))
             self.assertEqual([(list(c), len(c["id"]), len(c["x"])) for c in chunks], [(["id", "x"], 0, 0)])
 
     def test_arrays_with_more_axes(self):
-        path = self.npz(p=np.zeros((3, 4, 2)), mask=np.ones((3, 4), dtype=bool))
+        path = self.archive(p=np.zeros((3, 4, 2)), mask=np.ones((3, 4), dtype=bool))
         self.assertEqual(reader.read_table(path, as_stored="mask")["mask"].dtype, bool)
         self.assertEqual([c["p"].shape for c in reader.iter_table(path, "p", chunk_rows=2)], [(2, 4, 2), (1, 4, 2)])
 
@@ -86,10 +86,10 @@ class TableReaderTests(unittest.TestCase):
             "no header": self.csv("", "empty.csv"),
             "row 2: '' is not a number": self.csv("a\n1\n\"\"\n", "blank.csv"),
             "row 1: '0x1' is not a number": self.csv("a\n0x1\n", "hex.csv"),
-            "different length": self.npz("length.npz", a=[1, 2], b=[1]),
-            "single value": self.npz("scalar.npz", a=np.float64(1)),
-            "not numbers": self.npz("text.npz", a=np.array(["x"])),
-            "cannot read column": self.npz("pickle.npz", a=np.array([{"x": 1}], dtype=object)),
+            "different length": self.archive("length.npz", a=[1, 2], b=[1]),
+            "single value": self.archive("scalar.npz", a=np.float64(1)),
+            "not numbers": self.archive("text.npz", a=np.array(["x"])),
+            "cannot read column": self.archive("pickle.npz", a=np.array([{"x": 1}], dtype=object)),
             "unsupported table format": self.csv("a\n1\n", "t.txt"),
             "cannot read": self.dir / "missing.csv",
         }

@@ -52,7 +52,7 @@ class TrainingLoopTests(unittest.TestCase):
         batches = [tuple(torch.as_tensor(a[i::8]) for a in (self.x, mask, self.y, self.w)) for i in range(8)]
 
         def validation(trained):
-            out = self.loop.predict(trained, (self.x, mask), output="raw")[:, 0]
+            out = self.loop.predict(trained, (self.x, mask), output_kind="raw")[:, 0]
             return float(np.average((out - self.y) ** 2, weights=self.w))
         return self.loop.fit(model, batches, validation, loss,
                              self.loop.FitSettings(epochs=epochs, learning_rate=0.05, weight_decay=0.0, **settings))
@@ -110,7 +110,7 @@ class TrainingLoopTests(unittest.TestCase):
             model, checkpoint = self.loop.load_model(path)
         self.assertEqual(checkpoint["best_epoch"], state["best"]["epoch"])
         mask = np.ones(400, dtype=bool)
-        self.assertEqual(*(self.loop.predict(m, (self.x, mask), output="raw").tobytes() for m in (model, state["model"])))
+        self.assertEqual(*(self.loop.predict(m, (self.x, mask), output_kind="raw").tobytes() for m in (model, state["model"])))
 
 
 if __name__ == "__main__":

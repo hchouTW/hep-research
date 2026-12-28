@@ -153,13 +153,13 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(checks.event_score_pair_problems(baseline, variant), [])
         with tempfile.TemporaryDirectory() as folder:
             other = Path(folder) / "other.csv"
-            for text, old, new in (("different ids", "e3,", "x3,"), ("label", "e3,1", "e3,0"), ("group", "run1\n", "run9\n"),
+            for text, old, wrong in (("different ids", "e3,", "x3,"), ("label", "e3,1", "e3,0"), ("group", "run1\n", "run9\n"),
                                    ("missing", "label", "class"), ("two columns", "score_1,score_2", "a,b")):
                 source = variant.read_text()
-                if new == "run9\n":
-                    old, new = ",run1,", ",run9,"
+                if wrong == "run9\n":
+                    old, wrong = ",run1,", ",run9,"
                 self.assertIn(old, source)
-                other.write_text(source.replace(old, new, 1))
+                other.write_text(source.replace(old, wrong, 1))
                 self.assertIn(text, " ".join(checks.event_score_pair_problems(baseline, other)))
             arrays = Path(folder) / "variant.npz"
             header, rows = checks._event_scores(variant)

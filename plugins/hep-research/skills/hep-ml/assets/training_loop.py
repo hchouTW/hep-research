@@ -186,14 +186,14 @@ def _input_tensor(array: np.ndarray, device) -> torch.Tensor:
 
 
 def predict(model, inputs, *, device="cpu", precision: str = "fp32", batch_size: int = 4096,
-            output: str = "probability") -> np.ndarray:
+            output_kind: str = "probability") -> np.ndarray:
     """Outputs for all rows, float64. inputs: one array, or a tuple of arrays for a model with several inputs.
 
-    output "probability": P(signal) [N] for one logit, class probabilities [N, C] for several; "raw": the model's own
+    output_kind "probability": P(signal) [N] for one logit, class probabilities [N, C] for several; "raw": the model's own
     output [N, C], for a regression or a density ratio.
     """
-    if output not in ("probability", "raw"):
-        raise ValueError(f"output must be probability or raw, not {output!r}")
+    if output_kind not in ("probability", "raw"):
+        raise ValueError(f"output_kind must be probability or raw, not {output_kind!r}")
     arrays = inputs if isinstance(inputs, tuple) else (inputs,)
     device = torch.device(device)
     model.eval()
@@ -203,7 +203,7 @@ def predict(model, inputs, *, device="cpu", precision: str = "fp32", batch_size:
             batch = [_input_tensor(a[start:start + batch_size], device) for a in arrays]
             with autocast(device, precision):
                 values = model(*batch).float()
-            if output == "probability":
+            if output_kind == "probability":
                 values = torch.sigmoid(values[:, 0]) if values.shape[1] == 1 else torch.softmax(values, 1)
             out.append(values.cpu())
     return torch.cat(out).numpy().astype(np.float64)

@@ -238,7 +238,7 @@ register_model(name, factory)        build_model(config) -> torch.nn.Module
 # training_loop
 batch_loader(inputs, targets, weights, *, batch_size, seed, num_workers=0, pin_memory=False) -> batches
 fit(model, batches, validation, loss, settings, on_epoch=None) -> state
-predict(model, inputs, *, device="cpu", precision="fp32", batch_size=4096, output="probability") -> float64 array
+predict(model, inputs, *, device="cpu", precision="fp32", batch_size=4096, output_kind="probability") -> float64 array
 save_checkpoint(path, state, metadata, config)        load_model(path, device="cpu") -> (model, checkpoint)
 ```
 
@@ -252,7 +252,7 @@ save_checkpoint(path, state, metadata, config)        load_model(path, device="c
 | `state` | `model`, `optimizer`, `scheduler`, `scaler`, `epoch` (from 0), `best` `{"name", "value", "epoch"}`, `history`. `on_epoch(state, improved)` gets the same |
 | `history` | Per epoch `{"epoch", "train": {"loss_weighted", "nonpositive_net_weight_batches", "batches"}, <validation_name>: value}` |
 | `inputs` of `predict` | One array, or a tuple of arrays. A boolean array stays boolean, everything else becomes float32 |
-| `output` | `"probability"`: P(signal) `[N]` for one logit, `[N, C]` for several; `"raw"`: model output `[N, C]` |
+| `output_kind` | `"probability"`: P(signal) `[N]` for one logit, `[N, C]` for several; `"raw"`: model output `[N, C]` |
 
 After `fit` the model holds the weights of the best epoch, unless `keep_best=False`. Optional settings may be added (early stopping, resume).
 Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` when nothing can be selected (the script decides).
