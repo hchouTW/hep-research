@@ -1,0 +1,22 @@
+unit: P2
+status: gates-passed        # review round 3 fixed
+branch: task/hep-ml-p2
+head: 09b73267346457aedb3a68319afce0572444cf13   # later commits change only this folder
+card_sha256: 881477a9d4c7b1a63ef9c6eee80aa7908f640a6ea6bfac7696edc6ac350d70a3   # rows W28 and W29 added after review round 3, earlier rows unchanged
+interfaces: {I7: 4}
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  before_review: [first-study-result.json, repetition-before-review-result.json]
+  study: {commit: 02117b6f4, seeds: 1-10, failed: {W13: 1 of 20, W21: 5 of 20}}
+  repetition: {commit: 4e1cf5470, seeds: 11-15, failed: {W13: 1 of 10, W21: 1 of 10}}
+  delay_and_channels: {commit: 45210a10c, rows: {W25: pass, W26: pass, W27: pass}}   # probability 0.5 with target second_delay: refused since round 3
+  broken_variants: {commit: 45210a10c, run_again_or_new: {commit: 09b732673, number: 10}, caught: 39, of: 39}
+  tests_on_integration: {integration_commit: ed6cc5966, commit: 09b732673, run: 39, failed: 0}
+reviews: {rounds: 3, round_1: {critical: 1, major: 2, minor: 6, fixed: 9}, round_2: {critical: 0, major: 2, minor: 3, fixed: 5}, round_3: {critical: 0, major: 1, minor: 1, fixed: 2}}
+joins: {JN-5: open}
+core_hours: 32.5
+notes:
+  - "W13 and W21 of the card: not met, see follow-ups.md"
+  - "numbers-for-p1.md: changed numbers carry their old value"
+next_action: "check of the fixes of round 3, then the train"
