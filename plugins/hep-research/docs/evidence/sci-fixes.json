@@ -18604,7 +18604,8 @@
    "id": "GATE-INCLUDED-CORRECTIONS-NOT-READ",
    "title": "contracts/comparison/gate.py compared the effects applied to the prediction only with corrections[] of the data. An effect that the data list only in observable.included_corrections (already inside the measured observable, for example radiative_correction after an unfolding to the Born level) and that the plan applies to the prediction too gave 'comparable' without a message, although the gate states that double counting is blocked. It is a mismatch now, as for corrections[]; at a level without that rule, and when both observables list the effect, it is a note",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.92.1",
     "detail": "comparison gate, included_corrections (review of PR #532)"
    },
    "severity": "S2",
