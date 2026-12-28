@@ -1,6 +1,8 @@
 # Review of lane O1: what was done
 
-Round 1, on commit b39fb2566: 0 critical, 4 major, 7 minor. The card has the added rows and rules. The new tests fail on the script and the
+## Round 1
+
+On commit b39fb2566: 0 critical, 4 major, 7 minor. The card has the added rows and rules. The new tests fail on the script and the
 reader before.
 
 | Finding | Done | Test or study |
@@ -24,3 +26,20 @@ reader before.
   that compares nothing has exit 3 by M4.
 - Take-in of O2: one expectation of its test changed (an index column without a name gives no warning). Its refusal of `.txt` with
   `--mode hash` comes from `make_grouped_splits.py` itself, not from the reader, and still holds.
+
+## Round 2
+
+On commit 0b23935fb: 0 critical, 1 major, 5 minor. The rows S7, S8 and L11 and their limits are in the card since before their first run; all were met
+in it. Where a row of the table above says something else, this one holds.
+
+| Finding | Done | Test or study |
+| --- | --- | --- |
+| R2-M1 defaults let through in silence | The comparison with the fifth strongest value is gone. A spike is held back only in a feature with 5 or more weak spikes. Every value a rule lets through is in `values_to_check` with share, reason and declaration, and the verdict is then `values-to-check` (exit 0) | `test_several_codes`, `test_values_let_through_are_listed`, `test_codes_and_ratios`; S7: 1 to 8 codes all found in 100 of 100 tables in each of 64 settings; -1 in a count from 1 on, 0 in a ratio and a value in many whole numbers listed in 100 of 100, never a finding |
+| R2-m1 rates of ratios | Page: the measured numbers. No finding in any of 100 tables in each of 18 settings; a listed value in 42% to 100% at 20,000 rows | S8 |
+| R2-m2 chance bound for `implausibly-strong` | Same bound, factor 2 for the directions; groups of one class, or nearly, count once by the intraclass correlation of the class | `test_a_strong_run_offset_that_chance_can_give`; L11: no finding in 800 tables; a label copy is named, not found, with up to 10 groups per class |
+| R2-m3 permuted labels on a sample | `sampled` with both numbers of rows; help and page | `test_large_tables_are_thinned_by_events` |
+| R2-m4 accepted feature that is missing | The name covers its value, separation and missing flag | `test_accepted_feature` |
+| R2-m5 process with one file | Named in `not_in_verdict`; exit 0 if another class and process was compared, otherwise `not-run` | `test_one_file_per_process` |
+
+- The reader is unchanged. All toy rows and the timing were run again.
+- A charge in {-1, 1} is always listed. Declare it once with `--real-values charge=-1`.

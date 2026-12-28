@@ -214,6 +214,8 @@ class SentinelTests(ToolCase):
         rng, n = np.random.default_rng(23), 20000
         for name, column, codes in (("inside", rng.normal(0, 100, n), -10.0 * np.arange(1, 9)),
                                     ("below", rng.exponential(50, n), -1.0 * np.arange(1, 9)),
+                                    ("below a normal one", rng.normal(0, 100, n), -600 - 10.0 * np.arange(8)),
+                                    ("above a normal one", rng.normal(0, 100, n), 600 + 10.0 * np.arange(8)),
                                     ("not from -1 on", rng.exponential(50, n), -1.0 * np.arange(2, 8))):
             for number in (1, 4, 5, 6, 8):
                 for rows in (400, 1000):

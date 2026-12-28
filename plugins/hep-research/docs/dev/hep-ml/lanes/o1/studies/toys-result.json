@@ -150,13 +150,13 @@
    "met": true
   },
   "S6 ratio of counts": {
-   "count": 1,
+   "count": 0,
    "toys": 60,
    "limit": 0.05,
    "met": true
   },
   "S6 ratio of counts, unused tables": {
-   "count": 1,
+   "count": 0,
    "toys": 300,
    "limit": 0.05,
    "met": true
@@ -168,7 +168,7 @@
    "met": true
   },
   "L3b copies under other ids, permuted labels": {
-   "mean_difference": -7.913811597282105e-05,
+   "mean_difference": -7.913811597271003e-05,
    "met": true
   },
   "L3b copies under other ids": {
@@ -192,17 +192,17 @@
   "L7 mean separation, lognormal": {
    "mean_difference": 0.00036547203208747714,
    "largest": 0.5553208590820645,
-   "se": 0.001050333999380122,
+   "se": 0.0010503339993801217,
    "met": true
   },
   "L7 mean separation, cauchy": {
-   "mean_difference": -6.21491587859957e-07,
+   "mean_difference": -6.214915879154681e-07,
    "largest": 0.5419692709136912,
-   "se": 0.0009760719632966935,
+   "se": 0.0009760719632966933,
    "met": true
   },
   "L7 mean separation, codes": {
-   "mean_difference": -0.0007742964106896011,
+   "mean_difference": -0.0007742964106897121,
    "largest": 0.5449079553861861,
    "se": 0.0010917141856972114,
    "met": true
@@ -210,11 +210,11 @@
   "L7 mean separation, empty_or_not": {
    "mean_difference": 0.0002893193692049545,
    "largest": 0.5473649876993065,
-   "se": 0.0009020451985392528,
+   "se": 0.0009020451985392527,
    "met": true
   },
   "L7 mean separation, integers": {
-   "mean_difference": 0.0015995941304707273,
+   "mean_difference": 0.0015995941304709493,
    "largest": 0.5551741645218653,
    "se": 0.0009632219755077497,
    "met": true
@@ -222,11 +222,11 @@
   "L7 mean separation, counts": {
    "mean_difference": -0.0005978364245802226,
    "largest": 0.5371103186375832,
-   "se": 0.0009441028441269399,
+   "se": 0.0009441028441269402,
    "met": true
   },
   "L7 mean separation, offset": {
-   "mean_difference": -0.00028356127375178675,
+   "mean_difference": -0.00028356127375189777,
    "largest": 0.5515037237506843,
    "se": 0.0010160744197333566,
    "met": true
@@ -243,7 +243,7 @@
    "met": true
   },
   "L8 mean separation at 0.995": {
-   "mean_difference": -0.0006362796973923279,
+   "mean_difference": -0.0006362796973921059,
    "mean_rank_auc": 0.5000377648051317,
    "met": true
   },
@@ -288,11 +288,517 @@
    "tested": 20000,
    "bound": 0.0027696694038505097,
    "met": true
+  },
+  "S7 normal-inside-1-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-1-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-1-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-1-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-1-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-1-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-1-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-1-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-2-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-2-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-2-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-2-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-2-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-2-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-2-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-2-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-3-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-3-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-3-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-3-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-3-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-3-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-3-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-3-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-4-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-4-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-4-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-4-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-4-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-4-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-4-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-4-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-5-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-5-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-5-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-5-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-5-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-5-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-5-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-5-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-6-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-6-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-6-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-6-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-6-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-6-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-6-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-6-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-7-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-7-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-7-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-7-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-7-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-7-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-7-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-7-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-8-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-8-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-8-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-8-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-inside-8-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 normal-outside-8-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-inside-8-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 positive-outside-8-at-0.05": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 count-from-1-at-0.02": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 many-counts-at-0.02": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 ratio-zero-at-0.02": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 ratio-negative-at-0.02": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 count-from-1-at-0.1": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 many-counts-at-0.1": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 ratio-zero-at-0.1": {
+   "all_values_found": 0.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S7 ratio-negative-at-0.1": {
+   "all_values_found": 1.0,
+   "all_found_or_listed": 1.0,
+   "met": true
+  },
+  "S8 5/8, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.08,
+   "met": true
+  },
+  "S8 3/5, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.25,
+   "met": true
+  },
+  "S8 8/5, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.08,
+   "met": true
+  },
+  "S8 10/12, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.02,
+   "met": true
+  },
+  "S8 20/30, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.19,
+   "met": true
+  },
+  "S8 30/50, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.06,
+   "met": true
+  },
+  "S8 3/20, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.0,
+   "met": true
+  },
+  "S8 50/60, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.62,
+   "met": true
+  },
+  "S8 hits-used, 2000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 1.0,
+   "met": true
+  },
+  "S8 5/8, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.99,
+   "met": true
+  },
+  "S8 3/5, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 1.0,
+   "met": true
+  },
+  "S8 8/5, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.99,
+   "met": true
+  },
+  "S8 10/12, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.93,
+   "met": true
+  },
+  "S8 20/30, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.97,
+   "met": true
+  },
+  "S8 30/50, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.9,
+   "met": true
+  },
+  "S8 3/20, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 0.42,
+   "met": true
+  },
+  "S8 50/60, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 1.0,
+   "met": true
+  },
+  "S8 hits-used, 20000 rows": {
+   "with_a_finding": 0.0,
+   "with_a_listed_value": 1.0,
+   "met": true
+  },
+  "L11 8 runs, 0 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 8 runs, 1 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 12 runs, 0 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 12 runs, 1 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 20 runs, 0 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 20 runs, 1 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 0.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 40 runs, 0 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 1.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "L11 40 runs, 1 of 200 rows of the other class": {
+   "with_a_finding": 0.0,
+   "copy_found": 1.0,
+   "copy_found_or_named": 1.0,
+   "met": true
+  },
+  "S3, L2 clean tables with a listed value (reported)": {
+   "count": 200,
+   "toys": 1400,
+   "features": [
+    "charge"
+   ],
+   "met": true
   }
  },
  "mean_permuted_auc_of_clean_tables": {
   "one-file-per-process": 0.4996473618035263,
-  "pairs-of-rows": 0.5000011983640283,
+  "pairs-of-rows": 0.5000011983640285,
   "mixture": 0.5000752461628715
  }
 }

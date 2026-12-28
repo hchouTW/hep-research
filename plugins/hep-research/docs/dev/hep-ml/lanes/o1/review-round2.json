@@ -1,0 +1,93 @@
+{
+ "commit": "0b23935fb0a55b46c43393020980b1ef8446701a",
+ "reviewer": "reviewer-o1-2",
+ "worker": "worker-o1",
+ "critical": 0,
+ "major": 1,
+ "minor": 5,
+ "findings": [
+  {
+   "id": "R2-M1",
+   "severity": "major",
+   "status": "fixed",
+   "title": "The new sentinel rules let common defaults pass that round 1 found, with exit 0 and no-problem-found",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:324",
+    "skills/hep-ml/scripts/check_training_inputs.py:299",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md:150"
+   ],
+   "reproduction": "review-2/codes.txt, 20,000 rows, round-1 script against this head. (a) Values -10,-20,-30,-40,-50 in a normal feature of width 100, 2% or 5% of the rows each (10% or 25% of the table): round 1 finds all five, now no finding. Six codes -2..-7 below a positive continuous feature: found before, now none. Four such values are found, five are not, because every spike is compared with the fifth strongest one. (b) -1 in 10% of the rows of a count that starts at 1 (jets, hits): usual-default before, now no finding. WP-O item 1 names -1 and spikes at one value. (b) is on the page, (a) only in the help's rule and in review-dispositions.md, not under 'Not covered'. Nothing in the output shows that a value was exempted.",
+   "fix": "(a) Compare a spike with a typical value of the feature, not with other spikes: for example use the fifth value only when many (say 20) values stand out, as in a ratio of counts; add a test with five and six codes. (b) List values passed as a charge or code in the output, or keep -1 a finding when its neighbours are counts (1, 2, 3, ... falling without gaps). At least state (a) on the page."
+  },
+  {
+   "id": "R2-m1",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "Ratios of counts are still flagged for most other means; 'now and then' is too weak",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:324",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md:143"
+   ],
+   "reproduction": "review-2/sepc.txt, 25 tables of 20,000 rows each: Poisson 50/60 24 of 25, 3/20 24 of 25 (exactly 0), 20/30 5 of 25, 10/12 2 of 25; 5/8 1 of 25. S6 tests only 5/8.",
+   "fix": "Correct the sentence, or state for which means it holds."
+  },
+  {
+   "id": "R2-m2",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "implausibly-strong has no chance limit, unlike the separation",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:463",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md:148"
+   ],
+   "reproduction": "review-2/sepa.txt: 8 runs, each of one class (or 199 of 200 rows), 10 features that are run offsets without relation to the class: 14 to 15 of 60 tables flagged; 12 runs 1 of 60, 20 runs none. The separation is guarded. Present in round 1, not reported then. The page says 'The other checks flagged none'.",
+   "fix": "Apply the same bound with the effective number, and separation-may-be-chance."
+  },
+  {
+   "id": "R2-m3",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "Exit 0 is described as 'compared the whole table', but the permuted-label check uses at most 20,000 rows",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:51"
+   ],
+   "reproduction": "Code and help of --max-probe-rows; rows_used is only in the check record.",
+   "fix": "Name the exception in the sentence."
+  },
+  {
+   "id": "R2-m4",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "--accept-features does not accept the finding '<feature> is missing'",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:463"
+   ],
+   "reproduction": "review-2/sepb.txt: x missing in one class only, --accept-features x: still implausibly-strong; 'x is missing' is refused as an unknown feature (the code compares with the table's features).",
+   "fix": "Let the feature name cover both, or say so in the help."
+  },
+  {
+   "id": "R2-m5",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "With --source-column one process with a single file (often the signal) makes exit 0 impossible for the whole table",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:779"
+   ],
+   "reproduction": "review-2/tool3.txt and code: any class and process with one source gives not_run one-source-per-process, also when all others were compared. The only way out is to drop the comparison.",
+   "fix": "An option that declares single-source processes, recorded in the output."
+  }
+ ],
+ "round_1": {
+  "M1": "fixed",
+  "M2": "fixed",
+  "M3": "fixed",
+  "M4": "fixed",
+  "m1": "fixed",
+  "m2": "fixed",
+  "m4": "fixed",
+  "m5": "fixed",
+  "m6": "fixed",
+  "m7": "fixed",
+  "m3": "partly fixed, see R2-M1 and R2-m1"
+ }
+}

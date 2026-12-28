@@ -137,16 +137,32 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   splits. A file that is itself the group cannot be judged.
 - **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
   twice. Exact copies under other ids are found by the check `duplicates`.
-- **One file for a class and process** cannot be compared with anything. If you ask for the comparison with `--source-column` the result is then
-  incomplete; without the option several input files are compared where that is possible.
+- **One file for a class and process** cannot be compared with anything; `not_in_verdict` names it. If that holds for all of them, a comparison
+  asked for with `--source-column` is incomplete.
 - **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others.
-- **Ordinary features that are flagged.** Declare them with `--real-values`: an isolation or a ratio of exactly 0, an efficiency of exactly 1,
-  a layer number that starts at 0 and has a real -1, and now and then the values 0, 1/2 and 1 of a ratio of small counts. In the
-  other direction, -1 passes in whole numbers that have 1 but no 0 (a charge), and so does a far positive value among fewer than 50 repeated
-  ones (a mass point, a particle code): look at such features yourself.
+- **Exit code 0 with the verdict `values-to-check` is not a clean table.** Some values stand out, but a rule lets them through because ordinary
+  features have them too. They are no findings; `values_to_check` lists each with its share, the reason and the two options that declare it:
+
+  | Reason | Ordinary case | Default that looks the same |
+  | --- | --- | --- |
+  | `charge-or-flag` | -1 beside 1 without 0 (a charge) | -1 for "none" in a count that starts at 1, or in a flag |
+  | `code-or-parameter-point` | A far value among fewer than 50 repeated ones: a mass point, a particle code | 50 in a jet count that starts at 1 |
+  | `whole-numbers` | A frequent count | One value filled into a feature of many whole numbers |
+  | `many-values-repeat` | 0, 1/2 or 1 in a ratio of counts | 0 filled into such a ratio |
+  | `negative-among-counts`, `nines-near-the-range` | A code -2; 999 in a feature that reaches 957 | The same values for "not there" |
+
+- **What the rates are** (100 toy tables per setting, 20,000 rows). 1 to 8 default values at 2% or 5% of the rows each, inside or outside the range of a
+  continuous feature: all were findings. -1 in a count that starts at 1, an extra 0 in a ratio of counts, and a value inside many whole numbers,
+  at 2% or 10%: never a finding, always listed. Ratios of Poisson counts with eight pairs of means from 3/5 to 50/60, and the fraction of
+  used hits, without any default: no finding, but a listed value in 42% to 100% of the tables (2,000 rows: 0% to 100%).
+- **Ordinary features that are findings.** An isolation of exactly 0 in a continuous feature, or a real saturation: declare them with `--real-values`.
+- **Few groups.** If each group has one class, `implausibly-strong` and `separates-without-order` count groups, not rows, and also the number of
+  features. With 10 or fewer groups per class even a label copy cannot be told from a run offset: the feature is then in `may_be_chance`, exit
+  code 3. With 20 per class it was a finding in all toys. Without `--group-column` the tool cannot know this, and takes run offsets for leaks.
+- **Large tables.** Above `--max-probe-rows` (20,000) the permuted labels use a random sample of whole events; `sampled` says so.
 - **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
   clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
-  1,000,000 rows with 20 features take about 35 s and 1 GB.
+  1,000,000 rows with 20 features take about 40 s and 1 GB.
 - **Not covered:** a copy under another id that is not exact (rounded, in single precision, shifted by 1e-9); a leak that only a combination of
   features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers. An empty report is no proof of a clean table.
 - Do not run it on observed data of a blinded region: it prints values and fractions of the features.
