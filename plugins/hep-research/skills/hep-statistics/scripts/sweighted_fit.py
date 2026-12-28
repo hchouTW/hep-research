@@ -81,7 +81,7 @@ def fit_yields(F):
         H = -(F[:, :, None] * F[:, None, :] / (D ** 2)[:, None, None]).sum(axis=0)
         step = np.linalg.solve(H, -g)
         y = y + step
-        if np.max(np.abs(step)) < max(1e-10, 1e-13 * F.shape[0]):   # events; rounding grows with the sample
+        if np.max(np.abs(step)) < max(1e-10, 1e-11 * F.shape[0]):   # events; rounding grows with the sample
             return y
     raise SWeightError("the yield fit did not converge in 100 Newton steps")
 
