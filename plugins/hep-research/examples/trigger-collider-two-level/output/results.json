@@ -168,6 +168,53 @@
   "relative_gain": 0.0342380629,
   "paired_uncertainty": 0.0726838734
  },
+ "sequential_with_other_acceptances": [
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 130.0
+   },
+   "trigger_efficiency": 0.247554147,
+   "design": {
+    "hlt_lepton": 33.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 158.0
+   },
+   "trigger_efficiency": 0.144975737,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 30.0,
+    "met": 168.0
+   },
+   "trigger_efficiency": 0.117760911,
+   "design": {
+    "hlt_lepton": 30.0,
+    "hlt_met": 130.0,
+    "lepton_cut": 49.0,
+    "met_cut": 178.0
+   },
+   "gain": 0.155627631,
+   "paired_uncertainty": 0.0726838734
+  }
+ ],
  "optimism": {
   "value": -0.151373684,
   "uncertainty": 0.179765489,
@@ -898,11 +945,12 @@
    },
    "reference": "met",
    "second_reference": "jet",
-   "efficiency": 0.99982514,
-   "uncertainty": 6.18167871e-05,
+   "efficiency": 0.999773906,
+   "uncertainty": 9.47728337e-06,
+   "reference_events": 2516652,
    "bias_check": {
-    "difference": 0.000124643637,
-    "uncertainty": 7.96426684e-05
+    "difference": -1.23688402e-06,
+    "uncertainty": 1.87287576e-05
    },
    "sizing_met": true
   },
@@ -913,11 +961,12 @@
    },
    "reference": "met",
    "second_reference": "jet",
-   "efficiency": 0.999849556,
-   "uncertainty": 0.000150443809,
+   "efficiency": 0.999970357,
+   "uncertainty": 8.93760562e-06,
+   "reference_events": 371081,
    "bias_check": {
-    "difference": 0.000150443809,
-    "uncertainty": 0.000359569749
+    "difference": 6.28536857e-06,
+    "uncertainty": 1.61783226e-05
    },
    "sizing_met": true
   },
@@ -927,11 +976,12 @@
    },
    "reference": "met",
    "second_reference": "single_lepton",
-   "efficiency": 0.99993168,
-   "uncertainty": 6.83200109e-05,
+   "efficiency": 0.999936946,
+   "uncertainty": 8.82900976e-06,
+   "reference_events": 808834,
    "bias_check": {
-    "difference": -5.91551314e-05,
-    "uncertainty": 8.58812977e-05
+    "difference": -2.93827887e-05,
+    "uncertainty": 1.06700233e-05
    },
    "sizing_met": true
   },
@@ -941,11 +991,12 @@
    },
    "reference": "single_lepton",
    "second_reference": "jet",
-   "efficiency": 0.99995038,
-   "uncertainty": 4.96204039e-05,
+   "efficiency": 0.999872139,
+   "uncertainty": 1.07671896e-05,
+   "reference_events": 1102756,
    "bias_check": {
-    "difference": 4.96204039e-05,
-    "uncertainty": 0.000752951602
+    "difference": 2.43507278e-05,
+    "uncertainty": 4.36061125e-05
    },
    "sizing_met": true
   },
@@ -956,11 +1007,12 @@
    },
    "reference": "met_reference",
    "second_reference": "jet",
-   "efficiency": 0.900397401,
-   "uncertainty": 0.00237846476,
+   "efficiency": 0.891938547,
+   "uncertainty": 0.00407897557,
+   "reference_events": 5793,
    "bias_check": {
-    "difference": -0.00102240112,
-    "uncertainty": 0.00582565211
+    "difference": 0.0075049732,
+    "uncertainty": 0.00413943119
    },
    "sizing_met": true
   },
@@ -971,10 +1023,11 @@
    "reference": "met_reference",
    "second_reference": "single_lepton",
    "efficiency": 1.0,
-   "uncertainty": 0.000187476565,
+   "uncertainty": 0.000529380625,
+   "reference_events": 1889,
    "bias_check": {
-    "difference": 0.0,
-    "uncertainty": 0.000228364498
+    "difference": -3.54680991e-05,
+    "uncertainty": 0.000529440028
    },
    "sizing_met": true
   },
@@ -984,11 +1037,12 @@
    },
    "reference": "single_lepton",
    "second_reference": "jet",
-   "efficiency": 1.0,
-   "uncertainty": 0.000110913931,
+   "efficiency": 0.999995965,
+   "uncertainty": 2.85325616e-06,
+   "reference_events": 495648,
    "bias_check": {
-    "difference": 0.0,
-    "uncertainty": 0.00170429319
+    "difference": 4.0351217e-06,
+    "uncertainty": 3.84056367e-05
    },
    "sizing_met": true
   }

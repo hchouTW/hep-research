@@ -373,6 +373,59 @@ class PlateauCloseToOne(Base):
         k = np.round(40000 * 0.99 * scipy.stats.norm.cdf((x - 25) / 4)).astype(int)
         code, out = self.run_tool(points(x.tolist(), k.tolist(), [40000] * 31), "--free-plateau", "--range", 0, 60)
         self.assertFalse(any("too small" in text for text in out.get("warnings", [])), out.get("warnings"))
+        self.assertNotIn("amplitude_lower_limit", out)
+
+    @staticmethod
+    def profile(x, k, n, amplitude):
+        """The deviance less a constant, minimized over position and width at this A; written here from the binomial likelihood."""
+        def cost(v):
+            z = (np.array(x) - v[0]) / np.exp(v[1])
+            fail = 1 - amplitude + amplitude * scipy.stats.norm.sf(z)
+            return -2.0 * float(np.sum(np.array(k) * (np.log(amplitude) + scipy.stats.norm.logcdf(z)) + (np.array(n) - np.array(k)) * np.log(fail)))
+        starts = [(m, w) for m in (0.0, 25.0) for w in (1.5, 3.0)]
+        return min(scipy.optimize.minimize(cost, s, method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-10, "maxiter": 4000}).fun for s in starts)
+
+    def test_a_plateau_on_its_bound_has_a_note_and_a_lower_limit(self):
+        """Review: the first scan had A = 1 with the error 4.5e-5 and no warning, while the deviance rises by 1 at 1 - A = 4.43e-4. In the second one
+        the error is 0, and the limit is that of no failure in the N events of the plateau, 1/(2 N)."""
+        n = [5582, 5136, 4725, 4347, 4000, 3680, 3386, 3115, 2866, 2637, 2426, 2232, 2054, 1889, 1738, 1599, 1471, 1354, 1246, 1146, 1054, 970, 892, 821, 755, 695,
+             639, 588, 541, 498, 458, 422, 388, 357, 328]
+        k = [0, 1, 5, 8, 12, 20, 46, 71, 117, 186, 272, 347, 479, 554, 689, 808, 876, 962, 972, 959, 951, 906, 861, 799, 745, 692, 637, 588, 539, 498, 458, 422, 388,
+             357, 328]
+        x = np.arange(-75, 100, 5).tolist()
+        steep = [0] * 10 + [1000] * 10
+        steep[9:11] = [160, 840]
+        for x, k, n, own, error in ((x, k, n, 4.43e-4, 4.53e-5), (list(range(20)), steep, [1000] * 20, 1 / 18000, 0.0)):
+            code, out = self.run_tool(points(x, k, n), "--free-plateau", "--range", x[2], x[-1])
+            self.assertEqual((code, out["amplitude_at_bound"], out["parameters"]["amplitude"]["value"]), (0, True, 1.0))
+            self.assertAlmostEqual(out["parameters"]["amplitude"]["sigma"], error, delta=1e-7)
+            self.assertTrue(any("on its bound 1" in text and "amplitude_lower_limit" in text for text in out["warnings"]), out["warnings"])
+            limit = out["amplitude_lower_limit"]["value"]
+            self.assertAlmostEqual((1 - limit) / own, 1.0, delta=0.01)
+        self.assertNotIn("amplitude_lower_limit", self.run_tool(points(x, k, n), "--range", 0, 19)[1])       # A is fixed
+
+    def test_the_lower_limit_is_where_the_deviance_is_one_higher(self):
+        code, out = self.run_tool(points(self.X, self.K, self.N), "--free-plateau", "--range", -20, 95)
+        limit, best = out["amplitude_lower_limit"]["value"], out["parameters"]["amplitude"]["value"]
+        self.assertAlmostEqual(self.profile(self.X, self.K, self.N, limit) - self.profile(self.X, self.K, self.N, best), 1.0, delta=1e-3)
+        x = np.arange(31) * 2.0                                # and with a falling edge, that is as low as the plateau alone allows
+        k = np.round(2000 * scipy.stats.norm.cdf((x - 20) / 3) * scipy.stats.norm.sf((x - 50) / 3)).astype(int).tolist()
+        out = self.tool.turn_on_extended(x, k, [2000] * 31, free=True, falling=True)
+        fixed = self.tool.turn_on_extended(x, k, [2000] * 31, plateau=out["amplitude_lower_limit"]["value"], falling=True)
+        self.assertAlmostEqual(fixed["goodness_of_fit"]["value"] - out["goodness_of_fit"]["value"], 1.0, delta=1e-3)
+
+    def test_the_note_follows_the_size_of_the_gap(self):
+        """Failures only on the plateau, 1000 events in each of 20 points behind a steep rise: the gap is the root of their number."""
+        steep, x = [0] * 9 + [50, 950], list(range(31))
+        for failures, text in ((2, "a little too small"), (4, "a little too small"), (8, "a little too small"), (10, None), (12, None)):
+            k = steep + [999] * failures + [1000] * (20 - failures)
+            out = self.tool.turn_on_extended(x, k, [1000] * 31, free=True)
+            a = out["parameters"]["amplitude"]
+            self.assertAlmostEqual((1 - a["value"]) / a["sigma"], failures ** 0.5, delta=0.05)
+            self.assertIn(text or "no note", out.get("amplitude_error_note", "no note"), failures)
+            self.assertEqual("amplitude_lower_limit" in out, text is not None)
+        for gap, text in ((0.49, "much too small"), (0.51, "too small on the lower side, typically by a factor of 1.3"), (0.99, "factor of 1.3"), (1.01, "a little too small")):
+            self.assertIn(text, next(words for below, words in self.tool.AMPLITUDE_NOTES if gap < below))
 
 
 if __name__ == "__main__":

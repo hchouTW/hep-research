@@ -78,6 +78,47 @@ class Example(unittest.TestCase):
         for design in ("joint", "sequential"):
             self.assertLessEqual(same_events[design]["use_of_search_budget"], 1.0)
 
+    def test_the_gain_depends_on_the_goal_of_the_first_sequential_step(self):
+        """The first step has no plateau rule. With events of met above 130 or 158 GeV as its goal the sequential method selects the same events as the joint
+        one, and the gain is 0. At 168 GeV two met thresholds tie, the smaller bandwidth wins, and the gain is that of the study again."""
+        run, study = self.example, self.study
+        rows = {row["acceptance_gev"]["met"]: row for row in self.results["sequential_with_other_acceptances"]}
+        self.assertEqual({met: (row["design"]["hlt_met"], row["design"]["met_cut"]) for met, row in rows.items()},
+                         {130.0: (120.0, 168.0), 158.0: (120.0, 168.0), 168.0: (130.0, 178.0)})
+        self.assertEqual([(rows[met]["gain"], rows[met]["paired_uncertainty"]) for met in (130.0, 158.0)], [(0.0, 0.0)] * 2)
+        self.assertAlmostEqual(rows[168.0]["gain"], self.results["comparison"]["gain"], delta=1e-8)
+        # The goal of the study holds events below every met cut that the plateau rule allows, for any met threshold of the list.
+        lowest = min(run.MET_THRESHOLDS) + max(c["plateau_offset_gev"] for c in study["turn_on"]["met"])
+        self.assertGreater(lowest, 150.0)
+        self.assertLess(run.MET_CUTS[0], lowest)
+        repeated = run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], run.MET_CUTS[0]))
+        self.assertEqual(repeated, study["sequential"])
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn("the first sequential step does not use the plateau rule", readme)
+        for text in ("| above 130 GeV | 33, 120 GeV | 49, 168 GeV | 0 |", "| above 158 GeV | 45, 120 GeV | 49, 168 GeV | 0 |",
+                     "| above 168 GeV | 30, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |"):
+            self.assertIn(text, readme)
+
+    def test_the_lepton_threshold_of_the_joint_design_is_a_tie_break(self):
+        """As the README says: behind the offline cuts every lepton threshold gives the same significance, and the chosen one needs the least bandwidth."""
+        run, joint = self.example, self.study["joint"]
+        judged = [run.compare(self.study["work"], {**joint, "hlt_lepton": value}, joint, role="optimization")["joint"] for value in run.LEPTON_THRESHOLDS]
+        self.assertEqual(len({f"{j['mean_significance']:.9g}" for j in judged}), 1)
+        use = [j["use_of_search_budget"] for j in judged]
+        self.assertEqual(run.LEPTON_THRESHOLDS[use.index(min(use))], joint["hlt_lepton"])
+        self.assertIn("tie-break, not an optimum", (SCRIPT.parent / "README.md").read_text(encoding="utf-8"))
+
+    def test_the_path_plans_have_the_uncertainty_of_the_prescaled_reference(self):
+        """The result of a plan is counted on the events that its own sizing gives: signal probes divided by the prescale."""
+        plans = {p["id"]: p for p in self.artifact["efficiency_plan"] if p["id"].endswith("_reference") and p["id"] != "single_lepton_reference"}
+        self.assertEqual(set(plans), {f"{p}_reference" for p in self.example.REFERENCES})
+        for name, plan in plans.items():
+            kept = sum(c["signal_probes"] / c["prescale"] for c in plan["sizing"]["bins"][0]["columns"])
+            value, found = plan["result"]["value"], self.results["path_efficiencies"][name.removesuffix("_reference")]
+            self.assertLess(abs(found["reference_events"] - kept), 5.0 * math.sqrt(kept), name)
+            expected = math.sqrt(max(value * (1 - value), 1.0 / kept) / kept)
+            self.assertLess(abs(plan["result"]["uncertainty"] / expected - 1.0), 0.15, name)
+
     def test_the_paired_uncertainty_uses_the_common_events(self):
         comparison, run = self.study["comparison"], self.example
         separate = math.hypot(comparison["joint"]["uncertainty"], comparison["sequential"]["uncertainty"])

@@ -30,6 +30,8 @@ turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/si
                    threshold where the rising side reaches the fraction (default 0.99) of it with a profile-likelihood
                    interval, the inverse-Fisher interval labelled beside it, and with --shape-spread the largest
                    deviation of the logistic and Gompertz thresholds from the erf one, combined in quadrature per side.
+                   With a free A on its bound 1, or less than 3 of its errors below it, a warning grades that error and
+                   amplitude_lower_limit gives the A where the profile deviance is 1 higher (no fixed coverage).
                    At most 10000 distinct x (1500 with a falling edge): fill more events into bins of x.
 turn-on-chi2       the same model by a Neyman chi2 fit to the efficiency points; when any point has fewer than 10
                    [Proposal] passing or failing events it routes to turn-on (the binomial likelihood).
@@ -528,7 +530,13 @@ TURN_ON_OPTIONS = ("shape", "with_falling_edge", "range", "threshold_fraction", 
 TURN_ON_CLIP = 1e-12   # the efficiency lies in [1e-12, 1 - 1e-12] inside the likelihood
 MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors; with a plateau close to 1 the steps are short
                        # and the minimum can be some hundred steps away, still far below a standard error
-MIN_AMPLITUDE_GAP = 3.0   # (1 - A) in units of its error, about the root of the failures expected on the plateau; below it the error of A is too small
+MIN_AMPLITUDE_GAP = 3.0   # (1 - A) in units of its error, about the root of the failures expected on the plateau; below it, or on the bound, A gets a note
+# The note by the gap: the distance from A down to the deviance + 1, in units of the error, in 5100 simulated scans (three designs, flat and falling
+# spectra, 0.03 to 100 expected failures): median 1.12 for a gap of 2 to 3 (largest 1.4), 1.21 for 1 to 2 (1.7), 1.29 for 0.5 to 1 (2.8), 3.2 below
+# 0.5 (2650); on the bound above 5 in every scan, or the error is 0
+AMPLITUDE_NOTES = ((0.5, "is much too small on the lower side, mostly by a factor of 2 and more"),
+                   (1.0, "is too small on the lower side, typically by a factor of 1.3 and at times of 2"),
+                   (MIN_AMPLITUDE_GAP, "is a little too small on the lower side, typically by a factor of 1.1 to 1.2"))
 NEWTON_STEPS = 2000    # at most; with a plateau close to 1 a step can shorten the distance by less than 1 %
 LONG_SCAN = 300        # with more points the scan of the cells adds up the points far from the edge; the result is the same
 MAX_DISTINCT_X = {False: 10000, True: 1500}  # more are refused, without and with a falling edge: minutes per fit
@@ -1141,6 +1149,40 @@ def _threshold_block(shape, x, k, n, fit, z, bounds):
             "curve": [{"x": q, "efficiency": float(e)} for q, e in zip(xs, curve)]}, reasons
 
 
+def _amplitude_limit(shape, x, k, n, fit, falling):
+    """The A below the fitted one where the deviance, minimized over the other parameters, lies 1 above its minimum. None when it was not found."""
+    top, least = float(fit["theta"][0]), fit["deviance"]
+    known = {0.0: (fit["theta"], -1.0)}  # by the distance below the fitted A: theta and the rise of the deviance less 1
+
+    def excess(down, thorough=False):
+        """thorough: search all positions and widths instead of only following the nearest fit."""
+        if down not in known or thorough:
+            near = known[min(known, key=lambda q: abs(q - down))][0]
+            found = None if thorough else _solve_turn_on(shape, x, k, n, [top - down, *near[1:]], False)
+            if found is None or not found["converged"]:
+                found = _best_turn_on(shape, x, k, n, top - down, False, falling)
+            if found is None or not found["converged"]:
+                raise _NoRoot
+            if down not in known or found["deviance"] - least - 1 < known[down][1]:
+                known[down] = (found["theta"], found["deviance"] - least - 1)
+        return known[down][1]
+    inside, step = 0.0, 0.5 / float(n.sum())
+    try:
+        while inside + step < top:
+            if excess(inside + step) < 0:
+                inside, step = inside + step, 2 * step
+                continue
+            root = optimize.brentq(excess, inside, inside + step, xtol=1e-15, rtol=1e-7)
+            if excess(root, True) > -1e-3:
+                return top - root
+            for q in [q for q in known if q > root]:  # another minimum lies lower there: go on from it
+                del known[q]
+            inside, step = root, 0.1 * root
+    except (_NoRoot, ArithmeticError, ValueError, np.linalg.LinAlgError):
+        pass
+    return None
+
+
 def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, free: bool = False, shape: str = "erf",
                      falling: bool = False, declared_range=None, fraction: float = 0.99, spread: bool = False) -> dict:
     """Binomial fit of eps(x) = A G((x - mu)/sigma)[1 - Phi((x - mu_high)/sigma_high)]; k and n may be effective
@@ -1236,11 +1278,20 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
                 "goodness_of_fit": {"statistic": "binomial deviance", "value": fit["deviance"], "dof": dof,
                                     "p_value_asymptotic": float(stats.chi2.sf(fit["deviance"], dof)) if dof > 0 else None},
                 "min_expected_count": float(expected.min()), "fitted_efficiency": p.tolist()})
-    gap_of_amplitude = (1 - theta[0]) / math.sqrt(cov[2, 2]) if free and not fit["at_bound"] and cov[2, 2] > 0 else math.inf
+    gap_of_amplitude = math.inf if not free else 0.0 if fit["at_bound"] or not cov[2, 2] > 0 else (1 - theta[0]) / math.sqrt(cov[2, 2])
     if gap_of_amplitude < MIN_AMPLITUDE_GAP:
-        out["amplitude_error_note"] = (f"1 - A is {gap_of_amplitude:.2g} of the error of A, so only a few failures are expected on the plateau: this error, and that "
-                                       "of plateau_value, is too small, up to a factor of ten and more; for the plateau use `interval` with k and n of the points on "
-                                       "it. The threshold interval is not affected")
+        with np.errstate(all="ignore"):
+            limit = _amplitude_limit(shape, x, k, n, fit, falling)
+        out["amplitude_lower_limit"] = {"value": limit, "delta_deviance": 1.0,
+                                        "definition": "the A below the fitted one where the profile deviance lies 1 above its minimum; its coverage depends on the "
+                                                      "number of failures expected on the plateau and is no fixed level; null: not found"}
+        out["amplitude_error_note"] = (
+            ("A is on its bound 1: the error of A, and that of plateau_value, is 0 or only a formula there and far too small" if fit["at_bound"] else
+             f"1 - A is {gap_of_amplitude:.2g} of the error of A, so few failures are expected on the plateau: this error, and that of plateau_value, "
+             + next(text for below, text in AMPLITUDE_NOTES if gap_of_amplitude < below))
+            + ("; the A where the deviance is 1 higher was not found" if limit is None else
+               f"; the deviance is 1 higher at 1 - A = {1 - limit:.2g} (amplitude_lower_limit)")
+            + "; for a limit with a stated coverage use `interval --method clopper-pearson` with k and n of the points on the plateau. The threshold interval is not affected")
     if falling:
         rising = int(np.argmax(ratio <= half))  # a point before the rise can have the highest ratio by chance
         out["scan_reaches_falling_midpoint"] = bool(ratio[rising + int(np.argmax(ratio[rising:])):].min() <= half)

@@ -10,8 +10,9 @@ python3 examples/trigger-streaming-reduction/run.py          # from the plugin r
 
 `output/report.md` is the result to read, `output/summary.json` holds every number. The design is `output/artifacts/trigger_design.json`; it names
 the objective, which was registered before the search with the optimization sample already open, the exposure record,
-the search run and the two samples. The sample files are large and are not
-stored: `optimization_sample.json` and `evaluation_sample.json` give seed and size, and `run.py` makes the events again. Check the design with
+the search run and the samples. The sample files are large and are not
+stored: `optimization_sample.json`, `evaluation_sample.json`, `reference_samples.json` and `quiet_stream.json` give seed and size, and `run.py`
+makes the events again. Check the design with
 
 ```bash
 python3 contracts/trigger_design.py check --root examples/trigger-streaming-reduction/output \
@@ -47,7 +48,8 @@ The efficiency has a direct calculation, `true_efficiency`: a sum over the occup
    online energy scale, more background or more noise.
 4. **Compare the online inputs** (`trigger_emulation_check.py`): energies as distributions, decisions slice by slice.
 5. **Measure the efficiency** with the unreduced slices and with injected waveforms, and compare the two.
-6. **Burst monitor** (`coincidence_logic.py`): at least 70 hits in a sliding window of 20 us.
+6. **Burst monitor** (`coincidence_logic.py`): at least 70 hits in a sliding window of 20 us. The three slices that the window touches are stored
+   whole.
 
 ## What to take from it
 
@@ -64,11 +66,18 @@ The efficiency has a direct calculation, `true_efficiency`: a sum over the occup
 - **Hits come in groups.** The hits of one interaction are simultaneous. The fake rate of the burst monitor uses the measured number of hits per
   interaction; independent hits at the same rate would give a value lower by nine orders of magnitude. A control at a lower multiplicity is
   counted in the stream itself.
+- **Fake bursts come in clumps.** A sliding window that is almost full crosses the limit several times in a row. A Poisson interval for the control
+  count is then too short: in 1000 simulated streams it held the exact rate in 80.5 %, not in 95 %. The example takes the variance from blocks of
+  1 ms, and this interval held it in 94.5 % (class `FakeBursts` of the test, with `HEP_SLOW_TESTS=1`).
+- The design states the rates of the burst monitor without an uncertainty. The calculation is exact, but the hit distribution that it uses is measured in the
+  stream; this gives an estimated 1 to 2 % at 70 hits, too little to change a verdict.
 - **A variation that fails is reported.** With 60 % more background the burst monitor fires at 21 Hz and exceeds its budget. This variation is not one
   that must hold; the table shows it all the same.
 
 ## Simplifications
 
-The offline energy has no resolution of its own. The offline identification is pure and independent of the reduction, so it is not part of the
-efficiency. A signal cluster has its channel to itself. The recorded and the simulated online energies come from one generator, so their agreement
-is expected. The readout has no dead time.
+The offline energy has no resolution of its own. The offline identification is pure and independent of the reduction, so it is not part of
+the efficiency. A signal cluster has its channel to itself, and it counts as kept only if this channel passes the threshold. In a real
+stream a slice kept because of another channel also holds the cluster; the share of clusters stored is then higher, and it grows with the
+occupancy. The recorded and the simulated online energies come from one generator, so their agreement is expected. The readout has no dead
+time.

@@ -1043,3 +1043,22 @@ No registered value, seed or limit changes, and the gates were not run again.
 - A pull with a sigma from the data has a bias of about 0.006 here. With 200 replicas C5 does not see it; with 20,000 replicas it fails, and the pull with the sigma
   of the model passes (8 of 8 seeds each). A test shows this with the seed 640032.
 - New seeds, all outside the gates: 641001 (output), 640011 to 640013 and 640032 (tests), 640021 to 640024 (trial of the gate code), 640033 to 640039 (the 8 seeds above).
+
+### Corrections of 2026-12-28, after the formal review of phase T4
+
+No registered seed, limit or sample model changes, and the gates were not run again for these corrections.
+
+- **E2, plateau rule.** The section says that both designs have the same plateau rule. That holds for the final offline cuts only. The first sequential step has no
+  plateau rule: it chooses the trigger for signal events with met above 100 GeV, while the rule allows no met cut below 153 GeV. The registered gain comes from this
+  choice. With met above 130 or 158 GeV as acceptance of the first step, the sequential method takes the met threshold and the cuts of the joint design, and the gain
+  in the committed output is 0. With 168 GeV it is 0.156 again, because the met thresholds 120 and 130 GeV tie. Means of 30 other studies (seeds 650300 to 650329): 0.246
+  (100 GeV), 0 in all 30 (130 GeV), 0.018 with 0 in 15 (158 GeV), 0.193 (168 GeV). The registered comparison and its numbers stay.
+- **Design ensemble.** The numbers above are from 1999 studies. The evidence file was made again after the turn-on fit of study 7000246 was repaired: 2000 studies, none
+  without a result; the 16 % quantile of the gain is 0.1356 (0.135 above). The README uses the file.
+- **Pull with a sigma from the data.** "With 20,000 replicas it fails" is not certain. It failed for all 38 seeds tried here (8 above and 650000 to 650029) and for 19 of 20
+  in the review. From the mean pull of 0.0073 the calculated power is 91 %. The test has a fixed seed.
+- **Design gate.** Two conditions could not fail: a menu without an added path passed, and so did a variation that must hold but misses its target of 0.90. The judge now asks for
+  the added path, for the target, and for every entry of `checks`. The record of the gate run and the repeat in the review have all of them fulfilled for seed 62004.
+- **Path efficiencies.** They are now measured on the whole simulated data taking (2.2e7 pairs), and a reference counts only events that it keeps with its prescales.
+  The uncertainty is 0.0041 instead of 0.0024 for `dilepton` and 0.0005 instead of 0.0002 for `jet`. No gate uses them.
+- New seeds, all outside the gates: 650000 to 650029, 650100, 650200 to 650205 and 650300 to 650329 (studies for these corrections).

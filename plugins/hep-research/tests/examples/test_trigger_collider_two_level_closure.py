@@ -21,6 +21,7 @@ COUPLINGS = {"nominal": 0.0, "weak": 0.006153, "strong": 0.067816}              
 REPLICAS, MOST_FALSE_FLAGS, FEWEST_FLAGS = 200, 6, 198
 E2_SIGMA = 2.6
 BUDGETS = {"l1 rate_hz": (66.0e3, 0.25), "hlt rate_hz": (2.5e3, 0.10), "hlt bandwidth_Bps": (2.3e9, 0.10)}      # limit, headroom
+MINIMUM_RELATIVE_FIGURE = 0.90
 MUST_HOLD = {"background_rate_up": True, "met_scale_up": True, "lepton_scale_up": True, "met_noise_up": False}
 
 try:
@@ -66,10 +67,12 @@ def design_failures(results):
         "E2, joint not worse than sequential by more than 2.6 paired sigma": gain["gain"] >= -E2_SIGMA * gain["paired_uncertainty"] - 1e-9,
         "E2, gain on the evaluation sample": gain["sample_role"] == "evaluation",
         "E3, nominal budgets": held(results["budgets"]),
-        "E3, budgets of the menu with the added path": not added["added"] or held(added["budgets"]),
+        "E3, a path is added and the menu with it holds the budgets": added["added"] is True and held(added["budgets"]),
         "M2, optimism with an uncertainty": optimism["uncertainty"] > 0.0, "M2, flatness": results["flatness"] >= 0.0,
         "M3, every variation reported": {v["id"]: v["must_hold"] for v in variations} == MUST_HOLD,
-        "E3 and M3, variations that must hold": all(held(v["budgets"]) for v in variations if v["must_hold"])}
+        "E3 and M3, variations that must hold": all(held(v["budgets"]) for v in variations if v["must_hold"]),
+        "M3, target of the variations that must hold": all(v["relative_figure"] >= MINIMUM_RELATIVE_FIGURE for v in variations if v["must_hold"]),
+        "every check of the example": bool(results["checks"]) and all(value is True for value in results["checks"].values())}
     return [name for name, holds in asked.items() if not holds]
 
 
@@ -134,6 +137,10 @@ class FastForm(unittest.TestCase):
         self.assertEqual(len(edited(lambda r: r["variations"][0]["budgets"]["high"]["l1 rate_hz"].update(used=5.0e4))), 1)
         self.assertEqual(len(edited(lambda r: r["variations"].pop())), 1)
         self.assertEqual(len(edited(lambda r: r["budgets"].pop("low"))), 1)
+        self.assertEqual(len(edited(lambda r: r.update(incremental={"path": "lepton_met", "added": False, "reason": "no result"}))), 1)
+        self.assertEqual(len(edited(lambda r: r["incremental"]["budgets"]["high"]["hlt bandwidth_Bps"].update(used=2.08e9))), 1)
+        self.assertEqual(len(edited(lambda r: r["variations"][0].update(relative_figure=0.5, target_met=False))), 1)
+        self.assertEqual(len(edited(lambda r: r["checks"].update(reference_sizing_met=False))), 1)
 
 
 @unittest.skipUnless(HAVE_DEPS, "NumPy and SciPy are required")

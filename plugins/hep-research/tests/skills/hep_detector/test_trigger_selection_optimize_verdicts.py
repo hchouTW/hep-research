@@ -611,6 +611,25 @@ class OutputFolder(unittest.TestCase):
             self.assertIn("pareto.json: removed or changed by another program while the files were written, and left as found", errors)
             self.assertNotIn("no files were left", errors)
 
+    def test_another_error_does_not_hide_a_changed_file(self):
+        """found in review: with a full disk after the change, the message said that the files were removed and did not name the one that stays"""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "problem.json").write_text(json.dumps(small_problem(count=60)), encoding="utf-8")
+            original = tool.NewFiles.write_json
+
+            def fails(target, name, document):
+                if name == "computational_run.json":
+                    (target.folder / "pareto.json").write_text("of another one", encoding="utf-8")
+                    raise OSError("disk full")
+                return original(target, name, document)
+            with mock.patch.object(tool.NewFiles, "write_json", fails):
+                code, report, errors = self.during("search", lambda: None, root)
+            self.assertEqual((code, report["status"], [p.name for p in (root / "artifacts").iterdir()]), (2, "rejected", ["pareto.json"]))
+            for text in ("disk full", "the unchanged files of this run were removed", "pareto.json: removed or changed by another program", "left as found"):
+                self.assertIn(text, report["error"])
+                self.assertIn(text, errors)
+
     def test_inputs_that_change_during_the_search(self):
         """The cutflow needs the samples again: another content, no content or no file ends the writing, not the report."""
         for name, content in (("signal.csv", "x\n0.5\n2.5\n"), ("signal.csv", "x\n"), ("signal.csv", None), ("problem.json", "{}"), ("problem.json", None)):

@@ -1095,14 +1095,15 @@ class NewFiles:
             raise FileExistsError(f"{', '.join(present)}: appeared during the search; use another folder")
         return self
 
-    def __exit__(self, kind, *_) -> None:
+    def __exit__(self, kind, error, _) -> None:
         own = [p for p, state in self.written.items() if state and self.identity(p) == state]
         lost = [p.name for p in self.written if p not in own]
         if kind or lost:
             for path in own:
                 path.unlink(missing_ok=True)
-        if lost and not kind:
-            raise FileNotFoundError(f"{', '.join(lost)}: removed or changed by another program while the files were written, and left as found; use one folder for each run")
+        if lost and (kind is None or isinstance(error, (OSError, InputError, Refusal))):
+            raise FileNotFoundError((f"{error}; " if error else "") + f"{', '.join(lost)}: removed or changed by another program while the files were written, "
+                                    "and left as found; use one folder for each run") from error
 
     def write(self, name, raw) -> str:
         """The sha256 of the file."""
@@ -1514,7 +1515,7 @@ def main(argv=None) -> int:
                         names = write_files(work, report, args, doc, target)
                     report["files"] = {"folder": str(args.out), "names": names}
                 except (OSError, InputError, Refusal) as exc:
-                    report.update(status="rejected", status_of_the_search=report["status"], error=f"no result in {args.out}, the files of this run were removed: {exc}")
+                    report.update(status="rejected", status_of_the_search=report["status"], error=f"no result in {args.out}, the unchanged files of this run were removed: {exc}")
                     print(report["error"], file=sys.stderr)
         return report
     if args.out is not None:

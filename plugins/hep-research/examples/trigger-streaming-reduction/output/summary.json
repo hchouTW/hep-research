@@ -1176,11 +1176,14 @@
     "live_time_s": 1.0,
     "confidence_level": 0.95,
     "interval_hz": [
-     200.298571649,
-     260.659852996
+     185.923485364,
+     272.076514636
     ],
-    "interval_method": "central Poisson, independent bursts",
-    "method": "counted in the recorded times"
+    "interval_method": "normal, variance from blocks",
+    "method": "counted in the recorded times",
+    "uncertainty_hz": 21.9782174446,
+    "variance_over_mean": 2.10935389538,
+    "block_s": 0.001
    }
   },
   "burst_efficiency": [

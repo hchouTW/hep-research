@@ -128,6 +128,45 @@ class SpaceSpectrometerTest(unittest.TestCase):
             self.assertIn(observed, node["accidentals"]["notes"])
             self.assertIn(observed, node["channel_independence"]["assumption"])
 
+    def test_independence_test_shows_the_dependence(self):
+        """The result of the test beside 'tested and wrong' is the pair excess: far from the zero of independent planes, and the rate of the side pairs."""
+        planes = self.results["coincidence"]["regions"]["outside_validity"]["independence_test"]
+        for path in read(self.project / "artifacts" / "trigger_design.json")["extension"]["paths"]:
+            if "channel_independence" in path["logic"]:
+                stated = path["logic"]["channel_independence"]["test"]
+                self.assertAlmostEqual(stated["result"] / stated["uncertainty"], planes["pair_excess_sigma"], places=6)
+                self.assertGreater(stated["result"], 5 * stated["uncertainty"])
+                self.assertLess(abs(stated["result"] - planes["true_side_pair_rate_hz"]), 4 * stated["uncertainty"])
+
+    def test_model_of_the_turn_on_is_in_the_file_that_the_design_names(self):
+        turn_on = read(self.project / "artifacts" / "trigger_design.json")["extension"]["offline_binding"][0]["turn_on"]
+        source = read(self.project / turn_on["model"]["ref"])["turn_on"]
+        self.assertEqual([point["x"] for point in turn_on["bins"][0]["curve"]], [point["offline_score"] for point in source["points"]])
+        for stated, point in zip(turn_on["bins"][0]["curve"], source["points"]):
+            expected = stats.norm.cdf((stated["x"] - source["threshold"]) / source["online_resolution"])
+            self.assertAlmostEqual(stated["efficiency"], point["efficiency"], places=9)
+            self.assertAlmostEqual(stated["efficiency"], expected, places=9)
+
+    def test_no_agreement_of_data_and_model_is_claimed(self):
+        """Every sample is synthetic, so the design has nothing to compare."""
+        design = read(self.project / "artifacts" / "trigger_design.json")["extension"]
+        self.assertEqual({sample["origin"] for sample in design["samples"]}, {"synthetic"})
+        self.assertNotIn("data_model_agreement", design["online_inputs"])
+        self.assertIn("no data are compared", design["online_inputs"]["notes"])
+
+    def test_report_names_the_path_of_every_efficiency(self):
+        lines = (self.project / "report.md").read_text(encoding="utf-8").splitlines()
+        headers = [line for line, below in zip(lines, lines[1:]) if below.startswith("|---")]
+        titles = [title for line in headers for title in line.split("|") if "fficiency" in title]
+        self.assertEqual(len(titles), 4)
+        self.assertEqual([title for title in titles if "`charge_one`" not in title and "`negative`" not in title], [])
+
+    def test_a_flagged_bias_check_of_any_path_fails_a_criterion(self):
+        self.assertEqual({name: self.results["pass"].get(name) for name in self.example.bias_criteria(self.results)}, self.example.bias_criteria(self.results))
+        for name in ("bias_check", "negative_bias_check", "high_charge_bias_check"):
+            closure = {**self.results["closure"], name: {**self.results["closure"][name], "flagged": True}}
+            self.assertIn(False, self.example.bias_criteria({**self.results, "closure": closure}).values(), name)
+
     def test_negative_path_has_its_own_bias_check(self):
         """The plan holds the check on negative particles; over replicas its z is a standard normal, and it is no wider than the first target of the sizing."""
         design, closure = read(self.project / "artifacts" / "trigger_design.json")["extension"], self.results["closure"]

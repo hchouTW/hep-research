@@ -455,10 +455,6 @@
   "window_convention": "first-hit-opens-window"
  },
  "label": "SYNTHETIC and ILLUSTRATIVE: invented spectrometer, orbit and particles; describes no experiment",
- "online_score_offset": {
-  "uncertainty": 0.00344251383296,
-  "value": -0.00309771182188
- },
  "orbit": {
   "charge_one_hz": [
    29336.1976232,
@@ -548,6 +544,7 @@
  },
  "pass": {
   "bias check passes without and fails with the correlation": true,
+  "bias checks of the negative and the high-charge path pass": true,
   "both other points are at least 3 paired sigma worse": true,
   "chosen design is the best one of the generating model": true,
   "delayed planes give the observed accidentals within 4 sigma": true,
@@ -1383,5 +1380,75 @@
    "low_cutoff": 55,
    "middle_cutoff": 89
   }
+ },
+ "turn_on": {
+  "mean_online_minus_offline_score": {
+   "uncertainty": 0.00344251383296,
+   "value": -0.00309771182188
+  },
+  "online_resolution": 0.15,
+  "points": [
+   {
+    "efficiency": 0.0,
+    "offline_score": -10.75
+   },
+   {
+    "efficiency": 3.16712418331e-05,
+    "offline_score": 0.65
+   },
+   {
+    "efficiency": 0.000429060333197,
+    "offline_score": 0.75
+   },
+   {
+    "efficiency": 0.00383038056759,
+    "offline_score": 0.85
+   },
+   {
+    "efficiency": 0.0227501319482,
+    "offline_score": 0.95
+   },
+   {
+    "efficiency": 0.0912112197259,
+    "offline_score": 1.05
+   },
+   {
+    "efficiency": 0.252492537547,
+    "offline_score": 1.15
+   },
+   {
+    "efficiency": 0.5,
+    "offline_score": 1.25
+   },
+   {
+    "efficiency": 0.747507462453,
+    "offline_score": 1.35
+   },
+   {
+    "efficiency": 0.908788780274,
+    "offline_score": 1.45
+   },
+   {
+    "efficiency": 0.977249868052,
+    "offline_score": 1.55
+   },
+   {
+    "efficiency": 0.996169619432,
+    "offline_score": 1.65
+   },
+   {
+    "efficiency": 0.999570939667,
+    "offline_score": 1.75
+   },
+   {
+    "efficiency": 0.999968328758,
+    "offline_score": 1.85
+   },
+   {
+    "efficiency": 1.0,
+    "offline_score": 13.25
+   }
+  ],
+  "threshold": 1.25
  }
 }

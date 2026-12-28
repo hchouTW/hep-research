@@ -77,9 +77,11 @@ class OutputFiles(unittest.TestCase):
         document = small_problem(offline=plateau, budget_scope="time-average")
         document["paths"][1]["logic"] = {"op": "coincidence-veto", "terms": document["paths"][1]["logic"]["terms"], "veto": {"op": "threshold", "variable": "c", "comparison": "<", "value": -3.0}}
         document["prescale_columns"][1]["budget"] = document["prescale_columns"][0]["budget"] = {"headroom": 0.1, "rate_hz": 200.0}
-        self.write(document)
+        report = self.write(document)
         self.check_design()
         extension = self.read("trigger_design.json")["extension"]
+        self.assertEqual(extension["optimization"]["figure_of_merit_value"], report["chosen"]["evaluation"]["figure_of_merit"])
+        self.assertNotEqual(extension["optimization"]["figure_of_merit_value"], report["chosen"]["optimization"]["figure_of_merit"])
         self.assertEqual(extension["offline_binding"][0]["trigger_variables"], ["a"])
         self.assertEqual(extension["graph"]["stages"][0]["budget"]["rate_hz"], 200.0)
         self.assertEqual([c["id"] for c in extension["prescale_columns"]], ["low", "high"])
@@ -106,8 +108,9 @@ class OutputFiles(unittest.TestCase):
         self.assertTrue(any("no trigger_design.json" in w for w in report["warnings"]))
 
     def test_cross_fitted_draft(self):
-        self.write(small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 3, "minimum_effective_size": 1}))
+        report = self.write(small_problem(roles=("optimization",), cross_fitting={"folds": 2, "seed": 3, "minimum_effective_size": 1}))
         self.check_design()
+        self.assertEqual(self.read("trigger_design.json")["extension"]["optimization"]["figure_of_merit_value"], report["cross_fitting"]["figure_of_merit"])
         self.assertEqual(self.read("trigger_design.json")["extension"]["optimization"]["cross_fitting"]["folds"], 2)
 
     def test_failed_design_keeps_its_label(self):

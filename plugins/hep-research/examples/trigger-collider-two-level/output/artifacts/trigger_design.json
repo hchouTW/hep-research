@@ -628,7 +628,7 @@
     ],
     "file": {
      "ref": "results.json",
-     "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+     "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
     },
     "release_id": "calibration"
    }
@@ -2209,7 +2209,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "result": {
       "difference": 9.46210389466e-05,
@@ -2335,7 +2335,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "result": {
       "difference": 9.46210389466e-05,
@@ -2581,22 +2581,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999825140434,
-     "uncertainty": 6.18167870684e-05,
+     "value": 0.999773905967,
+     "uncertainty": 9.47728336669e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with jet, on events that met did not take",
+     "method": "the same with jet, on events that met did not keep",
      "result": {
-      "difference": 0.000124643637419,
-      "uncertainty": 7.96426684499e-05
+      "difference": -1.23688402398e-06,
+      "uncertainty": 1.87287576186e-05
      }
     },
+    "notes": "Result: from 2516652 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2607,22 +2608,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999814215772,
+       "efficiency": 0.99977370738,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 308605.0
+         "signal_probes": 311850.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 1203070.0
+         "signal_probes": 1214766.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 1004630.0
+         "signal_probes": 990036.0
         }
        ]
       }
@@ -2636,22 +2637,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999849556191,
-     "uncertainty": 0.000150443809237,
+     "value": 0.999970356876,
+     "uncertainty": 8.93760562365e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with jet, on events that met did not take",
+     "method": "the same with jet, on events that met did not keep",
      "result": {
-      "difference": 0.000150443809237,
-      "uncertainty": 0.00035956974904
+      "difference": 6.28536857439e-06,
+      "uncertainty": 1.61783225904e-05
      }
     },
+    "notes": "Result: from 371081 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2662,22 +2664,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999774368231,
+       "efficiency": 0.999969009545,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 45870.0
+         "signal_probes": 45818.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 175340.0
+         "signal_probes": 179505.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 144375.0
+         "signal_probes": 145758.0
         }
        ]
       }
@@ -2691,22 +2693,23 @@
     "reference_path": "met",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999931679989,
-     "uncertainty": 6.83200109312e-05,
+     "value": 0.999936946271,
+     "uncertainty": 8.82900975744e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with single_lepton, on events that met did not take",
+     "method": "the same with single_lepton, on events that met did not keep",
      "result": {
-      "difference": -5.91551314161e-05,
-      "uncertainty": 8.58812977491e-05
+      "difference": -2.93827886666e-05,
+      "uncertainty": 1.06700232676e-05
      }
     },
+    "notes": "Result: from 808834 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2717,22 +2720,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999897526985,
+       "efficiency": 0.999936328176,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 99440.0
+         "signal_probes": 100310.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 386210.0
+         "signal_probes": 389845.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 319385.0
+         "signal_probes": 318679.0
         }
        ]
       }
@@ -2746,22 +2749,23 @@
     "reference_path": "single_lepton",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.999950379596,
-     "uncertainty": 4.96204039101e-05,
+     "value": 0.999872138533,
+     "uncertainty": 1.07671895935e-05,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with jet, on events that single_lepton did not take",
+     "method": "the same with jet, on events that single_lepton did not keep",
      "result": {
-      "difference": 4.96204039101e-05,
-      "uncertainty": 0.000752951601723
+      "difference": 2.43507278487e-05,
+      "uncertainty": 4.36061125403e-05
      }
     },
+    "notes": "Result: from 1102756 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2772,22 +2776,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999925573087,
+       "efficiency": 0.99987168524,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 136125.0
+         "signal_probes": 137611.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 527285.0
+         "signal_probes": 532402.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 445005.0
+         "signal_probes": 432743.0
         }
        ]
       }
@@ -2801,22 +2805,23 @@
     "reference_path": "met_reference",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 0.900397401123,
-     "uncertainty": 0.00237846476331,
+     "value": 0.891938546522,
+     "uncertainty": 0.00407897557378,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with jet, on events that met_reference did not take",
+     "method": "the same with jet, on events that met_reference did not keep",
      "result": {
-      "difference": -0.00102240112282,
-      "uncertainty": 0.00582565211457
+      "difference": 0.00750497320235,
+      "uncertainty": 0.00413943119087
      }
     },
+    "notes": "Result: from 5793 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2827,22 +2832,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.900372145831,
+       "efficiency": 0.891870900932,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 111925.0
+         "signal_probes": 111180.0
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 420750.0
+         "signal_probes": 422605.0
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 339240.0
+         "signal_probes": 336823.0
         }
        ]
       }
@@ -2857,21 +2862,22 @@
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
      "value": 1.0,
-     "uncertainty": 0.000187476565429,
+     "uncertainty": 0.000529380624669,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with single_lepton, on events that met_reference did not take",
+     "method": "the same with single_lepton, on events that met_reference did not keep",
      "result": {
-      "difference": 0.0,
-      "uncertainty": 0.000228364497995
+      "difference": -3.54680991049e-05,
+      "uncertainty": 0.000529440027621
      }
     },
+    "notes": "Result: from 1889 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2882,22 +2888,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999906279288,
+       "efficiency": 0.999735449735,
        "columns": [
         {
          "column": "low",
          "prescale": 40,
-         "signal_probes": 37235.0
+         "signal_probes": 38085.0
         },
         {
          "column": "middle",
          "prescale": 200,
-         "signal_probes": 143330.0
+         "signal_probes": 142024.0
         },
         {
          "column": "high",
          "prescale": 400,
-         "signal_probes": 112805.0
+         "signal_probes": 113930.0
         }
        ]
       }
@@ -2911,22 +2917,23 @@
     "reference_path": "single_lepton",
     "both_fired_rule": "in both numbers: passed over all events of the reference",
     "result": {
-     "value": 1.0,
-     "uncertainty": 0.00011091393079,
+     "value": 0.999995964878,
+     "uncertainty": 2.85325615981e-06,
      "process": "top-quark pairs, offline region of the path"
     },
     "bias_check": {
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
-     "method": "the same with jet, on events that single_lepton did not take",
+     "method": "the same with jet, on events that single_lepton did not keep",
      "result": {
-      "difference": 0.0,
-      "uncertainty": 0.00170429319308
+      "difference": 4.03512169922e-06,
+      "uncertainty": 3.84056367258e-05
      }
     },
+    "notes": "Result: from 495648 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2937,22 +2944,22 @@
       {
        "bin": "plateau",
        "target_sigma": 0.005,
-       "efficiency": 0.999944549185,
+       "efficiency": 0.999994956108,
        "columns": [
         {
          "column": "low",
          "prescale": 1,
-         "signal_probes": 59510.0
+         "signal_probes": 61740.0
         },
         {
          "column": "middle",
          "prescale": 1,
-         "signal_probes": 240020.0
+         "signal_probes": 239438.0
         },
         {
          "column": "high",
          "prescale": 1,
-         "signal_probes": 196350.0
+         "signal_probes": 194470.0
         }
        ]
       }
@@ -2990,7 +2997,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "bins": [
       {
@@ -3674,7 +3681,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "bins": [
       {
@@ -4267,11 +4274,11 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "5d998651383b0ab5eb4a2cf64a95d41668e9b0a97977303beb05d632c769f97a"
+    "sha256": "4c6711e83fc06e17ad57fd3bae2c0746070cb616ad1d5a919ca18dd2f3ca95b8"
    },
    "pareto_file": {
     "ref": "results.json",
-    "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+    "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
    },
    "selection_rule": "largest mean significance of the two signals within every limit",
    "optimism": {
@@ -4295,7 +4302,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.242; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4307,7 +4314,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.386; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4319,7 +4326,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.129; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4331,7 +4338,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.351; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4343,7 +4350,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.657; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4355,7 +4362,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.46; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4367,7 +4374,7 @@
      "uncertainty": 0.0465696291453,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.449; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4379,7 +4386,7 @@
      "uncertainty": 0.0233360926253,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.938; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4391,7 +4398,7 @@
      "uncertainty": 0.0258998578362,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      },
      "notes": "p = 0.878; uncertainty: smallest distance flagged at 1 %"
     }
@@ -4403,7 +4410,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     },
     {
@@ -4412,7 +4419,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     },
     {
@@ -4421,7 +4428,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     },
     {
@@ -4430,7 +4437,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     },
     {
@@ -4439,7 +4446,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     },
     {
@@ -4448,7 +4455,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "f94a41879f004eead57423350dd191d03345d3bb7ece78786181465eba502f74"
+      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
      }
     }
    ]

@@ -546,14 +546,16 @@ def run_online_inputs(args, recorded, emulation):
     for name in names:
         precision = min((_precision(columns[name]) for columns, _ in files), key=lambda kind: kind.itemsize)
         rounded = [_rounded(sample[name], precision) for sample in samples]
-        if not all(np.array_equal(sample[name], values) for sample, values in zip(samples, rounded)):
-            values = np.concatenate(rounded)
-            step = float(np.finfo(precision).eps * np.max(np.abs(values)))
-            spread = float(np.subtract(*np.quantile(values, [0.84, 0.16])))
+        # the different numbers that the rounding changes: markers such as 0 or -999 are exact in every type, and any other one counts once
+        changed = np.unique(np.concatenate([sample[name][sample[name] != values] for sample, values in zip(samples, rounded)]))
+        if changed.size:
+            typical = float(np.median(np.abs(changed)))
+            step = float(np.spacing(precision.type(typical)))
+            spread = float(np.subtract(*np.quantile(changed, [0.84, 0.16])))
             warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision, those of the other have more: both were rounded to "
                             f"{precision.name} before the comparison, and relative differences below {np.finfo(precision).eps:.0e} are not seen, "
-                            f"here steps up to {step:.2g}"
-                            + (f", which is {step / spread:.2g} of the central 68 % of the values: subtract a constant from both files" if step > 0.01 * spread else ""))
+                            f"here steps of {step:.2g} at {typical:.3g}, the median size of the changed numbers"
+                            + (f", which is {step / spread:.2g} of their central 68 %: subtract a constant from both files" if 0 < 0.01 * spread < step else ""))
         for sample, values in zip(samples, rounded):
             sample[name] = values
         if name in bins:

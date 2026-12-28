@@ -5,7 +5,7 @@ order, first the trigger and then the cuts. It then checks budgets, turn-ons and
 is represented.
 
 ```bash
-python3 examples/trigger-collider-two-level/run.py          # from the plugin root, about 20 s; writes output/
+python3 examples/trigger-collider-two-level/run.py          # from the plugin root, about 35 s; writes output/
 ```
 
 | File in `output/` | Content |
@@ -40,7 +40,7 @@ The exit code is 0 when every entry of `checks` in `output/results.json` is true
   objects only. At most 2.3 GB/s and 2.5 kHz with 10 % headroom.
 - Two signals. The light one has soft leptons and little met, the heavy one is harder. The objective is their mean Asimov significance.
 
-## Two designs with the same rules
+## Two designs from the same events
 
 | | Joint | Sequential |
 | --- | --- | --- |
@@ -50,8 +50,14 @@ The exit code is 0 when every entry of `checks` in `output/results.json` is true
 | Offline cuts (lepton, met) | 49, 168 GeV | 49, 178 GeV |
 | Mean significance, evaluation events | 4.70 | 4.55 |
 
-Both get the same events, candidate values, budgets, headroom and plateau rule. Every sequential design is also a point of the joint search, so the
-joint design cannot lose on the events of the search. On the evaluation events it can.
+Both get the same events, candidate values, budgets and headroom, and the final offline cuts of both obey the plateau rule. Every sequential design is
+also a point of the joint search, so the joint design cannot lose on the events of the search. On the evaluation events it can.
+
+One thing differs: **the first sequential step does not use the plateau rule.** It chooses the trigger for signal events with offline met above 100 GeV,
+the loosest cut of the list. The plateau rule allows no met cut below 153 GeV, so many of these events can never be selected.
+
+The lepton threshold of 45 GeV is a tie-break, not an optimum. Behind the cuts of 49 and 168 GeV the `met` path keeps the selected events, and
+`single_lepton` alone adds none. The significance is the same for every lepton threshold of the list; 45 GeV needs the least bandwidth.
 
 **Gain: 0.156 +- 0.073.** The uncertainty is paired: both designs are judged on the same events, so most fluctuations cancel. The uncertainties of
 the two figures, 0.13 and 0.14, would give 0.19 if they were combined as independent. One study of this size shows a gain at about two standard
@@ -60,12 +66,27 @@ Over 2000 repetitions with other seeds the mean gain is 0.232, about 5 % of the 
 0.330. In 13 % both designs accept the same evaluation events, and the gain is zero. The spectra were chosen so that a gain exists; its size says nothing
 about a real experiment.
 
-Why there is a gain: the sequential design spends bandwidth on a low lepton threshold, because that gives the most signal events. The best
-offline cut lies far above it, so these events are not used. The joint design gives the bandwidth to a lower met threshold, and the offline met cut
-follows it down.
+**The whole gain comes from the goal of the first step.** For signal events with met above 100 GeV, the best use of the bandwidth is a low lepton
+threshold. The final cuts lie far above, so most of the events won in this way are not used. The joint design gives the bandwidth to a lower met
+threshold, and the offline met cut follows it down. With a better goal, the sequential method gets there too:
+
+| Met acceptance in the first step | HLT thresholds (lepton, met) | Offline cuts (lepton, met) | Gain of the joint design |
+| --- | --- | --- | --- |
+| above 100 GeV (this study) | 28, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |
+| above 130 GeV | 33, 120 GeV | 49, 168 GeV | 0 |
+| above 158 GeV | 45, 120 GeV | 49, 168 GeV | 0 |
+| above 168 GeV | 30, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |
+
+At 130 and 158 GeV both designs select the same events. At 168 GeV the first step sees no difference between met thresholds of 120 and 130 GeV and takes
+the smaller bandwidth, so the gain is back. The rows are in `results.json` under `sequential_with_other_acceptances`.
+
+In 30 repetitions with other seeds the mean gain is 0.25 for the goal of this study, 0 in every one for 130 GeV, 0.02 for 158 GeV (0 in half of them) and
+0.19 for 168 GeV. So the gain is the price of a badly chosen first goal, not of sequential design as such.
 
 ## What to take from it
 
+- **A sequential design is as good as the goal of its first step.** With a goal of met above 130 GeV it equals the joint design here, with 100 or 168 GeV
+  it does not. The right goal is known only after the final cuts are chosen. The joint search needs no such guess.
 - **Search with more headroom than the design needs.** The search leaves 25 % of the bandwidth free, the design has to leave 10 %. The difference is
   room for the variations that must hold: 10 % more background, met scale +2 %, lepton scale +1 %. The figure of merit is computed again in each
   variation: with 10 % more background it keeps 0.953 of its value.
@@ -93,3 +114,8 @@ follows it down.
 The noise is Gaussian and independent between quantities. No stage has dead time. Recorded and simulated online inputs come from one generator, so
 they agree by construction. Probes of tag-and-probe are taken as unbiased by the tag. The other paths are measured with synthetic
 top-quark pairs, whose leptons, jets and met are independent.
+
+An offline identification is assumed to remove all soft leptons and jets, in the analysis and in the reference sample. The model has no such
+identification. Without it, soft leptons would outnumber the electroweak leptons three to one in the lowest momentum bin of `met_reference`, and the
+efficiency from this reference would read too low. They would add 4 to 5 % to the background behind the final cuts. The sideband of tag-and-probe
+has nothing to do with this: it removes the background of the lepton pairs.

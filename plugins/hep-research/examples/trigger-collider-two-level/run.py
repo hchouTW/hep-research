@@ -6,9 +6,10 @@ The story, in the order of the code:
 2. The first level (L1): of three menus, the loosest one that keeps the rate budget in three pileup columns.
 3. The turn-on of the two software thresholds that the offline cuts depend on, fitted to calibration events.
 4. The search. Joint: software thresholds and offline cuts together, for the mean significance of two signals. Sequential: first the thresholds
-   with the largest mean efficiency for signal events in the offline acceptance, then the best offline cuts behind them. Both get the same
-   events, thresholds, cuts, budgets and plateau rule.
-5. The gain of the joint design on events that chose neither, with its paired uncertainty.
+   with the largest mean efficiency for signal events in the loosest offline acceptance, then the best offline cuts behind them. Both get the same
+   events, thresholds, cuts and budgets, and all final cuts obey the plateau rule. The first sequential step does not know that rule.
+5. The gain of the joint design on events that chose neither, with its paired uncertainty; and again for other acceptances in the first sequential
+   step, because the gain depends on that choice.
 6. The chosen menu: rates, bandwidth and unique rates, variations of the conditions, and one path added to the fixed menu (incremental mode).
 7. Closure: the efficiency of the single-lepton path from tag-and-probe (sideband subtracted) and from an orthogonal reference, against the
    known truth, at a threshold of 40 GeV; the bias check compares the two. The hidden variable of the planted fault is the pileup: see CLOSURE below.
@@ -16,7 +17,7 @@ The story, in the order of the code:
 The plugin's scripts do the work: trigger_rate.py, trigger_selection_optimize.py, reference_sizing.py, trigger_emulation_check.py, efficiency.py.
 They are imported, so that the tests can repeat the study with many seeds; the same inputs work on their command lines.
 
-Usage: python3 examples/trigger-collider-two-level/run.py [--out DIR] [--seed N]     about 20 s; needs NumPy and SciPy
+Usage: python3 examples/trigger-collider-two-level/run.py [--out DIR] [--seed N]     about 35 s; needs NumPy and SciPy
 Writes results.json, the design as a trigger-design artifact, and the records that it names. Exit code 0 when every check in it passed, else 1."""
 from __future__ import annotations
 
@@ -251,6 +252,7 @@ def offline_cuts(turn_on, values, *, plateau=True):
 
 
 # ---------------------------------------------------------------------------------------------------- 4. search
+OTHER_MET_ACCEPTANCES = [130.0, 158.0, 168.0]       # GeV, for the first sequential step; the study uses the loosest cut, 100 GeV
 FULL_SPACE = {"hlt_lepton": LEPTON_THRESHOLDS, "hlt_met": MET_THRESHOLDS, "lepton_cut": LEPTON_CUTS, "met_cut": MET_CUTS}
 
 
@@ -297,11 +299,12 @@ def joint_search(samples, l1, turn_on):
     return search(problem("joint", samples, l1, FULL_SPACE, offline, "asimov-significance"))
 
 
-def sequential_search(samples, l1, turn_on):
-    """The trigger first, for its own goal: the largest mean efficiency within the budget for signal events that pass the loosest offline cuts. Then the
-    offline cuts for this trigger, with the figure of merit of the joint search."""
+def sequential_search(samples, l1, turn_on, acceptance=(LEPTON_CUTS[0], MET_CUTS[0])):
+    """The trigger first, for its own goal: the largest mean efficiency within the budget for signal events in an offline acceptance (lepton, met), by default
+    that of the loosest cuts. This step has no plateau rule: the acceptance can hold events that no permitted cut selects. Then the offline cuts for this
+    trigger, with the plateau rule and the figure of merit of the joint search."""
     samples = [s for s in samples if s["role"] == "optimization"]
-    acceptance = offline_cuts(turn_on, {"lepton": LEPTON_CUTS[0], "met": MET_CUTS[0]}, plateau=False)
+    acceptance = offline_cuts(turn_on, dict(zip(("lepton", "met"), acceptance)), plateau=False)
     first, _ = search(problem("trigger-first", samples, l1, {n: FULL_SPACE[n] for n in ("hlt_lepton", "hlt_met")}, acceptance, "efficiency-at-budget"))
     trigger = first["chosen"]["design"]
     offline = offline_cuts(turn_on, {"lepton": gene("lepton_cut"), "met": gene("met_cut")})
@@ -323,6 +326,17 @@ def compare(work, joint, sequential, role="evaluation"):
                                           "significances": dict(zip(SIGNALS, r["figures"], strict=True)), "use_of_search_budget": r["use"]}
                                    for name, r in results.items()},
             "gain": gain, "relative_gain": gain / results["sequential"]["figure"], "paired_uncertainty": optimizer.size_of(paired)}
+
+
+def other_acceptances(study):
+    """The sequential method again, with a higher met cut in the acceptance of its first step, against the same joint design."""
+    rows = []
+    for met in OTHER_MET_ACCEPTANCES:
+        found = sequential_search(study["samples"], study["l1"], study["turn_on"], (LEPTON_CUTS[0], met))
+        judged = compare(study["work"], study["joint"], found["design"])
+        rows.append({"acceptance_gev": {"lepton": LEPTON_CUTS[0], "met": met}, **found, "gain": judged["gain"],
+                     "paired_uncertainty": judged["paired_uncertainty"]})
+    return rows
 
 
 def design_study(seed):
@@ -726,29 +740,37 @@ PATH_TARGET_SIGMA = 0.005
 
 
 def measure_paths(rng, l1, hlt, size=400000):
-    """Efficiency of every path of REFERENCES, its bias check, and the sizing of its reference over the whole data taking."""
-    events, _ = draw_events(rng, "top_pairs", analysis_pileup(rng, size))
-    fired = {p: fires(t, events) for p, t in l1.items()}
-    fired |= {p: fired[SEEDS[p]] & fires(t, events) for p, t in hlt.items()}
-    column = np.searchsorted([low for low, _, _ in COLUMNS.values()], events["pileup"], side="right") - 1
+    """Efficiency of every path of REFERENCES, its bias check, and the sizing of its reference, all from the pairs of the whole data taking, in parts of size
+    events. A reference counts only the events that it keeps with its prescale."""
     produced = PROCESSES["top_pairs"]["rate"] * sum(0.5 * (low + high) * time for low, high, time in COLUMNS.values())
-    expected = produced / size                      # events in the whole data taking for each drawn one
+    counts = {path: np.zeros((2, 2)) for path in REFERENCES}                    # (reference, second reference) by (passed, all)
+    probes = {path: np.zeros(len(COLUMNS)) for path in REFERENCES}              # before the prescale, by column
+    for _ in range(round(produced / size)):
+        events, _ = draw_events(rng, "top_pairs", analysis_pileup(rng, size))
+        fired = {p: fires(t, events) for p, t in l1.items()}
+        fired |= {p: fired[SEEDS[p]] & fires(t, events) for p, t in hlt.items()}
+        column = np.searchsorted([low for low, _, _ in COLUMNS.values()], events["pileup"], side="right") - 1
+        kept = {}
+        for name in sorted({name for _, *both in REFERENCES.values() for name in both}):
+            prescale = in_column(events["pileup"], {c: PRESCALES[c].get(name, 1) for c in COLUMNS})
+            kept[name] = fired[name] & (rng.random(size) * prescale < 1.0)
+        for path, (region, reference, second) in REFERENCES.items():
+            inside = np.logical_and.reduce([events[v] >= cut for v, cut in region.items()])
+            for i, used in enumerate((inside & kept[reference], inside & kept[second] & ~kept[reference])):
+                counts[path][i] += (fired[path] & used).sum(), used.sum()
+            probes[path] += np.bincount(column[inside & fired[reference]], minlength=len(COLUMNS))
     out = {}
     for path, (region, reference, second) in REFERENCES.items():
-        inside = np.logical_and.reduce([events[v] >= cut for v, cut in region.items()])
-        samples = [fired[path][inside & fired[reference]], fired[path][inside & fired[second] & ~fired[reference]]]
-        value, other = (x.mean() for x in samples)
-        errors = [math.sqrt(max(x.mean() * (1 - x.mean()), 1.0 / len(x)) / len(x)) for x in samples]
+        (value, other), total = counts[path][:, 0] / counts[path][:, 1], counts[path][:, 1]
+        errors = [math.sqrt(max(x * (1 - x), 1.0 / n) / n) for x, n in zip((value, other), total)]
         sizing = reference_sizing.reference_sizing({
             "width": "standard-deviation", "weight_inflation": 1, "background": {"estimate": "none"},
             "columns": [{"column": c, "prescale": PRESCALES[c].get(reference, 1)} for c in COLUMNS],
-            "bins": [{"bin": "plateau", "efficiency": float((len(samples[0]) * value + 0.5) / (len(samples[0]) + 1)), "target_sigma": PATH_TARGET_SIGMA,
-                      "columns": [
-                {"column": c, "signal_probes": float((inside & fired[reference] & (column == i)).sum() * expected)} for i, c in enumerate(COLUMNS)]}]})
-        out[path] = {"region_gev": region, "reference": reference, "second_reference": second, "efficiency": value,
-                     "uncertainty": errors[0], "bias_check": {"difference": other - value, "uncertainty": math.hypot(*errors)},
-                     "sizing": sizing["trigger_design_sizing"],
-                     "sizing_met": sizing["status"] == "ok"}
+            "bins": [{"bin": "plateau", "efficiency": float((total[0] * value + 0.5) / (total[0] + 1)), "target_sigma": PATH_TARGET_SIGMA,
+                      "columns": [{"column": c, "signal_probes": float(n)} for c, n in zip(COLUMNS, probes[path])]}]})
+        out[path] = {"region_gev": region, "reference": reference, "second_reference": second, "efficiency": value, "uncertainty": errors[0],
+                     "reference_events": int(total[0]), "bias_check": {"difference": other - value, "uncertainty": math.hypot(*errors)},
+                     "sizing": sizing["trigger_design_sizing"], "sizing_met": sizing["status"] == "ok"}
     return out
 
 
@@ -817,8 +839,9 @@ def design_extension(study, variations, inputs, lepton_measured, paths_measured,
                                                      **sizing["orthogonal_reference"]}, "notes": closure_note}]
     plans += [{"id": f"{p}_reference", "path": p, "method": "orthogonal-reference", "reference_path": m["reference"], "both_fired_rule": counted,
                "result": {"value": m["efficiency"], "uncertainty": m["uncertainty"], "process": "top-quark pairs, offline region of the path"},
-               "bias_check": {**done, "method": f"the same with {m['second_reference']}, on events that {m['reference']} did not take",
+               "bias_check": {**done, "method": f"the same with {m['second_reference']}, on events that {m['reference']} did not keep",
                               "result": m["bias_check"]},
+               "notes": f"Result: from {m['reference_events']} simulated events of the whole data taking that the reference keeps with its prescales.",
                "sizing": {"samples": ["calibration"], **m["sizing"]}} for p, m in paths_measured.items()]
     distance = margins(study["turn_on"], joint)
     bindings = []
@@ -975,6 +998,7 @@ def results(seed):
         "label": LABEL, "seed": seed, "l1": {"chosen": study["l1_menu"], "menus": study["l1_table"]},
         "turn_on": {q: [{k: v for k, v in c.items() if k != "curve"} for c in curves] for q, curves in study["turn_on"].items()},
         "joint_design": joint, "sequential_design": study["sequential"], "comparison": comparison,
+        "sequential_with_other_acceptances": other_acceptances(study),
         "optimism": {k: v for k, v in report["optimism"].items() if k != "method"},
         "flatness": report["flatness"]["largest_relative_change"], "plateau_margins": margins(study["turn_on"], joint),
         "menu": {c: {"prescales": {p: PRESCALES[c].get(p, 1) for p in SEEDS}, "or_rate_hz": s["or_rate_hz"],
