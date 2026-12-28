@@ -606,17 +606,91 @@ class ModelComparisonUnits(unittest.TestCase):
                 self.assertEqual(out["fits"]["alternative"]["on_bound"], ["mu0"])
                 self.assertAlmostEqual(out["q_observed"], 0.0, delta=1e-8)
 
-    def test_ordinary_parameters_keep_their_unit(self):
+    def test_the_size_of_a_parameter_is_its_error_or_its_box(self):
         ms = mc._plugin_import("model_spec")
-        model = ms.from_document(counting_card(1.0, self.COUNTS))
-        model.start = [1.0, 0.5, 0.5]
-        self.assertEqual(mc.parameter_units(model), [1.0, 1.0, 1.0])
+        model = ms.from_callable(lambda th: 0.5 * ((th[0] - 3) / 2e-7) ** 2 + 0.5 * (th[1] / 50.0) ** 2, [
+            parameter("a", 3.0), dict(parameter("b", 0.5, lower=0.0), upper=1.0)])
+        model.start = [3.0, 0.5]
+        a, b = mc.parameter_units(model)
+        self.assertTrue(2e-7 / 4 < a < 4 * 2e-7, a)
+        self.assertEqual(b, 1.0)             # an error of 50 does not fit into the box
 
     def test_negative_control_without_units_the_slope_is_set_to_its_bound(self):
-        with mock.patch.object(mc, "parameter_units", lambda model: [1.0] * len(model.parameters), create=True):
+        with mock.patch.object(mc, "_sizes", lambda f, x, parameters, guesses=None: [1.0] * len(x), create=True), \
+                mock.patch.object(mc, "parameter_units", lambda model: [1.0] * len(model.parameters), create=True):
             code, out = run(mc, ["lrt", "--input", "@i"], i=self.line(1e-6)[0])
         self.assertEqual((code, out["status"]), (0, "ok"))
         self.assertGreater(out["p_value_asymptotic"], 0.49)
+
+
+class NarrowMinimum(unittest.TestCase):
+    """MODEL-COMPARISON-NARROW-MINIMUM: a power law through precise points, started a factor 20 below them: the errors
+    at the start are ordinary, those at the minimum are 10 to 1000 times smaller."""
+    X = np.geomspace(2.0, 200.0, 12)
+    TRUTH = (3.0, 2.7, 2.4)
+
+    def flux(self, p):
+        u = np.log(self.X / 20.0)
+        return np.exp(p[0] - np.where(u < 0, p[1], p[2]) * u)
+
+    def case(self, rel, fixed):
+        """(document, y, error): fixed maps g1, g2 to null values that are their lower bounds."""
+        error = rel * self.flux(self.TRUTH)
+        y = self.flux(self.TRUTH) + error * np.random.default_rng(8).standard_normal(12)
+        rows = [parameter("la", 0.0, "nuisance")]
+        rows += [parameter(n, max(2.5, fixed.get(n, 0.0)), "poi" if n in fixed else "nuisance", fixed.get(n)) for n in ("g1", "g2")]
+        doc = {"model": spec("gaussian-chi2", "gaussian-chi2/broken-power-law", rows + [parameter("lx", math.log(20.0), "fixed")]),
+               "data": {"x": self.X.tolist(), "y": y.tolist(), "cov": np.diag(error ** 2).ravel().tolist()},
+               "null": {"fixed": fixed}}
+        return doc, y, error
+
+    def least_squares(self, y, error, held):
+        """-ln L and parameters of SciPy's fit in units of the errors around the truth; held: index -> value."""
+        free = [i for i in range(3) if i not in held]
+        unit = error[0] / y[0]
+
+        def full(z):
+            p = np.array(self.TRUTH)
+            p[free] += unit * z
+            for i, v in held.items():
+                p[i] = v
+            return p
+        r = optimize.least_squares(lambda z: (y - self.flux(full(z))) / error, np.zeros(len(free)), xtol=1e-15, ftol=1e-15, gtol=1e-15)
+        return r.cost, full(r.x)
+
+    def test_against_scipy(self):
+        from scipy import stats
+        for rel in (1e-2, 1e-4, 3e-5, 1e-5):
+            with self.subTest(relative_error=rel):
+                doc, y, error = self.case(rel, {"g2": 2.4 - 0.8 * rel})
+                (null, _), (best, at) = self.least_squares(y, error, {2: 2.4 - 0.8 * rel}), self.least_squares(y, error, {})
+                self.assertGreater(at[2], 2.4 - 0.8 * rel)      # the bound is not active
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["q_observed"], 2 * (null - best), delta=1e-5)
+                self.assertAlmostEqual(out["p_value"] / (0.5 * stats.chi2.sf(2 * (null - best), 1)), 1.0, delta=1e-4)
+
+    def test_weights_against_the_exact_information(self):
+        # second derivatives of chi^2 / 2 of the power law with SymPy; the orthant weight from SciPy
+        import sympy
+        from scipy import stats
+        for rel in (1e-2, 1e-4, 1e-5):
+            with self.subTest(relative_error=rel):
+                fixed = {"g1": 2.7 - 0.5 * rel, "g2": 2.4 - 0.5 * rel}
+                doc, y, error = self.case(rel, fixed)
+                la, g1, g2 = sympy.symbols("la g1 g2")
+                half = 0
+                for x, v, e in zip(self.X, y, error):
+                    u = sympy.Float(math.log(x / 20.0), 40)
+                    half += (sympy.Float(v, 40) - sympy.exp(la - (g1 if u < 0 else g2) * u)) ** 2 / (2 * sympy.Float(e, 40) ** 2)
+                at = dict(zip((la, g1, g2), self.least_squares(y, error, {1: fixed["g1"], 2: fixed["g2"]})[1]))
+                v = np.array(sympy.hessian(half, (la, g1, g2)).subs(at).evalf(30).inv().tolist(), dtype=float)[1:, 1:]
+                rho = v[0, 1] / math.sqrt(v[0, 0] * v[1, 1])
+                both = float(stats.multivariate_normal([0, 0], [[1, rho], [rho, 1]]).cdf([0, 0]))
+                code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                for got, want in zip(out["reference"]["weights"], (0.5 - both, 0.5, both)):
+                    self.assertAlmostEqual(got, want, delta=5e-5)
 
 
 class DegreesOfFreedom(unittest.TestCase):
@@ -827,6 +901,28 @@ class BoxNarrowerThanError(unittest.TestCase):
         with mock.patch.object(cf, "_parameter_units", lambda fun, x, bounds=None: np.ones(len(x))):
             code, out = run(cf, ["fit", "--input", "@i"], i=doc)
         self.assertFalse(code == 0 and abs(out["theta"][0] - 1.02e-8) < 1e-10)
+
+
+class ComparisonInNarrowBox(unittest.TestCase):
+    """MODEL-COMPARISON-PARAMETER-UNIT, second part: a box that is narrower than the error of the parameter in it."""
+
+    def test_statistic_in_closed_form(self):
+        # a line at points around 0: the intercept is the mean, whatever the free slope
+        box = BoxNarrowerThanError()
+        for lo, hi in box.BOXES:
+            _, best = box.expected(lo, hi)
+            null = sum((v - lo) ** 2 for v in box.VALUES) / box.ERROR ** 2
+            for u in box.UNITS:
+                for part in (0.05, 0.75):
+                    with self.subTest(box=(lo, hi), unit=u, start=part):
+                        p = dict(parameter("a", (lo + part * (hi - lo)) * u, lower=lo * u), upper=hi * u)
+                        doc = {"model": spec("gaussian-chi2", "gaussian-chi2/line", [p, parameter("b", 0.0, "nuisance")]),
+                               "null": {"fixed": {"a": lo * u}},
+                               "data": {"x": [-1.5, -0.5, 0.5, 1.5], "y": [v * u for v in box.VALUES],
+                                        "cov": (np.eye(4) * (box.ERROR * u) ** 2).ravel().tolist()}}
+                        code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+                        self.assertEqual((code, out["status"]), (0, "ok"))
+                        self.assertAlmostEqual(out["q_observed"], null - best, delta=1e-7)
 
 
 class NarrowPeak(unittest.TestCase):
