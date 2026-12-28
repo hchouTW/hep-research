@@ -62,8 +62,8 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     = sum gev_per_mip x E_vis (arXiv:1412.2653 eq. 3.4); energy_scale available-energy (total energy
                     for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
                     source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
-                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit;
-                    sections sharing one MIP unit, the same summary file by content and observable, under any path,
+                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit), all
+                    in units of the reference (sections sharing one MIP unit, the same summary file by content and observable, under any path,
                     add its SE linearly, distinct units in quadrature). A non-finite
                     CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
                     default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
@@ -1358,9 +1358,10 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
             key = (file_sha256(cfg_dir / m["summary"]), m["observable"])
             unit[key] = (unit.get(key, (0.0, m))[0] + w, m)
         rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in unit.values()))
-        em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))
+        em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))  # of the response
     if not ref > 0:
         raise BenchmarkError(f"hadronic-response: the published fit gives a nonpositive reference {ref:.4g}")
+    em *= est["value"] / ref  # in units of the reference, as the difference it is compared with
     se_tol = math.hypot(est["se"] / ref, rel_mip * est["value"] / ref)  # the MIP unit's SE enters the tolerance
     bt = {**b, "tolerance": {**(b.get("tolerance") or {}), "reference_accuracy_relative": ref_se / ref + syst + em}}
     tol, parts, _ = _tol(bt, se_tol)

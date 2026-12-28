@@ -16,8 +16,8 @@ evidence for a physics list. Oracles never import the module under test for an e
   stopping power cancels, so the expected shift is (t_A + t_P) / (t_A + (1 + d) t_P) - 1;
 - the W-AHCAL fit range 3-10 GeV/c is a beam momentum (arXiv:1311.3505 sec. 7, PDF p. 15), compared as such
   (published.range_quantity beam-momentum), while the fit's abscissa is the available energy;
-- the tolerance is the sum of its reported parts (published + systematic + EM scale + k x hypot(MC SE, MIP-unit SE x
-  response)), written out here, and the MIP-unit part equals the MIP unit's own reported SE / value.
+- the tolerance is the sum of its reported parts (published + systematic + EM scale x response + k x hypot(MC SE,
+  MIP-unit SE x response), the response in units of the reference), written out here, and the MIP-unit part equals the MIP unit's own reported SE / value.
 Tolerances are fixed here before the first run. Every subprocess call has a timeout.
 Session T-HADBENCH-4 adds: validation evidence blocked by synthetic, asimov or failed labels; a failed run labelled
 failed; strict JSON (non-finite and nonsensical numbers refused, nothing written); the atomic --out write under a
@@ -230,7 +230,7 @@ class PublishedOracles(_Fixture):
         self.assertAlmostEqual(r["energy_scale"]["value_GeV"], 30.0, delta=1e-9)
         self.assertAlmostEqual(r["reference_value"], ref, delta=1e-9)
         self.assertAlmostEqual(r["reference_se"], ref_se, delta=1e-9)
-        self.assertAlmostEqual(r["tolerance"]["parts"]["em_scale"], 0.0002 / 0.0236, delta=1e-9)
+        self.assertAlmostEqual(r["tolerance"]["parts"]["em_scale"], 0.0002 / 0.0236 * r["geant4"] / ref, delta=1e-9)
 
 
 class Estimator(unittest.TestCase):
@@ -717,7 +717,72 @@ class ToleranceParts(_Fixture):
                                    "energy_scale": "available-energy", "range_GeV": [10.0, 80.0],
                                    "source": "arXiv:1412.2653 Table 2, PDF p. 15 (transcribed for the test)"})
         r = run("run", "--config", self.config([b]))[1]["benchmarks"][0]
-        self.check(r, 0.0002 / 0.0236)
+        self.check(r, 0.0002 / 0.0236 * r["geant4"] / ref)
+
+
+class EmScaleUnits(_Fixture):
+    """GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE: the calibration part of the power-law tolerance is the uncertainty the
+    electromagnetic scale gives the reported relative difference, in units of the reference. Two sections (two
+    distinct calibration constants), responses 30 % below to 30 % above the published one."""
+    ENERGY, SCALES = 30.0, ([0.0236, 0.0012], [0.0300, 0.0009])     # GeV; GeV / MIP with uncertainty
+    REF = 1 - 0.28 * 30.0 ** (0.88 - 1)
+    OFFSETS = (-0.3, -0.1, 0.0, 0.1, 0.3)
+
+    def result(self, offset, scales=SCALES):
+        """The benchmark on 640 events whose two sections hold 0.6 and 0.4 of a response (1 + offset) reference."""
+        rng = random.Random(3)
+        total = (1 + offset) * self.REF * self.ENERGY
+        lines = ["# SIMULATION", "event,edep_Scint_MeV,edep_Tail_MeV"]
+        for i in range(640):
+            lines.append(",".join([str(i)] + [repr(part * total / scale[0] * MIP_MEV * rng.gauss(1, 0.02))
+                                              for part, scale in zip((0.6, 0.4), self.SCALES)]))
+        (self.d / "two.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        mip = self.linear()["sections"][0]["mip"]
+        b = self.linear("two.csv", particle="proton", energy_MeV=1000 * self.ENERGY, sections=[
+            {"name": n, "columns": [c], "mip": mip, "gev_per_mip": s}
+            for n, c, s in zip(("front", "tail"), ("edep_Scint_MeV", "edep_Tail_MeV"), scales)],
+            published={"form": "power-law/1", "m": [0.88, 0.0], "a": [0.28, 0.0], "energy_scale": "available-energy",
+                       "range_GeV": [10.0, 80.0], "source": "SYNTHETIC"})
+        return G.run_benchmark(b, STUDY, self.d)
+
+    TOYS = 200000
+
+    def toy_spread(self, r):
+        """NumPy toys: both constants drawn from Gaussians with their uncertainties, the response rebuilt from the CSV
+        of the last result; its spread over the published reference."""
+        import numpy as np
+        deposits = np.loadtxt(self.d / "two.csv", delimiter=",", skiprows=2)[:, 1:].mean(axis=0)
+        visible = deposits / r["mip_unit"][0]["mip_MeV"]
+        draws = np.random.default_rng(8).normal(*np.array(self.SCALES).T, size=(self.TOYS, 2))
+        return float(np.std(draws @ visible / self.ENERGY)) / self.REF
+
+    def test_against_toys_of_the_calibration(self):
+        """The calibration part is the spread of the toys. Band: 3 / sqrt(2 toys)."""
+        for offset in self.OFFSETS:
+            r = self.result(offset)
+            with self.subTest(offset=offset):
+                self.assertLess(abs(r["tolerance"]["parts"]["em_scale"] / self.toy_spread(r) - 1),
+                                3 / math.sqrt(2 * self.TOYS))
+
+    def test_moving_one_constant_moves_the_difference(self):
+        """Invariant: raising one constant by its uncertainty moves the reported relative difference by its share; the
+        two shares in quadrature are the calibration part."""
+        for offset in self.OFFSETS:
+            r = self.result(offset)
+            moves = []
+            for i in (0, 1):
+                raised = [[c + (s if j == i else 0.0), s] for j, (c, s) in enumerate(self.SCALES)]
+                moves.append(self.result(offset, raised)["relative_difference"] - r["relative_difference"])
+            with self.subTest(offset=offset):
+                self.assertAlmostEqual(r["tolerance"]["parts"]["em_scale"], math.hypot(*moves), delta=1e-9)
+
+    def test_the_oracle_rejects_the_own_response(self):
+        """Negative control: the rule before the correction (uncertainty over the run's own response), rebuilt here,
+        misses the toys by about the offset, and agrees with them for a run on the reference."""
+        before = math.hypot(*(w * s / c for w, (c, s) in zip((0.6, 0.4), self.SCALES)))
+        for offset in self.OFFSETS:
+            with self.subTest(offset=offset):
+                self.assertAlmostEqual(self.toy_spread(self.result(offset)) / before - 1, offset, delta=0.02)
 
 
 class RangeQuantity(_Fixture):
