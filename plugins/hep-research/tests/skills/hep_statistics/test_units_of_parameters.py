@@ -397,7 +397,7 @@ class SweightedYields(unittest.TestCase):
     def yields(self, F):
         try:
             return sw.fit_yields(F)
-        except sw.SWeightError as exc:
+        except (sw.SWeightError, np.linalg.LinAlgError) as exc:
             self.fail(str(exc))
 
     def test_yields_against_scipy(self):
