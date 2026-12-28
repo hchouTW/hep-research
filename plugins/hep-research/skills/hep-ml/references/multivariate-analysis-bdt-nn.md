@@ -148,7 +148,8 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
 - **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), so
   the fold manifest passes `check_split_integrity.py` and every event is scored by a model whose fit never used it.
   Integer keys are exact at any size, and a key gives the same fold whether the file stores it as 1, 1.0 or "1"; store
-  numbers above 2^53 as integers, because a float column has already merged neighbours. The summary records the form
+  numbers above 2^53 as integers, because a float column has already merged neighbours. Text in exponent notation
+  such as `1e3` stays text. The summary records the form
   of each key column.
   Early stopping uses a validation part inside the training folds, never the test fold; the hyperparameter point is
   chosen on the validation objective averaged over all fold models, so the other folds' validation parts, which
@@ -170,7 +171,8 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   `min_samples_leaf`, a number of rows. Results of runs whose mean |w| was not 1 differ from those before this
   normalization, and an integer weight no longer equals that many copies of the event (it does with `none`). A run
   whose selected model has no split in some fold ends as `failed`. A warning names the folds where the lighter class
-  keeps too little weight; the remedy is class balancing.
+  keeps too little weight; the remedy is class balancing. The warning does not see a class held back by a large
+  `reg_lambda`.
 - **Class balancing.** `class_balancing: equal-sum` gives both classes the same sum of training weights in each fold, for
   a signal whose physical weights are tiny beside the background's. Metrics, yields and working points keep the
   physical weights. It changes the prior by a factor that differs slightly between folds (recorded), so a probability

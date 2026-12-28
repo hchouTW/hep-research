@@ -263,7 +263,7 @@ def read_table(path: Path, cfg: dict) -> dict[str, list]:
 def key_column(values: list) -> tuple[list[str], str]:
     """One form per key column, so that a key hashes the same however the file stores it: "integer" when every value
     is an integer, a whole-number float below 2^53, or plain decimal text without leading zeros, else "text". A zero
-    fraction is removed in both ("1.0" is "1", "007.0" is "007"); case is kept."""
+    fraction is removed in both ("1.0" is "1", "007.0" is "007"); case is kept. Exponent notation such as "1e3" stays text."""
     texts = [str(v) if isinstance(v, (bool, list, dict)) else canonical_key(v, case_sensitive=True) for v in values]
     if all(PLAIN_INTEGER.fullmatch(t) and not (isinstance(v, float) and abs(v) >= 2.0 ** 53)
            for t, v in zip(texts, values)):
@@ -504,7 +504,8 @@ class Xgb:
 
     def minimum_class_weight(self, hp) -> float:
         """Below this sum of training weights a class can be too light to be split off: 10 min_child_weight, the
-        smallest summed hessian of a leaf, which is at most a quarter of the summed weight."""
+        smallest summed hessian of a leaf, which is at most a quarter of the summed weight. A large reg_lambda also
+        holds back a light class; this limit does not cover that."""
         return 10.0 * float(hp.get("min_child_weight", 1))
 
     def save(self, model, path: Path) -> Path:
@@ -720,7 +721,7 @@ def run(args) -> tuple[str, dict]:
     out_dir = Path(args.out_dir)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "run_summary.json").unlink(missing_ok=True)  # an earlier run's summary never outlives this run
+        (out_dir / "run_summary.json").unlink(missing_ok=True)  # it would name files of an earlier run
     except OSError as exc:
         raise InputError(f"cannot create {out_dir}: {exc}") from exc
     K = cfg["folds"]
@@ -799,10 +800,13 @@ def run(args) -> tuple[str, dict]:
     models = [trained[(best, k)] for k in range(K)]
     blind = [k for k in range(K) if not backend.has_split(models[k])]
     if blind:
+        leftovers = sorted(p.name for pattern in ("scores.csv", "model_fold*") for p in out_dir.glob(pattern))
         raise Stop("failed", reason=(f"the selected model of fold {', '.join(map(str, blind))} has no split in any tree: "
                                      "nothing was learned, and every event of the fold would get the same score. Check that "
                                      "the features separate the target, the size of the fold against min_child_weight, and "
-                                     "the training weights (training_weight_scale, class_balancing)"),
+                                     "the training weights (training_weight_scale, class_balancing)"
+                                     + (f". {', '.join(leftovers)} in {out_dir} are from an earlier run" if leftovers else "")),
+                   files_of_an_earlier_run=leftovers,
                    folds_without_a_split=blind, hyperparameters={"selected": grid[best]}, weights=weights_out)
     warnings = [t for t in (negative_weight_warning(args.negative_weights, int(neg.sum())),) if t]
     if not reg:
