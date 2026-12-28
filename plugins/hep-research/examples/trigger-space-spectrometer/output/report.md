@@ -21,6 +21,8 @@
 | efficiency_only | 0.0 | 3 | 0.5 | 281267 | 14.9 %, 52.6 paired sigma |
 | mean_rate | 2.5 | 3 | 3.0 | 309781 | 6.3 %, 6.3 paired sigma |
 
+The budgets exclude no candidate: all 20 candidates with the offline cut on the plateau meet every constraint. The largest expected input rate is 23021 Hz, and 32000 Hz are allowed.
+
 Optimism of the binned search: -2173 +- 4155 events.
 
 | Variation | Must hold | Largest rate (Hz) | Lowest live fraction | Budgets | Yield / nominal | Passed |
@@ -31,12 +33,14 @@ Optimism of the binned search: -2173 +- 4155 events.
 | veto_noise | True | 7772 | 0.300 | hold | 0.955 | True |
 | dead_plane | False | 7283 | 0.314 | hold | 0.926 | True |
 
-| 3 of 4 planes | Validity variable | Independent planes (Hz) | Observed (Hz) | From delayed planes (Hz) | Pair excess |
-|---|---|---|---|---|---|
-| inside_validity | 0.00097 | 0.0017 | 0.0667 +- 0.015 | 0.07 +- 0.017 | 132 sigma |
-| outside_validity | 0.036 | 86.8 | 546 +- 12 | 558 +- 16 | 160 sigma |
+| 3 of 4 planes | Validity variable | Independent planes (Hz) | Expected (Hz) | Observed (Hz) | From delayed planes (Hz) | Pair excess |
+|---|---|---|---|---|---|---|
+| inside_validity | 0.00097 | 0.0017 | 0.067 | 0.0667 +- 0.015 | 0.07 +- 0.017 | 132 sigma |
+| outside_validity | 0.036 | 86.8 | 561 | 546 +- 12 | 558 +- 16 | 160 sigma |
 
-Bias check, unbiased path minus calorimeter path: -0.0012 +- 0.0017. With an injected correlation between the unbiased path and the orbit position: -0.0124 +- 0.0017.
+Bias check of the negative path, on negative particles: 0.0170 +- 0.0114.
+
+Bias check of the charge-one path, unbiased path minus calorimeter path: -0.0012 +- 0.0017. With an injected correlation between the unbiased path and the orbit position: -0.0124 +- 0.0017.
 
 | Criterion | Passed |
 |---|---|

@@ -846,6 +846,14 @@ points on the evaluation sample, in one run of the optimizer with paired uncerta
 
 E2 does not apply (collider example only).
 
+Corrections of 2026-12-28, after the gate runs. No registered value, seed or limit changes, and no gate number.
+- The budgets above exclude no candidate: 23 kHz at the loosest one, 32 kHz allowed. A gate that "budgets hold" therefore tests little. A test with a budget of 7.5 kHz
+  moves the choice of the search, and the project check then refuses the registered design.
+- The rate of side-pair events in the samples (`ACCIDENTAL_HZ`) counts a coincidence of two side pairs more than once: 518 Hz instead of 493 Hz in the first bin, which
+  is 0.04 % of the input rate. The generating model stays as registered; `expected_accidentals()` holds the correct rates.
+- The efficiency plan of the negative path quoted the bias check of charge one. It now has its own, on negative particles, with the seed 20261232.
+- New seeds, all outside the gates: 20261232, 424243, 424244, 5155 (tests and output), 90210030 (`trigger-space-spectrometer_accidentals.py`), 90210031 (trial of a test).
+
 ## T4: examples/trigger-streaming-reduction
 
 Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed), in `evidence/examples/`:

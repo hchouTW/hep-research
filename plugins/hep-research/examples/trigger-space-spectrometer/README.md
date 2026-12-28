@@ -12,7 +12,7 @@ python3 contracts/trigger_design.py check --root FOLDER --artifacts FOLDER/artif
 ```
 
 Exit 0 when every pre-declared criterion passes, 1 otherwise. Needs NumPy and SciPy. Numbers are rounded, so a second run on the same machine gives
-the same files.
+the same numbers. The hash of the search input changes, because that file names the folder of the run.
 
 | File in `output/` | Content |
 |---|---|
@@ -52,13 +52,18 @@ heavy particles fire the counter with their own secondaries (60 % of them in thi
   negative. They can cancel if the signal is most frequent where the rate is high. Here the signal lies above every cutoff, so its rate is the same
   in every bin, and its efficiency falls where the rate is high, because the veto counter is busier there. Both terms are positive.
 - **Accidentals.** In the bin with the lowest rate the leading-order formula is valid, in the bin with the highest rate it is not, and the tool simulates.
-  In both, the formula of independent planes is far too low: side-going particles that cross two planes and one random hit in a third one dominate. The pair
-  test finds them, and delayed planes measure the accidentals.
+  In both, the rate for independent planes is far too low: side-going particles that cross two planes, together with another hit, dominate. In the bin with the
+  highest rate the hits give 546 +- 12 Hz, independent planes 87 Hz. The pair test finds the side-going particles, and delayed planes measure the accidentals.
+  Delayed planes take the hits of other side pairs for random ones: long simulations give an estimate 3 % too high in that bin.
+- **The budgets exclude no candidate here.** The largest expected input rate of any candidate is 23 kHz, and 32 kHz are allowed; the live fraction also stays
+  above its limit. The dead time alone makes a loose threshold expensive. With a rate budget of 7.5 kHz the search would move to the threshold 2.5.
 - **Reference sizing.** `reference_sizing.py` takes the largest prescale of each column that meets every target. Signal bins are merged within a prescale
   column. The live fractions that the sizing assumes are checked after the search.
 - **Closure and bias check.** The efficiency from `unbiased` is compared with the truth and with the efficiency from `calorimeter`. The hidden variable is
   the orbit position inside a bin: the veto counter is busier at one end. If `unbiased` keeps events more often there, its efficiency is biased, and the check
   sees it. The correlation enters one reference only; one that both share would not show in their difference.
+- **Bias check of the rare path.** The negative path alone cuts on the online score, so its check uses negative particles, not the many of charge one. It
+  reaches 0.011, about the targets of its sizing (0.010 to 0.020). In the low-cutoff column alone it reaches only 0.10, so a bias there could hide.
 
 ## What the checks of the design still say
 
@@ -79,7 +84,7 @@ loss is zero, and it belongs to the efficiency of the offline selection.
 ## Limits
 
 - The offline selection has no background, and the veto acts on it only through the trigger. A real rare signal needs the tools for background.
-- The purely random coincidences (87 Hz at the lowest cutoff, at most 1 % of the input rate) are not in the event samples; the side pairs with
-  a random hit are.
+- The purely random coincidences (68 Hz at the lowest cutoff, at most 1 % of the input rate) are not in the event samples. The side pairs with another
+  hit are, at a rate up to 5 % above that of the hits, because it counts a coincidence of two pairs more than once; the input rate changes by 0.04 %.
 - The turn-on curve comes from the resolution of the model, not from a fit.
 - One design and one orbit: the size of the losses above is a property of this model.

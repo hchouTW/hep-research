@@ -111,6 +111,55 @@ class SpaceSpectrometerTest(unittest.TestCase):
     def test_yield_of_the_search_is_that_of_the_model(self):
         self.assertLess(abs(yield_pull(self.results)), 4)
 
+    def test_expected_accidentals_are_those_of_the_simulated_hits(self):
+        """300 s of hits in a bin where second-order terms are below 1 %: about 18,600 coincidences.
+        The rate that counts two side pairs more than once is 4.5 % higher."""
+        e, c, seconds = self.example, 3, 300.0
+        count = e.count_triples(e.hit_stream(np.random.default_rng(424243), c, seconds))
+        self.assertLess(abs(count / seconds - sum(e.expected_accidentals(c).values())), 3 * np.sqrt(count) / seconds)
+
+    def test_design_states_the_observed_accidentals_beside_the_independent_ones(self):
+        region = self.results["coincidence"]["regions"]["outside_validity"]
+        design = read(self.project / "artifacts" / "trigger_design.json")["extension"]
+        observed = f"{region['independence_test']['accidentals_observed_hz']:.0f} +- "
+        nodes = [path["logic"] for path in design["paths"] if "accidentals" in path["logic"]]
+        self.assertEqual(len(nodes), 3)
+        for node in nodes:
+            self.assertIn(observed, node["accidentals"]["notes"])
+            self.assertIn(observed, node["channel_independence"]["assumption"])
+
+    def test_negative_path_has_its_own_bias_check(self):
+        """The plan holds the check on negative particles; over replicas its z is a standard normal, and it is no wider than the first target of the sizing."""
+        design, closure = read(self.project / "artifacts" / "trigger_design.json")["extension"], self.results["closure"]
+        plans = {plan["id"]: plan["bias_check"] for plan in design["efficiency_plan"]}
+        stated = plans["efficiency_of_negative_from_unbiased"]
+        self.assertEqual(stated["result"], {key: closure["negative_bias_check"][key] for key in ("difference", "uncertainty")})
+        self.assertNotEqual(stated["result"], plans["efficiency_of_charge_one_from_unbiased"]["result"])
+        self.assertIn("path negative", stated["method"])
+        self.assertIn("negative particles", stated["method"])
+        self.assertLess(closure["negative_bias_check"]["uncertainty"], self.example.TARGET_NEGATIVE[0])
+        z = [self.example.negative_check([424244, i], self.results["prescales"])["z"] for i in range(400)]
+        self.assertLess(abs(np.mean(z)), 4 / np.sqrt(400))
+        self.assertLess(abs(np.std(z) - 1), 4 / np.sqrt(800))
+
+    def test_budget_shares_are_the_rates_of_the_paths_over_the_budget(self):
+        """Within the rounding up to 1e-4, against the rate of every particle that fires the path in the generating model."""
+        e, prescales = self.example, self.results["prescales"]
+        design = read(self.project / "artifacts" / "trigger_design.json")["extension"]
+        shares = {path["id"]: path["budget_share"] for path in design["paths"] if "budget_share" in path}
+        crossing = sum(rate for name, (rate, *_) in e.SPECIES.items() if name != "side_pair")
+        rates = {"unbiased": crossing * e.AT_LEAST_THREE + e.ACCIDENTAL_HZ, "calorimeter": crossing * e.CALORIMETER_SHARE}
+        self.assertEqual(set(shares), set(rates))
+        for path, rate in rates.items():
+            after = max(rate / np.array([prescales[column][path] for column in e.COLUMNS])[e.COLUMN_OF_BIN]) / e.RATE_BUDGET_HZ
+            self.assertAlmostEqual(shares[path], after, delta=0.1 * after + 1e-4)
+
+    def test_budgets_exclude_no_candidate(self):
+        candidates = self.results["search"]["candidates"]
+        self.assertEqual(candidates["within_constraints"], candidates["with_the_offline_cut_on_the_plateau"])
+        for text in (COMMITTED_OUTPUT / "report.md", COMMITTED_OUTPUT.parent / "README.md"):
+            self.assertIn("budgets exclude no candidate", text.read_text(encoding="utf-8"))
+
     def test_formula_of_independent_planes_is_that_of_a_direct_count(self):
         region = self.results["coincidence"]["regions"]["inside_validity"]
         expected = three_of_four_rate(region["singles_hz"], self.example.WINDOW_S)
@@ -192,6 +241,16 @@ class PlantedFaultTest(unittest.TestCase):
     def test_dropped_live_fraction(self):
         self.assertEqual(self.search()["design"], self.example.CHOSEN)
         self.assertNotEqual(self.search(dead_time={"model": "none"})["design"], self.example.CHOSEN)
+
+    def test_tight_rate_budget(self):
+        """With 7500 Hz the search leaves the chosen design, and the project check refuses that design."""
+        columns = self.example.search_problem(self.files, self.results["prescales"])["prescale_columns"]
+        for column in columns:
+            column["budget"]["rate_hz"] = 7500.0
+        self.assertEqual(self.search(prescale_columns=columns)["design"], {"threshold": 2.5, "planes": 3, "offline_cut": 3.0})
+        status, findings = self.edited_project(lambda design: design["graph"]["stages"][0]["budget"].update(rate_hz=7500.0))
+        self.assertEqual(status, "error")
+        self.assertIn(("error", "trigger_design.td4_budget_exceeded"), findings)
 
     def test_live_fraction_at_the_mean_rate(self):
         averaged = self.example.search_problem(self.files, self.results["prescales"], "mean_rate")

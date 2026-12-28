@@ -4,7 +4,7 @@
  "artifact_type": "computational-run",
  "objective": "search of a trigger and offline selection",
  "versions": {
-  "plugin": "0.92.0",
+  "plugin": "0.92.1",
   "contracts": "3.39.0",
   "plugin_release": {
    "release": "unreleased",
@@ -41,7 +41,7 @@
   "input_manifest": [
    {
     "path": "samples/trigger_selection_optimize.input.json",
-    "sha256": "4271b190282521981a11c71b9a9d4390f284909a6d2d43e31440dbd03fea3c1b"
+    "sha256": "9ea536a5b31cd45880b4f88fe02dc1690011a3bad3e077fcc43f4e1e6a73db9d"
    },
    {
     "path": "samples/rate_optimization.npz",
@@ -106,6 +106,6 @@
    "artifacts/cutflow.json": "039438d1fb42284c1aa4b4e1d56b89b9687fb336e865d0ee969e51e7289048a0",
    "artifacts/cutflow_negative.csv": "52955d8e31abb2c86f4e9b390f6e83e6cb3001635e0d697bd0c8c4bea07dce28"
   },
-  "draft_sha256": "d001fac390f01e48fb72d36a017397fbabb47a0da50f098b47b353b7b1d83e58"
+  "draft_sha256": "630033b2204349ede7c6d4d36e1cb9adf80383315d8fb5a3cbb82f1ac1acd80c"
  }
 }

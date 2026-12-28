@@ -12,6 +12,29 @@
    "uncertainty": 0.00151336600563,
    "z": -0.620628929529
   },
+  "negative_bias_check": {
+   "difference": 0.0169741938605,
+   "flagged": false,
+   "probes": {
+    "calorimeter": [
+     19,
+     166,
+     1149
+    ],
+    "unbiased": [
+     633,
+     1207,
+     712
+    ]
+   },
+   "uncertainty": 0.0113562209976,
+   "uncertainty_by_column": [
+    0.0991630937207,
+    0.0277071084762,
+    0.0122093245746
+   ],
+   "z": 1.49470443241
+  },
   "sigma_check": 0.00168024134777,
   "unbiased": [
    {
@@ -364,13 +387,17 @@
      "accidentals_from_delayed_planes_hz": 0.07,
      "accidentals_observed_error_hz": 0.01490711985,
      "accidentals_observed_hz": 0.0666666666667,
+     "expected_accidentals_hz": {
+      "side_pair_and_random_hit": 0.0649948818526,
+      "three_random_hits": 0.0016233080649,
+      "two_side_pairs": 0.000403513872781
+     },
      "pair_excess_sigma": 131.741187166,
      "pairs_delayed": 2059,
      "pairs_in_time": 22852,
      "seconds": 300.0,
      "side_pair_rate_hz": 69.31,
-     "true_side_pair_rate_hz": 69.5856772143,
-     "true_side_pair_with_random_hit_hz": 0.0659439464813
+     "true_side_pair_rate_hz": 69.5856772143
     },
     "independent_planes": {
      "notes": "bound: 2 x validity variable; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
@@ -392,13 +419,17 @@
      "accidentals_from_delayed_planes_hz": 557.75,
      "accidentals_observed_error_hz": 11.6886697276,
      "accidentals_observed_hz": 546.5,
+     "expected_accidentals_hz": {
+      "side_pair_and_random_hit": 475.369922112,
+      "three_random_hits": 67.8104555836,
+      "two_side_pairs": 17.9294268956
+     },
      "pair_excess_sigma": 159.794845333,
      "pairs_delayed": 38701,
      "pairs_in_time": 97722,
      "seconds": 4.0,
      "side_pair_rate_hz": 14755.25,
-     "true_side_pair_rate_hz": 14668.0988116,
-     "true_side_pair_with_random_hit_hz": 517.53993417
+     "true_side_pair_rate_hz": 14668.0988116
     },
     "independent_planes": {
      "notes": "bound: 3 x the relative statistical uncertainty of the simulation; retriggering true: a hit that arrives while a window is open extends it (pulse-overlap) or opens its own (first hit)",
@@ -982,6 +1013,11 @@
   }
  ],
  "search": {
+  "candidates": {
+   "largest_input_rate_hz": 23020.90125,
+   "with_the_offline_cut_on_the_plateau": 20,
+   "within_constraints": 20
+  },
   "evaluation_yield": 330681.333909,
   "evaluation_yield_uncertainty": 2874.53980375,
   "evaluations": 32,

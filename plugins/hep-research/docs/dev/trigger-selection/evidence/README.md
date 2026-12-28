@@ -159,6 +159,7 @@ In `examples/`, run from any folder. They use the example and the functions of `
 | `trigger-space-spectrometer_ensembles.py`, `_ensembles_objectives.json` | 10,000 replicas: chosen points and paired margins (E3) |
 | the same, `_ensembles_closure_nominal.json`, `_weak`, `_strong` | 4000, 2000 and 2000 replicas: pulls, coverage, bias check, C5 on blocks of 200 |
 | the same, `_ensembles_power.json` | expected shift and power of C5 |
+| `trigger-space-spectrometer_accidentals.py`, `.json` | simulated hits: observed accidentals, the estimate from delayed planes and the expected rates, in three bins |
 | `trigger-space-spectrometer_optimizer_runs.py`, `.json` | 240 pairs of samples through the optimizer: paired differences and the uncertainties it reports |
 
 ## Example trigger-collider-two-level
