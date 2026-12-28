@@ -1144,7 +1144,9 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
 
 - `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
   free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
-  1e6.
+  1e6. The differences are repeated with steps scaled to the parameters' widths when the fixed step does not give
+  sigma to 1 % `[Proposal]`; when no step does (counts above about 1e7 with almost degenerate parameters) the run is
+  refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
   A fit that fails, stops on a bound or has a minimum too narrow for the fitter's finite-difference step is repeated in
