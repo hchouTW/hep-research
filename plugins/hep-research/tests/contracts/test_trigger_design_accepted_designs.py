@@ -14,12 +14,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts.schema import Report  # noqa: E402
-from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap, node_region,  # noqa: E402
-                                      with_origin)
+from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, TooManyBoxes, all_hold, check_project, intervals_overlap,  # noqa: E402
+                                      node_region, with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
@@ -1976,6 +1977,73 @@ class AcceptedDesigns(unittest.TestCase):
             with self.subTest(low_rate=low_rate):
                 self.assertEqual({(f.severity, place) for f in found for place in (mean, share)
                                   if f.path == f"$.extension.{place}" and re.search("td4_|td2_budget_share", f.code)}, expected)
+
+    def test_the_marker_of_an_open_input_belongs_to_its_own_variation(self):
+        """A listed unknown is a warning only where the variation that has it need not hold."""
+        for number, informative, unknown, severity in ((12, 1, 11, "unresolved"), (2, 0, 1, "unresolved"), (2, 1, 1, "warning")):
+            def edit(doc: dict, ext: dict) -> None:
+                ext["robustness"] = [{**copy.deepcopy(ext["robustness"][0]), "id": f"shift_{i}", "must_hold": i != informative} for i in range(number)]
+                unknown_target(ext["robustness"][unknown])
+                doc["unresolved_inputs"] = [f"robustness[{unknown}].targets[0].value"]
+            found = validate_artifact(trigger_design(edit)).findings
+            with self.subTest(number=number, informative=informative, unknown=unknown):
+                self.assertEqual({f.severity for f in found if f.code == "trigger_design.input_unresolved"}, {severity})
+
+    def test_rates_that_contradict_each_other_in_a_variation_that_need_not_hold(self):
+        def wrong(ext: dict) -> None:
+            for column in ext["robustness"][0]["columns"]:
+                named_stage(column, "event_copy")["or_rate_hz"] *= 0.5
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False))), set())
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False), wrong)), {NOT_PASSED_ON})
+
+    def test_an_unknown_source_class_in_a_variation_that_need_not_hold(self):
+        """TD10 judges the classes of all blocks together, so this one stays unresolved."""
+        got = findings(variation(False, lambda block: block["columns"][0].update(source_class="unknown")))
+        self.assertIn("unresolved td10_input_unknown", got)
+
+    def test_bins_without_time(self):
+        """Without any time the live fraction of a column is one of those of its bins; a column without time adds nothing to a mean."""
+        def times(low: float, high: float):
+            return lambda ext: [row.update(wall_clock_s=t) for row, t in zip(ext["conditions"]["bins"], (low, high), strict=True)]
+        idle = findings(steps(behind_dead_time(0.9), times(0.0, 0.0)))
+        self.assertEqual({f for f in idle if "number_out_of_range" in f or f == NOT_PASSED_ON}, set())
+        self.assertIn(NOT_PASSED_ON, findings(steps(behind_dead_time(0.898), times(0.0, 0.0))))
+        for limit, expected in ((500.0, {"error td4_budget_exceeded"}), (2500.0, set())):
+            got = findings(steps(dead_time_average(limit), times(0.0, 5.0)))
+            with self.subTest(limit=limit):
+                self.assertEqual({f for f in got if "budget_exceeded" in f or f == "unresolved td4_input_unknown"}, expected)
+
+    def test_mixed_settings_and_the_conditions_of_the_path(self):
+        """A signal of the path alone that may depend on x leaves the answer open. Where a signal of the path is false, the path loses nothing."""
+        def signal(name: str, variable: str) -> dict:
+            return {"op": "external", "signal": name, "cut_variables": [variable]}
+        def shaped(variable: str) -> dict:
+            return {"op": "or", "terms": [both_hold(threshold("x", 3.0), signal("shape", variable)), threshold("x", 4.0)]}
+        tag, high_y = signal("tag", "tag_hit"), threshold("y", 1.0)
+        with_tag = both_hold({"op": "or", "terms": [both_hold(threshold("x", 2.0), tag), threshold("x", 5.0)]}, high_y)
+        for name, path, reference, expected in (
+                ("follows x", shaped("x"), both_hold(threshold("x", 2.0), high_y), None),
+                ("does not", shaped("z"), both_hold(threshold("x", 2.0), high_y), False),
+                ("needs the tag", both_hold(threshold("x", 3.0), tag), with_tag, False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(name=name):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"x"}), expected)
+
+    def test_too_many_comparisons_in_the_mixed_settings(self):
+        """They leave this answer open, never False, and do not use up the comparisons of the answers that follow."""
+        ways = [both_hold(threshold("x", 2.0), {"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]}) for i in range(3)]
+        reference, answers = node_region(both_hold({"op": "or", "terms": ways}, threshold("y", 1.0)), "reference"), []
+        for limit in range(1, 200):
+            with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_BOX_STEPS", limit):
+                pair = RegionPair(node_region(threshold("x", 3.0), "path"), reference)
+                try:
+                    answers.append(pair.missed_in({"x"}))
+                except TooManyBoxes:  # already before the mixed settings
+                    self.assertEqual(answers, [])
+                    continue
+                self.assertLessEqual(pair.steps, limit)
+        self.assertEqual([answer for answer, _ in itertools.groupby(answers)], [None, False])
 
     def test_a_mixture_of_the_conditions_of_both_sides(self):
         """Path: x above 3 with A or with B. Reference: x above 2 with A, x above `high` with B, and y above 1. With B alone it misses events up to `high`."""
