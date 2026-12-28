@@ -22,6 +22,8 @@ quantity; a network that does has seen the truth. The reference uses the covaria
 ranges the network was trained on where it has free parameters. The predicted sigma describes pulses like those of training.
 Free times: the reference must be converged, or the network seems to win. The fit is made with fit_grid points per time and
 with half that step; if an RMS error differs by more than a third of its statistical error, the comparison is refused.
+A second pulse that is fitted as absent, or too small to say anything about its delay, has no fitted delay: such pulses are
+left out of the errors of second_delay, for the network too, and counted in fit.second_delay_undetermined.
 Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
 the extreme pulls, but they do not restore the coverage: on held-out channels of the example about 60% of the pulses lie
 within one sigma (55% to 73%, depending on the seed), and leaving flagged pulses out changes that by about one percent. Read the coverage
@@ -41,7 +43,7 @@ CLI: python3 waveform_regressor.py --example single-pulse --out-dir out/
 Examples: single-pulse, saturation, two-pulses, noise (trained on white, tested on correlated noise), channels (held-out
 channels next to those of training). It writes OUT/checkpoint.pt and OUT/report.json and prints a JSON summary, always
 labelled synthetic. load_model of training_loop reads the checkpoint after `import waveform_regressor`; assets/inference.py
-does not know this model class. Exit codes: 0 ok; 1 training gave no finite result; 2 bad input; 3 PyTorch missing.
+does not know this model class. Exit codes: 0 ok; 1 training gave no finite result, or the results could not be written; 2 bad input; 3 PyTorch missing.
 One seed gives the same numbers on the same processor type and library versions only.
 Method: <plugin root>/skills/hep-ml/references/detector-signal-ml.md
 """
@@ -329,7 +331,7 @@ def noise_covariance(noise: dict, samples: int, name: str = "noise") -> np.ndarr
 
 def channel_constants(channels: dict, seed: int) -> dict:
     """Gain and time stretch of each channel, log-normal around 1. Channel number i of a "set" is the same however many
-    channels there are, and depends on the spreads only through their size: for channels unlike others take another set."""
+    channels there are. Another spread gives other channels, but with the same random numbers; take another set for new ones."""
     normal = np.array([np.random.default_rng([seed, 4, channels["set"] + 1, i]).standard_normal(2)
                        for i in range(channels["number"])])
     return {"gain": np.exp(channels["gain_spread"] * normal[:, 0]), "stretch": np.exp(channels["stretch_spread"] * normal[:, 1])}
@@ -805,11 +807,12 @@ def _channel_summary(error, channel) -> dict:
 
 def _fit_convergence(coarse: dict, fine: dict, truth: dict, names, delay_edges) -> dict:
     """{target: {part: [relative change of the RMS error with half the step, tolerance]}}. The tolerance is a third of the
-    statistical error of that RMS error, so the numerical error of the reference stays invisible next to it."""
+    statistical error of that RMS error, so the numerical error of the reference stays invisible next to it. Without the
+    pulses for which one of the two has no value."""
     out: dict = {}
     for name in names:
         square, half = (coarse[name] - truth[name]) ** 2, (fine[name] - truth[name]) ** 2
-        parts = {"all": np.isfinite(half)}
+        parts = {"all": np.isfinite(square) & np.isfinite(half)}
         if delay_edges is not None:
             delay = truth["second_delay"]
             parts.update({f"second delay {a:g} to {b:g}": parts["all"] & (delay >= a) & (delay < b)
@@ -821,6 +824,20 @@ def _fit_convergence(coarse: dict, fine: dict, truth: dict, names, delay_edges) 
                 out[name][part] = [float(abs(math.sqrt(square[rows].mean() / mean) - 1)),
                                    float(half[rows].std() / math.sqrt(rows.sum()) / (2 * mean) / 3)]
     return out
+
+
+def _undetermined_delay(config: dict, values: dict, covariance, saturated) -> np.ndarray:
+    """True where the fitted second pulse is too small to say anything about its delay: the best possible uncertainty,
+    1 / (A sqrt(h'^T R^-1 h')) with h' the derivative of the unit pulse, is not below the standard deviation D / sqrt(12) of a
+    flat delay in the range D. Always true for amplitude 0. Saturated samples do not count."""
+    start, (low, high) = values.get("time", 0.0) + values["second_delay"], config["second_pulse"]["delay"]
+    h = 1e-4 * config["pulse"]["period"]
+    slope = (template(config["pulse"], start + h) - template(config["pulse"], start - h)) / (2 * h)
+    information = np.zeros(len(slope))
+    for rows, usable in _patterns(saturated, *slope.shape):
+        part = slope[np.ix_(rows, usable)]
+        information[rows] = np.sum(part * np.linalg.solve(covariance[np.ix_(usable, usable)], part.T).T, axis=1)
+    return ~(np.abs(values["second_amplitude"]) * np.sqrt(information) * (high - low) > math.sqrt(12))
 
 
 def _fitted(config: dict, waveforms, covariance, saturated, steps: int) -> tuple[dict, dict]:
@@ -848,7 +865,8 @@ def _fitted(config: dict, waveforms, covariance, saturated, steps: int) -> tuple
 def classical_estimates(config: dict, sample: dict, pulses: dict, saturated) -> tuple[dict, dict]:
     """({name: {truth name: values}}, facts). The model of the pulses is that of training (shape, ranges, number of pulses);
     the noise covariance is that of the sample. The first entry is the reference of the comparison. A template fit that is
-    not converged raises InputError; facts["fit"] has its steps and the change with half the step, whose result is used."""
+    not converged raises InputError; facts["fit"] has its steps and the change with half the step, whose result is used. An
+    undetermined second_delay is NaN."""
     pulse, second = config["pulse"], config["second_pulse"]
     shape, x = template(pulse), pulses["waveforms"]
     covariance = noise_covariance(sample["noise"], pulse["samples"])
@@ -857,8 +875,16 @@ def classical_estimates(config: dict, sample: dict, pulses: dict, saturated) -> 
         steps = config["fit_grid"]
         (coarse, step), (values, _) = (_fitted(config, x, covariance, saturated, n) for n in (steps, 2 * steps - 1))
         edges = np.linspace(*sample["second_pulse"]["delay"], 7) if sample["second_pulse"] else None
-        names = [t for t in config["targets"] if t in pulses["truth"]]
-        facts["fit"] = {"step": step, "change_with_half_the_step": _fit_convergence(coarse, values, pulses["truth"], names, edges)}
+        names = [t for t in ("amplitude", "time", "second_amplitude", "second_delay") if t in config["targets"]]
+        facts["fit"] = {"step": step}
+        if second:
+            for part in (coarse, values):
+                unknown = _undetermined_delay(config, part, covariance, saturated)
+                part["second_delay"] = np.where(unknown, np.nan, part["second_delay"])
+            facts["fit"]["second_delay_undetermined"] = {"pulses": int(unknown.sum()), "share": float(unknown.mean())}
+            if "second_delay" in names and "second_amplitude" not in names:  # a pulse that only one of the fits sees
+                names.append("second_amplitude")
+        facts["fit"].update({"change_with_half_the_step": _fit_convergence(coarse, values, pulses["truth"], names, edges)})
         for name, parts in facts["fit"]["change_with_half_the_step"].items():
             for part, (change, limit) in parts.items():
                 if not change <= limit:
@@ -952,7 +978,8 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict, cla
         report["targets"][name] = part
     if sample["channels"]:
         trained, ours = config["channels"], sample["channels"]
-        common = min(trained["number"], ours["number"]) if trained and trained["set"] == ours["set"] else 0
+        same = trained and all(trained[key] == ours[key] for key in ("set", "gain_spread", "stretch_spread"))
+        common = min(trained["number"], ours["number"]) if same else 0  # with all their constants
         if common < ours["number"]:
             report["warnings"].append(f"{ours['number'] - common} of {ours['number']} channels were not in training: the predicted "
                                       "sigma does not contain the differences between channels; read the coverage")

@@ -262,6 +262,37 @@ class ClassicalTests(unittest.TestCase):
         self.assertAlmostEqual(fit["step"]["second_delay"], 0.1)
         self.assertEqual(len(fit["change_with_half_the_step"]["amplitude"]), 7)
 
+    def test_delay_of_an_absent_second_pulse(self):
+        """W25: with all targets the default scan is never refused, although an absent pulse has no delay, and a scan that is
+        too coarse always is. W26: the limit, with a derivative written here, and the pulses without a delay."""
+        for probability in (1.0, 0.5):
+            for noise in (wave.WHITE, {"sigma": 1.0, "correlation": 0.5}):
+                config = wave.read_config({"second_pulse": {"probability": probability}, "noise": noise,
+                                           "targets": ["amplitude", "second_amplitude", "second_delay"]})
+                for seed in range(3):
+                    with self.subTest(probability=probability, noise=noise, seed=seed):
+                        pulses = wave.generate_pulses(config, 3000, seed, (3, 1))
+                        with self.assertRaisesRegex(wave.InputError, "not converged with fit_grid 3"):
+                            wave.classical_estimates({**config, "fit_grid": 3}, config, pulses, None)
+                        found, facts = wave.classical_estimates(config, config, pulses, None)
+                        delay, size = (found["template_fit"][k] for k in ("second_delay", "second_amplitude"))
+                        self.assertTrue(np.all(np.isnan(delay[size == 0])))
+                        self.assertEqual(facts["fit"]["second_delay_undetermined"],
+                                         {"pulses": int(np.isnan(delay).sum()), "share": float(np.isnan(delay).mean())})
+                        self.assertTrue(np.all(np.isfinite(size)))
+        only = {**config, "targets": ["second_delay"], "fit_grid": 3}
+        with self.assertRaisesRegex(wave.InputError, "not converged"):
+            wave.classical_estimates(only, config, pulses, None)
+        covariance = wave.noise_covariance(noise, 10)
+        tau, u = 1.8, np.maximum((np.arange(10) - 1.2 - 2.0) / 1.8, 1e-300)  # a pulse that starts 2 later
+        for usable in (np.arange(10), np.r_[0:4, 6:10]):
+            slope = -(4 / tau * u ** 3 * (1 - u) * np.exp(4 * (1 - u)))[usable]
+            limit = math.sqrt(12) / 6 / math.sqrt(slope @ np.linalg.solve(covariance[np.ix_(usable, usable)], slope))
+            values = {"second_amplitude": limit * np.array([0, 0.999, 1.001, 5]), "second_delay": np.full(4, 2.0)}
+            cut = np.ones((4, 10), dtype=bool)
+            cut[:, usable] = False
+            self.assertEqual(wave._undetermined_delay(config, values, covariance, cut).tolist(), [True, True, False, False])
+
     def test_two_free_times(self):
         """Start and delay both free, amplitude over noise 1,000, some samples cut: the chi-square is not above that of the
         true values, and the values come back."""
@@ -575,7 +606,8 @@ class NetworkTests(unittest.TestCase):
                 "resolution_ratio_inside"])
 
     def test_channels_of_the_samples(self):
-        """W23: training, validation and held-out channels are different; a sample that takes channels of training says how many."""
+        """W23, W27: training, validation and held-out channels are different; a sample says how many channels, with all their
+        constants, are those of training."""
         small = {"pulses": 600, "validation_pulses": 300, "epochs": 1}
         config = wave.read_config({"channels": {}, "training": small, "test_pulses": 300, "bins": 2, "test_samples": {
             "same": {}, "more of the same": {"channels": {"number": 40}}, "wider": {"channels": {"stretch_spread": 0.2}},
@@ -599,8 +631,28 @@ class NetworkTests(unittest.TestCase):
         unseen = {name: [w for w in s["warnings"] if "not in training" in w] for name, s in report["samples"].items()}
         self.assertEqual(unseen["same"], [])
         self.assertRegex(unseen["more of the same"][0], "^24 of 40 channels")
-        self.assertRegex(unseen["others"][0], "^16 of 16 channels")
-        self.assertEqual(found, {"same": (True, 16), "more of the same": (True, 16), "wider": (True, 16), "others": (False, 0)})
+        for name in ("wider", "others"):  # another spread gives other constants, although the set is that of training
+            self.assertRegex(unseen[name][0], "^16 of 16 channels")
+        self.assertEqual(found, {"same": (True, 16), "more of the same": (True, 16), "wider": (False, 0), "others": (False, 0)})
+
+    def test_errors_of_the_delay(self):
+        """W26: network and fit are compared on the pulses whose delay the fit can tell, and on no others."""
+        config = wave.read_config({"second_pulse": {"probability": 0.5}, "noise": wave.WHITE, "test_pulses": 3000, "bins": 5,
+                                   "targets": ["second_delay", "amplitude"],
+                                   "training": {"pulses": 3000, "validation_pulses": 500, "epochs": 1}})
+        report, state, metadata = wave.run_study(config, 5)
+        found, targets = report["samples"]["nominal"], report["samples"]["nominal"]["targets"]
+        missing = found["fit"]["second_delay_undetermined"]["pulses"]
+        self.assertGreater(missing, 300)
+        self.assertEqual([targets[t]["without_classical_estimate"] for t in ("second_delay", "amplitude")], [missing, 0])
+        pulses = wave.generate_pulses(config, 3000, 5, (3, 1))
+        fitted = wave.classical_estimates(config, config, pulses, None)[0]["template_fit"]["second_delay"]
+        network = wave.estimate(state["model"], metadata, pulses["waveforms"], check_domain=False)["value"][:, 0]
+        kept = np.isfinite(fitted)
+        for name, value in (("network", network), ("template_fit", fitted)):
+            error = (value - pulses["truth"]["second_delay"])[kept]
+            self.assertAlmostEqual(targets["second_delay"]["errors"][name]["rms_error"], math.sqrt(np.mean(error ** 2)), places=9)
+        self.assertEqual(sum(r["pulses"] for r in targets["second_delay"]["by_second_delay"]), kept.sum())
 
     def test_checkpoint(self):
         """W14: the metadata of I7, and the same output after loading."""

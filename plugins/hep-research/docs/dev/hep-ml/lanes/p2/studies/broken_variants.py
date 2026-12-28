@@ -54,6 +54,11 @@ VARIANTS = {  # name: (text, replacement, test classes to run)
     "flagged pulses not apart": ('else pulls(~outside)', 'else pulls(slice(None))', NETWORKS),
     "no lower limit of sigma": ('"sigma": np.maximum(sigma, lowest)', '"sigma": sigma', NETWORKS),
     "lower limit of sigma too high": ("np.quantile(sigma, 0.001, axis=0)", "np.quantile(sigma, 0.2, axis=0)", NETWORKS),
+    "channels seen by their set only": ('for key in ("set", "gain_spread", "stretch_spread")', 'for key in ("set",)', NETWORKS),
+    "undetermined delays kept": ("np.where(unknown, np.nan, part[", "np.where(False, np.nan, part[", FAST),
+    "delay undetermined only at amplitude 0": ("* (high - low) > math.sqrt(12))", "> 0)", FAST),
+    "limit of the delay counts saturated samples": ("in _patterns(saturated, *slope.shape)", "in _patterns(None, *slope.shape)", FAST),
+    "pulse seen by one fit only not checked": ('"second_delay" in names and "second_amplitude" not in names', "False", FAST),
 }
 
 
