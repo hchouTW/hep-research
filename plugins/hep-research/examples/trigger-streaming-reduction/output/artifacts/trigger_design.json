@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.0",
+  "plugin": "0.92.1",
   "contracts": "3.39.0",
   "profiles": {}
  },
@@ -751,11 +751,8 @@
     }
    ],
    "live_fraction": {
-    "included": true,
-    "evaluation": "summed-over-condition-bins",
-    "rate": "input-rate",
-    "time": "wall-clock",
-    "within_bin_term": 0.0
+    "included": false,
+    "notes": "no stage has dead time in this model"
    },
    "registration": {
     "ref": "objective_decision.json",
@@ -827,7 +824,7 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "05a49ff0afff0876f0daed5e38025522b761d3278a9b8a36b04895ef5fd3cb9b"
+    "sha256": "f53bdb32d083488521be2bcfb7be87ed1f3bb90c6640b868cbc12681c60f93ba"
    },
    "pareto_file": {
     "ref": "summary.json",

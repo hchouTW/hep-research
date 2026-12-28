@@ -9,7 +9,8 @@ python3 examples/trigger-streaming-reduction/run.py          # from the plugin r
 ```
 
 `output/report.md` is the result to read, `output/summary.json` holds every number. The design is `output/artifacts/trigger_design.json`; it names
-the objective, which was registered before the search, the exposure record, the search run and the two samples. The sample files are large and are not
+the objective, which was registered before the search with the optimization sample already open, the exposure record,
+the search run and the two samples. The sample files are large and are not
 stored: `optimization_sample.json` and `evaluation_sample.json` give seed and size, and `run.py` makes the events again. Check the design with
 
 ```bash

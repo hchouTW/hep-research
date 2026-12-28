@@ -426,8 +426,9 @@ def measure_efficiency(threshold: float, prescale: int) -> dict:
 
 
 def front_end_efficiency() -> dict:
-    """Pulses injected at the front end around the threshold of the channel. A cluster below it leaves no hit, so no stored slice shows the
-    loss. In the analysis population it is negligible, which this measurement shows and the unreduced slices cannot."""
+    """Pulses injected at the front end around the threshold of the channel. A cluster below it leaves no hit in the
+    reduced stream. In the unreduced slices all channels are read out, but the comparison there starts at the lowest analysis energy, so the loss
+    around the threshold is measured by injection. In the analysis population it is negligible."""
     rng = np.random.default_rng(SEEDS["front_end"])
     energies, injected, peak = [0.3, 0.45, 0.6, 0.75, 0.9, 1.2, float(ENERGY_EDGES[0])], 2000, int(PULSE.argmax())
     fired = [int((waveforms(rng, np.full(injected, energy), np.zeros(injected))[:, peak] >= FRONT_END_THRESHOLD_GEV).sum()) for energy in energies]
@@ -641,8 +642,7 @@ def build_design(summary: dict, files: dict) -> dict:
              "turn_on_applied": True, "shape_uncertainty": check["uncertainty"] / efficiency["truth_population"], "object_multiplicity": 1,
              "notes": "the efficiency is applied in bins of the offline energy; the uncertainty is that of the comparison of both methods"}],
         "objective": {"family": "single-signal", "figure_of_merit": "efficiency-at-budget", "signals": [{"id": "signal_cluster", "weight": 1.0}],
-                      "live_fraction": {"included": True, "evaluation": "summed-over-condition-bins", "rate": "input-rate",
-                                        "time": "wall-clock", "within_bin_term": 0.0},
+                      "live_fraction": {"included": False, "notes": "no stage has dead time in this model"},
                       "registration": files["decision"]},
         "optimization": {
             "search_space": [{"name": "threshold_gev", "kind": "categorical", "values": [str(value) for value in THRESHOLDS_GEV]},

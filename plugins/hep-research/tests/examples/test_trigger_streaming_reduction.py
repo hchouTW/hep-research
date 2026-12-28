@@ -157,7 +157,13 @@ class Artifacts(unittest.TestCase):
             report = validate_artifact(json.loads(path.read_text(encoding="utf-8")))
             self.assertEqual([finding.code for finding in report.findings if finding.severity != "warning"], [], path.name)
 
-    def test_objective_is_registered_before_anything_is_seen(self):
+    def test_objective_is_registered_before_the_evaluation_sample_is_seen(self):
+        """The optimization sample was open at that time, and the record says so; the evaluation sample and the references were not."""
+        decision, exposure = (json.loads((COMMITTED_OUTPUT / name).read_text(encoding="utf-8")) for name in ("objective_decision.json", "exposure.json"))
+        seen = exposure["entries"][:decision["seen"]["through_seq"]]
+        self.assertEqual([entry["release_id"] for entry in seen], ["optimization-sample"])
+        self.assertTrue(all(entry["time"] > decision["time"] for entry in exposure["entries"][len(seen):]))
+        self.assertGreater(json.loads((COMMITTED_OUTPUT / "artifacts" / "search_run.json").read_text(encoding="utf-8"))["provenance"]["created"], decision["time"])
         done = subprocess.run([sys.executable, "-B", str(PLUGIN / "contracts" / "lineage.py"), "decision", str(COMMITTED_OUTPUT / "objective_decision.json"),
                                "--exposure", str(COMMITTED_OUTPUT / "exposure.json")], capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (0, "valid"), done.stdout + done.stderr)
