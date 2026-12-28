@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-198",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TIME-FIT-LOCAL-MINIMUM"
+ ],
+ "summary": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum is given.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
+    "introduced_basis": "time-fit was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "a61333610b0aaf4282fb5e6963d4a12eb998f979"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "dm, S and C of a tagged decay-time fit, with their errors"
+  ],
+  "bias": "dm can be any other minimum of -ln L; S and C belong to it; or dm and S both have the other sign",
+  "trigger": "dm free together with S or C; seen with 100 to 700 events, where several minima differ by a few units of -ln L"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "how_to_recognize": "dm was free together with S or C in time-fit; the output does not show whether a lower minimum exists"
+  }
+ },
+ "remedy": "Run time-fit again on the same input with the fixed version and compare; dm_search lists the other minima. A dm known from elsewhere is better taken out of free.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/a61333610b0aaf4282fb5e6963d4a12eb998f979"
+ ]
+}

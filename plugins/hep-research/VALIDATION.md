@@ -10490,38 +10490,76 @@ Passing checks show software consistency, not physical validity.
 
 ## HEPSTATS-STEP-SCRIPTS (2026-12-28, login node, E6): steps and tolerances of absolute size in the hep-statistics scripts
 
-Fifteen defects have one cause: a difference step, stopping rule or tolerance of absolute size, right for a parameter of order one and wrong for D0 in
-cm^2/s, a flux of 1e-8, a cross-section in cm^2, a time in seconds or a mass in eV. SWEIGHTED-YIELDS-UNDAMPED-NEWTON (undamped Newton steps) and
-DEGENERACY-SCAN-EMPTY-INTERVAL are separate. An ordinary parameter keeps the old path, so its numbers are unchanged; another one is fitted in units of
-its error or of its axis range. No new optimizer. Branch `fix/step-scripts` from `467a4e5d7`; tests in
-`tests/skills/hep_statistics/test_units_of_parameters.py`.
+Most of these defects have one cause: a difference step, stopping rule or tolerance of absolute size, right for a parameter of order one and wrong for
+D0 in cm^2/s, a potential in MV, a flux of 1e-8, a cross-section in cm^2, a time in seconds or a mass in eV. SWEIGHTED-YIELDS-UNDAMPED-NEWTON,
+DEGENERACY-SCAN-EMPTY-INTERVAL, MODEL-COMPARISON-P-AT-ZERO, TIME-FIT-LOCAL-MINIMUM and TIME-FIT-ZERO-ERROR are separate. The first part (branch
+`fix/step-scripts` from `467a4e5d7`) let a parameter of ordinary size keep the user's unit. The sixth review found wrong numbers inside that range, so
+the second part (branch `fix/step-scripts-rest`) has no such range: search, verdict, flatness and inverse work in the parameter's error, else the
+width of its box or axis, centred on the best fit. No new optimizer. Tests in `tests/skills/hep_statistics/test_units_of_parameters.py`.
 
 Random inputs in random units (seeded; 60% of the units 1e-3 to 1e3, the others 1e-15 to 1e15). Wrong: more than 0.01 of the error, or 1% of an
 error, from the fixed code's result in unit 1, or another status. Miss: a wrong old result that the user rule of the advisory does not name.
 
 | Advisory | Tool | Inputs | Old wrong | Fixed wrong | Rule misses | Largest change where the rule says keep |
 |---|---|---|---|---|---|---|
-| 170 | covariance_fit grid with a scan | 110 | 31 | 0 (dof in 32: core, open) | 0 | 0 |
+| 170 | covariance_fit grid with a scan | 110 | 31 | 0 | 0 | 0 |
 | 171 | sweighted_fit yields | 10,000 | 1,224 (4,231 more refused) | 0 (24 have no maximum) | 0 | 3.4e-12 sqrt(n) |
-| 171 | sweighted_fit uncertainty | 234 | 28 | 0 | 0 | 9.7e-6 relative |
+| 171 | sweighted_fit uncertainty | 234 | 28 | 0 | 0 of these narrow signals; 31 broad ones in the review, so the rule names every use | 9.7e-6 relative |
 | 172 | model_comparison | 500 | 200 | 0 | 0 | 9.1e-4 in a weight, 5.9e-4 in a p-value of 0.32 |
 | 173 | covariance_fit, plain and bounded | 2,800 | 654 | 82, refused: fits started a factor 110 from the truth | 0 | 4.9e-4 of the error |
 | 174 | look_elsewhere | 4,000 | 100 | 0 | 0 | 1.6e-12 in q0 |
-| 175 | build_covariance verdict | 6,000 | 1,279 accepted | 0 | 0 | 0 |
-| 176 | propagation_fit | 1,500 | 612 | 10 loud failures; 182 without errors (core, open) | 0 | 0 |
+| 175 | build_covariance verdict | 6,000 | 1,279 accepted | 0 | 0; 9 of 367 in the review, so the rule names negative eigenvalues too | 0 |
+| 176 | propagation_fit | 1,500 | 612 | 0 (1,500 other inputs, after `f6ccfdb12`) | 0 here; axes of 0.05 to 1000 in the review, so the rule names null errors and dof too | 0 |
 | 177 | degeneracy interval | 70 | 57 | 0 | 0 | 0 |
 | 178 | combine_likelihoods | 180 | 33 | 0 | 0 | 0 |
 | 178 | partial_pooling | 2,200 | 158 | 43, refused; 0 of 700 after `803fc7f21` | 0 | 2.1e-8 |
-| 179 | time-fit | 150 | 32, 28 of them refused | 2: another minimum or refused | 0 | 0 |
-| 179 | resonance constant ratio | 3,000 | 181 | 0 | 0 | 0 |
+| 179, 198 | time-fit | 150 | 32, 28 of them refused, 4 another minimum | 0 | 0 | 0 |
+| 174 | resonance constant ratio | 3,000 | 181 | 0 | 0 | 0 |
+
+Second part, a new generator (seeded; broad shapes, boxes narrower than the error, values up to 1e6 errors, units 1e-30 to 1e30) against 0.93.0.
+References are closed forms or SciPy in centred coordinates; wrong: more than 0.05 of an error, 2% of an error, another dof, or 1% in chi2, q or a
+scan. The grid refusals are fits with the minimum outside the grid, the build_covariance ones invalid input. Every run had a time limit of 95 s, so
+the two trees did not always get to the same number of inputs. The rules are the ones of the advisories; the rule of the first part missed 89 of the
+propagation fits and 9 of the matrices.
+
+| Advisory | Inputs | Number | 0.93.0 wrong | Fixed wrong | Rule misses |
+|---|---|---|---|---|---|
+| 170 | covariance_fit grid with a scan, axes up to 1e6 widths from zero | 996 | 458 (5 refused) | 0 of 222 (2 refused) | 0 |
+| 172 | model_comparison, a line with boxes of 0.1 to 100 errors | 1,500 | 3 (994 refused) | 0 of 1,500 (0 refused) | 0 |
+| 173 | covariance_fit: lines far from the origin, boxes of 0.05 to 10 errors, peaks at up to 1e6 widths | 1,500 | 165 (707 refused) | 0 of 1,201 (0 refused) | 0 |
+| 175 | build_covariance verdict | 980 | 165 (12 refused) | 0 of 980 (12 refused) | 0 |
+| 176 | propagation_fit, a modulated flux | 1,353 | 524 (161 refused) | 0 of 1,353 (0 refused) | 0 |
+| 179 | efficiency and split_consistency covariance | 1,500 | 395 (0 refused) | 0 of 1,500 (0 refused) | 0 |
+| 174 | resonance constant ratio | 1,500 | 98 (0 refused) | 0 of 1,500 (0 refused) | 0 |
+
+The rules of SFA-2026-198 and of the uncertainty in SFA-2026-171 name every use, so they miss nothing. Time fits of 100 to 400 events with a slow
+oscillation (54 inputs run on both): of the fits that 0.93.0 gave with exit 0, 20 had an error of 0.0 or null, 5 another minimum and 3 the mirror
+image; the fixed tool gives the lowest minimum, or fails where -ln L is lowest without one. Random tabulated grids with 1 to 3 linear axes, far from
+one and from zero: values, errors, dof and directions right in 250 of 250 (0.93.0: 95).
+
+Ordinary results (values near one, 194 fits) against the first part: covariance_fit 6e-7 of an error without bounds and 1e-4 with bounds (the new ones
+are 6e-6 of an error from the exact minimum, the old ones 6e-5, those of 0.93.0 2e-4), smooth grid fit 2e-6 (with kinks: GRID-FIT-KINK), time fit
+2e-8, combination 7e-9 relative, q 5e-13; the p-value at q = 0 is 0.5 instead of 1 for a bounded strength.
+
+GRID-FIT-KINK: random tabulated grids with 2 to 4 parameters, uneven linear and log axes, three quarters of them with a correlation of 0.9 to 0.999,
+against bounded least squares in every cell of an own interpolation (one start per cell; the lowest of the three results counts). 397 inputs run on
+both trees: 0.93.0 accepted 284 fits, 42 of them more than 0.001 above the lowest chi2 (41 of the 188 correlated ones); the fixed tool accepts 278,
+the highest 3e-07 above it. 16 fits that 0.93.0 accepted are refused now, all of them wrong before: their lowest chi2 is on the grid edge. Shift of
+the best fit in the wrong fits, in errors: median 38, largest 2.3e+03. Profile scans of such grids with 2 and 3 parameters: 0 of 413 points of
+parameter scans and 0 of 199 of direction scans are too high (0.93.0: 36 of 679 and 28 of 423). In examples/bc-propagation-fit (100 toys) no new chi2
+is above the old one and up to 0.075 below, with shifts up to 0.09 of an error; its committed fits were affected: with cross-section set B chi2 goes
+from 16.518 to 16.354 and ln(D0/L) up by 0.15 of its error (upper end of the envelope 8.775e27 to 8.797e27), with set A chi2 from 9.373 to 9.347 and
+ln(D0/L) by 3e-4 of its error; the Asimov fit moves by 1.3e-5 of an error. One parameter with a normalization nuisance: 1 of 272 fits was wrong.
+propagation_fit.py is not affected: its response model is a Chebyshev interpolation without kinks. The best fit on a node: the errors use the slope
+over both cells, and the tool now warns.
 
 A first rule for the sWeights yields, from the peak density of the signal, missed 8 of 718 wrong results; the present one missed none. Ordinary
-results (unit 1): the grid, propagation, combination and time fits are identical; the largest changes elsewhere are 1.2e-8 in tau, 2e-4 of an error in
+results (unit 1): in the first part the grid, propagation, combination and time fits were identical; the largest changes elsewhere are 1.2e-8 in tau, 2e-4 of an error in
 covariance_fit and 0.27% in the sWeights uncertainty of samples above 2e4 events (the old one was off). In 129 of 166 broken-power-law fits with a
 start far from the truth the old code refused and the fixed one converges.
 
-Committed results: only `examples/bc-propagation-fit` uses the tabulated-grid fit, with D0 and L on log axes; its run with 4 toys is byte-identical on
-both trees, and no committed profile or published result uses a D0 grid scan on a linear axis. One committed output changed:
+Committed results: only `examples/bc-propagation-fit` uses the tabulated-grid fit, with D0 and L on log axes; its run with 4 toys was byte-identical after
+the first part (the second part changes it, GRID-FIT-KINK), and no committed profile or published result uses a D0 grid scan on a linear axis. Another committed output changed:
 `examples/pbar-p-curvature-offset` (delta_hat 2.06344e-4 to 2.06351e-4, 0.0007 of its error; scipy gives 2.0635142e-4). Older sections that quote
 2.063e-4 are kept as history (now 2.064e-4).
 
@@ -10531,7 +10569,7 @@ unit.
 
 Evidence (parent record / fix):
 
-**GRID-FIT-AXIS-UNIT** (S1, C3 D3). Parent `467a4e5d7`, fix `762e2b452`. Class `GridFitUnits`.
+**GRID-FIT-AXIS-UNIT** (S1, C3 D3). Parent `467a4e5d7`, fix `762e2b452`, follow-up `8d6725c25`. Class `GridFitUnits`, `AxisFarFromZero`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10539,12 +10577,13 @@ Evidence (parent record / fix):
 | test_best_fit_of_a_linear_model_against_exact_fractions (oracle, symbolic) | fail (assertion) | pass |
 | test_every_unit_gives_the_same_minimum | fail (assertion) | pass |
 | test_negative_control_the_raw_coordinate_does_not_move (negative control) | pass | pass |
+| test_fit_and_scan_against_exact_fractions | fail (assertion) | pass |
 
-Mutants killed: the optimizer works in the raw coordinates (revert); the result is not converted back (other). Limits: core/stats/fisher.py
-eigen_screen still works in raw coordinates: on such an axis the errors are null, the degrees of freedom one too high and a false degenerate direction
-is listed (retest after the merge of fix/step-core); the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: the optimizer works in the raw coordinates, without the later search in cells (revert); the result is not converted back, without the
+later search in cells (other); the coordinates count from zero, not from the end of the axis (other). Limits: the oracles were written by the
+assistant on third-party algorithms; synthetic inputs only.
 
-**DEGENERACY-SCAN-AXIS-UNIT** (S1, C3 D3). Parent `762e2b452`, fix `70140af63`. Class `ProfileScanUnits`.
+**DEGENERACY-SCAN-AXIS-UNIT** (S1, C3 D3). Parent `762e2b452`, fix `70140af63`, follow-up `8d6725c25`. Class `ProfileScanUnits`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10553,18 +10592,21 @@ is listed (retest after the merge of fix/step-core); the oracles were written by
 | test_profile_of_a_linear_model_is_the_exact_parabola (oracle, symbolic) | fail (assertion) | pass |
 | test_profiled_parameter_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
 
-Mutants killed: every box keeps the unit 1 (revert); a slope is judged in raw coordinates (other). Limits: the oracles were written by the assistant
-on third-party algorithms; synthetic inputs only.
+Mutants killed: every box keeps the unit 1, without the later search in cells (revert); a slope is judged in raw coordinates (other). Limits: the
+oracles were written by the assistant on third-party algorithms; synthetic inputs only.
 
-**DEGENERACY-SCAN-EMPTY-INTERVAL** (S2, C2 D3). Parent `70140af63`, fix `587bcbf40`. Class `CoarseScan`.
+**DEGENERACY-SCAN-EMPTY-INTERVAL** (S1, C3 D3). Parent `70140af63`, fix `587bcbf40`. Class `CoarseScan`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_a_best_fit_outside_the_scanned_values_is_the_open_end | fail (assertion) | pass |
 | test_a_plane_without_a_near_point_gives_the_best_fit | error | pass |
 | test_interval_against_a_scipy_root (oracle, independent-implementation) | fail (assertion) | pass |
+| test_interval_against_exact_roots (oracle, symbolic) | fail (assertion) | pass |
 | test_interval_of_a_gaussian_profile_is_one_standard_deviation | fail (assertion) | pass |
+| test_negative_control_the_points_below_the_threshold_give_no_interval (negative control) | pass | pass |
 | test_the_interval_is_ordered_and_holds_the_best_fit | fail (assertion) | pass |
+| test_the_interval_is_the_same_in_every_unit | fail (assertion) | pass |
 
 Mutants killed: no interval from the best fit (revert); linear instead of parabolic ends (other). Limits: the new ends assume a parabola between the
 best fit and the next scan point; the warning says so; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
@@ -10604,22 +10646,27 @@ Mutants killed: full Newton steps, whatever the density (revert); a step that le
 the tool has exactly two components; three or more cannot occur; the oracles were written by the assistant on third-party algorithms; synthetic inputs
 only.
 
-**MODEL-COMPARISON-PARAMETER-UNIT** (S1, C3 D3). Parent `2b11503de`, fix `73662ef82`. Class `ModelComparisonUnits`.
+**MODEL-COMPARISON-PARAMETER-UNIT** (S1, C3 D3). Parent `2b11503de`, fix `73662ef82`, follow-up `22dc05169`, `4d4afb376`. Class `ModelComparisonUnits`,
+`ComparisonInNarrowBox`, `PoolingOfModels`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_a_fit_on_the_bound_stays_on_it | fail (assertion) | pass |
 | test_information_criteria_against_scipy | fail (assertion) | pass |
 | test_negative_control_without_units_the_slope_is_set_to_its_bound (negative control) | pass | pass |
-| test_ordinary_parameters_keep_their_unit | error | pass |
 | test_slope_with_a_bound_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_size_of_a_parameter_is_its_error_or_its_box | error | pass |
 | test_weights_of_two_bounded_strengths_against_an_exact_information (oracle, symbolic) | fail (assertion) | pass |
+| test_statistic_in_closed_form | fail (assertion) | pass |
+| test_group_errors_against_the_normal_equations | fail (assertion) | pass |
 
-Mutants killed: every parameter keeps its unit (revert); the information matrix is not converted to the unit (other). Limits: p_value_asymptotic is 1
-at q = 0 and 0.5 at q = 1e-16 (both trees, a convention at the boundary): the rounding of q decides; the oracles were written by the assistant on
-third-party algorithms; synthetic inputs only.
+partial_pooling.py with a model per group uses these fits. Between `73662ef82` and `4d4afb376` (never released) it read the scaled information matrix as the raw
+one and gave wrong group errors with exit 0; 0.93.0 refused such small parameters.
 
-**COVARIANCE-FIT-DOF-ABSOLUTE-STEP** (S1, C3 D3). Parent `73662ef82`, fix `193934845`. Class `DegreesOfFreedom`.
+Mutants killed: every parameter has the size 1 (revert); the information matrix is not converted to the unit (other); a box narrower than the error
+has the size 1 (other). Limits: the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+
+**COVARIANCE-FIT-DOF-ABSOLUTE-STEP** (S1, C3 D3). Parent `73662ef82`, fix `193934845`, follow-up `e0fd22705`. Class `DegreesOfFreedom`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10631,7 +10678,8 @@ third-party algorithms; synthetic inputs only.
 Mutants killed: fixed step of 1e-6 in the user's unit (revert); every parameter counts (other). Limits: the oracles were written by the assistant on
 third-party algorithms; synthetic inputs only.
 
-**COVARIANCE-FIT-PARAMETER-UNIT** (S1, C3 D3). Parent `193934845`, fix `292b81d2c`, follow-up `c4a73f185`. Class `CovarianceFitUnits`.
+**COVARIANCE-FIT-PARAMETER-UNIT** (S1, C3 D3). Parent `193934845`, fix `292b81d2c`, follow-up `c4a73f185`, `6d1eb0ea8`, `e0fd22705`. Class
+`CovarianceFitUnits`, `BoxNarrowerThanError`, `NarrowPeak`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10641,9 +10689,18 @@ third-party algorithms; synthetic inputs only.
 | test_a_line_against_exact_least_squares (oracle, symbolic) | fail (assertion) | pass |
 | test_a_power_law_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
 | test_negative_control_without_units_the_flux_is_put_on_its_bound (negative control) | pass | pass |
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_covariance_fit | fail (assertion) | pass |
+| test_negative_control_with_unit_one (negative control) | error | pass |
+| test_a_line_far_from_the_origin | error | pass |
+| test_errors_in_closed_form | fail (assertion) | pass |
+| test_negative_control_with_a_step_of_the_parameter (negative control) | pass | pass |
+| test_noisy_points_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_very_precise_points_far_from_the_origin | fail (assertion) | pass |
 
-Mutants killed: every parameter keeps its unit (revert); the covariance is not converted back (other). Limits: the oracles were written by the
-assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: every parameter has the size 1 (revert); the covariance is not converted back (other); a box narrower than the error has the size 1
+(other); the axes are not refined after the second Hessian (other). Limits: the oracles were written by the assistant on third-party algorithms;
+synthetic inputs only.
 
 **LOOK-ELSEWHERE-NEWTON-STOP** (S1, C3 D3). Parent `292b81d2c`, fix `38fc9bc8e`, follow-up `0eb2faae8`. Class `LookElsewhereUnits`.
 
@@ -10656,7 +10713,7 @@ assistant on third-party algorithms; synthetic inputs only.
 Mutants killed: stop on a step of 1e-12 (1 + mu) (revert). Limits: resonance_search.py uses the same function; the oracles were written by the
 assistant on third-party algorithms; synthetic inputs only.
 
-**BUILD-COVARIANCE-PSD-SCALE** (S1, C4 D3). Parent `38fc9bc8e`, fix `39aa8bc89`. Class `CovarianceCheckUnits`.
+**BUILD-COVARIANCE-PSD-SCALE** (S1, C4 D3). Parent `38fc9bc8e`, fix `39aa8bc89`, follow-up `633b95732`, `801370a86`. Class `CovarianceCheckUnits`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10664,27 +10721,33 @@ assistant on third-party algorithms; synthetic inputs only.
 | test_a_good_covariance_passes_in_every_unit | pass | pass |
 | test_a_point_without_variance_has_no_covariance | fail (assertion) | pass |
 | test_all_correlations_on_a_grid (oracle, exhaustive) | fail (assertion) | pass |
+| test_errors_whose_squares_vanish | fail (assertion) | pass |
 | test_negative_control_a_tolerance_of_absolute_size_lets_it_pass (negative control) | fail (assertion) | pass |
 
-Mutants killed: the eigenvalue is judged on the raw matrix (revert); a covariance of a point without variance is accepted (other). Limits: fits that
-used such a matrix are not traced; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: the eigenvalue is judged on the raw matrix (revert); the matrix is judged after the multiplication (other). Limits: fits that used
+such a matrix are not traced; the oracles were written by the assistant on third-party algorithms; synthetic inputs only; the property test of
+tests/core/test_properties.py had the same defect (eigenvalues of the raw matrix); since 801370a86 it judges the matrices divided by their declared
+sigmas, and it fails on the 0.93.0 script.
 
-**PROPAGATION-FIT-AXIS-UNIT** (S1, C3 D3). Parent `623cd1e4b`, fix `999851a35`. Class `PropagationFitUnits`.
+**PROPAGATION-FIT-AXIS-UNIT** (S1, C3 D3). Parent `623cd1e4b`, fix `999851a35`, follow-up `d4fbbe8b7`. Class `PropagationFitUnits`,
+`PropagationOrdinaryAxis`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_a_linear_model_against_exact_least_squares (oracle, symbolic) | fail (assertion) | pass |
 | test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
 | test_an_exact_degeneracy_is_still_held | pass | pass |
-| test_negative_control_without_units_a_parameter_is_lost (negative control) | pass | pass |
+| test_negative_control_without_units_a_parameter_is_lost (negative control) | error | pass |
+| test_a_linear_model_against_exact_fractions | fail (assertion) | pass |
+| test_against_scipy | fail (assertion) | pass |
+| test_negative_control_in_the_units_of_the_user (negative control) | error | pass |
 
-Mutants killed: linear axes keep the user's unit (revert); the inverse is not converted back (other). Limits: core/stats/fisher.py eigen_screen still
-works in raw coordinates: below widths of about 1e-4 the errors are null (182 of 207 such inputs), and D0's error is null on a wide axis (retest after
-the merge of fix/step-core); toy fits of a linear axis far from one end loudly (toy-failure-threshold): SurrogateFit works in raw coordinates; linear
-axes of width 0.05 to 0.1 keep the old path: 10 of 51 such inputs ended as failed with right values; profile_interval belongs to another branch and is
-not changed; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: flatness and inverse in the user's unit (revert); the inverse is not converted back (other); flatness and inverse in the user's unit
+(revert). Limits: profile_interval belongs to another branch and is not changed; the oracles were written by the assistant on third-party algorithms;
+synthetic inputs only.
 
-**COMBINE-LIKELIHOODS-SEARCH-UNIT** (S1, C3 D3). Parent `7663b43bb`, fix `4b436d22a`, follow-up `d4670c2ec`. Class `CombinedLikelihoodUnits`.
+**COMBINE-LIKELIHOODS-SEARCH-UNIT** (S1, C3 D3). Parent `7663b43bb`, fix `4b436d22a`, follow-up `d4670c2ec`, `9bed272ea`. Class
+`CombinedLikelihoodUnits`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10707,45 +10770,134 @@ written by the assistant on third-party algorithms; synthetic inputs only.
 Mutants killed: absolute tolerance in tau^2 (revert); boundary tolerance in 1 / se^4 (revert). Limits: the oracles were written by the assistant on
 third-party algorithms; synthetic inputs only.
 
-**TIME-FIT-UNIT-OF-TIME** (S2, C2 D3). Parent `c4a73f185`, fix `7663b43bb`, follow-up `3536560b9`. Class `TimeFitUnits`.
+**TIME-FIT-UNIT-OF-TIME** (S2, C2 D2). Parent `c4a73f185`, fix `7663b43bb`, follow-up `3536560b9`, `0564b453e`. Class `TimeFitUnits`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_calibration_part_is_the_same_in_every_unit | fail (assertion) | pass |
 | test_every_unit_of_time_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
-| test_negative_control_in_seconds_without_units (negative control) | pass | pass |
+| test_negative_control_in_seconds_without_units (negative control) | error | pass |
 
-Mutants killed: times stay in the user's unit (revert); the total covariance is not converted back (other). Limits: time-fit starts from one point: in
-4 of 150 random fits with 700 events another minimum in dm (or the mirror image in dm and S) was printed, in some units only; not changed; the oracles
-were written by the assistant on third-party algorithms; synthetic inputs only.
+Mutants killed: the total covariance is not converted back (other). Limits: the oracles were written by the assistant on third-party algorithms;
+synthetic inputs only.
 
-**COVARIANCE-INPUT-CHECK-SCALE** (S2, C1 D3). Parent `b6286c5d8`, fix `bf02db75d`. Class `CovarianceInputs`.
+**COVARIANCE-INPUT-CHECK-SCALE** (S2, C2 D3). Parent `b6286c5d8`, fix `bf02db75d`, follow-up `01b0ef5c7`. Class `CovarianceInputs`.
 
 | Test | Parent | Fix |
 |---|---|---|
+| test_a_small_block_beside_large_errors | fail (assertion) | pass |
 | test_corrected_yield | fail (assertion) | pass |
 | test_pull_covariance | fail (assertion) | pass |
+| test_random_matrices_against_exact_minors (oracle, symbolic) | fail (assertion) | pass |
 | test_split_consistency | fail (assertion) | pass |
 | test_state_space | fail (assertion) | pass |
 
 Mutants killed: absolute symmetry tolerance (revert); absolute eigenvalue tolerance (revert); absolute symmetry tolerance (revert); absolute symmetry
-tolerance (revert). Limits: C1: the refusals follow from the definition of a covariance, there is no independent oracle; state_space.py refuses all
-correlated errors anyway, so only its message and exit code change; synthetic inputs only.
+tolerance (revert). Limits: oscillation_stats.py and state_space.py have constructed matrices only; state_space.py refuses all correlated errors
+anyway, so only its message and exit code change; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
 
-**RESONANCE-CONSTANT-RATIO-SCALE** (S2, C1 D3). Parent `bf02db75d`, fix `623cd1e4b`. Class `ConstantRatio`.
+**RESONANCE-CONSTANT-RATIO-SCALE** (S1, C3 D3). Parent `bf02db75d`, fix `623cd1e4b`, follow-up `f8c95c80d`. Class `ConstantRatio`.
 
 | Test | Parent | Fix |
 |---|---|---|
+| test_a_rounding_of_zero_is_constant | pass | pass |
+| test_against_exact_fractions (oracle, symbolic) | fail (assertion) | pass |
+| test_against_the_rank_of_both_spectra (oracle, independent-implementation) | fail (assertion) | pass |
 | test_constant_and_not_constant | fail (assertion) | pass |
+| test_negative_control_an_absolute_tolerance_calls_all_of_them_constant (negative control) | pass | pass |
+| test_no_closed_form_p_for_a_varying_ratio | fail (assertion) | pass |
 
-Mutants killed: absolute tolerance for a constant ratio (revert). Limits: C1: constructed ratios, constant or not by construction; there is no
-independent oracle; synthetic inputs only.
+Mutants killed: absolute tolerance for a constant ratio (revert). Limits: the oracles were written by the assistant on third-party algorithms;
+synthetic inputs only.
+
+**MODEL-COMPARISON-P-AT-ZERO** (S2, C2 D3). Parent `22dc05169`, fix `b5576b47d`. Class `ZeroStatistic`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_strength_on_its_bound_gives_one_half (oracle, analytic) | fail (assertion) | pass |
+| test_a_two_sided_test_gives_one | pass | pass |
+| test_the_limit_of_the_exact_distribution | error | pass |
+
+Mutants killed: P(T >= 0) = 1 at q = 0 (revert). Limits: a convention: P(q >= 0) itself is 1; toy p-values keep P(q >= observed); the oracles were
+written by the assistant on third-party algorithms; synthetic inputs only.
+
+**MODEL-COMPARISON-NARROW-MINIMUM** (S4, C2 D3). Parent `6d1eb0ea8`, fix `22dc05169`. Class `NarrowMinimum`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_weights_against_the_exact_information (oracle, symbolic) | fail (assertion) | pass |
+
+Mutants killed: every parameter has the size 1 (revert). Limits: the oracles were written by the assistant on third-party algorithms; synthetic inputs
+only.
+
+**PROPAGATION-TOYS-AXIS-UNIT** (S4, C2 D3). Parent `6e5fc1208`, fix `2b4b8df76`, follow-up `d4fbbe8b7`. Class `PropagationToysUnits`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_against_weighted_least_squares (oracle, analytic) | fail (assertion) | pass |
+| test_negative_control_without_the_view_the_toys_stop (negative control) | pass | pass |
+| test_the_flattest_direction_is_a_chi_square_of_one_degree | fail (assertion) | pass |
+
+Mutants killed: the toys are fitted in the user's unit (revert). Limits: the oracles were written by the assistant on third-party algorithms;
+synthetic inputs only.
+
+**PROPAGATION-VERDICT-STEP** (S4, C2 D3). Parent `2b4b8df76`, fix `f6ccfdb12`, follow-up `d4fbbe8b7`. Class `PropagationVerdictSteps`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_point_that_is_not_the_minimum_still_fails | error | pass |
+| test_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_stated_steps_stay_and_no_step_reaches_a_bound | error | pass |
+
+Mutants killed: fixed step 1e-4 max(1, |x|) (revert). Limits: the oracles were written by the assistant on third-party algorithms; synthetic inputs
+only.
+
+**TIME-FIT-LOCAL-MINIMUM** (S1, C3 D3). Parent `0564b453e`, fix `a61333610`. Class `TimeFitMinima`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_against_a_scan_with_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_expected_density_from_a_start_in_another_dip (oracle, analytic) | fail (assertion) | pass |
+| test_negative_control_one_start_ends_elsewhere (negative control) | error | pass |
+| test_the_mirror_image_is_given_on_the_side_of_the_start | fail (assertion) | pass |
+
+Mutants killed: one start in dm (revert); the start's minimum is kept (other). Limits: minima further than 3 / tau from the start are not searched;
+the window is in the output; lowest does not mean true: with a few hundred events the lowest minimum can be a fluctuation, so dm_search lists the
+others; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+
+**TIME-FIT-ZERO-ERROR** (S1, C3 D3). Parent `633b95732`, fix `0564b453e`, follow-up `a61333610`. Class `TimeFitDegenerate`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_measured_oscillation_keeps_its_errors | pass | pass |
+| test_a_parameter_on_a_ridge_has_no_error (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_without_the_check_the_error_is_zero (negative control) | pass | pass |
+| test_no_error_is_below_the_conditional_error (oracle, analytic) | fail (assertion) | pass |
+
+Mutants killed: a covariance that is not positive definite is not reported (revert). Limits: the smallest eigenvalue that counts, 1e-12 on the
+correlation scale, is a choice; just above it the printed errors are large, not zero; the oracles were written by the assistant on third-party
+algorithms; synthetic inputs only.
+
+**GRID-FIT-KINK** (S1, C3 D3). Parent `3d7c370ef`, fix `a1203aadc`, follow-up `e6cd1e389`. Class `GridKinks`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_fit_against_exact_fractions_in_every_cell (oracle, symbolic) | fail (assertion) | pass |
+| test_fit_against_scipy_in_every_cell (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_without_the_cells_it_stops_early (negative control) | pass | pass |
+| test_scan_against_scipy_in_every_cell | fail (assertion) | pass |
+| test_the_start_does_not_matter | fail (assertion) | pass |
+
+Mutants killed: the end of the first search is kept (revert). Limits: the errors at a node use the mean slope over the cells on both sides; the fit
+then warns; the starts of a scan point from the lowest nodes are covered by the random study only, not by a test; a scan with more than 5,000 nodes in
+its free parameters starts from the end of the search only; a fit takes longer: about 0.6 s instead of 0.02 s for 6 x 6 nodes; the oracles were
+written by the assistant on third-party algorithms; synthetic inputs only.
 
 One mutant survives and is equivalent: with the second term of the lifetime derivative in `_bread` left out, the row changes its sign only.
 
-Open, not fixed:
-- `propagation_fit.py` toys on a linear axis far from one: run `SurrogateFit` in units of the axes, or require scale log (a refusal).
-- `time-fit` with one start can print another minimum in dm (on the old code 4, on the fixed code 1 of 150 random fits with 700 events).
+Limits of the second part: a time fit searches dm within 3 / tau of the start only. A line fitted to points of a relative precision of 1e-9 at x a
+thousand times its spread is right to 5% in its errors or refused.
 
 ## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
 

@@ -63,85 +63,123 @@ Software checks establish contract consistency only, not physical validity.
   extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now
   refines the step until the value no longer falls, and raises an error for a failed fit. **Changed results**: repeat every use from Python. A fit
   whose step was fine enough is identical.
-- sci-fix GRID-FIT-AXIS-UNIT (S1, advisory SFA-2026-170): covariance_fit.py, tabulated grid: with a linear
-  axis far from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units
-  of the axis range.
-- sci-fix DEGENERACY-SCAN-AXIS-UNIT (S1, advisory SFA-2026-170): degeneracy.py: in a scan with a linear axis
-  far from order one the other parameters did not follow, so the profile was too high; the minimizer works in units of
-  the axis ranges, and a slope is judged in them.
+- sci-fix GRID-FIT-AXIS-UNIT (S1, advisory SFA-2026-170): covariance_fit.py, tabulated grid: with a linear axis far
+  from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units of the
+  axis range.
+- sci-fix DEGENERACY-SCAN-AXIS-UNIT (S1, advisory SFA-2026-170): degeneracy.py: in a scan with a linear axis far from
+  order one the other parameters did not follow, so the profile was too high; the minimizer works in units of the axis
+  ranges, and a slope is judged in them.
   **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
   when the input's grid has a linear axis with a range outside 0.1 to 100.
-- sci-fix SWEIGHTED-ASYMPTOTIC-STEP (S1, advisory SFA-2026-171): sweighted_fit.py: the asymptotic lifetime
-  uncertainty came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds
-  and for large samples; the derivatives are now in closed form.
-- sci-fix SWEIGHTED-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-171): sweighted_fit.py: a full Newton step
-  of the two-component yield fit could leave the region of positive density and end at another stationary point with
-  exit 0 (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180.
-  **Changed results** (affected since: `sweighted_fit.py` 0.6.11): run an older result again when a negative signal or
-  background yield is printed; or the lifetime is outside 0.1 to 100; or there are more than 20,000 events.
-- sci-fix MODEL-COMPARISON-PARAMETER-UNIT (S1, advisory SFA-2026-172): model_comparison.py: parameters with
-  errors far from one (strengths of 1e-8, slopes of 1e-3) were put on their bound or not fitted, so q, p-values,
-  information criteria and chi-bar weights were wrong with status ok; fits and derivatives now use the parameter's
-  error as unit.
-  **Changed results** (affected since: `model_comparison.py` 0.81.0): run an older result again when a fitted or tested
-  parameter has an error below 0.002 max(1, |value|) or above 10 in the unit of the input.
-- sci-fix COVARIANCE-FIT-DOF-ABSOLUTE-STEP (S1, advisory SFA-2026-173): covariance_fit.py: fitted parameters
-  were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave
-  too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit.
-- sci-fix COVARIANCE-FIT-PARAMETER-UNIT (S1, advisory SFA-2026-173): covariance_fit.py: a small parameter
-  next to a bound was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0), and fits of fluxes far
-  from one were refused; such a parameter is now fitted in units of its error.
+- sci-fix SWEIGHTED-ASYMPTOTIC-STEP (S1, advisory SFA-2026-171): sweighted_fit.py: the asymptotic lifetime uncertainty
+  came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds and for
+  large samples; the derivatives are now in closed form.
+- sci-fix SWEIGHTED-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-171): sweighted_fit.py: a full Newton step of the
+  two-component yield fit could leave the region of positive density and end at another stationary point with exit 0
+  (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180.
+  **Changed results** (affected since: `sweighted_fit.py` 0.6.11): run an older result again when sigma.asymptotic was
+  used, whatever the sample; or a negative signal or background yield is printed.
+- sci-fix MODEL-COMPARISON-PARAMETER-UNIT (S1, advisory SFA-2026-172): model_comparison.py: parameters with errors far
+  from one (strengths of 1e-8, slopes of 1e-3), and parameters in a box narrower than their error, were put on their
+  bound or not fitted, so q, p-values, information criteria and chi-bar weights were wrong with status ok; fits and
+  derivatives now use the parameter's error, or the width of its box, as unit.
+  **Changed results** (affected since: `model_comparison.py` 0.81.0): run an older result again when a fitted or
+  tested parameter has an error below 0.002 max(1, |value|) or above 10 in the unit of the input.
+- sci-fix COVARIANCE-FIT-DOF-ABSOLUTE-STEP (S1, advisory SFA-2026-173): covariance_fit.py: fitted parameters were
+  counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too
+  many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit.
+- sci-fix COVARIANCE-FIT-PARAMETER-UNIT (S1, advisory SFA-2026-173): covariance_fit.py: a small parameter next to a
+  bound, or in a box narrower than its error, was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as
+  0); the error of a parameter above about 1e4 times its error was up to a factor 2 too large (a line position); fits
+  of fluxes far from one were refused; search and Hessian now use every parameter's error, centred on the fit.
   **Changed results** (affected since: `covariance_fit.py` 0.6.11): run an older result again when the printed dof is
   not the number of points minus the number of free parameters (plus constraints); or a parameter is printed on its
   bound; or a printed error is below 0.002 max(1, |value|) or above 10.
-- sci-fix LOOK-ELSEWHERE-NEWTON-STOP (S1, advisory SFA-2026-174): look_elsewhere.py: the fit of the signal
-  strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too
-  low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error.
+- sci-fix LOOK-ELSEWHERE-NEWTON-STOP (S1, advisory SFA-2026-174): look_elsewhere.py: the fit of the signal strength
+  stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0
+  instead of 59.5) and the p-value too large; the stop is relative to the strength's error.
+- sci-fix RESONANCE-CONSTANT-RATIO-SCALE (S1, advisory SFA-2026-174): resonance_search.py: ratios of interference to
+  signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the
+  closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative.
   **Changed results** (affected since: `look_elsewhere.py` 0.3.0, `resonance_search.py` 0.82.0): run an older result
   again when the templates are given per unit cross-section or flux, and the fitted strength or its error is below
-  1e-9.
-- sci-fix BUILD-COVARIANCE-PSD-SCALE (S1, advisory SFA-2026-175): build_covariance.py: the
-  positive-semidefinite check had an absolute tolerance, so for errors below about 1e-5, or a small block beside a
-  large one, a matrix that is no covariance passed; the check uses the matrix scaled to unit diagonal.
+  1e-9; or resonance_search printed asymptotic_p and interference over signal is below 1e-8 in every bin.
+- sci-fix BUILD-COVARIANCE-PSD-SCALE (S1, advisory SFA-2026-175): build_covariance.py: the positive-semidefinite check
+  had an absolute tolerance, so for errors below about 1e-5, or a small block beside a large one, a matrix that is no
+  covariance passed; the check uses the matrix scaled to unit diagonal.
   **Changed results** (affected since: `build_covariance.py` 0.14.0): run an older result again when the largest
-  variance is below 1 or the smallest is below 1e-4 of the largest; run build_covariance.py again on the same input (a
-  good matrix passes unchanged).
-- sci-fix PROPAGATION-FIT-AXIS-UNIT (S1, advisory SFA-2026-176): propagation_fit.py: with a linear axis far
-  from order one (D0 in cm^2/s, the default scale) the error of the other parameters was too small, the degrees of
-  freedom one too high and a degenerate direction was reported, with status converged; steps and thresholds now use
-  the width of the axis.
+  variance is below 1, or the smallest is below 1e-4 of the largest, or a printed min_eigenvalue is negative; run
+  build_covariance.py again on the same input (a good matrix passes unchanged).
+- sci-fix PROPAGATION-FIT-AXIS-UNIT (S1, advisory SFA-2026-176): propagation_fit.py: with a linear axis far from order
+  one (D0 in cm^2/s, a potential in MV; the default scale) the parameter could lose its error, the error of the other
+  parameters was too small, the degrees of freedom one too high and a degenerate direction was reported, with status
+  converged; steps and thresholds now use the parameters' errors and the width of the axis.
   **Changed results** (affected since: `propagation_fit.py` 0.43.0): run an older result again when the input has a
-  parameter without scale log whose domain width is outside 0.05 to 1000.
-- sci-fix DEGENERACY-SCAN-EMPTY-INTERVAL (S2, advisory SFA-2026-177): degeneracy.py: when no scan point lay
-  within the threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes
-  from the best fit and the scan points next to it, with a warning.
+  parameter without scale log (linear is the default) and its domain width is outside 0.05 to 1000, or the printed
+  error of a parameter is null, or dof is not the number of points minus the number of free parameters.
+- sci-fix DEGENERACY-SCAN-EMPTY-INTERVAL (S1, advisory SFA-2026-177): degeneracy.py: when no scan point lay within the
+  threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes from the
+  best fit and the scan points next to it, with a warning.
   **Changed results** (affected since: `degeneracy.py` 0.43.0, `covariance_fit.py` 0.43.0): run an older result again
   when flat_interval has min above max.
-- sci-fix COMBINE-LIKELIHOODS-SEARCH-UNIT (S1, advisory SFA-2026-178): combine_likelihoods.py: for a
-  parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, about 0.06
-  of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of
-  the range.
-- sci-fix PARTIAL-POOLING-REML-TOLERANCE (S1, advisory SFA-2026-178): partial_pooling.py: the spread between
-  groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau
-  = 0 was refused below about 1e-4; both tolerances now follow the errors.
+- sci-fix COMBINE-LIKELIHOODS-SEARCH-UNIT (S1, advisory SFA-2026-178): combine_likelihoods.py: for a parameter range
+  far from one (a cross-section in cm^2) the combined value was a point of the search grid, up to 0.35 of the error
+  from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range.
+- sci-fix PARTIAL-POOLING-REML-TOLERANCE (S1, advisory SFA-2026-178): partial_pooling.py: the spread between groups
+  was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0
+  was refused below about 1e-4; both tolerances now follow the errors.
   **Changed results** (affected since: `combine_likelihoods.py` 0.81.0, `partial_pooling.py` 0.81.0): run an older
   result again when the parameter range is outside 0.1 to 100, or the largest standard error of the groups is below
   0.01.
-- sci-fix TIME-FIT-UNIT-OF-TIME (S2, advisory SFA-2026-179): amplitude_and_angular.py time-fit: with times in
-  seconds the fit was refused; it now uses the lifetime as unit.
+- sci-fix TIME-FIT-UNIT-OF-TIME (S2, advisory SFA-2026-179): amplitude_and_angular.py time-fit: with times in seconds
+  the fit was refused; it now uses the lifetime as unit.
 - sci-fix COVARIANCE-INPUT-CHECK-SCALE (S2, advisory SFA-2026-179): split_consistency.py, efficiency.py,
-  oscillation_stats.py and state_space.py accepted an asymmetric matrix, efficiency.py also one with a correlation
-  above one, as covariance when its entries are small; the checks are relative to the matrix.
-- sci-fix RESONANCE-CONSTANT-RATIO-SCALE (S2, advisory SFA-2026-179): resonance_search.py: ratios of
-  interference to signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below
-  about 1e-9 the closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative.
-  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0, `split_consistency.py` 0.14.0, `efficiency.py`
-  0.81.0, `oscillation_stats.py` 0.82.0, `state_space.py` 0.82.0, `resonance_search.py` 0.82.0): run an older result
-  again when the covariance given to split_consistency, efficiency corrected-yield or oscillation_stats is asymmetric
-  or has a correlation above one; or interference over signal is below 1e-8 in every bin. A refused time fit gave no
-  number.
+  oscillation_stats.py and state_space.py accepted an asymmetric matrix, split_consistency.py and efficiency.py also
+  one with a correlation above one, as covariance when its entries are small, or small beside a large one; the checks
+  are made on the correlation matrix.
+- sci-fix MODEL-COMPARISON-P-AT-ZERO (S2, advisory SFA-2026-179): model_comparison.py: for a strength on its bound
+  under the null the asymptotic p was 1 at q = 0 and 0.5 at q = 1e-16, so a rounding of q decided; at q = 0 it is now
+  P(q > 0): 1 for a two-sided test, 1 minus the weight at zero (0.5 for one parameter) for a bounded one, and
+  p_value_rule says which.
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0, `split_consistency.py` 0.14.0,
+  `efficiency.py` 0.81.0, `oscillation_stats.py` 0.82.0, `state_space.py` 0.82.0, `model_comparison.py` 0.81.0): run
+  an older result again when the covariance given to split_consistency, efficiency corrected-yield or
+  oscillation_stats is asymmetric or has a correlation above one; or model_comparison printed q_observed below 1e-9
+  for a tested parameter on its bound. A refused time fit gave no number.
+- sci-fix TIME-FIT-LOCAL-MINIMUM (S1, advisory SFA-2026-198): amplitude_and_angular.py time-fit: with dm and S or C
+  free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest,
+  or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start
+  +- 3 / tau and the lowest minimum is given.
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when dm was free
+  together with S or C in time-fit; the output does not show whether a lower minimum exists.
+- sci-fix TIME-FIT-ZERO-ERROR (S1, advisory SFA-2026-199): amplitude_and_angular.py time-fit: where the data fix only
+  the product of dm and S, the errors of both were printed as 0.0 or null with status ok; the covariance must now be
+  positive definite, else all errors are null and the fit fails (exit 1).
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when an entry of
+  uncertainty is 0.0 or null.
+- sci-fix GRID-FIT-KINK (S1, advisory SFA-2026-200): covariance_fit.py, tabulated grid: the interpolated chi2 has
+  kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
+  stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
+  goes on inside the cells it touches, also from the 16 lowest nodes, and keeps the lowest end.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
+  when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
+  normalization nuisance; the output does not show whether a lower minimum exists.
 - sci-fix SWEIGHTED-YIELD-STOP (S4): sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding
   does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample.
+- sci-fix MODEL-COMPARISON-NARROW-MINIMUM (S4): model_comparison.py: the fit's verdict called newton_fit, whose fixed
+  step is longer than the error of precise parameters, so models with errors below about 1e-4 were refused; it calls
+  resolved_fit.
+- sci-fix PROPAGATION-TOYS-AXIS-UNIT (S4): propagation_fit.py: toy and closure studies with a linear axis far from
+  order one stopped (toy-failure-threshold); the fits on the response model now run in units of the axis widths.
+- sci-fix PROPAGATION-VERDICT-STEP (S4): propagation_fit.py: the verdict's fixed difference step is longer than the
+  error of precise parameters or on a narrow axis, so right fits ended as failed; the step is 0.02 of the error.
+- `examples/bc-propagation-fit`: new committed output (cross-section set B: chi2 16.518 to 16.354, D0/L 8.775e27 to
+  8.797e27, 0.15 of its error; toys: mean pull 0.016 to 0.031).
+- `amplitude_and_angular.py time-fit` has the new output `dm_search` (window, points, minima), `model_comparison.py`
+  `p_value_rule` (at q = 0). A tabulated-grid fit warns when the best fit is on a node. In covariance_fit,
+  model_comparison, degeneracy, combine_likelihoods, propagation_fit and time-fit no parameter keeps the user's unit
+  any more: ordinary results move by at most 2e-4 of their error, and in fits with bounds they are closer to the exact
+  minimum (6e-6 instead of 2e-4 of an error).
 - `examples/pbar-p-curvature-offset`: the committed output has a new last digit (delta_hat 2.06344e-4 to 2.06351e-4,
   0.0007 of its error; pull 0.6190 to 0.6198).
 - sci-fix UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-180; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:

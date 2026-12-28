@@ -229,7 +229,8 @@ class Oracle(unittest.TestCase):
             want = chi2_0 - chi2_1 if est[0] > 0 else 0.0
             self.assertAlmostEqual(out["q_observed"], want, delta=1e-6 * max(1.0, want))
             self.assertEqual(out["reference"]["kind"], kind)
-            self.assertAlmostEqual(out["p_value"], self.mc.mixture_sf(out["q_observed"], [0.5, 0.5], 0), places=12)
+            # half of the null distribution of q is at 0, so p is 0.5 for every estimate on the bound (Chernoff)
+            self.assertAlmostEqual(out["p_value"], 0.5 * scipy_stats.chi2.sf(out["q_observed"], 1), places=12)
         points = line_data()
         code, out = cli(self.mc, "lrt", {"model": LINE_FREE, "data": points, "null": {"fixed": {"a": 0.0}}})
         self.assertEqual(out["reference"]["kind"], "wilks")

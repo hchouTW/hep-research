@@ -93,10 +93,13 @@ def _matrix(np, m, n, name):
 
 
 def _pd(np, a, name):
-    if not np.allclose(a, a.T, rtol=0, atol=1e-12 * float(np.abs(a).max())):
+    d = np.diag(a)                                 # judged as a correlation: a small block is not hidden by a large one
+    root = np.sqrt(np.where(d > 0, d, 1.0))
+    c = a / root[:, None] / root
+    if not np.allclose(c, c.T, rtol=0, atol=1e-12):
         raise InputError(f"{name} is not symmetric")
     try:
-        np.linalg.cholesky(a)
+        np.linalg.cholesky(c)
     except np.linalg.LinAlgError as exc:
         raise InputError(f"{name} is not positive definite (check the declared shared blocks)") from exc
 

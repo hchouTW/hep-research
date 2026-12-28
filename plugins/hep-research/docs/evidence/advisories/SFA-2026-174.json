@@ -5,9 +5,10 @@
  "modified": "2026-12-28T00:00:00Z",
  "severity": "S1",
  "ledger": [
-  "LOOK-ELSEWHERE-NEWTON-STOP"
+  "LOOK-ELSEWHERE-NEWTON-STOP",
+  "RESONANCE-CONSTANT-RATIO-SCALE"
  ],
- "summary": "look_elsewhere.py: the fit of the signal strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error.",
+ "summary": "look_elsewhere.py: the fit of the signal strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error; resonance_search.py: ratios of interference to signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative.",
  "affected": [
   {
    "paths": [
@@ -48,14 +49,35 @@
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
     "fixed_commit": "38fc9bc8efb816d28590b1b6e0be66adae0e3182"
    }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "f8c95c80dfaba28859cfbcfcc58ab65b1e0b225c"
+   }
   }
  ],
  "impact": {
   "observables": [
-   "q0, local and global p-values of a scan"
+   "q0, local and global p-values of a scan",
+   "reference p-value of a resonance with interference"
   ],
-  "bias": "q0 is too small and the p-value too large",
-  "trigger": "templates so large that the fitted strength is below about 1e-9 in the unit of the input"
+  "bias": "q0 is too small and the p-value too large; the p-value of a constant ratio is given for a ratio that varies",
+  "trigger": "templates so large that the fitted strength is below about 1e-9 in the unit of the input; couplings for which interference over signal is below 1e-8"
  },
  "applies_to": {
   "artifact_types": [],
@@ -64,11 +86,12 @@
     "skills/hep-statistics/scripts/look_elsewhere.py",
     "skills/hep-statistics/scripts/resonance_search.py"
    ],
-   "how_to_recognize": "the templates are given per unit cross-section or flux, and the fitted strength or its error is below 1e-9"
+   "how_to_recognize": "the templates are given per unit cross-section or flux, and the fitted strength or its error is below 1e-9; or resonance_search printed asymptotic_p and interference over signal is below 1e-8 in every bin"
   }
  },
  "remedy": "Run the tool again on the same input with the fixed version.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/38fc9bc8efb816d28590b1b6e0be66adae0e3182"
+  "https://github.com/hchouTW/hep-research/commit/38fc9bc8efb816d28590b1b6e0be66adae0e3182",
+  "https://github.com/hchouTW/hep-research/commit/f8c95c80dfaba28859cfbcfcc58ab65b1e0b225c"
  ]
 }

@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "7425266a8922d642b6755d7be3214c0ab702634e",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "762e2b4526e3b56c81c3e779dfaf6906f0b3866b"
+    "fixed_commit": "8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
    }
   },
   {
@@ -47,7 +47,7 @@
    "database_specific": {
     "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "70140af63c460b552fd2888c96abca08254b2186"
+    "fixed_commit": "8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
    }
   }
  ],
@@ -72,6 +72,7 @@
  "remedy": "Run the tool again on the same input with the fixed version.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/70140af63c460b552fd2888c96abca08254b2186",
-  "https://github.com/hchouTW/hep-research/commit/762e2b4526e3b56c81c3e779dfaf6906f0b3866b"
+  "https://github.com/hchouTW/hep-research/commit/762e2b4526e3b56c81c3e779dfaf6906f0b3866b",
+  "https://github.com/hchouTW/hep-research/commit/8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
  ]
 }
