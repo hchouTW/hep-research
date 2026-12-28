@@ -931,12 +931,13 @@ The default level is 0.6827.
   in units of the quoted error. Above 1 that error is too small on the lower side, below 1 it is too large. For
   erf it is usually too small where the scan reaches well onto the plateau, on the bound often by a large factor or it is 0,
   and often about right or too large where the scan ends less than about 3 widths above the midpoint. For logistic and
-  Gompertz, on the bound, it is mostly too large even 6 to 9 widths above the midpoint. The same ratio holds for the error of
-  `plateau_value` only if `--range` reaches the plateau. The limit has no fixed coverage.
+  Gompertz, on the bound, it is mostly too large up to about 7 widths above the midpoint, either way near 9, and too small
+  from about 12, by a large factor on a long plateau. The same ratio holds for the error of `plateau_value` only if `--range`
+  ends at or above the first plateau point, whose x the warning gives. The limit has no fixed coverage.
   For a steep edge it is that of a counting experiment: with no failure in N plateau events it is 1 - 1/(2N). So it always
   holds up to 0.5 expected failures, in only 39% of scans just above 0.5, in 63% at 1, and between 68% and 91% from 2 to 8,
   with jumps in between. Simulated scans with a wide edge and a short plateau (erf, sigma 1.5 to 3.6 times the spacing of the points,
-  2 to 9 points more than 4.5 sigma above the midpoint, 150 scans per value) held in 58% to 89% at 0.7 and in 62% to 79% at 1.
+  2 to 9 points more than 4.5 sigma above the midpoint, 150 scans per value) held in 58% to 89% at 0.7 and in 62% to 89% at 1, depending on the design.
   With a long plateau (40 to 100 points) the coverage goes down to the counting value also for a wide edge, 50% at 0.7. If points lie on the plateau, the warning gives their
   range and counts: for a stated coverage use `interval --method clopper-pearson` on them. Only the extension has this
   check: `--free-plateau` alone gives no such warning, so add `--shape erf`. More than
