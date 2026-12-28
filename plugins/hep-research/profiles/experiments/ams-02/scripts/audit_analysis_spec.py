@@ -19,17 +19,30 @@ scanned; register every AMS-specific number in `parameters`.
 
 Usage (from the skill directory):
   python3 profiles/experiments/ams-02/scripts/audit_analysis_spec.py SPEC.json|SPEC.yaml [--claims evidence/claims.json | --no-claims]
-                                         [--markdown] [--low-count-threshold N] [--strict]
+                                         [--trigger-design DESIGN.json] [--markdown] [--low-count-threshold N] [--strict]
+--trigger-design reads a trigger-design artifact (schema trigger-design/1). It is refused (error) when it is not a valid
+one, when its SHA-256 is not the one in the specification's trigger_design_ref, when the efficiency of a physics path is
+not measured with the method unbiased-stream on a path of role unbiased, or when such a plan states no rule for events that
+fire both the physics and the unbiased trigger. The audit finds rules that are missing or still undecided by their wording
+(scripts/both_fired_rule.py); it cannot judge whether a rule makes sense, and another wording can pass. It therefore prints
+every rule (trigger_design.both_fired_rules in the report) for the reader to confirm. A path that accepts everything is
+measured at the physics seeds that cut. Warnings: a rule without a word on counting, weights or samples, a physics path that
+is off in every prescale column (without a plan the contract refuses it), and two unbiased triggers that can fire together
+without a stated prescale for such events. Its open inputs are reported as unresolved. The warnings of the
+contract are counted (trigger_design.contract_warnings in the report); they and the files
+that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
 The low-count threshold (default 20 expected counts in the smallest bin) is a triage
 [Proposal], not a statistical result; toy validation is the real criterion.
 A `.yaml` or `.yml` file is read with the strict YAML subset of scripts/yaml_subset.py (anything
 outside the subset is exit 2, not a guess); every other suffix is read as JSON.
-Exit codes: 0 no errors (warnings allowed unless --strict); 1 errors; 2 file unreadable
-or not a JSON/YAML object. Standard library only. Importable: audit_spec(spec, claims, threshold).
+Exit codes: 0 no errors (warnings allowed unless --strict); 1 errors; 2 file unreadable, nested too
+deeply or not a JSON/YAML object, or a trigger design with a repeated key.
+Standard library only. Importable: audit_spec(spec, claims, threshold, trigger_design).
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -42,6 +55,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 if str(_PLUGIN_ROOT) not in _sys.path:  # make core/ and contracts/ importable when run as a script
     _sys.path.insert(0, str(_PLUGIN_ROOT))
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
+import both_fired_rule as bfr  # noqa: E402  (wording of a both_fired_rule)
 import yaml_subset  # noqa: E402  (strict YAML subset, standard library only)
 
 ROOT = Path(__file__).resolve().parents[1]  # the ams-02 profile folder
@@ -54,6 +68,10 @@ PROVENANCE = {"documented", "general_method", "proposal", "user_supplied", "unkn
 LABELS = {"Documented", "General method", "Proposal", "Unknown/needs input"}
 GAUSSIAN_LIKE = {"gaussian", "wilks", "asymptotic", "s_over_sqrt_b"}
 SEVERITIES = ("error", "warning", "proposal", "unresolved")
+CONFIRM_RULES = ("Read each rule and confirm that it says how an event that fires both triggers is counted. The audit finds missing and "
+                 "undecided rules by their wording; it cannot judge whether a rule makes sense.")
+CONTRACT_CHECK = "run contracts/validate.py on the design, and contracts/trigger_design.py check on its project"
+SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER_IN_RULE = re.compile(r"[<>≤≥]=?\s*\d|\d\s*[<>≤≥]|=\s*\d")
 
 
@@ -72,6 +90,8 @@ def _empty(x) -> bool:
 class Audit:
     def __init__(self) -> None:
         self.findings: list[dict] = []
+        self.contract_warnings: int | None = None  # of the trigger design; None: no design was read
+        self.stated_rules: list[dict] = []  # the both_fired_rule of every unbiased-stream plan
 
     def add(self, severity: str, code: str, path: str, message: str, remedy: str = "") -> None:
         self.findings.append({"severity": severity, "code": code, "path": path, "message": message, "remedy": remedy})
@@ -384,8 +404,166 @@ def _evidence(spec: dict, claims: dict | None, a: Audit) -> None:
         a.add("unresolved", "input.unresolved", f"unresolved_inputs[{i}]", str(text))
 
 
-def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshold: float = 20) -> dict:
-    """Audit a parsed specification. `claims` is the parsed claims.json list (or an id->claim dict)."""
+def _design_ref(spec: dict, given: bytes | None, a: Audit) -> None:
+    """The trigger_design_ref of the specification, {ref, sha256}, against the file given."""
+    path = "trigger_design_ref"
+    if path not in spec:
+        if given is not None:
+            a.add("warning", "trigger_design.not_named", path, "a trigger design is given, but the specification does not name it",
+                  "Add trigger_design_ref with ref and sha256 of the design this analysis uses")
+        return
+    ref = spec[path]
+    if ref == "unknown":
+        a.add("unresolved", "trigger_design.ref_unknown", path, "the trigger design of this analysis is unknown")
+    elif not (isinstance(ref, dict) and isinstance(ref.get("ref"), str) and ref["ref"].strip()
+              and isinstance(ref.get("sha256"), str) and SHA256.fullmatch(ref["sha256"])):
+        a.add("error", "trigger_design.bad_ref", path, "trigger_design_ref needs ref (the path of the file) and sha256 (64 lower-case hex digits)")
+    elif given is None:
+        a.add("unresolved", "trigger_design.not_read", path, f"the trigger design '{ref['ref']}' was not read", "Give the file with --trigger-design")
+    elif hashlib.sha256(given).hexdigest() != ref["sha256"]:
+        a.add("error", "trigger_design.hash_mismatch", path,
+              f"the file given is not the design '{ref['ref']}' that the specification names: the SHA-256 differs",
+              "Give the file the specification names, or review the new design and update sha256")
+
+
+def _seeds_measured(rules, path_id: str) -> list:
+    """The seeds at which a path can lose events that the analysis claims: those with the role physics that run, or every one
+    that runs when there is no such seed. None where events that no path selected reach the path."""
+    seeds = [] if rules.reads_unselected(path_id) else [s for s in rules.seeds(path_id) if not rules.always_off(s)]
+    return [s for s in seeds if rules.paths[s]["role"] == "physics"] or seeds
+
+
+def _unmeasured(rules, path_id: str, measured: set) -> set:
+    """Where a path loses events without a plan in `measured`: at itself or, when it accepts everything, at the seeds that cut,
+    looked for through seeds that accept everything or fire at random (as `unplanned` of contracts/trigger_design.py)."""
+    if path_id in measured:
+        return set()
+    if not rules.accepts(path_id):
+        return {path_id}
+    left, queue = set(), _seeds_measured(rules, path_id)
+    for seed in queue:
+        if seed in measured:
+            continue
+        if rules.accepts(seed) or _d(rules.paths[seed].get("logic")).get("op") == "random":
+            queue += [s for s in _seeds_measured(rules, seed) if s not in queue]
+        else:
+            left.add(seed)
+    return left
+
+
+def _behind(rules, path_id: str, other: str) -> bool:
+    """Whether every event of a path has passed the other one."""
+    return not rules.reads_unselected(path_id) and all(s == other or _behind(rules, s, other) for s in rules.seeds(path_id))
+
+
+def _fire_together(rules, first: str, second: str) -> bool:
+    """Whether two unbiased triggers both run in some prescale column, neither behind the other. Their logic is not compared: the
+    triggers of C256 were exclusive by intention, and events had both."""
+    return (any(not rules.off(first, c) and not rules.off(second, c) for c in rules.columns)
+            and not _behind(rules, first, second) and not _behind(rules, second, first))
+
+
+def _stated_rules(design: dict) -> list:
+    """Every unbiased-stream plan with its both_fired_rule as written (None: left out), for the reader to confirm."""
+    return [{"plan": p.get("id"), "path": p.get("path"), "reference_path": p.get("reference_path"), "both_fired_rule": p.get("both_fired_rule")}
+            for p in map(_d, _l(_d(design.get("extension")).get("efficiency_plan"))) if p.get("method") == "unbiased-stream"]
+
+
+def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
+    """The trigger design of the analysis: valid, the one the specification names, with its physics triggers measured on an unbiased trigger."""
+    _design_ref(spec, given, a)
+    if given is None:
+        return
+    design = parse_design(given)
+    if design.get("artifact_type") != "trigger-design":
+        a.add("error", "trigger_design.wrong_type", "trigger_design",
+              f"the file is no trigger-design artifact: artifact_type is {design.get('artifact_type')!r}")
+        return
+    from contracts.trigger_design import DesignRules
+    from contracts.validate import Report, validate_artifact
+    found = validate_artifact(design).findings
+    for severity, code, what in (("error", "trigger_design.invalid", "the design does not validate"),
+                                 ("unresolved", "trigger_design.open_inputs", "the design has open inputs")):
+        rows = [f"{f.code} at {f.path}" for f in found if f.severity == severity]
+        if rows:
+            more = f" and {len(rows) - 5} more" if len(rows) > 5 else ""
+            a.add(severity, code, "trigger_design", f"{what}: {'; '.join(rows[:5])}{more}", "See contracts/validate.py on the design for each finding")
+    a.stated_rules = _stated_rules(design)
+    a.contract_warnings = sum(1 for f in found if f.severity == "warning")
+    if any((f.code.startswith("schema.") and f.code != "schema.min_length") or f.code == "number.non_finite" for f in found):
+        return  # the checks below rely on the fields and types of the schema
+    rep = Report()
+    rules = DesignRules(design, rep)
+    rules.structure()
+    if not rep.ok:
+        return  # they also follow the ids; the broken ones are among the errors above
+    _measured_on_unbiased(rules, a)
+
+
+def _measured_on_unbiased(rules, a: Audit) -> None:
+    """Every physics trigger that runs has an unbiased-stream plan on an unbiased path, with a rule for events that fire both."""
+    paths, plans = rules.paths, list(rules.plans.values())
+    physics = [k for k, p in paths.items() if p["role"] == "physics"]
+    if not physics:
+        a.add("error", "trigger_design.no_physics_path", "trigger_design.paths",
+              "no path has the role physics: the design states no physics trigger to measure")
+    off = {k for k in physics if rules.always_off(k)}
+    for path_id in sorted(off):
+        a.add("warning", "trigger_design.physics_path_off", f"trigger_design.paths.{path_id}",
+              f"the physics trigger '{path_id}', or every seed of it, is switched off in every prescale column: the audit does not ask how "
+              "its efficiency is measured, but the contract refuses a physics path without an efficiency plan",
+              "Leave the path out, or give it a prescale above 0 in a column")
+    unbiased = [p for p in plans if p["method"] == "unbiased-stream" and p["path"] not in off]
+    measured = {p["path"] for p in unbiased}
+    for path_id in sorted(set().union(*(_unmeasured(rules, k, measured) for k in physics if k not in off))):
+        methods = sorted({p["method"] for p in plans if p["path"] == path_id})
+        a.add("error", "trigger_design.not_unbiased_stream", f"trigger_design.paths.{path_id}",
+              f"the efficiency of '{path_id}', which selects physics events, is not measured with unbiased-stream (methods: {', '.join(methods) or 'none'})",
+              "Add an efficiency plan of method unbiased-stream; other methods may stay as cross-checks (C255)")
+    for plan in unbiased:
+        where, reference = f"trigger_design.efficiency_plan.{plan['id']}", plan.get("reference_path")
+        role, rule = _d(paths.get(reference)).get("role"), plan.get("both_fired_rule")
+        if role != "unbiased":
+            a.add("error", "trigger_design.reference_not_unbiased", where,
+                  f"the reference '{reference}' of an unbiased-stream plan is not a path of role unbiased (role: {role})")
+        both = f"events that fire both '{plan['path']}' and '{reference}'"
+        if not bfr.states_a_rule(rule):
+            words = bfr.undecided_wording(rule)
+            why = f"it contains the undecided wording '{words}'" if words else "it is missing, a placeholder or only points elsewhere"
+            a.add("error", "trigger_design.no_both_fired_rule", where, f"no rule for {both}: {why}; both_fired_rule is {rule!r}",
+                  "State both_fired_rule: how such an event is counted and which weight or prescale applies")
+        elif not bfr.says_how_to_count(rule):
+            a.add("warning", "trigger_design.both_fired_rule_unclear", where,
+                  f"the rule for {both} has no word on counting, weights or samples that the audit knows; both_fired_rule is {rule!r}",
+                  "Check that it says how such an event is counted, or write it so, such as 'counted once, with weight one'")
+        open_pairs = [k for k, p in paths.items() if role == p["role"] == "unbiased" and k != reference
+                      and _fire_together(rules, reference, k) and not bfr.names_prescale(rule or "", k)]
+        if open_pairs:
+            a.add("warning", "trigger_design.no_unbiased_overlap_rule", where,
+                  f"'{reference}' and {open_pairs} are unbiased triggers that can fire together, and both_fired_rule does not name the prescale of such events",
+                  "Name the other unbiased path in both_fired_rule with the prescale of events that have both (C256: a case where it was undefined)")
+
+
+def _unique_keys(pairs: list) -> dict:
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError(f"the trigger design repeats the key {next(k for k in keys if keys.count(k) > 1)!r} in one object")
+    return dict(pairs)
+
+
+def parse_design(given: bytes) -> dict:
+    """The JSON object in the bytes of a trigger-design file; ValueError when there is none, or when a key is repeated
+    (a reader would see one value and the audit another)."""
+    design = json.loads(given.decode("utf-8"), object_pairs_hook=_unique_keys)
+    if not isinstance(design, dict):
+        raise ValueError("a trigger design must be a JSON object")
+    return design
+
+
+def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshold: float = 20,
+               trigger_design: bytes | None = None) -> dict:
+    """Audit a parsed specification. `claims` is the parsed claims.json list (or an id->claim dict); `trigger_design` the
+    bytes of a trigger-design file (ValueError when they hold no JSON object)."""
     a = Audit()
     lookup = {c["id"]: c for c in claims} if isinstance(claims, list) else claims
     if lookup is not None:  # a bare ID (C31) is the short form of the namespaced one (ams02:C31)
@@ -396,12 +574,17 @@ def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshol
         step(spec, a)
     _inference(spec, low_count_threshold, a)
     _evidence(spec, lookup, a)
+    _trigger_design(spec, trigger_design, a)
     counts = {s: sum(1 for f in a.findings if f["severity"] == s) for s in SEVERITIES}
     verdict = "blocked" if counts["error"] else ("needs work" if counts["warning"] else "acceptable with open inputs")
     order = {s: i for i, s in enumerate(SEVERITIES)}
     a.findings.sort(key=lambda f: order[f["severity"]])
-    return {"verdict": verdict, "counts": counts, "findings": a.findings,
-            "note": "A clean audit shows internal completeness and consistency, not that the physics is right."}
+    report = {"verdict": verdict, "counts": counts, "findings": a.findings,
+              "note": "A clean audit shows internal completeness and consistency, not that the physics is right."}
+    if a.contract_warnings is not None:
+        report["trigger_design"] = {"contract_warnings": a.contract_warnings, "see": CONTRACT_CHECK,
+                                    "both_fired_rules": a.stated_rules, "confirm": CONFIRM_RULES}
+    return report
 
 
 def render_markdown(report: dict, title: str = "") -> str:
@@ -410,6 +593,14 @@ def render_markdown(report: dict, title: str = "") -> str:
     why = (f"{c['error']} error(s) would give a wrong or untraceable result" if c["error"]
            else f"{c['warning']} warning(s) to close" if c["warning"] else "no errors or warnings; open inputs remain")
     out = [f"# Analysis review{': ' + title if title else ''}", "", "## Verdict", f"**{report['verdict']}**: {why}.", ""]
+    if "trigger_design" in report:
+        design = report["trigger_design"]
+        out += [f"The contract has {design['contract_warnings']} warning(s) on the trigger design, not counted here: {design['see']}.", "",
+                "## Rules to confirm", design["confirm"]]
+        out += [f"- `{r['plan']}` (`{r['path']}` on `{r['reference_path']}`): "
+                + ("no rule" if r["both_fired_rule"] is None else json.dumps(r["both_fired_rule"], ensure_ascii=False))
+                for r in design["both_fired_rules"]] or ["No unbiased-stream plan."]
+        out.append("")
     for sev, head in (("error", "Defects (errors)"), ("warning", "Gaps (warnings)"), ("proposal", "Proposals"), ("unresolved", "Unresolved inputs")):
         rows = [x for x in f if x["severity"] == sev]
         out.append(f"## {head}")
@@ -426,6 +617,11 @@ def render_markdown(report: dict, title: str = "") -> str:
     return "\n".join(out)
 
 
+def _too_deep() -> int:
+    print(json.dumps({"verdict": "unreadable", "error": "the specification or the trigger design is nested too deeply to read"}, indent=2))
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
@@ -433,6 +629,7 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--claims", type=Path, default=ROOT / "evidence" / "claims.json", help="claim ledger used to resolve claim_ids")
     group.add_argument("--no-claims", action="store_true", help="skip claim-ID resolution")
+    parser.add_argument("--trigger-design", type=Path, metavar="FILE", help="trigger-design artifact of this analysis, checked with the specification")
     parser.add_argument("--markdown", action="store_true", help="print a verdict-first markdown draft instead of JSON")
     parser.add_argument("--low-count-threshold", type=float, default=20.0)
     parser.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
@@ -443,10 +640,18 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(spec, dict):
             raise ValueError("top level must be a JSON or YAML mapping (object)")
         claims = None if args.no_claims else json.loads(args.claims.read_text(encoding="utf-8"))
+        design = None if args.trigger_design is None else args.trigger_design.read_bytes()
+        if design is not None:
+            parse_design(design)
     except (OSError, ValueError) as exc:
         print(json.dumps({"verdict": "unreadable", "error": str(exc)}, indent=2))
         return 2
-    report = audit_spec(spec, claims, args.low_count_threshold)
+    except RecursionError:
+        return _too_deep()
+    try:
+        report = audit_spec(spec, claims, args.low_count_threshold, design)
+    except RecursionError:  # the reader goes deeper than the checks
+        return _too_deep()
     print(render_markdown(report, _d(spec.get("measurement")).get("title", "")) if args.markdown else json.dumps(report, indent=2))
     if report["counts"]["error"] or (args.strict and report["counts"]["warning"]):
         return 1

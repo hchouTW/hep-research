@@ -48,9 +48,22 @@ Top-level keys (all present unless marked *if applicable*). The complete minimal
 | `validation` | `name`, `kind` (`closure`, `stress`, `stability`, `control`), `metric`, `threshold`, `action` |
 | `parameters` | `name`, `value`, `unit`, `provenance`, `claim_ids` |
 | `ams_claims` | statements about AMS practice: `text`, `label` (`Documented`, `General method`, `Proposal`, `Unknown/needs input`), `claim_ids` |
+| `trigger_design_ref` *(with a trigger design)* | `ref` (path of the `trigger-design` artifact) and `sha256` of that file, or `"unknown"`; the auditor reads the file given with `--trigger-design` and compares the hash |
 | `unresolved_inputs` | list of strings |
 
 Rules that the schema encodes: a correction appears once (`effect_id` is unique across categories); `response.includes` and `estimator.applies` must not overlap; `tail_estimates` may not use `gaussian_core`; a scale or resolution systematic is applied through `migration` (or a nuisance/alternate sample), never `final_value`; a ratio lists each effect it assumes to cancel with a correlation model.
+
+With `--trigger-design FILE` the auditor also refuses a design that does not validate (`<plugin root>/contracts/validate.py`), that is not the one `trigger_design_ref` names, whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role `unbiased`, or whose plan states no `both_fired_rule`: how an event that fires both the physics and the unbiased trigger is counted, and with which prescale. The audit finds rules that are missing or still undecided; it cannot judge whether a rule makes sense. **Read each rule and confirm it**: the report prints every one in `trigger_design.both_fired_rules`, also when nothing is found.
+
+- Undecided wording ("to be agreed", `tbc`, "pending", 待定, 稍後再決定) is an error wherever it stands in the text, and the finding names the words. Words of this kind about events ("events whose charge is not yet defined are counted once") are none. A placeholder and a text that only points elsewhere are errors, too.
+- A text without a word on counting, weights or samples that the audit knows is a warning; this also happens for a right rule in a language other than English, Chinese or German.
+- Limit: the audit compares wordings. An undecided rule in words that it does not know can pass, most easily beside words such as "weight one", and a real rule can be refused: then write it in other words.
+
+- Every physics path that runs needs such a plan; other methods may stay as cross-checks (public AMS case: C255, unbiased events weighted with their prescale). A path with the logic `accept` needs its own plan or one for each physics path that feeds it and cuts; `accept` in the first stage loses nothing. An own plan of such a path measures the physics paths that feed it: count an event as passed when one of these fired, not when the `accept` path did, which fires for every unbiased event that reaches it.
+- A physics path that is off in every prescale column is a warning of the audit. The contract still asks for its efficiency plan: without one the design does not validate (`td1_plan_missing`), which is an error. Leave the path out, or give it a plan.
+- Two unbiased paths that can fire together are a warning, unless `both_fired_rule` names the other path by its id together with the prescale of such events, in one sentence and with the word "prescale" (預縮放 in Chinese); a weight or another number is not enough. C256 is a case where that prescale was undefined. The audit does not compare the logic of the two paths: it asks also when they are meant to be exclusive.
+- The warnings of the contract are not findings of the audit. The report gives their number in `trigger_design.contract_warnings`; `<plugin root>/contracts/validate.py` on the design lists them.
+- The audit does not open the files that the design names; `<plugin root>/contracts/trigger_design.py` `check` does.
 
 ## Artifact templates
 
@@ -94,7 +107,8 @@ Run from the skill directory. Exit codes: 0 no errors, 1 diagnostics reported er
 | `<plugin root>/core/stats/validate_response.py` | Axes and edges, normalization under the declared convention, lost probability, empty bins, transpose, double counting, identifiability, optional closure pulls |
 | `<plugin root>/core/evidence/ledger.py` | IDs, references, states, supersession, over-strong claims, stale verification |
 | `<plugin root>/core/evidence/render_index.py` | Render or check the tables in `evidence/index.md` from the JSON ledger |
-| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown |
+| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown; `--trigger-design FILE` checks the trigger design with it |
+| `<plugin root>/profiles/experiments/ams-02/scripts/both_fired_rule.py` | Wording check of one `both_fired_rule` text, used by the audit; `python3 <plugin root>/profiles/experiments/ams-02/scripts/both_fired_rule.py "TEXT"` prints what it finds |
 | `<plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py` | Strict YAML-subset reader used for YAML specifications (`<plugin root>/profiles/experiments/ams-02/tests/fixtures/spec_valid.yaml` is the worked example); `python3 <plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py FILE.yaml` prints the parsed JSON |
 
 A YAML specification is read with a strict subset: mappings, lists, quoted or plain scalars, comments, one-line `[ ]` and `{ }`, and `|`/`>` block scalars. Anchors, aliases, tags, multiple documents, multi-line flow or quoted scalars, tab indentation and duplicate keys are rejected with a line number (exit 2), never guessed; dates stay strings and `yes`/`no` stay strings, so write booleans as `true`/`false` and quote any plain text containing `: `.

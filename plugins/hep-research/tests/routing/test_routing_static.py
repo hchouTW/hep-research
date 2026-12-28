@@ -38,6 +38,68 @@ class StaticRoutingTests(unittest.TestCase):
         self.assertEqual(set(full), set(crs.SKILLS))
 
 
+class JourneyChains(unittest.TestCase):
+    """The chain of a journey is written three times: contract block, journey table, routing case."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import check_routing_static as crs
+        cls.crs = crs
+        cls.contract = (ROOT / "docs" / "routing-contract.md").read_text(encoding="utf-8")
+        cls.table = (ROOT / "docs" / "researcher-journeys.md").read_text(encoding="utf-8")
+        cls.cases = json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]
+
+    def errors(self, contract=None, table=None, cases=None):
+        return self.crs.chain_errors(contract or self.contract, table or self.table, cases or self.cases)
+
+    def test_repository_agrees(self):
+        self.assertEqual(self.errors(), [])
+        self.assertGreaterEqual(len(self.crs.contract_chains(self.contract)), 9)
+
+    def test_changed_contract_chain_is_found(self):
+        for jid, written, planted in (("J17", "hep-detector", "hep-statistics"), ("J7", "hep-statistics", "hep-ml"), ("J4", "<->", "->")):
+            with self.subTest(journey=jid):
+                line = next(x for x in self.contract.splitlines() if x.startswith(jid + " "))
+                errs = self.errors(contract=self.contract.replace(line, line.replace(written, planted)))
+                self.assertTrue(errs and all(e.startswith(jid + ":") for e in errs), errs)
+
+    def test_removed_or_changed_table_row_is_found(self):
+        row = next(x for x in self.table.splitlines() if x.startswith("| J17 "))
+        self.assertTrue(any("not in the journey table" in e for e in self.errors(table=self.table.replace(row + "\n", ""))))
+        self.assertTrue(self.errors(table=self.table.replace(row, row.replace("hep-detector", "hep-ml", 1))))
+
+    def test_changed_case_chain_is_found(self):
+        # J16 is in the table only; J5 may start at the fold because its note says so
+        for jid in ("J16", "J17", "J5"):
+            with self.subTest(journey=jid):
+                cases = [dict(c, chain=c["chain"][:-1]) if c.get("journey") == jid else c for c in self.cases]
+                self.assertTrue(self.errors(cases=cases))
+        cases = [dict(c, note="") if c.get("journey") == "J5" else c for c in self.cases]
+        self.assertTrue(self.errors(cases=cases))
+
+
+class TriggerOwners(unittest.TestCase):
+    """The skills agree on who owns a cut on a trained score and a turn-on fit."""
+
+    def test_measurement_hands_over_only_the_roc_working_point(self):
+        for name in ("SKILL.md", "README.md"):
+            text = (ROOT / "skills" / "hep-measurement" / name).read_text(encoding="utf-8")
+            rows = [x for x in text.splitlines() if x.startswith("|") and "working point" in x and "hep-ml" in x]
+            with self.subTest(file=name):
+                self.assertEqual(len(rows), 1)
+                self.assertIn("working point from the ROC curve alone", rows[0])
+                self.assertIn("score cut under a rate budget" if name == "SKILL.md" else "a cut on a trained score under a trigger", text)
+
+    def test_turn_on_fits_go_to_statistics(self):
+        cases = json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]
+        fits = [c for c in cases if "turn-on" in c["prompt"].lower() and ("fit " in c["prompt"].lower() or "擬合" in c["prompt"])]
+        self.assertGreaterEqual(len(fits), 2)
+        for c in fits:
+            with self.subTest(case=c["id"]):
+                self.assertEqual(c["expected_primary"], "hep-statistics")
+
+
 class LanguageIndependenceSTH46(unittest.TestCase):
     """STH-T4.6: natural non-English prompts need no English trigger terms; they may not quote the description; the
     owned topics listed in docs/routing-contract.md must stay named in the description."""

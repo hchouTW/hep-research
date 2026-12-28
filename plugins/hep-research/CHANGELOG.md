@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
+  design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
+  hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
+  chain, journey J17 and 26 routing cases in English and Traditional Chinese. A cut on a trained score under a rate budget belongs to
+  hep-measurement, a working point from the ROC curve alone to hep-ml; the use of recorded prescaled triggers belongs to hep-measurement.
+  `check_routing_static.py` compares the hand-over chains of contract, journey table and cases, and `check_wiring.py` asks that the matrix row of a
+  new capability names its id. The capability map has `trigger-selection-optimization` and
+  `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
+- **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
+  specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
+  `unbiased`, and one without a rule for events that fire both triggers. It refuses undecided wording (`scripts/both_fired_rule.py`), warns when a
+  rule does not say how to count, and prints every rule for the reader to confirm: it cannot judge whether a rule makes sense. The specification names the design in the new optional field
+  `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
+  Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
+  but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.
+  Two claims on unbiased triggers with their sources: `ams02:C255` (arXiv:1402.0467) and `ams02:C256` (arXiv:2006.13210).
+- **Profile `experiment:eic` 0.6.3 (from 0.6.2).** The readout module says how a streaming data reduction is recorded in a `trigger-design`
+  (class `self-trigger-channel`, rule TD8). No new fact on ePIC.
 - trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
   against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
   charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
@@ -13,7 +31,9 @@ Software checks establish contract consistency only, not physical validity.
   with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. For a plateau on its bound 1, or closer to
   it than 3 errors, `amplitude_lower_limit` gives the amplitude where the profile deviance is 1 higher (no fixed coverage), and a warning states this
   distance in units of the quoted error, which can be too small or too large. The streaming example states the uncertainty of its fake-burst rates, computed
-  from the measured hits. `trigger_emulation_check.py online-inputs` gives the rounding step at a typical value.
+  from the measured hits, with the rate of the background interactions taken as known, and its sensitivity to that rate. `trigger_emulation_check.py
+  online-inputs` gives the rounding step at a typical value, and says that a constant must be subtracted in full precision before the values are
+  stored: subtracted from stored values, it makes equal distributions look different.
 - trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
   3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
   (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
@@ -32,9 +52,11 @@ Software checks establish contract consistency only, not physical validity.
   its own plan ends its branch; seeds that are off ask for no plan; counts known only by their number are not compared between different `subsystems`.
   After the second formal review: a veto is compared as a condition of its own; a rate-table file is checked like an inline table, and the budgets are
   judged with its totals; a stage that accepts everything has the event rate of its inflow; a mean over the columns contains the live fraction; an unknown
-  read limit is unresolved where it decides, a reversed one is an error; new warning for an event size far from the rates of its stream.
+  read limit is unresolved where it decides, a reversed one is an error.
   A stage that takes everything may state its rate with or without the dead time of the stage that feeds it; what is open in a variation that need not hold
   is a warning, unless the variation has no numbers at all.
+  After the third formal review: a reference that misses events only for a mixture of its further conditions is unresolved, no longer accepted; an open
+  `wall_clock_s` no longer stops the check; `schema-decisions.md` and the known limits in `rule-inputs.md` advise only forms that the rules accept.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon

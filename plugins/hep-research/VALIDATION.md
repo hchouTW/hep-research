@@ -8880,6 +8880,27 @@ Known limits: the list of refusals is what the eight systems and three reviews s
 tests and the executor, not by a reviewer. An `unknown` that `unresolved_inputs` does not list is mostly not caught (T4). Numbers that a source shows only in a
 figure stay `unknown`. The encodings are no designs and no results of the experiments.
 
+## TRIGSEL-T4 (2026-12-28, Slurm and login node, E6): schema revision trigger-design/1 and three worked examples
+
+At `630607a5c` the full run (4 shards), the slow tier (23 modules) and the static checks pass; two static checks that need a host CLI were not run.
+All 15 correct designs that the release candidate refused pass in their direct form, each beside wrong ones that stay refused or get a warning
+(`tests/contracts/test_trigger_design_accepted_designs.py`, which replaces the list of refused designs of T3). Limits, seeds and planted faults of the
+examples were registered before their gate runs. All data are synthetic.
+
+| Example | C5 nominal: mean pull (limit), shape p, coverage (limit) | Weak and strong planted fault | Design gate |
+|---|---|---|---|
+| `trigger-collider-two-level` | 0.0070 (0.0520), 0.835, 0.6948 (0.6598) | both refused; strong flagged in 200 of 200 | E2: gain 0.269 +- 0.065 over the sequential design |
+| `trigger-space-spectrometer` | -0.0187 (0.0645), 0.949, 0.6904 (0.6542) | both refused; strong flagged in 200 of 200 | E3: other objectives 14.9 % and 8.1 % worse |
+| `trigger-streaming-reduction` | 0.042 and 0.008 (0.0736), 0.57 and 0.82, 0.713 and 0.711 (0.6505) | both refused; strong flagged in 200 of 200 | none |
+
+The gain of the collider example exists only against a first sequential step without the plateau rule; with that rule and the cuts of the joint design it is
+0 in 30 other studies. Four rounds of independent review: 4, 6, 6 and 0 major findings, all corrected.
+
+Known limits: three kinds of wrong design get no finding when a path is compared with its reference (a path that can never fire, a reference that is efficient
+by construction under `implied_reference`, a reference that is looser only where it cannot fire); one rare right form is refused
+(`docs/dev/trigger-selection/rule-inputs.md`). The fake-burst rates of the streaming example take the interaction rate as known. Passing checks show
+software consistency, not physical validity.
+
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 
 Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the

@@ -1,8 +1,8 @@
 {
  "id": "experiment:ams-02",
  "kind": "experiment",
- "version": "2.3.0",
- "scope": "Alpha Magnetic Spectrometer (AMS-02) on the ISS: subsystems and observables, charged cosmic-ray fluxes and ratios, leptons, antimatter searches, isotopes, time-dependent analyses, and the public-evidence ledger (80 sources, 252 claims; last full verification 2026-09-20, some rows 2026-10-02, 2026-10-05 and 2026-11-22), and dataset records with values transcribed from the official AMS data tables (2026-11-22; claims C213-C243). Public-domain reasoning only: no AMS internal data, software or production listings. Access-controlled AMS-02 software and data knowledge is not part of this profile; it is supplied by the separate, access-restricted companion plugin ams02-research as profile experiment:ams-02-private, which depends on this one.",
+ "version": "2.4.0",
+ "scope": "Alpha Magnetic Spectrometer (AMS-02) on the ISS: subsystems and observables, charged cosmic-ray fluxes and ratios, leptons, antimatter searches, isotopes, time-dependent analyses, and the public-evidence ledger (83 sources, 256 claims; last full verification 2026-09-20, some rows later, the newest 2026-12-28), and dataset records with values transcribed from the official AMS data tables (2026-11-22; claims C213-C243). Public-domain reasoning only: no AMS internal data, software or production listings. Access-controlled AMS-02 software and data knowledge is not part of this profile; it is supplied by the separate, access-restricted companion plugin ams02-research as profile experiment:ams-02-private, which depends on this one.",
  "exclusions": [
   "AMS Collaboration internal data, notes, calibration constants, conditions databases, pass names, trigger bits, good-run rules and cuts, never invented or completed from memory, and not accepted from the user unless the project's agent_policy allows that content on this host and destination (no configuration is qualified for it yet)",
   "AMS Offline software usage, library maps, production catalogues and ntuple kits: not in this profile; available only to authorized members through the companion profile experiment:ams-02-private",
@@ -84,9 +84,11 @@
   {
    "name": "analysis-spec-audit",
    "status": "tested-in-declared-environment",
-   "scope": "Internal completeness and consistency of a JSON or strict-YAML AMS analysis specification; a clean audit is not physical validity",
+   "scope": "Internal completeness and consistency of a JSON or strict-YAML AMS analysis specification and, with --trigger-design, of the trigger design it names (physics-trigger efficiency measured with unbiased-stream, a rule for events that fire both); a clean audit is not physical validity",
    "tests": [
     "tests/test_analysis_spec.py",
+    "tests/test_trigger_design_audit.py",
+    "tests/test_both_fired_rule.py",
     "tests/test_yaml_subset.py"
    ]
   },

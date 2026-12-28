@@ -6,6 +6,7 @@ Measurement design and verdict-first measurement review for particle and astropa
 
 - Estimand and observable definition: one-sentence estimand, variables with units and binning, phase space or fiducial definition, result level, frame, normalization kind, bin semantics.
 - Event and candidate selection with cutflows; every selection names its conditional denominator and its validation (metric, threshold, action).
+- Joint trigger and selection design, or the trigger settings alone (a cut on a trained score included), under rate, bandwidth, computing and live-time budgets, delivered as a `trigger-design` artifact with the plan that measures its efficiency.
 - Background estimation: control regions, ABCD, sidebands, fake rates, transfer factors, coupled species, antiparticle backgrounds; each background with an estimator, a control region or constraint, and a closure test.
 - Correction chains: efficiency factors and their denominators, acceptance from generation records, exposure, live and collection time, luminosity, protons on target, data/MC ratios; each correction exactly once.
 - Physical sources of systematic uncertainties, their correlation evidence and evaluation plan (normalization, shape, migration or mixed; `applied_via`; scaling class).
@@ -20,7 +21,7 @@ Measurement design and verdict-first measurement review for particle and astropa
 
 Use when:
 
-- the deliverable is the design or review of an experimental measurement: estimand, observable, selection, cutflow, backgrounds, correction chain, systematics plan, blinding policy;
+- the deliverable is the design or review of an experimental measurement: estimand, observable, selection, cutflow, joint trigger and selection design, backgrounds, correction chain, systematics plan, blinding policy;
 - the measurement is collider, fixed-target, neutrino or cosmic-ray, with or without a profile;
 - the question concerns a named experiment's beams or run conditions for a measurement (load it first even for a quick question).
 
@@ -28,10 +29,10 @@ Not for:
 
 | Need | Hand to |
 |---|---|
-| Response matrix, efficiency or resolution evidence; detector data/MC validation | hep-detector |
+| Response matrix, efficiency or resolution evidence; trigger rates, reference sizing and the optimizer run; detector data/MC validation | hep-detector |
 | Likelihood, intervals, unfolding, combinations, covariance assembly | hep-statistics |
 | Prediction to compare against; theory or model-vs-data comparison | hep-theory |
-| Classifier or BDT training, working point | hep-ml |
+| Classifier or BDT training; working point from the ROC curve alone (a cut on a trained score under a trigger rate or bandwidth budget stays here) | hep-ml |
 | Pipeline code, partition and merge, run manifests | hep-computing |
 | Write-up | hep-authoring |
 
@@ -72,7 +73,7 @@ Inputs:
 
 Outputs:
 
-- Artifacts written: `measurement-spec` (selection, background and systematics ledgers inside it) in the project's `artifacts_dir` (default `./hep-research-artifacts/`), validated with `python3 "<plugin root>/contracts/validate.py" <artifacts_dir> [--profiles-from <hep-research.project.json>]`.
+- Artifacts written: `measurement-spec` (selection, background and systematics ledgers inside it) and `trigger-design` in the project's `artifacts_dir` (default `./hep-research-artifacts/`), validated with `python3 "<plugin root>/contracts/validate.py" <artifacts_dir> [--profiles-from <hep-research.project.json>]`.
 - Handoff artifacts: `response` (from hep-detector), `measurement-spec` plus inputs (to hep-statistics), `prediction` (hep-theory), `ml-artifact` (hep-ml), `computational-run` (hep-computing), `communication` (hep-authoring).
 - Naming inventories: a working file under `<project>/naming/`, refused inside `artifacts_dir`.
 
