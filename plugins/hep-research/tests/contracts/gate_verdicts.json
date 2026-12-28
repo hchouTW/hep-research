@@ -231,6 +231,26 @@
   "ok": false,
   "strict_ok": false
  },
+ "contracts/fixtures/artifacts/invalid/measurement_v339_blinding_mode_unknown.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_v339_hidden_offset_unnamed.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_v339_hidden_offset_value_given.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_v339_salting_no_mask.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_v339_salting_no_procedure.json": {
+  "ok": false,
+  "strict_ok": false
+ },
  "contracts/fixtures/artifacts/invalid/ml_blank_grouping_key.json": {
   "ok": false,
   "strict_ok": false
@@ -859,6 +879,14 @@
   "strict_ok": true
  },
  "contracts/fixtures/artifacts/valid/measurement_v26.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/measurement_v339_hidden_offset.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/measurement_v339_salting.json": {
   "ok": true,
   "strict_ok": true
  },

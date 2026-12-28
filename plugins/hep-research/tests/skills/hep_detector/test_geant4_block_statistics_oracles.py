@@ -4,11 +4,10 @@ geant4_benchmarks.run_benchmark(benchmark, study, folder), which existed before 
 One SYNTHETIC run is written twice next to each other: its per-event CSV and its block summary (core.simulation.summary,
 also older than the corrections). Every benchmark entry names both, so the same call reads the CSV before the
 corrections (seeded event bootstrap, five-point peak fit) and the summary after them, and the tests compare the output
-keys both have (geant4, geant4_se, detection_limit_relative) with values computed here by SciPy, SymPy, NumPy or exact
+keys both have (geant4, geant4_se) with values computed here by SciPy, SymPy, NumPy or exact
 rationals. The unit-level oracles of the block functions stay in tests/core/test_simulation_s1_evidence.py. The third
 correction of that series, exact intervals at low counts, has no input that both versions read."""
 import json
-import math
 import sys
 import tempfile
 import unittest
@@ -64,11 +63,10 @@ class _Run(unittest.TestCase):
 
 class BatchMeansStandardError(_Run):
     """GEANT4-BATCH-MEANS-SE: the SE of the mean energy loss comes from the K block means on K - 1 degrees of freedom,
-    so it holds when events of a block are correlated; the detection limit uses the t quantile."""
+    so it holds when events of a block are correlated. The detection limit built on it: test_geant4_a1_oracles.py."""
 
-    def test_standard_error_and_detection_limit_match_scipy(self):
-        """scipy.stats.sem of the block means and scipy.stats.t.ppf(0.977, 2 (K - 1)) for a control of the same size,
-        with block offsets of 2% on an event spread of 5%. Tolerance 1e-10 relative (double-precision sums). The event
+    def test_standard_error_matches_scipy(self):
+        """scipy.stats.sem of the block means, with block offsets of 2% on an event spread of 5%. Tolerance 1e-10 relative (double-precision sums). The event
         bootstrap gives a 2 to 5 times smaller SE."""
         from scipy import stats
         rng = np.random.default_rng(11)
@@ -79,16 +77,11 @@ class BatchMeansStandardError(_Run):
                 r = self.benchmark("stopping-power", "proton", 100.0, blocks)
                 self.assertAlmostEqual(r["geant4"] * THICKNESS_MM / 10 / means.mean(), 1.0, delta=1e-10)
                 self.assertAlmostEqual(r["geant4_se"] * THICKNESS_MM / 10 / stats.sem(means), 1.0, delta=1e-10)
-                shift = stats.t.ppf(0.977, 2 * (k - 1)) * math.sqrt(2) * stats.sem(means) / means.mean()
-                self.assertAlmostEqual(r["detection_limit_relative"] - r["tolerance"]["total"]
-                                       - abs(r["relative_difference"]), shift, delta=1e-10)
 
-    def test_standard_error_and_detection_limit_match_sympy(self):
+    def test_standard_error_matches_sympy(self):
         """Exact: K blocks at m (1 +- d) with half the events of each at +- e (MeV) about the block mean. SymPy takes the
-        sample variance of the block means in exact rationals (SE = m d / sqrt(K - 1)), and sympy.stats' Student t on
-        2 (K - 1) degrees of freedom gives the detection limit its probability 0.977."""
+        sample variance of the block means in exact rationals (SE = m d / sqrt(K - 1))."""
         import sympy
-        from sympy import stats as sst
         m, d, e = sympy.Rational(41, 100), sympy.Rational(1, 100), sympy.Rational(1, 100)
         for k in (4, 16):
             means = [m * (1 + (-1) ** b * d) for b in range(k)]
@@ -99,10 +92,6 @@ class BatchMeansStandardError(_Run):
             with self.subTest(blocks=k):
                 r = self.benchmark("stopping-power", "proton", 100.0, blocks)
                 self.assertAlmostEqual(r["geant4_se"] * THICKNESS_MM / 10 / float(se), 1.0, delta=1e-9)
-                excess = r["detection_limit_relative"] - r["tolerance"]["total"] - abs(r["relative_difference"])
-                t = sympy.Float(excess / float(sympy.sqrt(2) * se / m), 30)
-                probability = sst.cdf(sst.StudentT("T", 2 * (k - 1)))(t)
-                self.assertAlmostEqual(float(sympy.N(probability, 30)), 0.977, delta=1e-9)
 
 
 class MostProbableLoss(_Run):

@@ -129,10 +129,10 @@ class NegativeControls(_Bench):
     def limits(self, ratios, shifts, rels=(-0.01, 0.0, 0.01), scatters=(0.01, 0.02)):
         """[(case, benchmark, nominal losses, control losses)] over nominal offset x scatter x control scatter x shift."""
         cases = list(itertools.product(rels, scatters, ratios, shifts))
-        data = [(losses(rel, s), losses(rel + shift, ratio * s)) for rel, s, ratio, shift in cases]
+        runs = [(losses(rel, s), losses(rel + shift, ratio * s)) for rel, s, ratio, shift in cases]
         out = self.bench([self.entry(self.events(f"n{i}", nom), self.events(f"c{i}", ctl), case[3])
-                          for i, (case, (nom, ctl)) in enumerate(zip(cases, data))])
-        return [(case, b, *d) for case, b, d in zip(cases, out, data)]
+                          for i, (case, (nom, ctl)) in enumerate(zip(cases, runs))])
+        return [(case, b, *d) for case, b, d in zip(cases, out, runs)]
 
     def assert_welch_limits(self, rows):
         """The reported limit is that of SciPy's Welch interval. Tolerance, fixed beforehand: 0.004 for the reference (0.3 %
@@ -158,7 +158,7 @@ class NegativeControls(_Bench):
         self.assert_welch_limits(rows)
 
     @unittest.skipUnless(sympy, "the closed form comes from SymPy")
-    def test_se_of_the_shift_in_closed_form(self):
+    def test_standard_error_of_the_shift_in_closed_form(self):
         """GEANT4-LOSS-SE-OWN-MEAN. SymPy's variance of one block drawn from the K blocks r + s and r - s (units of the
         reference) gives the SE of a mean of K blocks, sqrt(var / (K - 1)), so the SE of shift = (control - nominal) /
         reference: r, and with it the shift, drops out. Tolerance: 1 % for the reference."""
@@ -184,7 +184,7 @@ class NegativeControls(_Bench):
             with self.subTest(case=case):
                 self.assertLess(max(limits) - min(limits), 1e-4)  # each reference is taken at the mean energy of its run
 
-    def test_the_oracle_rejects_an_se_in_units_of_the_own_mean(self):
+    def test_the_oracle_rejects_a_standard_error_in_units_of_the_own_mean(self):
         """Negative control: the rule before the correction (each SE divided by the mean of its own run), rebuilt here, is off
         SciPy's limit by more than the tolerance for every control four times wider that is shifted by -0.5."""
         for s in (0.01, 0.02):

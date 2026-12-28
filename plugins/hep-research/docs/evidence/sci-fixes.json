@@ -6494,8 +6494,8 @@
    },
    "severity": "S1",
    "evidence_tests": [
-    "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_scipy",
-    "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_sympy",
+    "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_scipy",
+    "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_sympy",
     "tests/core/test_simulation_stats.py::BatchMeans::test_mean_se_and_covariance",
     "tests/core/test_simulation_stats.py::BatchMeans::test_exact_intervals_reuse_the_existing_ones",
     "tests/core/test_simulation_stats.py::BatchMeans::test_block_mode_is_the_parabola_vertex",
@@ -6515,9 +6515,9 @@
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_scipy",
+     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_scipy",
      "basis": "third-party",
-     "detail": "scipy.stats.sem of the numpy block means and scipy.stats.t.ppf against geant4_se and detection_limit_relative of geant4_benchmarks.run_benchmark, K = 4, 16, 32 correlated blocks (1e-10)",
+     "detail": "scipy.stats.sem of the numpy block means against geant4_se of geant4_benchmarks.run_benchmark, K = 4, 16, 32 correlated blocks (1e-10)",
      "requires": {
       "core": [
        "numpy",
@@ -6529,9 +6529,9 @@
     },
     {
      "kind": "symbolic",
-     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_sympy",
+     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_sympy",
      "basis": "third-party",
-     "detail": "exact sample variance of the block means (SymPy rationals) and sympy.stats StudentT CDF = 0.977 at the reported detection limit, K = 4, 16 (1e-9)",
+     "detail": "exact sample variance of the block means (SymPy rationals) against geant4_se, K = 4, 16 (1e-9)",
      "requires": {
       "core": [
        "mpmath",
@@ -6619,7 +6619,7 @@
      }
     },
     {
-     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_scipy",
+     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_scipy",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -6635,7 +6635,7 @@
      }
     },
     {
-     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_and_detection_limit_match_sympy",
+     "test": "tests/skills/hep_detector/test_geant4_block_statistics_oracles.py::BatchMeansStandardError::test_standard_error_matches_sympy",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -20458,10 +20458,10 @@
    "severity": "S1",
    "evidence_tests": [
     "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
-    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form",
     "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_does_not_depend_on_the_shift",
     "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_small_shifts_were_right_before",
-    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_an_se_in_units_of_the_own_mean"
+    "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_a_standard_error_in_units_of_the_own_mean"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -20494,7 +20494,7 @@
     },
     {
      "kind": "symbolic",
-     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form",
      "basis": "third-party",
      "detail": "SymPy's variance of the block distribution gives the standard error of the shift for 40 benchmarks; the block mean, and with it the shift, drops out",
      "requires": {
@@ -20531,7 +20531,7 @@
      }
     },
     {
-     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -20580,7 +20580,7 @@
      }
     },
     {
-     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_an_se_in_units_of_the_own_mean",
+     "test": "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_the_oracle_rejects_a_standard_error_in_units_of_the_own_mean",
      "parent": "pass",
      "fix": "pass",
      "failure": null,
@@ -20603,7 +20603,7 @@
      "detail": "relative_se divided by the run's own mean loss",
      "killed_by": [
       "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
-      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form",
       "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_does_not_depend_on_the_shift"
      ]
     },
@@ -20613,7 +20613,7 @@
      "detail": "relative_se doubled",
      "killed_by": [
       "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
-      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form",
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form",
       "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_small_shifts_were_right_before"
      ]
     },
@@ -20623,7 +20623,7 @@
      "detail": "relative_se off by 5 %",
      "killed_by": [
       "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_detection_limit_of_wide_controls_and_large_shifts",
-      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_se_of_the_shift_in_closed_form"
+      "tests/skills/hep_detector/test_geant4_a1_oracles.py::NegativeControls::test_standard_error_of_the_shift_in_closed_form"
      ]
     }
    ],

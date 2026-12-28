@@ -3567,9 +3567,8 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
         rep.findings = [f for f in rep.findings if f.code != skill_names.HANDOFF_CODE]
     if at == "measurement-spec":
         rows = [(f.severity, f.code, f.path, f.message) for f in rep.findings]
-        for f, row, new in zip(rep.findings, rows, without_hidden_values(doc, rows)):
-            if new != row:
-                f.path, f.message = new[2], new[3]
+        for f, (_, _, path, message) in zip(rep.findings, without_hidden_values(doc, rows)):
+            f.path, f.message = path, message
     return rep
 
 
