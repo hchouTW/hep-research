@@ -288,6 +288,34 @@ class YellinPaper(unittest.TestCase):
             self.assertGreaterEqual(R.optimum_interval_limit(u, 0.9, cal)["upper_limit"], 2.3026)
 
 
+def _lambert_w(x, branch):
+    """The real w with w e^w = x for -1/e < x < 0, by bisection: branch 0 in (-1, 0), branch -1 below -1."""
+    inner, outer = -1.0, 0.0 if branch == 0 else -2.0
+    while branch == -1 and outer * math.exp(outer) < x:   # w e^w rises to 0 as w -> -inf
+        outer *= 2.0
+    for _ in range(200):
+        mid = 0.5 * (inner + outer)
+        if mid * math.exp(mid) < x:
+            inner = mid
+        else:
+            outer = mid
+    return 0.5 * (inner + outer)
+
+
+def _rolke_ends_closed_form(n, b, eff, cl):
+    """Known b and efficiency, n > b: 2 [mu - n + n ln(n / mu)] = z^2 at the ends of mu = eff s + b, so
+    mu = -n W(-exp(-1 - z^2 / (2 n))) on both real branches of the Lambert W function; the lower s is 0 at least."""
+    z = statistics.NormalDist().inv_cdf((1 + cl) / 2)
+    x = -math.exp(-1.0 - z * z / (2.0 * n))
+    return tuple(max((-n * _lambert_w(x, k) - b) / eff, 0.0) for k in (0, -1))
+
+
+def _rolke_ends(n, b, eff, cl):
+    out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff), cl, None)
+    asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+    return asym["lower"], asym["upper"]
+
+
 class Rolke(unittest.TestCase):
     def test_known_background_endpoints(self):
         """Known b and efficiency: the ends solve 2 [(s + b) - n ln(s + b) - (n - n ln n)] = z^2 (z = 1.6449 at 90%)."""
@@ -741,6 +769,530 @@ class Rolke(unittest.TestCase):
         out, _ = R.rolke(R.RolkeSetup(60, b=20.0, eff_trials=50, eff_passed=50), 0.9, None)
         self.assertEqual(out["rolke"]["theta_hat"]["e"], 1.0)
 
+    # sci-fix ROLKE-FIT-FAILED-CONVEX: a fit that does not converge takes the exact minimum of the convex problem
+    def test_failed_fit_takes_the_stationary_point_of_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): three events, no OFF event at tau = 2 and 50 of 50 trials, s = 0.
+        The score in b of -ln[Poisson(b) at 3] - ln[Poisson(2 b) at 0] gives b = 1; -ln[Binomial(50, e) at 50] falls with
+        e, so e = 1. The fit started from the global fit (b = 0, where Poisson(b) at 3 is 0) must end there."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        b_, e_ = sympy.symbols("b e", positive=True)
+        nll = -sympy.log(density(Poisson("N", b_))(3)) - sympy.log(density(Poisson("M", 2 * b_))(0))
+        b_hat = sympy.solve(sympy.diff(sympy.expand_log(nll, force=True), b_), b_)
+        self.assertEqual(b_hat, [1])
+        slope = sympy.simplify(sympy.diff(-sympy.log(density(Binomial("K", 50, e_))(50)), e_))
+        self.assertTrue(slope.is_negative)
+        setup = R.RolkeSetup(3, off=0, tau=2.0, eff_trials=50, eff_passed=50)
+        prob = R._RolkeProblem(setup.model(), setup)
+        fit = prob.profile(None, 0.0, prob.fit())
+        self.assertTrue(fit.ok, fit.reasons)
+        for value, expected in zip(fit.x, (0.0, 1.0, 1.0)):
+            self.assertAlmostEqual(value, expected, delta=1e-6)
+
+    def test_flat_profile_end_without_events_closed_form(self):
+        """Oracle (analytic): no event and 1 of 1 trials passed. The background separates, and min over e of
+        e s - ln e is 1 + ln s for s >= 1, against 0 at s = 0: the upper end is exp(z^2 / 2 - 1), 5.3e5 at CL 0.9999999.
+        Before, the conditional fits stopped and the run failed."""
+        for cl in (0.999, 0.99999, 0.9999999):
+            z = statistics.NormalDist().inv_cdf((1 + cl) / 2)
+            try:
+                out, _ = R.rolke(R.RolkeSetup(0, off=200, tau=0.5, eff_trials=1, eff_passed=1), cl, None)
+            except R.RareFailed as exc:
+                self.fail(f"CL {cl}: {exc}")
+            end = (out.get("rolke") or out["not_used"]["rolke_asymptotic"])["upper"]
+            self.assertAlmostEqual(end / math.exp(0.5 * z * z - 1.0), 1.0, delta=1e-4)
+
+    def test_toys_with_an_off_count_of_zero_have_no_failed_fit(self):
+        """n 0, no OFF event at tau 2, 999 of 1000, 100 toys: before, 152 toys failed (invalid_domain: their fits
+        started at b = 0) and the run ended incomplete. The replaced fits are counted as an event."""
+        code, out = main_in_process("rolke", "--n", "0", "--off", "0", "--tau", "2", "--eff-trials", "1000", "--eff-passed",
+                                    "999", "--cl", "0.9", "--toys", "100", "--seed", "990528", "--ensemble",
+                                    "unconditional-prior", "--poi-range", "0", "20", "--points", "11")
+        fits = out["engine"]["fit_diagnostics"]
+        self.assertEqual((code, out["status"], fits["toy"]["failed"]), (0, "ok", 0), out.get("incomplete_reasons"))
+        self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in out["engine"]["construction"]["rows"]))
+        self.assertGreater(fits["events"]["rolke_exact_minimum"], 0)
+
+    def test_failed_data_fits_take_the_closed_form_global_fit(self):
+        """Oracle (analytic): with s free the terms separate, so b and e sit at their measurements and s = (n - b) / e. The
+        fits of these data failed before (CL 0.9): 1000 events at b 2e-4 and efficiency 1e-4, and 25 events at b 0 +- 1 and
+        0.02 +- 0.001."""
+        for n, extra, expected in ((1000, {"b": 2e-4, "eff": 1e-4}, 9999998.0),
+                                   (25, {"b": 0.0, "sigma_b": 1.0, "eff": 0.02, "sigma_eff": 0.001}, 1250.0)):
+            out, _ = R.rolke(R.RolkeSetup(n, **extra), 0.9, None)
+            self.assertIsNone(out.get("error"), (n, extra))
+            self.assertAlmostEqual(out["rolke"]["s_hat_bounded"] / expected, 1.0, delta=1e-6)
+            self.assertTrue(out["interval"]["lower"] < expected < out["interval"]["upper"])
+
+    def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
+        """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
+        engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
+        setup = R.RolkeSetup(1000, b=2e-4, eff=1e-4, sigma_eff=2e-5)
+        found = setup.limit_at_infinite_s()
+        self.assertAlmostEqual(found, 1000 - 1000 * math.log(1000) + math.lgamma(1001) + 12.5, delta=1e-6)
+        self.assertEqual(setup.replaced["asymptotic_interval"], 1)   # the replaced fit is counted with the interval
+
+    def test_fit_without_a_finite_minimum_stays_failed_and_counted(self):
+        """Negative: where the NLL is infinite everywhere (mocked) the fit fails, and the log counts it once as failed and
+        as no replaced fit."""
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=50, eff_passed=49)
+        prob = R._RolkeProblem(setup.model(), setup)
+        with mock.patch.object(R.RolkeSetup, "nll_parts", lambda *a: math.inf):
+            self.assertFalse(prob.fit(None, 0.0).ok)
+        found = prob.log.summary()
+        self.assertEqual((found["observed"]["fits"], found["observed"]["failed"], found["events"]), (1, 1, {}))
+
+    def test_widths_beyond_a_double_keep_the_numerical_fit(self):
+        """A width whose square overflows: the exact minimum cannot be computed, so the numerical fit is kept and the run
+        ends with JSON, not a traceback. b is then free, and the lower end is 0; an efficiency known to 1e200 leaves the
+        upper side unbounded. A failed fit without an exact minimum stays failed."""
+        code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--sigma-b", "1e155")
+        self.assertEqual((code, out["status"], out["interval"]["lower"]), (0, "ok", 0.0))
+        self.assertGreater(out["interval"]["upper"], 50.0)
+        code, out = main_in_process("rolke", "--n", "50", "--b", "10", "--sigma-eff", "1e200")
+        self.assertEqual((code, out["unbounded"]["side"]), (1, "upper"))
+        setup = R.RolkeSetup(50, b=10.0, sigma_b=1.0)
+        prob = R._RolkeProblem(setup.model(), setup)
+        failed = R.iv.Fit([1.0, 1.0, 1.0], 0.0, False, ["mocked"], {}, None)
+        lost = R.iv.Fit([math.nan] * 3, math.nan, True, [], {}, None)
+        for exact in ({"side_effect": OverflowError}, {"side_effect": R.ms.ModelEvaluationError}, {"return_value": lost}):
+            with mock.patch.object(R._RolkeProblem, "_numerical_fit", return_value=failed), \
+                    mock.patch.object(R._RolkeProblem, "exact_minimum", **exact):
+                self.assertIs(prob.fit(None, 1.0), failed)
+        self.assertEqual(prob.log.summary()["events"], {})
+
+    def test_every_replaced_fit_is_printed(self):
+        """n 3, no OFF event at tau 2, 50 of 50, 20 toys: replaced_fits counts the fits of the asymptotic interval, of the
+        toys' generation points and of the construction, and its sum is the number of all replaced fits of the run. A run
+        without toys prints its count too, and a run with ordinary fits prints zeros."""
+        total, real = [], R._RolkeProblem.fit
+
+        def counted(prob, *args, **kwargs):
+            before = prob.log.events[R.EXACT_EVENT]
+            found = real(prob, *args, **kwargs)
+            total.append(prob.log.events[R.EXACT_EVENT] - before)
+            return found
+        case = ("rolke", "--n", "3", "--off", "0", "--tau", "2", "--eff-trials", "50", "--eff-passed", "50")
+        with mock.patch.object(R._RolkeProblem, "fit", counted):
+            _, out = main_in_process(*case, "--toys", "20", "--seed", "5", "--ensemble", "conditional-fixed-aux",
+                                     "--poi-range", "0", "10", "--points", "3")
+            count = out["replaced_fits"]
+            self.assertEqual(sum(count.values()), sum(total))
+            self.assertEqual(count["toy_construction"], out["engine"]["fit_diagnostics"]["events"]["rolke_exact_minimum"])
+            self.assertTrue(all(count[k] > 0 for k in ("asymptotic_interval", "toy_generation", "toy_construction")), count)
+            total.clear()
+            _, out = main_in_process(*case)
+            self.assertEqual((sum(out["replaced_fits"].values()), out["replaced_fits"]["asymptotic_interval"] > 0),
+                             (sum(total), True))
+        _, out = main_in_process("rolke", "--n", "30", "--b", "10", "--sigma-b", "1", "--efficiency", "0.5")
+        self.assertEqual(set(out["replaced_fits"].values()), {0})
+
+    def test_generation_point_whose_fit_failed_stops_the_run(self):
+        """The toys' generation point is a conditional fit. When it fails (mocked), no toys are made at start values."""
+        real = R._RolkeProblem.fit
+
+        def fit(prob, *args, **kwargs):
+            found = real(prob, *args, **kwargs)
+            if prob.use == "toy_generation":
+                found.ok, found.reasons = False, ["mocked"]
+            return found
+        with mock.patch.object(R._RolkeProblem, "fit", fit):
+            code, out = main_in_process("rolke", "--n", "30", "--b", "10", "--sigma-b", "1", "--toys", "5", "--seed", "5",
+                                        "--ensemble", "conditional-fixed-aux", "--poi-range", "0", "10", "--points", "2")
+        self.assertEqual((code, out["status"]), (1, "failed"))
+        self.assertIn("generation point", out["error"])
+
+    # sci-fix ROLKE-FLAT-PROFILE-END: a converged fit above the exact minimum moved the upper end of a flat profile
+    def test_flat_profile_end_against_scipy_densities(self):
+        """Oracle (third party): the upper end from scipy.stats' Poisson, binomial and normal densities, minimized over
+        ln b and ln e by scipy.optimize (Nelder-Mead from three starts, no plugin code), and brentq in ln s. OFF 200 at
+        tau 0.5 with 1 of 1 trials printed 7.5e7 instead of 4.3e10 (n 30000, CL 0.9999999).
+        The Gaussian case, far from saturation, is a control: it was right before."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+
+        def least(n, s, eff):   # s None: the global fit, over ln s too
+            def nll(q):
+                b, e = math.exp(q[0]), math.exp(min(q[1], 0.0))
+                signal = e * (s if s is not None else math.exp(q[2]))
+                term = (-stats.binom.logpmf(1, 1, e) if eff is None else
+                        -stats.norm.logpdf(eff[0], e, eff[1]) + stats.norm.logpdf(0.0, 0.0, eff[1]))
+                return (term - stats.poisson.logpmf(n, signal + b) - stats.poisson.logpmf(200, 0.5 * b)
+                        + 1e3 * max(q[1], 0.0))
+            best = math.inf
+            for e0 in (0.9, min(1.0, 1.01 * (n - 400) / s), min(1.0, 2.0 * n / s)) if s is not None else (0.8, 0.9, 0.95):
+                q0 = [math.log(400.0), math.log(e0)] + ([] if s is not None else [math.log((n - 400) / e0)])
+                for _ in range(3):   # restarts of the simplex
+                    r = optimize.minimize(nll, q0, method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-9,
+                                                                                  "maxiter": 4000, "maxfev": 4000})
+                    q0 = list(r.x)
+                best = min(best, float(r.fun))
+            return best
+        for n, cl, eff in ((30000, 0.99999, None), (30000, 0.9999999, None),
+                           (30000, 0.999, (0.8, 0.08))):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            low = least(n, None, eff)
+            out, _ = R.rolke(R.RolkeSetup(n, off=200, tau=0.5, **({"eff_trials": 1, "eff_passed": 1} if eff is None else
+                                                                  {"eff": eff[0], "sigma_eff": eff[1]})), cl, None)
+            end = math.exp(optimize.brentq(lambda v: 2 * (least(n, math.exp(v), eff) - low) - z2,
+                                           math.log(1.05 * n / (eff or (1.0,))[0]), math.log(1e13), xtol=1e-7))
+            asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertAlmostEqual(asym["upper"] / end, 1.0, delta=1e-4, msg=str((n, cl, eff, end)))
+
+    def test_saturating_gaussian_efficiency_end_against_scipy_densities(self):
+        """Oracle (third party): a Gaussian efficiency whose (e / sigma)^2 is just above z^2, so the profile levels off just
+        above z^2. scipy.stats' Poisson and normal densities, minimized over ln e by scipy.optimize (bounded Brent, no plugin
+        code), give the end by brentq in ln s. These ends were printed, status ok: n 100, CL 0.9 gave 143254.6 instead of
+        333940.2. The last case, sigma / e = 0.58, was right before: every wrong end lay above 2000 sqrt(n)."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+
+        def least(n, b, s, eff):
+            r = optimize.minimize_scalar(lambda u: -stats.poisson.logpmf(n, math.exp(u) * s + b)
+                                         - stats.norm.logpdf(eff[0], math.exp(u), eff[1]),
+                                         bounds=(math.log((n - b) / s) - 0.5, min(0.0, math.log((n - b) / s) + 0.5)),
+                                         method="bounded", options={"xatol": 1e-11})
+            return float(r.fun)
+        for n, b, eff, cl, wrong in ((100, 2.0, (0.5, 0.3038), 0.9, True), (50000, 100.0, (0.5, 0.2995), 0.9, True),
+                                     (100, 2.0, (0.5, 0.502), 0.68, True), (1000, 100.0, (0.5, 0.255), 0.95, True),
+                                     (1000, 100.0, (0.5, 0.1665), 0.9973, True), (100, 2.0, (0.5, 0.29), 0.9, False)):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            low = -stats.poisson.logpmf(n, n) - stats.norm.logpdf(eff[0], eff[0], eff[1])
+            out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff[0], sigma_eff=eff[1]), cl, None)
+            end = math.exp(optimize.brentq(lambda v: 2 * (least(n, b, math.exp(v), eff) - low) - z2,
+                                           math.log(3 * n / eff[0]), math.log(1e10), xtol=1e-9))
+            self.assertAlmostEqual(out["interval"]["upper"] / end, 1.0, delta=2e-4, msg=str((n, cl, eff, end)))
+            self.assertEqual(end > 2000 * math.sqrt(n), wrong, (n, cl, eff, end))
+
+    def test_exact_minimum_against_scipy(self):
+        """Oracle (third party): exact_minimum itself, for every background and efficiency kind, global and at fixed signals,
+        against scipy.optimize (L-BFGS-B from several starts) on a sum of scipy.stats log densities written here. Its
+        point must have the NLL of its own coordinates and lie on the minimum: no lower NLL anywhere scipy looks."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        backgrounds = ({"b": 3.0}, {"b": 3.0, "sigma_b": 1.0}, {"b": 0.0, "sigma_b": 1.0}, {"b": 0.5, "sigma_b": 4.0},
+                       {"off": 0, "tau": 2.0}, {"off": 9, "tau": 0.5})
+        efficiencies = ({"eff": 0.4}, {"eff": 0.4, "sigma_eff": 0.05}, {"eff": 0.9, "sigma_eff": 0.3},
+                        {"eff_trials": 50, "eff_passed": 40}, {"eff_trials": 5, "eff_passed": 5})
+
+        def density(n, bkg, eff):
+            def nll(s, b, e):
+                total = -stats.poisson.logpmf(n, e * s + b)
+                if "tau" in bkg:
+                    total -= stats.poisson.logpmf(bkg["off"], bkg["tau"] * b)
+                elif "sigma_b" in bkg:
+                    total -= stats.norm.logpdf(bkg["b"], b, bkg["sigma_b"])
+                if "sigma_eff" in eff:
+                    total -= stats.norm.logpdf(eff["eff"], e, eff["sigma_eff"])
+                elif "eff_trials" in eff:
+                    total -= stats.binom.logpmf(eff["eff_passed"], eff["eff_trials"], e)
+                return float(total)
+            return nll
+        for n in (0, 2, 60):
+            for bkg in backgrounds:
+                for eff in efficiencies:
+                    setup = R.RolkeSetup(n, **bkg, **eff)
+                    prob = R._RolkeProblem(setup.model(), setup)
+                    nll = density(n, bkg, eff)
+                    e0, b0 = eff.get("eff", 0.8), bkg.get("b", 4.0)
+                    vary_b, vary_e = "sigma_b" in bkg or "tau" in bkg, "eff" not in eff or "sigma_eff" in eff
+                    for mu in (None, 0.0, 400.0):
+                        x = prob.exact_minimum(None, mu).x
+
+                        def point(q, mu=mu):   # (s, b, e) from the scaled free coordinates
+                            q = list(q)
+                            return (q.pop(0) * 100.0 if mu is None else mu, q.pop(0) * 10.0 if vary_b else b0,
+                                    q.pop(0) if vary_e else e0)
+                        size = (mu is None) + vary_b + vary_e
+                        best = nll(*point([])) if not size else math.inf
+                        for start in ((0.1, 0.3, 0.7), (0.02, 1.2, 0.05)) if size else ():
+                            q0 = [v for v, used in zip(start, (mu is None, vary_b, vary_e)) if used]
+                            box = [v for v, used in zip(((0, 50), (1e-9, 20), (1e-9, 1)), (mu is None, vary_b, vary_e)) if used]
+                            r = optimize.minimize(lambda q: min(nll(*point(q)), 1e6), q0, method="L-BFGS-B", bounds=box,
+                                                  options={"ftol": 1e-14, "gtol": 1e-9})
+                            best = min(best, float(r.fun))
+                        self.assertLess(nll(*x), best + 1e-7, (n, bkg, eff, mu, x))
+                        self.assertGreater(nll(*x), best - 1e-3, (n, bkg, eff, mu, x))
+
+    def test_flat_profile_rises_with_ln_s_against_sympy_stats(self):
+        """Oracle (symbolic, sympy.stats densities): with e s and b held at their best values the NLL of 1 of 1 trials is
+        -ln[Binomial(1, e) at 1] + constant = ln s + constant, so between two s with e < 1 the conditional NLL rises by
+        exactly ln(s2 / s1). Also an invariant of any correct fit: the best e s and b do not depend on s. A kept fit lies
+        within EDM_TOL = 1e-5 of the minimum: 2e-5 in a difference, sqrt(2e-5) = 0.0045 relative in e."""
+        try:
+            import sympy
+            from sympy.stats import Binomial, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        s_, mean = sympy.symbols("s mean", positive=True)
+        term = sympy.expand_log(-sympy.log(density(Binomial("K", 1, mean / s_))(1)), force=True)
+        rise = sympy.lambdify(s_, term - term.subs(s_, 1), "math")
+        for n, off, tau in ((30000, 200, 0.5), (100000, 200, 0.5), (1000, 4, 2.0)):
+            setup = R.RolkeSetup(n, off=off, tau=tau, eff_trials=1, eff_passed=1)
+            prob = R._RolkeProblem(setup.model(), setup)
+            glob = prob.fit()
+            fits = [(s, prob.profile(None, s, glob)) for s in (3.0 * n, 100.0 * n, 1e4 * n)]
+            for (s1, first), (s2, second) in zip(fits, fits[1:]):
+                self.assertTrue(first.ok and second.ok)
+                self.assertAlmostEqual(second.nll - first.nll, rise(s2) - rise(s1), delta=2e-5)
+                self.assertAlmostEqual(second.x[2] * s2 / (first.x[2] * s1), 1.0, delta=0.01)
+
+    def test_pre_fix_emulation_prints_an_end_inside_the_interval(self):
+        """Negative control emulating the pre-fix code (no converged fit is replaced): OFF 200 at tau 0.5, 1 of 1 trials,
+        n 30000, CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
+        setup = R.RolkeSetup(30000, off=200, tau=0.5, eff_trials=1, eff_passed=1)
+        with mock.patch.object(R, "EDM_TOL", math.inf, create=True):
+            out, _ = R.rolke(setup, 0.99999, None)
+        end = out["not_used"]["rolke_asymptotic"]["upper"]
+        prob = R._RolkeProblem(setup.model(), setup)
+        rise = 2.0 * (prob.exact_minimum(None, end).nll - prob.exact_minimum().nll)
+        self.assertLess(rise, statistics.NormalDist().inv_cdf(1 - 5e-6) ** 2 - 1.0)
+
+    def test_converged_fits_are_kept(self):
+        """Negative control: where the numerical fit is right it is used as it is, and no fit is replaced."""
+        for extra in ({"b": 10.0, "sigma_b": 3.0}, {"off": 20, "tau": 2.0, "eff_trials": 50, "eff_passed": 49},
+                      {"b": 10.0, "eff": 0.8, "sigma_eff": 0.08}):
+            setup = R.RolkeSetup(50, **extra)
+            prob = R._RolkeProblem(setup.model(), setup)
+            glob = prob.fit()
+            self.assertEqual(glob.x, prob._numerical_fit(None, None, ()).x)
+            for mu in (0.0, 20.0, 45.0, 90.0):
+                self.assertEqual(prob.profile(None, mu, glob).x, prob._numerical_fit(None, mu, [glob.x]).x)
+            self.assertEqual(prob.log.summary()["events"], {})
+
+    # sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR: a known background below 0.001 was computed as 0.001
+    def test_small_known_background_against_scipy_poisson(self):
+        """Oracle (third party): the ends of {s : 2 ln[Pois(n; e s_hat + b) / Pois(n; e s + b)] <= z^2} from scipy.stats and
+        brentq, with the background given. Before, b below 0.001 was held at 0.001: both ends were off by (0.001 - b) / e."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        for n, b, eff, cl in ((1, 0.0, 1.0, 0.9), (3, 0.0, 0.5, 0.9), (20, 0.0, 1.0, 0.95), (20, 1e-4, 0.1, 0.95),
+                              (1, 5e-4, 1.0, 0.9), (2, 0.0, 1.0, 0.9999999), (20, 0.002, 1.0, 0.95)):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            t = lambda s: 2 * (stats.poisson.logpmf(n, n) - stats.poisson.logpmf(n, eff * s + b)) - z2  # noqa: E731, B023
+            best = (n - b) / eff
+            out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff), cl, None)
+            asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertEqual(asym["theta_hat"]["b"], b)
+            for side, lo, hi in (("lower", 1e-12, best), ("upper", best, 40 * best + 40)):
+                self.assertAlmostEqual(asym[side], optimize.brentq(t, lo, hi, xtol=1e-13), delta=3e-7 * max(1.0, hi / 40),
+                                       msg=str((n, b, eff, cl, side)))
+
+    def test_no_background_excludes_no_signal(self):
+        """Exhaustive over n = 1 to 12: with b = 0 any event has probability 0 at s = 0, so the lower end is above 0,
+        also at CL 0.9999999, where b = 0.001 gave 0 for n = 1 and 2."""
+        for n in range(1, 13):
+            for cl in (0.9, 0.999, 0.9999999):
+                out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff_trials=50, eff_passed=49), cl, None)
+                self.assertGreater((out.get("rolke") or out["not_used"]["rolke_asymptotic"])["lower"], 0.0, (n, cl))
+
+    def test_lower_end_near_zero_keeps_its_digits(self):
+        """Oracle (analytic): one event, b 0. The lower end solves 2 (mu - 1 - ln mu) = z^2 and is 2.7e-8 at CL 0.99999999; a
+        stop at 1e-7 absolute printed 0 there and 1.95e-7 instead of 2.54e-7 at CL 0.9999999 with 4999 of 5000."""
+        for cl in (0.9999999, 0.99999999, 0.999999999):
+            self.assertAlmostEqual(_rolke_ends(1, 0.0, 1.0, cl)[0] / _rolke_ends_closed_form(1, 0.0, 1.0, cl)[0], 1.0, delta=1e-5)
+        out, _ = R.rolke(R.RolkeSetup(1, b=0.0, eff_trials=5000, eff_passed=4999), 0.9999999, None)
+        self.assertAlmostEqual(out["not_used"]["rolke_asymptotic"]["lower"] * 0.9998
+                               / _rolke_ends_closed_form(1, 0.0, 1.0, 0.9999999)[0], 1.0, delta=1e-5)
+
+    def test_toys_without_background_reject_no_signal(self):
+        """n 3, b 0: every toy at s = 0 has no event, so s = 0 is rejected with the smallest p-value 1 / (toys + 1), and
+        its infinite statistic is null with a note. No toy fails."""
+        code, out = main_in_process("rolke", "--n", "3", "--b", "0", "--cl", "0.9", "--toys", "60", "--seed", "5",
+                                    "--ensemble", "conditional-fixed-aux", "--poi-range", "0", "10", "--points", "6")
+        self.assertEqual((code, out["status"]), (0, "ok"), out.get("error"))
+        row = out["engine"]["construction"]["rows"][0]
+        self.assertFalse(row["accepted"])
+        two_sided = row["tests"]["two-sided"]
+        self.assertEqual((two_sided["t_obs"], two_sided["k"], two_sided["n"], two_sided["p"]), (None, 0, 60, 1 / 61))
+        self.assertIn("probability 0", row["note"])
+
+    def test_background_start_values_keep_their_floor(self):
+        """Negative control: the floor stays as the start value of a fitted background (OFF count or Gaussian), where the
+        fit must not start at b = 0; the fitted values do not depend on it."""
+        for extra in ({"off": 0, "tau": 2.0}, {"b": 0.0, "sigma_b": 1.0}):
+            setup = R.RolkeSetup(5, **extra)
+            self.assertEqual((setup.rows[1]["role"], setup.rows[1]["init"]), ("nuisance", 1e-3))
+        self.assertEqual(R.RolkeSetup(5, b=0.0).rows[1]["init"], 0.0)
+
+    def _check_closed_form(self, backgrounds):
+        for b in backgrounds:
+            for n, eff, cl in ((1, 1.0, 0.9), (3, 0.5, 0.9), (20, 1.0, 0.95), (20, 0.1, 0.999)):
+                for found, expected in zip(_rolke_ends(n, b, eff, cl), _rolke_ends_closed_form(n, b, eff, cl)):
+                    # the scan stops at 1e-7 max(1, s); 0.001 / eff, the shift of the defect, is more than 50 times that
+                    self.assertAlmostEqual(found, expected, delta=3e-7 * max(1.0, expected), msg=str((n, b, eff, cl)))
+
+    def test_small_known_background_ends_closed_form(self):
+        """Oracle (analytic): Rolke, Lopez and Conrad's interval ends where -2 ln(lambda) rises by the chi-square percentile
+        (arXiv:physics/0403059v5 sec. 2.1 p. 4, claim scifix:C2538). With b and the efficiency known this is solved by the
+        Lambert W function (_rolke_ends_closed_form, evaluated here by bisection)."""
+        for x, branch, expected in ((-math.log(2) / 2, 0, -math.log(2)), (-math.log(2) / 2, -1, -2 * math.log(2))):
+            self.assertAlmostEqual(_lambert_w(x, branch), expected, delta=1e-12)   # W(-ln(2) / 2) = -ln 2 and -2 ln 2
+        self._check_closed_form((0.0, 1e-4, 5e-4))
+
+    def test_known_background_from_the_floor_on_closed_form(self):
+        """Negative control: from b = 0.001 on the floor never acted, and the same closed form holds with and without it."""
+        self._check_closed_form((1e-3, 2e-3, 0.5))
+
+    def test_ends_in_the_mean_do_not_depend_on_the_known_background(self):
+        """Invariant: the count depends on s only through mu = e s + b, so the ends in mu are the same for every b below the
+        lower end. Before, they moved by 0.001 - b."""
+        for n, eff, cl in ((3, 0.5, 0.9), (20, 1.0, 0.95)):
+            ends = [[eff * s + b for s in _rolke_ends(n, b, eff, cl)] for b in (0.0, 1e-5, 1e-4, 5e-4, 1e-3, 0.02, 0.5)]
+            for row in ends[1:]:
+                for found, first in zip(row, ends[0]):
+                    self.assertAlmostEqual(found, first, delta=6e-7 * max(1.0, first), msg=str((n, eff, cl)))
+
+    def test_pre_fix_emulation_shifts_the_ends_by_the_floor(self):
+        """Negative control emulating the pre-fix code: with the model's b held at 0.001 although 0 was given, both ends lie
+        0.001 / eff below the closed form."""
+        setup = R.RolkeSetup(20, b=0.0, eff=0.5)
+        setup.rows[1]["init"] = 1e-3
+        out, _ = R.rolke(setup, 0.95, None)
+        for side, expected in zip(("lower", "upper"), _rolke_ends_closed_form(20, 0.0, 0.5, 0.95)):
+            self.assertAlmostEqual(expected - out["interval"][side], 0.002, delta=3e-5)
+
+    # sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX: toys whose auxiliary counts cannot vary failed the ensemble check
+    def _ensemble_item(self, *extra, ensemble, toys="60", first="0"):
+        code, out = main_in_process("rolke", "--n", "3", *extra, "--cl", "0.9", "--toys", toys, "--seed", "5", "--ensemble",
+                                    ensemble, "--poi-range", first, "10", "--points", "3")
+        return code, out, ledger(out)["ensemble-consistency"]
+
+    def test_ensemble_check_with_auxiliary_counts_that_cannot_vary(self):
+        """200 of 200 trials (e = 1: every toy has 200 passed), no OFF event at s = 0 fitted as b = 0, and a known background
+        and efficiency (nothing auxiliary): the declared ensemble was generated, but its toys cannot show it. The check is
+        not-checked with the reason and the run keeps its status; before, it failed the run."""
+        for extra, ensemble in ((("--b", "1", "--eff-trials", "200", "--eff-passed", "200"), "conditional-fluctuated-aux"),
+                                (("--b", "1"), "conditional-fluctuated-aux"), (("--b", "1"), "unconditional-prior")):
+            code, out, item = self._ensemble_item(*extra, ensemble=ensemble)
+            self.assertEqual((code, out["status"], item["result"]), (0, "ok", "not-checked"), (extra, ensemble, item))
+            self.assertIn("cannot be told", item["note"])
+            self.assertEqual((item["evidence"]["probability_equal_toys"], item["evidence"]["inspected_toys"]), (1.0, 50))
+
+    def test_ensemble_check_passes_where_the_counts_vary(self):
+        """Negative control: with failed trials or an OFF count the toys show the ensemble, and the check still decides."""
+        for extra in (("--b", "1", "--eff-trials", "50", "--eff-passed", "40"), ("--off", "4", "--tau", "2")):
+            for ensemble in ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior"):
+                _, _, item = self._ensemble_item(*extra, ensemble=ensemble)
+                self.assertEqual(item["result"], "pass", (extra, ensemble, item))
+
+    def test_ensemble_mismatch_still_fails(self):
+        """Negative control: toys generated as conditional-fixed-aux but declared conditional-fluctuated-aux (or the reverse,
+        or a prior) fail the run where the counts would vary."""
+        real = R.iv.te.run_model
+
+        def generated_as(kind):
+            def run_model(spec, model, theta, evaluate, *args, **kwargs):
+                other = R.iv.te.EnsembleSpec(kind=kind, seed=spec.seed, n_toys=spec.n_toys)
+                return real(other, model, theta, evaluate, *args, **kwargs)
+            return run_model
+        cases = (("conditional-fluctuated-aux", "conditional-fixed-aux", "40"), ("conditional-fixed-aux",
+                 "conditional-fluctuated-aux", "40"), ("conditional-fluctuated-aux", "unconditional-prior", "50"))
+        for declared, used, passed in cases:
+            with mock.patch.object(R.iv.te, "run_model", generated_as(used)):
+                code, out, item = self._ensemble_item("--b", "1", "--eff-trials", "50", "--eff-passed", passed,
+                                                      ensemble=declared)
+            self.assertEqual((code, out["status"], item["result"]), (1, "failed", "fail"), (declared, used, item))
+        # Gaussian measurements never repeat, a prior draws where one nuisance is uncertain, a later grid value decides where
+        # the first cannot (3 of 3 trials: e = 1 up to s = 3), and 5 toys with an OFF count of 4 repeat it in 3 of 10,000 runs
+        for declared, toys, first, case in (
+                ("conditional-fluctuated-aux", "60", "0", ("--b", "4", "--sigma-b", "1")),
+                ("conditional-fluctuated-aux", "60", "0", ("--b", "1", "--efficiency", "0.5", "--sigma-eff", "0.05")),
+                ("conditional-fluctuated-aux", "2", "0", ("--b", "4", "--sigma-b", "1", "--eff-trials", "3", "--eff-passed", "3")),
+                ("unconditional-prior", "60", "0", ("--b", "4", "--sigma-b", "1")),
+                ("unconditional-prior", "60", "0", ("--b", "1", "--eff-trials", "3", "--eff-passed", "3")),
+                ("conditional-fluctuated-aux", "60", "3.05", ("--b", "1", "--eff-trials", "3", "--eff-passed", "3")),
+                ("conditional-fluctuated-aux", "60", "3.28", ("--b", "1", "--eff-trials", "3", "--eff-passed", "3")),
+                ("conditional-fluctuated-aux", "5", "0", ("--off", "4", "--tau", "2"))):
+            with mock.patch.object(R.iv.te, "run_model", generated_as("conditional-fixed-aux")):
+                code, out, item = self._ensemble_item(*case, ensemble=declared, toys=toys, first=first)
+            self.assertEqual((code, out["status"], item["result"]), (1, "failed", "fail"), (declared, first, case, item))
+
+    def test_one_toy_does_not_decide_the_ensemble(self):
+        """One toy cannot show whether counts vary (toy_ensemble.py uses the same limit of two)."""
+        for ensemble in ("conditional-fluctuated-aux", "unconditional-prior"):
+            _, _, item = self._ensemble_item("--b", "4", "--sigma-b", "1", ensemble=ensemble, toys="1")
+            self.assertEqual(item["result"], "not-checked", (ensemble, item))
+
+    def test_undecided_ensemble_states_its_probability(self):
+        """2 of 2 trials, no event, signals 2.0005 and 2.001, 20 toys: the note and the evidence give scipy.stats' binomial
+        probability of 20 equal toys at the later signal, where the toys tell more."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        _, out = main_in_process("rolke", "--n", "0", "--b", "1", "--eff-trials", "2", "--eff-passed", "2", "--toys", "20",
+                                 "--seed", "5", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "2.0005", "2.001",
+                                 "--points", "2")
+        item = ledger(out)["ensemble-consistency"]
+        e = 2 / 2.001
+        same = (stats.binom.pmf(2, 2, e) / stats.binom.sf(0, 2, e)) ** 20
+        self.assertEqual((item["result"], item["evidence"]["signal"], item["evidence"]["inspected_toys"]), ("not-checked", 2.001, 20))
+        self.assertAlmostEqual(item["evidence"]["probability_equal_toys"], same, delta=1e-6)
+        self.assertIn(f"probability {same:.3g}", item["note"])
+
+    def test_ensemble_check_against_the_scipy_probability(self):
+        """Oracle (third party): no event, all m trials passed, toys at s = lo. The profiled efficiency is min(1, m / lo), and
+        scipy.stats' binomial gives the probability that 50 toys all have m passed. Where it is above 0.9 the check cannot
+        decide (the parent failed the run); below 1e-3 the counts vary and it passes."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        for m, lo, decided in ((3, 1.0, False), (3, 3.0003, False), (200, 200.002, False), (3, 6.0, True), (200, 230.0, True)):
+            same = stats.binom.pmf(m, m, min(1.0, m / lo)) ** 50
+            self.assertTrue(same < 1e-3 if decided else same > 0.9, (m, lo, same))
+            code, out = main_in_process("rolke", "--n", "0", "--b", "1", "--eff-trials", str(m), "--eff-passed", str(m),
+                                        "--toys", "50", "--seed", "5", "--ensemble", "conditional-fluctuated-aux",
+                                        "--poi-range", str(lo), str(lo + 1e-5), "--points", "2")
+            item = ledger(out)["ensemble-consistency"]
+            self.assertEqual(item["result"], "pass" if decided else "not-checked", (m, lo, item))
+            self.assertNotEqual((code, out["status"]), (1, "failed"), (m, lo))
+
+    def test_constant_auxiliary_probability(self):
+        """The probability of equal counts in 50 toys against scipy.stats' Poisson and binomial (without 0 passed, which is
+        no toy), with the limit of 1e-3; at 200 of 200, toys held at a count the declared ensemble cannot give (199) are
+        decidable and fail."""
+        try:
+            from scipy import stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        seen = set()
+        for m, k in ((1, 1), (3, 3), (50, 50), (200, 200)):
+            for e in (0.3, 0.9, 0.99, 0.999, 0.99999):
+                for tau_b, off in ((0.0, 0), (0.01, 0), (0.2, 0), (2.0, 2)):
+                    setup = R.RolkeSetup(3, off=off, tau=2.0, eff_trials=m, eff_passed=k)
+                    one = stats.poisson.pmf(off, tau_b) * stats.binom.pmf(k, m, e) / stats.binom.sf(0, m, e)
+                    expected = bool(one ** 50 >= 1e-3)
+                    found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[float(off), float(k)]] * 50,
+                                                       [[0.0, 0.5 * tau_b, e]] * 50)
+                    self.assertEqual(found is not None, expected, (m, k, e, tau_b, off, one ** 50))
+                    if expected:
+                        self.assertAlmostEqual(found / one ** 50, 1.0, delta=1e-6)
+                    seen.add(expected)
+        self.assertEqual(seen, {True, False})
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=200, eff_passed=200)
+        point = [[0.0, 1.0, 1.0]] * 50
+        self.assertIsNotNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, point))
+        self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 199.0]] * 50, point))
+        for same, undecided in ((3e-3, True), (3e-4, False)):   # on both sides of the limit
+            at = [[0.0, 1.0, same ** (1 / 10000)]] * 50
+            found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, at)
+            self.assertEqual(found is not None, undecided, (same, found))
+        drawn = [[0.0, 1.0, 1.0 - 1e-12 * i] for i in range(50)]   # points drawn from a prior: the check decides (a mismatch)
+        self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, drawn))
+
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
         asymptotic profile does not make unbounded (review r3). For n 0, b 50, efficiency 0.5 +- 0.3, CL 95 %, 100 toys
@@ -996,8 +1548,9 @@ class ConditionsThatFire(unittest.TestCase):
         self.assertIn("calibration-toys", out["error"])
 
     def test_rolke_fit_failure_fails_with_the_ledger(self):
+        """The whole fit is mocked: a failure of the engine's fit alone is replaced by the exact minimum."""
         failed = SimpleNamespace(ok=False, reasons=["mocked non-convergence"], x=[0.0, 10.0, 1.0], nll=0.0)
-        with mock.patch.object(R.iv.Problem, "fit", return_value=failed):
+        with mock.patch.object(R._RolkeProblem, "fit", return_value=failed):
             code, out = main_in_process("rolke", "--n", "50", "--b", "10")
         self.assertEqual((code, out["status"]), (1, "failed"), out)
         self.assertEqual(ledger(out)["fit-converged"]["result"], "fail")
