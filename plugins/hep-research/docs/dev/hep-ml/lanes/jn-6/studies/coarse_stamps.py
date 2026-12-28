@@ -57,13 +57,13 @@ def noisy(job):
     both = np.unique(np.round(START + rng.uniform(0, PERIOD, 101_000), 6))
     chosen = np.zeros(len(both), dtype=bool)
     chosen[rng.permutation(len(both))[:1000]] = True
-    training, new = both[chosen], both[~chosen]
+    training, fresh = both[chosen], both[~chosen]
     while np.diff(training).min() < 0.01:  # else the noise is below the resolution of the numbers
         training = np.delete(training, np.diff(training).argmin())
     changed = training + rng.uniform(0.3, 0.9, len(training)) * 1e-3 * np.diff(training).min() * rng.choice([-1, 1], len(training))
     if (changed == training).any():
         raise SystemExit("noise below the resolution")
-    return refused(training, np.repeat(changed, rows))[0], refused(training, np.repeat(rng.permutation(np.concatenate([changed, new])), rows))[0]
+    return refused(training, np.repeat(changed, rows))[0], refused(training, np.repeat(rng.permutation(np.concatenate([changed, fresh])), rows))[0]
 
 
 def main():

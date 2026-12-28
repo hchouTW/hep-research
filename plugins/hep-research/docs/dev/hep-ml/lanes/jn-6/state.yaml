@@ -1,0 +1,43 @@
+unit: JN-6
+status: gates-running
+branch: task/hep-ml-jn6
+base: f1198dd7c13911ab4e003dbbda660016bd4da16b  # train 23
+taken_in: PENDING
+head: PENDING
+card_sha256: d6664cec8ba28a076ddc64342da27abcdeb922b2ce8c8688f09c9712f9cbcda7
+items:  # one line for each item of the list of this join
+  near misses in bursts (R2-m1 of JN-1, required): done, the line of the review; test_bursts_in_milliseconds, study coarse_stamps.py, 300/1,000,000 included.
+    Price, found by M3 - noisy training names among 100,000 new events of 3 rows each give a warning, no refusal (refused in 36 of 40 before, now 0); on the page
+  text on bursts (R2-m2) and bytes per event (R2-m3): done, page, help, changelog and answers of JN-1
+  three inputs of train_bdt.py in apply_bdt.py (F2): done in table_reader.py, one implementation; test_join_split_test.py, test_table_reader_columnar.py
+  late ROOT branches (JN-7): done, refused by table_reader.py; late fields of an RNTuple are a warning in both tools
+  sentinel rule of the run in apply_bdt.py (F2, JN-7): done; older runs keep their rule; test_the_rule_of_the_training_for_sentinels, test_a_sentinel_in_another_precision
+  one function for sentinels (JN-3, F2): done, sentinel_forms and is_sentinel in table_reader.py. training_data.is_sentinel stays importable, bdt_inputs.sentinel_forms does not
+  correct_inputs.py without the fallback, A1 test in the normal run (Q1): done
+  undecided map of two classes (r2-m1 of JN-3): done, test_an_undecided_map_of_two_classes_is_named
+  one-class warning by chance (F2-1): done, 5 expected events and the number of filled ones; study one_class_chance.py
+  words for integer columns, comma before drop, folder named scores.csv (JN-7, F2): done
+  cost of the closing rules (Q1-R4-01): done, two sentences on the page
+  three points of Q3 review 2: not done here, taken over by the worker of Q3
+rows:
+  M1: met, 0 refused in every case (base 38, 14, 8, 19 of 40; 10 and 0 of 12)
+  M2: met, 0 refused in every case (base 13 of 40 for trains cut to tenths, 0 else). The power law gave only 5 near misses in 160 samples, so it tests little
+  M3: met, 40 of 40 alone and among; with 3 rows for each event 40 of 40 alone, 0 of 40 among (base 36 of 40)
+  R1, R2, S2, T1, T2, T3, W1: tests of the normal run
+  R3, S1: met, 93 answers of the readers and 17 files or calls of both BDT tools equal
+  R4: PENDING
+  T4: PENDING
+  W2: met, at most 0.1% for every k; 200 of 200 real cases named
+  variants: 55 of 55 found
+notes:
+  - T3, one file per process: no finding, but exit 3, because the asked comparison of sources does not exist; this is the rule of lane O1
+  - check_training_inputs.py keeps its answer "split-test-not-installed"; its tests use it
+  - most other tools ask for a file and refuse a Parquet folder with exit 2; make_grouped_splits.py, train_classifier.py and inference.py read it now
+pilots:  # on the login node, before the runs that count
+  - compare_readers.py same, once; speed of the two ROOT formats, 1 pair; coarse_stamps.py, seed 900 of every case; one_class_chance.py, the full run (no random difference to the job)
+failed_runs:
+  831: speed part ended by a KeyError in the study itself (table for ROOT); study corrected, run again as 834
+  832: variants, 2 of 56 not found. "rows of a folder numbered from 0": test added, found since. "baskets of the short name": taken out, uproot finds a leaf by its
+    short name too, so the change has no effect
+core_hours: PENDING
+next_action: review
