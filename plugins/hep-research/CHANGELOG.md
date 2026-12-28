@@ -20,6 +20,10 @@ Software checks establish contract consistency only, not physical validity.
   multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
   unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
   and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
+  After an independent probe with 87 designs the rules were corrected once more, without a new field: reduction stages and plans of paths that accept
+  everything, required seeds that are off, implied references that are not looser (`reference_not_looser`, `reference_loses_all`), seeds shared by
+  subsystems, counts without named channels, window lists, checks in synthetic designs, and warnings for a stage that makes events smaller, a variation
+  taken from monitoring and an uncertainty of 0.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon

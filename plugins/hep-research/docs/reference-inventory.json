@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1531596,
+   "bytes": 1531739,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 633681,
+   "bytes": 633813,
    "uncited": 0
   },
   "hep-theory": {
@@ -3984,8 +3984,8 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 26113,
-   "lines": 327,
+   "bytes": 26256,
+   "lines": 328,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
@@ -3997,7 +3997,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "e3cdb0b8e 2026-12-28"
+   "last_commit": "f145f547b 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4482,7 +4482,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "e3cdb0b8e 2026-12-28"
+   "last_commit": "426d2b985 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5816,8 +5816,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 248589,
-   "lines": 2544,
+   "bytes": 248721,
+   "lines": 2545,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5866,7 +5866,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "489fd2e76 2026-12-27"
+   "last_commit": "db1ed2192 2026-12-28"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
