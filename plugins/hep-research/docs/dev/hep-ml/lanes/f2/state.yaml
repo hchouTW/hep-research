@@ -13,7 +13,7 @@ failed_runs:  # what followed from each
   541: compare, exit 1, 9 unexpected cases. Code changed for a null mass and an empty missing_values list; the comparison then expected null
     features to be taken, a list in missing_values and NaN in any key to be refused, and one corrected type of a key column (CORRECTED)
   545: variants, exit 1, 5 of 62 not found. Three got a test; two were removed as harmless, a chunk one row larger and device "cpu" passed on
-  642: importance, exit code 0 although its report said "ok": false (the script left the rare flags out of its exit code; corrected after review 2). For a flag set in about 2 drawn events the draw often had none of them, and an error was still given. Code
+  642: importance, exit code 0 although its report said ok = false (the script left the rare flags out of its exit code; corrected after review 2). For a flag set in about 2 drawn events the draw often had none of them, and an error was still given. Code
     changed (events_off_the_common_value), the gate was not; one feature without a gate was added, few far values in one that varies otherwise
   643: variants, exit 1, 2 of 79 not found. Both got a test
   646: backends, the torch part ran into its time limit of 24 minutes on a busy node; bdt part passed. Repeated on the final head

@@ -26,7 +26,7 @@ failed_runs:
   727: variants, exit 1, 2 of 18 not found. The edges of the test are exact in single precision below 2^23; test corrected (edges from 8388608.5 on)
   746, 747: G3 and G2 at e4b925c36, exit 1. A single value as event key was refused by the reader instead of the step that names it "event-number column", a test of
     FIX-1. Code changed (the check of the number of rows passes single values on), all gates run again
-  746: also test_killed_and_resumed_gives_the_same_table of lane G failed once, 23 trials against 22: a killed run may finish one more trial between
+  746: also test_killed_and_resumed_gives_the_same_table of lane G failed once, 23 trials against 22, a killed run may finish one more trial between
     the kill and the count. It passed in 747; not a file of this join, reported to the coordinator
 rows:  # evidence in <work root>/lanes/jn-7/ACC.json
   same answer: 743 at e4b925c36, 209 cases, 131 finished by both and equal, none faulty. The later change of code concerns only tables whose columns differ in length
