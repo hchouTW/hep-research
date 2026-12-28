@@ -675,7 +675,7 @@ class RuleTests(Workspace):
             return self.folder / f"{name}.npz"
         self.assertIn("float32", self.apply(run, table("unknown", run=np.array([0.5, 90.25], dtype=np.float32)), code=2)["error"])
         self.apply(run, table("double", run=np.array([0.5, 90.25])), "double.csv")
-        self.assertIn("flags", self.apply(run, table("flags", run=np.array([True, False])), "x.csv", code=2)["error"])
+        self.assertIn("holds flags", self.apply(run, table("flags", run=np.array([True, False])), "x.csv", code=2)["error"])
         # an id that no manifest confirms, and negative zero
         self.assertIn("'uid'", self.apply(run, table("uid", run=np.array([1, 2]), uid=np.array([0.5, 1.5], dtype=np.float32)), "x.csv",
                                           code=2, more=["--id-column", "uid"])["error"])
