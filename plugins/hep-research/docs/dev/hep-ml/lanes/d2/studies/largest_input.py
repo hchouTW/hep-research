@@ -23,7 +23,7 @@ def measure(name, config, table, rows, meta):
     torch.save({"model_state_dict": network.state_dict(), "metadata": {**meta, "model": config, "labels": ["b", "s"]}}, work / "m.pt")
     start = time.time()
     done = subprocess.run([sys.executable, "-B", str(root / "skills/hep-ml/assets/inference.py"), str(work / "m.pt"), "--input",
-                           str(table), "--device", "cpu", "--scored-sample", str(work / "s.csv")], capture_output=True, text=True)
+                           str(table), "--device", "cpu", "--sample-kind", "simulation", "--scored-sample", str(work / "s.csv")], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout[-500:] + done.stderr[-500:]
     results.append({"input": name, "rows": rows, "megabytes": round(table.stat().st_size / 1e6), "seconds": round(time.time() - start, 1),
                     "largest_child_peak_mb_so_far": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024),

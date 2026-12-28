@@ -39,10 +39,11 @@ def fill_missing_by_the_interface(real):
         if steps and steps[0]["step"] == "missing-values":
             step = steps.pop(0)
             x = np.array(x, dtype=float)
-            found = {f: np.any([x[:, features.index(f)] == s for s in v], axis=0) for f, v in step["features"].items()}
+            found = {f: np.any([(x[:, features.index(f)] == s) | (x[:, features.index(f)] == float(np.float32(s))) for s in v], axis=0)
+                     for f, v in step["features"].items()}
             for f, rows in found.items():
                 x[rows, features.index(f)] = step["fill"][f]
-            indicators = [found[f][:, None].astype(float) for f in step["indicators"]]
+            indicators = [found[f][:, None].astype(float) for f in features if f in found]
         return np.concatenate([real(x, steps, features), *indicators], axis=1)
     return apply
 
@@ -68,6 +69,8 @@ class InferenceCase(unittest.TestCase):
         """The JSON summary of one call."""
         import inference
         out, argv = io.StringIO(), ["inference.py", str(self.dir / checkpoint), "--input", str(table), "--device", "cpu"]
+        if "--scored-sample" in options and not {"--status", "--sample-kind"} & set(options):
+            argv += ["--sample-kind", "simulation"]
         with mock.patch.object(sys, "argv", [*argv, *map(str, options)]), contextlib.redirect_stdout(out):
             found = inference.main()
         self.assertEqual(found, code, out.getvalue())
@@ -199,15 +202,15 @@ class TableModelTests(InferenceCase):
     def test_declared_sentinels(self):
         """Filled and marked as in training; the domain check sees the filled value; the rates are reported."""
         import training_data
-        step = {"step": "missing-values", "features": {"eta": [-999.0, -99.0], "pt": [-1.0]}, "fill": {"eta": 0.4, "pt": 30.0},
-                "indicators": ["eta", "pt"]}
+        step = {"step": "missing-values", "features": {"pt": [-1.0], "eta": [-999.0, -99.0]}, "fill": {"eta": 0.4, "pt": 30.0},
+                "indicators": ["pt_missing", "eta_missing"]}
         standardize = {"step": "standardize", "features": FEATURES, "mean": [50.0, 0.1, 90.0], "std": [20.0, 1.2, 9.0]}
         x, _ = self.events(8)
         x[2, 1], x[4, 1], x[4, 0], x[5, 2] = -999.0, -99.0, -1.0, -999.0     # the last one is not declared for mass
         filled = x.copy()
         filled[2, 1], filled[4, 1], filled[4, 0] = 0.4, 0.4, 30.0
         marks = np.zeros((8, 2))
-        marks[[2, 4], 0], marks[4, 1] = 1, 1
+        marks[4, 0], marks[[2, 4], 1] = 1, 1
         table = self.table(x)
         import inference
         reference = fill_missing_by_the_interface(training_data.apply_preprocessing)
@@ -334,7 +337,7 @@ class TableModelTests(InferenceCase):
         self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
         side = checks.strict_json(self.dir / "s.csv.json")
         self.assertEqual((side["status_label"], side["fold_rule"]["rule"], side["sample_kind"], side["region"]),
-                         ("synthetic", "single-model", None, None))
+                         ("synthetic", "single-model", "simulation", None))
         self.assertEqual(side["model_hash"], report["model_hash"])
 
     def test_arrays_as_input(self):
@@ -410,6 +413,207 @@ class TableModelTests(InferenceCase):
                 mock.patch.object(inference, "table_columns", side_effect=lambda *a, **k: self.missing_package(table_reader)):
             report = self.infer(table, code=3)
         self.assertEqual((report["status"], report["package"]), ("missing-dependency", "pyarrow"))
+
+    # ---- review round 1
+
+    def test_sentinel_in_single_precision(self):
+        """-999.9 stored as float32 is not the float64 number; it is filled, and it counts in the missing rate."""
+        import inference
+        import training_data
+        step = {"step": "missing-values", "features": {"eta": [-999.9]}, "fill": {"eta": 0.4}, "indicators": ["eta_missing"],
+                "training_missing_rate": {"eta": 0.05}}
+        standardize = {"step": "standardize", "features": FEATURES, "mean": [50.0, 0.1, 90.0], "std": [20.0, 1.2, 9.0]}
+        self.dense_model(inputs=4, preprocessing=[step, standardize])
+        x, _ = self.events(8)
+        x[[1, 6], 1] = -999.9
+        with contextlib.nullcontext() if hasattr(training_data, "is_sentinel") else mock.patch.object(
+                inference, "apply_preprocessing", fill_missing_by_the_interface(training_data.apply_preprocessing)):
+            for kind in (np.float32, np.float64):
+                report = self.infer(self.arrays(id=np.arange(8), **{f: x[:, j].astype(kind) for j, f in enumerate(FEATURES)}))
+                self.assertEqual(report["missing_values"], {"eta": {"rate": 0.25, "training_rate": 0.05}})
+                self.assertEqual(report["n_out_of_domain"], 0)
+
+    def test_parameter_outside_its_training_range(self):
+        """Scored, flagged with its own reason; in single precision, so that the end points of the range are inside."""
+        import training_data
+        columns = {"columns": ["mass"], "seed": 1, "range": {"mass": [70.1, 110.1]}}
+        self.dense_model(parameterization=columns)
+        x, z = self.events(5)
+        x[:, 2] = [70.1, 110.1, 69.0, 111.0, 90.0]
+        z[:, 2] = (x[:, 2] - 90) / 9
+        table = self.arrays(id=np.arange(5), **{f: x[:, j].astype(np.float32) for j, f in enumerate(FEATURES)})
+        report = self.infer(table, "--scored-sample", self.dir / "s.csv")
+        rows = self.read(self.dir / "s.csv")
+        np.testing.assert_allclose([float(r["score"]) for r in rows], sigmoid(self.forward(z)[:, 0]), atol=1e-5)
+        self.assertEqual([r["ood_reasons"] for r in rows], ["", "", "outside:parameter:mass", "outside:parameter:mass", ""])
+        self.assertEqual((report["n_out_of_domain"], report["n_outside"]), (2, 2))
+        self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])       # no domain model: no second kind of check
+        # with a domain model, the sidecar counts the two kinds of check apart
+        sample = np.column_stack([self.rng.uniform(5, 95, 600), self.rng.uniform(-2, 2, 600), self.rng.uniform(70.1, 110.1, 600)])
+        self.dense_model(parameterization=columns, training_domain=training_data.domain_record(sample, None, 0.99, 3))
+        x[:, :2], x[:, 2] = [50.0, 0.0], [90.0, 90.0, 111.0, 90.0, 90.0]              # 111 is near the training rows
+        x[3, 0], x[4, 1] = 5000.0, np.nan
+        self.infer(self.table(x), "--scored-sample", self.dir / "s.csv")
+        rows = self.read(self.dir / "s.csv")
+        self.assertEqual([r["out_of_domain"] for r in rows], ["0", "0", "1", "1", "1"])
+        self.assertEqual(rows[2]["ood_reasons"], "outside:parameter:mass")
+        self.assertEqual(checks.strict_json(self.dir / "s.csv.json")["domain"], {
+            "checked": 5, "out_of_domain": 3, "not_checked": 0, "full_model": {"checked": 4, "flagged": 1}, "range_failures": 1})
+
+    def test_hostile_checkpoints(self):
+        """Exit 2 with a reason and no traceback for metadata and weights that are not what the trainer writes."""
+        import torch
+        meta = self.dense_model()
+        x, _ = self.events(3)
+        table = self.table(x)
+        good = torch.load(self.dir / "model.pt", weights_only=True)
+        domain, step, missing = meta["training_domain"], meta["preprocessing"][0], {
+            "step": "missing-values", "features": {"eta": [-9.0]}, "fill": {"eta": 0.0}, "indicators": ["eta_missing"]}
+        whole = [{**good, key: value} for key, value in (
+            ("metadata", [1]), ("metadata", None), ("model_state_dict", None), ("model_state_dict", {}),
+            ("model_state_dict", {"a": "text"}), ("model_state_dict", [1]))]
+        changed = [{**good, "metadata": {**meta, key: value}} for key, value in (
+            ("training_domain", None), ("training_domain", {**domain, "model": "text"}), ("training_domain", {**domain, "model": {"d": 3}}),
+            ("training_domain", {**domain, "min": None}), ("training_domain", {**domain, "max": [1.0, 2.0]}),
+            ("training_domain", {"min": [0.0] * 3, "max": [1.0] * 3}), ("training_domain", {
+                "min": [0.0] * 3, "max": [1.0] * 3, "mean": [0.0] * 3, "cov": "text", "mahalanobis_threshold": 3.0}),
+            ("model", None), ("model", ["a"]), ("model", {**meta["model"], "hidden_dim": 10 ** 15}), ("model", {**meta["model"], "hidden_dim": "5"}),
+            ("model", {**meta["model"], "layers": 3}), ("preprocessing", None), ("preprocessing", [None]), ("preprocessing", [{"mean": 1}]),
+            ("preprocessing", [{**step, "mean": [0.0]}]), ("preprocessing", [{**step, "std": [0.0] * 3}]),
+            ("preprocessing", [{**step, "std": [1.0, 1.0, "1"]}]), ("preprocessing", [{**missing, "features": ["eta"]}, step]),
+            ("preprocessing", [{**missing, "features": {"other": [-9.0]}}, step]), ("preprocessing", [{**missing, "fill": {}}, step]),
+            ("features", None), ("features", [1, 2, 3]), ("labels", None), ("labels", ["a", "b", "c"]), ("task", "ranking"), ("task", ["x"]),
+            ("inputs", ["sets"]), ("inputs", {"kind": "graph"}), ("inputs", {"kind": "sets"}), ("domain_features", 3),
+            ("parameterization", ["mass"]), ("parameterization", {"range": {"other": [0, 1]}}), ("parameterization", {"range": {"mass": [1]}}))]
+        for case in (*whole, *changed):
+            torch.save(case, self.dir / "changed.pt")
+            with self.subTest(case={k: v for k, v in (case["metadata"] or {}).items() if v is not meta.get(k)} if isinstance(
+                    case["metadata"], dict) else case["metadata"]):
+                self.rejected(table, checkpoint="changed.pt", says="Error: ")
+        torch.save({**good, "metadata": {**meta, "features": ["pt", "eta"], "preprocessing": [], "domain_features": ["pt", "eta"],
+                                         "training_domain": self.box([0.0, 0.0], [1.0, 1.0])}}, self.dir / "changed.pt")
+        self.rejected(table, checkpoint="changed.pt", says="does not take these inputs")
+        self.rejected(table, "--device", "abacus", says="abacus")
+
+    def test_hostile_calibrations(self):
+        self.dense_model()
+        x, _ = self.events(3)
+        table, path = self.table(x), self.dir / "cal.json"
+        platt = {"method": "platt", "params": {"a": 1.0, "b": 0.0}}
+        for document, says in (
+                ({"calibration": platt, "prior_shift": {"prior_ratio_change": [2]}}, "prior_ratio_change"),
+                *(({"calibration": platt, "prior_shift": {"prior_ratio_change": v}}, "prior_ratio_change")
+                  for v in (float("nan"), float("inf"), -2, 0, "2", True, 10 ** 400)),
+                ({"calibration": platt, "prior_shift": [2]}, "prior_shift"),
+                ({"calibration": {"method": "temperature", "params": {"temperature": 10 ** 400}}}, "temperature"),
+                ({"calibration": {"method": ["platt"], "params": {}}}, "method"), ([platt], "calibration")):
+            with self.subTest(document=str(document)[:90]):
+                path.write_text(json.dumps(document))
+                self.rejected(table, "--calibration", path, "--scored-sample", self.dir / "s.csv", says=says)
+        path.write_text(json.dumps({"calibration": platt, "prior_shift": {"prior_ratio_change": 3.0}}))      # odds times 3
+        raw, shifted = self.scores(self.infer(table)), self.scores(self.infer(table, "--calibration", path))
+        np.testing.assert_allclose(shifted / (1 - shifted), 3 * raw / (1 - raw), rtol=1e-6)
+
+    def test_legacy_domain_record_keeps_its_reasons(self):
+        """Range [0, 100], [-2.5, 2.5], [60, 120], unit covariance, threshold 1000: reasons by hand."""
+        self.dense_model(training_domain={"min": [0.0, -2.5, 60.0], "max": [100.0, 2.5, 120.0], "mean": [50.0, 0.0, 90.0],
+                                          "cov": np.eye(3).tolist(), "mahalanobis_threshold": 1000.0})
+        x = np.array([[50.0, 0.0, 90.0], [np.nan, 0.0, 90.0], [np.inf, 0.0, 10.0], [50.0, 3.0, 90.0], [np.nan, 3.0, 90.0],
+                      [5000.0, 0.0, 90.0]])
+        report = self.infer(self.table(x))
+        self.assertEqual([r["ood_reasons"] for r in report["rows"]], [
+            "", "non-finite", "non-finite;range:pt;range:mass", "range:eta", "non-finite;range:eta", "range:pt;mahalanobis:4.95e+03>1e+03"])
+        self.assertEqual((report["n_out_of_domain"], report["n_outside"], report["n_non_finite"]), (5, 4, 3))
+
+    def test_region_of_data(self):
+        """Data need a declared region for the scored sample; a label that does not say simulation means data."""
+        self.dense_model()
+        x, _ = self.events(3)
+        table, sample = self.table(x), ("--scored-sample", self.dir / "s.csv")
+        for options in (("--status", "observed"), ("--status", "unvalidated"), ("--status", "preliminary"), ("--sample-kind", "data")):
+            with self.subTest(options=options):
+                report = self.infer(table, *sample, *options, code=2)
+                self.assertIn("--region", report["error"])
+                self.assertFalse((self.dir / "s.csv").exists())
+                report = self.infer(table, *options)                                  # the calls from before keep working
+                self.assertEqual((len(report["rows"]), report["sample_kind"], report["region"]), (3, "data", None))
+                self.assertIn("--region", report["warnings"][0])
+                report = self.infer(table, *sample, *options, "--region", "sideband")
+                side = checks.strict_json(self.dir / "s.csv.json")
+                self.assertEqual((side["sample_kind"], side["region"], report["warnings"]), ("data", "sideband", []))
+                self.assertEqual(checks.scored_sample_problems(self.dir / "s.csv"), [])
+                for name in ("s.csv", "s.csv.json"):
+                    (self.dir / name).unlink()
+        for label in ("synthetic", "asimov"):
+            report = self.infer(table, "--status", label)
+            self.assertEqual((report["sample_kind"], report["warnings"]), ("simulation", []))
+        self.assertIn("contradicts", self.infer(table, "--status", "observed", "--sample-kind", "simulation", code=2)["error"])
+        self.assertIn("data only", self.infer(table, "--status", "synthetic", "--region", "control", code=2)["error"])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+            self.infer(table, *sample, "--region", "signal")                          # a blinded region is no choice
+        self.assertEqual(stop.exception.code, 2)
+
+    def test_outputs_that_cannot_be_written_leave_nothing(self):
+        self.dense_model()
+        x, _ = self.events(3)
+        table = self.table(x)
+        for wrong in (self.dir / "absent" / "s.csv", self.dir, table / "s.csv"):
+            self.rejected(table, "--output", self.dir / "o.csv", "--scored-sample", wrong, says="cannot write")
+            self.rejected(table, "--scored-sample", self.dir / "s.csv", "--output", wrong, says="cannot write")
+
+    def test_external_scores_do_not_replace_their_inputs(self):
+        import inference
+        x, _ = self.events(200)
+        training, events = self.table(x, "train.csv"), self.table(x[:20], "events.csv")
+        scores = self.csv({"id": [f"e{i}" for i in range(20)], "score": [0.5] * 20}, "scores.csv")
+        model, plan, cal = self.dir / "weights.xml", self.dir / "plan.json", self.dir / "cal.json"
+        model.write_text("<weights/>")
+        plan.write_text(json.dumps({"train": [], "test": [f"e{i}" for i in range(20)]}))
+        cal.write_text(json.dumps({"calibration": {"method": "platt", "params": {"a": 1.0, "b": 0.0}}}))
+
+        def external(*options, code):
+            argv, out = ["inference.py", "--external-scores", scores, "--external-tool", "tmva", "--model-file", model, "--input", events,
+                         "--training-features", training, "--split-manifest", plan, "--calibration", cal, *options], io.StringIO()
+            with mock.patch.object(sys, "argv", list(map(str, argv))), contextlib.redirect_stdout(out):
+                self.assertEqual(inference.main(), code, out.getvalue())
+            return json.loads(out.getvalue())
+        before = {p: p.read_bytes() for p in self.dir.iterdir()}
+        summary = ("--labels", "b,s", "--grouping-key", "run")
+        for given in before:
+            self.assertIn("must not replace", external("--output", given, code=2)["error"])
+            self.assertIn("must not replace", external(*summary, "--run-summary-out", given, code=2)["error"])
+        one = self.dir / "one.csv"
+        self.assertIn("must not replace", external(*summary, "--output", one, "--run-summary-out", one, code=2)["error"])
+        self.assertIn("cannot write", external(*summary, "--output", one, "--run-summary-out", self.dir / "absent" / "r.json", code=2)["error"])
+        self.assertIn("--labels", external("--output", one, "--run-summary-out", self.dir / "r.json", code=2)["error"])
+        plan.write_text("[1]")
+        self.assertIn("split manifest", external("--output", one, code=2)["error"])
+        plan.write_bytes(before[plan])
+        self.assertEqual({p: p.read_bytes() for p in self.dir.iterdir()}, before)
+        report = external("--output", one, "--status", "observed", "--region", "control", code=0)
+        self.assertEqual((report["region"], report["warnings"][-1][:len(str(cal))]), ("control", str(cal)))
+        self.assertIn("--region", external(code=0)["warnings"][0])
+
+    def test_text_tables_that_were_read_before(self):
+        """JN-3: an unnamed column nobody asks for, and CSV under another name, give the scores of the plain table."""
+        import table_reader
+        self.dense_model()
+        x, _ = self.events(4)
+        plain = self.table(x)
+        rows, lines = self.infer(plain)["rows"], plain.read_text().splitlines()
+        cases = {"index.csv": [f"{'' if i == 0 else i - 1},{line}" for i, line in enumerate(lines)], "comma.csv": [f"{line}," for line in lines],
+                 "plain.txt": lines, "plain.dat": lines, "plain.tsv": lines, "plain": lines}
+        for name, text in cases.items():
+            with self.subTest(name=name):
+                (self.dir / name).write_text("\n".join(text) + "\n")
+                try:
+                    table_reader.table_columns(self.dir / name)
+                except table_reader.TableError as exc:
+                    self.skipTest(f"JN-3: table_reader.py is not yet the one of I1 version 4: {exc}")
+                self.assertEqual(self.infer(self.dir / name)["rows"], rows)
+                self.infer(self.dir / name, "--scored-sample", self.dir / "s.csv", "--keep-columns", "pt")
+                self.assertEqual([r["pt"] for r in self.read(self.dir / "s.csv")], [r["pt"] for r in self.read(plain)])
+        self.rejected(plain, "--id-col", "", says="--id-col")
 
     @staticmethod
     def missing_package(table_reader):

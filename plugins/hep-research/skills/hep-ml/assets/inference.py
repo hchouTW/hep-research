@@ -12,6 +12,9 @@ gets an empty score and counts as out of domain ("outside:non-finite"); the othe
 (preprocessing step missing-values) are filled as in training; "missing_values" gives their rate in this sample beside
 the training rate, because a filled value looks like an ordinary one.
 
+Parameterized models. A row with a parameter outside its training range ("parameterization" of the checkpoint, compared in
+single precision) is scored and counts as out of domain, with the reason outside:parameter:<name>.
+
 Domain. Each scored row is checked with the training-domain model stored at training time, on the domain_features of
 the checkpoint (absent: the features): scripts/check_surrogate_domain.py's DomainModel (whitened Mahalanobis, k-NN and
 subspace-residual distances, thresholds calibrated on held-out training rows; the same method the surrogate check uses).
@@ -47,6 +50,10 @@ score, or score_<class> with more than two classes; with --calibration it holds 
 columns id, fold (empty), score, calibrated_score (only with --calibration; score is then the model output),
 out_of_domain, ood_reasons and the --keep-columns with their cells unchanged, and the sidecar FILE.json with the
 hashes, the calibration and the fold rule. It needs an id column without repeated values.
+Region. --sample-kind says whether the rows are data or simulation; without it, the labels synthetic and asimov of
+--status mean simulation and every other label means data. Data need --region control, sideband or unblinded for
+--scored-sample; without --scored-sample a missing region is a warning. It is your declaration, not a check. A blinded
+signal region is no accepted value: do not score one.
 Output JSON: "status" (ok; refused when --on-out-of-domain reject finds out-of-domain rows; rejected; missing-dependency;
 core/status.py) and "status_label" (--status, the inputs' artifact label, default unvalidated).
 Exit codes: 0 done, 1 out-of-domain rows with --on-out-of-domain reject (a negative verdict; the JSON summary lists
@@ -70,10 +77,12 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
 import math
+import os
 import pickle
 import sys
 from collections import Counter
@@ -104,6 +113,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "score and the kept columns, and its sidecar FILE.json")
     parser.add_argument("--keep-columns", metavar="A,B,...",
                         help="input columns to copy unchanged into --scored-sample")
+    parser.add_argument("--sample-kind", choices=("data", "simulation"), help="what the rows are (default: from --status; "
+                        "synthetic and asimov are simulation, every other label is data)")
+    parser.add_argument("--region", choices=("control", "sideband", "unblinded"), help="data only: the region you declare "
+                        "the rows to be from; needed for --scored-sample")
     parser.add_argument("--on-out-of-domain", choices=("flag", "reject"), default="flag")
     parser.add_argument("--calibration", help="calibration.py output whose map is applied to the class probabilities; "
                         "refused when its model_hash names another model")
@@ -126,6 +139,12 @@ from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
 from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, first_particles,  # noqa: E402
                            summary_features)
+try:
+    from training_data import is_sentinel
+except ImportError:  # JN-3 removes this copy of the rule in I7: training_data has the function from lane D1 on
+    def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
+        """Equal to a sentinel, also when the table stored it in single precision."""
+        return np.isin(values, [v for s in sentinels for v in (float(s), float(np.float32(s)))])
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
 try:
@@ -144,11 +163,41 @@ except ModuleNotFoundError as _exc:
 
 
 CHUNK_ROWS = 20480  # rows read and scored at a time: a multiple of the batch size of predict
+SIMULATION_LABELS = ("synthetic", "asimov")  # labels of --status that say the rows are no data
+
+
+@contextlib.contextmanager
+def refused_as(what: str):
+    """An error of a library on the content of a file becomes an InputError (exit 2) that names the file or its part."""
+    try:
+        yield
+    except (InputError, MissingDependency):
+        raise
+    except (ArithmeticError, AttributeError, LookupError, MemoryError, RuntimeError, TypeError, ValueError) as exc:
+        raise InputError(f"{what}: {type(exc).__name__}: {exc}") from exc
+
+
+def is_number(value) -> bool:
+    """A finite number that fits a float; True and False are none."""
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def is_numbers(values, length: int | None = None) -> bool:
+    values = values.tolist() if isinstance(values, np.ndarray) else values  # full unpickle of a foreign checkpoint
+    return isinstance(values, (list, tuple)) and length in (None, len(values)) and all(map(is_number, values))
+
+
+def is_names(values) -> bool:
+    return isinstance(values, (list, tuple)) and all(isinstance(v, str) for v in values)
 
 
 def get_device(name: str) -> "torch.device":
     if name != "auto":
-        return torch.device(name)
+        with refused_as(f"--device {name}"):
+            return torch.device(name)
     if torch.cuda.is_available():
         return torch.device("cuda")
     if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -158,26 +207,97 @@ def get_device(name: str) -> "torch.device":
 
 def load_checkpoint(path: str, unsafe: bool) -> dict:
     try:
-        ckpt = torch.load(path, map_location="cpu", weights_only=not unsafe)
+        with refused_as(f"cannot read the checkpoint {path}"):
+            ckpt = torch.load(path, map_location="cpu", weights_only=not unsafe)
     except pickle.UnpicklingError as exc:
         raise InputError(f"refused to load {path} with weights_only=True: {exc}; re-run with "
                          "--unsafe-full-unpickle only if you trust this file") from exc
-    except (RuntimeError, EOFError) as exc:
+    except EOFError as exc:
         raise InputError(f"cannot read the checkpoint {path}: {exc}") from exc
     if not isinstance(ckpt, dict) or "metadata" not in ckpt:
         raise InputError(f"{path} has no 'metadata' (feature names, preprocessing, domain); "
                          "write it with train_classifier.py")
+    state = ckpt.get("model_state_dict")
+    if not isinstance(state, dict) or not state or not all(
+            isinstance(k, str) and isinstance(v, torch.Tensor) for k, v in state.items()):
+        raise InputError(f"{path}: 'model_state_dict' holds no weights")
+    problem = metadata_problem(ckpt["metadata"])
+    if problem:
+        raise InputError(f"{path}: unusable metadata: {problem}; write the checkpoint with train_classifier.py")
     return ckpt
+
+
+def metadata_problem(meta) -> str | None:
+    """What makes the metadata unusable here, None if nothing does. Only the keys that this script reads are looked at."""
+    if not isinstance(meta, dict):
+        return "no object"
+    for key, kind in (("model", dict), ("training_domain", dict), ("preprocessing", list), ("features", list), ("labels", list)):
+        if not isinstance(meta.get(key), kind if kind is dict else (list, tuple)):
+            return f"{key!r} is missing or no {'object' if kind is dict else 'list'}"
+    if not is_names(meta["features"]) or not is_names(meta["labels"]) or not meta["labels"]:
+        return "'features' and 'labels' must be lists of names"
+    if meta.get("task", "classification") not in ("classification", "regression"):
+        return f"unknown task {meta['task']!r}"
+    if meta.get("domain_features") is not None and not is_names(meta["domain_features"]):
+        return "'domain_features' is no list of names"
+    inputs = meta.get("inputs") or {"kind": "table"}
+    if not isinstance(inputs, dict) or inputs.get("kind") not in ("table", "sets"):
+        return f"'inputs' of an unknown kind: {inputs!r}"
+    if inputs["kind"] == "sets" and not (
+            is_names(inputs.get("particle_features")) and inputs["particle_features"]
+            and isinstance(inputs.get("mask"), (str, type(None))) and is_number(inputs.get("truncated_fraction"))
+            and type(inputs.get("max_particles")) is int and inputs["max_particles"] > 0):
+        return "'inputs' of a set model need particle_features, mask, max_particles and truncated_fraction"
+    for step in meta["preprocessing"]:
+        problem = step_problem(step, meta["features"], inputs.get("particle_features"))
+        if problem:
+            return problem
+    domain = meta["training_domain"]
+    if not is_numbers(domain.get("min")) or not is_numbers(domain.get("max"), len(domain["min"])):
+        return "'training_domain' needs min and max, two lists of numbers of one length"
+    if "model" not in domain and not (is_numbers(domain.get("mean"), len(domain["min"])) and domain.get("cov") is not None
+                                      and is_number(domain.get("mahalanobis_threshold"))):
+        return "'training_domain' has neither a domain model nor mean, cov and mahalanobis_threshold"
+    if not isinstance(domain.get("model"), (dict, type(None))):
+        return "the domain model is no object"
+    ranges = parameter_ranges(meta)
+    if not isinstance(ranges, dict) or not all(
+            name in meta["features"] and is_numbers(r, 2) and r[0] <= r[1] for name, r in ranges.items()):
+        return "'parameterization' needs a range [smallest, largest] for features of the model"
+    return None
+
+
+def step_problem(step, features: list[str], particle_features: list[str] | None) -> str | None:
+    """The same for one preprocessing step. Steps that are not known here are left to training_data."""
+    if not isinstance(step, dict) or not isinstance(step.get("step"), str):
+        return "a preprocessing step without a name"
+    if step["step"] in ("standardize", "standardize-particles"):
+        length = len(features if step["step"] == "standardize" else particle_features or [])
+        if not (is_numbers(step.get("mean"), length) and is_numbers(step.get("std"), length) and all(s > 0 for s in step["std"])):
+            return f"step {step['step']!r} needs mean and std > 0 for each of its {length} features"
+    if step["step"] == "missing-values":
+        sentinels, fill, rates = step.get("features"), step.get("fill"), step.get("training_missing_rate")
+        if not (isinstance(sentinels, dict) and set(sentinels) <= set(features) and all(map(is_numbers, sentinels.values()))
+                and isinstance(fill, dict) and all(is_number(fill.get(name)) for name in sentinels)
+                and is_names(step.get("indicators")) and isinstance(rates, (dict, type(None)))):
+            return "step 'missing-values' needs sentinels and a fill value for features of the model, and its indicators"
+    return None
+
+
+def parameter_ranges(meta: dict):
+    """Parameter of a parameterized model -> [smallest, largest] value in training."""
+    record = meta.get("parameterization")
+    return {} if record is None else record.get("range") if isinstance(record, dict) else None
 
 
 def load_model(ckpt: dict, device) -> "torch.nn.Module":
     """The network of a checkpoint. A configuration without "type" is the MLP, the only model of older trainers."""
-    model = build_model({"type": "MLPClassifier", **ckpt["metadata"]["model"]})
-    try:
+    with refused_as("the model cannot be built from its configuration"):
+        model = build_model({"type": "MLPClassifier", **ckpt["metadata"]["model"]})
+    with refused_as("the weights do not fit the model configuration"):
         model.load_state_dict(ckpt["model_state_dict"])
-    except RuntimeError as exc:
-        raise InputError(f"the weights do not fit the model configuration: {exc}") from exc
-    return model.to(device)
+    with refused_as(f"device {device}"):
+        return model.to(device)
 
 
 # ---------------------------------------------------------------- reading
@@ -275,7 +395,7 @@ def declared_sentinels(x: np.ndarray, steps: list[dict], features: list[str]) ->
     for step in steps:
         if step["step"] == "missing-values":
             for name, sentinels in step["features"].items():
-                found[:, features.index(name)] = np.isin(x[:, features.index(name)], sentinels)
+                found[:, features.index(name)] = is_sentinel(x[:, features.index(name)], sentinels)
     return found
 
 
@@ -285,6 +405,8 @@ def model_inputs(numbers: dict, cells: dict, rows: int, meta: dict) -> dict:
       usable     [rows], False for a row that gets no score; the next two hold the usable rows only
       inputs     input of predict: one array, or (particles, mask[, event features])
       domain     [usable rows, number of domain features], the values of the domain check
+      parameters  one list of reasons per usable row: the parameters outside their training range
+      taken_out  [other rows, number of domain features], the stored values of the rows without a score; None for sets
       sentinels  {feature with declared sentinels: number of rows with one}
       truncated  number of usable rows with more than max_particles particles
     """
@@ -298,16 +420,18 @@ def model_inputs(numbers: dict, cells: dict, rows: int, meta: dict) -> dict:
         particles, mask = particle_arrays(numbers, cells.get(kind["mask"]), names)
         usable &= ~(mask & ~np.isfinite(particles).all(axis=2)).any(axis=1)
         particles, mask = particles[usable], mask[usable]
-    x = x[usable]
+    x, raw = x[usable], x[~usable]
     # the domain check sees filled values, not sentinels, and no indicator columns
     filled = apply_preprocessing(x, [s for s in steps if s["step"] == "missing-values"], features)[:, :len(features)]
     event_inputs = apply_preprocessing(x, steps, features)
-    out = {"usable": usable, "truncated": 0, "sentinels": {
+    out = {"usable": usable, "truncated": 0, "taken_out": None,
+           "parameters": parameter_flags(filled, features, parameter_ranges(meta)), "sentinels": {
         name: int(sentinels[:, features.index(name)].sum())
         for step in steps if step["step"] == "missing-values" for name in step["features"]}}
     checked = domain_features(meta)
     if not sets:
-        return {**out, "inputs": event_inputs, "domain": filled[:, [features.index(name) for name in checked]]}
+        places = [features.index(name) for name in checked]
+        return {**out, "inputs": event_inputs, "domain": filled[:, places], "taken_out": raw[:, places]}
     cut, kept = first_particles(particles, mask, kind["max_particles"])
     return {**out, "truncated": int((mask.sum(axis=1) > kind["max_particles"]).sum()),
             "inputs": (apply_particle_preprocessing(cut, kept, steps, names), kept, *([event_inputs] if features else [])),
@@ -320,8 +444,6 @@ def domain_features(meta: dict) -> list[str]:
     """The columns of the domain check, in the order of the training domain."""
     kind = (meta.get("inputs") or {}).get("kind", "table")
     names = meta.get("domain_features") or ([] if kind == "sets" else meta["features"])
-    if kind not in ("table", "sets"):
-        raise InputError(f"unknown kind of model input {kind!r}")
     if not names:
         raise InputError("the checkpoint of a set model names no domain_features")
     if kind == "table" and not set(names) <= set(meta["features"]):
@@ -340,19 +462,29 @@ def domain_flags(x: np.ndarray, features: list[str], domain: dict) -> list[list[
         lo, hi = np.asarray(domain["min"]), np.asarray(domain["max"])
         return [["outside:non-finite"] if not np.all(np.isfinite(row)) else
                 [f"outside:range:{features[j]}" for j in np.flatnonzero((row < lo) | (row > hi))] for row in x]
-    model = DomainModel.from_dict(domain["model"])
-    status, reasons = model.classify(x)
+    with refused_as("the domain model of the checkpoint"):
+        status, reasons = DomainModel.from_dict(domain["model"]).classify(x)
     # outside the per-feature training range alone is a diagnostic, not a flag (see the docstring)
     return [[] if st == "inside" else [f"{st}:" + "; ".join(why)] for st, why in zip(status, reasons)]
+
+
+def parameter_flags(x: np.ndarray, features: list[str], ranges: dict) -> list[list[str]]:
+    """The parameters of each row outside their training range, in single precision: a table may hold either precision."""
+    outside = {}
+    for name, (low, high) in ranges.items():
+        value = x[:, features.index(name)].astype(np.float32)
+        outside[name] = (value < np.float32(low)) | (value > np.float32(high))
+    return [[f"outside:parameter:{name}" for name in outside if outside[name][i]] for i in range(len(x))]
 
 
 def legacy_domain_flags(x: np.ndarray, features: list[str], domain: dict) -> list[list[str]]:
     """Checkpoints from before the shared domain model: per-feature range and pinv-Mahalanobis threshold."""
     lo, hi = np.asarray(domain["min"]), np.asarray(domain["max"])
     finite = np.all(np.isfinite(x), axis=1)
-    precision = np.linalg.pinv(np.asarray(domain["cov"]))
-    diff = np.where(np.isfinite(x), x, 0.0) - np.asarray(domain["mean"])
-    dist = np.sqrt(np.maximum(np.einsum("ij,jk,ik->i", diff, precision, diff), 0.0))
+    with refused_as("the legacy domain record of the checkpoint"):
+        precision = np.linalg.pinv(np.asarray(domain["cov"], dtype=float))
+        diff = np.where(np.isfinite(x), x, 0.0) - np.asarray(domain["mean"])
+        dist = np.sqrt(np.maximum(np.einsum("ij,jk,ik->i", diff, precision, diff), 0.0))
     reasons = []
     for i in range(len(x)):
         row = []
@@ -385,13 +517,12 @@ def read_calibration(path: str, model_hash: str, labels: list[str] | None, warni
     method, par = cal.get("method"), cal["params"]
     lengths = {"temperature": {"temperature": None}, "vector": {"scale": len(labels), "offset": len(labels)}} if labels \
         else {"temperature": {"temperature": None}, "platt": {"a": None, "b": None}, "isotonic": {"x": 0, "y": 0}}
-    if method not in lengths:
+    if not isinstance(method, str) or method not in lengths:
         raise InputError(f"{path}: unknown calibration method {method!r} for {len(labels) if labels else 2} classes")
     for name, length in lengths[method].items():
         values = par.get(name)
         numbers = [values] if length is None else values if isinstance(values, list) else []
-        if not numbers or (length and len(numbers) != length) or not all(
-                isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in numbers):
+        if not numbers or (length and len(numbers) != length) or not is_numbers(numbers):
             raise InputError(f"{path}: calibration parameter {name!r} is missing or no finite "
                              f"{'number' if length is None else 'list of numbers of the right length'}")
     if method == "temperature" and par["temperature"] <= 0:
@@ -400,8 +531,14 @@ def read_calibration(path: str, model_hash: str, labels: list[str] | None, warni
         raise InputError(f"{path}: x and y of the isotonic map differ in length")
     if labels and par.get("input") != "log-probability":
         raise InputError(f"{path}: input {par.get('input')!r}; a calibration of {len(labels)} classes needs log-probability")
-    if labels and (doc.get("prior_shift") or {}).get("prior_ratio_change"):
+    shift = doc.get("prior_shift")
+    if shift is not None and not isinstance(shift, dict):
+        raise InputError(f"{path}: prior_shift is no object")
+    change = (shift or {}).get("prior_ratio_change")
+    if change is not None and labels:
         raise InputError(f"{path}: prior_shift is defined for two classes only")
+    if change is not None and not (is_number(change) and change > 0):
+        raise InputError(f"{path}: prior_ratio_change must be a finite positive number")
     if made_for is None:
         warnings.append(f"{path} does not name the model it was made for (no model_hash): it cannot be checked "
                         "against this checkpoint; rerun calibration.py with --model-hash or --run-summary")
@@ -443,6 +580,36 @@ def is_reserved_column(name: str) -> bool:
         name.startswith(("score_", "calibrated_score_"))
 
 
+def check_outputs(given: list, outputs: list) -> None:
+    """Before anything is written: no output replaces an input or another output, and every one can be written."""
+    taken = {Path(p).resolve() for p in given if p}
+    for path in filter(None, outputs):
+        target = Path(path)
+        if target.resolve() in taken:
+            raise InputError(f"{path}: an output must not replace an input or another output")
+        taken.add(target.resolve())
+        if target.is_dir() or not (os.access(target, os.W_OK) if target.exists() else
+                                   target.parent.is_dir() and os.access(target.parent, os.W_OK | os.X_OK)):
+            raise InputError(f"{path}: cannot write there (no such folder, or no permission)")
+
+
+def sample_declaration(args, warnings: list) -> dict:
+    """What the rows are, from --sample-kind or the label, and the region declared for data."""
+    kind = args.sample_kind or ("simulation" if args.status in SIMULATION_LABELS else "data")
+    if kind == "simulation" and args.status == "observed":
+        raise InputError("--status observed contradicts --sample-kind simulation")
+    if kind == "simulation" and args.region:
+        raise InputError("--region is for data only; for data give --sample-kind data")
+    if kind == "data" and not args.region:
+        why = "" if args.sample_kind else f"--status {args.status} does not say simulation, so the rows are treated as data: "
+        hint = ("declare --region control, sideband or unblinded (a blinded signal region must not be scored), "
+                "or --sample-kind simulation")
+        if args.scored_sample:
+            raise InputError(f"{why}--scored-sample needs it: {hint}")
+        warnings.append(f"{why}no region is declared; {hint}")
+    return {"sample_kind": kind, "region": args.region}
+
+
 def output_requests(args, header: list[str]) -> list[str]:
     """The kept columns, after checking everything about the output files that is known before scoring."""
     kept = [c.strip() for c in args.keep_columns.split(",") if c.strip()] if args.keep_columns else []
@@ -456,12 +623,8 @@ def output_requests(args, header: list[str]) -> list[str]:
     missing = [c for c in kept if c not in header]
     if missing:
         raise InputError(f"{args.input}: --keep-columns {missing} not found")
-    given = [args.checkpoint, args.input, args.calibration, args.split_manifest]
-    taken = {Path(p).resolve() for p in given if p}
-    for path in filter(None, (args.output, args.scored_sample, args.scored_sample and f"{args.scored_sample}.json")):
-        if Path(path).resolve() in taken:
-            raise InputError(f"{path}: an output must not replace an input or another output")
-        taken.add(Path(path).resolve())
+    check_outputs([args.checkpoint, args.input, args.calibration, args.split_manifest],
+                  [args.output, args.scored_sample, args.scored_sample and f"{args.scored_sample}.json"])
     return kept
 
 
@@ -485,17 +648,23 @@ def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
     as_stored = list(dict.fromkeys([*stored, *([inputs["mask"]] if sets and inputs["mask"] else [])]))
     kind = "raw" if meta.get("task") == "regression" else "probability"
     checked, domain = domain_features(meta), meta["training_domain"]
-    non_finite = "outside:non-finite" if "model" in domain else "non-finite"
     out = {"ids": [], "values": [], "usable": [], "reasons": [], "cells": {c: [] for c in stored}, "truncated": 0,
-           "sentinels": {}}
+           "sentinels": {}, "model_flags": 0, "range_failures": 0}
     for first, rows, numbers, cells in table_chunks(args.input, numeric, as_stored, args.tree):
         part = model_inputs(numbers, cells, rows, meta)
         usable = part["usable"]
-        scores = predict(model, part["inputs"], device=device, batch_size=args.batch_size, output_kind=kind)
+        with refused_as("the model does not take these inputs"):
+            scores = predict(model, part["inputs"], device=device, batch_size=args.batch_size, output_kind=kind)
         values = np.full((rows, 1 if scores.ndim == 1 else scores.shape[1]), np.nan)
         values[usable] = scores.reshape(len(scores), values.shape[1])
-        found = iter(domain_flags(part["domain"], checked, domain) if usable.any() else [])
-        out["reasons"] += [next(found) if ok else [non_finite] for ok in usable]
+        by_domain = domain_flags(part["domain"], checked, domain) if usable.any() else []
+        out["model_flags"] += sum(map(bool, by_domain))
+        out["range_failures"] += sum(map(bool, part["parameters"]))
+        found = iter([one + two for one, two in zip(by_domain, part["parameters"], strict=True)])
+        # a legacy domain record also names the features outside their range
+        without = iter(legacy_domain_flags(part["taken_out"], checked, domain) if "model" not in domain and not sets
+                       else [["outside:non-finite"]] * rows)
+        out["reasons"] += [next(found) if ok else next(without) for ok in usable]
         out["ids"] += row_ids(cells, args.id_col, first, rows)
         out["values"].append(values)
         out["usable"].append(usable)
@@ -533,8 +702,11 @@ def run(args) -> int:
     header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else []),
                                         *([inputs["mask"]] if sets and inputs["mask"] else [])], args.tree)
     kept = output_requests(args, header)
+    warnings = []
+    declared = sample_declaration(args, warnings)
     stored = list(dict.fromkeys([*([args.id_col] if args.id_col in header else []), *kept]))
-    summary = {"checkpoint": args.checkpoint, "model_hash": state_dict_hash(ckpt["model_state_dict"]), "warnings": []}
+    summary = {"checkpoint": args.checkpoint, "model_hash": state_dict_hash(ckpt["model_state_dict"]),
+               **declared, "warnings": warnings}
     recorded = meta.get("split_manifest_sha256")
     if args.split_manifest:
         current = "sha256:" + hashlib.sha256(Path(args.split_manifest).read_bytes()).hexdigest()
@@ -555,7 +727,7 @@ def run(args) -> int:
     scored = score_table(load_model(ckpt, device), device, meta, args, stored)
 
     ids, values, usable, reasons = scored["ids"], scored["values"], scored["usable"], scored["reasons"]
-    if values.shape[1] > 1 and values.shape[1] != len(labels):
+    if values.shape[1] != len(labels) and not (values.shape[1] == 1 and task == "classification" and len(labels) == 2):
         raise InputError(f"the model has {values.shape[1]} outputs for the labels {labels}")
     score_cols = ["score"] if values.shape[1] == 1 else [f"score_{name}" for name in labels]
     if args.scored_sample:
@@ -618,6 +790,9 @@ def run(args) -> int:
         else:
             summary["rows"] = rows
     if args.scored_sample:
+        # with two kinds of check the sidecar tells them apart: only the first compares with the quantile of the domain model
+        both = {"full_model": {"checked": int(usable.sum()), "flagged": scored["model_flags"]},
+                "range_failures": scored["range_failures"]} if domain.get("model") and parameter_ranges(meta) else {}
         calibrated_cols = [f"calibrated_{c}" for c in score_cols] if calibration else []
         write_scored_sample(args.scored_sample, {
             "id": ids, "fold": [None] * len(ids), **{c: cells(values[:, j]) for j, c in enumerate(score_cols)},
@@ -628,8 +803,8 @@ def run(args) -> int:
             "calibration": {"sha256": "sha256:" + hashlib.sha256(Path(args.calibration).read_bytes()).hexdigest(),
                             "method": calibration["calibration"]["method"]} if calibration else None,
             "fold_rule": {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None},
-            "sample_kind": None, "region": None,
-            "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0}, "status_label": args.status})
+            **declared, "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0, **both},
+            "status_label": args.status})
         summary["scored_sample"] = {"file": args.scored_sample, "sidecar": f"{args.scored_sample}.json"}
     summary["status"] = "ok"
     print(json.dumps(summary, indent=2))
@@ -663,6 +838,8 @@ def leakage_check(ids: list[str], folds: list[str] | None, manifest_path: str) -
     check cannot exclude that the model was trained on them: missing_manifest_warning() states it.
     """
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise InputError(f"{manifest_path}: a split manifest is a JSON object")
     kfold = sorted(k for k in manifest if k.startswith("fold"))
     bad, missing = [], []
     if kfold:
@@ -701,9 +878,16 @@ def run_external(args) -> int:
             raise InputError(f"--external-scores needs --{need.replace('_', '-')}")
     if args.scored_sample or args.keep_columns:
         raise InputError("--scored-sample and --keep-columns need a checkpoint; --external-scores writes --output")
+    if args.run_summary_out and not (args.labels and args.grouping_key):
+        raise InputError("--run-summary-out needs --labels and --grouping-key")
+    check_outputs([args.external_scores, args.input, args.model_file, args.training_features, args.calibration,
+                   args.split_manifest], [args.output, args.run_summary_out])
+    warnings = []
+    declared = sample_declaration(args, warnings)
     model_hash = "sha256:" + hashlib.sha256(Path(args.model_file).read_bytes()).hexdigest()
     ids, scores, folds = _read_scores(args.external_scores)
-    leak = leakage_check(ids, folds, args.split_manifest) if args.split_manifest else None
+    with refused_as(args.split_manifest or ""):
+        leak = leakage_check(ids, folds, args.split_manifest) if args.split_manifest else None
     if leak and leak["scored_training_ids"]:
         print(json.dumps({"status": "refused", "external": {"tool": args.external_tool}, "model_hash": model_hash,
                           "leakage_check": leak, "status_label": args.status,
@@ -726,7 +910,7 @@ def run_external(args) -> int:
     summary = {"external": {"tool": args.external_tool, "scores": args.external_scores, "model_file": args.model_file},
                "model_hash": model_hash, "n_rows": len(ids), "n_out_of_domain": n_ood, "features": features,
                "domain_method": "check_surrogate_domain.DomainModel fitted on --training-features",
-               "on_out_of_domain": args.on_out_of_domain, "status_label": args.status, "warnings": []}
+               "on_out_of_domain": args.on_out_of_domain, "status_label": args.status, **declared, "warnings": warnings}
     if leak:
         summary["leakage_check"] = leak
         if missing_manifest_warning(leak):
@@ -752,8 +936,6 @@ def run_external(args) -> int:
     else:
         summary["rows"] = rows
     if args.run_summary_out:
-        if not (args.labels and args.grouping_key):
-            raise InputError("--run-summary-out needs --labels and --grouping-key")
         finite = np.isfinite(x_train)
         rs = {"task": "classification", "features": features,
               "labels": [t.strip() for t in args.labels.split(",") if t.strip()], "grouping_key": args.grouping_key,
@@ -776,6 +958,9 @@ def run_external(args) -> int:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if not args.id_col:
+            raise InputError("--id-col needs a name; a column without a name (the index column of pandas) cannot be the id: "
+                             "name it in the file")
         if args.external_scores:
             return run_external(args)
         if not args.checkpoint:
