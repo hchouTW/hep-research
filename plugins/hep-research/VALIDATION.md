@@ -9351,7 +9351,7 @@ Known limits:
 
 ## GEANT4-LOSS-MEAN-ENERGY-LIMIT (2026-12-28, E6): sci-fix
 
-S2, C2 D3 (proposed; not signed off). Fix `7ad0df5bb` on parent `48debbbbd`, follow-up `5073052ae`, `3391aded8`. Estimated error of the reference = |error of Bethe at the mean energy| + path excess by multiple scattering, from the study spec before the run is read; not applicable above a tenth of the declared accuracy. Replaces the fixed loss fraction 0.30 of `837f1eaa7` on the same branch (never released), which an independent review showed to miss the path excess. After a second review the follow-up `3391aded8` refuses a radiation_length_mm that is not a finite number above 0 (a negative one lifted the limit), says so when the declared accuracy is 0, and names the range benchmark only for protons and alphas. Its three tests (`test_a_radiation_length_is_a_finite_positive_number`, `test_an_accuracy_of_zero_says_so`, `test_the_range_benchmark_is_advised_only_where_a_table_exists`) fail on `793ba099c` and pass on it; three mutants, one per change, are killed.
+S2, C2 D3 (proposed; not signed off). Fix `7ad0df5bb` on parent `48debbbbd`, follow-up `5073052ae`, `3391aded8`, `dde4bf182`, `93ef8f6e5`. Estimated error of the reference = |error of Bethe at the mean energy| + path excess by multiple scattering, from the study spec before the run is read; not applicable above a tenth of the declared accuracy. Replaces the fixed loss fraction 0.30 of `837f1eaa7` on the same branch (never released), which an independent review showed to miss the path excess. After a second review the follow-up `3391aded8` refuses a radiation_length_mm that is not a finite number above 0 (a negative one lifted the limit), says so when the declared accuracy is 0, and names the range benchmark only for protons and alphas. Its three tests (`test_a_radiation_length_is_a_finite_positive_number`, `test_an_accuracy_of_zero_says_so`, `test_the_range_benchmark_is_advised_only_where_a_table_exists`) fail on `793ba099c` and pass on it; three mutants, one per change, are killed.
 
 | Evidence test | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -9359,7 +9359,8 @@ S2, C2 D3 (proposed; not signed off). Fix `7ad0df5bb` on parent `48debbbbd`, fol
 | `MeanEnergyLimit::test_a_perfect_run_is_judged_only_where_the_reference_is_right` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_a_slab_beyond_the_range_is_not_applicable` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_mean_energy_error_against_scipy` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
-| `MeanEnergyLimit::test_path_excess_against_the_own_transport` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_path_excess_against_printed_scattering_lengths` | published | fail (assertion) | pass | no | E6 |
+| `MeanEnergyLimit::test_path_excess_against_the_own_transport` | independent-implementation | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_the_declared_accuracy_decides` | independent-implementation | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_the_limit_follows_the_slab_not_the_run` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
 | `MeanEnergyLimit::test_the_message_names_the_larger_part` | invariant, property or negative control | fail (assertion) | pass | no | E6 |
@@ -9368,14 +9369,15 @@ S2, C2 D3 (proposed; not signed off). Fix `7ad0df5bb` on parent `48debbbbd`, fol
 
 Test file: `tests/skills/hep_detector/test_geant4_limits_oracles.py`.
 
-Mutants, all killed: no limit (revert); without the path excess (other); without the mean-energy error (other); a fixed accuracy of 3 % instead of the declared one (other); charge 1 for every particle in the limit (other); charge 1 in the scattering angle (other); the observable estimated before the limit (other); the radiation length of silicon assumed when none is given (other); controls planned for a benchmark that is not applicable (other).
+Mutants, all killed: no limit (revert); without the path excess (other); without the mean-energy error (other); a fixed accuracy of 3 % instead of the declared one (other); charge 1 for every particle in the limit (other); charge 1 in the scattering angle (other); the observable estimated before the limit (other); the radiation length of silicon assumed when none is given (other); controls planned for a benchmark that is not applicable (other); Highland's 13.6 MeV per plane (other); the constant of the plane angle (other); scattering at the energy of entry (other).
+
+Sources read 2026-12-28 for the scattering constant and the transport of the tests: scifix:S2529 to S2534, claims scifix:C2545 to C2554. E_s = sqrt(4 pi / alpha) m_e c^2 = 21.2052 MeV holds and no number of the benchmark changed. The transport now integrates the cross section of the Geant4 manual (the one written from memory was up to 13 % stronger in water, 9 % in Al and 1 % in Pb) and steps the energy at the midpoint: its Euler steps made the loss 0.1 % too small at a loss of 0.5. The Sternheimer parameters, densities, excitation energies and radiation lengths equal the PDG tables in every printed digit.
 
 Known limits:
 
-- the path-excess part has no oracle that counts as independent under the ledger rule: test_a_perfect_run_is_judged_only_where_the_reference_is_right and test_path_excess_against_the_own_transport use a Monte Carlo transport written by the same assistant from memory (different method, no radiation length, no angle formula). C2 rests on the mean-energy part (SciPy)
+- the constant of the scattering estimate belongs to a radiation length with the logarithm of the scattering itself; with the PDG's (Tsai's) X0 the estimate is 0.98 to 1.23 times the integrated cross section for charge 1 in water, Al, Si, Fe and Pb and up to 1.36 times for alphas of 100 MeV (Pb)
+- both oracles of the path excess rest on formulas transcribed from sources that restate the original work: Rossi and Greisen 1941, Rossi 1952, Moliere 1948, Bethe 1953, Highland 1975 and Lynch and Dahl 1991 were not read (to verify). The step from the scattering angle to the longer path, <theta^2> / 2, is checked by the transport only
 - one tenth of the declared accuracy is a choice (maintainer decision pending); it is not taken from a source
-- the constant of the scattering estimate (Rossi's 21.2 MeV for the mean square of all angles) and the single-scattering cross section of the test's transport (Rutherford, Moliere's screening angle, nuclear cut-off) are from memory, no source read; the two were written independently and agree within 25 % for charge 1 in water, Al, Si, Fe and Pb (for alphas the estimate is up to 36 % too high in Pb)
-- the Sternheimer parameters of water, Al, Fe and Pb in the tests are typed close to the PDG tables, not read from them; script and oracle get the same numbers
 - no straggling in the transport of the test (estimated separately with a second-order moment equation: at most 0.02 % at a loss of 0.25 for muons of 10 MeV); no Geant4 run in a thick or heavy slab was made
 - without radiation_length_mm in the study spec the shortest radiation length of all elements is assumed; that refuses more slabs (100 MeV muons in silicon above a loss of 0.06 instead of 0.17 at 3 %)
 - path_excess is a first-order estimate; far beyond the limit it is too small (10 MeV muons in Pb at a loss of 0.5: 7.2 % for 7.7 %)
