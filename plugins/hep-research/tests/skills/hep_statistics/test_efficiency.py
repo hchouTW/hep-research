@@ -352,6 +352,42 @@ class Oracles(Base):
             with self.assertRaises(self.e.EfficiencyError):
                 self.e.weighted(p, np.where(np.arange(20) == 3, bad, 2.0), max_weight=5.0)
 
+    def test_declared_maximum_not_usable_above_the_studied_levels(self):
+        """Oracle (sum over the binomial numbers of events): 3000 events of weight 1 that pass with 0.5, and on average 5 of
+        weight 100 that fail. The interval covers at its level at 0.95 and does not at 0.9973, where none is given."""
+        n, share, heavy = 3000, 5 / 3000, 100.0
+        truth = (1 - share) * 0.5 / (1 - share + share * heavy)
+        for level, usable in ((0.95, True), (0.9973, False)):
+            total = covered = 0.0
+            for rare in range(21):
+                light = n - rare
+                for k in range(light // 2 - 135, light // 2 + 136, 10):  # every tenth count: a sum with step 10
+                    chance = float(stats.binom.pmf(rare, n, share) * stats.binom.pmf(k, light, 0.5)) * 10
+                    p = np.arange(n) < k
+                    w = np.where(np.arange(n) < light, 1.0, heavy)
+                    out = self.e.weighted(p, w, level, max_weight=heavy)
+                    self.assertEqual(out["interval"] is not None, usable)
+                    lo, hi = out["interval"] if usable else out["not_used"]["interval"]
+                    total += chance
+                    covered += chance * (lo <= truth <= hi)
+            self.assertAlmostEqual(total, 1.0, delta=1e-4)
+            self.assertEqual(covered > level, usable, (level, covered))
+            if not usable:
+                self.assertAlmostEqual(covered, 0.9954, delta=3e-4)
+
+    def test_declared_maximum_far_above_the_weights(self):
+        """The limits stay defined for any ratio of weights: the lower end goes as 1/W, the upper end to 1."""
+        p, w = np.array([True, True, False]), np.array([1.0, 2.0, 3.0])
+        near = self.e.weighted(p, w, max_weight=1e100)["interval"]
+        for top in (1e160, 1e200, 1e300):
+            low, high = self.e.weighted(p, w, max_weight=top)["interval"]
+            self.assertAlmostEqual(low * top / (near[0] * 1e100), 1.0, places=9)
+            self.assertAlmostEqual(high, 1.0, places=12)
+        for small in (1e-100, 1e-170, 1e-200):
+            low, high = self.e.weighted(np.array([True, False]), np.array([small, 1.0]), max_weight=1.0)["interval"]
+            self.assertAlmostEqual(low, 0.0, places=12)
+            self.assertAlmostEqual(high, 0.84135, places=9)
+
     def test_unit_weights_reduce_to_wilson_on_request(self):
         p = np.array([1] * 30 + [0] * 70, dtype=bool)
         out = self.e.weighted(p, np.ones(100), 0.95, "ess-wilson")
@@ -512,22 +548,29 @@ class LedgerAndRoutes(Base):
             item = ledger(cli(op, "--input", few, "--applicability", override)[1])["rarer-outcome-effective-count"]
             self.assertEqual((item["result"], item["override"]["value"]), ("pass", 3))
 
-    def test_missed_heavy_class_never_goes_unwarned(self):
+    def missed_class(self, operation):
         """Exhaustive: 100 events that pass with 0.9; one failing event in ten carries 30 times the weight. All 101 samples
-        without a heavy event (total probability 0.366): the interval holds the true efficiency 0.698 or the run warns."""
+        without a heavy event (total probability 0.366): the probability of an interval without the true efficiency 0.698
+        in a run without a warning."""
         truth, silent, unseen = 0.9 / (0.9 + 0.1 * (0.1 * 30 + 0.9)), 0.0, 0.0
         for k in range(101):
             f = self.write("missed.json", {"passed": [1] * k + [0] * (100 - k), "weights": [1.0] * 100})
             stream = io.StringIO()
             with contextlib.redirect_stdout(stream):
-                self.assertEqual(self.e.main(["weighted", "--input", str(f)]), 0)
+                self.assertEqual(self.e.main([operation, "--input", str(f), "--n-boot", "1000"]), 0)
             out = json.loads(stream.getvalue())
             chance = math.comb(100, k) * 0.9 ** k * 0.09 ** (100 - k)
             unseen += chance
             low, high = out["interval"]
             silent += chance * (not low <= truth <= high and not out.get("warnings"))
         self.assertAlmostEqual(unseen, 0.99 ** 100, places=12)
-        self.assertEqual(silent, 0.0)
+        return silent
+
+    def test_missed_heavy_class_never_goes_unwarned(self):
+        self.assertEqual(self.missed_class("weighted"), 0.0)
+
+    def test_missed_heavy_class_never_goes_unwarned_by_the_bootstrap(self):
+        self.assertEqual(self.missed_class("weighted-bootstrap"), 0.0)
 
     def test_declared_maximum_replaces_the_warnings(self):
         f = self.write("declared.json", {"passed": [1] * 95 + [0] * 5, "weights": [1.0, 2.0] * 50})
@@ -545,6 +588,36 @@ class LedgerAndRoutes(Base):
         signed = self.write("declared-signed.json", {"passed": [1, 0] * 20, "weights": [1.0, -0.2] * 20})
         rc, out, _ = cli("weighted", "--input", signed, "--max-weight", 30)
         self.assertEqual((rc, out["status"]), (2, "rejected"))  # never routed with the declaration dropped
+
+    def test_every_run_without_a_declared_maximum_warns(self):
+        positive = self.write("plain.json", {"passed": [1, 0] * 50, "weights": [1.0] * 100})
+        signed = self.write("one-signed.json", {"passed": [1, 0] * 50, "weights": [1.0] * 99 + [-0.2]})
+        for op in ("weighted", "weighted-bootstrap"):
+            for f, advice in ((positive, True), (signed, False)):
+                rc, out, _ = cli(op, "--input", f, "--n-boot", 1000)
+                self.assertEqual((rc, out["status"]), (0, "ok"))
+                self.assertIn("largest-weight-declared: ", " ".join(out.get("warnings", [])), (op, advice))
+                self.assertEqual("--max-weight" in " ".join(out["warnings"]), advice, (op, advice))
+        few = self.write("few-signed.json", {"passed": [1] * 9 + [0], "weights": [1.0] * 9 + [-0.2]})
+        for op in ("weighted", "weighted-bootstrap"):
+            self.assertNotIn("--max-weight", json.dumps(cli(op, "--input", few)[1]))
+
+    def test_declared_maximum_refused_above_the_studied_levels(self):
+        f = self.write("level.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
+        for level, usable in ((0.6827, True), (0.95, True), (0.950001, False), (0.9973, False)):
+            rc, out, _ = cli("weighted", "--input", f, "--max-weight", 30, "--cl", level)
+            self.assertEqual((rc, out["status"]), (0, "ok") if usable else (1, "refused"))
+            self.assertEqual("not_used" in out, not usable)
+            self.assertEqual(out["interval"] is None, not usable)
+            item = ledger(out)["declared-maximum-level"]
+            self.assertEqual(item["result"], "pass" if usable else "fail")
+            self.assertEqual(item["evidence"]["threshold"], self.e.MAX_WEIGHT_LEVEL)
+        for text in ("0.6827", "0.95", "0.9973"):
+            self.assertIn(text, item["note"])
+        self.assertEqual(cli("weighted", "--input", f, "--cl", 0.9973)[0], 0)  # the default has its own warning
+        for change in ({"holds": True}, {"value": 0.999}):
+            lift = self.write("lift.json", {"overrides": [{"condition": "declared-maximum-level", "justification": "test", **change}]})
+            self.assertEqual(cli("weighted", "--input", f, "--max-weight", 30, "--cl", 0.9973, "--applicability", lift)[0], 2)
 
     def test_normal_approximation_warns(self):
         f = self.write("w.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
