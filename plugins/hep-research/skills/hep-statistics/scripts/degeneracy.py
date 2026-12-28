@@ -21,10 +21,11 @@ region around the minimum gives valid_range. In a 1-D scan each end is where del
 interpolation between scan points; range_ends "threshold") or the scan edge if it never crosses there ("scan-edge":
 where the box ends, not where the degeneracy breaks); in a plane the region is the 8-connected set of scan points within
 the threshold and its ends are scan points. When no scan point is within the threshold, a 1-D interval comes from the
-best fit and the scan points next to it (parabola), a plane gives the best fit alone, with a warning. The path of the profiled minimum in that region gives the exponents: least
-squares slope of each moving parameter on the pivot (the scanned parameter, the largest component of a direction, the
-first of a plane) in the fit coordinates. Its entries carry "evidence": "profile-scan" and valid_range. A scan with an
-unconverged profile point gives no entry (warning; exit 1 on the CLI).
+best fit and the scan points next to it (parabola), a plane gives the best fit alone, with a warning.
+The path of the profiled minimum in that region gives the exponents: least squares slope of each moving parameter on
+the pivot (the scanned parameter, the largest component of a direction, the first of a plane) in the fit coordinates.
+Its entries carry "evidence": "profile-scan" and valid_range. A scan with an unconverged profile point gives no entry
+(warning; exit 1 on the CLI).
 
 Object form: {"combination", "form", "exponents", "valid_range", "broken_by", "evidence"}. For a pair (a, b) in parameter
 order with d ln a = r d ln b along the flat path: "form": "power", "exponents" {a: 1, b: -r}, combination "a/b^r"; with

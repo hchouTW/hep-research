@@ -1523,7 +1523,9 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         hi = np.append(grid.hi, [np.inf] * nz)
         span_all = np.where(np.isfinite(hi - lo), hi - lo, 1.0)
         g = np.where(((p - lo) <= 1e-6 * span_all) & (g > 0) | ((hi - p) <= 1e-6 * span_all) & (g < 0), 0.0, g)
-        edm = float(0.25 * g @ np.linalg.pinv(fisher * np.outer(units, units), rcond=1e-12) @ g) if np.all(np.isfinite(g)) else float("inf")
+        edm = float("inf")
+        if np.all(np.isfinite(g)):
+            edm = float(0.25 * g @ np.linalg.pinv(fisher * np.outer(units, units), rcond=1e-12) @ g)
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)
