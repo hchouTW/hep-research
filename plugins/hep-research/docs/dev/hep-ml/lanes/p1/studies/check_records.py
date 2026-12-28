@@ -102,7 +102,7 @@ def main() -> int:
     folder = root / "docs/dev/hep-ml/lanes/p1"
 
     def at(commit, path):
-        return subprocess.run(["git", "-C", str(root), "show", f"{commit}:./{path}"], check=True, capture_output=True, text=True).stdout
+        return subprocess.run(["git", "-C", str(root), "show", f"{commit}:./{path}"], check=True, capture_output=True, text=True, timeout=120).stdout
     try:
         page = (args.page or lane.PAGE).read_text(encoding="utf-8")
         claims = json.loads((args.claims or folder / "sources-and-claims.json").read_text(encoding="utf-8"))
@@ -115,7 +115,7 @@ def main() -> int:
             path = f"skills/hep-detector/references/{name}"
             if not untouched(at(args.base, path), (root / path).read_text(encoding="utf-8")):
                 problems.append(f"{name}: text changed besides the hand-off")
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(json.dumps({"ok": False, "error": str(error)}))
         return 2
     print(json.dumps({"ok": not problems, "sources": len(claims["sources"]), "phrases_checked": phrases, "numbers_checked": numbers,

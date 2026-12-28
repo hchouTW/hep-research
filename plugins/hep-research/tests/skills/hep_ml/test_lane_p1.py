@@ -233,7 +233,7 @@ class LaneP1Tests(unittest.TestCase):
             for key in (("run", "channel"), ("channel",)):
                 out = Path(folder) / "splits.json"
                 subprocess.run([sys.executable, "-B", str(checks.ML / "scripts" / "make_grouped_splits.py"), str(table), "--id-column",
-                                "id", "--group-column", *key, "--seed", "1", "--out", str(out)], check=True, capture_output=True)
+                                "id", "--group-column", *key, "--seed", "1", "--out", str(out)], check=True, capture_output=True, timeout=120)
                 made = json.loads(out.read_text(encoding="utf-8"))
                 seen, held_out = ({cells[int(i[1:])][1] for i in made[part]} for part in ("train", "test"))
                 shared[key] = len(seen & held_out)

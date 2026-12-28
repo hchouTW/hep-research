@@ -78,7 +78,7 @@ def main() -> int:
 
     def check(claims):
         return subprocess.run([sys.executable, "-B", str(records / "studies/check_records.py"), str(root), sources, base, "--page",
-                               str(skills / PAGE), "--claims", str(claims)], capture_output=True, text=True).returncode
+                               str(skills / PAGE), "--claims", str(claims)], capture_output=True, text=True, timeout=120).returncode
     original = records / "sources-and-claims.json"
     failed, ran = failed_tests(lane, skills)
     report = {"unchanged": {"tests_run": ran, "failed": failed, "records_exit": check(original)}, "variants": {}}
