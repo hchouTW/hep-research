@@ -554,15 +554,17 @@ def profile_interval(prob, glob, cl: float, sigma: float, xtol: float = PROFILE_
     """Two-sided profile-likelihood interval of the POI: the values where the profiled -ln L rises by z^2 / 2 (z of
     intervals.z_level), bracketed outward from the MLE in steps starting at z sigma (growing by 1.5) and solved by
     Brent's method to xtol sigma, each point a conditional fit of intervals.Problem.profile. The same definition as
-    intervals.profile_interval, with a root finder that needs far fewer conditional fits (the bisection there runs
-    to 1e-7 of the step; a MEM -ln L costs milliseconds per evaluation)."""
+    intervals.profile_interval, with an independent root finder. As there, each conditional fit starts at the nearest accepted
+    point, one below the global fit gives no end, and a jump to another minimum is no crossing."""
     from scipy.optimize import brentq
     from core.stats import intervals
+    from core.stats.fit_diagnostics import DNLL_TOL
     z = intervals.z_level(cl, "unified")
     level = 0.5 * z * z
     mu_hat = glob.x[prob.p]
     lo_b, hi_b = prob.poi_bounds
     cache: dict = {}
+    near = [(mu_hat, glob.x)]
 
     class _Failed(Exception):
         pass
@@ -570,10 +572,11 @@ def profile_interval(prob, glob, cl: float, sigma: float, xtol: float = PROFILE_
     def rise(mu):
         mu = float(mu)
         if mu not in cache:
-            cond = prob.profile(None, mu, glob)
-            if not cond.ok:
+            cond = prob.profile(None, mu, glob, min(near, key=lambda q: abs(q[0] - mu))[1])
+            if not cond.ok or cond.nll < glob.nll - DNLL_TOL:
                 raise _Failed
             cache[mu] = cond.nll - glob.nll - level
+            near.append((mu, cond.x))
         return cache[mu]
     out: dict = {"level_delta_nll": level, "z": z, "method": f"Brent to {xtol:g} sigma on conditional fits"}
     for key, direction, bound in (("upper", 1.0, hi_b), ("lower", -1.0, lo_b)):
@@ -585,7 +588,10 @@ def profile_interval(prob, glob, cl: float, sigma: float, xtol: float = PROFILE_
                 if bound is not None and (b - bound) * direction >= 0:
                     b = bound
                 if rise(b) >= 0:
-                    out[key] = float(brentq(rise, min(a, b), max(a, b), xtol=xtol * sigma))
+                    end = float(brentq(rise, min(a, b), max(a, b), xtol=xtol * sigma))
+                    if abs(rise(end)) > 0.01 * level + 2.0 * xtol * z:      # 2: the slope at the end is about z / sigma
+                        raise _Failed
+                    out[key] = end
                     out[f"{key}_bracketed"] = True
                     break
                 if bound is not None and b == bound:

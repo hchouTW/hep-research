@@ -140,17 +140,32 @@ class Boundary(unittest.TestCase):
 
 
 class NonPositiveDefiniteHessian(unittest.TestCase):
-    def test_contour_fit_on_a_flat_direction_is_failed_with_its_reason(self):
-        # a two-POI contour whose rays reach a region where s1 and s2 cannot be separated (s2 about 2.03 s1 in both bins):
-        # an inner fit stops on a singular Hessian; the run is failed (exit 1), never ok, and since R7a the reason
-        # names the zero eigenvalue (hessian_singular) beside hessian_not_positive_definite
+    def test_contour_of_almost_proportional_signals_has_the_exact_best_fit(self):
+        # s2 is about 2.03 s1 in both bins, so the best fit is thousands of units away along an almost flat direction. The search in
+        # the parameters' own units stops there on a singular Hessian; the one in standard deviations reaches the minimum,
+        # which is the solution of the two linear equations n - b = mu1 s1 + mu2 s2 (Cramer's rule)
         doc = {"bins": [{"n": 16, "b": 13.3, "s1": 6.5518, "s2": 13.3146},
                         {"n": 10, "b": 14.6, "s1": 0.3783, "s2": 0.7717}]}
         r = ll.profile_contour(doc)
+        a, b = doc["bins"]
+        det = a["s1"] * b["s2"] - a["s2"] * b["s1"]
+        da, db = a["n"] - a["b"], b["n"] - b["b"]
+        self.assertEqual(r["status"], "ok")
+        self.assertLess(abs(r["best_fit"]["mu1"] * det / (da * b["s2"] - db * a["s2"]) - 1.0), 1e-5)
+        self.assertLess(abs(r["best_fit"]["mu2"] * det / (a["s1"] * db - b["s1"] * da) - 1.0), 1e-5)
+
+    def test_contour_fit_on_a_flat_direction_is_failed_with_its_reason(self):
+        # identical signals: only mu1 + mu2 is known. The run is failed (exit 1), never ok, and the reason of a singular
+        # Hessian names the zero eigenvalue (hessian_singular, R7a)
+        from core.stats import fit_diagnostics as fd
+        r = ll.profile_contour({"bins": [{"n": 92, "b": 60.0, "s1": 10.0, "s2": 10.0},
+                                         {"n": 64, "b": 50.0, "s1": 10.0, "s2": 10.0}]}, (0.6827,), 8)
         self.assertEqual(r["status"], "failed")
-        reasons = r["fit_diagnostics"]["observed"]["reasons"]
-        self.assertGreaterEqual(reasons.get("hessian_not_positive_definite", 0), 1)
-        self.assertEqual(reasons.get("hessian_singular"), reasons.get("hessian_not_positive_definite"))
+        self.assertGreaterEqual(r["fit_diagnostics"]["observed"]["failed"], 1)
+        r = fd.newton_fit(lambda x: 0.5 * (x[0] + x[1] - 1.0) ** 2, [0.0, 0.0])
+        self.assertEqual(r.status, "failed")
+        self.assertIn("hessian_singular", r.reasons)
+        self.assertEqual(fd.resolved_fit(lambda x: 0.5 * (x[0] + x[1] - 1.0) ** 2, [0.0, 0.0]).status, "failed")
 
     def test_saddle_start_is_failed_with_a_negative_eigenvalue(self):
         from core.stats import fit_diagnostics as fd
@@ -172,7 +187,8 @@ class Degeneracy(unittest.TestCase):
         r = ll.profile_contour(doc, (0.6827,), 8)
         self.assertNotEqual(r["status"], "ok")                          # open contour along the flat direction
         self.assertIn("rays_not_closed", r)
-        self.assertEqual(r["fit_diagnostics"]["observed"].get("warnings"), {"hessian_ill_conditioned": 1})
+        self.assertEqual(r["status"], "failed")                          # an exactly flat direction gives no certificate
+        self.assertEqual(r["fit_diagnostics"]["observed"]["reasons"], {"no_certificate": 1})
 
     @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py fit needs numpy")
     def test_indistinguishable_isotopes_are_warned(self):

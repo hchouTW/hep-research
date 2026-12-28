@@ -665,6 +665,12 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   reasons for the observed data and for toys) and `status`: `failed` (exit 1) when a fit on the data failed,
   `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped, and toy p-values then
   carry the range `[k/N, (k+F)/N]`.
+- **Certified fits** (`scaled_fit.py`, helper, no CLI; `fit_diagnostics.resolved_fit`). The fits of `intervals.py`, of the
+  tools built on it and of the built-in toys accept an end only when the Hessian, measured again along its own principal axes
+  in steps of a fraction of one standard deviation, is the unit matrix within 0.1 and EDM is at most 1e-9. The verdict
+  does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
+  without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
+  step away from the bound, on any scale, lowers -ln L.
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
@@ -1149,9 +1155,11 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
-  A fit that fails, stops on a bound or has a minimum too narrow for the fitter's finite-difference step is repeated in
-  units of the parameters' conditional widths, or refused; a refused fit gives no end. The unit in which a constrained
-  factor is written then does not matter (it did up to 0.93.0).
+  Each fit needs a certificate that does not depend on the units of the parameters ([certified
+  fits](#conventions-in-detail)); a refused fit gives no end. An end is accepted only where the rise equals the level: a
+  jump of the conditional fit to another minimum is no end. A conditional fit below the best fit restarts the global fit
+  from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
+  minimum, could give a wrong end.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts

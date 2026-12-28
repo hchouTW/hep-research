@@ -1,0 +1,204 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-194",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-OTHER-MINIMUM"
+ ],
+ "summary": "The conditional fits of core/stats/intervals.py, and of the tools that use it, started at the best fit alone. In a likelihood with a second minimum such a fit could jump there, and the jump was printed as the end of the interval with exit 0. The best fit could be another minimum as well.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
+    "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/point_source.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "lower and upper end of the profile interval",
+   "test statistics at one value of the parameter",
+   "best-fit values"
+  ],
+  "bias": "in either direction. Example: upper end 1.5878 instead of 2.2105 at CL 0.95 (three bins, 39,000 events, three nuisances)",
+  "trigger": "a likelihood with more than one minimum in the nuisances, found with three or more nuisances of 10 to 30 % and from about 1e3 events; 4 of 343 random problems of a review"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+    "skills/hep-statistics/scripts/syst_templates.py",
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py",
+    "skills/hep-statistics/scripts/point_source.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "how_to_recognize": "not from the numbers alone: run again. A sign is an end where -ln L, minimized again over the nuisances, is not higher than at the best fit by half the squared quantile (1.92 at CL 0.95)"
+  }
+ },
+ "remedy": "Run again with the fixed version. With an older version, minimize the likelihood again at the printed ends from several starts and compare the rise.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/3c5ae5d026f955192b71f9c0737a7fff11ec104b"
+ ]
+}

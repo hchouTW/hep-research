@@ -132,6 +132,9 @@ class Binding:
     notes: dict | None = None
     names: tuple | None = None      # the implementation's own parameter names, in the order it reads theta
     aux_names: tuple | None = None  # the constrained parameter of each auxiliary value, in the order it reads them
+    # -ln L minus a constant of the data set, summed without the rounding of large terms; and that constant
+    relative: Callable[[list, Mapping], float] | None = None
+    constant: Callable[[Mapping], float] | None = None
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -341,11 +344,25 @@ class ModelSpec:
         """-ln L at theta (float64); +inf outside the bounds or the model's domain, a NaN parameter included (an
         optimizer reaches one through inf arithmetic in a step and must be able to reject it: newton_fit does); a NaN
         or a -inf NLL raises ModelEvaluationError."""
+        return self._value(self._binding.nll, theta, dataset)
+
+    def objective(self, theta, dataset=None) -> float:
+        """What a fit minimizes: nll() - objective_constant(). For the built-in binned Poisson model it is summed relative to
+        the saturated model (every expectation equal to its count), so that its rounding does not grow with the counts;
+        for other models it is nll() itself."""
+        return self._value(self._binding.relative or self._binding.nll, theta, dataset)
+
+    def objective_constant(self, dataset=None) -> float:
+        """nll() - objective(), a constant of the data set."""
+        constant = self._binding.constant
+        return 0.0 if constant is None or self._binding.relative is None else float(constant(self._blocks(dataset)))
+
+    def _value(self, function, theta, dataset) -> float:
         th = self.theta(theta)
         if not all(math.isfinite(v) for v in th) or not all(p.inside(v) for p, v in zip(self.parameters, th)):
             return math.inf
         try:
-            v = self._binding.nll(th, self._blocks(dataset))
+            v = function(th, self._blocks(dataset))
         except (ModelSpecError, ModelEvaluationError):
             raise
         except Exception as exc:  # noqa: BLE001  (an implementation's failure is reported, never hidden)
@@ -665,6 +682,12 @@ def _poisson_terms(counts: list, nu: list):
     return terms, mags
 
 
+def _saturated_term(n: float, v: float) -> float:
+    """v - n ln v minus its value at v = n, without the cancellation of the two large terms."""
+    r = (v - n) / n
+    return n * (r - math.log1p(r)) if r > -1.0 else math.inf
+
+
 def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
     card = _Card(doc, params)
     flat = {"observed": list(card.observed), "aux": list(card.aux_nominal)}
@@ -687,6 +710,27 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             return math.inf
         return math.fsum(r[0][0]) + math.fsum(r[1])
 
+    def relative(th, b):
+        """nll minus constant(b): the counts and the Poisson constraints relative to their saturated values."""
+        nu = card.expected(th)
+        terms = []
+        for n, v in zip(b["observed"], nu):
+            if not 0.0 <= v < math.inf or (v == 0.0 and n > 0):
+                return math.inf
+            terms.append(_saturated_term(n, v) if n > 0 else v)
+        for (i, form, w), a in zip(card.constraints, b["aux"]):
+            if form != "poisson":
+                terms.append(0.5 * (th[i] - a) ** 2)
+            elif not th[i] > 0.0:
+                return math.inf
+            else:
+                terms.append(_saturated_term(a, th[i]) / (w * w) if a > 0 else th[i] / (w * w))
+        return math.fsum(terms) if all(map(math.isfinite, terms)) else math.inf
+
+    def constant(b):
+        return math.fsum([n - n * math.log(n) for n in b["observed"] if n > 0] + [
+            (a - a * math.log(a)) / (w * w) for (_, form, w), a in zip(card.constraints, b["aux"]) if form == "poisson" and a > 0])
+
     def magnitude(th, b):
         r = parts(th, b)
         if r is None:
@@ -694,10 +738,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return math.fsum(r[0][1]) + math.fsum(abs(c) for c in r[1])
 
     def conditional(th, aux):
-        """Nuisances at their conditional best fit on the observed data, POIs and fixed parameters held. resolved_fit
-        cannot leave a bound nor converge on one: a fit it does not accept is repeated within the bounds, in units of
-        the conditional widths."""
-        from core.stats.fit_diagnostics import FitError, bounded_minimum, conditional_units, resolved_fit
+        """Nuisances at their conditional best fit on the observed data, within their bounds, POIs and fixed parameters held."""
+        from core.stats.fit_diagnostics import resolved_fit
         from core.stats.toy_ensemble import EnsembleError
         free = [i for i, p in enumerate(params) if p.role == "nuisance"]
         if not free:
@@ -709,26 +751,14 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
                 z[i] = x[a]
             if not all(params[i].inside(z[i]) for i in free):
                 return math.inf
-            return nll(z, {"observed": flat["observed"], "aux": aux})
+            return relative(z, {"observed": flat["observed"], "aux": aux})
         box = [(params[i].lower, params[i].upper) for i in free]
         start = [min(max(th[i], -math.inf if low is None else low), math.inf if up is None else up) for i, (low, up) in zip(free, box)]
-        r = resolved_fit(f, start)
-        best = r.x
+        r = resolved_fit(f, start, [low for low, _ in box], [up for _, up in box])
         if not r.ok:
-            try:
-                at = r.x if math.isfinite(r.fval) else start
-                unit = conditional_units(f, at, range(len(free)))
-
-                def inside(u):       # v + w t of a bound may round to a value outside it
-                    return [min(max(v + w * t, -math.inf if low is None else low), math.inf if up is None else up)
-                            for v, w, t, (low, up) in zip(at, unit, u, box)]
-                best_u = bounded_minimum(lambda u: f(inside(u)), [0.0] * len(at),
-                                         [tuple(None if b is None else (b - v) / w for b in pair)
-                                          for pair, v, w in zip(box, at, unit)])
-                best = [next((b for b in pair if b is not None and abs(v + w * t - b) <= 1e-12 * w), v + w * t)
-                        for pair, v, w, t in zip(box, at, unit, best_u)]
-            except FitError as exc:
-                raise EnsembleError(f"binned-poisson: conditional nuisances: {exc}: no toy is generated") from None
+            raise EnsembleError(f"binned-poisson: conditional nuisances: the fit within the bounds did not converge "
+                                f"({', '.join(r.reasons)}): no toy is generated")
+        best = r.x
         z = list(th)
         for a, i in enumerate(free):
             z[i] = best[a]
@@ -763,7 +793,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return generate
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", AUX,
-                   {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints))
+                   {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints),
+                   relative=relative, constant=constant)
 
 
 def _bb_bin(n: float, p: list, m: list) -> tuple[float, float]:

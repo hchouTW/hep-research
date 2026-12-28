@@ -1553,6 +1553,7 @@ def _make_signed(base):
                 if best.ok and f.low < best.nll - iv.DNLL_TOL:      # never a result above a point that was evaluated
                     best = iv.Fit(best.x, best.nll, False, ["lower_point_without_minimum"])
                 self._note(best)
+            best.constant = self.model.objective_constant(dataset)
             self.log.record(iv._Verdict(best))
             return best
 
@@ -1585,6 +1586,7 @@ def _make_signed(base):
                 again = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
                 if again.nll < r.nll - iv.DNLL_TOL:
                     r = again
+            r.constant = self.model.objective_constant(dataset)
             self.log.record(iv._Verdict(r))
             return r
 
