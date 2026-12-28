@@ -1640,6 +1640,7 @@ class TimeFitMinima(unittest.TestCase):
 class TimeFitDegenerate(unittest.TestCase):
     """TIME-FIT-ZERO-ERROR: where only the product dm S is measured, neither has an error; 0.0 is not one."""
     UNITS = (1.0, 1e-3, 1e-12, 1e12)
+    RIDGE = (3, 67, 132)
 
     @staticmethod
     def doc(t, q, u, start, end):
@@ -1649,7 +1650,7 @@ class TimeFitDegenerate(unittest.TestCase):
 
     @staticmethod
     def sample(seed):
-        """A few hundred decays within 6 of a slow oscillation; the best fit of these seeds is at dm = 0."""
+        """A few hundred decays within 6 of a slow oscillation; the best fit of the seeds used below is at dm = 0."""
         rng = np.random.default_rng([31, seed])
         n, dm, s = int(rng.integers(100, 400)), float(rng.uniform(0.02, 0.25)), float(rng.uniform(-0.8, 0.8))
         t, q = rng.exponential(1.5, 9 * n), rng.choice([-1, 1], 9 * n)
@@ -1658,8 +1659,9 @@ class TimeFitDegenerate(unittest.TestCase):
 
     def test_a_parameter_on_a_ridge_has_no_error(self):
         # sin(dm t) = dm t to 1e-4: twice dm with half S has the same -ln L, so the error of dm is above dm itself
-        for seed in (3, 22, 28, 48):
+        for seed in self.RIDGE:
             t, q, start = self.sample(seed)
+            self.assertLess(TimeFitMinima.lowest(t, q, 6.0, start[1], 2.0)[1], 0.02)      # SciPy: no lower minimum elsewhere
             for u in self.UNITS:
                 with self.subTest(seed=seed, unit=u):
                     code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, u, start, 6.0))
@@ -1679,7 +1681,7 @@ class TimeFitDegenerate(unittest.TestCase):
 
     def test_no_error_is_below_the_conditional_error(self):
         # (H^-1)_ii >= 1 / H_ii for a positive definite H; H_ii is the closed-form second derivative of -ln L in S
-        for seed in (3, 22, 28, 48):
+        for seed in self.RIDGE + (22, 28, 48):
             t, q, start = self.sample(seed)
             for u in self.UNITS:
                 with self.subTest(seed=seed, unit=u):
@@ -1694,7 +1696,7 @@ class TimeFitDegenerate(unittest.TestCase):
                         self.assertEqual((code, out["status"]), (1, "failed"))
 
     def test_negative_control_without_the_check_the_error_is_zero(self):
-        t, q, start = self.sample(22)
+        t, q, start = self.sample(67)
         with mock.patch.object(aa, "_check_covariance", lambda ctx, cov: True, create=True):
             code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, start, 6.0))
         self.assertIn(0.0, out["uncertainty"]["statistical"].values())
