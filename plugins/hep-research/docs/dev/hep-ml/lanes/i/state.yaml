@@ -1,21 +1,21 @@
 unit: I
-status: acceptance-rows-not-met   # G1 to G9 pass
+status: fix-round-1-done
 branch: task/hep-ml-i
-head: aa1af5e330d7a94167573e517b5b6178f51c01d9   # later commits change only this folder
+head: f55d62dad098e2515b4f52d154b28302b31ac5bb   # later commits change only this folder
 base: c2b9a48cd
 interfaces: {I5: used}
-studies:   # the script did not change after commit 87e0ef15e
-  acceptance: {commit: 87e0ef15e, rows: 49, not_met: ["closed form, kernel", hundred-events], result: studies/acceptance-result.json}
-  acceptance_earlier_code: {commit: 8ecfbdd8c, rows: 49, not_met: ["closed form, kernel", hundred-events], result: studies/acceptance-result-first-run.json}
-  unseen_toy: {commits: [2ff77218c, U4 on the next one], not_met: ["U3, only-tail"], uninformative: "U2, every power near 1; U4 replaces it", result: studies/unseen-toy-result.json}
-  kernel_error: {why: made after the failed row, result: studies/kernel-error-result.json}
-  broken_variants: {commit: aa1af5e33, caught: 30, of: 30, control_without_defect: passes, void_runs: [770, 781], result: studies/variants-result.json}
-  largest_input: {rows_per_sample: 200000, features: 10, bins: 10, seconds: 87.5, peak_memory_gb: 0.29}
-joins: {}
-decisions:
-  - Toys A and B were both used in pilots that shaped the rules; only toy C is independent of them.
-  - The strengths of the power cases were set in pilots on stated power, the local fault after a pilot had also shown detections (card, item 14).
-next_action: review
-gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: fail}
-acc_reason: the four acceptance checks of WP-I are met; card rows "closed form, kernel", hundred-events and "U3, only-tail" are not
-core_hours: 5.9
+review_1: {C1: fixed, M1: fixed, M2: fixed, M3: fixed, M4: "nothing compared with groups in one sample until N1 is repaired", m1: fixed, m2: fixed}
+studies:   # the script did not change after the commit of the confirmation
+  confirmation: {commit: 7668681d3, seed: 20270303, rows: 13, not_met: [], result: studies/matching-confirmation-result.json}
+  first_run_of_the_rows: {rows: 28, not_met: [], result: studies/matching-result.json}
+  old_rows: {commit: 7668681d3, rows: 48, not_met: ["closed form, kernel"], result: studies/acceptance-result-round-1.json}
+  unseen_toy: {commit: 7668681d3, not_met: [], result: studies/unseen-toy-result-round-1.json}
+  broken_variants: {commit: 7668681d3, caught: 41, of: 43, result: studies/variants-result-round-1.json, the_other_two: "caught after a stricter assertion and a corrected variant, run alone on the login node; not all 43 again"}
+  largest_input: {rows_per_sample: 200000, features: 10, bins: 10, seconds: 111, peak_memory_gb: 0.4}
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+gate_notes:
+  G2: test_search_hyperparameters.test_killed_and_resumed_gives_the_same_table failed in the array and passed when repeated; a race in that test, seen before in a run of lane F2
+  G3: only the module of this lane; the others of the list passed at aa1af5e33 and did not change on this branch
+acc_reason: rows "closed form, kernel", hundred-events and "U3, only-tail" stay not met; the reviewer judged the condition or the setting wrong and the code right
+core_hours: 8.7
+next_action: second review

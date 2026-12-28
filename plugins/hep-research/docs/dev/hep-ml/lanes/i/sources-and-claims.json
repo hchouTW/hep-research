@@ -12,5 +12,5 @@
   {"arxiv": "2410.21611", "read_level": "Section 8.1 and the paragraphs on the AUC in Section 8",
    "claims": [{"claim": "Separation power S = 1/2 sum (h1 - h2)^2 / (h1 + h2) of normalized histograms", "place": "equation 39"}]},
   {"arxiv": "1610.06545", "read_level": "abstract and Section 3.2", "claims": [{"claim": "Power of a classifier test depends on the test size and the effect", "place": "Theorem 1", "used_in": "card only"}]}],
- "not_from_a_source": "The F approximation for groups, the matching, the floor factor and the bound for shared rows are derived in the card and checked in the studies"
+ "not_from_a_source": "The F approximation for groups, the matching, the floor factor and the bound for shared rows are derived in the card and checked in the studies. The card names Rosenbaum and Rubin for the balancing score; that paper was not read, the card gives the one-line proof, and nothing in the script or on the page cites it"
 }
