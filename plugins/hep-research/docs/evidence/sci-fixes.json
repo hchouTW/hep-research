@@ -21167,6 +21167,1385 @@
     "date": "2026-12-28",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "BDT-WEIGHT-SCALE",
+   "title": "train_bdt.py passed the training weights unscaled to XGBoost and scikit-learn, whose split limits are absolute summed hessians. With small weights no split was made, and the run ended with status ok and an AUC near 0.5. The weights of each fold are divided by their mean |w| now, and a selected fold model without a split gives failed",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, training weights"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_fold_smaller_than_the_leaf_size_fails",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc"
+   ],
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the limits of the warning (10 min_child_weight for XGBoost, 0.02 for scikit-learn) come from a few toys, not from a theorem",
+    "with the scikit-learn backend the independent implementation is the library that the backend wraps; it is a different one for the XGBoost backend",
+    "a class with a very small share of the weight can still be starved with XGBoost after the normalization: the run warns or fails, and class_balancing equal-sum (commit 23a1889b5, made before the fix) is the remedy"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0). Two existing tests changed with the fix: test_integer_weights_equal_duplicated_events (training_weight_scale none, and a second case with mean-one, reg_lambda 0 and min_child_weight 0) and, for scikit-learn, test_one_empty_validation_part_still_trains (min_child_weight 5; its old set-up is now a test of failed). Runs whose mean |w| was not 1 change also where they learned before, because min_child_weight and reg_lambda refer to normalized weights. The negative controls (training_weight_scale none starves again) use the new config key, so they are regression tests without a parent record. VALIDATION BDT-WEIGHT-SCALE. Advisory SFA-2026-135.",
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+     "basis": "locator",
+     "detail": "AUC = 1 - int Phi(v - d) phi(v) dv = Phi(d / sqrt 2) for two Gaussians with the same covariance at Mahalanobis distance d: M. Krukowski, arXiv:2507.18307v2, unnumbered equation after eq. (4), p. 5 (pages 2-5 read 2026-12-28); d^2 = 1.36 gives 0.7952. The step from the integral to Phi(d / sqrt 2) is elementary and was checked by quadrature",
+     "source_id": "scifix:S2527",
+     "locator_id": "scifix:C2542",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+     "basis": "locator",
+     "detail": "AUC = 1 - int Phi(v - d) phi(v) dv = Phi(d / sqrt 2) for two Gaussians with the same covariance at Mahalanobis distance d: M. Krukowski, arXiv:2507.18307v2, unnumbered equation after eq. (4), p. 5 (pages 2-5 read 2026-12-28); d^2 = 1.36 gives 0.7952. The step from the integral to Phi(d / sqrt 2) is elementary and was checked by quadrature",
+     "source_id": "scifix:S2527",
+     "locator_id": "scifix:C2542",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "basis": "third-party",
+     "detail": "scikit-learn's HistGradientBoostingClassifier called directly on the same folds with unit weights, and roc_auc_score; the tool with all weights at 1e-4 and 1e-8 agrees within 0.01",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn",
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "basis": "third-party",
+     "detail": "scikit-learn's HistGradientBoostingClassifier called directly on the same folds with unit weights, and roc_auc_score; the tool with all weights at 1e-4 and 1e-8 agrees within 0.01",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+    "fix": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+    "follow_up": [
+     "03ae3be13567cf78b5ca60d7f4c16fe1fef45df4",
+     "7dbf9720a587c89029c0475a9b443cfbef6dab6a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_fold_smaller_than_the_leaf_size_fails",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn",
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-WEIGHT-SCALE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "revert",
+     "detail": "training weights not divided by their mean",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::mean_one_weights",
+     "mutation": "other",
+     "detail": "division by a plain mean, no rounding to float32",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::MeanOneWeights::test_equal_weights_become_exactly_one"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "early-stopping weights without the class factors and the scale",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "a model without a split is accepted",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "run_summary.json of an earlier run is not removed",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "the mean includes the rows that --negative-weights drop leaves out",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_factors_follow_the_policy_for_negative_weights",
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_factors_follow_the_policy_for_negative_weights"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "the warning uses the first instead of the selected grid point",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_warning_uses_the_selected_point"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BDT-ASIMOV-TIED-SCORES",
+   "title": "best_asimov of train_bdt.py evaluated a cut after every event, also between events with equal scores. No cut separates those, so the row order of the file decided the significance and the selected hyperparameters. Cuts are evaluated once per distinct score now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, objective asimov"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+    "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+    "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+    "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "analytic",
+    "invariant"
+   ],
+   "correctness": "C4",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the finite domain has unit weights; weighted and signed samples are covered by the permutation test and by a hand-computed case only",
+    "a permuted file can still change XGBoost's scores through its floating-point sums; end to end the test asks for the same selected model and for Z within 5 %"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0). Strongest for shallow or short models, whose scores have many ties. The run now reports the cut with s, b and the background's n_eff and warns below 10. VALIDATION BDT-ASIMOV-TIED-SCORES. Advisory SFA-2026-136.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+     "basis": "exhaustive",
+     "detail": "every weak ordering and labelling of up to 5 rows with unit weights, and every tie pattern and label sequence of 6 and 7 rows in descending score order, against counting at each distinct threshold; a job ran every weak ordering and labelling up to 7 rows once",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+     "basis": "locator",
+     "detail": "Cowan, Cranmer, Gross and Vitells, Eur. Phys. J. C 71 (2011) 1554, arXiv:1007.1727v3 eq. (97), p. 26 (read 2026-12-28): s = b = 10000 gives sqrt(2 (20000 ln 2 - 10000)) = 87.90",
+     "source_id": "scifix:S2526",
+     "locator_id": "scifix:C2543",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+    "fix": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ASIMOV-TIED-SCORES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ASIMOV-TIED-SCORES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ASIMOV-TIED-SCORES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ASIMOV-TIED-SCORES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+     "mutation": "revert",
+     "detail": "a cut after every event in file order",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+     "mutation": "other",
+     "detail": "the cut at the first instead of the last event of a tie",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+     "mutation": "other",
+     "detail": "sums in file order within a tie: exact equality under permutation is lost",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::run",
+     "mutation": "other",
+     "detail": "asimov_min_background_neff is not applied in the selection",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_minimum_background_n_eff_acts_in_the_selection"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BDT-EVENT-KEY-FORM",
+   "title": "train_bdt.py parsed event numbers through float, so numbers above 2^53 lost their last bit: a valid input was refused with 2 or 4 folds and got another fold assignment with 3. It also hashed a key as it was written, so run 1.0 and run 1 gave different folds or validation parts. Integers are parsed as integers now, and each key column has one form",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, folds from event keys"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "exhaustive"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "a float column with numbers above 2^53 has already merged neighbouring events; the tool cannot restore them"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0). For K > 2 the fold assignment, and with it the scores, change for event numbers above 2^53; the old assignment was valid too. Keys of integer type below 2^53 keep their folds and validation parts; float-typed keys and text with a zero fraction change. The input normalisation is that of check_split_integrity.py (canonical_key, case kept); no other script calls the changed function event_keys. The prefix (sci-fix or robust-fix) is the maintainer's choice. That integer keys keep their folds is shown by two regression tests, which pass on the parent too and are therefore not listed as evidence. Key columns of a wrong shape are the separate entries BDT-KEY-COLUMN-LENGTH and BDT-KEY-COLUMN-SCALAR. VALIDATION BDT-EVENT-KEY-FORM.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+     "basis": "exhaustive",
+     "detail": "4,096 consecutive event numbers around 2^53 and around 2^63, as integers and as text, for K = 2 to 7; the expected fold is counted up from the first number",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+    "fix": "df4f87dd4008da26818074f9fd6de3bcf206eab0",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EVENT-KEY-FORM",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EVENT-KEY-FORM",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EVENT-KEY-FORM",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EVENT-KEY-FORM",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EVENT-KEY-FORM",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::whole_number",
+     "mutation": "revert",
+     "detail": "integers parsed through float",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py::key_column",
+     "mutation": "other",
+     "detail": "keys hashed as written",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+      "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter"
+     ]
+    }
+   ],
+   "advisory_waiver": {
+    "reason": "no released result was wrong: input that was refused gave no result, and the fold assignments of the other cases were valid cross-training splits too",
+    "decided": "2026-12-28, proposed with the P0 sign-off pack of the hep-ml task; not decided yet, for the maintainer's decision"
+   }
+  },
+  {
+   "id": "BDT-KEY-COLUMN-LENGTH",
+   "title": "train_bdt.py did not compare the length of an event-number column with that of the label column: a shorter column ended in a traceback, a longer one of a composite key was cut without a word (also a single one in the released script). It is refused now (exit 2)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, shape of the event-number columns"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_key_column_of_another_length_is_refused",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_key_column_of_another_length_is_refused"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: behavioral assertions only (exit 2, status rejected, the message)",
+    "no mutant records (D2, not D3)"
+   ],
+   "note": "robust-fix. No result of a well-formed file changes. A file whose key column is longer than the label column gave a result before; it is refused now, because nothing tells which rows belong together. On the parent 590 rows for 600 labels end in an IndexError; 610 rows end in an IndexError with one key column and in status ok with two. Present since the script exists (f3e0ff6d4, 0.14.0). VALIDATION BDT-KEY-COLUMN-LENGTH.",
+   "independence": [],
+   "commits": {
+    "parent": "cb32ac4aa3ffa5aad3dae7a7351f5af25defc4ee",
+    "fix": "e0851de9a810209d5477a4e11a34ef34e6011e3a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_key_column_of_another_length_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-KEY-COLUMN-LENGTH",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_key_column_of_another_length_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-KEY-COLUMN-LENGTH",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "BDT-KEY-COLUMN-SCALAR",
+   "title": "train_bdt.py ended in a traceback when an event-number column of a .npz file was a single value (an array without rows). It is refused now (exit 2)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, shape of the event-number columns"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_scalar_key_column_is_refused",
+    "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_scalar_key_column_is_refused"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: behavioral assertions only (exit 2, status rejected, the message)",
+    "no mutant records (D2, not D3)"
+   ],
+   "note": "robust-fix. No run with a result changes. Present since the script exists (f3e0ff6d4, 0.14.0). VALIDATION BDT-KEY-COLUMN-SCALAR.",
+   "independence": [],
+   "commits": {
+    "parent": "16d15b0292c97e7d4ead0b20f2705fb03d2ebd40",
+    "fix": "d375c20a216ac151998bd0ef3aaee203a2cb8cff",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_scalar_key_column_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-KEY-COLUMN-SCALAR",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_scalar_key_column_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-KEY-COLUMN-SCALAR",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "DOMAIN-SHIFT-CORRELATION-BLIND",
+   "title": "domain_shift_report.py did not see a change of correlation: the classifier test used the features and their squares only. Its p-value also took the pooled out-of-fold AUC as that of a fixed classifier. The logistic fit now has the products of feature pairs, and the AUC comes from one split into halves of whole groups, with the delete-one-group variance, Student's t and Welch-Satterthwaite degrees of freedom from the weight shares of the groups",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "domain-shift report"
+   },
+   "severity": "S2",
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift"
+   ],
+   "oracle_kinds": [
+    "independent-implementation"
+   ],
+   "gaps": [
+    "synthetic Gaussian features only",
+    "the default classifier still does not see dependence among three or more features; the output says so (blind_to)",
+    "sizes and powers are from the toy study of the lane record, which is not run in CI"
+   ],
+   "note": "Present since the script exists (1a844ba0d, 0.14.0). Also new: the feature distances and the classifier test get half of alpha each, and shift_detected is null (exit 3, domain_shift.status not-checked) when a test could not run and none rejects. VALIDATION DOMAIN-SHIFT-CORRELATION-BLIND. Advisory SFA-2026-137.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+     "basis": "third-party",
+     "detail": "AUC of the log-likelihood ratio of correlated Gaussians from scipy.stats.multivariate_normal and scipy.stats.mannwhitneyu on 400,000 other rows; tolerance 0.01 for the mean of four draws",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "33407bfa97bfaf957c055f04b5857083241bbb22",
+    "fix": "b4d2a292004812db396e107cc28a413dab25e331",
+    "follow_up": [
+     "b8823a69a7ce8137b90321c94e4f86cb687fa9b8",
+     "308f140e613a4ef0b8cfffacaeb25332f8afe9b9",
+     "321f553d797e033d53c7f699e128d20ad171cca8",
+     "6f98cec3a64ba2ef966d87c6597700c51db62184",
+     "1d9ca1982f14f551e74fef9e3d52aee80baafdef"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-CORRELATION-BLIND",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-CORRELATION-BLIND",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_checked_pairs",
+     "mutation": "revert",
+     "detail": "no products of pairs",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::auc_test",
+     "mutation": "other",
+     "detail": "degrees of freedom from the total number of groups",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::SplitTest::test_statistic_equals_the_brunner_munzel_test"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+   "title": "domain_shift_report.py used --group-column for the classifier folds only; the p-values of the Kolmogorov-Smirnov distance and the binned chi2 counted every row as independent, so samples of one population in runs were called shifted. With a group column they come from a centred bootstrap of whole groups now, with the delete-one-group variance, and there is none when a sample, grouped or not, has fewer than 8 effective units (1 / sum of the squared weight shares of its groups or rows) or without the degrees of freedom to find a shift of 1 sigma. The p-value is the larger one of this bootstrap and of independent rows drawn from the pooled cell fractions; the latter also decides without groups for features with ties, where the asymptotic p-value is far too large",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "domain-shift report"
+   },
+   "severity": "S2",
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_one_large_run",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
+    "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation"
+   ],
+   "gaps": [
+    "the bootstrap is asymptotic in the number of groups: measured sizes of the verdict are in the reference page",
+    "unequal groups make the test conservative; with 20 groups, one of them with more than about 18% of the rows, it never reports no shift",
+    "a rare condition shared by whole groups is not covered when the other sample has no groups; the page says so",
+    "a value with large weights that a weighted sample does not contain is not covered when the other sample is unweighted, for example weighted simulation beside data in runs: false alarms in 3% to 83% of 400 comparisons for rows that weigh 5 to 200 times the others; the version before gave 2% to 4% there with runs and 11% to 56% beside 800 single weighted rows. A remark in the output names the values when the feature distances rest on them. A shift from the classifier test alone never has the remark, so its absence does not exclude a missing value of large weight: for a heavy tail of a continuous feature 15 of 60 comparisons were shifts, 8 by the classifier test alone, 6 with a remark",
+    "with both samples weighted alike and the value 50 to 100 times heavier the rate of false alarms is 10% to 14%, above the 10% limit of the study, mostly from the classifier test; no remark; the version before gave 12% to 44% there (single weighted rows 33% and 44%, runs 12% and 17%)",
+    "the enumeration covers a feature with two values and nine groups per sample; the grid for many values is covered by an analytic check of the spread and by the toy study"
+   ],
+   "note": "Present since the script exists (1a844ba0d, 0.14.0). Input without a group column keeps its distances, and their p-values from 8 effective rows on; below there is none any more. For features with ties p_ties decides there, so the verdict can change to a shift. The first version of the fix (e9a96e956, never released) held its rate for groups of equal size only, and the second (b8823a69a, never released) called samples 1 sigma apart no shift when one group held 25% to 30% of the rows. The third (308f140e6, never released) gave false alarms for a weighted sample of single rows with few dominating weights beside a grouped one, and for a value in 1% of the rows beside 8 short groups. The fourth (321f553d7, never released) stopped these with the Kolmogorov distribution, which is far too strict for ties: a flag in 1% against 4% of the rows in 20 runs of 100 was no shift in most cases; the fix commit named here is the one at which all evidence tests pass. The price is power for few or unequal groups: rates are on the reference page. VALIDATION DOMAIN-SHIFT-GROUPS-AS-ROWS. Advisory SFA-2026-138.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+     "basis": "exhaustive",
+     "detail": "all 24310 x 24310 pairs of resamples of nine groups per sample, with their multinomial probabilities, averaged over the chi2 factor of each sample at 40 midpoint quantiles, for a two-valued feature; tolerance four standard deviations of the drawing plus 1 / (B + 1)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+     "basis": "third-party",
+     "detail": "scipy.stats.ttest_ind (Welch) on the fractions of 20 + 20 runs of equal size, two-valued feature; tolerance 0.02",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "b4d2a292004812db396e107cc28a413dab25e331",
+    "fix": "6f98cec3a64ba2ef966d87c6597700c51db62184",
+    "follow_up": [
+     "1d9ca1982f14f551e74fef9e3d52aee80baafdef"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_one_large_run",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+     "mutation": "revert",
+     "detail": "row-level p-values on grouped data",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+     "mutation": "other",
+     "detail": "group bootstrap without the row-level condition",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+     "mutation": "other",
+     "detail": "row-level condition from the Kolmogorov distribution",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::cell_spread",
+     "mutation": "other",
+     "detail": "weights taken as independent of the feature",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_row_level_test_with_weights_that_depend_on_the_feature"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+     "mutation": "other",
+     "detail": "single rows beside groups without the minimum of effective rows",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_every_sample_needs_eight_effective_units"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_Resampler",
+     "mutation": "other",
+     "detail": "resamples not centred",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_resamples_have_mean_zero_and_the_delete_one_group_variance"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_Resampler",
+     "mutation": "other",
+     "detail": "change of the distribution without leaving the group out",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/domain_shift_report.py::_shortage",
+     "mutation": "other",
+     "detail": "minimum degrees of freedom not applied",
+     "killed_by": [
+      "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_distances_need_three_degrees_of_freedom"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "MODEL-COMPARISON-TEST-SAMPLE",
+   "title": "compare_model_runs.py took its interval from the spread over seeds only and said \"Supported ... better\" or \"worse\", although all seeds are scored on one finite test sample that favours one model by chance. Seed scores alone now give \"seed-difference-only ... on this test sample\"; per-event scores give an interval with the test-sample part (paired bootstrap over test groups) and the seed part",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "model comparison, finite test sample"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_not_supported_and_the_numbers_stay"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "synthetic events only",
+    "the two independent oracles judge the text for seed scores, because only that exists on the parent; the per-event path is new and rests on tests without a parent record (all resamples of five groups enumerated, scipy.stats.t, scipy.stats.mannwhitneyu) and on the toy study of VALIDATION MODEL-COMPARISON-TEST-SAMPLE",
+    "with 2 or 3 seeds whose spread dominates the variance the Welch-Satterthwaite interval is too narrow: 12.9% (2 seeds) and 7.8% (3 seeds) of equal models called different at 5% nominal (2,000 toys each); the help, the page and, for 2 seeds, the output say so. With 5 and 10 seeds 4.5% to 6.8% (400 toys each). Chance variation of single scores between seeds enters both parts of the variance and widens the interval",
+    "scatter of the training sample is outside the interval: all seeds use one training set"
+   ],
+   "note": "In a toy (two models of equal true AUC, 5 seeds, 2,000 test events) the old text claimed a difference in 57 of 60 trials; with per-event scores 3 of 60. The numeric fields for seed scores keep names and values. The follow-up commit states the limit with 2 and 3 seeds, refuses the text nan as an id or group and rejects an encrypted .npz file. First release with the script: 0.3.0. VALIDATION MODEL-COMPARISON-TEST-SAMPLE. Advisory SFA-2026-139.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+     "basis": "exhaustive",
+     "detail": "all C(6,3)^2 = 400 test samples of a finite population on which two models have equal AUC; a tool with a nominal error of 5% may claim a better model in at most 5% of them (parent: 366 of 400)",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+     "basis": "third-party",
+     "detail": "scipy.stats.bootstrap over the test events in pairs, AUC from scipy.stats.mannwhitneyu: no claim where its 95% interval contains zero (parent: claims in all 8 samples)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "33407bfa97bfaf957c055f04b5857083241bbb22",
+    "fix": "d71c79411d5996f19b7cab813e32832c61dc3e0e",
+    "follow_up": [
+     "a5896b12ed44acb354cf12f95ac06986a03b81e5"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_not_supported_and_the_numbers_stay",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::verdict",
+     "mutation": "revert",
+     "detail": "the seed-score verdict says Supported again",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "seed part of the variance dropped",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_interval_is_welch_satterthwaite_student_t"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "test-sample part of the variance dropped",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_size_with_equal_models_and_with_grouped_events",
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "groups ignored",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups",
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_size_with_equal_models_and_with_grouped_events"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "bootstrap not paired between the models",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "sign of rmse",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_direction_follows_the_metric"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+     "mutation": "other",
+     "detail": "degrees of freedom from all groups instead of the rarer class",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_a_rare_class_sets_the_degrees_of_freedom"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::_t_quantile",
+     "mutation": "other",
+     "detail": "normal quantile instead of Student-t",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_interval_is_welch_satterthwaite_student_t"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [

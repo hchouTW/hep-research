@@ -80,7 +80,7 @@ p-values of the distances come from a bootstrap of whole groups within each samp
     sample has no runs.
   - A value with large weights that a weighted sample does not contain, beside an unweighted sample that does, for example
     weighted simulation beside data in runs. Nothing in the data shows these weights, and the report says `true` each time
-    the value is missing: the false alarms are as frequent as that, up to 83% in the table below. `remark`, also in the
+    such a flag is missing: the false alarms are as frequent as that, up to 83% in the table below. `remark`, also in the
     `domain_shift` block, then names the values: the distance rests on values that a sample with unequal weights lacks. A
     real loss looks the same. Check whether that sample can hold these values and with which weights, in its rows before the
     selection or in a larger sample, before you call it a shift. The remark looks at the distances only: a shift that comes

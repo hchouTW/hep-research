@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-139",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "MODEL-COMPARISON-TEST-SAMPLE"
+ ],
+ "summary": "The model comparison declared a variant better or worse from the spread over seeds alone, without the uncertainty of the finite test sample.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "d71c79411d5996f19b7cab813e32832c61dc3e0e",
+    "introduced_basis": "the script's first release (as skills/physics-ml/scripts/compare_model_runs.py): the verdict came from the seeds alone from the start; same commit as in SFA-2026-025"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "verdict text of compare_model_runs.py for an interval that excludes zero"
+  ],
+  "bias": "false claims of a better or worse model: 57 of 60 comparisons of two models of equal true AUC with 5 seeds and 2,000 test events, at 5% nominal. From 0.10.0 on, interval, mean difference and p-value are right as statements about the seeds on that test sample; before 0.10.0 the interval was also too narrow for the seeds alone below 10 seeds (SFA-2026-025)",
+  "trigger": "seed spread small against the statistical error of the metric on the test sample, that is, small test samples or stable trainings"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "how_to_recognize": "an output without the field comparison_kind in which any line of the verdict (list in the JSON output, or line of the text output) starts with 'Supported: the'; with fewer than 10 seeds or arms of unequal length it is not the first line"
+  }
+ },
+ "remedy": "Repeat the comparison with per-event scores (--baseline-events, --variant-events). Without them, read an old 'Supported' as a statement about that test sample only.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d71c79411d5996f19b7cab813e32832c61dc3e0e"
+ ]
+}
