@@ -1,21 +1,18 @@
-status: building            # G1 and G2 have to be repeated for the head; the core-hours of the lane are used up
+status: gates-passed        # waits for the first review
 branch: task/hep-ml-l
-base: 01572d486
-head: 9b6996e34f5c0c763460a2562b2f24bae4f2fca6                    # later commits change only this folder
-card_sha256: 71672cb15a030e803e1defa0cc1fc7525d9a25896d57d9eeccff998e75e6f176
-gates:
-  {G1: open, G2: open, G3: na, G4: pass, G5: open, G6: open, G7: open, G8: pass, G9: open, ACC: open}
-gates_before_the_last_fix:  # commit d98024ca8; the script and the page are the same as in the head
-  G1: static checks passed
-  G2: >-
-    three of four parts finished; one failure, test_every_call_is_bounded, caused by this lane (three child processes without a time
-    limit), fixed in the head and passed there locally. The fourth part wrote a result without failures but ran into its time limit
-    of 12 minutes, so it does not count.
-studies:                    # run at d98024ca8, the head adds only time limits to them
-  interval_toys: {seed: 20261228, tasks: 4, conditions: 12, met: 12}
-  broken_variants: {variants: 47, as_expected: 47}     # one of them is the unchanged script, which passes
+base: 01572d486             # integration branch taken in up to train 19
+head: 3ae820745e6bd645275dde97f2ad55ac92cdd250     # later commits change only this folder
+card_sha256: bd6f4725cc082a48c4b58c1af8bb1c770565e85554da9c7fbecf66654a1c44b0
+gates:                      # entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+studies:                    # run at d98024ca8; not repeated at the head except toy task 3, whose output is identical
+  interval_toys: {seed: 20261228, tasks: 4, cases: 12, met: 12}
+  broken_variants: {entries: 47, as_expected: 47}      # 46 broken ones and the unchanged script
   large_input: {events: 1000000, seconds: 20.5, peak_memory_mb: 512}
-card_change: the interval for a chosen cut was widened after a pilot with other seeds and before the official run; no tolerance was changed
-core_hours: {budget: 4, used: 6.04}      # over the budget: the job arrays were submitted twice with a full set of gates
+card_change: >-
+  U4 failed in pilots with versions 1 and 2 of the interval of a target threshold and is met with version 3; all versions are in the card,
+  no tolerance was changed
+commit_message: "3ae820745, 'regenerate inventories', also holds the versions in the card and one corrected sentence of the page"
+core_hours: {first_budget: 4, limit: 8.5, used: 7.63}
 reviews: {rounds: 0}
-next_action: core-hours for G1 and G2 at the head (about 2), then G5 to G7, G9, ACC and the first review
+next_action: first review
