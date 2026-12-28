@@ -20,6 +20,7 @@ PLUGIN = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(PLUGIN), str(Path(__file__).resolve().parent)]
 from contracts.trigger_design import check_project  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
+from tests._outputs import without_writer_versions  # noqa: E402
 from trigger_closure import Z_BIAS  # noqa: E402
 
 EXAMPLE = PLUGIN / "examples" / "trigger-streaming-reduction"
@@ -177,7 +178,7 @@ class Outputs(unittest.TestCase):
             self.assertEqual(list(regenerated), list(committed), path)
             for key in committed:
                 # Another machine gives other last digits, so numbers are compared with a tolerance and hashes of regenerated files not at all.
-                if key not in ("sha256", "output_hashes"):
+                if key not in ("sha256", "output_hashes", "version"):          # version: of the tool, a new one with each contract
                     self.same(regenerated[key], committed[key], f"{path}.{key}")
         elif isinstance(committed, list):
             self.assertEqual(len(regenerated), len(committed), path)
@@ -197,7 +198,7 @@ class Outputs(unittest.TestCase):
             for name in names:
                 if name.endswith(".json"):
                     regenerated, committed = (json.loads((base / name).read_text(encoding="utf-8")) for base in (Path(folder), COMMITTED_OUTPUT))
-                    self.same(regenerated, committed, name)
+                    self.same(without_writer_versions(regenerated), without_writer_versions(committed), name)
             self.assertEqual(project_report(Path(folder))[0], "ok")
         summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
         self.assertEqual(run.report_text(summary), (COMMITTED_OUTPUT / "report.md").read_text(encoding="utf-8"))

@@ -25,7 +25,7 @@ except ImportError:
 
 PLUGIN = Path(__file__).resolve().parents[2]
 COMMITTED_OUTPUT = PLUGIN / "examples" / "trigger-space-spectrometer" / "output"
-HASHES = ("sha256", "output_hashes", "script_sha256", "draft_sha256")
+HASHES = ("sha256", "output_hashes", "script_sha256", "draft_sha256", "plugin_release", "version")    # and what a release or a contract changes
 # The README explains each of them.
 WARNINGS = {"trigger_design.online_inputs_not_stated", "trigger_design.td5_variable_not_bound", "trigger_design.td13_no_specification"}
 
