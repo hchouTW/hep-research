@@ -279,8 +279,8 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
             fixed: dict | None = None, start: list | None = None) -> dict:
     """Bounded fit of (mu, theta) with the indices of fixed (into theta) held; mu_hat, its Hessian sigma (None when
     the Hessian is not positive definite or sigma depends on the finite-difference step) and the fit verdict.
-    Templates give -ln L several minima easily (intervals.other_minima): the lowest one found is used, and several_minima
-    lists the converged ones."""
+    Templates give -ln L several minima easily: the search of intervals.py looks for them (intervals.other_minima), the lowest one
+    found is used, and several_minima lists the converged ones."""
     model = ts.model
     fixed = fixed or {}
 
@@ -363,6 +363,8 @@ class Run:
         self.bound, self.poi_lower = nuisance_bound, poi_lower
         self.guards: list[Guard] = []
         self.fits: list[dict] = []
+        self.several = False
+        self.one_sided: dict = {}            # the fitted nuisances whose up and down variations lie on one side somewhere
         if nuisance_bound is not None:
             self.ctx.check("nuisance-bound-declared", None, evidence={"bound": nuisance_bound})
 
@@ -379,6 +381,7 @@ class Run:
         n, aux = dataset if dataset is not None else self.dataset_for(ts, on)
         r = fit_set(ts, n, aux, g, self.poi_lower, fixed, start)
         self.fits.append(r)
+        self.one_sided.update(dict.fromkeys(n for j, n in enumerate(ts.names) if n in ts.model.same_side and j not in (fixed or {})))
         return r
 
     def guard_summary(self) -> dict:
@@ -399,7 +402,10 @@ class Run:
                                    "clipped: run positivity and declare a bound (--nuisance-bound) that excludes "
                                    "the region, or change the interpolation code or the templates")
         if any("several_minima" in f for f in self.fits):
-            out.setdefault("warnings", []).append("several-minima: " + iv.SEVERAL_NOTE)
+            self.several = True
+        out.setdefault("warnings", []).extend(iv.minima_messages(self.several, list(self.one_sided)))
+        if not out["warnings"]:
+            del out["warnings"]
         if self.fits:
             bad = [i for i, f in enumerate(self.fits) if not f["ok"]]
             self.ctx.check("fit-converged", not bad, evidence={"fits": len(self.fits), "failed": len(bad),
