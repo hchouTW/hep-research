@@ -1155,9 +1155,11 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
-  A fit that fails, stops on a bound or has a minimum too narrow for the fitter's finite-difference step is repeated in
-  units of the parameters' conditional widths, or refused; a refused fit gives no end. The unit in which a constrained
-  factor is written then does not matter (it did up to 0.93.0).
+  Each fit needs a certificate that does not depend on the units of the parameters ([certified
+  fits](#conventions-in-detail)); a refused fit gives no end. An end is accepted only where the rise equals the level: a
+  jump of the conditional fit to another minimum is no end. A conditional fit below the best fit restarts the global fit
+  from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
+  minimum, could give a wrong end.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
