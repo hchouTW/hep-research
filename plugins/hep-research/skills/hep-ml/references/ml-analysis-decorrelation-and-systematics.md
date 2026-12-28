@@ -88,7 +88,60 @@ A model trained on simulation is applied to data whose input distributions diffe
 
 ## Systematic variations as templates
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/score_systematics.py` turns variations scored by one frozen model into templates. Until it is built, a valid call returns `incomplete`.
+When the score is the fitted observable, every systematic source needs varied score templates. The tool is
+`<plugin root>/skills/hep-ml/scripts/score_systematics.py` (configuration keys in `--help`); it writes the templates and
+the error of every difference. The fit, smoothing and pruning are hep-statistics'.
+
+1. **Score each variation again with the same frozen model** (`scripts/apply_bdt.py`, `assets/inference.py`), keeping
+   label, weight and weight variations with `--keep-columns`. A shifted energy scale moves events between score bins; a
+   weight cannot describe that. Only sources that change weights and nothing else (pileup, efficiency corrections)
+   are weight columns of the nominal sample. Samples that differ in model hash, calibration or fold rule are refused.
+2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
+   `independent`: another production, such as a second generator. There is no default, because two productions often
+   number their events alike, and equal ids would then pass for shared events.
+3. **Read the errors.** The MC error of a shift is not that of two independent histograms. With the change
+   d = w(varied) − w(nominal) of one event in one bin, its variance is Σd²:
+
+   | Event | Adds to the variance of the shift |
+   | --- | --- |
+   | Shared, same bin | (w′ − w)², zero for an unchanged weight |
+   | Shared, changes bin | w² in the old bin, w′² in the new one |
+   | In one sample only, or independent | its own w² |
+
+   Several rows of one collision (jets, counter-events of an NLO generator) fluctuate together: name the collision in
+   `group_column`, and d is summed per collision before squaring. Weights keep their sign.
+4. **Look at the diagnostics** per variation and sample: yield change, largest bin shift over its MC error, events that
+   changed bin, change of the working-point efficiency. `largest_relative_bin_shift` puts the sources to which the
+   classifier reacts most first. A shift below its own error is MC noise; more simulation or smoothing helps, not a fit.
+
+**Outputs**
+
+| File | Content |
+| --- | --- |
+| `workspace.json` | HistFactory JSON for pyhf. A source that moves signal and background is one parameter. The MC error of all samples is one `staterror`; it describes the nominal templates, not the noise of the shifts |
+| `shape_limit_input.json` | Input of `<plugin root>/skills/hep-statistics/scripts/syst_templates.py`. Written only when every source moves signal or background but not both and the size limits hold; otherwise the summary gives the reasons |
+| `template_summary.json` | Bins, templates, errors, diagnostics, hashes, defaults taken |
+
+Neither file holds observed counts. The observations are the expected sum, labelled Asimov, and `n` of the second file is
+that sum rounded: use `--compare-on asimov`, the default there. Data are filled in after unblinding.
+
+**One-sided variations** get `lo_data` equal to the nominal and the mark `two_point`; nothing is mirrored. If a symmetric
+effect is justified, then in this order:
+
+1. `syst_templates.py symmetrize --method mirror-up`, with the declaration `symmetric-effect`;
+2. set `down_err` of the result to the values under `set_after_mirror_up` in the summary, because the mirrored side has the
+   same MC error;
+3. `syst_templates.py smooth`.
+
+`smooth` needs an error above zero in every bin. A bin that no event enters or leaves has none; such a variation is marked
+`not-smoothable` and should be used as it is, or with wider bins. `smooth` also takes the bins as independent, while
+migration makes neighbouring shifts anticorrelated.
+
+**Low counts and signed weights.** A negative content, or a bin with nothing expected, is refused and never clipped. So is
+a bin without background: zero simulated events do not mean zero background, and `staterror` has no uncertainty there.
+Merge bins or simulate more; `"empty_background": "allow"` is for a background that is known to vanish. Bins with a
+relative MC error above 20% `[Proposal]` give a warning, because a Gaussian term is then a poor description. A bin that
+reaches zero within |θ| < 5 is reported too; check it with `syst_templates.py positivity`.
 
 ## Correcting simulated inputs to data
 
