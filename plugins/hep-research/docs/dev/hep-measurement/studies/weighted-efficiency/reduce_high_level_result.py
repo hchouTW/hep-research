@@ -80,7 +80,7 @@ def main():
     text = json.dumps(record, indent=None, separators=(", ", ": "))
     for key in ('{"index"', '{"set": "D"', '{"level"', '{"events"'):
         text = text.replace(key, "\n " + key)
-    target.write_text(text + "\n", encoding="utf-8")
+    target.write_text(text.replace(" \n", "\n") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
