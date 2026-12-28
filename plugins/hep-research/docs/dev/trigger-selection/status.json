@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-28T16:40:35Z",
+ "updated": "2026-12-28T22:17:45Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -43,7 +43,7 @@
    "blocked_on": []
   },
   "T5": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T5",
    "branch": "trigsel/T5",
    "task_card": "tasks/T5.md",
@@ -51,7 +51,7 @@
    "blocked_on": []
   },
   "T6": {
-   "state": "not-started",
+   "state": "in-progress",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T6",
    "branch": "trigsel/T6",
    "task_card": "tasks/T6.md",
@@ -86,7 +86,9 @@
   "T3_start": 3964,
   "T3_end": 3964,
   "T4_start": 3964,
-  "T4_end": 4013
+  "T4_end": 4013,
+  "T5_start": 4013,
+  "T5_end": 4015
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -595,6 +597,38 @@
    "commit": "630607a5c",
    "state": "COMPLETED",
    "result": "23 of 23 pass"
+  },
+  {
+   "id": "9280395",
+   "phase": "T5",
+   "kind": "units array 1-4",
+   "commit": "ef7be560e",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9280396",
+   "phase": "T5",
+   "kind": "slow tier 1-23",
+   "commit": "ef7be560e",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281061",
+   "phase": "T5",
+   "kind": "units array 1-4",
+   "commit": "636354b2c",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9281062",
+   "phase": "T5",
+   "kind": "slow tier 1-23",
+   "commit": "636354b2c",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
   }
  ],
  "decisions": [
@@ -849,6 +883,18 @@
    "by": "user",
    "topic": "T4 review round 3",
    "decision": "one correction round beyond the three of the plan, for the six major findings, without a new rule"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T5 review round 1",
+   "decision": "fix the major and the minor findings, with those of the early T6 review of the tools"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T5 review round 2, audit",
+   "decision": "refuse only a missing rule or one with a clear marker, list every other rule as an open item; fix the nine minor findings"
   }
  ],
  "fact_check": {
