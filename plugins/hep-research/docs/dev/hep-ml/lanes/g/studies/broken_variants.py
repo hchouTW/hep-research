@@ -18,7 +18,7 @@ DEFECTS = [
     ("absolute weights in the objective", 's, w[None, :])[0])', 's, abs(w)[None, :])[0])', [FOLDS]),
     ("absolute weights in the significance", 'background = np.where(y == 0, w, 0.0)', 'w = abs(w); background = np.where(y == 0, w, 0.0)', [FOLDS]),
     ("pooled AUC", 'math.fsum(per_fold) / folds if cfg["objective"] == "auc" else metric_value("rmse",', 'metric_value(cfg["objective"],', [FOLDS]),
-    ("ties split into cuts", 'np.append(s[1:] != s[:-1], True)', 'np.append(s[1:] == s[1:], True)', [FOLDS]),
+    ("ties split into cuts", 'order = np.lexsort((w, y, -s))', 'order = np.argsort(-s, kind="stable"); np = type("N", (), {**vars(np), "append": staticmethod(lambda a, v: numpy().ones(len(a) + 1, bool))})', [FOLDS]),
     ("minimum and maximum exchanged", 'sign = -1.0 if cfg["direction"] == "maximize"', 'sign = -1.0 if cfg["direction"] == "minimize"', [STUB]),
     ("failed trial promoted", 'if r["search"] == search and r["status"] == "ok"), key=lambda r: (sign * r["objective"]', 'if r["search"] == search), key=lambda r: (sign * (r["objective"] or 9.0)', [STUB]),
     ("winner from all rounds", 'best = ranked(cfg, name, rounds[-1][0])[:1]', 'best = ranked(cfg, name, records)[:1]', [STUB]),

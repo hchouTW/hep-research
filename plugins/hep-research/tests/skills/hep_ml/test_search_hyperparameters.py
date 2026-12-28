@@ -358,6 +358,9 @@ class NumbersAndFolds(Workspace):
         def significance(cut):
             a, b = (sum(w[i] for i in range(300) if y[i] == c and s[i] >= cut) for c in (1, 0))
             return math.sqrt(2 * ((a + b) * math.log(1 + a / b) - a)) if a > 0 and b > 0 else 0.0
+        tied = tool.best_asimov_cut(np.array([1.0, 1.0, 0.0, 0.0]), np.full(4, 0.7), np.ones(4), 1.0)  # one cut: s = 2, b = 2
+        self.assertAlmostEqual(tied[0], math.sqrt(2 * (4 * math.log(2) - 2)), delta=1e-12)
+        self.assertEqual(tied[1], 0.7)
         value, _ = tool.objective_of({**cfg, "objective": "asimov"}, None, scores, 3, {}, 0, None, None)
         self.assertAlmostEqual(value, max(significance(c) for c in set(s.tolist())), delta=1e-9)
 
@@ -425,9 +428,13 @@ class NumbersAndFolds(Workspace):
                                           self.folder / "wrong", code=2)["error"])
         fixture = checks.strict_json(checks.FIXTURES / "split_manifest_hash.json")
         self.assertEqual(checks.manifest_problems(fixture), [])
-        for damaged in ({"train": ids[:10], "test": ids[10:]}, {"train": ids[:9], "test": ids[9:12]}, fixture):
+        own = {str(i): str(i) for i in ids}  # a manifest made without the group column of the search
+        for damaged in ({"train": ids[:10], "test": ids[10:], "groups": own}, {"train": ids[:10], "test": ids[10:]}, {"train": ids[:9], "test": ids[9:12]}, fixture):
             (self.folder / "split.json").write_text(json.dumps(damaged))
-            self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json")), "--out-dir", self.folder / "wrong", code=2)
+            error = self.call("plan", "--config", self.configuration(self.bdt(split_manifest="split.json")), "--out-dir", self.folder / "wrong",
+                              code=2)["error"]
+            if "groups" in damaged and damaged is not fixture:
+                self.assertIn("is in two splits", error)
 
     def test_folds_without_a_class_and_repeated_ids(self):
         self.events(groups=3)

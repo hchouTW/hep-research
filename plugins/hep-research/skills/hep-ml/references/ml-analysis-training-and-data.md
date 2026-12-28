@@ -116,7 +116,66 @@ In preparation: `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` l
 
 ## Running a hyperparameter search
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/search_hyperparameters.py` plans the trials of a search and collects their records. Until it is built, a valid call returns `incomplete`.
+`<plugin root>/skills/hep-ml/scripts/search_hyperparameters.py` searches over `train_bdt.py`, `assets/train_classifier.py` or your
+own program, records every trial, and tests the winner on events that no trial used. The configuration keys are in `--help`.
+
+```bash
+S="<plugin root>/skills/hep-ml/scripts/search_hyperparameters.py"
+python3 "$S" plan    --config search.json --out-dir search_run             # tables, folds, list of trials
+python3 "$S" run     --manifest search_run/search.json --jobs 4            # repeat it after an interruption
+python3 "$S" collect --manifest search_run/search.json                     # every trial, failed ones too, and the winner
+python3 "$S" confirm --manifest search_run/search.json --jobs 4            # winner against the reference
+```
+
+```json
+{"trainer": "train_bdt", "events": "events.npz", "features": ["pt", "eta", "iso"], "label": "is_signal", "weight": "w",
+ "group": ["run", "event"], "folds": 4, "nested": true, "outer_folds": 5, "seed": 1,
+ "method": "random", "trials": 40, "objective": "auc",
+ "ranges": {"max_depth": {"kind": "integer", "low": 2, "high": 7}, "learning_rate": {"kind": "log", "low": 0.02, "high": 0.3}},
+ "fixed": {"n_estimators": 300}, "trainer_options": {"negative_weights": "abs-train-signed-eval"},
+ "confirm": {"replicas": 5, "smallest_effect": 0.005}}
+```
+
+**The value of the winner is not its performance.** It is the largest of many noisy numbers, on the events that chose it. With no
+signal at all the best of many trials still lies above an AUC of 0.5. `collect` therefore labels it `optimization-biased`. Quote
+`performance` from `confirm`, which needs events that no trial used:
+
+| Unused events | How | What the number describes |
+|---|---|---|
+| Outer folds | `nested: true` | The search procedure: each outer fold has its own search and may have another winner. Costs `outer_folds + 1` searches; all events are used |
+| Test split | `split_manifest` with a split `test` | The selected point |
+| Second sample | `confirm --confirm-data FILE`; no group in common with the searched table | The selected point |
+
+Without them `confirm` ends with `incomplete`. New seeds do not replace them: they use the events that chose the winner again, and a BDT
+without row or column subsampling gives the same model for every seed. `confirm` refuses replicas that are the same model.
+
+**Verdict.** Winner and reference (default: the trainer's own defaults, so declare your present configuration as `reference`) are
+each trained several times and compared by `compare_model_runs.py` on the unused events, with an interval for test sample and replicas:
+
+- `better-than-reference`, `worse-than-reference`: the interval excludes zero.
+- `no-better-than-reference`: it includes zero, and a gain of `smallest_effect` would have been seen with 80% probability. Keep the reference.
+- `inconclusive` (exit 3): such a gain would not have been seen, or fewer than 10 effective groups are unused. This is no sign
+  that the two are equal. Set `smallest_effect` from what matters to the analysis before the search, not from the result.
+
+The training samples of outer folds overlap, so their results vary together; the interval of a nested search is widened by
+sqrt(1 + K/(K-1)) for K outer folds (a [Proposal] in the spirit of the corrected resampled t-test of Nadeau and Bengio, 2003; source
+`unverified`; checked in null toys). The verdict holds for this training sample and rests on AUC or RMSE, also when the objective is the
+Asimov significance or a user command. For Asimov, `performance` also gives the significance on the unused events, with each cut chosen on the
+other half of the groups; it scales with the yields of these events and has no uncertainty.
+
+**Choices that matter**
+
+- `group` names the columns whose rows belong together (run, event, simulation seed). Folds, outer folds and replicas follow whole groups.
+- Halving (`method: halving`) saves budget by dropping points after few trees or epochs. It favours points that learn fast: a small
+  learning rate can lose in an early round. Start with a budget at which the ranking already means something.
+- A winner under `at_the_edge_of_its_range` asks for a wider range, in a new search with a new `--out-dir`.
+- The unused events are used once. A second search tuned after looking at `confirm` needs new ones.
+- The search reads the table it is given. Do not give it observed data of a blinded signal region ("Training on data and blinding" above).
+
+**Batch.** `plan --chunk-size N` prints the command for `<plugin root>/adapters/batch-schedulers/batch_campaign.py plan`; submitting stays with
+that tool and your approval, and the search folder must be visible from the nodes. Then `collect --campaign <campaign_dir>`; the adapter's
+`merge` would add objectives up. Halving needs one campaign per round: `plan --round 1` after round 0 is collected, and so on. A chunk
+without output counts as `missing` until it is run again or `--missing-as-failed` declares it failed. `confirm` is one call, or one job.
 
 ## Null and injection tests
 
