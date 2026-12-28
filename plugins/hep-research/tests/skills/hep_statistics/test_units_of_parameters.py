@@ -884,6 +884,22 @@ class PoolingUnits(unittest.TestCase):
                 self.assertEqual(code, 0)
                 self.assertAlmostEqual(out["tau"]["estimate"] / u, math.sqrt(3), delta=1e-6)
 
+    def test_no_spread_in_every_unit(self):
+        # estimates closer than their errors allow: the REML derivative at tau = 0 is negative (exact fractions), tau = 0
+        y, s = [Fraction(v, 100) for v in (100, 102, 98, 101, 100)], [Fraction(v, 100) for v in (10, 20, 25, 15, 20)]
+        w = [1 / v ** 2 for v in s]
+        mean = sum(a * b for a, b in zip(w, y)) / sum(w)
+        slope = (sum((a * (b - mean)) ** 2 for a, b in zip(w, y)) - sum(w) + sum(a * a for a in w) / sum(w)) / 2
+        self.assertLess(slope, 0)
+        for u in (1.0, 1e-3, 1e-8, 1e-45, 1e6):
+            with self.subTest(unit=u):
+                doc = {"groups": [{"name": f"g{i}", "estimate": float(a) * u, "se": float(b) * u}
+                                  for i, (a, b) in enumerate(zip(y, s))]}
+                code, out = run(pp, ["reml", "--input", "@i"], i=doc)
+                self.assertEqual((code, out["status"], out["tau"]["estimate"]), (0, "ok", 0.0))
+                self.assertAlmostEqual(out["tau"]["boundary"]["gradient_tau2"] * u * u / float(slope), 1.0, delta=1e-9)
+                self.assertEqual(out["tau"]["boundary"]["regime"], "strict")
+
     def test_negative_control_a_tolerance_of_absolute_size(self):
         real = optimize.minimize_scalar
 
