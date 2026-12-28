@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,8 @@ def frontend():
 # noise, correlated noise, and pulses cut at a level that training did not have.
 STUDIES = {
     "noise": {**wave.EXAMPLES["noise"], "test_samples": {**wave.EXAMPLES["noise"]["test_samples"], "cut": {"saturation": 12.0}}},
+    "time": {"time_jitter": 0.5, "amplitude": [5.0, 20.0], "noise": {"sigma": 0.1, "correlation": 0.0},
+             "targets": ["amplitude", "time"], "training": {"pulses": 60_000, "batch_size": 256}},
     **{name: {**wave.EXAMPLES[name], "training": {"pulses": 60_000, "batch_size": 256}}  # enough here, and faster
        for name in ("saturation", "two-pulses", "channels")},
 }
@@ -129,6 +132,12 @@ class GeneratorTests(unittest.TestCase):
         gains = [wave.channel_constants({**config["channels"], "set": s}, 1)["gain"] for s in (0, 1)]
         self.assertEqual(np.intersect1d(*gains).size, 0)
         np.testing.assert_array_equal(first["constants"]["gain"], gains[0])
+        more = wave.channel_constants({**config["channels"], "number": 40}, 1)  # the first 16 are the same channels
+        for key in ("gain", "stretch"):
+            np.testing.assert_array_equal(more[key][:16], first["constants"][key])
+            self.assertEqual(len(np.unique(more[key])), 40)
+        self.assertAlmostEqual(np.std(np.log(wave.channel_constants({**config["channels"], "number": 2000}, 1)["stretch"])), 0.1,
+                               delta=0.01)
 
 
 class ClassicalTests(unittest.TestCase):
@@ -182,29 +191,102 @@ class ClassicalTests(unittest.TestCase):
 
     @needs_scipy
     def test_template_fit_against_scipy(self):
-        """W3: free time, and two pulses with free delay; the chi-square of the scan is at most 0.05 above the minimum that
-        SciPy finds from several starts, and the amplitudes respect the bounds."""
+        """W3: free time, and two pulses with free delay, with the default scan; the chi-square is at most 0.05 above the
+        minimum that SciPy finds from several starts, and the amplitudes respect the bounds."""
         from scipy.optimize import least_squares
-        pulse = wave.DEFAULTS["pulse"]
-        covariance = wave.noise_covariance({"sigma": 1.0, "correlation": 0.3}, 10)
+        pulse, noise = wave.DEFAULTS["pulse"], {"sigma": 1.0, "correlation": 0.3}
+        covariance = wave.noise_covariance(noise, 10)
         whiten = np.linalg.inv(np.linalg.cholesky(covariance))
-        one = wave.read_config({"noise": {"sigma": 1.0, "correlation": 0.3}, "time_jitter": 0.5})
-        two = wave.read_config({"noise": {"sigma": 1.0, "correlation": 0.3}, "second_pulse": {}})
-        cases = (
-            (one, np.linspace(-0.5, 0.5, 401), lambda t: [wave.template(pulse, t)], [[0, 20]], (-0.5, 0.5)),
-            (two, np.linspace(0, 6, 2401), lambda d: [wave.template(pulse, 0 * d), wave.template(pulse, d)],
-             [[0, 20], [0, 20]], (0, 6)))
-        for config, scan, columns, bounds, limits in cases:
-            waveforms = wave.generate_pulses(config, 25, 8)["waveforms"]
-            fitted = wave.template_fit(waveforms, np.stack(columns(scan), axis=2), covariance, bounds)
+        cases = (({"time_jitter": 0.5}, lambda t: [wave.template(pulse, t[:, 0])], [[0, 20]], (-0.5, 0.5)),
+                 ({"second_pulse": {}}, lambda d: [wave.template(pulse, 0 * d[:, 0]), wave.template(pulse, d[:, 0])],
+                  [[0, 20], [0, 20]], (0, 6)))
+        for changes, columns, bounds, limits in cases:
+            waveforms = wave.generate_pulses(wave.read_config({"noise": noise, **changes}), 25, 8)["waveforms"]
+            fitted = wave.template_fit(waveforms, lambda t: np.stack(columns(t), axis=2),
+                                       [np.linspace(*limits, wave.DEFAULTS["fit_grid"])], covariance, bounds)
             self.assertTrue(np.all((fitted["amplitudes"] >= 0) & (fitted["amplitudes"] <= 20)))
-            for x, chi2 in zip(waveforms, fitted["chi2"]):
+            for x, chi2, a, t in zip(waveforms, fitted["chi2"], fitted["amplitudes"], fitted["times"]):
                 def residual(p):
-                    return whiten @ (x - sum(a * g for a, g in zip(p, columns(np.array(p[-1])))))
+                    return whiten @ (x - sum(a * g[0] for a, g in zip(p, columns(np.array([[p[-1]]])))))
                 low, high = [*(b[0] for b in bounds), limits[0]], [*(b[1] for b in bounds), limits[1]]
                 best = min(2 * least_squares(residual, [*(8.0 for _ in bounds), start], bounds=(low, high)).cost
                            for start in np.linspace(*limits, 7)[1:-1])
                 self.assertLess(chi2, best + 0.05)
+                self.assertAlmostEqual(chi2, float(np.sum(residual([*a, *t]) ** 2)), delta=1e-6)
+
+    @needs_scipy
+    def test_time_of_the_default_fit(self):
+        """W18: at a large amplitude over noise the time and its RMS error are those of a bounded SciPy minimization."""
+        from scipy.optimize import least_squares
+        for noise in (0.1, 1 / 30):
+            config = wave.read_config({"time_jitter": 0.5, "amplitude": [5.0, 20.0], "targets": ["amplitude", "time"],
+                                       "noise": {"sigma": noise, "correlation": 0.0}})
+            pulses = wave.generate_pulses(config, 400, 21)
+            ours = wave.classical_estimates(config, config, pulses, None)[0]["template_fit"]
+            truth, theirs = pulses["truth"]["time"], []
+            for i, x in enumerate(pulses["waveforms"]):
+                def residual(p):
+                    return (x - p[0] * wave.template(config["pulse"], p[1])) / noise
+                found = least_squares(residual, [12.0, truth[i]], bounds=([5, -0.5], [20, 0.5]), xtol=1e-12, ftol=1e-12, gtol=1e-12)
+                theirs.append(found.x[1])
+                self.assertLess(np.sum(residual([ours["amplitude"][i], ours["time"][i]]) ** 2), 2 * found.cost + 0.001)
+            rms = [math.sqrt(np.mean((np.asarray(t) - truth) ** 2)) for t in (ours["time"], theirs)]
+            square = (np.array(theirs) - truth) ** 2
+            tolerance = square.std() / math.sqrt(len(truth)) / (2 * square.mean()) / 3
+            self.assertAlmostEqual(rms[0] / rms[1], 1.0, delta=tolerance)
+
+    def test_convergence_of_the_default_fit(self):
+        """W17: half the step changes no RMS error by more than a third of its statistical error, from amplitude / noise 20,
+        the default, to 600; for two pulses in every bin of the delay."""
+        for ratio in (20, 60, 200, 600):
+            for target, changes in (("time", {"time_jitter": 0.5, "targets": ["time"]}), ("amplitude", {"second_pulse": {}})):
+                config = wave.read_config({**changes, "noise": {"sigma": 20 / ratio, "correlation": 0.0}})
+                pulses = wave.generate_pulses(config, 6000, 22)
+                truth, delay = pulses["truth"][target], pulses["truth"].get("second_delay", np.zeros(6000))
+                errors = [wave.classical_estimates({**config, "fit_grid": points}, config, pulses, None)[0]["template_fit"][target]
+                          - truth for points in (61, 121)]
+                for low in range(6) if target == "amplitude" else (0,):
+                    with self.subTest(ratio=ratio, target=target, delay=low):
+                        coarse, fine = (e[(delay >= low) & (delay < low + 1)] ** 2 for e in errors)
+                        tolerance = fine.std() / math.sqrt(len(fine)) / (2 * fine.mean()) / 3
+                        self.assertAlmostEqual(math.sqrt(coarse.mean() / fine.mean()), 1.0, delta=tolerance)
+
+    def test_unconverged_fit_is_refused(self):
+        """W20: a scan that is too coarse to find the right minimum; and one that is fine reports its steps."""
+        config = wave.read_config({"second_pulse": {}, "fit_grid": 3})
+        pulses = wave.generate_pulses(config, 3000, 23)
+        with self.assertRaisesRegex(wave.InputError, "not converged with fit_grid 3"):
+            wave.classical_estimates(config, config, pulses, None)
+        fit = wave.classical_estimates({**config, "fit_grid": 61}, config, pulses, None)[1]["fit"]
+        self.assertAlmostEqual(fit["step"]["second_delay"], 0.1)
+        self.assertEqual(len(fit["change_with_half_the_step"]["amplitude"]), 7)
+
+    def test_two_free_times(self):
+        """Start and delay both free, amplitude over noise 1,000, some samples cut: the chi-square is not above that of the
+        true values, and the values come back."""
+        config = wave.read_config({"second_pulse": {"amplitude": [8.0, 20.0], "delay": [2.0, 6.0]}, "time_jitter": 0.5,
+                                   "amplitude": [8.0, 20.0], "noise": {"sigma": 0.02, "correlation": 0.0}, "saturation": 15.0})
+        pulses = wave.generate_pulses(config, 60, 24)
+        cut = wave.saturated_samples(pulses["waveforms"], 15.0)
+        self.assertGreater(cut.any(axis=1).sum(), 10)
+        found = wave._fitted(config, pulses["waveforms"], 0.02 ** 2 * np.eye(10), cut, 61)[0]
+        for name in ("amplitude", "time", "second_amplitude", "second_delay"):
+            self.assertLess(np.median(np.abs(found[name] - pulses["truth"][name])), 0.05, name)
+
+        def chi2(v):
+            model = sum(v[a][:, None] * wave.template(config["pulse"], t) for a, t in (
+                ("amplitude", v["time"]), ("second_amplitude", v["time"] + v["second_delay"])))
+            return np.sum(np.where(cut, 0, (pulses["waveforms"] - model) / 0.02) ** 2, axis=1)
+        self.assertLess(np.max(chi2(found) - chi2(pulses["truth"])), 1e-6)
+
+    def test_one_pulse_seen_by_two(self):
+        """Where one pulse explains the data as well as two, the fit takes no second pulse, whatever the step."""
+        config = wave.read_config({"second_pulse": {}})
+        x = np.outer([3.0, 9.0, 17.0], wave.template(config["pulse"]))
+        for points in (31, 61, 100):
+            found, _ = wave._fitted(config, x, np.eye(10), None, points)
+            np.testing.assert_allclose(found["amplitude"], [3, 9, 17], atol=1e-6)
+            np.testing.assert_allclose(found["second_amplitude"], 0, atol=1e-6)
 
     @needs_scipy
     def test_posterior_mean(self):
@@ -246,6 +328,32 @@ class ComparisonTests(unittest.TestCase):
                 quoted.append(row["ratio_error"])
             self.assertAlmostEqual(np.mean(quoted) / np.std(ratios), 1.0, delta=0.25)
             self.assertAlmostEqual(np.mean(ratios), 1.5, delta=0.05)
+
+    def test_pull_summary_and_warnings(self):
+        """W21: coverage, its uncertainty against the scatter of toys with and without channels, and the warnings."""
+        rng = np.random.default_rng(5)
+        for channels in (0, 40):
+            fractions, quoted = [], []
+            for _ in range(300):
+                channel = rng.integers(channels, size=2000) if channels else None
+                pull = rng.standard_normal(2000) + (rng.standard_normal(channels)[channel] if channels else 0)
+                found = wave.pull_summary(pull, channel)
+                fractions.append(found["within_1_sigma"])
+                quoted.append(found["within_1_sigma_uncertainty"])
+            self.assertAlmostEqual(np.mean(quoted) / np.std(fractions), 1.0, delta=0.2)
+        pull = rng.standard_normal(50_000)
+        outside = np.arange(50_000) < 500
+        good = {"all": wave.pull_summary(pull), "in_domain": wave.pull_summary(pull[~outside]), "saturated": wave.pull_summary(pull[:0])}
+        self.assertAlmostEqual(good["all"]["width_68"], 1.0, delta=0.02)
+        self.assertEqual(wave.pull_warnings("time", good), [])
+        for factor, part in ((1.3, "all"), (0.7, "all"), (1.3, "in_domain"), (1.3, "saturated")):
+            warnings = wave.pull_warnings("time", {**good, part: wave.pull_summary(factor * pull)})
+            self.assertEqual(len(warnings), 1, warnings)
+            self.assertRegex(warnings[0], "time: .*% of .*sigma is not valid")
+        wild = np.where(outside, 100 * pull, pull)
+        parts = {"all": wave.pull_summary(wild), "in_domain": wave.pull_summary(wild[~outside]), "out_of_domain": wave.pull_summary(wild[outside])}
+        self.assertRegex(" ".join(wave.pull_warnings("time", parts)), "outside the training domain drive the pull width")
+        self.assertIsNone(wave.pull_summary(pull[:10], np.zeros(10, int))["within_1_sigma_uncertainty"])
 
     def test_sparse_and_falling_response(self):
         """A bin with few pulses has its count only; a response that does not rise has no resolution."""
@@ -340,6 +448,42 @@ class NetworkTests(unittest.TestCase):
                     self.assertAlmostEqual(pull["mean"], 0.0, delta=0.1)
                     self.assertAlmostEqual(pull["within_1_sigma"], 0.683, delta=0.05)
 
+    def test_warnings_of_the_report(self):
+        """W21: a warning where sigma is wrong, none on samples like training; W22: the lower limit of sigma acts on one
+        training pulse in 1,000 and leaves such samples as they are."""
+        for name, sample, expected in (("noise", "nominal", False), ("noise", "correlated", True), ("noise", "cut", True),
+                                       ("saturation", "nominal", False), ("two-pulses", "nominal", False),
+                                       ("channels", "same channels", False), ("channels", "held-out channels", True)):
+            with self.subTest(name=name, sample=sample):
+                config, report, model, metadata = study(name, "conv")
+                found = report["samples"][sample]
+                self.assertEqual(bool(found["warnings"]), expected, found["warnings"])
+                self.assertEqual(wave._summary(report)[sample]["warnings"], found["warnings"])
+                pull = found["targets"]["amplitude"]["pull"]
+                self.assertEqual(pull["in_domain"]["pulses"] + pull["out_of_domain"]["pulses"], 40_000)
+                self.assertEqual(pull["out_of_domain"]["pulses"], round(40_000 * found["out_of_domain_fraction"]))
+                if expected or name == "channels":
+                    continue
+                pulses = wave.generate_pulses(config, 40_000, 80, (9,))
+                limited = wave.estimate(model, metadata, pulses["waveforms"])
+                free = wave.estimate(model, {**metadata, "lowest_sigma": [0.0]}, pulses["waveforms"])
+                self.assertAlmostEqual(limited["sigma_raised"].mean(), 0.001, delta=0.001)
+                self.assertFalse(free["sigma_raised"].any())
+                self.assertGreaterEqual(limited["sigma"].min(), metadata["lowest_sigma"][0])
+                ours, plain = (wave.pull_summary((f["value"][:, 0] - pulses["truth"]["amplitude"]) / f["sigma"][:, 0])
+                               for f in (limited, free))
+                self.assertAlmostEqual(ours["within_1_sigma"], plain["within_1_sigma"], delta=0.002)
+                self.assertAlmostEqual(ours["width"], plain["width"], delta=0.01)
+
+    def test_time_against_the_converged_fit(self):
+        """W19: at amplitude / noise up to 200 the network does not beat the fit for the time (information bound)."""
+        _, report, _, _ = study("time", "conv")
+        part = report["samples"]["nominal"]["targets"]["time"]
+        inside = wave.combined_ratio(part["response"], -0.41, 0.41)  # sigma of the time is at most about 0.02
+        self.assertEqual(inside["bins"], 16)
+        self.assertGreater(inside["ratio"], 1 - 3 * inside["ratio_error"])
+        self.assertLess(inside["ratio"], 1.25)
+
     def test_saturated_pulses(self):
         """W9: in training; the flag is exact and the pull is right for both kinds. W10: not in training; the flag is there
         and the sigma is wrong."""
@@ -412,7 +556,8 @@ class NetworkTests(unittest.TestCase):
 
     def test_held_out_channels(self):
         """W13: both results in one report, no channel in common, and the held-out ones are worse."""
-        config, report, _, _ = study("channels", "conv")
+        config, report, _, metadata = study("channels", "conv")
+        self.assertEqual(metadata["grouping_key"], "channel")
         same, other = report["samples"]["same channels"], report["samples"]["held-out channels"]
         self.assertTrue(same["channels"]["seen_in_training"])
         self.assertFalse(other["channels"]["seen_in_training"])
@@ -421,7 +566,36 @@ class NetworkTests(unittest.TestCase):
         for sample, error in zip((same, other), errors):  # the channels, not the 40,000 pulses, set the uncertainty
             pulses = sample["targets"]["amplitude"]["errors"]["network"]
             self.assertGreater(error["uncertainty_between_channels"], 3 * pulses["rms_error_uncertainty"])
-        self.assertIn("optimal_filter_known_channel", other["targets"]["amplitude"]["errors"])
+            part = sample["targets"]["amplitude"]
+            self.assertEqual(sample["reference"], "optimal_filter_nominal_shape")  # which is not optimal here
+            known = part["interior_known_channel"]
+            self.assertGreater(known["ratio"], 1 + 3 * known["ratio_error"])
+            self.assertIn("network / optimal_filter_known_channel", wave._summary(report)["same channels"]["amplitude"][
+                "resolution_ratio_inside"])
+
+    def test_channels_of_the_samples(self):
+        """W23: training, validation and held-out channels are different; a sample that takes channels of training says how many."""
+        small = {"pulses": 600, "validation_pulses": 300, "epochs": 1}
+        config = wave.read_config({"channels": {}, "training": small, "test_pulses": 300, "bins": 2, "test_samples": {
+            "same": {}, "more of the same": {"channels": {"number": 40}}, "wider": {"channels": {"stretch_spread": 0.2}},
+            "others": {"channels": {"set": 1}}}})
+        made, original = [], wave.generate_pulses
+
+        def recorded(*arguments):
+            made.append((arguments[-1], original(*arguments)))
+            return made[-1][1]
+
+        with unittest.mock.patch.object(wave, "generate_pulses", recorded):
+            _, _, metadata = wave.run_study(config, 1)
+            report = wave.run_study(config, 1)[0]
+        self.assertIn("channel", metadata["split_manifest"])
+        gains = {stream: pulses["constants"]["gain"] for stream, pulses in made}
+        for a, b in (((1,), (2,)), ((1,), (3, 4)), ((2,), (3, 4))):
+            self.assertEqual(np.intersect1d(gains[a], gains[b]).size, 0, (a, b))
+        self.assertEqual(np.intersect1d(gains[(1,)], gains[(3, 2)]).size, 16)
+        found = {name: (s["channels"]["seen_in_training"], s["channels"]["number_seen_in_training"])
+                 for name, s in report["samples"].items()}
+        self.assertEqual(found, {"same": (True, 16), "more of the same": (True, 16), "wider": (True, 16), "others": (False, 0)})
 
     def test_checkpoint(self):
         """W14: the metadata of I7, and the same output after loading."""
@@ -485,12 +659,18 @@ class NetworkTests(unittest.TestCase):
             self.assertAlmostEqual(outside[1], 500, delta=80)
             again = run("--config", str(folder / "small.json"), "--out-dir", str(folder / "first"))
             self.assertEqual((again.returncode, json.loads(again.stdout)["status"]), (2, "rejected"))
-            wild = {**small, "training": {**small["training"], "learning_rate": 1e30}}
+            wild = {**small, "training": {**small["training"], "learning_rate": 1e14}}
             (folder / "wild.json").write_text(json.dumps(wild))
             out = run("--config", str(folder / "wild.json"), "--out-dir", str(folder / "wild"))
             self.assertEqual((out.returncode, json.loads(out.stdout)["status"]), (1, "failed"), out.stderr)
             self.assertNotIn("Traceback", out.stderr)
             self.assertEqual(list((folder / "wild").iterdir()), [])
+            limited = ("import resource, runpy, sys; resource.setrlimit(resource.RLIMIT_FSIZE, (20000, 20000)); "
+                       "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+            out = run("--config", str(folder / "small.json"), "--out-dir", str(folder / "full"), prefix=("-c", limited))
+            self.assertEqual((out.returncode, json.loads(out.stdout)["status"]), (1, "failed"), out.stderr)  # W24
+            self.assertIn("could not be written", out.stderr)
+            self.assertNotIn("Traceback", out.stderr)
 
 
 def run(*arguments, prefix=()):
@@ -518,6 +698,8 @@ class RefusalTests(unittest.TestCase):
                 ({"second_pulse": {"probability": 0}}, "probability"), ({"second_pulse": {"delays": [0, 1]}}, "delays"),
                 ({"channels": {"number": 0}}, "number"), ({"channels": {"set": -1}}, "set"),
                 ({"targets": ["time"]}, "targets"), ({"targets": []}, "targets"), ({"targets": [["amplitude"]]}, "targets"),
+                ({"noise": {"sigma": 1e200, "correlation": 0}}, "at most"), ({"amplitude": [0, 1e300]}, "at most"),
+                ({"noise": {"covariance": [[1e200] * 10] * 10}}, "at most"), ({"test_pulses": 10 ** 12}, "test_pulses"),
                 ({"network": {"kind": "rnn"}}, "kind"), ({"network": {"kernel": 4}}, "odd"),
                 ({"training": {"epochs": 0}}, "epochs"), ({"training": {"learning_rate": 0}}, "learning_rate"),
                 ({"test_samples": {}}, "test_samples"), ({"test_samples": {"a": {"bins": 3}}}, "bins"),
@@ -544,13 +726,16 @@ class RefusalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             for name, text in (("text.json", "{"), ("list.json", "[1]"), ("null.json", '{"pulse": null}'),
-                               ("network.json", '{"network": 3}')):
+                               ("network.json", '{"network": 3}'), ("coarse.json", '{"second_pulse": {}, "fit_grid": 3}')):
                 (folder / name).write_text(text)
             (folder / "binary.json").write_bytes(b"\xff\xfe\x00")
             (folder / "taken").mkdir()
             (folder / "taken" / "file").write_text("x")
             out_dir = ["--out-dir", str(folder / "out")]
             for arguments in ([], ["--example", "nothing"], ["--example", "noise"], ["--example", "noise", "--seed", "-1", *out_dir],
+                              ["--example", "noise", "--seed", str(2 ** 32), *out_dir],
+                              ["--example", "noise", "--threads", "99999999999", *out_dir],
+                              ["--config", str(folder / "coarse.json"), "--out-dir", str(folder / "coarse")],
                               ["--example", "noise", "--out-dir", str(folder / "taken")],
                               ["--example", "noise", "--out-dir", str(folder / "text.json")],
                               *(["--config", str(folder / f"{n}.json"), "--network", "conv", *out_dir]

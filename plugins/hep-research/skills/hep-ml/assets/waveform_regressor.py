@@ -7,7 +7,7 @@ inputs, and a result says nothing about real pulses until it is repeated on them
   generate_pulses     sampled pulses of known truth: shape (CR-(RC)^n or a table), correlated noise, time jitter, a second
                       pulse, saturation, channels with their own gain and shape
   optimal_filter, filter_estimate   weights R^-1 g / (g^T R^-1 g) and sigma; saturated samples are left out per pulse
-  template_fit        bounded least squares with free time and an optional second pulse, by a scan of the times
+  template_fit        bounded least squares with free time and an optional second pulse: a scan of the times, then a refinement
   posterior_mean_flat smallest mean squared error for one pulse of known shape and a flat spectrum
   PulseNetwork        small convolutional or dense network; output mean and log(sigma) per target
   train_regressor     trains it on your own arrays through training_models.build_model and training_loop.fit
@@ -20,7 +20,15 @@ the spread divided by the slope of the response, and network and filter are comp
 inside the training range. For one pulse of known shape in Gaussian noise no estimator can beat the filter in this
 quantity; a network that does has seen the truth. The reference uses the covariance of the sample under test, and the
 ranges the network was trained on where it has free parameters. The predicted sigma describes pulses like those of training.
-Channels count as single trials: the result on held-out channels has the uncertainty of their number, not of the pulses.
+Free times: the reference must be converged, or the network seems to win. The fit is made with fit_grid points per time and
+with half that step; if an RMS error differs by more than a third of its statistical error, the comparison is refused.
+Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
+the extreme pulls, but they do not restore the coverage: on held-out channels of the example only about 6 of 10 pulses lie
+within one sigma, flagged or not. Read the coverage and the warnings, not only the pull width, which a few pulses can drive.
+Channels count as single trials. uncertainty_between_channels covers the choice of the test channels only. The choice of the
+training channels adds more, about 0.3 in RMS error with the 16 of the example, and shows only when the training is repeated
+with other channels (--seed). There the validation channels are held out too. The reference for channels has the nominal
+shape and is not optimal, so a ratio below 1 is possible; interior_known_channel compares with the filter of each channel.
 How close the network comes to the ideal shrinkage at the edges depends on the number of training pulses.
 A saturated pulse keeps its estimate and is flagged; without a saturation level nothing is checked, and the output says so.
 The level is an upper one: change the sign of negative pulses first.
@@ -31,6 +39,7 @@ Examples: single-pulse, saturation, two-pulses, noise (trained on white, tested 
 channels next to those of training). It writes OUT/checkpoint.pt and OUT/report.json and prints a JSON summary, always
 labelled synthetic. load_model of training_loop reads the checkpoint after `import waveform_regressor`; assets/inference.py
 does not know this model class. Exit codes: 0 ok; 1 training gave no finite result; 2 bad input; 3 PyTorch missing.
+One seed gives the same numbers on the same processor type and library versions only.
 Method: <plugin root>/skills/hep-ml/references/detector-signal-ml.md
 """
 from __future__ import annotations
@@ -50,6 +59,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import argparse
 import copy
+import itertools
 import json
 import math
 import sys
@@ -87,12 +97,15 @@ DEFAULTS = {
     "training": {"pulses": 200000, "validation_pulses": 20000, "epochs": 30, "batch_size": 512, "learning_rate": 0.005},
     "test_pulses": 40000,
     "bins": 20,
-    "fit_grid": 61,  # points of the time scan of the template fit, per free time
+    "fit_grid": 61,  # points of the time scan of the template fit, per free time; the best points are refined.
+                     # With both time_jitter and second_pulse the scan has fit_grid^2 points: minutes per 1,000 pulses
     "test_samples": {"nominal": {}},  # name -> changes of pulse, noise, amplitude, time_jitter, second_pulse, saturation, channels
 }
 OPTIONAL_SECTIONS = {"second_pulse": {"amplitude": [0.0, 20.0], "delay": [0.0, 6.0], "probability": 1.0},
                      "channels": {"number": 16, "gain_spread": 0.05, "stretch_spread": 0.1, "set": 0}}
 GENERATOR_KEYS = ("pulse", "noise", "amplitude", "time_jitter", "second_pulse", "saturation", "channels")
+LARGEST = 1e15  # of any number in the configuration: its square still fits single precision
+VALIDATION_CHANNELS = -1  # their set; a configuration can name only sets from 0
 WHITE = {"sigma": 1.0, "correlation": 0.0}
 EXAMPLES = {
     "single-pulse": {},
@@ -109,14 +122,16 @@ EXAMPLES = {
 def _number(value, name, low=-math.inf, above=None) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < low:
         raise InputError(f"{name}: need a finite number{'' if low == -math.inf else f' of at least {low}'}, not {value!r}")
+    if abs(value) > LARGEST:
+        raise InputError(f"{name}: must be at most {LARGEST:g} in size, not {value!r}")
     if above is not None and value <= above:
         raise InputError(f"{name}: must be above {above}, not {value!r}")
     return float(value)
 
 
-def _whole(value, name, low) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < low:
-        raise InputError(f"{name}: need a whole number of at least {low}, not {value!r}")
+def _whole(value, name, low, high=10 ** 9) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise InputError(f"{name}: need a whole number from {low} to {high}, not {value!r}")
     return value
 
 
@@ -285,8 +300,8 @@ def noise_covariance(noise: dict, samples: int, name: str = "noise") -> np.ndarr
             matrix = np.array(noise["covariance"], dtype=float)
         except (TypeError, ValueError):
             raise InputError(f"{name}.covariance: need a matrix of numbers") from None
-        if matrix.shape != (samples, samples) or not np.all(np.isfinite(matrix)):
-            raise InputError(f"{name}.covariance: need {samples} x {samples} finite numbers")
+        if matrix.shape != (samples, samples) or not np.all(np.abs(matrix) <= LARGEST ** 2):
+            raise InputError(f"{name}.covariance: need {samples} x {samples} finite numbers of at most {LARGEST ** 2:g}")
         if np.max(np.abs(matrix - matrix.T)) > 1e-12 * np.max(np.abs(matrix)):
             raise InputError(f"{name}.covariance: not symmetric")
     else:
@@ -310,11 +325,11 @@ def noise_covariance(noise: dict, samples: int, name: str = "noise") -> np.ndarr
 
 
 def channel_constants(channels: dict, seed: int) -> dict:
-    """Gain and time stretch of each channel, log-normal around 1. Another "set" gives other channels."""
-    rng = np.random.default_rng([seed, 4, channels["set"] + 1])
-    n = channels["number"]
-    return {"gain": np.exp(channels["gain_spread"] * rng.standard_normal(n)),
-            "stretch": np.exp(channels["stretch_spread"] * rng.standard_normal(n))}
+    """Gain and time stretch of each channel, log-normal around 1. Channel number i of a "set" is the same however many
+    channels there are, and depends on the spreads only through their size: for channels unlike others take another set."""
+    normal = np.array([np.random.default_rng([seed, 4, channels["set"] + 1, i]).standard_normal(2)
+                       for i in range(channels["number"])])
+    return {"gain": np.exp(channels["gain_spread"] * normal[:, 0]), "stretch": np.exp(channels["stretch_spread"] * normal[:, 1])}
 
 
 def saturated_samples(waveforms, level) -> np.ndarray:
@@ -384,54 +399,132 @@ def filter_estimate(waveforms, shape, covariance, saturated=None) -> tuple[np.nd
     return value, sigma
 
 
-def _bounded_minimum(fisher: np.ndarray, linear: np.ndarray, bounds) -> np.ndarray:
-    """Minimum of a^T F a - 2 a^T b inside the bounds, for one or two amplitudes; linear [N, K]."""
+def _profile(measured, columns, bounds) -> tuple[np.ndarray, np.ndarray]:
+    """(amplitudes [N, G, K], chi2 [N, G]) of the best amplitudes inside the bounds, for whitened pulses measured [N, S] and
+    whitened unit pulses columns, [G, S, K] for all pulses or [N, G, S, K]; K is 1 or 2."""
     low, high = np.asarray(bounds, dtype=float).T
+    fisher = np.einsum("...sk,...sl->kl...", columns, columns)
+    if columns.ndim == 3:
+        linear = (measured @ np.moveaxis(columns, 1, 0).reshape(measured.shape[1], -1)).reshape(len(measured), -1, len(low))
+    else:
+        linear = np.einsum("ns,ngsk->ngk", measured, columns)
+    linear = np.moveaxis(linear, -1, 0)
+
+    def alone(k, rest):  # the best amplitude k when the other one is fixed
+        size = np.broadcast_to(fisher[k, k], rest.shape)
+        return np.clip(np.divide(rest, size, out=np.full(rest.shape, low[k]), where=size > 0), low[k], high[k])
+
     if len(low) == 1:
-        return np.clip(linear / fisher[0, 0], low, high) if fisher[0, 0] > 0 else np.full_like(linear, low[0])
-    candidates = []
-    for fixed, other in ((0, 1), (1, 0)):  # the minimum on each side of the rectangle
-        for end in (low[fixed], high[fixed]):
-            side = np.empty_like(linear)
-            side[:, fixed] = end
-            rest = linear[:, other] - fisher[fixed, other] * end
-            side[:, other] = np.clip(rest / fisher[other, other], low[other], high[other]) if fisher[other, other] > 0 \
-                else low[other]
-            candidates.append(side)
-    objective = [np.einsum("ni,ij,nj->n", a, fisher, a) - 2 * np.sum(a * linear, axis=1) for a in candidates]
-    best = np.stack(candidates)[np.argmin(objective, axis=0), np.arange(len(linear))]
-    if np.linalg.det(fisher) > 1e-12 * fisher[0, 0] * fisher[1, 1]:  # otherwise the minimum is reached on a side too
-        inside = linear @ np.linalg.inv(fisher)
-        free = np.all((inside >= low) & (inside <= high), axis=1)
-        best[free] = inside[free]
-    return best
+        best = alone(0, linear[0])
+        return best[..., None], np.sum(measured ** 2, axis=1)[:, None] + best * (best * fisher[0, 0] - 2 * linear[0])
+    (f, g), (_, h) = fisher
+
+    def value(a, b):
+        return a * (f * a + 2 * (g * b - linear[0])) + b * (h * b - 2 * linear[1])
+
+    total = np.sum(measured ** 2, axis=1)[:, None]
+    pairs = [(alone(0, linear[0] - g * low[1]), np.full(linear[0].shape, low[1]))]  # the four sides
+    pairs += [(np.full(linear[0].shape, end), alone(1, linear[1] - g * end)) for end in (high[0], low[0])]
+    pairs += [(alone(0, linear[0] - g * high[1]), np.full(linear[0].shape, high[1]))]
+    determinant = f * h - g * g
+    regular = determinant > 1e-12 * f * h  # otherwise the minimum is reached on a side too
+    safe = np.where(regular, determinant, 1.0)
+    a, b = (h * linear[0] - g * linear[1]) / safe, (f * linear[1] - g * linear[0]) / safe
+    best = regular & (a >= low[0]) & (a <= high[0]) & (b >= low[1]) & (b <= high[1])
+    first, second, objective = np.where(best, a, 0.0), np.where(best, b, 0.0), np.where(best, value(a, b), np.inf)
+    for a, b in pairs:  # the first of equal ones: no second pulse where the data do not need one
+        this = value(a, b)
+        lower = (this < objective - 1e-11 * total) & ~best
+        first, second = np.where(lower, a, first), np.where(lower, b, second)
+        objective = np.where(lower, this, objective)
+    return np.stack([first, second], axis=-1), total + objective
 
 
-def template_fit(waveforms, designs, covariance, bounds, saturated=None) -> dict:
-    """Least squares with the noise covariance over a scan: designs [G, S, K] has the K <= 2 unit pulses for every point of
-    the scan of the times; the amplitudes stay within bounds [[low, high], ...].
+def _starts(chi2, sizes) -> np.ndarray:
+    """[N, up to 3] the lowest local minima of a scan, chi2 [N, G] with G points on a grid of these sizes; -1 fills up."""
+    grid = chi2.reshape(-1, *sizes)
+    padded = np.pad(grid, [(0, 0)] + [(1, 1)] * len(sizes), constant_values=np.inf)
+    lowest = np.ones(grid.shape, dtype=bool)
+    for shift in itertools.product((0, 1, 2), repeat=len(sizes)):
+        lowest &= grid <= padded[(slice(None), *(slice(o, o + n) for o, n in zip(shift, sizes)))]
+    masked = np.where(lowest.reshape(chi2.shape), chi2, np.inf)
+    chosen = np.argsort(masked, axis=1)[:, :3]
+    return np.where(np.isfinite(np.take_along_axis(masked, chosen, axis=1)), chosen, -1)
 
-    Returns amplitudes [N, K], point [N] (index into the scan) and chi2 [N]. Saturated samples are left out; a pulse without
-    any other sample gets NaN."""
-    waveforms, designs = np.asarray(waveforms, dtype=float), np.asarray(designs, dtype=float)
-    n, k = len(waveforms), designs.shape[2]
-    if k > 2:
-        raise InputError("template_fit handles one or two pulses")
-    amplitudes, point, chi2 = np.full((n, k), np.nan), np.zeros(n, dtype=int), np.full(n, np.inf)
+
+def _refined(measured, whiten, design, bounds, points, step, low, high) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(amplitudes, points [M, D], chi2) at the minimum near each start. In every round the lowest of the neighbours at one
+    step and of the minimum of the parabola through them becomes the new start. The step shrinks by 4 when the start or a
+    short move of the parabola wins, and by 1.5 after a long one, which may still be on its way along a valley."""
+    d = points.shape[1]
+    shifts = np.array(list(itertools.product((0, -1, 1), repeat=d)), dtype=float)  # the first one is the start itself
+    index = {tuple(int(v) for v in shift): i for i, shift in enumerate(shifts)}
+    unit = np.eye(d, dtype=int)
+    size, points, last = np.ones(len(points)), points.copy(), np.full(len(points), np.inf)
+    result = np.zeros((len(points), len(bounds)))
+
+    def at(rows, places):
+        columns = np.einsum("st,mptk->mpsk", whiten, design(places.reshape(-1, d)).reshape(*places.shape[:2], whiten.shape[1], -1))
+        return _profile(measured[rows], columns, bounds)
+
+    for _ in range(60):
+        rows = np.flatnonzero(size > 1e-6)
+        if not len(rows):
+            break
+        scale = size[rows, None, None] * step
+        places = np.clip(points[rows, None] + shifts * scale, low, high)
+        amplitudes, chi2 = at(rows, places)
+        up, down = (np.stack([chi2[:, index[tuple(sign * u)]] for u in unit], axis=1) for sign in (1, -1))
+        slope, curvature = (up - down) / 2, np.zeros((len(rows), d, d))
+        curvature[:, range(d), range(d)] = up - 2 * chi2[:, :1] + down
+        if d == 2:
+            corner = [chi2[:, index[c]] for c in ((1, 1), (-1, -1), (1, -1), (-1, 1))]
+            curvature[:, 0, 1] = curvature[:, 1, 0] = (corner[0] + corner[1] - corner[2] - corner[3]) / 4
+        bent = np.all(np.linalg.eigvalsh(curvature) > 0, axis=1)
+        curvature[~bent] = np.eye(d)
+        move = np.clip(np.where(bent[:, None], -np.linalg.solve(curvature, slope[..., None])[..., 0], 0.0), -1, 1)
+        guess = np.clip(points[rows, None] + move[:, None] * scale, low, high)
+        more, value = at(rows, guess)
+        places, amplitudes = np.concatenate([places, guess], axis=1), np.concatenate([amplitudes, more], axis=1)
+        chi2 = np.concatenate([chi2, value], axis=1)
+        best, all_rows = np.argmin(chi2, axis=1), np.arange(len(rows))
+        points[rows], result[rows], last[rows] = places[all_rows, best], amplitudes[all_rows, best], chi2[all_rows, best]
+        long = np.any(np.abs(move) >= 0.5, axis=1)
+        size[rows] /= np.where(best == 0, 4.0, np.where(best == len(shifts), np.where(long, 1.5, 4.0), 1.0))
+    return result, points, last
+
+
+def template_fit(waveforms, design, axes, covariance, bounds, saturated=None) -> dict:
+    """Least squares with the noise covariance. design(points [M, D]) gives the K <= 2 unit pulses [M, S, K] for M points of
+    the D <= 2 free times; axes: the scan, D rising lists of evenly spaced times, whose ends limit the times. The three
+    lowest local minima of the scan are refined. The amplitudes stay within bounds [[low, high], ...]; where one pulse
+    explains the data as well as two, the second amplitude is the smallest one allowed.
+
+    Returns amplitudes [N, K], times [N, D] and chi2 [N]. Saturated samples are left out; a pulse without any other sample
+    gets NaN. The scan must be fine enough to find the right minimum: repeat it with half the step."""
+    waveforms, axes = np.asarray(waveforms, dtype=float), [np.asarray(a, dtype=float) for a in axes]
+    n, d, k = len(waveforms), len(axes), len(bounds)
+    if k > 2 or not 1 <= d <= 2 or any(len(a) < 2 for a in axes):
+        raise InputError("template_fit handles one or two pulses with one or two free times and at least two points for each")
+    scan = np.stack([a.reshape(-1) for a in np.meshgrid(*axes, indexing="ij")], axis=1)
+    low, high, step = (np.array(v) for v in zip(*((a[0], a[-1], a[1] - a[0]) for a in axes)))
+    shapes = design(scan)
+    amplitudes, times, chi2 = np.full((n, k), np.nan), np.full((n, d), np.nan), np.full(n, np.inf)
     for rows, usable in _patterns(saturated, *waveforms.shape):
         if not len(usable):
             continue
         whiten = np.linalg.inv(np.linalg.cholesky(covariance[np.ix_(usable, usable)]))
-        measured = waveforms[np.ix_(rows, usable)] @ whiten.T
-        total = np.sum(measured ** 2, axis=1)
-        for g, design in enumerate(designs):
-            columns = whiten @ design[usable]
-            fisher, linear = columns.T @ columns, measured @ columns
-            a = _bounded_minimum(fisher, linear, bounds)
-            value = total + np.einsum("ni,ij,nj->n", a, fisher, a) - 2 * np.sum(a * linear, axis=1)
-            better = value < chi2[rows]
-            chi2[rows[better]], point[rows[better]], amplitudes[rows[better]] = value[better], g, a[better]
-    return {"amplitudes": amplitudes, "point": point, "chi2": chi2}
+        columns = np.einsum("st,gtk->gsk", whiten, shapes[:, usable])
+        for some in np.array_split(rows, math.ceil(len(rows) * len(scan) / 100_000)):
+            measured = waveforms[np.ix_(some, usable)] @ whiten.T
+            starts = _starts(_profile(measured, columns, bounds)[1], [len(a) for a in axes])
+            pulse, rank = np.nonzero(starts >= 0)
+            a, t, value = _refined(measured[pulse], whiten, lambda points: design(points)[:, usable], bounds,
+                                   scan[starts[pulse, rank]], step, low, high)
+            order = np.lexsort((value, pulse))
+            first = order[np.unique(pulse[order], return_index=True)[1]]  # the lowest minimum of each pulse
+            amplitudes[some], times[some], chi2[some] = a[first], t[first], value[first]
+    return {"amplitudes": amplitudes, "times": times, "chi2": chi2}
 
 
 def posterior_mean_flat(value, sigma, low: float, high: float) -> np.ndarray:
@@ -514,7 +607,7 @@ def train_regressor(train, validation, target_names, *, saturation=None, network
     """Train on your own pulses. train and validation: (waveforms [N, S], targets [N, K]) from different groups, for example
     runs or channels; this function cannot see whether they are. groups: one name per training pulse, for the thresholds
     of the training domain. Weights of pulses are not supported: the spectrum of the training pulses is the prior of the
-    estimate. Returns (model, state of training_loop.fit, metadata for save_checkpoint)."""
+    estimate. grouping_key names what the groups are. Returns (model, state of training_loop.fit, metadata for save_checkpoint)."""
     if torch is None:
         raise ModuleNotFoundError("PyTorch is needed for training", name="torch")
     network = _merged(DEFAULTS["network"], network or {}, "network")
@@ -556,6 +649,8 @@ def train_regressor(train, validation, target_names, *, saturation=None, network
     settings = FitSettings(epochs=training["epochs"], learning_rate=training["learning_rate"],
                            validation_name="val_gaussian_loss")
     state = fit(model, batches, validation_loss, gaussian_loss, settings, on_epoch)
+    sigma = np.exp(predict(model, inputs, output_kind="raw")[:, y.shape[1]:])
+    lowest = np.nan_to_num(np.quantile(sigma, 0.001, axis=0), nan=0.0, posinf=0.0)
     metadata = {
         "task": "regression", "model": model_config, "features": features, "units": {}, "labels": list(target_names),
         "preprocessing": [step], "training_domain": domain_record(x.astype(float), groups, 0.99, seed),
@@ -563,7 +658,7 @@ def train_regressor(train, validation, target_names, *, saturation=None, network
         "weights": {"source": "none", "negative_weight_treatment": "none-present", "used_in": []},
         "seeds": seeds, "precision": "fp32", "grouping_key": grouping_key,
         "split_manifest": "none: training and validation arrays were given by the caller", "split_manifest_sha256": "",
-        "saturation_level": saturation, "output": "mean of each target, then log(sigma) of each target"}
+        "saturation_level": saturation, "lowest_sigma": lowest.tolist(), "output": "mean of each target, then log(sigma) of each target"}
     return model, state, metadata
 
 
@@ -572,7 +667,10 @@ def estimate(model, metadata: dict, waveforms, *, saturation=None, check_domain=
 
     saturated: a sample is at the level of training or, if training had none, at the one given here; None without a level.
     out_of_domain: the waveform is unlike those of training (check_surrogate_domain.DomainModel, which by construction
-    flags about 1% of ordinary pulses); None when not checked. A flagged pulse keeps its estimate; its sigma is not tested."""
+    flags about 1% of ordinary pulses); None when not checked. A flagged pulse keeps its estimate, but its sigma is not valid.
+    Leaving flagged pulses out removes the extreme pulls and does not restore the coverage on pulses unlike those of training,
+    for example of other channels. sigma is at least metadata["lowest_sigma"], which one training pulse in 1,000 falls below;
+    sigma_raised marks the pulses where this limit acts."""
     waveforms = _checked_waveforms(waveforms, metadata["model"]["samples"])
     trained_level = metadata["saturation_level"]
     if trained_level is not None and saturation is not None and saturation != trained_level:
@@ -586,7 +684,8 @@ def estimate(model, metadata: dict, waveforms, *, saturation=None, check_domain=
         from check_surrogate_domain import DomainModel
         status, _ = DomainModel.from_dict(metadata["training_domain"]["model"]).classify(waveforms)
         outside = np.array([s != "inside" for s in status], dtype=bool)
-    return {"value": outputs[:, :k], "sigma": np.exp(outputs[:, k:]), "out_of_domain": outside,
+    sigma, lowest = np.exp(outputs[:, k:]), np.asarray(metadata["lowest_sigma"])
+    return {"value": outputs[:, :k], "sigma": np.maximum(sigma, lowest), "sigma_raised": sigma < lowest, "out_of_domain": outside,
             "saturated": None if level is None else saturated_samples(waveforms, level).any(axis=1)}
 
 
@@ -641,15 +740,42 @@ def combined_ratio(rows: list[dict], low: float, high: float) -> dict:
             "ratio_error": math.sqrt(sum(r["ratio_error"] ** 2 for r in chosen)) / len(chosen)}
 
 
-def pull_summary(pull) -> dict:
-    """Pull (value - truth) / sigma: mean, width (standard deviation), and the fractions within one and two sigma (0.683 and
-    0.954 for a Gaussian)."""
+def pull_summary(pull, channel=None) -> dict:
+    """Pull (value - truth) / sigma: mean, width (standard deviation, which few pulses can drive), width_68 (half the distance
+    between the 16% and 84% quantiles), and the fractions within one and two sigma (0.683 and 0.954 for a Gaussian). The
+    uncertainty of the first fraction counts channels as single trials when they are given; None for a single channel."""
     n = len(pull)
     if n < 2:
-        return {"pulses": n, "mean": None, "width": None, "within_1_sigma": None, "within_2_sigma": None}
-    size = np.abs(pull)
+        return {"pulses": n, "mean": None, "width": None, "width_68": None, "within_1_sigma": None,
+                "within_1_sigma_uncertainty": None, "within_2_sigma": None}
+    inside = np.abs(pull) <= 1
+    fraction = float(inside.mean())
+    if channel is None:
+        error = math.sqrt(fraction * (1 - fraction) / n)
+    else:
+        index = np.unique(channel, return_inverse=True)[1]
+        excess = np.bincount(index, weights=inside - fraction)
+        error = float(math.sqrt(excess @ excess * len(excess) / (len(excess) - 1)) / n) if len(excess) > 1 else None
+    quarter = np.quantile(pull, [0.15865525, 0.84134475])
     return {"pulses": n, "mean": float(np.mean(pull)), "width": float(np.std(pull, ddof=1)),
-            "within_1_sigma": float(np.mean(size <= 1)), "within_2_sigma": float(np.mean(size <= 2))}
+            "width_68": float(quarter[1] - quarter[0]) / 2, "within_1_sigma": fraction, "within_1_sigma_uncertainty": error,
+            "within_2_sigma": float(np.mean(np.abs(pull) <= 2))}
+
+
+def pull_warnings(name: str, pull: dict) -> list[str]:
+    """What the pulls of one target say against its sigma. A coverage counts as wrong when it differs from 0.683 by more than
+    three of its uncertainties and by more than 0.02; a posterior that is not Gaussian can differ by less."""
+    found = []
+    for part, text in (("all", "of all pulses"), ("in_domain", "of the pulses inside the training domain"),
+                       ("saturated", "of the saturated pulses")):
+        fraction, error = (pull.get(part) or {}).get("within_1_sigma"), (pull.get(part) or {}).get("within_1_sigma_uncertainty")
+        if error is not None and abs(fraction - 0.683) > max(3 * error, 0.02):
+            found.append(f"{name}: {100 * fraction:.1f}% {text} lie within one predicted sigma, not 68.3%; sigma is not valid here")
+    outside, inside = pull.get("out_of_domain") or {}, pull.get("in_domain") or {}
+    if outside.get("width") and inside.get("width") and pull["all"]["width"] > 1.2 * inside["width"]:
+        found.append(f"{name}: a few pulses outside the training domain drive the pull width {pull['all']['width']:.3g}; "
+                     f"without them it is {inside['width']:.3g}")
+    return found
 
 
 def _error_summary(error) -> dict | None:
@@ -664,38 +790,79 @@ def _error_summary(error) -> dict | None:
 
 def _channel_summary(error, channel) -> dict:
     """RMS error with every channel counted once, and its uncertainty from the differences between channels. With few
-    channels this is much larger than the statistical error of the pulses; None for a single channel."""
+    channels this is much larger than the statistical error of the pulses; None for a single channel. It covers the choice
+    of these channels, not that of the training channels, which needs repeated trainings."""
     square = np.array([np.mean(error[channel == c] ** 2) for c in np.unique(channel)])
     rms = math.sqrt(square.mean())
     spread = float(square.std(ddof=1) / math.sqrt(len(square)) / (2 * rms)) if len(square) > 1 else None
     return {"rms_error": rms, "uncertainty_between_channels": spread, "largest_rms_error": math.sqrt(square.max())}
 
 
+def _fit_convergence(coarse: dict, fine: dict, truth: dict, names, delay_edges) -> dict:
+    """{target: {part: [relative change of the RMS error with half the step, tolerance]}}. The tolerance is a third of the
+    statistical error of that RMS error, so the numerical error of the reference stays invisible next to it."""
+    out: dict = {}
+    for name in names:
+        square, half = (coarse[name] - truth[name]) ** 2, (fine[name] - truth[name]) ** 2
+        parts = {"all": np.isfinite(half)}
+        if delay_edges is not None:
+            delay = truth["second_delay"]
+            parts.update({f"second delay {a:g} to {b:g}": parts["all"] & (delay >= a) & (delay < b)
+                          for a, b in zip(delay_edges[:-1], delay_edges[1:])})
+        out[name] = {}
+        for part, rows in parts.items():
+            mean = half[rows].mean() if rows.sum() >= 30 else 0.0
+            if mean > 0:
+                out[name][part] = [float(abs(math.sqrt(square[rows].mean() / mean) - 1)),
+                                   float(half[rows].std() / math.sqrt(rows.sum()) / (2 * mean) / 3)]
+    return out
+
+
+def _fitted(config: dict, waveforms, covariance, saturated, steps: int) -> tuple[dict, dict]:
+    """({truth name: values}, {time: step}) of the template fit, bounded to the ranges of training."""
+    pulse, second, jitter = config["pulse"], config["second_pulse"], config["time_jitter"]
+    axes, bounds = {}, [config["amplitude"]]
+    if jitter > 0:
+        axes["time"] = np.linspace(-jitter, jitter, steps)
+    if second:
+        axes["second_delay"] = np.linspace(*second["delay"], steps)
+        low, high = second["amplitude"]
+        bounds.append([low, high] if second["probability"] == 1 else [min(low, 0.0), max(high, 0.0)])
+
+    def design(points):
+        start = points[:, 0] if jitter > 0 else np.zeros(len(points))
+        return np.stack([template(pulse, start)] + ([template(pulse, start + points[:, -1])] if second else []), axis=2)
+
+    found = template_fit(waveforms, design, list(axes.values()), covariance, bounds, saturated)
+    values = {"amplitude": found["amplitudes"][:, 0], **{key: found["times"][:, i] for i, key in enumerate(axes)}}
+    if second:
+        values["second_amplitude"] = found["amplitudes"][:, 1]
+    return values, {key: float(a[1] - a[0]) for key, a in axes.items()}
+
+
 def classical_estimates(config: dict, sample: dict, pulses: dict, saturated) -> tuple[dict, dict]:
     """({name: {truth name: values}}, facts). The model of the pulses is that of training (shape, ranges, number of pulses);
-    the noise covariance is that of the sample. The first entry is the reference of the comparison."""
+    the noise covariance is that of the sample. The first entry is the reference of the comparison. A template fit that is
+    not converged raises InputError; facts["fit"] has its steps and the change with half the step, whose result is used."""
     pulse, second = config["pulse"], config["second_pulse"]
     shape, x = template(pulse), pulses["waveforms"]
     covariance = noise_covariance(sample["noise"], pulse["samples"])
     facts = {"filter_sigma": optimal_filter(shape, covariance)[1]}
-    jitter, steps = config["time_jitter"], config["fit_grid"]
-    if jitter > 0 or second:
-        starts = np.linspace(-jitter, jitter, steps) if jitter > 0 else np.zeros(1)
-        delays = np.linspace(*second["delay"], steps) if second else np.zeros(1)
-        grid = np.array([(t, d) for t in starts for d in delays])
-        columns, bounds = [template(pulse, grid[:, 0])], [config["amplitude"]]
-        if second:
-            columns.append(template(pulse, grid[:, 0] + grid[:, 1]))
-            low, high = second["amplitude"]
-            bounds.append([low, high] if second["probability"] == 1 else [min(low, 0.0), max(high, 0.0)])
-        fitted = template_fit(x, np.stack(columns, axis=2), covariance, bounds, saturated)
-        values = {"amplitude": fitted["amplitudes"][:, 0], "time": grid[fitted["point"], 0]}
-        if second:
-            values.update(second_amplitude=fitted["amplitudes"][:, 1], second_delay=grid[fitted["point"], 1])
-        facts["scan_points"] = len(grid)
+    if config["time_jitter"] > 0 or second:
+        steps = config["fit_grid"]
+        (coarse, step), (values, _) = (_fitted(config, x, covariance, saturated, n) for n in (steps, 2 * steps - 1))
+        edges = np.linspace(*sample["second_pulse"]["delay"], 7) if sample["second_pulse"] else None
+        names = [t for t in config["targets"] if t in pulses["truth"]]
+        facts["fit"] = {"step": step, "change_with_half_the_step": _fit_convergence(coarse, values, pulses["truth"], names, edges)}
+        for name, parts in facts["fit"]["change_with_half_the_step"].items():
+            for part, (change, limit) in parts.items():
+                if not change <= limit:
+                    raise InputError(f"the template fit is not converged with fit_grid {steps}, so it is no fair reference: half the "
+                                     f"step changes the RMS error of {name} ({part}) by {change:.2%}, more than {limit:.2%}; "
+                                     "raise fit_grid")
         return {"template_fit": values}, facts
     value, error = filter_estimate(x, shape, covariance, saturated)
-    out = {"optimal_filter": {"amplitude": value}}
+    out = {"optimal_filter_nominal_shape" if sample["channels"] else "optimal_filter": {"amplitude": value}}
     trained = noise_covariance(config["noise"], pulse["samples"])
     if not np.array_equal(trained, covariance):
         out["optimal_filter_training_noise"] = {"amplitude": filter_estimate(x, shape, trained, saturated)[0]}
@@ -722,17 +889,19 @@ def _edge_summary(truth, estimators: dict, low: float, high: float) -> dict:
         for name, v in estimators.items()} if rows.sum() > 1 else None}
 
 
-def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> dict:
-    """The report on one test sample: network and classical estimates on the same pulses."""
+def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict, classical=None) -> dict:
+    """The report on one test sample: network and classical estimates on the same pulses. classical: the result of
+    classical_estimates, if it is there already."""
     x, level, shift = pulses["waveforms"], sample["saturation"], pulses["truth"]
     found = estimate(model, metadata, x, saturation=level)
-    classical, facts = classical_estimates(config, sample, pulses, None if level is None else saturated_samples(x, level))
+    classical, facts = classical or classical_estimates(config, sample, pulses, None if level is None else saturated_samples(x, level))
     reference_name = next(iter(classical))
     flagged = np.zeros(len(x), dtype=bool) if found["saturated"] is None else found["saturated"]
+    channel, outside = pulses["channel"] if sample["channels"] else None, found["out_of_domain"]
     report = {"pulses": len(x), "reference": reference_name, **facts,
               "saturation_checked": found["saturated"] is not None, "saturated_pulses": int(flagged.sum()),
-              "out_of_domain_fraction": None if found["out_of_domain"] is None else float(found["out_of_domain"].mean()),
-              "targets": {}}
+              "out_of_domain_fraction": None if outside is None else float(outside.mean()),
+              "sigma_raised_fraction": float(found["sigma_raised"].any(axis=1).mean()), "warnings": [], "targets": {}}
     limits = {"amplitude": config["amplitude"], "time": [-config["time_jitter"], config["time_jitter"]]}
     if config["second_pulse"]:
         limits.update(second_amplitude=config["second_pulse"]["amplitude"], second_delay=config["second_pulse"]["delay"])
@@ -740,11 +909,17 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
         truth, value, sigma = shift[name], found["value"][:, k], found["sigma"][:, k]
         usable = np.all([np.isfinite(e[name]) for e in classical.values()], axis=0)  # the same pulses for all estimators
         pull = (value - truth) / sigma
+
+        def pulls(rows):
+            return pull_summary(pull[rows], None if channel is None else channel[rows])
+
         low, high = limits[name]
         part = {"without_classical_estimate": int((~usable).sum()),
                 "outside_training_range": int(np.sum((truth < low) | (truth > high))),  # in the errors, in no bin below
-                "pull": {"all": pull_summary(pull), "not_saturated": pull_summary(pull[~flagged]),
-                         "saturated": pull_summary(pull[flagged])}}
+                "pull": {"all": pulls(slice(None)), "not_saturated": pulls(~flagged), "saturated": pulls(flagged),
+                         "in_domain": None if outside is None else pulls(~outside),
+                         "out_of_domain": None if outside is None else pulls(outside)}}
+        report["warnings"] += pull_warnings(name, part["pull"])
         kept, truth, value, sigma = flagged[usable], truth[usable], value[usable], sigma[usable]
         estimators = {"network": value, **{key: e[name][usable] for key, e in classical.items()}}
 
@@ -759,6 +934,9 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
         if name == "amplitude":
             margin = facts["filter_sigma"]
             part["interior"] = combined_ratio(part["response"], low + 3 * margin, high - 3 * margin)
+            if "optimal_filter_known_channel" in estimators:
+                known = response_table(truth, value, estimators["optimal_filter_known_channel"], np.linspace(low, high, config["bins"] + 1))
+                part["interior_known_channel"] = combined_ratio(known, low + 3 * margin, high - 3 * margin)
             part["edges"] = {"lower": _edge_summary(truth, estimators, low, low + margin),
                              "upper": _edge_summary(truth, estimators, high - margin, high)}
         if sample["second_pulse"]:
@@ -768,7 +946,9 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
                 for a, b in zip(edges[:-1], edges[1:]) for rows in [(delay >= a) & (delay < b)]]
         report["targets"][name] = part
     if sample["channels"]:
-        report["channels"] = {"number": sample["channels"]["number"], "seen_in_training": config["channels"] == sample["channels"],
+        trained, ours = config["channels"], sample["channels"]
+        common = min(trained["number"], ours["number"]) if trained and trained["set"] == ours["set"] else 0
+        report["channels"] = {"number": ours["number"], "seen_in_training": common > 0, "number_seen_in_training": common,
                               "network": {name: _channel_summary(found["value"][:, k] - shift[name], pulses["channel"])
                                           for k, name in enumerate(config["targets"])}}
     return report
@@ -777,38 +957,53 @@ def compare(config: dict, sample: dict, pulses: dict, model, metadata: dict) -> 
 # ---------------------------------------------------------------- command line
 
 def run_study(config: dict, seed: int, on_epoch=None) -> tuple[dict, dict, dict]:
-    """(report, state, metadata): train on one configuration, test on its test samples. Every sample has its own random stream."""
-    sizes = config["training"]
-    parts = {name: generate_pulses(config, n, seed, stream)
-             for name, n, stream in (("train", sizes["pulses"], (1,)), ("validation", sizes["validation_pulses"], (2,)))}
+    """(report, state, metadata): train on one configuration, test on its test samples. Every sample has its own random stream;
+    validation has channels of its own. The classical estimates come first: without a fair reference nothing is trained."""
+    sizes, channels, tests = config["training"], config["channels"], {}
+    for i, (name, change) in enumerate(config["test_samples"].items()):
+        sample = sample_config(config, name, change)
+        pulses = generate_pulses(sample, config["test_pulses"], seed, (3, i + 1))
+        cut = None if sample["saturation"] is None else saturated_samples(pulses["waveforms"], sample["saturation"])
+        try:
+            tests[name] = (sample, pulses, classical_estimates(config, sample, pulses, cut))
+        except InputError as exc:
+            raise InputError(f"test_samples.{name}: {exc}") from None
+    others = {**config, "channels": {**channels, "set": VALIDATION_CHANNELS}} if channels else config
+    parts = {"train": generate_pulses(config, sizes["pulses"], seed, (1,)),
+             "validation": generate_pulses(others, sizes["validation_pulses"], seed, (2,))}
 
     def arrays(part):
         return part["waveforms"], np.stack([part["truth"][name] for name in config["targets"]], axis=1)
 
     model, state, metadata = train_regressor(
         arrays(parts["train"]), arrays(parts["validation"]), config["targets"], saturation=config["saturation"],
-        network=config["network"], training=sizes, seed=seed, on_epoch=on_epoch)
-    metadata["split_manifest"] = "none: training, validation and test pulses are generated from separate random streams"
+        network=config["network"], training=sizes, seed=seed, on_epoch=on_epoch,
+        groups=parts["train"]["channel"].tolist() if channels else None, grouping_key="channel" if channels else "pulse")
+    metadata["split_manifest"] = "none: training, validation and test pulses are generated from separate random streams" + (
+        "; the channels of training, validation and test sets with another number are different" if channels else "")
     report = {"status_label": "synthetic", "seed": seed, "config": config,
               "training": {"best_epoch": state["best"]["epoch"] + 1, "validation_loss": state["best"]["value"],
                            "parameters": sum(p.numel() for p in model.parameters())},
               "samples": {}}
-    for i, (name, change) in enumerate(config["test_samples"].items()):
-        sample = sample_config(config, name, change)
-        pulses = generate_pulses(sample, config["test_pulses"], seed, (3, i + 1))
-        report["samples"][name] = compare(config, sample, pulses, model, metadata)
+    for name, (sample, pulses, classical) in tests.items():
+        report["samples"][name] = compare(config, sample, pulses, model, metadata, classical)
     return report, state, metadata
 
 
 def _summary(report: dict) -> dict:
     out = {}
     for name, sample in report["samples"].items():
-        out[name] = {key: sample[key] for key in ("reference", "saturation_checked", "saturated_pulses", "out_of_domain_fraction")}
+        out[name] = {key: sample[key] for key in ("reference", "saturation_checked", "saturated_pulses", "out_of_domain_fraction",
+                                               "warnings")}
         for target, part in sample["targets"].items():
             out[name][target] = {"rms_error": {key: e["rms_error"] for key, e in part["errors"].items()},
-                                 "pull_width": part["pull"]["all"]["width"]}
-            if "interior" in part:
-                out[name][target]["resolution_ratio_inside"] = [part["interior"]["ratio"], part["interior"]["ratio_error"]]
+                                 "within_1_sigma": {key: [p["within_1_sigma"], p["within_1_sigma_uncertainty"]]
+                                                    for key, p in part["pull"].items() if p and p["pulses"] > 1},
+                                 "pull_width_68": part["pull"]["all"]["width_68"], "pull_width": part["pull"]["all"]["width"]}
+            for key, label in (("interior", sample["reference"]), ("interior_known_channel", "optimal_filter_known_channel")):
+                if key in part:
+                    out[name][target].setdefault("resolution_ratio_inside", {})[f"network / {label}"] = [
+                        part[key]["ratio"], part[key]["ratio_error"]]
     return out
 
 
@@ -859,8 +1054,8 @@ def main(argv=None) -> int:
         if args.print_config:
             print(json.dumps(config, indent=1))
             return 0
-        if args.seed < 0 or args.threads < 1:
-            raise InputError("--seed must not be negative and --threads must be at least 1")
+        _whole(args.seed, "--seed", 0, 2 ** 32 - 1)
+        _whole(args.threads, "--threads", 1, 1024)
         if not args.out_dir:
             raise InputError("--out-dir is needed")
         out_dir = Path(args.out_dir)
@@ -877,12 +1072,19 @@ def main(argv=None) -> int:
         return _stop("rejected", str(exc))
     except FitError as exc:
         return _stop("failed", str(exc))
+    except (MemoryError, RuntimeError) as exc:
+        if isinstance(exc, RuntimeError) and "memory" not in str(exc):  # what PyTorch raises when memory is short
+            raise
+        return _stop("rejected", f"not enough memory for this configuration: {exc}")
     try:
         text = json.dumps(report, indent=1, allow_nan=False)
     except ValueError:
         return _stop("failed", "the trained network gives values that are not finite; lower the learning rate")
-    save_checkpoint(out_dir / "checkpoint.pt", state, metadata, config)
-    (out_dir / "report.json").write_text(text + "\n", encoding="utf-8")
+    try:
+        save_checkpoint(out_dir / "checkpoint.pt", state, metadata, config)
+        (out_dir / "report.json").write_text(text + "\n", encoding="utf-8")
+    except (OSError, RuntimeError) as exc:  # RuntimeError: PyTorch's writer
+        return _stop("failed", f"--out-dir {args.out_dir}: the results could not be written completely: {str(exc).splitlines()[0]}")
     print(json.dumps({"status": "ok", "status_label": "synthetic", "report": str(out_dir / "report.json"),
                       "checkpoint": str(out_dir / "checkpoint.pt"), "seconds": round(time.monotonic() - start, 1),
                       "samples": _summary(report)}, indent=1))

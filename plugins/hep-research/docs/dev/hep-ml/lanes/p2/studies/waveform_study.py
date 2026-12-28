@@ -1,8 +1,8 @@
 """Study of lane P2: the examples of waveform_regressor.py for five training seeds and both networks.
 
   waveform_study.py run TASK OUT      seed 1 + TASK // 2, network conv (even) or dense (odd); writes OUT/result-TASK.json.
-                                      Tasks 0-9 are the study of the card (seeds 1-5), 10-19 its repetition (seeds 6-10)
-  waveform_study.py collect FOLDER    adds the ten files: the rows W5 to W13 of the card per training, and the table for P1
+                                      Tasks 0-19: ten seeds, both networks
+  waveform_study.py collect FOLDER    adds the files: the rows W5 to W13 and W17 to W22 of the card per training, and the table for P1
 Run from plugins/hep-research."""
 import json
 import resource
@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path.cwd() / "skills" / "hep-ml" / "assets"))
 
 WHITE = {"sigma": 1.0, "correlation": 0.0}
 CORRELATED = {"sigma": 1.0, "correlation": 0.7}
-CASES = ("single-pulse", "trained on white noise", "trained on correlated noise", "saturation", "two-pulses", "channels")
+CASES = ("single-pulse", "trained on white noise", "trained on correlated noise", "saturation", "two-pulses", "channels",
+         "time, noise 0.1", "time, noise 0.03")
 
 
 def configurations(wave):
@@ -24,6 +25,8 @@ def configurations(wave):
             "trained on white noise": {"noise": WHITE, "test_samples": {
                 "white": {}, "correlated": {"noise": CORRELATED}, "cut": {"saturation": 12.0}}},
             "trained on correlated noise": {"noise": CORRELATED, "test_samples": {"correlated": {}, "white": {"noise": WHITE}}},
+            **{f"time, noise {n:g}": {"time_jitter": 0.5, "amplitude": [5.0, 20.0], "noise": {"sigma": n, "correlation": 0.0},
+                                      "targets": ["amplitude", "time"]} for n in (0.1, 0.03)},
             **{name: wave.EXAMPLES[name] for name in ("saturation", "two-pulses", "channels")}}
 
 
@@ -38,8 +41,16 @@ def run(task, out):
         config = wave.read_config({**changes, "network": {"kind": kind}})
         report, state, metadata = wave.run_study(config, seed)
         results["cases"][name] = {"report": report, "seconds": time.monotonic() - start}
+        limited = report["samples"][next(iter(report["samples"]))]
+        pulses = wave.generate_pulses(config, 40_000, seed, (9,))  # W22: sigma with and without its lower limit
+        widths = []
+        for lowest in (metadata["lowest_sigma"], [0.0] * len(metadata["lowest_sigma"])):
+            found = wave.estimate(state["model"], {**metadata, "lowest_sigma": lowest}, pulses["waveforms"], check_domain=False)
+            widths.append(wave.pull_summary((found["value"][:, 0] - pulses["truth"][config["targets"][0]]) / found["sigma"][:, 0]))
+        results["cases"][name]["limit of sigma"] = {
+            "coverage": widths[0]["within_1_sigma"] - widths[1]["within_1_sigma"], "width": widths[0]["width"] - widths[1]["width"],
+            "raised": limited["sigma_raised_fraction"]}
         if name == "two-pulses":  # pulses whose second pulse is clearly there: above 5 sigma of the filter
-            pulses = wave.generate_pulses(config, 40_000, seed, (9,))
             truth = pulses["truth"]
             network = wave.estimate(state["model"], metadata, pulses["waveforms"], check_domain=False)["value"][:, 0]
             fitted = wave.classical_estimates(config, config, pulses, None)[0]["template_fit"]["amplitude"]
@@ -57,6 +68,9 @@ def rows_of_the_card(result):
     def amplitude(case, sample):
         found = result["cases"][case]["report"]["samples"][sample]
         return found, found["targets"]["amplitude"]
+
+    def shown(pull):
+        return {k: pull[k] for k in ("mean", "width", "width_68", "within_1_sigma", "within_2_sigma")}
 
     out = {}
     for name, case, sample in (("W5 correlated 0.5", "single-pulse", "nominal"), ("W5 white", "trained on white noise", "white"),
@@ -76,10 +90,10 @@ def rows_of_the_card(result):
                                 for s in ("lower", "upper"))
         out[name.replace("W5", "W6")] = (passed, away)
         pull = part["pull"]["all"]
-        out[name.replace("W5", "W8")] = (abs(pull["width"] - 1) <= 0.1 and abs(pull["within_1_sigma"] - 0.683) <= 0.05, pull)
+        out[name.replace("W5", "W8")] = (abs(pull["width"] - 1) <= 0.1 and abs(pull["within_1_sigma"] - 0.683) <= 0.05, shown(pull))
     for case in ("two-pulses", "saturation"):
         pull = amplitude(case, "nominal")[1]["pull"]["all"]
-        out[f"W8 {case}"] = (abs(pull["width"] - 1) <= 0.1 and abs(pull["within_1_sigma"] - 0.683) <= 0.05, pull)
+        out[f"W8 {case}"] = (abs(pull["width"] - 1) <= 0.1 and abs(pull["within_1_sigma"] - 0.683) <= 0.05, shown(pull))
     part = amplitude("saturation", "nominal")[1]
     widths = {k: part["pull"][k]["width"] for k in ("saturated", "not_saturated")}
     out["W9"] = (all(abs(w - 1) <= 0.1 for w in widths.values()),
@@ -109,11 +123,36 @@ def rows_of_the_card(result):
     for sample in ("same channels", "held-out channels"):
         found, part = amplitude("channels", sample)
         network = found["channels"]["network"]["amplitude"]
-        numbers[sample] = {**{k: v["rms_error"] for k, v in part["errors"].items()}, "pull width": part["pull"]["all"]["width"],
+        pulls = {f"{key}, {p}": part["pull"][p][key] for p in ("all", "in_domain", "out_of_domain")
+                 for key in ("within_1_sigma", "within_1_sigma_uncertainty", "width_68")}
+        numbers[sample] = {**{k: v["rms_error"] for k, v in part["errors"].items()}, **pulls,
+                           "out of domain": found["out_of_domain_fraction"], "ratio to nominal shape": part["interior"]["ratio"],
+                           "ratio to known channel": part["interior_known_channel"]["ratio"],
                            "network by channel": network["rms_error"], "uncertainty": network["uncertainty_between_channels"],
                            "worst channel": network["largest_rms_error"]}
     same, other = numbers["same channels"], numbers["held-out channels"]
     out["W13"] = (other["network by channel"] > same["network by channel"], numbers)
+    out["pull width of held-out channels, not repeatable"] = (None, {
+        p: amplitude("channels", "held-out channels")[1]["pull"][p]["width"] for p in ("all", "in_domain", "out_of_domain")})
+    largest = 0.0
+    for case in ("two-pulses", "time, noise 0.1", "time, noise 0.03"):
+        found = result["cases"][case]["report"]["samples"]["nominal"]
+        for parts in found["fit"]["change_with_half_the_step"].values():
+            largest = max(largest, *(change / limit for change, limit in parts.values()))
+    out["W17 of the study"] = (largest <= 1, {"largest change over tolerance": largest})
+    for case in ("time, noise 0.1", "time, noise 0.03"):
+        part = result["cases"][case]["report"]["samples"]["nominal"]["targets"]["time"]
+        chosen = [r for r in part["response"] if abs(r["low"]) < 0.41 and abs(r["high"]) < 0.41]
+        ratio, error = np.mean([r["ratio"] for r in chosen]), np.sqrt(sum(r["ratio_error"] ** 2 for r in chosen)) / len(chosen)
+        out[f"W19 {case}"] = (bool(1 - 3 * error <= ratio <= 1.25), {"ratio": ratio, "error": error, **{
+            f"rms {k}": v["rms_error"] for k, v in part["errors"].items()}})
+    wrong = {("trained on white noise", "correlated"), ("trained on white noise", "cut"), ("channels", "held-out channels")}
+    fine = {("trained on white noise", "white"), ("trained on correlated noise", "correlated"), ("channels", "same channels"),
+            *((case, "nominal") for case in ("single-pulse", "saturation", "two-pulses", "time, noise 0.1", "time, noise 0.03"))}
+    warned = {(c, s) for c, case in result["cases"].items() for s, found in case["report"]["samples"].items() if found["warnings"]}
+    out["W21"] = (wrong <= warned and not fine & warned, {"warned without reason": len(fine & warned), "missed": len(wrong - warned)})
+    limits = {case: v["limit of sigma"] for case, v in result["cases"].items()}
+    out["W22"] = (all(abs(v["coverage"]) <= 0.002 and abs(v["width"]) <= 0.01 for v in limits.values()), limits)
     return out
 
 
@@ -127,8 +166,8 @@ def flat(value, name=""):
 
 def collect(folder):
     results = [json.loads(p.read_text()) for p in sorted(Path(folder).glob("result-*.json"))]
-    if len(results) != 10:
-        raise SystemExit(f"{len(results)} of 10 results")
+    if len(results) != 20:
+        raise SystemExit(f"{len(results)} of 20 results")
     rows = [(r["seed"], r["network"], rows_of_the_card(r)) for r in results]
     summary = {"rows": {}, "numbers": {}, "seconds_per_case": {}, "peak_memory_mb": max(r["peak_memory_mb"] for r in results)}
     for name in rows[0][2]:
@@ -140,6 +179,7 @@ def collect(folder):
                 for key in values[0]}
     for case in CASES:
         summary["seconds_per_case"][case] = round(float(np.median([r["cases"][case]["seconds"] for r in results])), 1)
+    summary["commit"], summary["seeds"] = sys.argv[3], sorted({r["seed"] for r in results})
     print(json.dumps(summary, indent=1))
     return all(v is not False for row in summary["rows"].values() for v in row.values())
 
