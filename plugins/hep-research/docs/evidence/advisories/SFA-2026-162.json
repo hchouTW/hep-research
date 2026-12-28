@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "3cbdcb1da28424e7ad5168caf5cc21d06c73611c",
     "introduced_basis": "the permutation test was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "ae927cf319da22fd8f23233ff53b8a6a7e66bf0c"
+    "fixed_commit": "188544471ed111d7cab41937e67a7a1028501416"
    }
   }
  ],
@@ -48,6 +48,7 @@
  },
  "remedy": "Repeat the test with the fixed version, or give the data with a constant subtracted and in a unit in which their spread is near 1.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/ae927cf319da22fd8f23233ff53b8a6a7e66bf0c"
+  "https://github.com/hchouTW/hep-research/commit/ae927cf319da22fd8f23233ff53b8a6a7e66bf0c",
+  "https://github.com/hchouTW/hep-research/commit/188544471ed111d7cab41937e67a7a1028501416"
  ]
 }

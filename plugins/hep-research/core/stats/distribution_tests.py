@@ -43,6 +43,8 @@ from __future__ import annotations
 
 import math
 
+from core.stats.resample import common_grid
+
 STATISTICS = ("energy", "mmd", "knn", "ad", "ks")
 ONE_DIMENSIONAL = ("ad", "ks")
 LABEL_STATISTICS = ("knn",)        # statistics of the labels, not of the mass vectors: permutation only
@@ -100,16 +102,29 @@ class Pooled:
         self.d = self.z.shape[1]
         self.weighted = [bool(weights is not None and weights[i] is not None) for i in range(self.k)]
         self.scale = scale
-        size = np.abs(self.z).max(axis=0)
+        # distances come from place * measure: whole numbers of steps where a coordinate lies on a grid, so that ties
+        # between distances survive an offset (resample.common_grid); else the coordinate itself, never shifted or scaled
+        # before the differences are taken
+        self.place, self.measure = self.z.copy(), np.ones(self.d)
+        for c in range(self.d):
+            grid = common_grid(self.z[:, c].tolist())
+            if grid is not None:
+                self.place[:, c], self.measure[c] = grid
+                for b in range(c):       # steps that agree within the rounding are one step
+                    error = 4.0 * np.finfo(float).eps * np.abs(self.z[:, [b, c]]).max()
+                    if abs(self.measure[b] - self.measure[c]) * self.place[:, c].max() <= error:
+                        self.measure[c] = self.measure[b]
         if scale == "pooled-std":
-            sd = self.z.std(axis=0)
+            sd = (self.z - self.z.min(axis=0)).std(axis=0)
             if np.any(sd <= 0):
                 raise DistributionTestError("a coordinate takes one value in the pooled sample: it cannot be scaled")
             self.z = (self.z - self.z.mean(axis=0)) / sd
-            size = size / sd
+            self.measure = self.measure / sd
         elif scale != "none":
             raise DistributionTestError("scale is none or pooled-std")
-        self.rounding = float(np.finfo(float).eps * size.sum())     # of a distance, from the rounding of the coordinates
+
+    def distances(self):
+        return difference_distances(self.place, self.measure)
 
     def negative_weights(self) -> int:
         return int((self.w < 0).sum())
@@ -147,16 +162,18 @@ class Pooled:
         return [m[:, 0] for m in self.masses(self.labels[:, None])]
 
 
-def difference_distances(z):
+def difference_distances(z, measure=None):
     """Euclidean distances from the coordinate differences, pair by pair: each entry depends only on the two events
     (unlike the Gram form |x|^2 + |y|^2 - 2 x.y, whose rounding depends on the matrix position and which loses the
     distances of data far from zero), so coincident events are exactly 0 apart and the matrix is exactly
     permutation-equivariant."""
     import numpy as np
     n = z.shape[0]
+    unit = np.ones(z.shape[1]) if measure is None else measure
     d2, diff = np.zeros((n, n)), np.empty((n, n))
     for k in range(z.shape[1]):
         np.subtract.outer(z[:, k], z[:, k], out=diff)
+        diff *= unit[k]
         np.multiply(diff, diff, out=diff)
         d2 += diff
     del diff
@@ -190,14 +207,12 @@ class Statistic:
         self.pair_factor = {(i, j): sizes[i] * sizes[j] / n for i in range(k) for j in range(i + 1, k)}
         self.info: dict = {}
         self.unit = 1.0          # the size of the statistic, for the tie tolerance of _hits
-        rounding = 4.0 * sum(self.pair_factor.values()) * pooled.rounding / TIE_RTOL    # the same for data far from zero
         if name in ("energy", "mmd", "knn"):
-            dist = difference_distances(pooled.z)
+            dist = pooled.distances()
         if name == "energy":
             self.matrix = -dist
             if pooled.scale == "none":      # the statistic is a distance, in the unit of the data
                 self.unit = float(dist.mean())
-            self.unit = max(self.unit, rounding)
         elif name == "mmd":
             if bandwidth is None or bandwidth == "median":
                 h, rule = median_bandwidth(dist), "median heuristic: median pooled pairwise distance (label-free)"
@@ -206,7 +221,6 @@ class Statistic:
                 if not (math.isfinite(h) and h > 0):
                     raise DistributionTestError("bandwidth must be a positive number or median")
             self.matrix = np.exp(-dist ** 2 / (2.0 * h * h))
-            self.unit = max(self.unit, rounding / h)     # the kernel changes by at most 0.61 / h per unit of distance
             self.info.update(bandwidth=h, bandwidth_rule=rule)
         elif name == "knn":
             kk = 5 if neighbours is None else neighbours

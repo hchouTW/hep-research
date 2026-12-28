@@ -25439,6 +25439,9 @@
     "tests/core/test_background_fit_scale.py::FitScale::test_exponentials_with_many_events",
     "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_a_small_unit_against_scipy",
     "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit",
+    "tests/core/test_background_fit_scale.py::FitScale::test_landau_whose_lower_tail_vanishes",
+    "tests/core/test_background_fit_scale.py::FitScale::test_signal_at_other_masses_against_least_squares",
+    "tests/core/test_background_fit_scale.py::FitScale::test_yield_beside_the_background_with_many_events",
     "tests/core/test_background_yield_error.py::Controls::test_jacobian_rows",
     "tests/core/test_background_yield_error.py::Controls::test_negative_control_difference_quotients_in_the_yield",
     "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
@@ -25497,13 +25500,28 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_signal_at_other_masses_against_least_squares",
+     "basis": "third-party",
+     "detail": "numpy.linalg.lstsq for the same linear model with 3e8 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "467a4e5d7e1e2bd731c026b27fdcca00237288f6",
     "fix": "655dc939c007e4c3f95a19fe7021e5960f03634b",
     "follow_up": [
-     "f34db672b8686a7882a427f1519fb4c0ae8db309"
+     "f34db672b8686a7882a427f1519fb4c0ae8db309",
+     "a609cf584dc3d76d02a7d7ab0dc21b70b322247a"
     ]
    },
    "parent_records": [
@@ -25651,6 +25669,54 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_landau_whose_lower_tail_vanishes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_signal_at_other_masses_against_least_squares",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_yield_beside_the_background_with_many_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -25683,6 +25749,24 @@
      "killed_by": [
       "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit"
      ]
+    },
+    {
+     "function": "core/stats/background_families.py::fit",
+     "mutation": "revert",
+     "detail": "follow-up a609cf584: the code before it",
+     "killed_by": [
+      "tests/core/test_background_fit_scale.py::FitScale::test_landau_whose_lower_tail_vanishes",
+      "tests/core/test_background_fit_scale.py::FitScale::test_signal_at_other_masses_against_least_squares",
+      "tests/core/test_background_fit_scale.py::FitScale::test_yield_beside_the_background_with_many_events"
+     ]
+    },
+    {
+     "function": "core/stats/background_families.py::fit",
+     "mutation": "other",
+     "detail": "no Newton steps before the last fit",
+     "killed_by": [
+      "tests/core/test_background_fit_scale.py::FitScale::test_yield_beside_the_background_with_many_events"
+     ]
     }
    ],
    "gaps": [
@@ -25707,6 +25791,7 @@
     "tests/core/test_template_fit_hessian.py::Offset::test_the_offset_is_a_constant",
     "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error",
     "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_wrong_error_is_never_called_converged",
+    "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_yield_on_its_floor_does_not_spoil_the_others",
     "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
     "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_negative_control_without_the_second_step"
    ],
@@ -25754,7 +25839,8 @@
      "c0d8b071e16a84c627728be002de7d589ab65c93",
      "cf8c2478cbf1b0a3ed441c77494beba1f794b20b",
      "c10b99a392c2f4fb535690a2cbe25b361d221ac1",
-     "8b644c0ad6185c29cf2e3378b2eee6a94effec0b"
+     "8b644c0ad6185c29cf2e3378b2eee6a94effec0b",
+     "d7ad5680d0627214f73669412a9e8c7eef9b5d5f"
     ]
    },
    "parent_records": [
@@ -25871,6 +25957,22 @@
      }
     },
     {
+     "test": "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_yield_on_its_floor_does_not_spoil_the_others",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
      "parent": "pass",
      "fix": "pass",
@@ -25950,6 +26052,14 @@
       "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
       "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_negative_control_without_the_second_step"
      ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_covariance_unstable",
+     "mutation": "revert",
+     "detail": "follow-up d7ad5680d: the code before it",
+     "killed_by": [
+      "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_yield_on_its_floor_does_not_spoil_the_others"
+     ]
     }
    ],
    "gaps": [
@@ -25972,6 +26082,7 @@
     "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
     "tests/core/test_permutation_ties.py::Resample::test_negative_control_fixed_tolerance",
     "tests/core/test_permutation_ties.py::Resample::test_random_arrangements_do_not_depend_on_the_unit",
+    "tests/core/test_permutation_ties.py::Resample::test_the_tolerance_does_not_grow_with_the_offset",
     "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset",
     "tests/core/test_permutation_ties.py::Resample::test_ties_of_values_far_from_zero"
    ],
@@ -26015,7 +26126,8 @@
     "fix": "ae927cf319da22fd8f23233ff53b8a6a7e66bf0c",
     "follow_up": [
      "c0d8b071e16a84c627728be002de7d589ab65c93",
-     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b",
+     "188544471ed111d7cab41937e67a7a1028501416"
     ]
    },
    "parent_records": [
@@ -26028,7 +26140,10 @@
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     },
@@ -26057,7 +26172,10 @@
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     },
@@ -26070,7 +26188,10 @@
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     },
@@ -26083,7 +26204,26 @@
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_the_tolerance_does_not_grow_with_the_offset",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     },
@@ -26096,7 +26236,10 @@
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
-      "core": [],
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     },
@@ -26142,6 +26285,22 @@
      "detail": "the rounding of the data taken as 1e-12 of them",
      "killed_by": [
       "tests/core/test_permutation_ties.py::Resample::test_a_large_offset_keeps_small_differences"
+     ]
+    },
+    {
+     "function": "core/stats/resample.py::permutation_test",
+     "mutation": "revert",
+     "detail": "follow-up 188544471: the code before it",
+     "killed_by": [
+      "tests/core/test_permutation_ties.py::Resample::test_the_tolerance_does_not_grow_with_the_offset"
+     ]
+    },
+    {
+     "function": "core/stats/resample.py::permutation_test",
+     "mutation": "other",
+     "detail": "values on a common step stay as they are",
+     "killed_by": [
+      "tests/core/test_permutation_ties.py::Resample::test_ties_of_values_far_from_zero"
      ]
     }
    ],
@@ -27080,6 +27239,7 @@
    "evidence_tests": [
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_an_ordinary_fit_costs_what_one_start_costs",
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
     "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
@@ -27146,75 +27306,11 @@
     "fix": "2a250f3624a44942e788b8d4404447cdbe4a0329",
     "follow_up": [
      "cf8c2478cbf1b0a3ed441c77494beba1f794b20b",
-     "086660bcb61a7b273278f25a987aecaaacb73ae8"
+     "086660bcb61a7b273278f25a987aecaaacb73ae8",
+     "056dfdba00060ede780e58cfc8f1e4780db550b7"
     ]
    },
    "parent_records": [
-    {
-     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
-     "parent": "pass",
-     "fix": "pass",
-     "failure": null,
-     "env": "E6",
-     "adapted_parent": false,
-     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     }
-    },
-    {
-     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
-     "parent": "fail",
-     "fix": "pass",
-     "failure": "assertion",
-     "env": "E6",
-     "adapted_parent": false,
-     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     }
-    },
-    {
-     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
-     "parent": "pass",
-     "fix": "pass",
-     "failure": null,
-     "env": "E6",
-     "adapted_parent": false,
-     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy"
-      ],
-      "backend": []
-     }
-    },
-    {
-     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
-     "parent": "fail",
-     "fix": "pass",
-     "failure": "assertion",
-     "env": "E6",
-     "adapted_parent": false,
-     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
-     "requires": {
-      "core": [
-       "numpy",
-       "scipy",
-       "sympy"
-      ],
-      "backend": []
-     }
-    },
     {
      "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
      "parent": "fail",
@@ -27294,6 +27390,86 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_an_ordinary_fit_costs_what_one_start_costs",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -27342,13 +27518,29 @@
       "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_the_count_in_its_own_bins",
       "tests/core/test_template_fit_small_yield.py::SmallYield::test_the_fit_is_not_improved_by_the_true_yields"
      ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_fit_naive",
+     "mutation": "revert",
+     "detail": "follow-up 056dfdba0: the code before it",
+     "killed_by": [
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_an_ordinary_fit_costs_what_one_start_costs"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_fit_naive",
+     "mutation": "other",
+     "detail": "the other starts always run",
+     "killed_by": [
+      "tests/core/test_template_fit_naive_maximum.py::Maximum::test_an_ordinary_fit_costs_what_one_start_costs"
+     ]
     }
    ],
    "gaps": [
     "the oracles were written by the assistant on third-party densities or by enumeration",
     "synthetic inputs only; coverage and real data not tested",
     "fits with nuisances have no proof of a global maximum",
-    "the outcome rule misses 2 of 77 weighted fits, so the rule names every such fit with three or more templates"
+    "the rule for old results misses a few per cent of the changed yields, by at most 0.07 errors"
    ],
    "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-168."
   },
@@ -27843,7 +28035,9 @@
    "severity": "S1",
    "evidence_tests": [
     "tests/core/test_fisher_jacobian_step.py::Step::test_a_parameter_without_effect",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_a_right_zero_stays",
     "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_lost_in_a_large_mean",
     "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean",
     "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
     "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
@@ -27894,7 +28088,8 @@
     "fix": "6c29666c0416d34702074e6eb74451d317777f33",
     "follow_up": [
      "0f02f3f3765d43af2339def0f4d4508c5cc6fc26",
-     "a92b4388b57f0310da4eb39c4971e3a416c608db"
+     "a92b4388b57f0310da4eb39c4971e3a416c608db",
+     "0f532b58d9afab61a25e26fe956d302ccb6040c3"
     ]
    },
    "parent_records": [
@@ -27915,7 +28110,39 @@
      }
     },
     {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_right_zero_stays",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_lost_in_a_large_mean",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -28087,12 +28314,38 @@
      "killed_by": [
       "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean"
      ]
+    },
+    {
+     "function": "core/stats/fisher.py::_slope_lost",
+     "mutation": "revert",
+     "detail": "follow-up 0f532b58d: the code before it",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_lost_in_a_large_mean"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::_slope_lost",
+     "mutation": "other",
+     "detail": "every changed value counts as another place",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_lost_in_a_large_mean"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::_slope_lost",
+     "mutation": "other",
+     "detail": "every changed value counts as a lost slope",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_right_zero_stays"
+     ]
     }
    ],
    "gaps": [
     "the oracles were written by the assistant on third-party densities or by enumeration",
     "synthetic inputs only; coverage and real data not tested",
-    "a column that rounds to 0 is not refused; the information is then 0 and the direction is reported as degenerate"
+    "a slope that a change of the parameter by 1 or by its own size does not show is still a column of 0, and an oscillation much faster than the step is not seen (14 of 4,000 extreme random functions)"
    ],
    "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-169."
   },
@@ -32606,7 +32859,7 @@
   },
   {
    "id": "TWO-SAMPLE-DISTANCE-OFFSET",
-   "title": "core/stats/distribution_tests.py: the energy and MMD tests took their distances from |x|^2 + |y|^2 - 2 x.y, which loses them to rounding for data far from zero with --scale none (120 times in unix seconds: energy distance -4.27 and p 0.752 instead of 2.917 and 0.014). The distances now come from the coordinate differences, and the tie tolerance includes the rounding of the coordinates",
+   "title": "core/stats/distribution_tests.py: the energy and MMD tests took their distances from |x|^2 + |y|^2 - 2 x.y, which loses them to rounding for data far from zero with --scale none (120 times in unix seconds: energy distance -4.27 and p 0.752 instead of 2.917 and 0.014). The distances now come from the coordinate differences, in whole steps where a coordinate lies on a grid, so that ties are exact, also in the nearest-neighbour test",
    "changelog": {
     "kind": "unreleased"
    },
@@ -32614,7 +32867,9 @@
    "evidence_tests": [
     "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
     "tests/core/test_energy_offset.py::Offset::test_energy_against_scipy",
+    "tests/core/test_energy_offset.py::Offset::test_large_samples_with_a_small_spread",
     "tests/core/test_energy_offset.py::Offset::test_negative_control_gram_distances",
+    "tests/core/test_energy_offset.py::Offset::test_neighbours_at_equal_distance",
     "tests/core/test_energy_offset.py::Offset::test_the_p_value_does_not_depend_on_the_offset",
     "tests/core/test_energy_offset.py::Offset::test_two_dimensions_against_scipy_distances"
    ],
@@ -32654,12 +32909,29 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_energy_offset.py::Offset::test_neighbours_at_equal_distance",
+     "basis": "exhaustive",
+     "detail": "whole numbers, whose distances tie exactly",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
     }
    ],
    "commits": {
     "parent": "519fbfe1a6fa6f597c8f5a863b0dd99524dba192",
     "fix": "e577670447f538356cb950dff62142bef8ee8dd1",
-    "follow_up": []
+    "follow_up": [
+     "38bb77945721c41068992fd68338103672dc401d",
+     "847fbd86d73fa40651b74c842fc31d614980a26a"
+    ]
    },
    "parent_records": [
     {
@@ -32695,10 +32967,42 @@
      }
     },
     {
+     "test": "tests/core/test_energy_offset.py::Offset::test_large_samples_with_a_small_spread",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/core/test_energy_offset.py::Offset::test_negative_control_gram_distances",
      "parent": "pass",
      "fix": "pass",
      "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_neighbours_at_equal_distance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
@@ -32756,11 +33060,21 @@
      ]
     },
     {
-     "function": "core/stats/distribution_tests.py::Statistic.__init__",
-     "mutation": "other",
-     "detail": "the tie tolerance leaves out the rounding of the coordinates",
+     "function": "core/stats/distribution_tests.py::Pooled.__init__",
+     "mutation": "revert",
+     "detail": "follow-up 38bb77945: the code before it",
      "killed_by": [
-      "tests/core/test_energy_offset.py::Offset::test_against_enumeration"
+      "tests/core/test_energy_offset.py::Offset::test_large_samples_with_a_small_spread",
+      "tests/core/test_energy_offset.py::Offset::test_neighbours_at_equal_distance"
+     ]
+    },
+    {
+     "function": "core/stats/distribution_tests.py::Pooled.__init__",
+     "mutation": "other",
+     "detail": "coordinates on a common step stay as they are",
+     "killed_by": [
+      "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
+      "tests/core/test_energy_offset.py::Offset::test_neighbours_at_equal_distance"
      ]
     }
    ],

@@ -59,6 +59,20 @@ class UnstableErrors(unittest.TestCase):
                 self.assertLess(off, 0.01)
                 self.assertEqual(outcome, "converged")
 
+    def test_a_yield_on_its_floor_does_not_spoil_the_others(self):
+        """Oracle (analytic): the exact second derivatives in the two yields above 0; the third rests on its floor."""
+        observed = [28532.0, 30727.0, 31674.0, 31395.0, 30033.0, 27835.0, 24354.0, 20399.0]
+        rows = [[20220.0, 20881.0, 20642.0, 19951.0, 18234.0, 16552.0, 14158.0, 11863.0],
+                [25.0, 29.0, 31.0, 52.0, 51.0, 46.0, 53.0, 57.0],
+                [386609.0, 423279.0, 444984.0, 446384.0, 428534.0, 396420.0, 351053.0, 296067.0]]
+        best, cov, _, found = tf.fit_yields_full(observed, rows, [sum(r) for r in rows], "naive")
+        shares = np.array([np.array(r) / sum(r) for r in rows])
+        exact = np.linalg.inv(((shares * (np.array(observed) / (np.array(best) @ shares) ** 2)) @ shares.T)[::2, ::2])
+        self.assertLess(best[1], 1e-6)
+        self.assertEqual(found["outcome"], "converged-at-boundary")
+        for a, j in enumerate((0, 2)):
+            self.assertAlmostEqual(math.sqrt(cov[j][j] / exact[a, a]), 1.0, delta=1e-3)
+
     def test_negative_control_without_the_second_step(self):
         """Without the check most of these fits are converged with an error off by more than 10%."""
         with mock.patch.object(tf, "_covariance_unstable", lambda *args: False, create=True):

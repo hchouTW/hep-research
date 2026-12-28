@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "the Hessian of the template fits was added in this commit; isotope_fraction.py was added later; earlier versions were not run for this advisory",
-    "fixed_commit": "c10b99a392c2f4fb535690a2cbe25b361d221ac1"
+    "fixed_commit": "d7ad5680d0627214f73669412a9e8c7eef9b5d5f"
    }
   }
  ],
@@ -53,6 +53,7 @@
  "remedy": "Repeat the fit with the fixed version. The yields do not change; recompute what uses the errors.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/529a21ed82e850314d15baa58793b0e4ad936816",
-  "https://github.com/hchouTW/hep-research/commit/c10b99a392c2f4fb535690a2cbe25b361d221ac1"
+  "https://github.com/hchouTW/hep-research/commit/c10b99a392c2f4fb535690a2cbe25b361d221ac1",
+  "https://github.com/hchouTW/hep-research/commit/d7ad5680d0627214f73669412a9e8c7eef9b5d5f"
  ]
 }
