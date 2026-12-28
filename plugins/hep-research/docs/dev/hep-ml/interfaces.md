@@ -141,6 +141,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   builds this, and a caller without such a rule must refuse the row. In an `as_stored` column a null is refused with its column and row: an id, event number,
   group or class name must exist, and a column with nulls must never be converted to float to make room for them. In a column of a
   float type a null becomes NaN; in one of an integer type it is refused.
+  A row of a list column whose list is null: `read_cells` returns `None`, the other calls refuse it with column and row. An empty list is
+  a valid row with no entries and is never confused with a null list.
 - `TableError` (a `ValueError`): unreadable, cut or corrupted file, unknown format, missing or repeated column, ragged row, text in a numeric column,
   pickled array; exit 2. `MissingDependency` (an `ImportError`, with `package` and `install`): exit 3, status `missing-dependency`.
 
