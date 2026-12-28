@@ -258,9 +258,14 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   whose records differ in model, calibration or fold rule do not belong in one set of templates.
 - **Refusals** write no score: a model, manifest or domain model with another hash, a calibration of another model, a
   training event in the wrong fold, a key that does not fit the recorded form, a repeated id. A run folder may be moved.
+- **Names of events and groups.** Event number, group and id must give the same text as in training, because the text is
+  hashed. Another spelling (`007` for 7) or precision (0.15 in single precision) of a training value is rejected. Store
+  such columns as integers, as text or in double precision, in all samples alike: two spellings of a new group that the
+  training does not know are not noticed.
 - **Training events.** Each event is looked up in the training manifest by event key and by id. A training event whose run or
   event number changed, so that it would get another fold, is refused with both fold rules. This needs the training ids:
-  give the training configuration an `id` that names the event, not the row, and name it here with `--id-column`.
+  give the training configuration an `id` that names the event, not the row, and keep that column in the new sample.
   `compared_by` and `not_checked` say which comparison was possible. Other events that repeat the numbers of the training
-  sample are refused too; give them numbers of their own.
+  sample are refused too; give them numbers of their own. Between simulation and a run trained on data, or the reverse,
+  shared numbers mean nothing and are only stated.
 - **Older runs** lack some records. Read `not_checked` in the output, and train again if one of them matters.

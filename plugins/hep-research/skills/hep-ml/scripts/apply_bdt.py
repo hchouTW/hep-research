@@ -17,12 +17,17 @@ samples".
   checks   before a score is computed: the hashes of the models, the manifest and the domain models, the feature names,
            the recorded fold rule against every entry of the training manifest, and unique ids. Files are looked for
            next to run_summary.json first, then at the recorded path, so a run folder may move; the hash decides.
+  names    event-number columns, group columns and the id must give exactly the text that the training used. A value that
+           is a name of the training manifest in another spelling (007 and 7, 0.150 and 0.15) or precision (0.15 in single
+           precision) is rejected, and so are fractions in a type narrower than double that the manifest does not confirm,
+           floats from the size on where their type merges integers, and flags. Store such a column as text, as an integer
+           or in double precision.
   overlap  every event is looked up in the training manifest by its event key and by its id. A training event whose fold is
            not that of the training, because its run or event number changed, is refused with both fold rules: a model
-           that has seen it would score it. Applies to simulation, and to data unless the run was trained on simulation; an
-           undeclared kind of the run gives a warning. "compared_by" in the output names what was compared, and
-           "not_checked" what could not be: no id column, ids of the run that are row numbers (a match then means
-           nothing), or ids that are not the event keys when the folds follow groups.
+           that has seen it would score it. An undeclared training_sample_kind gives a warning for data; between simulation
+           and a run trained on data, or the reverse, equal names mean nothing and are only stated. "compared_by" names
+           what was compared, and "not_checked" what could not be: no id column, ids of the run that are row numbers, or
+           ids that are not the event keys when the folds follow groups.
   region   --region is required for data: control, sideband or unblinded. It is your declaration, written to the output,
            not a check. A blinded signal region is no accepted value. For data the output on stdout holds no statistics of
            the scores.
@@ -76,11 +81,13 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import signal
 import sys
 import uuid
 from array import array
+from decimal import Decimal
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
@@ -227,6 +234,10 @@ class TrainingRun:
         self.missing_rates = summary.get("missing_rates")
         if self.missing_rates is None:
             self.not_checked.append("the run records no missing_rates: the rates of missing values are not compared")
+        record = summary.get("id_column") or {}
+        self.id_kind, self.id_name = record.get("kind"), record.get("name")  # what the ids of the manifest are
+        if self.id_kind not in (None, "column", "event-key", "row-number") or (self.id_kind == "column") != isinstance(self.id_name, str):
+            raise InputError(f"id_column: {record}")
         self.files: dict[str, str] = {}
         self._read_models()
         self._read_manifest()
@@ -321,20 +332,26 @@ class TrainingRun:
     def _judge_training_ids(self, events, texts):
         """Which of its two names, id and event key, a new event can be looked up by in the manifest."""
         ids_are_the_keys = self.by_formula and events == [canonical_key(t, self.case_sensitive) for t in texts]
-        # train_bdt.py numbers the rows when its configuration names no id
-        self.ids_are_rows = not ids_are_the_keys and set(events) == {str(i) for i in range(len(events))}
+        if self.id_kind is None:
+            self.not_checked.append("the run does not record what the ids of its manifest are (id_column); judged from their form")
+            self.ids_are_rows = not ids_are_the_keys and set(events) == {str(i) for i in range(len(events))}
+            can_be_keys = True
+        else:
+            self.ids_are_rows = self.id_kind == "row-number"
+            can_be_keys = self.id_kind == "event-key" or self.key_columns == [self.id_name]
         # with folds from the key, the manifest holds the key of every event; otherwise only its ids can be event keys
-        self.ids_can_be_keys = not self.by_formula and bool(self.key_columns) and all(map(self._is_key, events))
+        self.ids_can_be_keys = can_be_keys and not self.by_formula and bool(self.key_columns) and all(map(self._is_key, events))
+        self.look_up_ids = not self.ids_are_rows or self.id_kind is None and not self.by_formula  # in doubt, for a warning
         if self.ids_are_rows:
-            self.not_checked.append("the ids of the training manifest are the numbers 0 to n-1, taken as row numbers: an equal id does not "
-                                    "show that an event was in the training sample")
+            self.not_checked.append("the ids of the training manifest are row numbers" + (
+                "" if self.id_kind else ", as it seems from the values 0 to n-1") + ": an equal id does not show that an event was in "
+                "the training sample")
         if not self.by_formula and not self.ids_can_be_keys:
-            self.not_checked.append("the training manifest holds no event keys (its ids have another form): a training event whose "
-                                    "group changed can be recognized by its id only")
-        elif not self.by_formula and len(self.key_columns) == 1:
-            self.not_checked.append(f"the run does not record whether the ids of its manifest are values of {self.key_columns[0]!r}: event "
-                                    "key and id are both compared with them, but the key shows a training event whose group changed only "
-                                    "if they are")
+            self.not_checked.append("the training manifest holds no event keys: a training event whose group changed can be recognized by "
+                                    "its id only")
+        elif not self.by_formula and self.id_kind is None and len(self.key_columns) == 1:
+            self.not_checked.append(f"whether the ids of the manifest are values of {self.key_columns[0]!r} is not known: event key and id "
+                                    "are both compared with them, but the key shows a training event whose group changed only if they are")
 
     def _is_key(self, name) -> bool:
         parts = [name]
@@ -473,9 +490,93 @@ def stored_text(value) -> str:
     return value if isinstance(value, str) else repr(int(value) if isinstance(value, bool) else value)
 
 
+NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?", re.ASCII | re.IGNORECASE)
+
+
+def plain_spelling(text):
+    """The text that canonical_key gives the number a text names, "7" for "007" and "0.15" for "1.5e-1"; None for no number."""
+    if len(text) > 400 or not NUMBER.fullmatch(text):
+        return None
+    exact = Decimal(text)
+    return str(int(exact)) if exact == exact.to_integral_value() else repr(float(text))
+
+
+class KnownTexts:
+    """The texts of one column in the training manifest. Finds a value that is one of them in another spelling or precision."""
+
+    def __init__(self, texts):
+        self.texts = set(texts)
+        self._spellings = None
+
+    def _read_spellings(self):
+        import numpy as np
+        self._spellings, self._fractions = {}, []
+        for text in self.texts:
+            plain = plain_spelling(text)
+            if plain is None:
+                continue
+            if plain != text:
+                self._spellings[plain] = text
+            if "." in plain or "e" in plain:
+                self._fractions.append((float(plain), text))
+        # a fraction that went through a narrower type on one of the two sides
+        for number, text in self._fractions:
+            for kind in (np.float32, np.float16):
+                with np.errstate(over="ignore"):
+                    narrow = kind(number)
+                if not np.isfinite(narrow):
+                    continue
+                if float(narrow) != number and repr(float(narrow)) != str(narrow):
+                    self._spellings.setdefault(repr(float(narrow)), text)
+                elif float(narrow) == number and str(narrow) != repr(number):
+                    self._spellings.setdefault(repr(float(str(narrow))), text)
+
+    def other_text(self, text):
+        """The training text that names the same number, for a text that the manifest does not hold."""
+        plain = None if text in self.texts else plain_spelling(text)
+        if plain is None:
+            return None
+        if self._spellings is None:
+            self._read_spellings()
+        return plain if plain in self.texts else self._spellings.get(plain)
+
+    def rounded(self, kind):
+        """Number in the narrower type -> training text, for the fractions of the manifest."""
+        import numpy as np
+        if self._spellings is None:
+            self._read_spellings()
+        with np.errstate(over="ignore"):
+            return {float(kind(number)): text for number, text in self._fractions}
+
+
+def check_names(path, name, values, text_of, known):
+    """Every value must have the text that the training used. known: KnownTexts, or None when no manifest can confirm it."""
+    import numpy as np
+    narrow = values.dtype.kind == "f" and values.dtype.itemsize < 8
+    distinct = np.unique(values).tolist()
+    remedy = "Store the column as text, as an integer or in double precision, with the values of the training table"
+    texts = {value: text_of(value) for value in distinct}
+    if narrow:
+        rounded = known.rounded(values.dtype.type) if known else {}
+        fractions = any(not value.is_integer() for value in distinct)
+        for value, text in texts.items():
+            if fractions and (known is None or text not in known.texts) or rounded.get(value, text) != text:
+                raise InputError(f"{path}: column {name!r} of type {values.dtype} holds {value!r}"
+                                 + (f", in the training {rounded[value]!r}" if value in rounded else "")
+                                 + f": fractions of this type have another text than in the training, so another fold. {remedy}")
+    if known:
+        for value, text in texts.items():
+            other = known.other_text(text)
+            if other is not None:
+                raise InputError(f"{path}: column {name!r} holds {value!r}, which the training manifest writes {other!r}: another text "
+                                 f"gives another fold, or hides a training event. {remedy}")
+
+
 def check_exact_numbers(path, name, values):
     """A float column names events or groups only below the precision limit of its own type: 2^24 in single precision."""
     import numpy as np
+    if values.dtype.kind == "b":
+        raise InputError(f"{path}: column {name!r} holds flags, which name no event or group")
     if values.dtype.kind == "f":
         limit = 2.0 ** (np.finfo(values.dtype).nmant + 1)
         if (np.abs(values) >= limit).any():
@@ -512,28 +613,59 @@ class Sample:
         if self.id_column is None and not self.key_columns:
             raise InputError("the table has no column 'id': name the id with --id-column")
         self.look_up_key = run.ids_can_be_keys and bool(self.key_columns)
-        self.look_up_id = self.id_column is not None and not (run.by_formula and run.ids_are_rows)
+        self.training_id = run.id_name if run.id_name in header else self.id_column  # the column compared with the manifest
+        self.look_up_id = self.training_id is not None and run.look_up_ids
         self.compared_by = ([] if run.by_formula else ["group"]) + (["event key"] if run.by_formula or self.look_up_key else []) \
             + (["id"] if self.look_up_id else [])
         self.not_checked = []
-        if self.id_column is None:
+        if run.id_name and run.id_name not in header:
+            self.not_checked.append(f"the table lacks the column {run.id_name!r}, which gave the ids of the training: "
+                                    + (f"{self.id_column!r} is compared with them" if self.id_column else "events are not looked up by id"))
+        elif self.training_id is None and run.look_up_ids:
             self.not_checked.append("the sample has no id column: a training event whose event key changed cannot be recognized; "
                                     "name the column that holds the ids of the training with --id-column")
         if run.ids_can_be_keys and not self.key_columns:
             self.not_checked.append(f"the table lacks the key column(s) {absent}: training events are looked up by group and id only")
-        self.columns = list(dict.fromkeys([*self.key_columns, *run.group_columns, *([self.id_column] if self.id_column else [])]))
+        self.columns = list(dict.fromkeys([*self.key_columns, *run.group_columns, *filter(None, [self.id_column, self.training_id])]))
+        self.names = self._name_columns()
         self.folds, self.id_hashes = array("i"), array("q")
         self.rows = self.fallback_rows = self.training_events = self.moved_events = 0
-        self.moved_example = None
+        self.uncertain_events = 0  # equal to an id that may be a row number
+        self.moved: dict[str, list] = {}  # "event key" or "id" -> names of events with another fold than in training
         self.group_cache: dict[tuple, str] = {}
         for first, chunk in chunks(args.events, self.columns, self.columns, args, self.columns):
             try:
                 self._add({name: values.tolist() for name, values in chunk.items()})
+                for name, text_of, known in self.names:
+                    check_names(args.events, name, chunk[name], text_of, known)
             except InputError:
                 raise
             except ValueError as exc:
                 raise InputError(f"{args.events}, chunk that starts after row {first}: {exc}") from exc
         self._check_unique()
+
+    def _name_columns(self):
+        """(column, function that gives the text of a value, texts of the training) for every column that enters a hash or a comparison."""
+        run = self.run
+
+        def normal(text):
+            return canonical_key(text, run.case_sensitive)
+
+        def parts(texts, columns):
+            return zip(*(json.loads(t) for t in texts)) if len(columns) > 1 else [texts]
+        found = []
+        if self.key_columns:
+            keys = run.training_groups if run.by_formula else run.training_ids if run.ids_can_be_keys else None
+            known = [None] * len(self.key_columns) if keys is None else map(KnownTexts, parts(keys, self.key_columns))
+            for name, form, texts in zip(self.key_columns, run.key_forms, known):
+                found.append((name, lambda v, form=form: normal(fold_rules.keys_in_form([v], form)[0]), texts))
+        if run.group_columns:
+            for name, texts in zip(run.group_columns, parts(run.training_groups, run.group_columns)):
+                found.append((name, normal, KnownTexts(texts)))
+        for name in filter(None, dict.fromkeys([self.id_column, self.training_id])):
+            compared = self.look_up_id and name == self.training_id
+            found.append((name, normal, KnownTexts(run.training_ids) if compared else None))
+        return found
 
     def _keys(self, cells):
         run = self.run
@@ -574,14 +706,22 @@ class Sample:
                     self.fallback_rows += folds.count(None)
                     folds = [fold_rules.event_fold(key, run.k) if k is None else k for key, k in zip(keys, folds)]
         # an event has two names, its key and its id; either one can show that it was in the training sample
-        lookups = ([self._keys(cells)] if self.look_up_key else []) + ([ids] if self.look_up_id else [])
+        lookups = {}
+        if self.look_up_key:
+            lookups["event key"] = self._keys(cells)
+        if self.look_up_id:
+            lookups["id"] = [stored_text(v) for v in cells[self.training_id]]
         for row, (group, k) in enumerate(zip(groups, folds)):
-            trained = {run.training_ids.get(canonical_key(names[row], run.case_sensitive)) for names in lookups} - {None}
-            if group in run.training_groups or trained and not run.ids_are_rows:
+            trained = {kind: run.training_ids.get(canonical_key(names[row], run.case_sensitive)) for kind, names in lookups.items()}
+            matched = any(fold is not None for fold in trained.values())
+            if group in run.training_groups or matched and not run.ids_are_rows:
                 self.training_events += 1
-            if trained - {k}:
-                self.moved_events += 1
-                self.moved_example = self.moved_example or ids[row]
+            if matched and run.ids_are_rows:
+                self.uncertain_events += 1
+            moved = [kind for kind, fold in trained.items() if fold is not None and fold != k]
+            self.moved_events += bool(moved)
+            for kind in moved:
+                self.moved.setdefault(kind, []).append(lookups[kind][row])
         self.folds.extend(folds)
         self.id_hashes.extend(int.from_bytes(hashlib.blake2b(i.encode(), digest_size=8).digest(), "big", signed=True) for i in ids)
         self.rows += len(ids)
@@ -603,23 +743,41 @@ class Sample:
 
     def check_training_events(self, warnings):
         run, args = self.run, self.args
-        if args.fold_rule == "average" and args.sample_kind == "simulation" and self.training_events:
-            raise Refused(f"{self.training_events} of {self.rows} simulated events have a key, id or group of the training sample: "
-                          "all but one of the models have seen them, and their average would be biased. Use own-fold",
-                          training_events=self.training_events)
+        if {args.sample_kind, run.sample_kind} == {"simulation", "data"}:
+            if self.training_events or self.uncertain_events:
+                self.not_checked.append(f"{max(self.training_events, self.uncertain_events)} event(s) share an event key, id or group with "
+                                        f"the training sample; not refused, because the sample is {args.sample_kind} and the run was "
+                                        f"trained on {run.sample_kind}")
+            return
+        average = args.fold_rule == "average"
+        if average and args.sample_kind == "simulation" and self.training_events:
+            raise Refused(f"{self.training_events} of {self.rows} simulated events have a name of the training sample (compared: "
+                          f"{', '.join(self.compared_by)}): all but one of the models have seen them, and their average would be biased. "
+                          "Use own-fold", training_events=self.training_events)
+        if run.ids_are_rows:
+            count = self.uncertain_events if average else self.moved_events
+            if count:
+                warnings.append(f"{count} event(s) have a number of the training manifest" + ("" if average else " but another fold")
+                                + ": if its numbers 0 to n-1 are event numbers and not row numbers, "
+                                + ("the average is biased for them" if average else "a model that has seen them scores them"))
+            return
         if not self.moved_events:
             return
-        text = (f"{self.moved_events} event(s) have the event key or id of a training event but another fold than the training "
-                f"manifest gives, for example {self.moved_example!r}: a model that has seen them would score them")
-        if run.ids_are_rows:
-            warnings.append(text + ", if the numbers 0 to n-1 of the manifest are event numbers and not row numbers")
-            return
-        if args.sample_kind == "simulation" or run.sample_kind in ("data", "mixed"):
-            raise Refused(text + ". Restore the numbers of the training. If these are other events that only repeat them, give them "
-                          "numbers of their own, name another --id-column, or train with a key that also holds the run number",
-                          moved_events=self.moved_events)
-        if run.sample_kind is None:
-            warnings.append(text + ", if the run was trained on data; it does not declare its training_sample_kind")
+        found = " and ".join(f"{len(names)} by the {kind}, for example {names[0]!r}" for kind, names in self.moved.items())
+        text = (f"{self.moved_events} event(s) are named like a training event but would get another fold than in training ({found}): a "
+                "model that has seen them would score them")
+        if args.sample_kind == "simulation" or run.sample_kind is not None:
+            remedies = ["restore the run and event numbers of the training"]
+            if "event key" in self.moved:
+                remedies.append("if these are other events that only repeat event numbers, give them other numbers"
+                                + (" or train with a key that also holds the run number" if len(run.key_columns) == 1 else ""))
+            else:
+                remedies.append(f"if {self.training_id!r} is not the id of the training table, " + (
+                    "rename it" if run.id_name else "name another column with --id-column")
+                    + "; if these are other events, give them other ids")
+            raise Refused(f"{text}. Remedy: {'; '.join(remedies)}", moved_events=self.moved_events,
+                          moved_by={kind: len(names) for kind, names in self.moved.items()})
+        warnings.append(text + ", if the run was trained on data; it does not declare its training_sample_kind")
 
     def fold_fractions(self, warnings) -> dict:
         counts = [0] * self.run.k
@@ -960,7 +1118,8 @@ def run(args) -> tuple[str, dict]:
         "key_columns": dict(zip(training.key_columns, training.key_forms)), "group_columns": training.group_columns,
         "rounds_per_fold": training.rounds,
         "training_manifest_matches": sample.training_events,
-        "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events, "fold_fractions": fractions,
+        "compared_by": sample.compared_by, "events_in_another_fold": sample.moved_events,
+        "uncertain_matches": sample.uncertain_events, "fold_fractions": fractions,
         "missing_rates": missing_rates,
         "domain_check": {"pattern_without_model": scorer.no_pattern,
                          "domain_events": args.domain_events, "domain_seed": args.domain_seed},

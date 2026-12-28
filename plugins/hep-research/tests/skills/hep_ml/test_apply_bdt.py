@@ -58,11 +58,6 @@ def folder_state(folder) -> dict:
     return {str(p.relative_to(folder)): p.read_bytes() if p.is_file() else None for p in sorted(Path(folder).rglob("*"))}
 
 
-def without_counts(problems) -> list[str]:
-    """The shared checks know the three required counts of `domain` only; Workspace.apply compares all of them itself."""
-    return [p for p in problems if "does not fit the column out_of_domain" not in p]
-
-
 class Workspace(unittest.TestCase):
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -85,7 +80,7 @@ class Workspace(unittest.TestCase):
             self.assertEqual(report["status"], {1: "refused", 2: "rejected", 3: report["status"]}[code])
             self.assertEqual(folder_state(self.folder), before, "a refused run wrote something")
         else:
-            self.assertEqual(without_counts(checks.scored_sample_problems(out)), [])
+            self.assertEqual(checks.scored_sample_problems(out), [])
             domain, flags = checks.strict_json(f"{out}.json")["domain"], [r["out_of_domain"] for r in read_csv(out)]
             self.assertEqual([domain[n] for n in ("checked", "out_of_domain", "not_checked")],
                              [len(flags) - flags.count(""), flags.count("1"), flags.count("")])
@@ -351,7 +346,7 @@ class RuleTests(Workspace):
         # also without a new group the rule names its fallback, so that all samples of a template set agree
         self.apply(run, self.events("known.csv", x[:40], run=runs[:40], event=list(range(40))), "known_scores.csv")
         self.assertEqual(checks.strict_json(self.folder / "known_scores.csv.json")["fallback_rows"], 0)
-        self.assertEqual(without_counts(checks.template_set_problems([self.folder / "scores.csv", self.folder / "known_scores.csv"])), [])
+        self.assertEqual(checks.template_set_problems([self.folder / "scores.csv", self.folder / "known_scores.csv"]), [])
 
     def test_single_integer_key_is_hashed_as_text_in_the_fallback(self):
         x, label = self.sample(300, 4)
@@ -399,10 +394,13 @@ class RuleTests(Workspace):
         run, _ = make_run(self.folder / "run", x, label, [json.dumps(["A", k]) for k in keys],
                           [hashed(json.dumps(["A", k]), 2) for k in keys], method="sha256(event key) mod 2",
                           key_columns=["era", "event"], key_forms=["text", "text"])
-        # integers in the new sample: the recorded text form gives "7", not "0007", and the hash stays the method
-        self.apply(run, self.events("more.csv", x[:20], era=["B"] * 20, event=list(range(20))))
+        # integers in the new sample: the recorded text form gives their text, and the hash stays the method
+        self.apply(run, self.events("more.csv", x[:20], era=["B"] * 20, event=list(range(5000, 5020))))
         self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "scores.csv")],
-                         [hashed(json.dumps(["B", str(e)]), 2) for e in range(20)])
+                         [hashed(json.dumps(["B", str(e)]), 2) for e in range(5000, 5020)])
+        # 7 is the training text 0007 without its zeros: another hash for the same event
+        lost = self.events("lost.csv", x[:20], era=["A"] * 20, event=list(range(20)))
+        self.assertIn("'0000'", self.apply(run, lost, "x.csv", code=2)["error"])
         # one text column: a new sample of plain integers alone would suggest the rule "event number mod K"
         single, _ = make_run(self.folder / "single", x, label, [f"ev{k}" for k in keys], [hashed(f"ev{k}", 2) for k in keys],
                              method="sha256(event key) mod 2", key_columns=["event"], key_forms=["text"])
@@ -551,6 +549,155 @@ class RuleTests(Workspace):
         report = self.apply(run, self.events("events.csv", x[:9], id=list("abcdefghi"), run=groups[:9]))
         self.assertEqual(report["compared_by"], ["group", "id"])
         self.assertTrue(any("['event']" in n for n in report["not_checked"]))
+
+    def test_the_message_names_what_matched_and_a_remedy_that_helps(self):
+        numbers = [str(10_000 + i) for i in range(200)]
+        run, x, _ = self.manifest_run(numbers)
+        table = self.events("key.csv", x[:50], uid=[f"b{i}" for i in range(50)], run=[900] * 50, event=numbers[:50])
+        report = self.apply(run, table, code=1, more=["--id-column", "uid"])
+        self.assertEqual(list(report["moved_by"]), ["event key"])
+        self.assertIn("by the event key, for example '100", report["reason"])
+        self.assertNotIn("--id-column", report["reason"])
+        named, x, _ = self.manifest_run([f"t{i}" for i in range(200)], name="named")
+        table = self.events("id.csv", x[:50], id=[f"t{i}" for i in range(50)], run=[900] * 50, event=list(range(50)))
+        report = self.apply(named, table, code=1)
+        self.assertEqual(list(report["moved_by"]), ["id"])
+        self.assertIn("by the id, for example 't", report["reason"])
+        self.assertIn("--id-column", report["reason"])
+
+    def test_average_warns_for_every_match_with_numbers_that_may_be_rows(self):
+        run, x, _ = self.manifest_run([str(i) for i in range(200)])
+        same = [i for i in range(200) if hashed(str(i), 2) == i % 20 // 10][:50]  # the fold of the hash is that of the training
+        table = self.events("same.csv", x[same], run=[900] * 50, event=same)
+        report = self.apply(run, table, more=self.AVERAGE)
+        self.assertEqual((report["uncertain_matches"], report["events_in_another_fold"]), (50, 0))
+        self.assertTrue(any("50 event(s)" in w and "average" in w for w in report["warnings"]))
+        self.assertFalse(any("row numbers" in w for w in self.apply(run, table, "own.csv")["warnings"]))
+
+    def test_names_shared_between_simulation_and_data(self):
+        """A simulated event is no training event of a run on data, and the reverse: a statement, no refusal."""
+        numbers = [str(10_000 + i) for i in range(200)]
+        for trained, sample, more in (("data", "simulation", ()), ("simulation", "data", ("--region", "control"))):
+            run, x, _ = self.manifest_run(numbers, name=f"on_{trained}", kind=trained)
+            table = self.events(f"{trained}.csv", x[:50], run=[900] * 50, event=numbers[:50])
+            for rule, extra in (("own", ()), ("average", self.AVERAGE)):
+                report = self.apply(run, table, f"{trained}_{rule}.csv", kind=sample, more=[*more, *extra])
+                self.assertEqual(report["training_manifest_matches"], 50)
+                self.assertFalse([w for w in report["warnings"] if "got their fold from" not in w])
+                self.assertTrue(any("50 event(s) share" in n for n in report["not_checked"]))
+        for trained, sample, more in (("mixed", "simulation", ()), ("mixed", "data", ("--region", "control")),
+                                      ("data", "data", ("--region", "control")), (None, "simulation", ())):
+            run, x, _ = self.manifest_run(numbers, name=f"{trained}_{sample}", kind=trained)
+            self.apply(run, self.folder / "data.csv", "x.csv", kind=sample, code=1, more=more)
+
+    def test_recorded_meaning_of_the_ids(self):
+        """The optional field id_column of the run replaces the judgement from the form of the ids."""
+        rows = [str(i) for i in range(200)]
+        run, x, _ = self.manifest_run(rows, name="number", id_column={"name": "number", "kind": "column"})
+        moved = self.events("moved.csv", x[:50], id=[f"v{i}" for i in range(50)], number=rows[:50], run=[900] * 50,
+                            event=list(range(5000, 5050)))  # the column number is found although the id is another column
+        self.assertEqual(list(self.apply(run, moved, code=1)["moved_by"]), ["id"])
+        table = self.events("without.csv", x[:50], run=[900] * 50, event=rows[:50])
+        self.assertTrue(any("'number'" in n for n in self.apply(run, table)["not_checked"]))
+        run, x, _ = self.manifest_run(rows, name="keys", id_column={"name": None, "kind": "event-key"})
+        self.assertEqual(list(self.apply(run, table, "x.csv", code=1)["moved_by"]), ["event key"])
+        run, x, _ = self.manifest_run(rows, name="rows", id_column={"name": None, "kind": "row-number"})
+        report = self.apply(run, table, "rows.csv")
+        self.assertEqual(report["compared_by"], ["group"])
+        self.assertFalse([w for w in report["warnings"] if "got their fold from" not in w])
+
+    # ------------------------------------------------ the text of a name in every stored type
+
+    def variants(self, numbers):
+        """The same numbers as every type that the reader can return: name -> array."""
+        import numpy as np
+        found = {t: np.array(numbers).astype(t) for t in ("float64", "float32", "float16")}
+        plain = [str(int(v)) if v == int(v) else repr(v) for v in numbers]
+        found |= {"text": np.array(plain), "text with spaces": np.array([f" {p} " for p in plain]),
+                  "text with a further zero": np.array([p + "0" if "." in p else "0" + p for p in plain])}
+        if all(v == int(v) for v in numbers):
+            found |= {t: np.array(numbers).astype(t) for t in ("int8", "uint8", "int64", "uint64")}
+            found |= {"text with a zero fraction": np.array([p + ".0" for p in plain]), "text with a plus": np.array(["+" + p for p in plain])}
+        else:
+            found["text with an exponent"] = np.array([f"{round(v * 100)}e-2" for v in numbers])
+        return found
+
+    def test_every_stored_type_gives_the_training_fold_or_is_refused(self):
+        """The training sample itself with its group, event number or id in each type: no event may be scored by a model that saw it.
+        The table is recorded in docs/dev/hep-ml/lanes/c1/name-types.md."""
+        import numpy as np
+        rows = 120
+        fractions = [round(0.15 + 0.1 * i, 2) for i in range(rows)]
+        integers = [float(i) for i in range(rows)]
+        exact = {"float64", "text", "text with spaces"}
+        accepted = {"fractions": exact, "integers": exact | {"float32", "float16", "int8", "uint8", "int64", "uint64",
+                                                             "text with a zero fraction"}}
+        x, label = self.sample(rows, 31)
+        for content, numbers in (("fractions", fractions), ("integers", integers)):
+            texts = [str(int(v)) if content == "integers" else repr(v) for v in numbers]
+            for role in ("group", "event", "id"):
+                if role == "event":
+                    fold = [int(q) % 2 if content == "integers" else hashed(q, 2) for q in texts]
+                    how = {"method": "event number mod 2" if content == "integers" else "sha256(event key) mod 2",
+                           "key_forms": ["integer" if content == "integers" else "text"]}
+                    run, problems = make_run(self.folder / f"{content}_{role}", x, label, texts, fold, key_columns=["event"], **how)
+                else:
+                    groups = texts if role == "group" else [str(500 + i) for i in range(rows)]
+                    fold = [hashed(json.dumps(["group", "s", g]), 2) for g in groups]
+                    run, problems = make_run(
+                        self.folder / f"{content}_{role}", x, label, None, fold, groups=groups, group_columns=["run"], salt="s",
+                        method="group hash mod 2", key_columns=["event"], key_forms=["integer"], ids=texts if role == "id" else None,
+                        id_column={"name": "id", "kind": "column"}, assignment={
+                            "mode": "hash", "salt": "s", "seed": None, "folds": 2, "fractions": None, "group_columns": ["run"],
+                            "case_sensitive": False, "tool_version": "0"})
+                self.assertEqual(problems, [])
+                for name, stored in self.variants(numbers).items():
+                    with self.subTest(content=content, role=role, type=name):
+                        columns = {"event": np.arange(rows), "run": np.full(rows, 900), {"group": "run"}.get(role, role): stored}
+                        path = self.folder / "table.npz"
+                        np.savez(path, pt=x[:, 0], eta=x[:, 1], **columns)
+                        out = f"{content}_{role}_{name.replace(' ', '_')}.csv"
+                        if name not in accepted[content]:
+                            self.assertIn("column", self.apply(run, path, out, code=2)["error"])
+                        elif role == "id":  # another run number: every event is known by its id only
+                            self.assertEqual(self.apply(run, path, out, code=1, more=self.AVERAGE)["training_events"], rows)
+                        else:
+                            self.assertEqual(self.apply(run, path, out)["training_manifest_matches"], rows)
+                            self.assert_same([int(r["fold"]) for r in read_csv(self.folder / out)], fold)
+
+    def test_other_names_in_doubtful_types(self):
+        import numpy as np
+        run, x, *_ = self.group_run("hash")  # groups 1 to 40
+
+        def table(name, **columns):
+            rows = len(next(iter(columns.values())))
+            np.savez(self.folder / f"{name}.npz", id=[f"n{i}" for i in range(rows)], event=np.arange(9000, 9000 + rows), pt=x[:rows, 0], eta=x[:rows, 1], **columns)
+            return self.folder / f"{name}.npz"
+        self.assertIn("float32", self.apply(run, table("unknown", run=np.array([0.5, 90.25], dtype=np.float32)), code=2)["error"])
+        self.apply(run, table("double", run=np.array([0.5, 90.25])), "double.csv")
+        self.assertIn("flags", self.apply(run, table("flags", run=np.array([True, False])), "x.csv", code=2)["error"])
+        # an id that no manifest confirms, and negative zero
+        self.assertIn("'uid'", self.apply(run, table("uid", run=np.array([1, 2]), uid=np.array([0.5, 1.5], dtype=np.float32)), "x.csv",
+                                          code=2, more=["--id-column", "uid"])["error"])
+        self.apply(run, table("zero", run=np.array([-0.0, 0.0])), "zero.csv")
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "zero.csv")], [hashed(json.dumps(["group", "s1", "0"]), 3)] * 2)
+
+    def test_training_names_from_a_narrow_type(self):
+        """The run was trained on float32 groups: its texts are the long ones, and 0.15 in double precision is another text."""
+        import numpy as np
+        rows = 120
+        x, label = self.sample(rows, 31)
+        single = np.array([0.15 + 0.1 * i for i in range(rows)], dtype=np.float32)
+        groups = [repr(v) if v != int(v) else str(int(v)) for v in single.tolist()]
+        fold = [hashed(json.dumps(["group", "s", g]), 2) for g in groups]
+        run, _ = make_run(self.folder / "run", x, label, None, fold, groups=groups, group_columns=["run"], salt="s",
+                          method="group hash mod 2", key_columns=["event"], key_forms=["integer"], assignment={
+                              "mode": "hash", "salt": "s", "seed": None, "folds": 2, "fractions": None, "group_columns": ["run"],
+                              "case_sensitive": False, "tool_version": "0"})
+        for name, values, code in (("single", single, 0), ("double", np.array([round(float(v), 2) for v in single]), 2)):
+            np.savez(self.folder / f"{name}.npz", event=np.arange(rows), run=values, pt=x[:, 0], eta=x[:, 1])
+            self.apply(run, self.folder / f"{name}.npz", f"{name}.csv", code=code)
+        self.assert_same([int(r["fold"]) for r in read_csv(self.folder / "single.csv")], fold)
 
     # ------------------------------------------------ bias of a mixed rule
 
@@ -727,7 +874,7 @@ class RuleTests(Workspace):
         self.assertEqual(sorted(p.returncode for p in scoring_runs), [0, 2], outputs)
         winner = json.loads(outputs[[p.returncode for p in scoring_runs].index(0)])
         self.assertEqual(checks.strict_json(self.folder / "scores.csv.json")["fold_rule"], winner["fold_rule"])
-        self.assertEqual(without_counts(checks.scored_sample_problems(self.folder / "scores.csv")), [])
+        self.assertEqual(checks.scored_sample_problems(self.folder / "scores.csv"), [])
         self.assertEqual(sorted(p.name for p in self.folder.iterdir() if "scores.csv" in p.name), ["scores.csv", "scores.csv.json"])
 
     def test_a_signal_leaves_nothing(self):
