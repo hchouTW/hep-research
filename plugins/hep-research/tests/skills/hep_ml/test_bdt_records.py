@@ -196,6 +196,13 @@ class DomainModelTests(unittest.TestCase):
         self.assertTrue(model.white.constant[1])
         self.assertEqual(flags(model, np.array([[0, 3.0], [0, 2.0], [0, 7.0], [0, 7.1]])).tolist(), [False, False, False, True])
 
+    def test_a_constant_with_rounding_noise_hides_nothing(self):
+        """The trees see one number. Taken for a feature, the noise would make every threshold useless."""
+        rng = np.random.default_rng(12)
+        x = np.column_stack([rng.normal(size=1000), 0.1 + 1e-13 * rng.normal(size=1000)])
+        _, (model,) = domain_models(x)
+        self.assertEqual(flags(model, np.array([[0, 0.1], [0, float(np.float32(0.1))], [20, 0.1], [0, 0.2]])).tolist(), [False, False, True, True])
+
     def test_difficult_features(self):
         rng, n = np.random.default_rng(9), 3000
         heavy = rng.standard_cauchy((2 * n, 2)) ** 3
@@ -222,6 +229,14 @@ class DomainModelTests(unittest.TestCase):
             fields, models = domain_models(x, groups=groups)
             self.assertEqual((models, len(fields["domain_not_modelled"]["patterns"])), ([], 1))
             self.assertIn("could not be fitted", fields["domain_not_modelled"]["patterns"][0]["reason"])
+
+    def test_large_groups_that_leave_few_rows(self):
+        x, reasons = np.random.default_rng(11).normal(size=(1500, 2)), []
+        for seed in range(6):
+            fields, models = domain_models(x, groups=["a"] * 700 + ["b"] * 700 + ["c"] * 100, seed=seed)
+            reasons += [e["reason"] for e in fields["domain_not_modelled"]["patterns"]]
+            self.assertTrue(all(m.n_fit >= 200 for m in models))
+        self.assertTrue(any("leave 100 rows for the fit" in r for r in reasons), reasons)
 
     def test_a_missing_package_is_no_failure(self):
         x = np.random.default_rng(0).normal(size=(500, 2))
@@ -293,11 +308,19 @@ class RunRecords:
                 for part in ("'gap_a'", "7 rows", "float64", "missing_values"):
                     self.assertIn(part, text)
 
+    def test_failed_run_names_the_domain_models_of_an_earlier_one(self):
+        table, _, _ = training_table(1000)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(train(folder, table, backend=self.backend)[0].returncode, 0)
+            done, out, summary = train(folder, {**table, "x0": np.ones(1000)}, backend=self.backend, features=["x0"], missing_values={})
+            self.assertEqual((done.returncode, summary), (1, None))
+            self.assertIn("domain_model_0.json", out["files_of_an_earlier_run"])
+
     def test_bad_configuration(self):
         table, _, _ = training_table(400)
         with tempfile.TemporaryDirectory() as folder:
             for name, value in (("training_sample_kind", "mc"), ("training_sample_kind", ["data"]), ("training_sample_kind", {}),
-                                ("domain_events", 399), ("domain_events", -1), ("domain_events", True), ("domain_events", 1e4),
+                                ("domain_events", 399), ("domain_events", -1), ("domain_events", True), ("domain_events", False), ("domain_events", 1e4),
                                 ("domain_events", None), ("domain_max_patterns", 0), ("domain_max_patterns", "20")):
                 with self.subTest(name, value=value):
                     done, out, _ = train(folder, table, backend=self.backend, **{name: value})
@@ -332,7 +355,7 @@ class XgboostRecords(RunRecords, unittest.TestCase):
             self.assertTrue(all(r < g for r, g in zip(summary["rounds_per_fold"], grown)))
 
 
-@unittest.skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+@unittest.skipUnless(HAS_SKLEARN, "sklearn (scikit-learn) not installed")
 class SklearnRecords(RunRecords, unittest.TestCase):
     backend = "sklearn"
 
