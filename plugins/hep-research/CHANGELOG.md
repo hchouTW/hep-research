@@ -3,6 +3,44 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
+  of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
+  applied twice under two spellings (`efficiency`, `Efficiency`) is not comparable; before, the gate said nothing. Signed off by the maintainer on 2026-12-28.
+- sci-fix GATE-TOP-LEVELS-NOT-CORRECTED (S2, advisory SFA-2026-133; affected since 0.14.0): data at `top-of-instrument` and
+  `top-of-atmosphere` count as corrected, as the core vocabulary defines them. **Changed results**: a plan that applies an effect
+  which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
+  note. The same holds without a plan, if the prediction itself lists in `included_corrections` an effect of the data's
+  `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+  Signed off by the maintainer on 2026-12-28.
+- sci-fix GEANT4-LOSS-SE-OWN-MEAN (S1, advisory SFA-2026-134; affected since 0.39.0): `geant4_benchmarks.py`, stopping-power benchmark, gives
+  the standard error in units of the reference, as the shift. **Changed results**: `relative_se`, `se_of_shift` and
+  `detection_limit_relative`; for example, the limit was 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (nominal
+  scatter 2 %, control scatter four times that). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
+  (limits change by at most 0.2 %). Signed off by the maintainer on 2026-12-28.
+- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. To stay
+  within the length limit, hep-theory no longer names event-generation physics (it still owns it) and hep-measurement drops "with
+  or without a profile".
+- hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
+  under `gate`. Results and exit codes are unchanged.
+- Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
+  measurement-spec, with the values `region`, `hidden-offset` and `salting`.
+  - `hidden-offset`: needs `blinding.hidden_parameter`, the name of the hidden parameter or offset
+    (`measurement.blinding_hidden_parameter_missing`). A mask is no longer needed for it. An offset named as a region of the
+    mask, the form used until now, stays valid.
+  - A spec that already had a `mode` key with another text, which no rule read before, is an error now (`schema.enum`).
+  - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
+    (`measurement.blinding_procedure_missing`), and still needs its mask.
+  - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
+    `measurement.blinding_value_given`. Messages, paths
+    and review lines are withheld where they repeat a value that was found. The search is partial: no finding is not proof.
+  - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
+- Science-correction ledger: evidence of 50 older entries raised to the minimum of their severity (23 S1, 27 S2) with new tests; no result
+  changes. The maintainer renewed the sign-off of the 23 S1 entries on 2026-12-28.
+- hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
+  parameter measurements, on salting and on the review describe the modes.
+
 ## 0.92.1 (2026-12-27)
 
 Patch release (PR #534): one science correction of the comparison gate (S2) and the late record of another one from 0.92.0.

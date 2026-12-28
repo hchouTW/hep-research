@@ -97,12 +97,12 @@ def sympy_per_event_covariance(e_num=9, e_den=10, axis_deg=0):
     return out
 
 
-def scipy_disk_cdf(x, mean, cov):
+def scipy_disk_cdf(x, mean, cov, epsabs=1e-12, epsrel=1e-10):
     """P(|mu + eps| <= x), eps ~ N(0, cov): scipy's bivariate normal density integrated over the disk (polar)."""
     from scipy import integrate, stats
     mvn = stats.multivariate_normal(mean, cov)
     val, _ = integrate.dblquad(lambda r, t: r * mvn.pdf([r * math.cos(t), r * math.sin(t)]), 0.0, 2.0 * math.pi,
-                               0.0, x, epsabs=1e-12, epsrel=1e-10)
+                               0.0, x, epsabs=epsabs, epsrel=epsrel)
     return val
 
 
@@ -312,6 +312,63 @@ class Significance(unittest.TestCase):
         p0 = scipy_disk_cdf(r_obs, [s_pre * math.cos(phi), s_pre * math.sin(phi)], self.cov)
         self.assertGreater(p0, 0.05 + 0.01, p0)  # s_pre is still allowed there: the pre-fix limit is too tight
         self.assertGreater(self.out["upper_limit"]["neyman_limit"], 1.01 * s_pre)  # the script's limit is not it
+
+
+class CommandLineOracles(unittest.TestCase):
+    """The covariance and limit oracles on the numbers `harmonic --exposure-map` prints (rayleigh_probability,
+    neyman_limit, median_isotropic_amplitude), which it also printed before the correction. The function-level oracles
+    of harmonic_covariance and AnisotropicNull above need names the correction added."""
+
+    def test_printed_probabilities_imply_the_sympy_covariance(self):
+        """Symbolic oracle: -2 ln P = v^T V^-1 v is linear in the three elements of V^-1, so the probabilities printed
+        for three skies with dipoles along different directions (same map and number of events) determine the V the
+        command used; it equals the SymPy delta-method covariance element by element, at the binning tolerance, for
+        the exposure axis at 0 and 30 deg. (2 / N_eff) I has equal variances and no covariance term."""
+        import numpy as np
+        n = 2000
+        for axis in (0, 30):
+            edges, rel = binned_map(axis_deg=float(axis))
+            rng = random.Random(100 + axis)
+            rows, chi2 = [], []
+            for phase in (0.0, 60.0, 120.0):
+                ras, w = sample_sky(rng, edges, rel, n, d=0.3, phase_deg=axis + phase)
+                a, b, _ = harmonic_from_events(ras, w)
+                rows.append([a * a, 2.0 * a * b, b * b])
+                chi2.append(-2.0 * math.log(run_harmonic(ras, edges, rel)["harmonic"]["rayleigh_probability"]))
+            paa, pab, pbb = np.linalg.solve(np.array(rows), np.array(chi2))
+            cov = n * np.linalg.inv(np.array([[paa, pab], [pab, pbb]]))
+            expected, _ = sympy_per_event_covariance(axis_deg=axis)
+            with self.subTest(axis=axis):
+                self.assertLess(float(np.abs(cov - np.array(expected)).max()), BIN_RTOL * expected[0][0],
+                                (cov.tolist(), expected))
+
+    def test_printed_limits_meet_the_neyman_condition_over_the_confidence_levels(self):
+        """Independent implementation: for CL 0.5 (the lowest the command accepts), 0.68, 0.9 and 0.99 the largest
+        scipy CDF P(r <= r_obs | s, phi), V from SymPy, over dipole phases in 5 deg steps from an eigen-axis of V
+        (numpy.linalg.eigh; half a circle, since phi and phi + pi give r the same law) at the printed neyman_limit is
+        1 - CL (1e-4 absolute, the binning tolerance; dblquad at 1e-7), and the printed null median has scipy CDF 1/2.
+        In this range of CL the deciding phase is the axis of the larger variance."""
+        import numpy as np
+        n = 2000
+        edges, rel = binned_map(axis_deg=AXIS)
+        per_event, _ = sympy_per_event_covariance(axis_deg=int(AXIS))
+        cov = np.array(per_event) / n
+        major = np.linalg.eigh(cov)[1][:, 1]
+        axis = math.atan2(major[1], major[0])
+        rng = random.Random(77)
+        for cl, dipole, phase in ((0.5, 0.15, 30.0), (0.68, 0.1, 100.0), (0.9, 0.2, 120.0), (0.99, 0.1, 60.0)):
+            ras, w = sample_sky(rng, edges, rel, n, d=dipole, phase_deg=phase)
+            a, b, _ = harmonic_from_events(ras, w)
+            r_obs = math.hypot(a, b)
+            limit = run_harmonic(ras, edges, rel, cl)["upper_limit"]
+            s = limit["neyman_limit"]
+            grid = [scipy_disk_cdf(r_obs, [s * math.cos(axis + math.radians(5.0 * j)),
+                                           s * math.sin(axis + math.radians(5.0 * j))], cov, 1e-7, 1e-6)
+                    for j in range(36)]
+            with self.subTest(cl=cl):
+                self.assertLess(abs(max(grid) - (1.0 - cl)), 1e-4, max(grid))
+                self.assertEqual(grid.index(max(grid)), 0)
+                self.assertLess(abs(scipy_disk_cdf(limit["median_isotropic_amplitude"], [0.0, 0.0], cov) - 0.5), 1e-4)
 
 
 class LimitConstruction(unittest.TestCase):

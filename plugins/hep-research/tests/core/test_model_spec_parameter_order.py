@@ -231,6 +231,43 @@ class CardWithoutATable(unittest.TestCase):
                 self.assertEqual(dict(zip(m.names, toy.theta_gen)), {"A": 4000.0, "B": 90000.0})
                 self.assertLess(abs(toy.main["observed"][0] - 74000.0), 6 * math.sqrt(74000.0))
 
+    def test_best_fits_against_the_sympy_solutions(self):
+        """Oracle (symbolic): SymPy solves the likelihood equations in exact rationals, for the yields of a two-bin
+        template fit (sympy.stats' Poisson densities) and for a line with correlated Gaussian errors (the density of
+        sympy.stats' multivariate normal). The fits return the solutions under the right names in every order of the
+        samples and of the table (1e-3 and 1e-4); negative control: the exchanged values are not the solution."""
+        try:
+            import sympy as sp
+            from sympy.stats import MultivariateNormal, Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        A, B, rate = sp.symbols("A B rate", positive=True)
+        nus = [A / 2 + 4 * B / 5, A / 2 + B / 5]
+        scores = [sp.diff(-sp.expand_log(sp.log(density(Poisson("N", rate))(n)), force=True), rate).subs(rate, nu) * nu
+                  for n, nu in zip((27, 15), nus)]
+        (found,) = sp.solve(scores, (A, B), dict=True)
+        self.assertNotEqual(found[A], found[B])
+        for signal_first in (True, False):
+            m = ms.from_document(count_card("template-fit", signal_first, False))
+            fit = dict(zip(m.names, intervals.Problem(m).fit().x))
+            with self.subTest(signal_first=signal_first):
+                self.assertAlmostEqual(fit["A"], float(found[A]), delta=1e-3)
+                self.assertAlmostEqual(fit["B"], float(found[B]), delta=1e-3)
+        a, b = sp.symbols("a b", real=True)
+        cov = sp.eye(5) / 25 + sp.ones(5, 5) / 100
+        mean = [a + b * int(x) for x in X]
+        measured = [sp.Rational(str(y)) for y in Y]
+        chi2 = -sp.expand_log(sp.log(density(MultivariateNormal("M", mean, cov))(*measured)), force=True)
+        (line,) = sp.solve([sp.diff(chi2, a), sp.diff(chi2, b)], (a, b), dict=True)
+        self.assertGreater(abs(line[a] - line[b]), 0.1)
+        point, _, dataset = line_case()
+        for names in orders(point):
+            m = ms.from_document(spec("builtin", "gaussian-chi2/line", "gaussian-chi2", names, point), dataset=dataset)
+            fit = dict(zip(m.names, intervals.Problem(m, "b").fit().x))
+            with self.subTest(order=names):
+                self.assertAlmostEqual(fit["a"], float(line[a]), delta=1e-4)
+                self.assertAlmostEqual(fit["b"], float(line[b]), delta=1e-4)
+
     def test_shape_nuisances(self):
         p = {"A": 1.2, "alpha": 1.0, "beta": -1.0}
         nu = [1.2 * 1.1 * s + 0.8 * b for s, b in ((5.0, 20.0), (8.0, 10.0))]

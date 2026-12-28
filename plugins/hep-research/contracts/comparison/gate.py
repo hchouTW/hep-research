@@ -8,12 +8,13 @@ binning, phase space
 conventions, level, QED radiative level (observable.radiative_level, contracts 3.38.0: two stated levels that differ are a
 mismatch, one stated level is a note), normalization kind, included corrections, parameter point, validity range and uncertainty
 representation. Declared transformations are applied in order to a description of the prediction (never to
-numbers), each is recorded with the state before and after, and double counting is blocked: for data at level unfolded,
-particle-fiducial, parton or parameter, the plan cannot apply an effect that the data list in corrections (same
-spelling; radiative_correction also by category) or in observable.included_corrections (case and separators ignored). At other levels (detector,
-top-of-atmosphere, ...) an included effect that the plan applies is only a note, and so is one that both observables
-include. A radiative correction is also refused for data 'with-radiation' at any level, and allowed when both sides end at
-one stated level without radiation (for an included one: by a single step with the effect radiative_correction). The effect normalization is not judged here. Nothing is inferred:
+numbers), each is recorded with the state before and after, and double counting is blocked: for data at a corrected level
+(unfolded, particle-fiducial, parton, parameter, top-of-instrument, top-of-atmosphere) the plan cannot apply an effect that the
+data list in corrections (radiative_correction also by category) or in observable.included_corrections; case and separators of
+the names are ignored. At other levels (detector, or a level of a profile) such an effect is only a note, and so is an included
+one that both observables list. A radiative correction is also refused for data 'with-radiation' at any level, and allowed when
+both sides end at one stated level without radiation (for an included one: by a single step with the effect
+radiative_correction). The effect normalization is not judged here. Nothing is inferred:
 a transformation, mapping or assumption the caller does not declare does not exist.
 
 Process, species and phase-space definitions are free text unless the phase space lists structured "cuts"
@@ -175,6 +176,10 @@ def _described(st: dict) -> dict:
     return {k: st[k] for k in keys + (("radiative_level",) if st["radiative_level"] else ())}
 
 
+# levels whose data are free of detector effects by the definitions in vocab/core.json; a level of a profile is not judged
+CORRECTED_LEVELS = ("unfolded", "particle-fiducial", "parton", "parameter", "top-of-instrument", "top-of-atmosphere")
+
+
 def _state(obs: dict) -> dict:
     var = (obs.get("variables") or [{}])[0]
     ps = obs.get("phase_space") or {}  # an explicit null is the same as no phase-space block
@@ -192,6 +197,12 @@ def _state(obs: dict) -> dict:
             "fiducial_range": None, "frame": obs.get("frame"),
             "normalization_kind": (obs.get("normalization") or {}).get("kind"),
             "corrections": list(obs.get("included_corrections") or []), "n_variables": len(obs.get("variables") or [])}
+
+
+def _contains(corrections, effect) -> bool:
+    """Whether the list holds the effect; case and separators of a name are ignored."""
+    name = _norm_id(effect) if isinstance(effect, str) else ""
+    return effect in corrections or bool(name) and name in {_norm_id(c) for c in corrections if isinstance(c, str)}
 
 
 def _mm(out, field, pred, meas, reason, resolve, kind="mismatch"):
@@ -399,7 +410,7 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
             _mm(mism, where, st["unit"], t.get("unit_in"), "the normalization value expects a different unit for the cross section",
                 "convert units first (unit-conversion), then normalize")
             return
-        if "normalization" in st["corrections"]:
+        if _contains(st["corrections"], "normalization"):
             _mm(mism, where, "normalization", None, "normalization applied twice", "drop one of the two steps")
             return
         st["quantity"], st["unit"] = "event-count", t.get("unit_out", "1")
@@ -421,7 +432,7 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
             _mm(mism, where, st["quantity"], "event-count", "the response acts on expected truth counts", "bin-integrate and multiply by the normalization first")
             return
         for eff in t.get("includes", []):
-            if eff in st["corrections"]:
+            if _contains(st["corrections"], eff):
                 _mm(mism, where, eff, None, f"'{eff}' already applied before folding; the response includes it too", "drop the separate correction")
         if "radiative_correction" in t.get("includes", []) and not _radiative_step(st, t, where, mism):
             return
@@ -430,7 +441,7 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
         st["fiducial"], st["fiducial_range"] = False, None
     elif k == "apply-correction":
         eff = t.get("effect")
-        if eff in st["corrections"]:
+        if _contains(st["corrections"], eff):
             _mm(mism, where, eff, None, f"'{eff}' applied twice", "apply each correction once")
             return
         if eff == "radiative_correction" and not _radiative_step(st, t, where, mism):
@@ -580,34 +591,42 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
         _mm(mism, "normalization.kind", st["normalization_kind"], ms["normalization_kind"], "normalization kinds differ",
             "use a profile-declared conversion; kinds are never assumed equivalent")
 
-    applied = {c for c in st["corrections"] if isinstance(c, str)}
     named = [c if isinstance(c, str) else "" for c in st["corrections"]]
     described, by_plan = ({_norm_id(c) for c in part} - {""} for part in (named[:n_described], named[n_described:]))
     same_level = p_rad == m_rad and p_rad in ("born", "non-radiative")
+    rad = _norm_id("radiative_correction")
+    rad_steps = [c for c in named[n_described:] if _norm_id(c) == rad]
 
-    def corrected(eff):
+    def corrected(name):
         """Whether an effect that the data list must not be applied to the prediction too. Data that state 'with-radiation' and
         list a radiative correction contradict themselves: refused at every level."""
-        return ms["level"] in ("unfolded", "particle-fiducial", "parton", "parameter") or (
-            eff == "radiative_correction" and m_rad == "with-radiation")
+        return ms["level"] in CORRECTED_LEVELS or (
+            name == rad and m_rad == "with-radiation")
 
-    twice = set()
+    twice, noted = set(), set()
     for eff in measurement.get("corrections") or []:
         if not isinstance(eff, str):
             continue
-        if eff == "radiative_correction" and same_level:
-            continue  # both sides end at one stated level without radiation: two different factors, nothing twice
-        if corrected(eff) and eff in applied and eff != "normalization":
-            twice.add(_norm_id(eff))
-            _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and applied to the prediction too",
-                "apply each correction on one side only")
-    for name, eff in {_norm_id(c): c for c in ms["corrections"] if isinstance(c, str)}.items():
-        if name in twice or name == "normalization":
+        name = _norm_id(eff)
+        if name in twice or name in ("", "normalization"):
             continue
-        radiative = name == _norm_id("radiative_correction")
-        if radiative and same_level and [c for c in named[n_described:] if _norm_id(c) == name] == ["radiative_correction"]:
-            continue  # as above; a step in another spelling did not move the level (_apply)
-        if name in by_plan and corrected("radiative_correction" if radiative else eff):
+        if name == rad and same_level and set(rad_steps) <= {"radiative_correction"}:
+            continue  # both sides end at one stated level without radiation: two different factors, nothing twice
+        if corrected(name) and name in described | by_plan:  # a step in another spelling did not move the level (_apply)
+            twice.add(name)
+            _mm(mism, "corrections", eff, eff, f"'{eff}' was corrected in the measurement and " + (
+                "applied to the prediction too" if name in by_plan else "the prediction contains it (its included_corrections)"),
+                "apply each correction on one side only")
+        elif name in by_plan and name not in noted:
+            noted.add(name)
+            notes.append({"field": "corrections", "note": f"the {ms['level']}-level data list the correction '{eff}' and the plan "
+                                                          "applies it to the prediction: check that it is not applied twice"})
+    for name, eff in {_norm_id(c): c for c in ms["corrections"] if isinstance(c, str)}.items():
+        if name in twice | noted or name == "normalization":
+            continue
+        if name == rad and same_level and rad_steps == ["radiative_correction"]:
+            continue  # as above
+        if name in by_plan and corrected(name):
             _mm(mism, "corrections", eff, eff, f"'{eff}' is already inside the measured observable (included_corrections) and was "
                 "applied to the prediction too", "apply each correction on one side only")
         elif name in by_plan:

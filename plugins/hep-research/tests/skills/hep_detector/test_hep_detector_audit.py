@@ -285,6 +285,59 @@ class CherenkovChargeTests(unittest.TestCase):
                 if z > 1:
                     self.assertGreater(abs(got / z ** 2 / (2.0 * spectrum) - 1.0), 0.5)
 
+    # CODATA 2022 masses of the named species, GeV, stated here; the released tables differ by at most 1e-8 relative
+    # (10 eV), which moves these yields by less than 1e-7 relative: the two tests below use 1e-6.
+    NAMED = {'p': (0.93827208943, 1), 'He3': (2.80839161112, 2), 'He4': (3.7273794118, 2)}
+
+    def yields(self, species, momentum, radiator_length, figure_of_merit):
+        """expected_photons of a species beside a proton (a proton beside a deuteron), from the command line."""
+        payload = run_json(self, 'cherenkov_angle.py', '--index', '1.05', '--species', species,
+                           'd' if species == 'p' else 'p', '--momentum', repr(momentum), '--radiator-length',
+                           repr(radiator_length), '--figure-of-merit', repr(figure_of_merit))
+        return payload['species_a']['expected_photons']
+
+    def z_scan(self, momenta, expected, radiator_length, figure_of_merit):
+        """Compare the named species first (every release accepts them; before the fix He3 and He4 are 4 times low),
+        then mass:charge species up to iron."""
+        wrong = {}
+        for species, (mass, z) in self.NAMED.items():
+            for momentum in momenta:
+                ratio = self.yields(species, momentum, radiator_length, figure_of_merit) / expected(mass, z, momentum)
+                if abs(ratio - 1.0) > 1e-6:
+                    wrong[species, momentum] = ratio
+        self.assertEqual(wrong, {})
+        for z, momentum in ((1, 40.0), (3, 25.0), (6, 40.0), (26, 400.0)):
+            got = self.yields(f'{self.M_ALPHA}:{z}', momentum, radiator_length, figure_of_merit)
+            self.assertAlmostEqual(got / expected(self.M_ALPHA, z, momentum), 1.0, delta=1e-10, msg=(z, momentum))
+
+    def test_named_species_follow_the_closed_form_with_z_squared(self):
+        """sci-fix DR-WP1-01, analytic oracle on the interface the fix's parent has: N = N0 L z^2 sin^2(theta_C),
+        cos(theta_C) = 1/(n beta), PDG RPP 2024, 34. Passage of Particles Through Matter, eqs. (34.41), p. 33, and
+        (34.43), p. 34 (read 2026-12-27), with beta = p / sqrt(p^2 + m^2)."""
+        def expected(mass, z, momentum):
+            beta = momentum / math.hypot(momentum, mass)
+            return self.N0 * self.L_CM * z ** 2 * (1.0 - 1.0 / (self.N_INDEX * beta) ** 2)
+
+        self.z_scan((12.0, 20.0, 40.0), expected, self.L_CM, self.N0)
+
+    def test_named_species_match_the_integrated_frank_tamm_spectrum(self):
+        """sci-fix DR-WP1-01, independent implementation on the interface the fix's parent has: d2N/dx dlambda =
+        2 pi alpha z^2 / lambda^2 (1 - 1/(beta n)^2), PDG RPP 2024 eq. (34.44), p. 34 (read 2026-12-27), integrated by
+        scipy.integrate.quad over 300-600 nm and 2 cm, against the tool given the ideal detector's figure of merit
+        2 pi alpha (1/lambda1 - 1/lambda2); alpha from scipy.constants (CODATA)."""
+        from scipy.constants import fine_structure as alpha
+        from scipy.integrate import quad
+
+        lo, hi = 300e-7, 600e-7  # cm
+
+        def expected(mass, z, momentum):
+            beta = momentum / math.hypot(momentum, mass)
+            spectrum, _ = quad(lambda lam: 2 * math.pi * alpha * z * z / lam ** 2 * (1 - 1 / (beta * 1.05) ** 2),
+                               lo, hi, epsabs=0, epsrel=1e-13)
+            return 2.0 * spectrum
+
+        self.z_scan((12.0, 40.0), expected, 2.0, 2 * math.pi * alpha * (1 / lo - 1 / hi))
+
     # Geant4 11.4.3, OpNovice2 example (G4Cerenkov through G4OpticalPhysics; FTFP_BERT), run 2026-10-22: box of
     # G4_Galactic (no energy loss, no delta rays, no hadronic interactions) with a constant RINDEX 1.05 between 2.0
     # and 2.5 eV, world G4_AIR without RINDEX, primary started at x = -999.95 mm along +x through the box (half
@@ -539,6 +592,35 @@ class ScriptPhysicsOracleTests(unittest.TestCase):
                 self.assertAlmostEqual(scaled['stochastic_squared'] / (s * fit['stochastic_squared']), 1, delta=1e-9)
                 self.assertAlmostEqual(scaled['noise_squared'] / (s * s * fit['noise_squared']), 1, delta=1e-9)
                 self.assertAlmostEqual(scaled['constant_squared'] / fit['constant_squared'], 1, delta=1e-9)
+
+    def test_calorimeter_fit_solves_the_symbolic_constant_relative_error_equations(self):
+        """sci-fix DR-WP2-06-CALO, symbolic oracle: with r = sigma/E known to a constant relative error, dr = k r, the
+        error of r^2 is |d(r^2)/dr| dr = 2 k r^2, so the best a^2, b^2, c^2 of E9 (PDG RPP 2024, 35. Particle Detectors
+        at Accelerators, eq. (35.43), p. 82, read 2026-12-27) minimize sum((r^2 - a^2/E - b^2/E^2 - c^2)^2 / (2 k
+        r^2)^2). SymPy differentiates that and solves the three equations in exact rationals; k cancels. The points lie
+        off the curve, so the weights matter: unit weights (the pre-fix default) move c^2 by more than its value.
+        Points on the curve are the case any weights fit (test_calorimeter_fit_closure_and_energy_scale_covariance).
+        Tolerance 1e-9 relative, as there."""
+        import sympy
+
+        energy, r, k = sympy.symbols('E r k', positive=True)
+        a2, b2, c2 = terms = sympy.symbols('a2 b2 c2', real=True)
+        variance = (sympy.diff(r ** 2, r) * k * r) ** 2
+        term = (r ** 2 - a2 / energy - b2 / energy ** 2 - c2) ** 2 / variance
+        resolution_points = ((1, '9/40'), (2, '1/8'), (5, '3/50'), (10, '19/500'),
+                             (50, '3/200'), (200, '1/100'), (1000, '3/400'))
+        points = [(sympy.Integer(e), sympy.Rational(v)) for e, v in resolution_points]
+        chi2 = sum(term.subs({energy: e, r: v}) for e, v in points)
+        solution = sympy.solve([sympy.numer(sympy.together(sympy.diff(chi2, t))) for t in terms], terms, dict=True)[0]
+        want = [float(solution[t]) for t in terms]
+        self.assertTrue(all(v > 0 for v in want), want)
+        fit = calorimeter_resolution.fit_resolution([[float(e), float(v)] for e, v in points])
+        got = [fit['stochastic_squared'], fit['noise_squared'], fit['constant_squared']]
+        for name, x, y in zip(('a^2', 'b^2', 'c^2'), got, want):
+            self.assertAlmostEqual(x / y, 1.0, delta=1e-9, msg=name)
+        unit = sympy.solve([sympy.numer(sympy.together(sympy.diff(sum(
+            (v ** 2 - a2 / e - b2 / e ** 2 - c2) ** 2 for e, v in points), t))) for t in terms], terms, dict=True)[0]
+        self.assertGreater(abs(float(unit[c2]) / want[2] - 1.0), 1.0)  # negative control
 
     def test_calorimeter_toy_study_recovers_the_truth_for_several_term_sets(self):
         """sci-fix DR-WP2-06-CALO, general-result oracle (expected values are the truth parameters of the toys, not a

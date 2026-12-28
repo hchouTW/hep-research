@@ -194,6 +194,31 @@ class PdgPackageTests(unittest.TestCase):
                 tol = 0.5 * min(x for x in (q.uncertainty, q.uncertainty_plus, q.uncertainty_minus) if x)
                 self.assertLessEqual(abs(q.value - ref.mass), tol + 1e-15)
 
+    def test_pid_tool_masses_equal_the_package(self):
+        """sci-fix TH9-MASSES where the change was made: the species table of pid_separation_power.py (used by the PID
+        and Cherenkov tools) against the unrounded masses the pdg package carries for the same edition. The table before
+        the change held 8 decimals in GeV, 0.7 eV off for the electron and 0.6 eV for the proton. Tolerance as above:
+        half the PDG uncertainty of the entry. The package has no light nuclei; those are checked against AME2020 in
+        tests/skills/hep_detector/test_hep_detector_audit.py (SpeciesMassPropertyTests)."""
+        import warnings
+        warnings.filterwarnings("ignore")
+        import pdg
+        scripts = str(ROOT / "skills" / "hep-detector" / "scripts")
+        sys.path.insert(0, scripts)
+        try:
+            from pid_separation_power import MASSES_GEV
+        finally:
+            sys.path.remove(scripts)
+        api = pdg.connect()
+        for species, name in (("e", "e-"), ("mu", "mu-"), ("pi", "pi+"), ("K", "K+"), ("p", "p")):
+            ref = api.get_particle_by_name(name)
+            if not str(ref.edition).startswith("2026"):
+                self.skipTest(f"pdg package edition {ref.edition}, bundled 2026")
+            entry = next(m.best_summary() for m in ref.masses() if m.units in ("MeV", "GeV"))
+            tol = 0.5 * entry.error * (1e-3 if entry.units == "MeV" else 1.0)
+            with self.subTest(species=species):
+                self.assertLessEqual(abs(MASSES_GEV[species] - ref.mass), tol + 1e-15)
+
 
 class DataFileTests(unittest.TestCase):
     def test_data_files_name_their_source_read_level_and_license(self):

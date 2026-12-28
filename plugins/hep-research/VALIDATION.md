@@ -8843,3 +8843,156 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.92.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## GATE-CORRECTED-LEVELS-AND-SPELLING (2026-12-27, E6): two sci-fixes of the comparison gate, its notes in the fitters
+
+**GATE-CORRECTION-SPELLING-NOT-READ** (S2, C2 D3, advisory SFA-2026-132; signed off by the maintainer on 2026-12-28): fix `312686632` on parent `b4f9ccbd9`.
+**GATE-TOP-LEVELS-NOT-CORRECTED** (S2, C2 D3, advisory SFA-2026-133; signed off by the maintainer on 2026-12-28): fix `c638f6abf` on parent `312686632`; the
+maintainer decided on 2026-12-27 that both top levels count as corrected, as `contracts/vocab/core.json` defines them.
+
+| Check | Result |
+|---|---|
+| spelling: three evidence tests, one of them all 64 combinations of names and corrected levels | fail by assertion on the parent, pass on the fix |
+| levels: four evidence tests, one of them all 448 combinations of levels and lists | fail by assertion on the parent, pass on the fix |
+| no plan, the prediction lists the effect itself: a mismatch at all six corrected levels (at the two top levels new) | own test, added after the independent review |
+| 18 local mutants of the gate, the reverts of both fixes among them | all killed; three survived at first and got tests |
+| notes in `covariance_fit.py` and `propagation_fit.py` | reported once with their count, or per dataset; the fitted numbers are the same |
+
+An effect that the plan applies on top of the prediction's own list is refused at the step now, also in another spelling. The
+grid fits now also show the older note on an absent covariance. Limits: names are free text, and a profile's own level gives a note only.
+
+Passing checks show software consistency, not physical validity.
+
+## BLINDING-MODE (2026-12-27, E6): contracts 3.39.0, optional `blinding.mode` in a measurement-spec
+
+Follow-up T7-2 of the hep-measurement task. The maintainer first declined the field and reversed that decision the same day.
+
+1. **Outcome of older specs.** Old (0.92.1, b4f9ccbd9) against new code: 2,767 comparisons on the 746 committed artifacts, all identical, messages
+   included (validator, normal and strict, without profiles; the review for measurement-specs), and for each
+   measurement-spec eight variants of the blinding block without `mode`, among them the offset named as a region and the new
+   key names without a mode.
+2. **New rules.** `tests/contracts/test_blinding_mode.py` (21 tests) failed before the code (57 failures, subtests counted)
+   and passes after it. Seven new fixtures `measurement_v339_*`.
+3. **Mask with salting.** Kept. Salt hides which events are real, not the events, and the page asks for a blinded region first.
+4. **No protection relaxed.** `blinded_observed` and the injection-plan rule hold in every mode. No release, scan or project
+   check reads the mode, and the closed `blinding` block of the project config refuses a `mode` key.
+
+5. **Independent review** (2026-12-28). It found three defects, each fixed with tests first: a value in a dictionary key or in `mode`
+   was repeated by messages of other rules, usual forms of the value in a text were missed (`hidden offset (3.25 MeV)`,
+   `blinding seed = 325`, `salt events: 12`), and names such as `76Ge`, `0vbb`, `g-2` were taken for a value. One pattern was quadratic in runs of
+   blanks (22.6 s for 40,000 blanks); it is not any more. 
+6. **Second review** (2026-12-28). Refused although harmless: `Xe-136`, `R(D*) at 13 TeV`, `3+1 sterile neutrino`, the number of custodians or an
+   open fraction in the procedure, and the bounds of a mask in a salting spec. Withholding was quadratic in the number of values (92 s for 4,000) and
+   removed list indices from unrelated paths when the value had one digit; a value in another form (`3,25`, `3.25 %`) was
+   repeated. All fixed with tests first; 35 tests. 790 outcomes on the committed artifacts are identical to 0.92.1.
+
+Limits: the search for the hidden value is by pattern. It misses numbers in words, a value far from the words that name it, and
+other names for the offset. In `blinding` a number under an unknown key or in a name that the patterns do not know is reported although it
+may be harmless. After a type error elsewhere in the spec the search may not run (the review is then not `blocked` for the value). A spec that had a free text in `blinding.mode` before gets a new error. A reader of contracts 3.38 ignores the new
+keys: it still blocks a hidden offset without a mask, but does not check a salting spec for its procedure.
+
+## SCIFIX-EVIDENCE-RAISE-S2A (2026-12-27, E6): independent oracles for eleven S2 science corrections
+
+New tests with expected values that do not come from the code under test. Each fails by assertion on the parent commit of its
+entry and passes on the fix and on the current code. The runs used `git archive` exports with only the test file copied in; on
+older commits the skill and folder names inside the copy were mapped to the old names. No code under test was changed.
+
+Raised to the S2 minimum or above: ML-SMALL-C24, ML-SMALL-C10, ML-SPLITS, ML-CALIBRATION, ML-K05, BLINDING-SCANNER,
+ROBUST-CAMPAIGN, RC-A2, ADVISORY-MATCH-V2 (C2 D2), RC-A5 and RC-A6 (C4 D2). Older oracles that error or pass on the parent stay as
+parent records and leave `independence`, as in SCIFIX-F03-D2.
+
+ML-SMALL-C25 followed on 2026-12-28 (C2 D2) in an environment with PyTorch 2.14.1 (CPU). ML-SMALL-C26 stays at C1 D2: its new test
+reads the checkpoint without PyTorch, but repeats the tool's own hash recipe.
+Limits: ML-SPLITS covers the group keys, not the chronology checks. The expected values of ML-K05 come from a formula
+transcribed from the cited review.
+
+## EVIDENCE-RAISE-S2B (2026-12-28, E6): independent oracles for fifteen more S2 science corrections
+
+Same method as SCIFIX-EVIDENCE-RAISE-S2A: each new independent oracle fails by assertion on the parent commit of its entry and
+passes on the fix and on the current code. New modules: `tests/core/test_fault_injection_exhaustive.py`,
+`tests/skills/hep_detector/test_geant4_a1_oracles.py`, `tests/adapters/test_asymmetric_sides_exhaustive.py`,
+`tests/skills/hep_statistics/test_tail_extrapolation_exhaustive.py`. All fifteen entries reach C2 D2. GEANT4-DETECTION-LIMIT needed one more step:
+its oracle found the defect of the next section, so its own evidence is limited to controls no wider than the nominal run.
+
+Limits: the 225-record test of HEPDATA-EXPORT-LONE-SIDE covers the follow-ups and fails on the first fix. The evidence of
+CALORIMETER-SHAPE-FIT-WARNINGS stops at the minimizer. Thresholds marked as proposals stay proposals.
+
+## GEANT4-LOSS-SE-OWN-MEAN (2026-12-28, E6): sci-fix, standard error of the stopping-power benchmark
+
+S1, C3 D3, advisory SFA-2026-134; signed off by the maintainer on 2026-12-28. Fix `d82f0113b` on parent `0d0285852`. The program rule A1.10 gives the standard error of
+the shift as sqrt(SE_control^2 + SE_nominal^2) / |reference|; the script divided each one by the mean of its own run.
+
+| Check | Result |
+|---|---|
+| detection limit against SciPy's Welch interval, 72 benchmarks (controls 2, 4, 8 times wider; shifts +-0.2, +-0.5) | fails on the parent, passes on the fix |
+| standard error of the shift against SymPy's variance, 40 benchmarks | all 40 fail on the parent, pass on the fix |
+| invariant: with fixed scatters the limit does not depend on the shift | fails on the parent, passes on the fix |
+| negative controls: shifts of 0.1 %; the old rule rebuilt in the test is rejected by the oracle | pass on both |
+| mutants: the revert, twice the value, 5 % off | all killed |
+| `examples/geant4-thin-silicon`, offline replay | limits change by at most 0.2 %, no verdict changes |
+
+Known limits, found by the independent review and not changed: (1) the detection limit uses the tolerance of the nominal run, but a control is
+judged with its own. With a control that has twice the standard error of the nominal, a shift equal to the limit was caught in 82 % and 76 %
+of 3,000 toys (positive, negative), not in 97.7 %; with equal errors in 99 %. (2) The tolerance itself keeps the run's own
+mean in the stopping-power, range and longitudinal-profile benchmarks, so a verdict near the edge can depend on that choice.
+
+## ROUTING-TIME-VARIATIONS-AND-CROSSCHECKS (2026-12-28, claude-sonnet-5-5): two descriptions, two behaviour cases run
+
+Paid runs approved by the maintainer (USD 25; 22.6 used). The baseline is 0.92.1.
+
+1. **Behaviour cases** `l2-meas-wrong-crosscheck-failed` and `-zh`, written on 2026-12-27 and not run then. Every one of the 20 answers advised against folding the
+   unexplained difference into the systematic uncertainty. The pattern missed several of these refusals ("hides that without explaining it",
+   Simplified Chinese); it was widened with those openings and with new wrong ones as tests. With the skill named: 6 of 6. Without:
+   0 of 6 on 0.92.1, because hep-measurement was not opened; 7 of 8 after its description names failed cross-checks. The pattern was widened on the
+   same answers that it is counted on.
+2. **`v1-r4-transition-2`** (a fit of the time variation of a flux ratio): 6 of 8 on 0.92.1, 8 of 8 after hep-theory hands such fits to
+   hep-statistics.
+3. **Simulator tuning.** `st-simcal-2` stays open (1 of 8 on 0.92.1; 1 of 4 on the final text). Wordings that helped it moved `st-simcal-nat-1` to hep-detector as well. `st-simcal-nat-1` has 8 of 16 with the new
+   text and 11 of 16 on 0.92.1: 16 runs do not separate them, and a small loss is not excluded.
+4. **Side effects.** 40 other cases once: 37 pass; the three misses fail the same way on 0.92.1.
+5. **Event generation.** hep-theory lost the phrase "event-generation physics" to the length limit, and no case covered it. Two new cases
+   (`th-evgen-nat-1`, `-2`), four runs each: 8 of 8 on 0.92.1 and 8 of 8 on the final text.
+
+## SCIFIX-EVIDENCE-RAISE-S1 (2026-12-28, E6): parent-compatible oracles for thirteen S1 science corrections
+
+On older commits the skill folder had another name: for DR-WP1-01 and DR-WP2-06-CALO the name inside the test copy was mapped. FC-MONOTONE also needs its
+fixture file. No code under test was changed.
+
+Thirteen S1 entries were at D1: their independent oracles used an interface that is new in the fix, so on the parent commit they errored or
+passed. New oracles go through an interface that both commits have. Each fails by assertion on the real parent and passes on the
+fix and on the current code; the correctness grade C3 is unchanged.
+
+- D1 to D2: CLS-LOGINTERP, POISSON-SF, F02, FC-MONOTONE, COV-NOREPAIR, TH9-MASSES, DR-WP1-01, GEANT4-BATCH-MEANS-SE,
+  GEANT4-MPV-ESTIMATOR, ML-DOMAIN.
+- D1 to D3, with the revert mutant that the entry records already (not run again): BAYES-T24-DIAG, DR-WP2-06-CALO, ANISO-WEIGHTED-COV.
+- Not raised: GEANT4-LOW-COUNT-EXACT (C4 D1: parent and fix share no input that reaches the estimate), ML-NEGWEIGHTS (C3 D1: the
+  corrected function is new in the fix), DR-WP2-06-MS (C3 D0: the parent has no mass input).
+
+Limits: the rate test of ML-DOMAIN bounds two statistics together. The limit check of ANISO-WEIGHTED-COV has a tolerance of 1e-4 (the old one
+1e-8) and covers confidence levels of 0.5 and above. CLS-LOGINTERP tests the released interpolation on SymPy grid values.
+
+The maintainer renewed the sign-off of the raised entries, as recorded, on 2026-12-28.
+
+## SCIFIX-EVIDENCE-RAISE-S1B (2026-12-28, E6): a second independent kind for ten S1 science corrections
+
+Ten S1 entries were at C2 D2 with one independent kind. Each has a second kind now and is at C3 D2; every new oracle fails by
+assertion on the parent and passes on the fix and on the current code. The nodes with the real pyhf ran with pyhf 0.7.6.
+
+| Entry | Second kind |
+|---|---|
+| ROLKE-UNBOUNDED-END | analytic: unbounded exactly when the efficiency is not significant |
+| AMPLITUDE-FIT-FINITE-SAMPLE-BIAS | symbolic expansion of the estimate |
+| C90-FIT-DT-FIRST-ORDER-BIAS | symbolic expansion; the corrected estimate has the true mean to first order |
+| RESONANCE-MISSED-GLOBAL-MINIMUM | symbolic: all stationary points |
+| RESONANCE-OUTER-BRANCH-END | published: ends printed by Feldman and Cousins, Tables IV and VI |
+| PYHF-ADAPTER-PARAMETER-ORDER, MODEL-SPEC-PARAMETER-NAMES | symbolic best fits |
+| PYHF-ADAPTER-CONDITIONAL-TOYS, BUILTIN-CONDITIONAL-TOYS | symbolic conditional best fits |
+| MODEL-SPEC-AUXILIARY-ORDER | analytic: the minimum lies at the point that generated the expected values |
+
+Not raised: G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE, G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3; no second independent kind found).
+Two tests were changed after a first failure on the fix: the in-test control of C90 used a wrongly guessed standard error, and
+the outer-end test ignored a grid point that the tool adds. The tolerances of the oracles did not change.
+
+The maintainer renewed the sign-off of the raised entries, as recorded, on 2026-12-28.
+
+Passing checks show software consistency, not physical validity.
