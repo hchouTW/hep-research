@@ -43,18 +43,22 @@ All tolerances are fixed here, before the first run.
 | W6 | Error of the shape shift of real scores against 2,000 Poisson bootstrap replicas of the events, signed weights | within 10% in every bin; the independent-sample formula fails | resampling |
 | W7 | Bin with a negative sum of signed weights; bin without any event | refused, exit 1, nothing written; nothing clipped | behavioral |
 | W8 | Network with two classes and with three classes, calibrated: contents against a loop over the scored files; weight and shape variation | 1e-9 relative | exhaustive |
-| P1 | Nominal files that share ids across samples: events that come and go give a warning with their number, only for the samples of `acts_on`; matching stays by sample and id; unique nominal ids: refused as before | exact counts | by hand |
+| P1 | Nominal files that share ids across samples: an id that one sample loses and another one gains gives a warning with the number of such ids when at least one of the two samples is in `acts_on`, labels of `other_labels` counted; a sample without any row in the varied files has lost nothing; matching stays by sample and id; unique nominal ids: refused as before | exact counts | by hand |
+| P3 | A file with `domain.full_model.checked` = 0 whose events enter templates gives a warning; without the optional entry none | exact count of files | by hand |
 | P2 | The page forbids a rate from the `training_domain` counts and names `domain.full_model` | text | review |
 | X1 | Default run of the example against the parent, all files | byte-identical | parent |
 | X2 | `--with-bdt`: the contents of the templates against a loop over predictions of the saved models; no event of the training in the templates; the sum of a template is the expected yield | 1e-9 relative; 0 events; 1e-9 relative | xgboost, exhaustive |
 
-- Broken variants that must be killed: average used where own-fold is asked; varied sample scored with the fold of the row number; matching by row; weights without sign; calibration not compared; nominal weight used for a weight variation; the warning of P1 left out, or given for samples that do not act; the refusal for unique ids left out; the example scores its training events, or uses other events for the variation.
+- Broken variants that must be killed: average used where own-fold is asked; varied sample scored with the fold of the row number; matching by row; weights without sign; calibration not compared; nominal weight used for a weight variation; the warning of P1 left out, limited to changes between two acting samples, or without `other_labels`; the warning of P3 left out or given without cause; the refusal for unique ids left out; the example scores its training events, or uses other events for the variation.
 - Gates G1 to G9 and ACC.
 - Core-hours: 12 (G1 1.5, G2 6, G3 1.5, repeats the rest).
 - Fix rounds: at most three; after that stop and report.
 
 ## Validation
 - `python3 -m unittest tests.skills.hep_ml.test_join_templates_bdt tests.skills.hep_ml.test_join_templates_torch tests.skills.hep_ml.test_score_systematics tests.examples.test_analysis_to_paper`; the broken variants; G1 to G3 as Slurm jobs.
+
+## History
+- Review round 1 (r1-M1) changed row P1. Before, the warning was given "only for the samples of `acts_on`", and the code counted an id only when both samples act. One shared id then switched the check off without a word for a label that changes between an acting sample and another one, or to a label of `other_labels`; the parent refused both. Row P3 is new (r1-m3). No tolerance changed.
 
 ## Open Questions
 - None that blocks.

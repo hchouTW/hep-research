@@ -47,8 +47,26 @@ VARIANTS = [
      '"calibration": None and {"sha256": "sha256:" + hashlib'),
     ("shared ids: refused as before", HAND, TEMPLATES, "    if shared:\n        warnings.append(", "    if False:\n        warnings.append("),
     ("shared ids: no warning", HAND, TEMPLATES, "    if shared:\n        warnings.append(", "    if shared:\n        [].append("),
-    ("shared ids: samples that do not act count", HAND, TEMPLATES, "lost = lost[np.isin(lost % span, acting)]", "pass"),
-    ("shared ids: new events of samples that do not act count", HAND, TEMPLATES, "gained = gained[np.isin(gained % span, acting)]", "pass"),
+    ("shared ids: only changes between two acting samples count", HAND, TEMPLATES, "lost = lost[np.isin(lost % span, after % span)]",
+     "lost, gained = (v[np.isin(v % span, acting)] for v in (lost, gained))"),
+    ("shared ids: labels of no sample do not count", HAND, TEMPLATES, "lost = lost[np.isin(lost % span, after % span)]",
+     "gained = gained[gained % span > 0]"),
+    ("shared ids: a sample that the varied files lack has lost events", HAND, TEMPLATES, "lost = lost[np.isin(lost % span, after % span)]",
+     "pass"),
+    ("shared ids: refused when the id is in one nominal sample only", HAND, TEMPLATES, "    if shared:\n        warnings.append(",
+     "    if shared and not (np.bincount(before // span, minlength=len(ids))[changed] == 1).any():\n        warnings.append("),
+    ("no warning for files that no domain model checked", HAND, TEMPLATES, "    if reader.ranges_only:", "    if False:"),
+    ("a file without the optional entry gives the domain warning", HAND, TEMPLATES,
+     'isinstance(full_model, dict) and full_model.get("checked") == 0', '(full_model or {}).get("checked", 0) == 0'),
+    ("the domain warning ignores the varied files", HAND, TEMPLATES, "                reader.note_ranges_only(varied)\n", ""),
+    ("the domain warning ignores the nominal files", HAND, TEMPLATES, "    reader.note_ranges_only(nominal)\n", ""),
+    ("the domain warning counts samples that do not act", HAND, TEMPLATES,
+     """                varied = select_samples(varied, variation["sample_numbers"])
+                reader.note_ranges_only(varied)
+""", """                reader.note_ranges_only(varied)
+                varied = select_samples(varied, variation["sample_numbers"])
+"""),
+    ("the domain warning counts events outside the edges", HAND, TEMPLATES, 'events["file"][events["bin"] >= 0]', 'events["file"]'),
     ("own ids: a changed label is no refusal", HAND, TEMPLATES, SHARED, SHARED.replace("raise ", "return\n    raise ")),
     ("own ids: samples that do not act are refused", HAND, TEMPLATES, "moved[np.isin(moved % span, acting)]", "moved"),
     ("own ids: always taken as shared", HAND, TEMPLATES, "shared = len(np.unique(before // span)) < len(before)", "shared = True"),
