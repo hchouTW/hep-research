@@ -2745,6 +2745,18 @@ class SurrogateFit:
         # that fails in p is retried in w = p^2 (L1, VALIDATION.md CRPROP-L1); index -> domain maximum
         self.squared = {i: dom[n][1] for i, n in enumerate(names) if model.params[n].get("enters_squared")}
         self.last_square = False
+        self.origin, self.unit, self.view = None, None, None
+        far = [i for i, u in enumerate(model.units(names)) if u != 1.0]
+        if far:   # a linear axis far from order one: the fits run in a view of this object with that axis on [0, 1]
+            view = copy.copy(self)
+            view.box = (self.lo, self.hi)
+            view.origin, view.unit = np.zeros(len(self.lo)), np.ones(len(self.lo))
+            for i in far:
+                view.unit[i] = self.hi[i] - self.lo[i]
+                view.origin[i] = 0.0 if i in self.squared else self.lo[i]   # w = p^2 needs p itself
+            view.lo, view.hi = (self.lo - view.origin) / view.unit, (self.hi - view.origin) / view.unit
+            view.squared = {i: m / view.unit[i] for i, m in self.squared.items()}
+            self.view = view
 
     def full_t(self, z):
         t = np.zeros(len(self.rm.names))
@@ -2755,6 +2767,8 @@ class SurrogateFit:
         return t
 
     def resid(self, z, ys, aux):
+        if self.origin is not None:
+            z = np.clip(self.origin + self.unit * z, *self.box)
         comps = self.rm.components(self.full_t(z[:self.k]))
         return self.model.residual_at(comps, z[self.k:], ys, aux, self.chol)
 
@@ -2766,6 +2780,18 @@ class SurrogateFit:
         """Minimize; constraint = ("index", i, value) or ("direction", v, z_ref). Returns (chi2, z, ok, reason).
         A provider evaluated directly (kind "provider") that refuses a point out of its domain fails the fit.
         last_square tells whether the result came from the retries in w = p^2 (parameters declared enters_squared)."""
+        if self.view is not None:
+            origin, unit = self.view.origin, self.view.unit
+            if constraint is not None and constraint[0] == "index":
+                i = constraint[1]
+                constraint = ("index", i, (constraint[2] - origin[i]) / unit[i])
+            elif constraint is not None:   # v . z is fixed when (v unit) . (z in units) is
+                v = constraint[1] * unit
+                constraint = ("direction", v / np.linalg.norm(v), (constraint[2] - origin) / unit)
+            value, z, ok, reason = self.view.fit(ys, aux, (np.asarray(start, dtype=float) - origin) / unit, opt,
+                                                 constraint)
+            self.last_square = self.view.last_square
+            return value, origin + unit * z, ok, reason
         self.last_square = False
         try:
             return self._fit(ys, aux, start, opt, constraint)
@@ -2894,6 +2920,10 @@ class SurrogateFit:
         same Jacobian steps, bound snapping and verdict steps as fit_family: a provider evaluated directly
         (an emulator) has rounding noise far above scipy's default relative steps of 1e-8."""
         stated = self.model.steps(self.names)
+        if self.origin is not None:   # a view: only the steps the user states, in its units
+            stated = [self.model.params[n]["step"] for n in self.names]
+            stated = (None if all(h is None for h in stated)
+                      else [None if h is None else h / u for h, u in zip(stated, self.unit)])
         if stated is None or n_w != len(self.lo):
             return None
         return list(stated) + [None] * (n_w - self.k)

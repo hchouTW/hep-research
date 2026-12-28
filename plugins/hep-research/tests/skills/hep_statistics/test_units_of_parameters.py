@@ -1158,5 +1158,64 @@ class PropagationFitUnits(unittest.TestCase):
         self.assertEqual((fit["status"], fit["dof"]), ("converged", 11))
 
 
+class PropagationToysUnits(unittest.TestCase):
+    """PROPAGATION-TOYS-AXIS-UNIT: the toy study with D0 on a linear axis. For a prediction linear in the parameters
+    delta chi2 of a fixed parameter is ((estimate - truth) / sigma)^2 of the weighted least-squares estimate, exactly."""
+    X = np.geomspace(2, 200, 12)
+    ERROR = 0.01 * np.geomspace(2, 200, 12) ** 0.5
+
+    def model(self, unit):
+        fits = PropagationFitUnits("test_against_scipy")
+        with mock.patch.object(pf, "fit_family", lambda model, *_: model):
+            model = fits.fitted(unit, fits.plane, np.zeros(12), self.ERROR, (3.0, 0.5))
+        model.datasets[0].cov, model.datasets[0].sigma = np.diag(self.ERROR ** 2), self.ERROR
+        return model
+
+    def toys(self, unit, kind="tensor", n=60):
+        family = {"name": "f", "free": ["D0", "slope"]}
+        study = {"n": n, "seed": 5, "test": ["D0", "slope", "flattest"]}
+        response = {"kind": kind, "nodes": 3, "half_width_sigma": 6.0, "validation_points": 3, "tolerance_sigma": 0.01}
+        return pf.run_toys(self.model(unit), family, {"D0": 3.0 * unit, "slope": 0.5}, study, response,
+                           {"max_iterations": 100, "max_restarts": 2, "seed": 0}, {})
+
+    def exact(self, n=60):
+        """delta chi2 of D0 and of slope for the same toys, from the normal equations."""
+        from core.stats.toy_ensemble import toy_seed
+        a = np.array([np.ones(12), self.X]).T / self.ERROR[:, None]
+        cov = np.linalg.inv(a.T @ a)
+        rows = []
+        for i in range(n):
+            noise = np.random.default_rng(toy_seed(5, i)).normal(size=12)
+            rows.append((cov @ a.T @ noise) ** 2 / np.diag(cov))
+        return np.array(rows)
+
+    def test_against_weighted_least_squares(self):
+        want = self.exact()
+        for kind in ("tensor", "provider"):
+            for u in (1.0, 1e28, 1e4, 1e-4):
+                with self.subTest(unit=u, kind=kind):
+                    out = self.toys(u, kind)
+                    self.assertEqual((out["status"], out["failed"]), ("ok", 0))
+                    got = np.array([[r["delta_chi2"]["D0"], r["delta_chi2"]["slope"]] for r in out["rows"]])
+                    np.testing.assert_allclose(got, want, atol=2e-4)
+
+    def test_the_flattest_direction_is_a_chi_square_of_one_degree(self):
+        # in the model linear in the parameters every fixed projection gives chi2 with one degree of freedom
+        for u in (1e28, 1e4):
+            with self.subTest(unit=u):
+                out = self.toys(u, "provider", 200)
+                self.assertEqual(out["status"], "ok")
+                values = np.array([r["delta_chi2"]["flattest"] for r in out["rows"]])
+                self.assertAlmostEqual(float(values.mean()), 1.0, delta=4 * np.sqrt(2 / 200))
+
+    def test_negative_control_without_the_view_the_toys_stop(self):
+        with mock.patch.object(pf.Model, "units", lambda self, names: [1.0] * len(names)):
+            try:
+                status = self.toys(1e4, "provider")["status"]
+            except pf.FitRefused:
+                status = "refused"
+        self.assertNotEqual(status, "ok")
+
+
 if __name__ == "__main__":
     unittest.main()
