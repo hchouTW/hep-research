@@ -321,7 +321,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("status_label", out)
         self.assertIn(says, out["error"])
 
-    def test_npz_and_csv_give_the_same_report_with_every_field_of_the_interface(self):
+    def test_both_file_formats_give_the_same_report_with_every_field_of_the_interface(self):
         reports = []
         for suffix in (".npz", ".csv"):
             r = cli(*self.files(self.base, self.var, suffix), "--status", "synthetic", "--json")
