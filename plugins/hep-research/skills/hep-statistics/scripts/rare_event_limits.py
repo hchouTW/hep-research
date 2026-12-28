@@ -964,7 +964,7 @@ def _profile_crossing(prof: _Profile, glob: iv.Fit, level: float, start: float, 
             lo, hi = (mid, hi) if inside else (lo, mid)
         else:
             lo, hi = (lo, mid) if inside else (mid, hi)
-        if hi - lo <= 1e-7 * max(1.0, hi):
+        if hi - lo <= 1e-7 * hi:   # relative: an end near 0 keeps its digits
             break
     return hi if direction > 0 else lo
 

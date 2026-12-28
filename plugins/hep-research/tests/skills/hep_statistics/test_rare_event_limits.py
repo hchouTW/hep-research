@@ -991,12 +991,21 @@ class Rolke(unittest.TestCase):
                                        msg=str((n, b, eff, cl, side)))
 
     def test_no_background_excludes_no_signal(self):
-        """Exhaustive over n = 1 to 12: with b = 0 any event has probability 0 at s = 0, so the lower end is above 0 at
-        every CL, also at 0.9999999, where b = 0.001 gave 0 for n = 1 and 2."""
+        """Exhaustive over n = 1 to 12: with b = 0 any event has probability 0 at s = 0, so the lower end is above 0,
+        also at CL 0.9999999, where b = 0.001 gave 0 for n = 1 and 2."""
         for n in range(1, 13):
             for cl in (0.9, 0.999, 0.9999999):
                 out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff_trials=50, eff_passed=49), cl, None)
                 self.assertGreater((out.get("rolke") or out["not_used"]["rolke_asymptotic"])["lower"], 0.0, (n, cl))
+
+    def test_lower_end_near_zero_keeps_its_digits(self):
+        """Oracle (analytic): one event, b 0. The lower end solves 2 (mu - 1 - ln mu) = z^2 and is 2.7e-8 at CL 0.99999999; a
+        stop at 1e-7 absolute printed 0 there and 1.95e-7 instead of 2.54e-7 at CL 0.9999999 with 4999 of 5000."""
+        for cl in (0.9999999, 0.99999999, 0.999999999):
+            self.assertAlmostEqual(_rolke_ends(1, 0.0, 1.0, cl)[0] / _rolke_ends_closed_form(1, 0.0, 1.0, cl)[0], 1.0, delta=1e-5)
+        out, _ = R.rolke(R.RolkeSetup(1, b=0.0, eff_trials=5000, eff_passed=4999), 0.9999999, None)
+        self.assertAlmostEqual(out["not_used"]["rolke_asymptotic"]["lower"] * 0.9998
+                               / _rolke_ends_closed_form(1, 0.0, 1.0, 0.9999999)[0], 1.0, delta=1e-5)
 
     def test_toys_without_background_reject_no_signal(self):
         """n 3, b 0: every toy at s = 0 has no event, so s = 0 is rejected with the smallest p-value 1 / (toys + 1), and
