@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 296997,
+   "bytes": 301739,
    "uncited": 0
   },
   "hep-review": {
@@ -5137,8 +5137,8 @@
   {
    "path": "skills/hep-ml/references/sbi-training.md",
    "owner": "hep-ml",
-   "bytes": 5351,
-   "lines": 67,
+   "bytes": 10093,
+   "lines": 117,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5152,7 +5152,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "0f515efd9 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/scientific-machine-learning.md",

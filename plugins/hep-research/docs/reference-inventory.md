@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 44 | 297 | 0 |
+| hep-ml | 44 | 302 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -349,7 +349,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
 | `robustness-and-distribution-shift.md` | hep-ml | 17.4 | yes | 14 | hep-statistics | f042a7c47 2026-12-28 |
-| `sbi-training.md` | hep-ml | 5.4 | yes | 7 | hep-statistics | d8136197d 2026-12-28 |
+| `sbi-training.md` | hep-ml | 10.1 | yes | 7 | hep-statistics | 0f515efd9 2026-12-28 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `serving-architecture.md` | hep-ml | 1.9 | no | 2 | - | 485e96cb0 2026-10-17 |

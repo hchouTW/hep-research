@@ -7,6 +7,8 @@ studies:   # the script of commit 369ce142f; later commits change the page, one 
   acceptance: {commit: 369ce142f, base_seed: 20261228, cases: 45, failed: 0, result: studies/acceptance-result.json}
   broken_variants: {commit: 369ce142f, caught: 30, of: 30, control_without_defect: passes, result: studies/variants-result.json}
   list_columns: {npz_parquet_root_equal: true}
+  largest_input: {simulations: 100000, draws: 1000, seconds: 31.8, peak_memory_gb: 7.2}
+  usual_input: {simulations: 10000, draws: 1000, seconds: 4.6, peak_memory_gb: 0.8}
 joins: {}
 decisions:
   - >-
