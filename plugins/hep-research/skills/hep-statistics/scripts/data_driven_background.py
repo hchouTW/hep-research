@@ -92,7 +92,7 @@ LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/data_driven_background.py"  # key of the declarations in the applicability table
 DEFAULT_CL = 0.6827
 POWER = 0.8              # power at which kappa reports the detectable deviation (the usual design value)
-REL_TOL = 1e-7           # relative tolerance of the one-dimensional searches (in units of the step scale)
+REL_TOL = 1e-7           # tolerance of the one-dimensional searches in units of the step; for the minimum also of |t|
 Q_TOL = 1e-4             # tolerance on -2 Delta ln L of the endpoint search (|g| < Q_TOL / 2 in -ln L)
 ENDPOINT_Q_TOL = 1e-3    # re-evaluated q at a returned endpoint must equal z^2 within this (refit noise ~ EDM 1e-5)
 GRID_POINTS = 13         # profile points of the post-check over [lower, upper] (plus one beyond each end)
@@ -289,7 +289,7 @@ def _minimize(prof: Profile, t0: float, step: float) -> tuple[float, float, bool
     tol_abs = REL_TOL * max(abs(step), 1e-300)
     for _ in range(200):
         m = 0.5 * (a + c)
-        tol = REL_TOL * abs(x) + tol_abs
+        tol = min(REL_TOL * abs(x), 1e-5 * abs(step)) + tol_abs   # a large count is far above its error, the step
         if abs(x - m) <= 2 * tol - 0.5 * (c - a):
             break
         use_golden = True
@@ -361,7 +361,7 @@ def _endpoint(prof: Profile, t_hat: float, f_hat: float, half: float, step: floa
     for _ in range(300):
         if abs(best_g) < Q_TOL / 2:
             return {"value": best_t, "converged": True}
-        if abs(outer - inner) <= REL_TOL * (abs(inner) + abs(step)):
+        if abs(outer - inner) <= max(REL_TOL * abs(step), 4 * math.ulp(inner)):
             break
         if math.isfinite(g_out):
             t = (inner * g_out - outer * g_in) / (g_out - g_in)
@@ -584,8 +584,8 @@ def run_abcd(a, opts):
         bb, bc, th = (_exp(res["nuisances_at_estimate"][0]), _exp(res["nuisances_at_estimate"][1]),
                       res["nuisances_at_estimate"][2]) if res["nuisances_at_estimate"] else (None, None, None)
         if bb is not None:
-            out["background_A"]["profiled"] = {"b_B": bb, "b_C": bc, "kappa": a.kappa * math.exp(rel * th),
-                                               "b_D": a.kappa * math.exp(rel * th) * bb * bc / res["estimate"]}
+            out["background_A"]["profiled"] = {"b_B": bb, "b_C": bc, "kappa": a.kappa * _exp(rel * th),
+                                               "b_D": a.kappa * _exp(rel * th) * bb * bc / res["estimate"]}
     else:
         nll, start, boundary = abcd_unblinded(counts, sig, a.kappa, rel)
         rr = region_by_region(counts, sig, a.kappa, rel)
@@ -600,7 +600,7 @@ def run_abcd(a, opts):
         out["mu"]["significance"] = (math.copysign(math.sqrt(q0), res["estimate"]) if q0 is not None else None)
         x = res["nuisances_at_estimate"]
         if x:
-            kap = a.kappa * math.exp(rel * x[3])
+            kap = a.kappa * _exp(rel * x[3])
             bb, bc, bd = _exp(x[0]), _exp(x[1]), _exp(x[2])
             out["mu"]["profiled"] = {"b_A": kap * bb * bc / bd, "b_B": bb, "b_C": bc, "b_D": bd, "kappa": kap}
         out["region_by_region"] = rr
@@ -867,7 +867,7 @@ def run_on_off(a, opts, ctx=None, extra=None):
                                       "alpha is exact); read as a normal deviate it is asymptotic"}
     x = res["nuisances_at_estimate"]
     if x is not None:
-        al = alpha * math.exp(rel * x[0]) if rel > 0 else alpha
+        al = alpha * _exp(rel * x[0]) if rel > 0 else alpha
         out["signal"]["profiled"] = {"b": on_off_b_hat(n_on, n_off, res["estimate"], al), "alpha": al}
     ctx2.check("estimate-nonnegative", res["estimate"] >= 0, evidence={"estimate": res["estimate"]},
                message=("s is negative: reported as it is, never truncated to 0" if res["estimate"] < 0 else None))
@@ -880,7 +880,7 @@ def run_on_off(a, opts, ctx=None, extra=None):
             v, xs, _ = prof.fit(t)
             if xs is None or not math.isfinite(v):
                 continue
-            al = alpha * math.exp(rel * xs[0]) if rel > 0 else alpha
+            al = alpha * _exp(rel * xs[0]) if rel > 0 else alpha
             if on_off_b_hat(n_on, n_off, t, al) == -t / al:
                 on_face.append(key)
         res["boundary_minimum_at"] = on_face
@@ -1210,7 +1210,7 @@ def fake_factor_profile(n_anti, ff, ff_rel, ff_counts, prompt, prompt_rel):
             return math.inf
         k = 0
         if ff_counts is None:
-            fac = ff * math.exp(ff_rel * x[0])
+            fac = ff * _exp(ff_rel * x[0])
             cons = 0.5 * x[0] * x[0]
             k = 1
         else:
@@ -1221,7 +1221,7 @@ def fake_factor_profile(n_anti, ff, ff_rel, ff_counts, prompt, prompt_rel):
             return math.inf
         p = prompt
         if prompt > 0 and prompt_rel > 0:
-            p = prompt * math.exp(prompt_rel * x[k])
+            p = prompt * _exp(prompt_rel * x[k])
             cons += 0.5 * x[k] * x[k]
         return pois(n_anti, t / fac + p) + cons
 

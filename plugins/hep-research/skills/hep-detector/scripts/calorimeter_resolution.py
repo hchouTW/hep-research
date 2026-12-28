@@ -978,6 +978,9 @@ def _dev(n, nu):
     return nu - n + n * math.log(n / nu)
 
 
+FLOOR_RELEASES = 3   # times a flat term that rests on a bound beside its minimum is released
+
+
 class _Problem:
     """Binned extended likelihood in internal units (x in units of the sample's central sigma_68 about its median)."""
 
@@ -1008,6 +1011,40 @@ class _Problem:
             name, c0, sc = self.constraint
             total += 0.5 * ((p[name] - c0) / sc) ** 2
         return total if math.isfinite(total) else math.inf
+
+    def flat_minimum(self, p):
+        """Minimum of the objective in the flat term within its bounds, the other parameters held at p: (value, decrease of
+        the objective from the bound where p holds it). The objective is convex in the flat term, so the sign of its
+        derivative locates the minimum; a derivative that points into the range is not lost to a step."""
+        key = self.model.flat
+        lo, hi = self.bounds[key]
+        peak = self.nu(dict(p, **{key: 0.0}))
+        unit = [self.w_all * w for w in self.widths]
+
+        def slope(c):
+            total = 0.0
+            for n, nu, u, s in zip(self.counts, peak, unit, self.scale):
+                mean = nu + c * u
+                if n > 0 and not mean > 0:
+                    return -math.inf
+                total += u / s * (1.0 - (n * s / mean if n > 0 else 0.0))
+            if self.constraint and self.constraint[0] == key:
+                total += (c - self.constraint[1]) / self.constraint[2] ** 2
+            return total
+        if slope(lo) >= 0:
+            best = lo
+        elif slope(hi) <= 0:
+            best = hi
+        else:
+            a, b = lo, hi
+            for _ in range(2000):
+                m = math.sqrt(a * b) if a > 0 and b > 4 * a else 0.5 * (a + b) if a > 0 or b < 1e-30 else 1e-3 * b
+                if not a < m < b:
+                    break
+                a, b = (m, b) if slope(m) < 0 else (a, m)
+            best = 0.5 * (a + b)
+        here = self.objective(p)
+        return best, here - self.objective(dict(p, **{key: best})) if math.isfinite(here) else math.inf
 
     def penalized(self, p, held=()):
         """Objective with free parameters clipped to their bounds plus a quadratic penalty; held (fixed) parameters
@@ -1095,6 +1132,7 @@ def _minimize(problem, names, fixed, start, settings):
         unit = [max(1.0, abs(v)) for v in res.x]
         if not resolved(res) and math.isfinite(f(x)):
             best, best_unit = res, unit
+            minima = [res.fval] if res.ok else []
             for _ in range(STEP_REFITS):
                 unit = conditional_units(f, x, range(len(x)))
 
@@ -1104,12 +1142,16 @@ def _minimize(problem, names, fixed, start, settings):
                 r.x = x = [v + w * t for v, w, t in zip(x, unit, r.x)]
                 if not math.isfinite(r.fval):
                     break
+                if r.ok:
+                    minima.append(r.fval)
                 if not best.ok or r.ok and (r.step_edm or 0.0) < (best.step_edm or 0.0):
                     best, best_unit = r, unit
                 if resolved(r):
                     break
             res, unit = best, best_unit
-            if res.ok and res.step_edm is not None and res.step_edm > EDM_TOL:
+            # a direction far from parabolic (a tail power) keeps step_edm large; fits with other steps then have to agree
+            agree = len(minima) > 1 and max(res.fval, minima[-1]) - min(minima) <= EDM_TOL
+            if res.ok and res.step_edm is not None and res.step_edm > EDM_TOL and not agree:
                 res.status, res.reasons = 'failed', ['step_too_coarse']
     except _CallLimit:
         return {'converged': False, 'reasons': ['call_limit'], 'p': None, 'free': free, 'calls': calls[0],
@@ -1120,11 +1162,13 @@ def _minimize(problem, names, fixed, start, settings):
 
 def _fit(problem, model, user_fixed, start, settings, min_tail):
     """Minimize; a free parameter that ends at (or beyond) a bound is fixed there and the fit repeated; a tail with
-    fewer than min_tail expected entries whose parameters leave the Hessian not positive definite is fixed likewise."""
+    fewer than min_tail expected entries whose parameters leave the Hessian not positive definite is fixed likewise.
+    A flat term fixed at a bound stays there only if the minimum in it is at the bound; otherwise it is released and the
+    fit repeated from that minimum. If it still ends at the bound, the fit has not converged."""
     fixed, at_bound, no_entries = dict(user_fixed), {}, {}
     st = dict(start)
-    total_calls = 0
-    for _ in range(len(model.names) + 1):
+    total_calls, released = 0, 0
+    for _ in range(len(model.names) + 1 + 2 * FLOOR_RELEASES):
         res = _minimize(problem, model.names, fixed, st, settings)
         total_calls += res['calls']
         if res['p'] is None:
@@ -1134,7 +1178,8 @@ def _fit(problem, model, user_fixed, start, settings, min_tail):
         for k in res['free']:
             lo, hi = problem.bounds[k]
             rel = 1e-3 if k in model.tail_names else 1e-6
-            if p[k] <= lo + rel * max(abs(lo), 1e-3 * (hi - lo)):
+            near = p[k] <= lo + rel * max(abs(lo), 1e-3 * (hi - lo))
+            if near and (k != model.flat or p[k] <= lo or problem.flat_minimum(p)[0] <= lo):   # a floor can be tiny
                 newly[k] = lo
             elif p[k] >= hi - rel * max(abs(hi), 1e-3 * (hi - lo)):
                 newly[k] = hi
@@ -1156,6 +1201,22 @@ def _fit(problem, model, user_fixed, start, settings, min_tail):
                     fixed[k] = no_entries[k] = p[k]
                 st = dict(p)
                 continue
+        if not res['converged'] and model.flat in res['free'] and released < FLOOR_RELEASES:
+            released += 1               # stopped beside the minimum in the flat term: once more from there
+            st = {k: min(max(v, problem.bounds[k][0]), problem.bounds[k][1]) for k, v in p.items()}
+            if model.valid(st):
+                st[model.flat] = problem.flat_minimum(st)[0]
+                continue
+        if model.flat in at_bound:
+            inside, decrease = problem.flat_minimum(p)
+            if decrease > settings['edm_tol']:
+                if released < FLOOR_RELEASES:
+                    released += 1
+                    del at_bound[model.flat], fixed[model.flat]
+                    st = dict(p, **{model.flat: inside})
+                    continue
+                res['converged'] = False
+                res['reasons'].append('flat_term_not_at_its_minimum')
         break
     res['calls'] = total_calls
     res['at_bound'], res['no_tail_entries'], res['fixed'] = at_bound, no_entries, fixed
@@ -1169,7 +1230,11 @@ def _fit(problem, model, user_fixed, start, settings, min_tail):
         room = [min(res['p'][k] - problem.bounds[k][0], problem.bounds[k][1] - res['p'][k]) for k in free]
         # inverted in the units of the fit: a flat term's second derivative is larger by many orders of magnitude
         unit = res['unit']
-        hess = _hessian(f, [res['p'][k] for k in free], room, unit) if free else []
+        at = [res['p'][k] for k in free]
+        if unit != [max(1.0, abs(v)) for v in at]:   # units found at an earlier point, where a floor can be far smaller
+            from core.stats.fit_diagnostics import conditional_units
+            unit = conditional_units(f, at, range(len(at)))
+        hess = _hessian(f, at, room, unit) if free else []
         cov = _spd_inverse([[h * u * v for h, v in zip(row, unit)] for row, u in zip(hess, unit)]) if free else []
         if cov:
             cov = [[c * u * v for c, v in zip(row, unit)] for row, u in zip(cov, unit)]

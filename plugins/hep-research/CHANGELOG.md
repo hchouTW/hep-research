@@ -22,11 +22,13 @@ Software checks establish contract consistency only, not physical validity.
   standard deviations off. Repeat toys of a model with a free parameter whose error is below 1e-3 in its unit (3,801 random models on 0.93.0: none of
   731 wrong points missed). The effect on a p-value was not measured.
 - sci-fix CALO-SHAPE-SMALL-FLAT-TERM (S1, advisory SFA-2026-190; affected since 0.71.0): calorimeter_resolution.py --shape-fit: the flat term is a
-  small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. The fit was refused (20,000 entries
-  on 60 to 2,000 background entries), or printed a shifted floor with exit 0 (42.9 +- 7.0 instead of 39.6 +- 6.8 entries), or a floor of 0 on its
-  bound (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths. **Changed results**: repeat a
-  --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was free or constrained; or a result of any model with more than
-  1e7 entries. Other fits change by less than 5e-4 of an error (second seed).
+  small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. With a floor constrained by a
+  control sample the fit could print a wrong floor with exit 0, mostly 0 (110,000 entries, control floor 0.088 +- 0.008 per GeV: 0 instead of
+  0.088). A free floor, whose result always carries a failed status and exit 1, was refused, shifted (42.9 +- 7.0 instead of 39.6 +- 6.8 entries) or
+  0 (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths, and a floor stays at 0 only if the
+  minimum is there. **Changed results**: repeat a --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was constrained
+  (also with exit 0) or free (exit 1); as a precaution, a result of any model with more than 1e7 entries. Fits with a fixed floor or without one
+  were right in 990 random tests. Other fits change by less than 5e-4 of an error.
 - sci-fix RING-MIRROR-PATH-LOST (S1, advisory SFA-2026-192; affected since 0.71.0): cherenkov_ring_reconstruction.py with a spherical mirror:
   Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable
   without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point. **Changed results**:
@@ -36,12 +38,12 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix BACKGROUND-PROFILE-LARGE-COUNTS (S2, advisory SFA-2026-191; affected since 0.81.0): data_driven_background.py (abcd, on-off,
   matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides
   the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its
-  minimum in each count. **Changed results**: refused runs can be repeated; accepted ones need no repeat. Estimates and ends change by at most 5e-3
-  of the half width.
+  minimum in each count. **Changed results**: refused runs can be repeated; accepted ones need no repeat. Estimates and ends change by at most 3e-3
+  of the half width; matrix-method above 1e8 events by up to 2.6e-2, where the old estimate lay beside the closed form.
 - sci-fix CORE-NEWTON-NARROW-MINIMUM (S2, advisory SFA-2026-191; affected since 0.81.0): the core-newton component of the sampler-optimizer
   extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now
-  refines the step and raises an error for a failed fit. **Changed results**: repeat every use from Python. A fit whose step was fine enough is
-  identical.
+  refines the step until the value no longer falls, and raises an error for a failed fit. **Changed results**: repeat every use from Python. A fit
+  whose step was fine enough is identical.
 - sci-fix GRID-FIT-AXIS-UNIT (S1, advisory SFA-2026-170): covariance_fit.py, tabulated grid: with a linear
   axis far from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units
   of the axis range.
@@ -165,13 +167,15 @@ Software checks establish contract consistency only, not physical validity.
   spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before.
 - sci-fix PYHF-NUISANCE-ERROR-FIXED-STEP (S1, advisory SFA-2026-186; affected since 0.3.0): pyhf_nuisance_diagnostics.py: the Hessian used the step
   1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large
-  likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps
-  are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is continued with Newton steps, or refused. **Changed results**:
-  results to repeat: poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1 poi_sigma_hessian of the start value of the POI (1 unless the
-  workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal signal yield above 1e5; or more than 1e6 observed events in a
-  channel. Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1. A
-  signal strength at its bound is accepted, as before. Otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less
-  than 6e-5.
+  likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The
+  likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2).
+  Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued
+  with Newton steps, or refused. **Changed results**: results to repeat: poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1
+  poi_sigma_hessian of the start value of the POI (1 unless the workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal
+  signal yield above 1e5; or more than 1e6 observed events in a channel. Repeat the run with the fixed version. If it refuses the fit, rescale the
+  nominal signal so that the signal strength is of order 1. A signal strength at its bound is accepted, as before. A second, deeper minimum is not
+  found, as in 0.93.0. The run time is 2 to 6 times longer. Otherwise the error changes by less than 1.2 % relative; the two committed workspaces by
+  less than 6e-5.
 - sci-fix ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (S1, advisory SFA-2026-187; affected since 0.81.0): isotope_fraction.py: the ends of the
   profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the
   isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit.
