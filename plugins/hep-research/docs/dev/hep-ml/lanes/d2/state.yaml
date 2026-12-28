@@ -1,0 +1,22 @@
+unit: D2
+status: gates passed, waits for REVIEW
+branch: task/hep-ml-d2
+head: 2461f09fb6047ae77f7ee74f1546e7d3f059e1f2  # last commit that changes a product file
+card_sha256: df392f9c4ac4c491132e3b632d98a4fbc55d26d2a30fec9b40d08527ad4b4b63
+interfaces: "version 2, with 'Values of the domain check' and training_missing_rate in I7"
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: pass}
+studies:  # all at head, seeds in the scripts
+  compare_with_parent: {parent: e53f68aa4, cases: 10, raw_scores: identical, calibrated_scores_within: 1.4e-7}
+  broken_variants: {defects: 26, caught: 26}
+  largest_input:
+    - {input: "1,000,000 rows of 10 features, npz", seconds: 26.5, peak_mb: 562}
+    - {input: "200,000 rows of 10 features, csv", seconds: 7.8, peak_mb: 347}
+    - {input: "200,000 sets of up to 64 particles with 4 features, npz", seconds: 7.5, peak_mb: 935}
+reviews: {rounds: 0}
+joins: {JN-2: open, JN-3: open}
+core_hours: 5
+open_points:
+  - declared sentinels are tested with a reference of the step written from I7, list columns with stand-ins for the reader; the real ones are in JN-3
+  - the option for the tree of a ROOT file is --tree, as the argument in I1; lane D1 should use the same name
+  - a regression with several outputs has no form in I3 and is refused by --scored-sample; --output writes it
+next_action: review
