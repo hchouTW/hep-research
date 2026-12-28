@@ -79,6 +79,7 @@ per-era training, era conditioning (era as an input), common features only (inpu
 missing-feature indicators for inputs that exist in one era only. Keep per-era calibration and per-era working
 points chosen at the same signal efficiency, and use efficiencies measured in data for each era (control samples per
 period), because the simulation of a new configuration is the least validated. Splits group by period within era.
+For working points per era, `working_point_bins` accepts a numeric era or period column.
 The executable BDT path (cross-training, negative weights, working points) is `train_bdt.py`, described in
 [multivariate-analysis-bdt-nn.md](multivariate-analysis-bdt-nn.md); the robustness view is in
 [robustness-and-distribution-shift.md](robustness-and-distribution-shift.md).
@@ -90,7 +91,16 @@ The executable BDT path (cross-training, negative weights, working points) is `t
   or train per range. Spectral features (hardening, cutoff regions) change the composition with rigidity; a flat
   training weight hides them, so check performance per bin.
 - **Evaluation.** Evaluate and choose working points per rigidity or energy bin. One global cut gives a strongly
-  energy-dependent efficiency and background.
+  energy-dependent efficiency and background. `train_bdt.py` does it with `working_point_bins` (a column and its edges;
+  the column need not be a feature) and gives each efficiency with its uncertainty
+  ([multivariate-analysis-bdt-nn.md](multivariate-analysis-bdt-nn.md), "Working points per bin").
+- **High bins and rare species.** On a steep spectrum the last bins hold few simulated events, and a rare species (antinuclei,
+  positrons or antiprotons at high rigidity) needs a rejection near the inverse of the abundance ratio. Simulate enough background *per bin*: with N effective
+  events a rejection of about N/10 is the most that 10 passing entries can support. A bin marked `statistics-limited` has no measured
+  rejection, whatever its value; zero passing events give an upper limit on the background efficiency, not a rejection.
+- **Cuts that vary between bins.** A cut per bin steps at the bin edges, and so do efficiency and background. Apply it in the variable in
+  which it was chosen (measured, not true), and treat events that migrate across an edge with the same cut in simulation and
+  data. If the cuts are smoothed in rigidity, the efficiencies of the smoothed cuts must be computed again.
 - **Migration.** The classifier efficiency enters the flux denominator together with acceptance, live time and
   trigger efficiency, and resolution migrates events between bins. The efficiency must be defined in the same
   (measured or true) variable as the unfolding step; coordinate with hep-measurement and hep-statistics.
