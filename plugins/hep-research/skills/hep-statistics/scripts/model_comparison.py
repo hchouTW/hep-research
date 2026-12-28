@@ -56,7 +56,8 @@ Input JSON (--input). One model is {"model": model-spec document, "data"?: data 
     "square": [block, ...]}} (default for gaussian-chi2 builtins: split x and y, square cov).
 Output JSON: label, status, operation, method_switched_from (after a route), the statistic and its reference,
 fits {null, alternative} with their verdicts, p-values (p_value_asymptotic with reference {kind, weights,
-dof}, p_value_toys with the toy counts), assumption_ledger (the conditions of every operation run and the model-spec
+dof}, p_value_toys with the toy counts; at q = 0 the asymptotic p is P(q > 0): 1 for a two-sided test, 1 - w_0 (0.5 for
+one parameter) when every tested parameter is on its bound under the null, and p_value_rule says which), assumption_ledger (the conditions of every operation run and the model-spec
 items), warnings. The applicability conditions are declared in the tool contract (through
 core/stats/applicability_table.json); --applicability FILE gives overrides and declarations
 (skills/hep-statistics/references/applicability.md).

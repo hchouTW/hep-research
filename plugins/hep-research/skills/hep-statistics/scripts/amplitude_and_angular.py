@@ -69,7 +69,8 @@ labelled [General method]):
                  "C", "A_dg"}, "free": [names], "resolution": {"sigma_t", "bias"?}, "acceptance"?,
                  "weights"?}. The mistag calibration is fixed at its central
                  values in the fit and propagated: V_cal = J C_p J^T, J = -H_theta^-1 H_theta,p (total = statistical
-                 + calibration).
+                 + calibration). With dm and S or C free, dm is scanned over the start +- 3 / tau, the lowest minimum
+                 is given, and dm_search lists the others.
 
 Event weights ("weights", every subcommand except tagging): {"kind": "none"} (default), {"kind": "known", "values":
 [...]} (acceptance or efficiency weights treated as known: covariance H^-1 (sum w^2 s s^T) H^-1, Langenbruch 2022) or
