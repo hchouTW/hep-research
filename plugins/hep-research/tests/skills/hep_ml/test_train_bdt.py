@@ -580,6 +580,28 @@ class AsimovCut(unittest.TestCase):
                 self.assertEqual(cut["z"] > 0, cut_value is not None)
 
 
+@unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
+class MeanOneWeights(unittest.TestCase):
+    def test_equal_weights_become_exactly_one(self):
+        """For 1,200 pairs of weight and number of rows. A plain mean misses 1 in the last bit for many of them, which the
+        control counts."""
+        import numpy as np
+        tool, plain = load_tool(), 0
+        rng = np.random.default_rng(0)
+        for size, n in zip(10 ** rng.uniform(-12, 6, 1200), rng.integers(3, 5000, 1200)):
+            w = np.full(n, size)
+            weights, factor = tool.mean_one_weights(np, w, np.arange(n) % 3 > 0)
+            self.assertTrue((weights == 1.0).all(), (size, n))
+            self.assertAlmostEqual(factor / size, 1.0, delta=1e-15)
+            plain += int((w / w.mean() != 1.0).any())
+        self.assertGreater(plain, 100)
+
+    def test_the_mean_is_that_of_the_training_rows(self):
+        import numpy as np
+        weights, factor = load_tool().mean_one_weights(np, np.array([1.0, 3.0, 8.0, 0.0]), np.array([1, 1, 0, 0], bool))
+        self.assertEqual((weights.tolist(), factor), ([0.5, 1.5, 4.0, 0.0], 2.0))
+
+
 class EventKeys(unittest.TestCase):
     """Folds and keys without a backend: event_keys(columns, configuration, rows) gives keys, a record and the folds."""
 
@@ -670,7 +692,7 @@ class KeyFiles:
                         got = (manifest, (folder / "scores.csv").read_text())
                         reference = reference or got
                         self.assertTrue(got == reference, "folds, keys or scores differ from those of integer keys")
-                        self.assertEqual(set(out["folds"]["key_forms"].values()), {"integer"})
+                        self.assertEqual(set(out["folds"].get("key_forms", {}).values()), {"integer"})
 
     def test_large_event_numbers_fill_every_fold(self):
         """Event numbers from 2^53 on: with K = 2 and 4 half of the folds were empty and the input was refused."""

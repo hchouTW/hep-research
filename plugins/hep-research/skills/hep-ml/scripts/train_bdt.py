@@ -368,15 +368,18 @@ def class_factors(y, w) -> dict[str, float]:
     return factors
 
 
-def mean_abs_weight(w) -> float:
-    """Mean |w| with an exactly rounded sum: equal weights then divide to exactly 1 after rounding to float32."""
+def mean_one_weights(np, w, rows) -> tuple:
+    """All weights divided by the mean |w| of the training rows, and that mean. The sum is exactly rounded (math.fsum)
+    and the result rounded to float32, so equal weights become exactly 1 whatever their size: a last-bit difference
+    would let the backend break ties between equal splits in another way."""
+    values = np.abs(w[rows]).tolist()
     try:
-        mean = math.fsum(abs(v) for v in w.tolist()) / len(w)
+        mean = math.fsum(values) / len(values)
     except OverflowError:
         mean = math.inf
     if not 0 < mean < math.inf:
         raise InputError(f"the mean |training weight| of a fold is {mean:g}; it must be positive and finite")
-    return mean
+    return (w / mean).astype(np.float32).astype(float), mean
 
 
 def n_eff(np, w):
@@ -757,8 +760,7 @@ def run(args) -> tuple[str, dict]:
             wk = wk * np.where(y == 1, factors["signal"], factors["background"])
         scale_per_fold.append(1.0)
         if cfg["training_weight_scale"] == "mean-one":  # the backends compare weight sums with absolute limits
-            scale_per_fold[k] = mean_abs_weight(wk[tr])
-            wk = (wk / scale_per_fold[k]).astype(np.float32).astype(float)
+            wk, scale_per_fold[k] = mean_one_weights(np, wk, tr)
         fold_weights.append(wk)
         class_sums.append({name: float(wk[tr & (y == cls)].sum()) for cls, name in ((1, "signal"), (0, "background"))})
     weights_out.update(class_balancing=cfg["class_balancing"], class_factors_per_fold=factors_per_fold or None,
