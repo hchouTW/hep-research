@@ -223,17 +223,18 @@ class ClassicalTests(unittest.TestCase):
                                        "noise": {"sigma": noise, "correlation": 0.0}})
             pulses = wave.generate_pulses(config, 400, 21)
             ours = wave.classical_estimates(config, config, pulses, None)[0]["template_fit"]
-            truth, theirs = pulses["truth"]["time"], []
+            truth, theirs, above = pulses["truth"]["time"], [], []
             for i, x in enumerate(pulses["waveforms"]):
                 def residual(p):
                     return (x - p[0] * wave.template(config["pulse"], p[1])) / noise
                 found = least_squares(residual, [12.0, truth[i]], bounds=([5, -0.5], [20, 0.5]), xtol=1e-12, ftol=1e-12, gtol=1e-12)
                 theirs.append(found.x[1])
-                self.assertLess(np.sum(residual([ours["amplitude"][i], ours["time"][i]]) ** 2), 2 * found.cost + 0.001)
+                above.append(np.sum(residual([ours["amplitude"][i], ours["time"][i]]) ** 2) - 2 * found.cost)
             rms = [math.sqrt(np.mean((np.asarray(t) - truth) ** 2)) for t in (ours["time"], theirs)]
             square = (np.array(theirs) - truth) ** 2
             tolerance = square.std() / math.sqrt(len(truth)) / (2 * square.mean()) / 3
             self.assertAlmostEqual(rms[0] / rms[1], 1.0, delta=tolerance)
+            self.assertLess(max(above), 0.001)
 
     def test_convergence_of_the_default_fit(self):
         """W17: half the step changes no RMS error by more than a third of its statistical error, from amplitude / noise 20,
