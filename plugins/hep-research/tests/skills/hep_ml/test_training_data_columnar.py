@@ -84,13 +84,13 @@ class ReadEventsTests(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.dir = Path(self.folder.name)
 
-    def npz(self, **columns):
+    def stored_table(self, **columns):
         path = self.dir / f"events{len(list(self.dir.iterdir()))}.npz"
         np.savez(path, **columns)
         return path
 
-    def test_npz_with_large_integer_ids_and_class_names(self):
-        path = self.npz(event=np.array([2**53 + 1, 2**53 + 2, 5]), kind=np.array(["photon", "electron", "photon"]),
+    def test_large_integer_ids_and_class_names(self):
+        path = self.stored_table(event=np.array([2**53 + 1, 2**53 + 2, 5]), kind=np.array(["photon", "electron", "photon"]),
                         e=np.array([1.0, 2.0, 3.0], dtype="float32"), w=np.array([1.0, -1.0, 2.0]))
         events = training_data.read_events(path, "m.json", id_column="event", label_column="kind", weight_column="w",
                                            label_names=["photon", "electron"])
@@ -99,7 +99,7 @@ class ReadEventsTests(unittest.TestCase):
         self.assertEqual((events["y"].tolist(), events["w"].tolist(), events["features"]), ([0, 1, 0], [1, -1, 2], ["e"]))
 
     def test_regression_target_and_protected_column(self):
-        path = self.npz(id=np.arange(3), energy=np.array([1.5, -2.0, 0.0]), a=np.ones(3), mass=np.array([9.0, 8.0, 7.0]))
+        path = self.stored_table(id=np.arange(3), energy=np.array([1.5, -2.0, 0.0]), a=np.ones(3), mass=np.array([9.0, 8.0, 7.0]))
         events = training_data.read_events(path, None, label_column="energy", task="regression", protected_column="mass")
         self.assertEqual((events["y"].tolist(), events["labels"], events["features"]), ([1.5, -2, 0], ["energy"], ["a"]))
         self.assertEqual(events["protected"].tolist(), [9, 8, 7])
@@ -114,7 +114,7 @@ class ReadEventsTests(unittest.TestCase):
                 ({"pt": np.array([[1.0, np.inf], [1.0, 1.0]])}, {"particle_features": ["pt"]}, "non-finite feature of a real"),
                 ({"label": np.array(["x", "y"])}, {"label_names": ["x", "z"]}, "not among the label names")):
             with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
-                training_data.read_events(self.npz(**{**good, **change}), "m.json", **options)
+                training_data.read_events(self.stored_table(**{**good, **change}), "m.json", **options)
 
     def check_lists_from(self, path, **options):
         """A table with list columns: refused with the reader's own message while it lacks the format, right afterwards."""

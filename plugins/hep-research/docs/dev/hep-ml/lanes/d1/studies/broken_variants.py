@@ -14,15 +14,15 @@ LOOP, EVENTS, SETS, TRAINER = "training_loop.py", "training_data.py", "set_class
 TASKS, TABLES = "tests.skills.hep_ml.test_train_classifier_tasks.", "tests.skills.hep_ml.test_training_data_columnar."
 VARIANTS = {
     "resume without the loader generator": (
-        LOOP, 'state["generator"].set_state(record["generator"].cpu())', "pass", TASKS + "ResumeTests.test_mlp_with_dropout"),
+        LOOP, 'state["generator"].set_state(record["generator"].cpu())', "pass", TASKS + "ResumeTests.test_table_model_with_dropout"),
     "resume without the random states": (
-        LOOP, '    _restore_random_states(record["random_states"])\n', "", TASKS + "ResumeTests.test_mlp_with_dropout"),
+        LOOP, '    _restore_random_states(record["random_states"])\n', "", TASKS + "ResumeTests.test_table_model_with_dropout"),
     "resume without the optimizer": (
         LOOP, '    state["optimizer"].load_state_dict(checkpoint["optimizer_state_dict"])\n', "",
-        TASKS + "ResumeTests.test_mlp_with_dropout"),
+        TASKS + "ResumeTests.test_table_model_with_dropout"),
     "resume without the scheduler": (
         LOOP, '    state["scheduler"].load_state_dict(checkpoint["scheduler_state_dict"])\n', "",
-        TASKS + "ResumeTests.test_mlp_with_dropout"),
+        TASKS + "ResumeTests.test_table_model_with_dropout"),
     "resume without the patience counter": (
         LOOP, 'epochs_without_improvement=record["epochs_without_improvement"]', "epochs_without_improvement=0",
         TASKS + "ResumeTests.test_early_stopping_and_its_counter"),
@@ -59,8 +59,11 @@ VARIANTS = {
         SETS, "mask[:, None, None, :])", "torch.ones_like(mask)[:, None, None, :])",
         TASKS + "SetModelTests.test_scores_do_not_depend_on_order_or_padding"),
     "in-memory batches without shuffling": (
-        LOOP, "order = torch.tensor(list(RandomSampler(range(len(self.columns[0])), generator=self.generator)))",
+        LOOP, "order = torch.tensor(list(self.row_order))",
         "order = torch.arange(len(self.columns[0]))", TASKS + "BatchTests.test_memory_batches_equal_those_of_the_dataloader"),
+    "order that depends on the workers": (
+        LOOP, "sampler=row_order, num_workers", "shuffle=True, num_workers",
+        TASKS + "BatchTests.test_memory_batches_equal_those_of_the_dataloader"),
     "net weight per class for one target": (
         LOOP, "if (settings.n_classes or 0) > 1", "if settings.n_classes", TASKS + "BatchTests.test_extra_columns_with_every_kind_of_target"),
 }

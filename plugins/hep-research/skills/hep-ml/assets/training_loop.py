@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, RandomSampler, TensorDataset
+from torch.utils.data import DataLoader, RandomSampler, Sampler, TensorDataset
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hep_losses import batch_weight_report, disco_penalty, weighted_bce  # noqa: E402
@@ -167,21 +167,35 @@ def nonpositive_classes(targets: torch.Tensor, weights: torch.Tensor, n_classes:
     return [c for c in range(n_classes) if present[c] and sums[c] <= 0]
 
 
+class RowOrder(Sampler):
+    """A new random order of the rows in every epoch, the same with every loader and number of workers.
+
+    It is the order of DataLoader(shuffle=True, num_workers=0) with this generator: one number, which torch takes for its
+    workers, then RandomSampler. With persistent workers torch takes that number in the first epoch only; then the order
+    would depend on the workers, and a resumed run would differ from an uninterrupted one."""
+
+    def __init__(self, n_rows: int, generator: torch.Generator):
+        self.n_rows, self.generator = n_rows, generator
+
+    def __len__(self) -> int:
+        return self.n_rows
+
+    def __iter__(self):
+        torch.empty((), dtype=torch.int64).random_(generator=self.generator)
+        yield from RandomSampler(range(self.n_rows), generator=self.generator)
+
+
 class MemoryBatches:
-    """Shuffled batches of tensors that are in memory, taken as whole batches by index. Iterable once per epoch.
+    """Shuffled batches of tensors that are in memory, taken as whole batches by index. Iterable once per epoch."""
 
-    The generator is used as torch's DataLoader uses it: one number for its workers, then RandomSampler. So the order is that
-    of DataLoader(shuffle=True) with the same generator, and a run gives the same numbers with either."""
-
-    def __init__(self, columns, batch_size: int, generator: torch.Generator, pin_memory: bool = False):
-        self.columns, self.batch_size, self.generator, self.pin_memory = columns, batch_size, generator, pin_memory
+    def __init__(self, columns, batch_size: int, row_order: RowOrder, pin_memory: bool = False):
+        self.columns, self.batch_size, self.row_order, self.pin_memory = columns, batch_size, row_order, pin_memory
 
     def __len__(self) -> int:
         return math.ceil(len(self.columns[0]) / self.batch_size)
 
     def __iter__(self):
-        torch.empty((), dtype=torch.int64).random_(generator=self.generator)
-        order = torch.tensor(list(RandomSampler(range(len(self.columns[0])), generator=self.generator)))
+        order = torch.tensor(list(self.row_order))
         for rows in order.split(self.batch_size):
             batch = [column.index_select(0, rows) for column in self.columns]
             yield [t.pin_memory() for t in batch] if self.pin_memory else batch
@@ -195,7 +209,7 @@ def batch_loader(inputs, targets, weights, *, extra=(), batch_size: int, seed: i
     boolean array stays boolean, everything else becomes float32. extra: more float32 columns for the loss with one value
     per row, for example a protected variable; set FitSettings.extra_columns to their number.
     loader: "memory" indexes whole batches, "dataloader" collates row by row, with num_workers processes. Default: "memory"
-    without workers. Both give the same batches.
+    without workers. Both give the same batches, with any number of workers.
     """
     loader = loader or ("dataloader" if num_workers else "memory")
     if loader not in ("memory", "dataloader") or (loader == "memory" and num_workers):
@@ -209,12 +223,13 @@ def batch_loader(inputs, targets, weights, *, extra=(), batch_size: int, seed: i
         raise ValueError(f"inputs, targets, weights and extra have different numbers of rows: {[len(c) for c in columns]}")
     if any(c.ndim != 1 for c in columns[len(arrays) + 1:]):
         raise ValueError("weights and extra columns need one value per row")
-    generator = torch.Generator().manual_seed(seed)
+    row_order = RowOrder(len(columns[0]), torch.Generator().manual_seed(seed))
     if loader == "memory":
-        batches = MemoryBatches(columns, batch_size, generator, pin_memory)
+        batches = MemoryBatches(columns, batch_size, row_order, pin_memory)
     else:
-        batches = DataLoader(TensorDataset(*columns), batch_size=batch_size, shuffle=True, num_workers=num_workers,
-                             pin_memory=pin_memory, persistent_workers=num_workers > 0, generator=generator)
+        batches = DataLoader(TensorDataset(*columns), batch_size=batch_size, sampler=row_order, num_workers=num_workers,
+                             pin_memory=pin_memory, persistent_workers=num_workers > 0, generator=torch.Generator())
+    batches.order_generator = row_order.generator  # its state goes into last.pt
     batches.extra_columns = len(extra)  # fit compares it with its settings
     return batches
 
@@ -316,7 +331,7 @@ def fit(model, batches, validation: Callable, loss: Callable, settings: FitSetti
     on_epoch     on_epoch(state, improved) after every epoch, for example to print or to save a checkpoint; state holds
                  model, optimizer, scheduler, scaler, epoch (from 0), best {"name", "value", "epoch"} and history
     resume       a loaded checkpoint of save_checkpoint(..., resume=True): training goes on after its last epoch, with the same
-                 model, batches and settings. The order of the batches goes on too if they have the attribute `generator`,
+                 model, batches and settings. The order of the batches goes on too if they have the attribute `order_generator` or `generator`,
                  as those of batch_loader; other batches must not depend on a random state
     Returns the last state; state["stopped"] is "patience", "stop-after-epoch" or None (all epochs done). FitError when no
     epoch gives a finite validation value.
@@ -334,7 +349,8 @@ def fit(model, batches, validation: Callable, loss: Callable, settings: FitSetti
     name = settings.validation_name
     state = {"model": model, "optimizer": optimizer, "scheduler": scheduler, "scaler": scaler, "epoch": -1,
              "best": {"name": name, "value": math.inf, "epoch": -1}, "history": [], "epochs_without_improvement": 0,
-             "best_weights": None, "generator": getattr(batches, "generator", None), "settings": settings, "stopped": None}
+             "best_weights": None, "generator": getattr(batches, "order_generator", getattr(batches, "generator", None)),
+             "settings": settings, "stopped": None}
     if resume is not None:
         _resume(state, resume, settings)
     for epoch in range(state["epoch"] + 1, settings.epochs):

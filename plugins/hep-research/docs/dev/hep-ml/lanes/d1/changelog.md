@@ -1,4 +1,4 @@
-- hep-ml: `assets/train_classifier.py` trains three models for two tasks. Command lines that worked before give the same scores.
+- hep-ml: `assets/train_classifier.py` trains three models for two tasks.
   - `--model mlp|pfn|part-lite`. The set models read particle columns (`--particle-columns`, `--mask-column`) and optional
     event-level features; the multiplicity cap and the truncated fraction are recorded. `PFN` and `ParTLite` have the keyword `n_event`.
   - `--task regression` with the losses `mse`, `l1`, `huber` and `quantile`; `run_summary.json` gets `regression_validation`, with
@@ -10,8 +10,10 @@
     domain is built from the filled values.
   - `--patience`, `--stop-after-epoch` and `--resume last.pt`; on a CPU a resumed run equals the uninterrupted one exactly.
   - Input tables: CSV and `.npz` through `assets/table_reader.py`, and Parquet and ROOT when that reader has them.
-  - `--loader memory` is the new default without workers, and `--num-workers` is now 0 by default. The batches have the order of the
-    `DataLoader`, so the numbers of a run with the same seed do not change.
+  - **Changed numbers:** `--num-workers` is now 0 by default (it was 2), and without workers the new `--loader memory` indexes whole
+    batches (about 15 times faster per epoch on 200,000 rows). The order of the batches no longer depends on the workers. A run with
+    the old default, or with workers, gets another order from the second epoch on and so other numbers for the same seed; the mean
+    AUC over five seeds changed by much less than the spread between seeds. A run with `--num-workers 0` keeps its numbers.
 - hep-ml, **changed input rules** of `train_classifier.py`: a class label that is no whole number is refused (1.7 was read as 1), and
   so are a CSV file with blank lines inside, with rows of another length than the header or with repeated column names, and the id or
   label column among the features. `weights.used_in` of a sample with unit weights says `loss` (it was empty, which

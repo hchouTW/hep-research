@@ -42,12 +42,14 @@ def signed_sample(folder: Path, classes: int) -> list:
 
 
 def compatibility(parent: Path, folder: Path) -> dict:
-    """Default options, seeds 1 to 5, and four other present command lines: the parent with its own defaults, then this code."""
+    """Default options, seeds 1 to 5, and four other present command lines: the parent with its own defaults (two workers),
+    then this code. With --num-workers 0 on both sides the results must be identical."""
     cases = {f"default, seed {seed}": ["--seed", seed] for seed in range(1, 6)}
     cases.update({"signed weights, two classes": signed_sample(folder, 2),
                   "signed weights, three classes": signed_sample(folder, 3),
                   "resampled weights": [*signed_sample(folder, 2), "--negative-weights", "resample"],
                   "balanced classes, bf16": [*signed_sample(folder, 2), "--class-balancing", "equal-sum", "--precision", "bf16"]})
+    cases.update({f"{name}, no workers": [*options, "--num-workers", 0] for name, options in list(cases.items())[4:]})
     rows = {}
     for k, (name, options) in enumerate(cases.items()):
         pair = [train(plugin, folder / f"{k}-{side}", *options) for side, plugin in (("parent", parent), ("here", PLUGIN))]
@@ -61,7 +63,9 @@ def compatibility(parent: Path, folder: Path) -> dict:
                       "summary_differs_in": sorted(k for k in set(pair[0]) | set(pair[1]) if pair[0].get(k) != pair[1].get(k))}
     areas = np.array([rows[f"default, seed {seed}"]["auc"] for seed in range(1, 6)])
     spread, difference = float(areas[:, 0].std(ddof=1)), float(abs(areas[:, 0].mean() - areas[:, 1].mean()))
-    return {"cases": rows, "seed_spread": spread, "difference_of_means": difference, "passed": difference < spread}
+    same = all(row["score_files_identical"] and row["model_hash_equal"] for name, row in rows.items() if "no workers" in name)
+    return {"cases": rows, "seed_spread": spread, "difference_of_means": difference, "identical_without_workers": same,
+            "passed": difference < spread and same}
 
 
 def loader() -> dict:

@@ -191,14 +191,17 @@ class ResumeTests(TrainerCase):
         label = (x[:, 0] + rng.normal(size=size) > 0).astype(int)
         return write_sample(self.dir, a=x[:, 0], b=x[:, 1], label=label, w=np.where(rng.random(size) < 0.1, -1.0, 1.0))
 
-    def test_mlp_with_dropout(self):
+    def test_table_model_with_dropout(self):
         self.compare(*self.table(), "--weight-col", "w", "--batch-size", "32", "--hidden-dim", "16")
 
-    def test_mlp_with_the_dataloader(self):
+    def test_row_by_row_batches(self):
         self.compare(*self.table(), "--batch-size", "32", "--hidden-dim", "16", "--loader", "dataloader")
 
     def test_the_loader_may_change(self):
-        self.compare(*self.table(), "--batch-size", "32", "--hidden-dim", "16", spare=("--loader", "dataloader"))
+        self.compare(*self.table(), "--batch-size", "32", "--hidden-dim", "16", spare=("--num-workers", "1"))
+
+    def test_batches_from_workers(self):
+        self.compare(*self.table(), "--batch-size", "32", "--hidden-dim", "16", "--num-workers", "1")
 
     def test_set_model_with_event_features(self):
         self.compare(*write_sample(self.dir, **set_sample(np.random.default_rng(4), size=300)), "--model", "part-lite", *SETS,
@@ -250,15 +253,21 @@ class BatchTests(unittest.TestCase):
     def test_memory_batches_equal_those_of_the_dataloader(self):
         rng = np.random.default_rng(1)
         x, y, w = rng.normal(size=(103, 3)), np.arange(103) % 2, rng.normal(size=103)
-        loaders = [training_loop.batch_loader((x, x > 0), y, w, extra=(w + 1,), batch_size=10, seed=4, loader=kind)
-                   for kind in ("memory", "dataloader")]
+        rows = {"extra": (w + 1,), "batch_size": 10, "seed": 4}
+        today = torch.utils.data.DataLoader(  # the DataLoader without workers, as batch_loader built it before
+            torch.utils.data.TensorDataset(torch.as_tensor(x, dtype=torch.float32), torch.as_tensor(x > 0), torch.as_tensor(y),
+                                           *(torch.as_tensor(a, dtype=torch.float32) for a in (w, w + 1))),
+            batch_size=10, shuffle=True, generator=torch.Generator().manual_seed(4))
+        loaders = [today, *(training_loop.batch_loader((x, x > 0), y, w, **rows, **kind)
+                            for kind in ({}, {"loader": "dataloader"}, {"num_workers": 2}))]
         orders = []
         for _ in range(3):
             pairs = list(zip(*loaders, strict=True))
-            for first, second in pairs:
-                self.assertEqual([t.dtype for t in first], [t.dtype for t in second])
-                self.assertTrue(all(torch.equal(a, b) for a, b in zip(first, second, strict=True)))
-            orders.append(torch.cat([batch[3] for batch, _ in pairs]).tolist())
+            for first, *others in pairs:
+                for second in others:
+                    self.assertEqual([t.dtype for t in first], [t.dtype for t in second])
+                    self.assertTrue(all(torch.equal(a, b) for a, b in zip(first, second, strict=True)))
+            orders.append(torch.cat([batch[3] for batch, *_ in pairs]).tolist())
         self.assertEqual(len(loaders[0]), 11)
         self.assertEqual(sorted(orders[0]), sorted(np.float32(w).tolist()))
         self.assertNotEqual(orders[0], orders[1])

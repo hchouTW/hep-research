@@ -754,10 +754,10 @@ def run(args) -> int:
     return 0
 
 
-def closure_report(args, data: dict, columns: dict, train_rows, kind: str, score_of, loss_value) -> dict:
+def closure_report(args, events: dict, columns: dict, train_rows, kind: str, score_of, loss_value) -> dict:
     """Response and resolution on a second sample. Its truth spectrum should differ from that of training; both are given."""
-    second = read_events(args.closure_data, None, features=data["features"], **columns)
-    trained = {canonical_key(data["ids"][i]) for i in train_rows}
+    second = read_events(args.closure_data, None, features=events["features"], **columns)
+    trained = {canonical_key(events["ids"][i]) for i in train_rows}
     shared = sum(canonical_key(value) in trained for value in second["ids"])
     if shared:
         print(f"WARNING: {shared} id(s) of --closure-data are ids of training events: the closure is independent only if "
@@ -766,8 +766,8 @@ def closure_report(args, data: dict, columns: dict, train_rows, kind: str, score
     report = regression_report(prediction, second["y"], second["w"], kind=kind, bins=args.response_bins)
     return {"status": "done", "file": str(Path(args.closure_data).resolve()), "ids_shared_with_training": shared,
             "truth_mean": float(second["y"].mean()), "truth_standard_deviation": float(second["y"].std()),
-            "training_truth_mean": float(data["y"][train_rows].mean()),
-            "training_truth_standard_deviation": float(data["y"][train_rows].std()),
+            "training_truth_mean": float(events["y"][train_rows].mean()),
+            "training_truth_standard_deviation": float(events["y"][train_rows].std()),
             "metrics": evaluate_regression(prediction, second["y"], second["w"], loss_value),
             **{k: v for k, v in report.items() if k not in ("closure_alt_spectrum", "definition")}}
 
