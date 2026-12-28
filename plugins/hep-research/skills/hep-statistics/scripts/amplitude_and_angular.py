@@ -1189,6 +1189,85 @@ class DecayModel:
         return float(-np.sum(self.w * lp))
 
 
+DM_WINDOW, DM_POINTS = 3.0, 25      # dm - start in 1 / tau searched for other minima on each side, points in all
+DM_RIDGE = 1e-2                     # smallest |dm| of the scan in 1 / tau when S is free
+DM_KEPT = 5.0                       # -ln L above the lowest point of the scan up to which a dip is fitted
+DM_TIE = 1e-4                       # -ln L by which another minimum must be lower than the start's to replace it
+
+
+def _dm_search(nll, model: DecayModel, x0, first):
+    """Other minima in dm. With S or C free, -ln L of a finite sample has several minima in dm, about pi / (the time
+    range covered) apart, and a fit from one start ends in the nearest. Scan dm over the start +- DM_WINDOW / tau with S
+    and C fitted at each point, fit all parameters from every dip, keep the lowest minimum. dm -> -dm, S -> -S leaves
+    the likelihood unchanged: with S free the scan stays on the side of the start and the result is given there.
+    If -ln L is lower where no fit converges (dm towards 0 with S beyond all bounds), there is no best fit: the result
+    is then not converged.
+    Returns (FitResult, record)."""
+    from core.stats import fit_diagnostics as fd
+    np = _np()
+    free, i = model.free, model.free.index("dm")
+    tau, start = model.phys["tau"], float(x0[i])
+    inner = [j for j, n in enumerate(free) if n in ("S", "C")]
+    side = -1.0 if start < 0 else 1.0
+    mirror = "S" in free
+
+    def turned(x):
+        x = [float(v) for v in x]
+        if mirror and x[i] * side < 0:
+            x[i], x[free.index("S")] = -x[i], -x[free.index("S")]
+        return x
+    base = turned(first.x) if first.ok else [float(v) for v in x0]
+    grid = start + np.linspace(-DM_WINDOW, DM_WINDOW, DM_POINTS) / tau
+    if mirror:
+        # near dm = 0 only the product dm S is measured: the first point shows whether -ln L is lowest there
+        grid = np.unique(np.append(np.abs(grid), DM_RIDGE / tau)) * side
+        grid.sort()
+    points, seed = [], [base[j] for j in inner]
+    for g in grid:
+        x = list(base)
+        x[i] = float(g)
+
+        def at(z, x=x):
+            y = list(x)
+            for j, v in zip(inner, z):
+                y[j] = float(v)
+            return nll(y)
+        if inner:
+            r = fd.newton_fit(at, seed, max_iter=8)
+            for j, v in zip(inner, r.x):
+                x[j] = float(v)
+        points.append((nll(x), x))
+    low = min((v for v, _ in points if math.isfinite(v)), default=math.inf)
+    dips = [x for k, (v, x) in enumerate(points) if v <= low + DM_KEPT
+            and v <= min([points[q][0] for q in (k - 1, k + 1) if 0 <= q < len(points)])]
+    found = [first] if first.ok else []
+    open_end = None
+    for x in dips:
+        r = _refined(nll, x, model.units)
+        found.append(r)
+        if not r.ok and math.isfinite(r.fval) and (open_end is None or r.fval < open_end.fval):
+            open_end = r
+    minima: list = []
+    for r in (r for r in found if r.ok):
+        r.x = turned(r.x)
+        if all(abs(r.x[i] - m.x[i]) > 1e-3 / tau for m in minima):
+            minima.append(r)
+    record = {"window": [float(grid[0]), float(grid[-1])], "points": len(points)}
+    if not minima:
+        return first, {**record, "minima": []}
+    best = min(minima, key=lambda r: r.fval)
+    if open_end is not None and open_end.fval < best.fval - DM_TIE:
+        record["lower_without_minimum"] = {"dm": float(open_end.x[i]), "delta_nll": float(open_end.fval - best.fval)}
+    if first.ok and minima[0].fval <= best.fval + DM_TIE:
+        best = minima[0]
+    record["minima"] = [{"dm": float(m.x[i]), "delta_nll": float(m.fval - best.fval)}
+                        for m in sorted(minima, key=lambda r: r.fval)]
+    if "lower_without_minimum" in record:
+        best = fd.FitResult(best.x, best.fval, "failed", [*best.reasons, "lower_nll_without_minimum"], best.iterations, best.edm,
+                            best.stop, best.warnings, best.hessian)
+    return best, record
+
+
 def _decay_inputs(doc, ctx):
     """Validate the time-fit input; returns the DecayModel arguments."""
     np = _np()
@@ -1264,11 +1343,15 @@ def op_time_fit(doc: dict, options=None) -> dict:
     def nll(th):
         return spec.nll([float(v) for v in th])
     r = _refined(nll, x0, model.units)
+    search = None
+    if "dm" in free and ("S" in free or "C" in free):
+        r, search = _dm_search(nll, model, x0, r)
     _check_fit(ctx, r)
     out = {"label": LABEL, "status": "ok", "operation": "time-fit", "events": int(t.size),
            "tagged": int(np.sum(q != 0)), "free": free, "fit": r.as_dict(),
            "weights": {"kind": wts.kind, "sum": wts.total, "kish_effective": wts.kish()},
-           "normalization": {"method": method, "relative_difference": rel}}
+           "normalization": {"method": method, "relative_difference": rel},
+           **({"dm_search": search} if search else {})}
     if not r.ok:
         return ctx.finish(out)
     th = np.asarray(r.x)

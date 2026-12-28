@@ -1256,6 +1256,89 @@ def decays(tau, dm, s, c, n, seed, wrong=0.2, end=8.0):
     return t[keep][:n], q[keep][:n]
 
 
+class TimeFitMinima(unittest.TestCase):
+    """TIME-FIT-LOCAL-MINIMUM: with hundreds of events -ln L has several minima in dm; the fit takes the lowest one."""
+    FREE = ["tau", "dm", "S", "C"]
+    SEEDS = (1, 2, 4, 9, 21)
+
+    @staticmethod
+    def lowest(t, q, end, centre, reach):
+        """-ln L (without n ln 2) minimized over dm within centre +- reach, tau, S and C with SciPy: -ln L is convex in S and C."""
+        def shape(z, dm):
+            rate = 1 + q * 0.6 * (z[1] * np.cos(dm * t) - z[0] * np.sin(dm * t))
+            return -float(np.sum(np.log(rate))) if np.all(rate > 0) else 1e10
+        scan = []
+        for dm in np.linspace(max(centre - reach, 0.0), centre + reach, 121):
+            r = optimize.minimize(shape, [0.0, 0.0], args=(dm,), method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-5})
+            scan.append((r.fun, dm, *r.x))
+        best = optimize.minimize(lambda z: shape(z[1:], z[0]), min(scan)[1:], method="Nelder-Mead",
+                                 options={"xatol": 1e-9, "fatol": 1e-10, "maxiter": 4000})
+        life = optimize.minimize_scalar(lambda v: float(np.sum(t)) / v + len(t) * math.log(v * -math.expm1(-end / v)),
+                                        bounds=(0.3 * t.mean(), 3 * t.mean()), method="bounded", options={"xatol": 1e-10})
+        return best.fun + life.fun, abs(best.x[0])
+
+    def doc(self, t, q, u, start, end, **more):
+        return {"t": (t * u).tolist(), "tag": q.tolist(), "calibration": {"p0": 0.2, "covariance": [[1e-6]]}, "range": [0, end * u],
+                "physics": {"tau": start[0] * u, "dm": start[1] / u, "S": start[2], "C": start[3]}, "free": self.FREE,
+                "resolution": {"sigma_t": 0.0}, **more}
+
+    def test_against_a_scan_with_scipy(self):
+        moved = 0
+        for seed in self.SEEDS:
+            t, q = decays(1.5, 0.5, -0.3, 0.0, 500, 40 + seed)
+            want, dm = self.lowest(t, q, 12.0, 0.5, 1.9)
+            for u in (1.0, 1e-12):
+                with self.subTest(seed=seed, unit=u):
+                    code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, u, (1.5, 0.5, -0.3, 0.0), 12.0))
+                    if dm < 0.01:            # lowest where dm goes to 0 and S to infinity: no best fit
+                        self.assertEqual((code, out["status"]), (1, "failed"))
+                        continue
+                    self.assertEqual((code, out["status"]), (0, "ok"))
+                    self.assertAlmostEqual(out["nll"] - len(t) * math.log(2 * u), want, delta=2e-3)
+                    self.assertAlmostEqual(out["parameters"]["dm"] * u, dm, delta=0.02)
+                    self.assertAlmostEqual(out["dm_search"]["minima"][0]["delta_nll"], 0.0, delta=1e-3)
+            moved += int(len(out["dm_search"]["minima"]) > 1)
+        self.assertGreater(moved, 2)            # the samples do have several minima
+
+    def test_expected_density_from_a_start_in_another_dip(self):
+        # weights equal to the density on a dense grid: -ln L is lowest exactly at the true parameters (Gibbs)
+        edge = np.linspace(0, 12.0, 1501)
+        x = np.tile(0.5 * (edge[1:] + edge[:-1]), 2)
+        q = np.repeat([-1, 1], 1500)
+        truth = (1.5, 1.6, -0.7, 0.1)
+        w = np.exp(-x / truth[0]) * (1 + q * 0.6 * (truth[3] * np.cos(truth[1] * x) - truth[2] * np.sin(truth[1] * x)))
+        w *= 3000 / w.sum()
+        for start in (1.6, 0.4, 3.3):
+            for u in (1.0, 1e-12):
+                with self.subTest(start=start, unit=u):
+                    doc = self.doc(x, q, u, (1.5, start, -0.5, 0.0), 12.0, weights={"kind": "known", "values": w.tolist()})
+                    code, out = run(aa, ["time-fit", "--input", "@i"], i=doc)
+                    self.assertEqual((code, out["status"]), (0, "ok"), str(out)[:300])
+                    for name, want, size in zip(self.FREE, truth, (u, 1 / u, 1.0, 1.0)):
+                        self.assertAlmostEqual(out["parameters"][name] / size, want, delta=2e-3)
+
+    def test_the_mirror_image_is_given_on_the_side_of_the_start(self):
+        # dm -> -dm with S -> -S is the same likelihood
+        t, q = decays(1.5, 0.6, 0.3, 0.1, 700, 3)
+        for sign in (1.0, -1.0):
+            code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 0.05 * sign, 0.0, 0.0), 12.0))
+            self.assertEqual(code, 0)
+            self.assertGreater(out["parameters"]["dm"] * sign, 0.0)
+            if sign > 0:
+                first = out
+        self.assertAlmostEqual(first["nll"], out["nll"], delta=1e-6)
+        self.assertAlmostEqual(first["parameters"]["S"], -out["parameters"]["S"], delta=1e-3)
+
+    def test_negative_control_one_start_ends_elsewhere(self):
+        found = 0
+        with mock.patch.object(aa, "_dm_search", lambda nll, model, x0, first: (first, None)):
+            for seed in self.SEEDS:
+                t, q = decays(1.5, 0.5, -0.3, 0.0, 500, 40 + seed)
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 0.5, -0.3, 0.0), 12.0))
+                found += int(code == 0 and out["nll"] - len(t) * math.log(2) > self.lowest(t, q, 12.0, 0.5, 1.9)[0] + 0.05)
+        self.assertGreater(found, 0)
+
+
 class TimeFitDegenerate(unittest.TestCase):
     """TIME-FIT-ZERO-ERROR: where only the product dm S is measured, neither has an error; 0.0 is not one."""
     UNITS = (1.0, 1e-3, 1e-12, 1e12)
