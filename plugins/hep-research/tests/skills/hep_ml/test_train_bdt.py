@@ -416,6 +416,33 @@ class TrainingWeightScale:
                     mean = events["w"][(events["evt"] % 2 != k) & ~held].mean()
                     self.assertAlmostEqual(factor / (1.0 if scale["option"] == "none" else mean), 1.0, delta=1e-12)
 
+    def test_the_factors_follow_the_policy_for_negative_weights(self):
+        """The class factors and then the mean are those of the rows that train, recomputed here from the input: the
+        positive weights with drop, |w| of every row with abs-train-signed-eval."""
+        import numpy as np
+        events = shifted_gaussians(n=2000, signal=0.02, background=3.0, spread=True)
+        events["w"] = np.where(np.arange(2000) % 5 == 0, -4 * events["w"], events["w"])
+        held = np.array([int(hashlib.sha256(f"validation:{e}".encode()).hexdigest()[:16], 16) / 2.0 ** 64 < 0.2
+                         for e in events["evt"].tolist()])
+        size, signal = np.abs(events["w"]), events["label"] == 1
+        for policy, used in (("drop", events["w"] >= 0), ("abs-train-signed-eval", np.ones(2000, bool))):
+            for balancing in ("none", "equal-sum"):
+                with self.subTest(policy=policy, balancing=balancing), tempfile.TemporaryDirectory() as d:
+                    code, out, _ = train(d, events, policy=policy, backend=self.backend, class_balancing=balancing)
+                    self.assertEqual(code, 0, out)
+                    for k in (0, 1):
+                        rows = (events["evt"] % 2 != k) & ~held & used
+                        weights = size.copy()
+                        if balancing == "equal-sum":
+                            half = size[rows].sum() / 2
+                            want = {"signal": half / size[rows & signal].sum(), "background": half / size[rows & ~signal].sum()}
+                            got = out["weights"]["class_factors_per_fold"][k]
+                            for name in want:
+                                self.assertAlmostEqual(got[name] / want[name], 1.0, delta=1e-12)
+                            weights = np.where(signal, want["signal"], want["background"]) * size
+                        factor = out["weights"]["training_weight_scale"]["factor_per_fold"][k]
+                        self.assertAlmostEqual(factor / weights[rows].mean(), 1.0, delta=1e-12)
+
     def test_the_fold_weights_must_have_a_positive_mean(self):
         import numpy as np
         with tempfile.TemporaryDirectory() as d:
@@ -768,6 +795,21 @@ class AsimovSelection(unittest.TestCase):
                 if floor:
                     self.assertGreaterEqual(cut["background_n_eff"], floor)
 
+    def test_the_minimum_background_n_eff_acts_in_the_selection(self):
+        """One grid point, so the same models. A validation part holds about 200 background events: a floor of 150 leaves
+        only loose cuts and a lower objective, and a floor above 200 leaves none, so the objective is 0 and the run says so."""
+        objective = []
+        for over in ({}, {"asimov_min_background_neff": 150}, {"asimov_min_background_neff": 1000}):
+            with tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, self.sample(n=4000), objective="asimov", hyperparameters={
+                    "max_depth": [3], "learning_rate": [0.3], "n_estimators": [100]}, **over)
+                self.assertEqual(code, 0, out)
+                objective.append(out["hyperparameters"]["mean_objective"])
+        self.assertLess(objective[1], objective[0])
+        self.assertGreater(objective[1], 0)
+        self.assertEqual(objective[2], 0)
+        self.assertEqual(len([t for t in out["warnings"] if "without a comparison" in t]), 1, out["warnings"])
+
     def test_warnings_of_the_cut(self):
         tool = load_tool()
         cut = {"score_cut": 0.9, "background_n_eff": 9.9}
@@ -816,6 +858,16 @@ class XgboostBackend(Backend, KeyFiles, TrainingWeightScale, ClassBalancing, uni
                     "max_depth": [3], "learning_rate": [0.1], "n_estimators": [20], "min_child_weight": [floor]})
                 self.assertEqual(code, 0, out)
                 self.assertEqual(len(light_class(out)), count, out["warnings"])
+
+    def test_the_warning_uses_the_selected_point(self):
+        """The first grid point, min_child_weight 50, would need a class sum of 500; the selected one, 1, needs 10. Each
+        class has about 240."""
+        with tempfile.TemporaryDirectory() as d:
+            code, out, _ = train(d, shifted_gaussians(n=1200), hyperparameters={
+                "max_depth": [3], "learning_rate": [0.1], "n_estimators": [20], "min_child_weight": [50, 1]})
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out["hyperparameters"]["selected"]["min_child_weight"], 1)
+            self.assertEqual(light_class(out), [])
 
     def test_negative_control_unscaled_weights_still_starve(self):
         """training_weight_scale none is the old behaviour: no split at 1e-4 (now failed instead of ok), and at 1e-3 a
