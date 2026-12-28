@@ -1,0 +1,1980 @@
+{
+ "commit": "45210a10ce1d82fd2c5bfe0dd7bd6f4ac6da6d91",
+ "rows": {
+  "W25": {
+   "default refused": 0,
+   "of": 60,
+   "fit_grid 3 refused": 40,
+   "of coarse": 40
+  },
+  "W26": {
+   "passed": 10,
+   "of": 10
+  },
+  "W27": {
+   "passed": 40,
+   "of": 40
+  }
+ },
+ "fits": [
+  {
+   "probability": 1.0,
+   "seed": 1,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 113,
+    "share": 0.014125
+   },
+   "largest change over limit": [
+    8.380524928828116e-07,
+    "amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 1,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.94%, more than 0.85%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 2,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 114,
+    "share": 0.01425
+   },
+   "largest change over limit": [
+    6.335991532689015e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 2,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 1.84%, more than 0.81%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 100,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 548,
+    "share": 0.0137
+   },
+   "largest change over limit": [
+    1.318233841870533e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 1,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1097,
+    "share": 0.137125
+   },
+   "largest change over limit": [
+    0.007871336491038425,
+    "amplitude (second delay 3 to 4)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 1,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 1.59%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 2,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1008,
+    "share": 0.126
+   },
+   "largest change over limit": [
+    2.7744486010407775e-06,
+    "amplitude (second delay 3 to 4)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 2,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.81%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 100,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5425,
+    "share": 0.135625
+   },
+   "largest change over limit": [
+    3.9778554417656146e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 3,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 118,
+    "share": 0.01475
+   },
+   "largest change over limit": [
+    9.900913095102835e-07,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 3,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.42%, more than 0.85%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 4,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 115,
+    "share": 0.014375
+   },
+   "largest change over limit": [
+    5.730880602735442e-06,
+    "amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 4,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.89%, more than 0.87%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 101,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 561,
+    "share": 0.014025
+   },
+   "largest change over limit": [
+    1.05796773447568e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 3,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1056,
+    "share": 0.132
+   },
+   "largest change over limit": [
+    5.706167980843924e-07,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 3,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.82%, more than 0.77%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 4,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1095,
+    "share": 0.136875
+   },
+   "largest change over limit": [
+    2.9582259320770893e-06,
+    "amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 4,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.45%, more than 0.77%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 101,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5392,
+    "share": 0.1348
+   },
+   "largest change over limit": [
+    2.0856313906209015e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 5,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 107,
+    "share": 0.013375
+   },
+   "largest change over limit": [
+    2.209379041701477e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 5,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.21%, more than 0.84%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 6,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 114,
+    "share": 0.01425
+   },
+   "largest change over limit": [
+    9.015138619736524e-07,
+    "second_amplitude (all)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 6,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 1.39%, more than 0.86%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 102,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 592,
+    "share": 0.0148
+   },
+   "largest change over limit": [
+    4.444723508985487e-06,
+    "second_amplitude (second delay 3 to 4)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 5,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1050,
+    "share": 0.13125
+   },
+   "largest change over limit": [
+    2.156962171768511e-06,
+    "second_amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 5,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.43%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 6,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1081,
+    "share": 0.135125
+   },
+   "largest change over limit": [
+    6.980398972352914e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 6,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.92%, more than 0.78%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 102,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5412,
+    "share": 0.1353
+   },
+   "largest change over limit": [
+    2.8482662362840095e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 7,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 121,
+    "share": 0.015125
+   },
+   "largest change over limit": [
+    5.44929286259427e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 7,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.07%, more than 0.87%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 8,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 111,
+    "share": 0.013875
+   },
+   "largest change over limit": [
+    7.722695242454642e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 8,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 5.27%, more than 0.87%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 103,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 572,
+    "share": 0.0143
+   },
+   "largest change over limit": [
+    1.6081013749582804e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 7,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1085,
+    "share": 0.135625
+   },
+   "largest change over limit": [
+    2.9554181184284415e-06,
+    "second_amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 7,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.48%, more than 0.79%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 8,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1043,
+    "share": 0.130375
+   },
+   "largest change over limit": [
+    2.982459463084156e-05,
+    "amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 8,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.81%, more than 0.78%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 103,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5340,
+    "share": 0.1335
+   },
+   "largest change over limit": [
+    2.1528028791829006e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 9,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 112,
+    "share": 0.014
+   },
+   "largest change over limit": [
+    4.151494387852486e-07,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 9,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (second delay 0 to 1) by 1.89%, more than 0.94%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 10,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 134,
+    "share": 0.01675
+   },
+   "largest change over limit": [
+    1.931719104899422e-05,
+    "second_amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 10,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.54%, more than 0.87%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 104,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 538,
+    "share": 0.01345
+   },
+   "largest change over limit": [
+    6.240788270774217e-07,
+    "second_amplitude (all)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 9,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1100,
+    "share": 0.1375
+   },
+   "largest change over limit": [
+    7.608513361662321e-07,
+    "amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 9,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.50%, more than 0.77%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 10,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1103,
+    "share": 0.137875
+   },
+   "largest change over limit": [
+    5.5270497665667795e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 10,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 5.48%, more than 0.78%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 104,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5340,
+    "share": 0.1335
+   },
+   "largest change over limit": [
+    5.441699485544977e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 11,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 116,
+    "share": 0.0145
+   },
+   "largest change over limit": [
+    6.508095350736824e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 11,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 1.10%, more than 0.88%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 12,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 125,
+    "share": 0.015625
+   },
+   "largest change over limit": [
+    1.725371212493457e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 12,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.21%, more than 0.88%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 105,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 565,
+    "share": 0.014125
+   },
+   "largest change over limit": [
+    2.966375024534531e-06,
+    "second_amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 11,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1098,
+    "share": 0.13725
+   },
+   "largest change over limit": [
+    1.2710380969286047e-06,
+    "amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 11,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.68%, more than 0.78%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 12,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1090,
+    "share": 0.13625
+   },
+   "largest change over limit": [
+    1.7311926741358022e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 12,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.16%, more than 0.80%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 105,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5409,
+    "share": 0.135225
+   },
+   "largest change over limit": [
+    3.6864062596252208e-06,
+    "second_amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 13,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 110,
+    "share": 0.01375
+   },
+   "largest change over limit": [
+    8.887884000995192e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 13,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.51%, more than 0.86%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 14,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 92,
+    "share": 0.0115
+   },
+   "largest change over limit": [
+    2.647539812382518e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 14,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (second delay 0 to 1) by 3.23%, more than 0.91%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 106,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 570,
+    "share": 0.01425
+   },
+   "largest change over limit": [
+    1.8157433797347324e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 13,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1092,
+    "share": 0.1365
+   },
+   "largest change over limit": [
+    1.1062233046117115e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 13,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 4.23%, more than 0.77%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 14,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1042,
+    "share": 0.13025
+   },
+   "largest change over limit": [
+    1.3476261896031748e-06,
+    "second_amplitude (second delay 2 to 3)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 14,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.98%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 106,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5573,
+    "share": 0.139325
+   },
+   "largest change over limit": [
+    0.08849168122876988,
+    "second_amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 15,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 95,
+    "share": 0.011875
+   },
+   "largest change over limit": [
+    5.521724618130015e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 15,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.92%, more than 0.86%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 16,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 106,
+    "share": 0.01325
+   },
+   "largest change over limit": [
+    1.138960260288304e-06,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 16,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.60%, more than 0.87%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 107,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 545,
+    "share": 0.013625
+   },
+   "largest change over limit": [
+    1.2100136776056597e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 15,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1006,
+    "share": 0.12575
+   },
+   "largest change over limit": [
+    6.937089507625825e-07,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 15,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.80%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 16,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1024,
+    "share": 0.128
+   },
+   "largest change over limit": [
+    4.960744845529993e-07,
+    "amplitude (second delay 5 to 6)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 16,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.14%, more than 0.79%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 107,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5462,
+    "share": 0.13655
+   },
+   "largest change over limit": [
+    3.2448009559606358e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 17,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 121,
+    "share": 0.015125
+   },
+   "largest change over limit": [
+    1.826669123278425e-06,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 17,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.15%, more than 0.84%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 18,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 94,
+    "share": 0.01175
+   },
+   "largest change over limit": [
+    7.464835459706674e-07,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 18,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.79%, more than 0.84%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 108,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 552,
+    "share": 0.0138
+   },
+   "largest change over limit": [
+    1.7348650582393155e-05,
+    "second_amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 17,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1057,
+    "share": 0.132125
+   },
+   "largest change over limit": [
+    8.809671023811322e-07,
+    "second_amplitude (second delay 3 to 4)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 17,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.75%, more than 0.76%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 18,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1090,
+    "share": 0.13625
+   },
+   "largest change over limit": [
+    1.6002817711951422e-06,
+    "second_amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 18,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.54%, more than 0.77%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 108,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5417,
+    "share": 0.135425
+   },
+   "largest change over limit": [
+    2.456518046351102e-06,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 19,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 124,
+    "share": 0.0155
+   },
+   "largest change over limit": [
+    1.0658726249021316e-07,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 19,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (second delay 1 to 2) by 4.40%, more than 2.42%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 20,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 108,
+    "share": 0.0135
+   },
+   "largest change over limit": [
+    7.564016973305943e-07,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "seed": 20,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 2.60%, more than 0.85%; raise fit_grid"
+  },
+  {
+   "probability": 1.0,
+   "seed": 109,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 551,
+    "share": 0.013775
+   },
+   "largest change over limit": [
+    5.438487282731848e-07,
+    "amplitude (second delay 0 to 1)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 19,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1095,
+    "share": 0.136875
+   },
+   "largest change over limit": [
+    7.2696352673733805e-06,
+    "amplitude (second delay 4 to 5)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 19,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 3.14%, more than 0.79%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 20,
+   "pulses": 8000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 1072,
+    "share": 0.134
+   },
+   "largest change over limit": [
+    8.265848587945987e-07,
+    "amplitude (second delay 1 to 2)"
+   ]
+  },
+  {
+   "probability": 0.5,
+   "seed": 20,
+   "pulses": 8000,
+   "fit_grid": 3,
+   "refused": "the template fit is not converged with fit_grid 3, so it is no fair reference: half the step changes the RMS error of amplitude (all) by 5.30%, more than 0.80%; raise fit_grid"
+  },
+  {
+   "probability": 0.5,
+   "seed": 109,
+   "pulses": 40000,
+   "fit_grid": 61,
+   "refused": null,
+   "undetermined": {
+    "pulses": 5437,
+    "share": 0.135925
+   },
+   "largest change over limit": [
+    2.095519775923033e-06,
+    "second_amplitude (second delay 4 to 5)"
+   ]
+  }
+ ],
+ "networks": [
+  {
+   "probability": 1.0,
+   "network": "conv",
+   "seed": 1,
+   "undetermined": {
+    "pulses": 525,
+    "share": 0.013125
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 525
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 0.599054951631106,
+     "rms_error_uncertainty": 0.006393555676678419,
+     "bias": -0.0035862522005278372
+    },
+    "template_fit": {
+     "rms_error": 0.7537716510826268,
+     "rms_error_uncertainty": 0.010305144054061294,
+     "bias": 0.047965891227332094
+    }
+   },
+   "warnings": []
+  },
+  {
+   "probability": 0.5,
+   "network": "conv",
+   "seed": 2,
+   "undetermined": {
+    "pulses": 5377,
+    "share": 0.134425
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 5377
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 1.2674016812366329,
+     "rms_error_uncertainty": 0.005536363201824314,
+     "bias": -0.01594620388090617
+    },
+    "template_fit": {
+     "rms_error": 1.881309551132776,
+     "rms_error_uncertainty": 0.009928399539341754,
+     "bias": -0.03480755189484539
+    }
+   },
+   "warnings": [
+    "amplitude: 73.9% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "amplitude: 74.0% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_delay: 63.4% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+    "second_delay: 63.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "network": "dense",
+   "seed": 3,
+   "undetermined": {
+    "pulses": 511,
+    "share": 0.012775
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 511
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 0.6148215334325854,
+     "rms_error_uncertainty": 0.006707266117961646,
+     "bias": -0.013114325038579896
+    },
+    "template_fit": {
+     "rms_error": 0.7590408743206927,
+     "rms_error_uncertainty": 0.010334752188505377,
+     "bias": 0.05063136961815205
+    }
+   },
+   "warnings": []
+  },
+  {
+   "probability": 0.5,
+   "network": "dense",
+   "seed": 4,
+   "undetermined": {
+    "pulses": 5326,
+    "share": 0.13315
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 5326
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 1.2646906387858707,
+     "rms_error_uncertainty": 0.005469708541787386,
+     "bias": -0.004314952991697608
+    },
+    "template_fit": {
+     "rms_error": 1.8819948845474275,
+     "rms_error_uncertainty": 0.00991886236145582,
+     "bias": -0.014535817607664212
+    }
+   },
+   "warnings": [
+    "amplitude: 75.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "amplitude: 75.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.2% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.3% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_delay: 64.4% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+    "second_delay: 64.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "network": "conv",
+   "seed": 5,
+   "undetermined": {
+    "pulses": 577,
+    "share": 0.014425
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 577
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 0.602004328967947,
+     "rms_error_uncertainty": 0.006406006872665055,
+     "bias": -0.004419918492292354
+    },
+    "template_fit": {
+     "rms_error": 0.758271558412652,
+     "rms_error_uncertainty": 0.01039799014992337,
+     "bias": 0.04732778312802558
+    }
+   },
+   "warnings": []
+  },
+  {
+   "probability": 0.5,
+   "network": "conv",
+   "seed": 6,
+   "undetermined": {
+    "pulses": 5347,
+    "share": 0.133675
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 5347
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 1.2716690694083563,
+     "rms_error_uncertainty": 0.005508752353467883,
+     "bias": -0.006168102282754819
+    },
+    "template_fit": {
+     "rms_error": 1.8844224401176555,
+     "rms_error_uncertainty": 0.009920300969261019,
+     "bias": -0.014984738408100886
+    }
+   },
+   "warnings": [
+    "amplitude: 73.8% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "amplitude: 73.8% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.4% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.5% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_delay: 63.6% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+    "second_delay: 63.6% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "network": "dense",
+   "seed": 7,
+   "undetermined": {
+    "pulses": 510,
+    "share": 0.01275
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 510
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 0.601071070278405,
+     "rms_error_uncertainty": 0.006793100668723345,
+     "bias": -0.00399498050480376
+    },
+    "template_fit": {
+     "rms_error": 0.7551317968953274,
+     "rms_error_uncertainty": 0.010553323039482298,
+     "bias": 0.045064331351036616
+    }
+   },
+   "warnings": []
+  },
+  {
+   "probability": 0.5,
+   "network": "dense",
+   "seed": 8,
+   "undetermined": {
+    "pulses": 5336,
+    "share": 0.1334
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 5336
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 1.2753063779793552,
+     "rms_error_uncertainty": 0.005490359085690698,
+     "bias": -0.0055615029909630445
+    },
+    "template_fit": {
+     "rms_error": 1.8828032486337198,
+     "rms_error_uncertainty": 0.009935397282855696,
+     "bias": -0.022307887694563426
+    }
+   },
+   "warnings": [
+    "amplitude: 74.2% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "amplitude: 74.2% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.3% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_delay: 62.9% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+    "second_delay: 62.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here"
+   ]
+  },
+  {
+   "probability": 1.0,
+   "network": "conv",
+   "seed": 9,
+   "undetermined": {
+    "pulses": 577,
+    "share": 0.014425
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 577
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 0.60207090383343,
+     "rms_error_uncertainty": 0.006361424149897034,
+     "bias": -0.007661799111818271
+    },
+    "template_fit": {
+     "rms_error": 0.7675563002876535,
+     "rms_error_uncertainty": 0.010473523799796488,
+     "bias": 0.04904345585533377
+    }
+   },
+   "warnings": []
+  },
+  {
+   "probability": 0.5,
+   "network": "conv",
+   "seed": 10,
+   "undetermined": {
+    "pulses": 5425,
+    "share": 0.135625
+   },
+   "without_classical_estimate": {
+    "amplitude": 0,
+    "second_amplitude": 0,
+    "second_delay": 5425
+   },
+   "errors of second_delay": {
+    "network": {
+     "rms_error": 1.262225939972133,
+     "rms_error_uncertainty": 0.005577004413494438,
+     "bias": -0.012257051720952648
+    },
+    "template_fit": {
+     "rms_error": 1.8787541615384482,
+     "rms_error_uncertainty": 0.009943197848084786,
+     "bias": -0.03246699844078195
+    }
+   },
+   "warnings": [
+    "amplitude: 73.8% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "amplitude: 73.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_amplitude: 82.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too large here, or the errors are not Gaussian",
+    "second_delay: 63.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+    "second_delay: 63.3% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here"
+   ]
+  }
+ ],
+ "channels": [
+  {
+   "seed": 1,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.6129570167968281,
+     "coverage": 0.6554,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.7860653732674405,
+     "coverage": 0.65075,
+     "warnings": [
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.2512699249926906,
+     "coverage": 0.609475,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.7627422810320628,
+     "coverage": 0.41805,
+     "warnings": [
+      "amplitude: 41.8% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 42.0% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 2,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.395830463926632,
+     "coverage": 0.674475,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.9388028700374569,
+     "coverage": 0.578875,
+     "warnings": [
+      "amplitude: 57.9% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 58.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.8108258566404605,
+     "coverage": 0.680675,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.2374953222657945,
+     "coverage": 0.46645,
+     "warnings": [
+      "amplitude: 46.6% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 46.7% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 3,
+   "network": "dense",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.4413862349029873,
+     "coverage": 0.652875,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.7436191383978976,
+     "coverage": 0.5831,
+     "warnings": [
+      "amplitude: 58.3% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 58.4% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.4830270241461025,
+     "coverage": 0.638325,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.327101733106955,
+     "coverage": 0.4297,
+     "warnings": [
+      "amplitude: 43.0% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 43.1% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 4,
+   "network": "dense",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.5194783787746347,
+     "coverage": 0.684525,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.8243105236994832,
+     "coverage": 0.576575,
+     "warnings": [
+      "amplitude: 57.7% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 57.5% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.6078960624389664,
+     "coverage": 0.726025,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.5468570971622575,
+     "coverage": 0.454225,
+     "warnings": [
+      "amplitude: 45.4% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 45.5% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 5,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.7839205425717826,
+     "coverage": 0.703275,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.8634860323227516,
+     "coverage": 0.659975,
+     "warnings": [
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.8390964353664596,
+     "coverage": 0.655625,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 3.055005295123892,
+     "coverage": 0.46045,
+     "warnings": [
+      "amplitude: 46.0% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 46.1% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 6,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.8753393095751036,
+     "coverage": 0.6197,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.7049601673402957,
+     "coverage": 0.620575,
+     "warnings": [
+      "amplitude: 62.1% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 62.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.894157993953959,
+     "coverage": 0.628875,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 3.1438289135623054,
+     "coverage": 0.417825,
+     "warnings": [
+      "amplitude: 41.8% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 41.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 7,
+   "network": "dense",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.6279045811413364,
+     "coverage": 0.6836,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.754213650181218,
+     "coverage": 0.629475,
+     "warnings": [
+      "amplitude: 62.9% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 63.0% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 4.1524563344275744,
+     "coverage": 0.66165,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.706647523171498,
+     "coverage": 0.492775,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 8,
+   "network": "dense",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.4253950910759579,
+     "coverage": 0.663775,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.0587189665893217,
+     "coverage": 0.550575,
+     "warnings": [
+      "amplitude: 55.1% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 56.0% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.4644379429612446,
+     "coverage": 0.628175,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.62144697996879,
+     "coverage": 0.436975,
+     "warnings": [
+      "amplitude: 43.7% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 43.9% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 9,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.505992486617301,
+     "coverage": 0.717075,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.9985608990332058,
+     "coverage": 0.614475,
+     "warnings": [
+      "amplitude: 61.4% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 62.2% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.5665303133505184,
+     "coverage": 0.681125,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.551882697034656,
+     "coverage": 0.55175,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  },
+  {
+   "seed": 10,
+   "network": "conv",
+   "samples": {
+    "same channels": {
+     "number": 16,
+     "seen_in_training": true,
+     "number_seen_in_training": 16,
+     "rms_error": 1.3450774550249294,
+     "coverage": 0.689825,
+     "warnings": []
+    },
+    "held-out channels": {
+     "number": 200,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.851567762674459,
+     "coverage": 0.57995,
+     "warnings": [
+      "amplitude: 58.0% of all pulses lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "amplitude: 58.3% of the pulses inside the training domain lie within one predicted sigma, not 68.3%; sigma is too small here",
+      "200 of 200 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider shape": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 1.4938804018147196,
+     "coverage": 0.63415,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    },
+    "wider gain": {
+     "number": 16,
+     "seen_in_training": false,
+     "number_seen_in_training": 0,
+     "rms_error": 2.098194105376655,
+     "coverage": 0.526575,
+     "warnings": [
+      "16 of 16 channels were not in training: the predicted sigma does not contain the differences between channels; read the coverage"
+     ]
+    }
+   }
+  }
+ ]
+}

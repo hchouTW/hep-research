@@ -1,0 +1,18 @@
+lane: N1
+status: review
+branch: sci-fix/hep-ml-n1
+head: 6e656c4fe7edcdd04254c685f4d4ad577d203ab4
+commits: {N1: b4d2a292004812db396e107cc28a413dab25e331, N2: e9a96e95634c7b8958ab1b1cdc9d5e792ffa1712, page: f24d1eeb14cbcc615e3b18efc0c4f6b2c974cebd, round1: b8823a69a7ce8137b90321c94e4f86cb687fa9b8, round1_page: ea011b4d635729eeab6954749813585a29e13949, round2: 308f140e613a4ef0b8cfffacaeb25332f8afe9b9, round2_page: 36b38ea2a833142d2558f09661f596501a91e3b0, rename: c674a00d48d0f9db757c0fa87693923f08407697, round3: 321f553d797e033d53c7f699e128d20ad171cca8, round3_page: 8687bb2a4570caef4ea0d3c96855d39d10ba6beb, round4: 6f98cec3a64ba2ef966d87c6597700c51db62184, round4_page: 1cfaf37e67aa6962ef4127c58e8c82720c47d27c, round4_inventories: 58b4c036fdaf4d2a1b887e53a3134588876b4d50, round5: 1d9ca1982f14f551e74fef9e3d52aee80baafdef, round5_page: f042a7c47875f878c28e4d0c80a4720cbbc19d6d, round5_inventories: 6e656c4fe7edcdd04254c685f4d4ad577d203ab4}
+card_sha256: 21df906e1c288ad3c7b1cb6de304015221100fa6ba458690f9695ddc59d6b2c0
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}   # all entered for head
+studies:
+  toys: {commit: 6f98cec3a64ba2ef966d87c6597700c51db62184, job: 0401-N1-toys5, base_seed: 20261228, cpu_hours: 4.8}
+  tied: {commit: 6f98cec3a64ba2ef966d87c6597700c51db62184, job: 0397-N1-tied, base_seed: 20261229, cpu_hours: 1.3}
+  decided: {commit: 6f98cec3a64ba2ef966d87c6597700c51db62184, job: 0455-N1-decided2}
+  broken_variants: {commit: 6e656c4fe7edcdd04254c685f4d4ad577d203ab4, job: 0518-N1-mutants7}
+  large_input: {commit: 6e656c4fe7edcdd04254c685f4d4ad577d203ab4, job: 0519-N1-large7}
+  absent_value: {commit: 1d9ca1982f14f551e74fef9e3d52aee80baafdef, job: 0506-N1-round5, base_seed: 20261230}
+  same_decisions: {commit: 1d9ca1982f14f551e74fef9e3d52aee80baafdef, against: 58b4c036fdaf4d2a1b887e53a3134588876b4d50, job: 0506-N1-round5}
+review_rounds: 5
+joins: []
+next_action: look of the review at the round 5 fixes

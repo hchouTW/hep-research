@@ -1130,6 +1130,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/assets/waveform_regressor.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/apply_bdt.py",
    "depth": 3,
    "skills": [
@@ -2807,8 +2814,8 @@
   }
  ],
  "counts": {
-  "scripts": 288,
+  "scripts": 289,
   "unresolved": 109,
-  "named_without_main": 52
+  "named_without_main": 51
  }
 }

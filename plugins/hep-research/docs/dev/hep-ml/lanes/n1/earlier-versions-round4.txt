@@ -1,0 +1,46 @@
+The tests of round 4 on earlier versions of the script (GroupedDataOracle; for 8687bb2a4 also Verdict).
+
+== script of 8687bb2a4
+ERROR: test_few_values_say_what_could_be_found (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_few_values_say_what_could_be_found)
+KeyError: 'few_values'
+ERROR: test_no_decision_when_a_test_cannot_run (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_no_decision_when_a_test_cannot_run)
+KeyError: 'detail'
+ERROR: test_period_of_weight_zero_has_no_distance (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_period_of_weight_zero_has_no_distance)
+ValueError: NaN
+FAIL: test_change_of_a_rare_value_in_runs_is_found (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_change_of_a_rare_value_in_runs_is_found)
+AssertionError: 3 not greater than or equal to 9
+FAIL: test_change_of_a_flag_in_single_rows_is_found (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_change_of_a_flag_in_single_rows_is_found)
+AssertionError: 0 not greater than or equal to 11
+FAIL: test_critical_distance_of_rows (tests.skills.hep_ml.test_domain_shift_verdict.Verdict.test_critical_distance_of_rows)
+AssertionError: Lists differ: ['too-few-rows', 'too-few-groups'] != ['too-few-groups', 'too-few-groups']
+Ran 18 tests in 20.366s
+FAILED (failures=3, errors=3)
+
+== script of c674a00d4
+FAIL: test_false_alarms_with_a_rare_value (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_a_rare_value)
+AssertionError: 18 not less than or equal to 8
+FAIL: test_false_alarms_with_few_dominating_rows (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_few_dominating_rows) (heavy='reference')
+AssertionError: 23 not less than or equal to 8
+FAIL: test_false_alarms_with_few_dominating_rows (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_few_dominating_rows) (heavy='target')
+AssertionError: 28 not less than or equal to 8
+Ran 8 tests in 36.117s
+FAILED (failures=3)
+
+== script of b4d2a2920
+ERROR: test_false_alarms_with_a_rare_value (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_a_rare_value)
+ERROR: test_false_alarms_with_few_dominating_rows (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_few_dominating_rows) (heavy='reference')
+ERROR: test_false_alarms_with_few_dominating_rows (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_few_dominating_rows) (heavy='target')
+FAIL: test_change_of_a_rare_value_in_runs_is_found (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_change_of_a_rare_value_in_runs_is_found)
+AssertionError: 3 not greater than or equal to 9
+FAIL: test_false_alarms_of_one_population_in_runs (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_of_one_population_in_runs)
+AssertionError: 19 not less than or equal to 8
+FAIL: test_false_alarms_with_one_large_run (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_with_one_large_run)
+AssertionError: 99 not less than or equal to 17
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.0)
+AssertionError: 0.9480022319993545 != 0.7032028463635436 within 0.04136133141883795 delta (0.24479938563581094 difference)
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.1)
+AssertionError: 0.00010003650493247765 != 0.11680415147955796 within 0.02922756823584856 delta (0.11670411497462548 difference)
+FAIL: test_p_value_agrees_with_the_t_test_of_the_runs (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_t_test_of_the_runs) (shift=0.0)
+AssertionError: 0.269992129658809 != np.float64(0.4569193853831196) within 0.02 delta (np.float64(0.18692725572431063) difference)
+Ran 8 tests in 11.253s
+FAILED (failures=6, errors=3)
