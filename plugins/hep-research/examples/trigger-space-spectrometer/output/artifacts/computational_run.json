@@ -41,7 +41,7 @@
   "input_manifest": [
    {
     "path": "samples/trigger_selection_optimize.input.json",
-    "sha256": "1090c1dbc05cc3212c1fd590fde689701f48c5b69f90a77b67f23a08439da000"
+    "sha256": "dd57de054cdebc136829fc46a8afa723c71e3fdd4997813141cd2157da74f0c1"
    },
    {
     "path": "samples/rate_optimization.npz",

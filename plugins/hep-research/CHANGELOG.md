@@ -33,6 +33,8 @@ Software checks establish contract consistency only, not physical validity.
   After the second formal review: a veto is compared as a condition of its own; a rate-table file is checked like an inline table, and the budgets are
   judged with its totals; a stage that accepts everything has the event rate of its inflow; a mean over the columns contains the live fraction; an unknown
   read limit is unresolved where it decides, a reversed one is an error; new warning for an event size far from the rates of its stream.
+  A stage that takes everything may state its rate with or without the dead time of the stage that feeds it; what is open in a variation that need not hold
+  is a warning, unless the variation has no numbers at all.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
