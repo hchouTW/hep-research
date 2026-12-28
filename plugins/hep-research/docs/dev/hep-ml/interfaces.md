@@ -196,7 +196,7 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `fallback_rows` | integer, optional | Rows that got their fold from the fallback; present exactly when `fallback` is set, 0 when no row needed it |
 | `sample_kind` | `"simulation"`, `"data"` or null | null: not declared (`inference.py`) |
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
-| `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows |
+| `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
 
 **Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
