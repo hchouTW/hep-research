@@ -46,6 +46,11 @@ def columns(x, **more) -> dict:
     return {**{f"x{i}": x[:, i] for i in range(x.shape[1])}, **more}
 
 
+def flag_in_single_rows(rng):
+    """Two samples of 2,000 rows: a flag in 1% and in 4% of the rows, and a Gaussian."""
+    return [np.c_[(rng.random(2000) < p).astype(float), rng.normal(size=2000)] for p in (0.01, 0.04)]
+
+
 def gaussian_pair(rng, n: int, correlation: float):
     """A reference with independent unit Gaussians and a target with the given correlation."""
     return rng.normal(size=(n, 2)), rng.multivariate_normal([0, 0], [[1, correlation], [correlation, 1]], n)
@@ -347,22 +352,73 @@ class Verdict(unittest.TestCase):
         self.assertEqual([t["reason"] for t in out["not_run"]], ["too-few-groups"] * 2)  # one word: a single row is a group
         self.assertIn("rows", out["not_run"][0]["detail"])
 
-    def test_change_of_a_flag_in_single_rows_is_found(self):
-        """General result: 1% against 4% in 2,000 rows each are 6 standard errors apart. The asymptotic p-value of the distance
-        stays what it was; a test that is right for ties decides."""
-        rng, found = np.random.default_rng(94), 0
-        for _ in range(12):
-            a, b = ((rng.random((2000, 1)) < p).astype(float) for p in (0.01, 0.04))
-            a, b = (np.hstack([x, rng.normal(size=(2000, 1))]) for x in (a, b))
-            _, out = report(columns(a), columns(b))
-            found += "x0" in out["drivers"]
+    def test_asymptotic_p_value_stays_beside_the_one_for_ties(self):
+        """The asymptotic p-value of the distance stays what it was; a test that is right for ties decides."""
+        rng = np.random.default_rng(94)
+        for _ in range(4):
+            _, out = report(*(columns(x) for x in flag_in_single_rows(rng)))
             root, ks = math.sqrt(1000), out["features"]["x0"]["ks"]
             self.assertAlmostEqual(ks["p"], stats.kstwobign.sf((root + 0.12 + 0.11 / root) * ks["d"]), places=9)
             self.assertEqual("x0" in out["drivers"], ks["d"] > ks["critical_d"])
-        self.assertGreaterEqual(found, 11)
         self.assertIsNone(out["features"]["x1"]["ks"]["p_ties"])
+        self.assertEqual([out["features"][f]["ks"]["decided_by"] for f in ("x0", "x1")], ["ks.p_ties", "ks.p"])
+        self.assertEqual(out["domain_shift"]["result"]["per_feature"]["x0"]["ks_decided_by"], "ks.p_ties")
         self.assertEqual((out["row_draws"], out["resamples"]), (2000, None))
         self.assertIn("2000 draws for features with ties", out["domain_shift"]["method"])
+
+    def test_missing_heavy_value_is_marked(self):
+        """2,000 unit rows with a value in 5% of them, beside 800 rows without it: one sample of unequal weights, whose row of
+        that value would weigh 100, looks like a real loss. The verdict stays, the output says so."""
+        rng = np.random.default_rng(97)
+        x = np.c_[np.repeat([1.0, 0.0], [100, 1900]), rng.normal(size=2000)]
+        lost, spread = np.c_[np.zeros(800), rng.normal(size=800)], rng.lognormal(0, 0.1, 800)
+        for extra, more in (((), {}), (("--target-group-column", "run"), {"run": np.arange(800) // 40})):
+            for weights, marked in ((spread, True), (np.ones(800), False)):
+                code, out = report(columns(x, w=np.ones(2000)), columns(lost, w=weights, **more), "--weight-column", "w", *extra)
+                self.assertEqual((code, out["drivers"], "remark" in out), (1, ["x0"], marked))
+                self.assertEqual(out["domain_shift"]["result"].get("remark"), out.get("remark"))
+        code, out = report(columns(lost, w=spread), columns(x, w=np.ones(2000)), "--weight-column", "w")
+        self.assertIn("x0: the reference, which has unequal weights, has no row at 1, where the target holds 0.05 of its weight", out["remark"])
+
+    def test_ordinary_shifts_are_not_marked(self):
+        """Values that both samples have; a shift that stays without the absent value; a continuous feature, whose values all
+        occur in one sample only. All with unequal weights."""
+        rng = np.random.default_rng(98)
+        w = rng.lognormal(0, 0.5, (2, 2000))
+        a, b = flag_in_single_rows(rng)
+        codes, others = rng.choice(3, 2000, p=(0.05, 0.6, 0.35)), rng.choice([1, 2], 2000, p=(0.3, 0.7))
+        for x, y in ((a, b), (codes[:, None], others[:, None]), (rng.normal(size=(2000, 1)), rng.normal(0.3, 1, (2000, 1))),
+                     (rng.normal(size=(2000, 1)), rng.normal(6, 1, (2000, 1)))):
+            code, out = report(columns(x, w=w[0]), columns(y, w=w[1]), "--weight-column", "w")
+            self.assertEqual((code, out["drivers"][0], "remark" in out), (1, "x0", False))
+
+    def test_absent_tail_of_a_continuous_feature_is_marked(self):
+        """The region above 1.6 is missing in the weighted sample; without it the two samples agree."""
+        x, y = stats.norm.ppf((np.arange(4000) + 0.5) / 4000), stats.norm.ppf((np.arange(800) + 0.5) / 800 * stats.norm.cdf(1.6))
+        text = dsr.absent_values(x, np.ones(4000), y, np.linspace(1, 1.01, 800), 0.05, 0.0125)
+        self.assertRegex(text, "^the target, .* no row at 1.59[0-9]* to 3.6[0-9]*, where the reference holds 0.05[0-9]* of its weight$")
+        self.assertIsNone(dsr.absent_values(x, np.ones(4000), y, np.ones(800), 0.05, 0.0125))
+
+    def test_loss_of_a_value_in_the_middle(self):
+        """The others keep their proportions: 45%, 10%, 45% become 50%, 0, 50%, a distance of 5%; the loss of the first
+        makes 45%. Enumeration of the two distributions."""
+        fractions = np.array([0.45, 0.1, 0.3, 0.15])
+        for i, got in enumerate(dsr.distance_of_a_loss(fractions.tolist())):
+            left = np.where(np.arange(4) == i, 0, fractions)
+            self.assertAlmostEqual(got, np.abs(np.cumsum(left / left.sum()) - np.cumsum(fractions)).max(), places=12)
+        self.assertEqual(dsr.distance_of_a_loss([1.0, 0.0]), [1.0, 0.0])
+        rng = np.random.default_rng(99)
+        _, out = report(*(columns(np.c_[np.repeat([0.0, 1.0, 2.0], [9 * n, 2 * n, 9 * n]), rng.normal(size=20 * n)]) for n in (100, 15)))
+        few = out["features"]["x0"]["few_values"]
+        self.assertTrue(0.05 < few["change_of_fraction_found"] < 0.1)  # below the 10% that the value holds
+        self.assertEqual(few["loss_not_found"], [1.0])
+
+    def test_few_values_without_a_test_say_nothing(self):
+        rng = np.random.default_rng(100)
+        _, out = report(columns(rng.integers(0, 2, (500, 1)).astype(float)), columns(rng.integers(0, 2, (5, 1)).astype(float)))
+        few = out["features"]["x0"]["few_values"]
+        self.assertEqual((few["values"], few["change_of_fraction_found"], few["loss_not_found"]), ([0.0, 1.0], None, None))
+        self.assertIsNone(out["features"]["x0"]["ks"]["decided_by"])
 
     def test_few_values_say_what_could_be_found(self):
         """Three values with 1%, 59% and 40% of the reference. A constant feature has no critical distance."""
@@ -531,6 +587,12 @@ class GroupedDataOracle(unittest.TestCase):
             alarms += report(columns(a), columns(b, run=np.repeat(np.arange(8), 10)),
                              "--target-group-column", "run")[1]["shift_detected"] is True
         self.assertLessEqual(alarms, 8)
+
+    def test_change_of_a_flag_in_single_rows_is_found(self):
+        """General result: 1% against 4% in 2,000 rows each are 6 standard errors apart. No groups."""
+        rng = np.random.default_rng(94)
+        found = sum("x0" in report(*(columns(x) for x in flag_in_single_rows(rng)))[1]["drivers"] for _ in range(12))
+        self.assertGreaterEqual(found, 11)
 
     def test_change_of_a_rare_value_in_runs_is_found(self):
         """General result: a flag in 1% against 4% of the rows, 20 runs of 100 rows without run-to-run offsets, is about 6

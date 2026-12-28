@@ -21,13 +21,16 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                fractions (each sample counts with its effective rows; at most 256 merged cells, a feature with fewer distinct
                values keeps all). Equal weights: multinomial counts, exact in the ties. Other weights: Poisson counts
                times a weight per cell, so weights may depend on the feature; where a sample has no rows its weights
-               are taken from the other sample, but not below its average (cell_spread). A value that only an unweighted
-               other sample shows, and that would carry large weights, is not covered.
+               are taken from the other sample, but not below its average (cell_spread). Not covered: a sample with
+               unequal weights has no row of a value that would carry large weights there, beside an unweighted sample that
+               shows it. That is called a shift; `remark` names the values when the distance rests on them (absent_values).
   ties         without a group column a feature with a value held by more than 1/256 of the rows (flags, counts, zeros)
                also gets ks.p_ties from the row-level test, which decides: the asymptotic ks.p is far too large there.
+               ks.decided_by names the p-value that decided.
                few_values, for at most 20 distinct values, says what could be found: the change of the fraction of rows
                at or below a value that counts as a shift (critical_d, met in about half of the cases when it is
-               the true change), and the values so rare that their complete loss would stay below it.
+               the true change), and the values whose complete loss, the others keeping their proportions, would stay below it;
+               both are null when the distances did not run.
   classifier   split_test: a classifier is trained on half of the groups of each sample (without a group column each
                row is a group) and scored on the other half. AUC = P(score of target > score of reference), ties count
                half. Its variance is V_r + V_t with V = (n - 1) / n sum (u - mean u)^2 over the n test groups of a
@@ -852,9 +855,11 @@ def analyse(args) -> dict:
     result = {"shift_detected": out["shift_detected"], "classifier_auc": clf["auc"], "classifier_z": clf["z"],
               "drivers": out["drivers"], "pair_drivers": out["pair_drivers"], "not_run": out["not_run"], "groups": out["groups"],
               "per_feature": {f: {"ks_d": v["ks"]["d"], "ks_p": v["ks"]["p"], "ks_critical_d": v["ks"]["critical_d"],
-                                  "ks_p_ties": v["ks"]["p_ties"], "few_values": v["few_values"],
+                                  "ks_p_ties": v["ks"]["p_ties"], "ks_decided_by": v["ks"]["decided_by"], "few_values": v["few_values"],
                                   "wasserstein": v["wasserstein"]}
                               for f, v in out["features"].items()}}
+    if "remark" in out:
+        result["remark"] = out["remark"]
     if args.outcome == "no-shift" and out["shift_detected"] is None:
         out["remark"] = result["remark"] = ("the outcome no-shift is a declaration of the analyst; this report could not decide "
                                             "(not_run) and does not support it")
@@ -918,18 +923,23 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
         if len(values) == 1:
             ks["critical_d"] = None  # nothing varies, so the draws cannot tell which change would be found
         ks["distinct_values"], features[f]["few_values"] = len(values), None
+        ks["decided_by"] = None if ks["p"] is None else "ks.p" if ks["p_ties"] is None else "ks.p_ties"
         if len(values) <= FEW_VALUES:
             held = np.bincount(cells[0], reference[1], minlength=len(values)) / reference[1].sum()
-            limit = ks["critical_d"]
-            features[f]["few_values"] = {
-                "values": values.tolist(), "reference_fractions": held.tolist(), "change_of_fraction_found": limit,
-                "loss_not_found": None if limit is None else [v for v, h in zip(values.tolist(), held) if 0 < h <= limit]}
+            features[f]["few_values"] = {"values": values.tolist(), "reference_fractions": held.tolist(),
+                                         "change_of_fraction_found": None, "loss_not_found": None}
     blind = [f for f in feats if (features[f]["ks"]["critical_d"] or 0) >= 1]
     if blind and not short:
         short = (f"the critical distance is 1 or more for {', '.join(blind[:5])}{' and others' if len(blind) > 5 else ''}: even "
                  f"a complete separation would not be found. {MORE_GROUPS if grouped else MORE_ROWS}")
     if short:
         not_run.append({"test": "feature-distances", "reason": "too-few-groups", "detail": short})  # each single row is a group
+    for v in features.values():
+        few, limit = v["few_values"], v["ks"]["critical_d"]
+        if few and not short and limit is not None:
+            few.update(change_of_fraction_found=limit, loss_not_found=[
+                x for x, h, d in zip(few["values"], few["reference_fractions"], distance_of_a_loss(few["reference_fractions"]))
+                if h > 0 and d <= limit])
 
     def rejects(ks):
         p = ks["p"] if ks["p_ties"] is None else ks["p_ties"]
@@ -954,10 +964,53 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
                           "dof": None if n is None else _variance_dof(np.bincount(codes, w) / w.sum()),
                           "blocks": None if n is None else min(n, MAX_BLOCKS)}
     limits = {**LIMITS, "dof_feature_distances": needed, "dof_classifier": smallest_dof(share, SIGNAL_AUC)}
-    return {"groups": groups, "limits": limits, "features": features, "classifier_test": clf, "drivers": drivers,
+    remarks = [f"{f}: {text}" for f in drivers if (text := absent_values(
+        Xr[:, feats.index(f)], wr, Xt[:, feats.index(f)], wt, features[f]["ks"]["critical_d"], thr))]
+    remark = {"remark": "a real loss of values and a missing row of large weight look the same here. " + "; ".join(remarks)
+              + ". Check whether that sample can hold these values and with which weights: its rows before the selection, or a "
+                "larger sample"} if remarks else {}
+    return {**remark, "groups": groups, "limits": limits, "features": features, "classifier_test": clf, "drivers": drivers,
             "pair_drivers": pair_drivers(Xr, wr, gr, Xt, wt, gt, feats, pairs), "feature_threshold": thr,
             "periods": periods, "resamples": resamples, "row_draws": row_draws, "shift_detected": shift,
             "verdict": {True: "shift", False: "no-shift", None: "inconclusive"}[shift], "not_run": not_run}
+
+
+def distance_of_a_loss(fractions) -> list[float]:
+    """The distance that the complete loss of each value makes when the others keep their proportions: h max(below, above) /
+    (1 - h) for a fraction h, which is h for the first and last value and about h / 2 for one in the middle."""
+    out, below = [], 0.0
+    for h in fractions:
+        rest = 1 - h
+        out.append(h * max(below, rest - below) / rest if rest > 0 else 1.0)
+        below += h
+    return out
+
+
+def absent_values(xr, wr, xt, wt, critical_d, level) -> str | None:
+    """What a sample with unequal weights lacks, when the distance rests on it: a stretch between neighbouring values of the
+    sample counts when the other sample has k rows there that chance does not explain: for rows of equal weight drawn alike,
+    (m / (n + m))^k times the number of stretches is below level (n and m rows in this and the other sample). Without the rows in these stretches the distance is not above critical_d. None otherwise."""
+    import numpy as np
+    samples = {"reference": (xr[wr > 0], wr[wr > 0]), "target": (xt[wt > 0], wt[wt > 0])}
+    kept, found = dict(samples), []
+    for name, other in (("reference", "target"), ("target", "reference")):
+        (x, w), (y, v) = samples[name], samples[other]
+        if w.max() <= w.min() * (1 + 1e-9):
+            continue
+        own = np.unique(x)
+        place = np.searchsorted(own, y)
+        inside = own[np.minimum(place, len(own) - 1)] != y  # y is no value of this sample
+        rows = np.bincount(place[inside], minlength=len(own) + 1)
+        empty = inside & (rows * math.log(len(y) / (len(x) + len(y))) < math.log(level / (len(own) + 1)))[place]
+        if empty.any():
+            kept[other] = (y[~empty], v[~empty])
+            spans = [y[empty & (place == k)] for k in np.unique(place[empty])]
+            text = ", ".join(f"{s.min():g}" if s.min() == s.max() else f"{s.min():g} to {s.max():g}" for s in spans[:5])
+            found.append(f"the {name}, which has unequal weights, has no row at {text}{' and others' if len(spans) > 5 else ''}, "
+                         f"where the {other} holds {v[empty].sum() / v.sum():.2g} of its weight")
+    if not found or not all(len(x) for x, _ in kept.values()):
+        return None
+    return " and ".join(found) if ks_test(*kept["reference"], *kept["target"])["d"] <= critical_d else None
 
 
 def _set_p_values(features, periods, reference, target, period, bins, resamples, rng, row_rng, level, dof_needed):
