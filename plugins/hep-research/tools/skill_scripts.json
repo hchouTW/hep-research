@@ -2421,7 +2421,7 @@
   {
    "skill": "hep-measurement",
    "name": "reference_sizing.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:209",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:211",
    "matches": []
   },
   {
@@ -2439,7 +2439,7 @@
   {
    "skill": "hep-measurement",
    "name": "trigger_emulation_check.py",
-   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:198",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:200",
    "matches": []
   },
   {
@@ -2493,13 +2493,13 @@
   {
    "skill": "hep-statistics",
    "name": "anisotropy.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1254",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1256",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1517",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1519",
    "matches": []
   },
   {
@@ -2535,7 +2535,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1568",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1570",
    "matches": []
   },
   {
@@ -2547,7 +2547,7 @@
   {
    "skill": "hep-statistics",
    "name": "dm_direct_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2270",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2272",
    "matches": []
   },
   {
@@ -2576,7 +2576,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1569",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1571",
    "matches": []
   },
   {
@@ -2612,7 +2612,7 @@
   {
    "skill": "hep-statistics",
    "name": "neutrino_oscillation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2098",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2100",
    "matches": []
   },
   {

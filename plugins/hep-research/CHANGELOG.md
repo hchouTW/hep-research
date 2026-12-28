@@ -9,7 +9,9 @@ Software checks establish contract consistency only, not physical validity.
   digits, and whole numbers above 2^24, so the same digitized numbers are no longer flagged as different. `trigger_rate.py` stops early on menus with
   too many kept patterns, where it needed half a minute and 0.9 GB, and its help says which copies of events are noticed. The warning of
   `trigger_selection_optimize.py` says when `best_judged_design` exceeds a limit on the evaluation sample. The rules of `trigger-design/1` count the
-  settings of the conditions for each prescale column on their own, so a large menu no longer leaves a later column undecided. The warning on a plateau
+  settings of the conditions for each prescale column on their own, so a large menu no longer leaves a later column undecided. The comparison of
+  such menus is faster, with a limit of its own; two cases that got no or a wrong finding (a score beside a threshold on another score, a random trigger in an
+  earlier stage than an unknown prescale) are unresolved. The warning on a plateau
   bound of `efficiency.py turn-on` gives the ratio of distance and quoted error for `plateau_value` itself, if `--range` ends at or above the first plateau point.
 - trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
   design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;

@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 242282,
+   "bytes": 242553,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 635417,
+   "bytes": 635611,
    "uncited": 0
   },
   "hep-theory": {
@@ -4468,8 +4468,8 @@
   {
    "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
    "owner": "hep-measurement",
-   "bytes": 24835,
-   "lines": 286,
+   "bytes": 25106,
+   "lines": 288,
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/trigger-space-spectrometer/README.md",
@@ -4485,7 +4485,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "636354b2c 2026-12-28"
+   "last_commit": "3b9c673f5 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5820,8 +5820,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 250325,
-   "lines": 2558,
+   "bytes": 250519,
+   "lines": 2560,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5870,7 +5870,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "1a46f1323 2026-12-28"
+   "last_commit": "645b387f3 2026-12-28"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
