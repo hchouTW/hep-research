@@ -760,8 +760,9 @@ class RefusalTests(Workdir):
         self.run_tool(nominal, good, code=2)
 
     def test_changed_label_in_several_files(self):
-        """A label change is found also when signal and background are separate files. Equal ids of different events that
-        come and go are refused with the remedy; a prefix per file, or a source that varies one file only, works."""
+        """A label change is found also when signal and background are separate files with ids of their own. Files that use
+        the same ids: events that come and go give a warning with their number; a prefix per file, or a source that
+        varies one file only, gives none."""
         def write(name, label, ids, scores):
             return write_sample(self.folder / f"{name}.csv", {"id": ids, "score": scores, "label": label, "weight": [1.0] * len(ids)})
         write("signal", [1, 1], ["3", "4"], [0.3, 0.9])
@@ -770,17 +771,89 @@ class RefusalTests(Workdir):
         report, _ = self.run_tool(nominal, configuration([rescored("scale", "changed.csv")]), code=2)
         self.assertIn("1 id(s) have another label", report["error"])
         self.assertIn("'1'", report["error"])
-        for prefix, code in (("", 2), ("b", 0)):
+        for prefix, warned in (("", True), ("b", False)):
             nominal = [write("signal", [1] * 3, ["1", "2", "3"], [0.3, 0.9, 0.9]),
                        write("background", [0] * 3, [prefix + i for i in "124"], [0.2, 0.8, 0.8])]
             write("signal_up", [1] * 2, ["1", "2"], [0.3, 0.9])
             write("background_up", [0] * 4, [prefix + i for i in "1234"], [0.2, 0.8, 0.8, 0.8])
             source = {**rescored("scale", ""), "up": ["signal_up.csv", "background_up.csv"]}
-            report, _ = self.run_tool(nominal, configuration([source]), code=code)
-            self.assertEqual("prefix per file" in report.get("error", ""), code == 2)
+            report, out = self.run_tool(nominal, configuration([source]))
+            self.assertEqual(["1 id(s) are gone from one sample and new in another one, for example '3'" in w for w in report["warnings"]
+                              if "gone from" in w], [True] * warned)
+            # signal 3 left bin 1 and background 3 entered it: one event each, never a pair
+            for sample, change in (("signal", -1.0), ("background", 1.0)):
+                found = self.templates(out, "scale", sample)
+                self.assertEqual((found["shift"].tolist(), found["error"].tolist()), ([0.0, change], [0.0, 1.0]))
         nominal[1] = write("background", [0] * 3, ["1", "2", "4"], [0.2, 0.8, 0.8])
         write("background_up", [0] * 4, ["1", "2", "3", "4"], [0.2, 0.8, 0.8, 0.8])
-        self.run_tool(nominal, configuration([rescored("scale", "background_up.csv", acts_on=["background"])]))
+        report, _ = self.run_tool(nominal, configuration([rescored("scale", "background_up.csv", acts_on=["background"])]))
+        self.assertFalse([w for w in report["warnings"] if "gone from" in w])  # the files of the source hold no signal at all
+
+    def test_samples_that_do_not_act(self):
+        """A label that changes counts when its old or its new sample acts: a refusal with ids of their own, a warning with
+        the number with shared ids."""
+        samples = [{"name": n, "kind": k, "labels": [n]} for n, k in (("sig", "signal"), ("top", "background"), ("jets", "background"))]
+
+        def run(nominal, varied, acts_on, code=0):
+            paths = [write_sample(self.folder / f"{name}.csv", {"id": [i for i, _ in rows], "label": [x for _, x in rows],
+                                                                "score": [0.2, 0.8] * (len(rows) // 2) + [0.8] * (len(rows) % 2),
+                                                                "weight": [1.0] * len(rows)})
+                     for name, rows in (("nominal", nominal), ("varied", varied))]
+            report, _ = self.run_tool(paths[0], configuration([rescored("scale", paths[1], acts_on=acts_on)], samples=samples,
+                                                              score_edges=[0.0, 1.0]), code=code)
+            return report.get("error", "") + " ".join(w for w in report.get("warnings", []) if "gone from" in w)
+        own = [("s1", "sig"), ("s2", "sig"), ("t1", "top"), ("t2", "top"), ("j1", "jets"), ("j2", "jets")]
+        changed = [*own[:3], ("t2", "jets"), *own[4:]]
+        self.assertEqual(run(own, changed, ["sig"]), "")
+        for acting in (["top"], ["jets"], ["sig", "top"]):
+            self.assertIn("1 id(s) have another label", run(own, changed, acting, code=2))
+        shared = [(i, name) for name in ("sig", "top", "jets") for i in "12345"]
+        varied = [r for r in shared if r not in (("3", "top"), ("4", "top"), ("5", "sig"))] + [("6", "jets")]
+        nominal = [r for r in shared if r not in (("3", "jets"), ("4", "jets"), ("5", "top"))] + [("6", "sig"), ("6", "top")]
+        # gone: top 3, top 4, sig 5, sig 6, top 6; new: jets 3, jets 4, top 5, jets 6
+        for acting, number in ((["sig"], 2), (["top"], 4), (["jets"], 3), (["top", "jets"], 4), (["sig", "top"], 4), (["sig", "jets"], 4),
+                               (["sig", "top", "jets"], 4)):
+            message = run(nominal, varied, acting)
+            self.assertEqual(message.split(" id(s)")[0].split(": ")[-1], str(number), acting)
+
+    def test_one_shared_id_keeps_the_label_check(self):
+        """200 of 1,000 background events get the signal label, or a label of no sample. One id that both samples use turns the
+        refusal into a warning with the number, and never into silence."""
+        label = [1] * 1000 + [0] * 1000
+        own = [f"s{i}" for i in range(1000)] + [f"b{i}" for i in range(1000)]
+        shared = [*own[:1001], "s1", *own[1002:]]
+        to_signal, to_other = ([other if y == 0 and i % 5 == 0 else y for i, y in enumerate(label)] for other in (1, 9))
+        table = {"score": [0.2, 0.8] * 1000, "weight": [1.0] * 2000}
+        for ids in (own, shared):
+            nominal = write_sample(self.folder / "nominal.csv", {**table, "id": ids, "label": label})
+            for changed, acting in ((to_signal, ["background"]), (to_signal, ["signal"]), (to_other, ["signal", "background"]),
+                                    (to_other, ["background"]), (label, ["signal", "background"]), (to_other, ["signal"])):
+                varied = write_sample(self.folder / "varied.csv", {**table, "id": ids, "label": changed})
+                config = configuration([rescored("scale", varied, acts_on=acting)], other_labels=["9"])
+                seen = changed is to_signal or (changed is to_other and "background" in acting)
+                report, _ = self.run_tool(nominal, config, code=2 if seen and ids is own else 0)
+                if seen and ids is own:
+                    self.assertIn("200 id(s) have another label", report["error"])
+                else:
+                    self.assertEqual([w.split(": ")[1][:16] for w in report["warnings"] if "gone from" in w],
+                                     ["200 id(s) are go"] * seen, (acting, changed[1000]))
+
+    def test_files_that_no_domain_model_checked(self):
+        """A sidecar with domain.full_model.checked = 0 gives one warning, when events of the file enter templates."""
+        def write(name, checked, **columns):
+            domain = {"checked": 4, "out_of_domain": 0, "not_checked": 0}
+            return write_sample(self.folder / f"{name}.csv", {**self.TABLE, **columns},
+                                domain=domain if checked is None else {**domain, "full_model": {"checked": checked, "flagged": 0}})
+        for nominal, up, files in ((None, None, 0), (4, 1, 0), (0, 4, 1), (4, 0, 1), (0, 0, 2)):
+            report, _ = self.run_tool(write("nominal", nominal), configuration([rescored("scale", write("up", up))]))
+            self.assertEqual([w[:9] for w in report["warnings"] if "full_model" in w], [f"{files} file(s)"] * bool(files))
+        # events of no acting sample, or outside the edges, are in no template
+        write("up", 4)
+        source = {**rescored("scale", "", acts_on=["background"], events="independent"), "up": ["up.csv", "rest.csv"]}
+        for label, score, files in ((1, 0.5, 0), (0, 1.5, 0), (0, 0.5, 1)):
+            write("rest", 0, label=[label] * 4, score=[score] * 4, id=list("5678"))
+            report, _ = self.run_tool(write("nominal", 4), configuration([source], outside_edges="leave-out"))
+            self.assertEqual(sum("full_model" in w for w in report["warnings"]), files)
 
     def test_varied_bin_with_nothing_expected(self):
         """The varied total is zero in a bin: the likelihood at theta = 1 would not exist. The other samples count."""
