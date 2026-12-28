@@ -360,6 +360,9 @@ class TableModelTests(InferenceCase):
             with mock.patch.object(inference, "CHUNK_ROWS", size):
                 self.infer(table, "--scored-sample", self.dir / f"s{size}.csv", "--keep-columns", "tag")
             files.append(self.read(self.dir / f"s{size}.csv"))
+        plain = self.csv({f: map(repr, x[:, j].tolist()) for j, f in enumerate(FEATURES)}, "plain.csv")
+        with mock.patch.object(inference, "CHUNK_ROWS", 5):      # without an id column the row number names the row
+            self.assertEqual([r["id"] for r in self.infer(plain)["rows"]], [str(i) for i in range(23)])
         for one, two in zip(*files, strict=True):
             self.assertEqual({**one, "score": ""}, {**two, "score": ""})
             self.assertEqual(one["score"] == "", two["score"] == "")
