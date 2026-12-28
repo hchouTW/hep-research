@@ -1414,6 +1414,13 @@ class TimeFitDegenerate(unittest.TestCase):
                     else:
                         self.assertEqual((code, out["status"]), (1, "failed"))
 
+    def test_negative_control_without_the_check_the_error_is_zero(self):
+        t, q, start = self.sample(22)
+        with mock.patch.object(aa, "_check_covariance", lambda ctx, cov: True, create=True):
+            code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, start, 6.0))
+        self.assertIn(0.0, out["uncertainty"]["statistical"].values())
+        self.assertEqual((code, out["status"]), (0, "ok"))
+
     def test_a_measured_oscillation_keeps_its_errors(self):
         t, q = decays(1.5, 0.9, -0.7, 0.0, 900, 5)
         code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 0.9, -0.7, 0.0), 12.0))
