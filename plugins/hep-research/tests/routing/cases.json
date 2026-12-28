@@ -6985,6 +6985,26 @@
    ],
    "not": "hep-detector",
    "set": "PRACTICE"
+  },
+  {
+   "id": "th-evgen-nat-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [],
+   "set": "HANDOVER",
+   "natural": true
+  },
+  {
+   "id": "th-evgen-nat-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我用 Pythia 8 產生 13 TeV 的 Drell-Yan 事件，低橫動量區的分布和 NLO 計算差很多。部分子簇射和矩陣元要怎麼匹配才不會重複計算？",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [],
+   "set": "HANDOVER",
+   "natural": true
   }
  ]
 }
