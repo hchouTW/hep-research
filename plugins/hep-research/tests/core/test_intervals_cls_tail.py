@@ -1,18 +1,20 @@
 """Asymptotic CLs for data far below the background (likelihood_limits._cls_asymptotic): CLS-ASYMPTOTIC-TAIL.
 
 CLs is a ratio of two upper tails of the normal distribution. Up to 0.93.0 both were computed as 1 - Phi, which is rounding
-noise beyond about 7 and 0 beyond 8.3; CLs was then set to 1 and the limit became much too large, with status ok.
+noise beyond about 7 and 0 beyond 8.3, where CLs was set to 1: the limit was too low or much too high, with status ok.
 
 Oracles, none of which uses the code under test: the closed form of the count with a known background, solved with SciPy's
-norm.logsf and brentq (independent implementation); the bounds x / (x^2 + 1) < Q(x) / phi(x) < 1 / x of the Mills ratio
-(analytic). Invariant: CLs falls with the signal, stays at or below 1 and at or above CLs+b. Negative control: the ratio of
-1 - Phi, rebuilt here, gives 1 or a limit far from the oracle. All inputs are SYNTHETIC.
+norm.logsf and brentq (independent implementation); the ratio of the integrals of the normal density, by mpmath's quadrature
+with 30 digits (analytic, from the definition); the bounds x / (x^2 + 1) < Q(x) / phi(x) < 1 / x of the Mills ratio.
+Invariant: CLs falls with the signal, stays at or below 1 and at or above CLs+b. Negative control: the ratio of 1 - Phi,
+rebuilt here, gives 1 or a limit far from the oracle. All inputs are SYNTHETIC.
 """
 import contextlib
 import importlib.util
 import io
 import json
 import math
+import random
 import sys
 import tempfile
 import unittest
@@ -26,6 +28,7 @@ from core.stats import intervals as iv  # noqa: E402
 from core.stats import likelihood_limits as ll  # noqa: E402
 
 HAVE_SCIPY = importlib.util.find_spec("scipy") is not None
+HAVE_MPMATH = importlib.util.find_spec("mpmath") is not None
 NORMAL = NormalDist()
 DEFICITS = ((0, 60.0), (0, 80.0), (0, 120.0), (0, 880.0), (40, 200.0), (100, 400.0), (0, 1e4))
 
@@ -94,6 +97,28 @@ class TestTail(unittest.TestCase):
         self.assertEqual(code, 0)
         ref = scipy_limit(0, 200.0, 0.95) / 2.0
         self.assertLess(abs(out["asymptotic_observed_cls_upper_limit"] - ref), 1e-5 * ref)
+
+    @unittest.skipUnless(HAVE_MPMATH, "needs mpmath")
+    def test_cls_against_the_integrals_of_the_density(self):
+        # 300 ordinary data sets (4 sigma above to 4 sigma below the background) and 100 in the lower tail
+        import mpmath as mp
+        rng = random.Random(4)
+        with mp.workdps(30):
+            def ratio(first, second):
+                """Integral of the density above first over that above second."""
+                def above(x):
+                    width = 1 / (1 + max(x, 0))
+                    return mp.quad(lambda u: mp.exp(-x * u - u * u / 2), [0, width, 4 * width, 16 * width, 64 * width + 12])
+                return mp.exp((second * second - first * first) / 2) * above(first) / above(second)
+            for k in range(400):
+                root_a = 10.0 ** rng.uniform(-2.0, 0.6)
+                deficit = rng.uniform(-4.0, 4.0) if k < 300 else rng.uniform(4.0, 60.0)
+                qa = root_a * root_a
+                q = qa + 2.0 * root_a * deficit if deficit > 0 else max(root_a + deficit, 0.0) ** 2
+                ra, root = mp.sqrt(mp.mpf(qa)), mp.sqrt(mp.mpf(q))
+                ref = ratio(root, root - ra) if q <= qa else ratio((mp.mpf(q) + qa) / (2 * ra), (mp.mpf(q) - qa) / (2 * ra))
+                with self.subTest(root_a=root_a, deficit=deficit):
+                    self.assertLess(abs(ll._cls_asymptotic(q, qa) - float(ref)), 1e-11)
 
     def test_cls_within_the_mills_bounds(self):
         for low in (4.5, 7.0, 9.0, 20.0, 37.0, 60.0, 1000.0):
