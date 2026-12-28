@@ -1,0 +1,87 @@
+{
+ "commit": "4365b276419102101589b3680459309bd9809190",
+ "reviewer": "reviewer-g-1",
+ "worker": "worker-g",
+ "critical": 1,
+ "major": 3,
+ "minor": 7,
+ "findings": [
+  {
+   "severity": "critical",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1451,1465",
+   "problem": "confirm.level other than 0.95 gives false no-better-than-reference verdicts: the interval follows the level, detectable_effect does not (compare_model_runs.py:527 fixes the 0.975 quantile). Exit 0, no warning about it.",
+   "reproduction": "lanes/g/review-1/probes2.py: level 0.999, 2 replicas, smallest_effect 0.1: interval -1.078 to 1.1, verdict no-better, 'a gain of 0.1 would have been seen with 80% probability'. lanes/g/review-1/smallest.py: true gain equal to smallest_effect called no-better in 36 of 300 toys at 0.95, 92 of 300 at 0.99 (20% is the promised maximum).",
+   "fix": "Compute the detectable effect here from the standard error, dof and confirm.level: (t(1-(1-level)/2) + t(0.8)) * error * widening; test at 0.99."
+  },
+  {
+   "severity": "major",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1380-1430,1134",
+   "problem": "A further confirm on another file after a disappointing one gives a clean verdict; neither confirm nor collect mentions the earlier ones, although their folders lie next to it.",
+   "reproduction": "lanes/g/review-1/probes.py block 2: files 11, 12, 13 give no-better, better-than-reference (use: winner), no-better; no output field names the other calls.",
+   "fix": "Keep a list of all confirmations (events hash, verdict) in the search folder, print it in confirm and collect, and warn or label a verdict that is not the first."
+  },
+  {
+   "severity": "major",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1228-1234",
+   "problem": "Events of the searched table pass as unused when only their group is written differently or renumbered. Only the group text is compared; the ids are not, even when id is configured.",
+   "reproduction": "lanes/g/review-1/probes.py 1a (run 7 against '0007') and 1c, probes2.py (same ids, same rows, run + 5000): all exit 0 with a verdict.",
+   "fix": "Refuse rows whose features, label and weight are identical to searched rows, and shared ids when id is set (or demand an explicit statement); compare groups also as numbers; say in the page what is not checked."
+  },
+  {
+   "severity": "major",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1253-1268",
+   "problem": "For train_bdt confirm also trains the unneeded reverse model on the unused events; when that one fails, the whole confirmation fails, though the wanted models are fine.",
+   "reproduction": "lanes/g/review-1/probes2.py: 3000 rows searched, 120 unused, min_child_weight 30: 4 of 4 trainings fail with 'fold 0 has no split in any tree', exit 3. More trials or replicas cannot repair it.",
+   "fix": "Do not let the reverse model decide, for example by scoring the unused events from the fold 1 model of a table whose other fold is large enough, or name the cause and the remedy; add a test with few unused events and a large min_child_weight."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:1121-1126",
+   "problem": "After run --retry-failed, or --missing-as-failed and a late chunk, collect --campaign of the same campaign exits 2 with 'different results'.",
+   "reproduction": "lanes/g/review-1/probes2.py",
+   "fix": "Let an ok record replace a failed one, and say so."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:955",
+   "problem": "plan repeated without --chunk-size (to see the command again) rewrites the campaign manifest; the running campaign is then no campaign of this search.",
+   "reproduction": "lanes/g/review-1/probes2.py: hash changes",
+   "fix": "Refuse or keep the first chunk size."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:614-636,1043-1052",
+   "problem": "SIGTERM of run leaves the training alive; Ctrl-C does not end run until the training ends (still running after 10 s).",
+   "reproduction": "lanes/g/review-1/probes2.py",
+   "fix": "End the started process groups on both signals."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/scripts/search_hyperparameters.py:277-284,404",
+   "problem": "Abbreviated options pass the check of reserved names: range 'see' becomes --seed of train_classifier.py, while the record says seed 0.",
+   "reproduction": "lanes/g/review-1/probes.py block 5",
+   "fix": "Refuse names that are a prefix of a reserved option, or check against the trainer's option list."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/references/ml-analysis-training-and-data.md:152-157",
+   "problem": "no-better-than-reference is also given when the interval contains smallest_effect (100 of 191 no-better toys at a true gain of half of it). The rule is stated correctly, but the reader is not told.",
+   "reproduction": "lanes/g/review-1/smallest.py",
+   "fix": "Say in reason when the upper end is above smallest_effect."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/skills/hep-ml/references/ml-analysis-training-and-data.md:160-162",
+   "problem": "The source can be checked: Nadeau and Bengio, NIPS 12, p. 310, Eq. 7 and the text below it: (1/J + n2/n1) times the variance between splits, which with J = K and n2/n1 = 1/(K-1) gives the factor used. The paper applies it to the variance between splits, not to a bootstrap variance, and says it can over- or underestimate.",
+   "reproduction": "page read",
+   "fix": "Cite p. 310 and drop unverified, and state the difference; or keep the label, which G9 allows."
+  },
+  {
+   "severity": "minor",
+   "where": "plugins/hep-research/docs/dev/hep-ml/lanes/g/follow-ups.md:18",
+   "problem": "'The widening is needed (8 of 60 without it)' does not hold in larger toys: without widening 8/480, 7/480, 1/240, 3/200 exclude zero (5% nominal); scatter is 0.61 to 0.81 of the quoted unwidened error.",
+   "reproduction": "lanes/g/review-1/toys.py, job 0427-G-review1-toys",
+   "fix": "Call the widening conservative; it costs power."
+  }
+ ]
+}
