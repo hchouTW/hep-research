@@ -1,5 +1,8 @@
-# Interfaces, version 2
+# Interfaces, version 4
 
+Version 4: the reader accepts what the tools read before (unnamed columns, other suffixes, I1; O1), a sentinel also matches in single
+precision, names of the indicators, `parameterization` (I7; D1, D2).
+Version 3: a `hash` record in a manifest is verified (I4; producer O2, consumer B2). No valid manifest changes.
 Version 2 (before any lane that uses them started): a null in `read_cells` comes back as `None` (I1); lane B2 writes `folds.validation_salt`
 (I2); class probabilities of other tools are `probability` (I3); rows with a non-finite particle at inference and 0/1 masks (I7).
 
@@ -50,6 +53,12 @@ split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs=
 | `n_train_rows`, `n_columns` | integers | Size of the fit |
 | `critical_auc` | number or null | The smallest AUC that rejects at `alpha` with this standard error and these degrees of freedom (power input) |
 | `classifier`, `alpha`, `seed` | as given | |
+
+Optional keys (N1, reviews 1 and 2): `n_eff_test_groups` and `n_train_rows_per_sample`, objects like `n_test_groups`, with the effective number
+of test groups (1 / sum of the squared weight shares) and the training rows of each sample; `reason_detail`, text or null, what was found, what is
+needed and what helps. `too-few-groups` also covers too few effective groups or degrees of freedom, and a critical AUC of 1 or more: such a test
+could not reject. `auc`, `auc_se`, `dof` and `critical_auc` may then have values, while `rejects`, `t` and `p` are null. So a consumer reads
+`status` first and never takes a test that did not run as "no shift".
 
 A test that cannot run is returned as `"not-run"`; it is no exception. Bad input (shapes, non-finite values, negative
 weights, unknown option) raises `ValueError`. Every key is always present. No value is NaN or infinite.
@@ -109,7 +118,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 
 | Argument | Meaning |
 | --- | --- |
-| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError` |
+| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
 | `columns` | The wanted columns, also the order of the result; null: all |
 | `as_stored` | Columns that come back as stored: ids, event numbers, groups, class names |
 | `dtype` | Float or integer type of all other columns, for example `"float32"`; any other type is refused. An integer type is read exactly (2^53 + 1 keeps its last digit); 1.7, `nan` or a number outside the type is refused |
@@ -121,6 +130,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   Never through float: `007` stays text and 9007199254740993 keeps its last digit.
 - A list column (Parquet, ROOT) comes back as an object array with one float array per row. It is not padded.
 - `read_cells` returns Python lists of the stored values and needs only the standard library for CSV.
+- Unnamed CSV columns (the index column of pandas, a comma at the end of the header) are accepted. `table_columns` and a call without
+  `columns` leave them out; their cells are not converted, but every row still needs the same number of cells. An unnamed column can not be asked for.
 - Non-finite numbers are returned, not refused (float types). An empty CSV cell in a numeric column is refused.
 - A blank CSV line is refused; only after the last row of a table with several columns it is no row. With one column an empty cell is
   written `""`.
@@ -130,6 +141,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   builds this, and a caller without such a rule must refuse the row. In an `as_stored` column a null is refused with its column and row: an id, event number,
   group or class name must exist, and a column with nulls must never be converted to float to make room for them. In a column of a
   float type a null becomes NaN; in one of an integer type it is refused.
+  A row of a list column whose list is null: `read_cells` returns `None`, the other calls refuse it with column and row. An empty list is
+  a valid row with no entries and is never confused with a null list.
 - `TableError` (a `ValueError`): unreadable, cut or corrupted file, unknown format, missing or repeated column, ragged row, text in a numeric column,
   pickled array; exit 2. `MissingDependency` (an `ImportError`, with `package` and `install`): exit 3, status `missing-dependency`.
 
@@ -146,6 +159,7 @@ consumer does then.
 | `folds.validation_salt` | string or null | Written by lane B2, not by A. Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
 | `fold_group_columns` | object or null | `{"columns": [names in hash order], "case_sensitive": bool}` of a run with `fold_manifest`; null otherwise | null |
 | `assignment` | object or null | The record of the manifest (I4), copied unchanged; null when the manifest has none | null |
+| `id_column` | object, optional (C2) | `{"name": column of the training table that gave the ids of `scores.csv` and of the manifest, or null, "kind": "column", "event-key" or "row-number"}` | A consumer states that it could not tell what the ids are |
 | `rounds_per_fold` | list of K integers ≥ 1 | Trees that prediction uses, in fold order | Read `best_iteration` from the model file |
 | `training_sample_kind` | `"simulation"`, `"data"`, `"mixed"` or null | As declared in the training configuration; null: not declared | null |
 | `missing_rates` | object, feature to number in [0, 1] | Unweighted fraction of rows without a finite value, after sentinels became NaN; every feature is listed | Not compared |
@@ -193,9 +207,9 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `calibration` | null or object | `{"sha256": hash of the calibration file, "method": string}` |
 | `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null, "fallback": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model`. `fallback`: see below |
 | `fallback_rows` | integer, optional | Rows that got their fold from the fallback; present exactly when `fallback` is set, 0 when no row needed it |
-| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared (`inference.py`) |
+| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared |
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
-| `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows |
+| `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
 
 **Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
@@ -219,7 +233,9 @@ score is compared only when both files have one. Fixture without a sidecar: `sco
 ## I4: split manifest with `assignment` (lane O2)
 
 The manifest is as before: split name to list of ids, `groups`, and the other reserved keys. The new reserved key `assignment` is
-optional. `check_split_integrity.py` accepts it, wants an object, and does not check it against the splits.
+optional. `check_split_integrity.py` wants an object with a known `mode`, and verifies a `hash` record: every
+group must be in the split that the rule below gives, otherwise the check fails and names the first groups. Lane B2 does the same before it
+trains on such a manifest, because new samples are later assigned by the rule. The other modes have no rule to verify.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -308,6 +324,13 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
 list and are not standardized; `standardize` names only the features.
+
+**Sentinels.** A value is a sentinel s when it equals s or `float32(s)`, because a table may hold single precision. The rule is one function,
+`training_data.is_sentinel(values, sentinels)` (D1), which training, filling and the missing rates of D2 share. The entries of `indicators`
+are the names of the new columns, `<feature>_missing`, in the order of `features`.
+
+**`parameterization`** (object, optional, D1): `columns`, `seed` and `range` (parameter to [smallest, largest] value in training). The range is
+part of the training domain: D2 flags a row with a parameter outside it as `out_of_domain`, with its own reason, and still scores it.
 
 **Values of the domain check.** Event-level values, of a table and of the event features of a set model, enter `domain_record` (D1) and
 the domain check (D2) after the step `missing-values`, with the sentinel replaced by its fill value and without the indicator columns, and
