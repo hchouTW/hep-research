@@ -580,7 +580,7 @@
  "unresolved_inputs": [],
  "versions": {
   "contracts": "3.40.0",
-  "plugin": "0.92.1",
+  "plugin": "0.93.0",
   "profiles": {}
  }
 }

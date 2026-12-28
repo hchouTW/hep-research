@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.1",
+  "plugin": "0.93.0",
   "contracts": "3.40.0",
   "profiles": {}
  },
@@ -854,7 +854,7 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "9b5e48bd4879ef67021be233c8f624df3c630338cbda67ebd038cbc513c641d1"
+    "sha256": "4e918a4f43f5c26c9d6fc725328900c5bfeae8cf42a0f70fee3c9bdf2f528566"
    },
    "pareto_file": {
     "ref": "summary.json",
