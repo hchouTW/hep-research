@@ -117,7 +117,7 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
 | `verdict` | Exit | Meaning |
 | --- | --- | --- |
 | `difference-found` | 1 | A test rejects after the correction for all tests in all bins. `findings` names bin, feature and test |
-| `no-difference-found` | 0 | Every test ran, none rejects, and each declared distortion would have been found in every single bin with a power of at least 0.8. It holds for these distortions only; `not_seen` lists the rest |
+| `no-difference-found` | 0 | Every test ran, none rejects, and each declared distortion would have been found with a power of at least 0.8 in every single bin where its feature varies in full simulation. `bins_without_power` names the bins where it is constant. The verdict holds for these distortions only; `not_seen` lists the rest |
 | `inconclusive` | 3 | Anything else; `reasons` says what is missing |
 
 **How to use it**
@@ -129,11 +129,19 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
   are empty too often, `tail-loss` for rare topologies, `decorrelate` for correlations.
 - **Every bin costs power.** The error rate is shared by all tests, and each bin must have the power by itself. Few wide
   bins with a clear question are better than many empty ones. A fault in one bin can be invisible in the sum of all bins.
-- **Different condition spectra are allowed.** In fine strata of the conditions the script drops rows of the sample that has
-  too many (`compared_rows`). Best is a generated sample at the conditions of the full simulation, which loses none.
-- **Rows that belong together** (showers of one particle, hits of one event) need `group_column`. The features need
-  20 groups per bin in each sample, and tails need more: with a tail of 1%, 1,000 groups. If only one of the samples has
-  groups the power cannot be computed, so finding nothing stays `inconclusive`.
+- **Generate at the conditions of the full simulation.** Then nothing has to be matched. If the spectra differ, the script
+  fits their ratio in each bin and drops rows at random until both samples have one spectrum (`compared_rows`).
+  - A bin is not compared, and the report is `inconclusive`, with fewer than 40, 110 or 210 rows per sample for one, two
+    or three conditions with edges, with spectra that hardly overlap, or when the kept conditions still differ.
+  - The fit describes smooth ratios. A gap or a narrow peak in one spectrum is noticed only if the conditions themselves show
+    it at this sample size. Do not use a sample with such a spectrum.
+  - Declare every condition that the generator uses. A different spectrum of a condition that is not declared looks like a fault.
+- **Rows that belong together** (showers of one particle, hits of one event) need `group_column`. A bin needs
+  about 40 groups in each sample, and the tails more: 1,000 groups for a tail of 1%, 100 with `"tail_fraction": 0.1`. A
+  tail, threshold or negative share that has too few groups for a test makes the report `inconclusive`.
+  - Conditions that vary inside a group, such as the energies of the particles of one event, cannot be matched. Both
+    samples must then hold the same groups of conditions, or the bin is not compared.
+  - With groups in one sample only nothing is compared.
 - **Weights are not used.** The two samples are compared at given conditions, where an event weight has no meaning.
 - **Large samples find everything.** With 10⁶ showers a difference can be significant and harmless. Then read the size:
   separation power beside its floor, the distances, the closure of the analysis.
@@ -156,7 +164,9 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
     error that is too small. Do not read estimate ± error as a normal interval, nor count standard deviations with it.
   - **Floor.** Two random halves of full simulation show what a distance is when nothing is wrong, but at half the size. For
     equal distributions both distances scale with 1/n₁ + 1/n₂, so the floor is brought to the size of the comparison by this
-    factor. Compare it with `plain` of the Fréchet distance, not with `estimate`, whose floor is 0.
+    factor (`mean`). `quantile_95` comes from the rows of both files dealt out at random at the sizes of the comparison: equal
+    samples exceed it in 5% of the cases, also with skewed features. Compare both with `plain` of the Fréchet distance,
+    not with its `estimate`, whose floor is 0.
 - *Power:* the rows of both files are dealt out at random to two samples of the present sizes, one is distorted, and the tests
   run at the level of the report. Drawing full simulation with replacement instead overstates the power, because a shifted
   copy of the same rows also differs by their finite number.

@@ -19,8 +19,21 @@ VARIANTS = {
     "row-level p-value with groups": ("            p = max(p, float(special.fdtrc(m, m * f, chi2 / mean)))\n", ""),
     "group p-value without the row-level one": ("p = max(p, float(special.fdtrc", "p = min(1.0, float(special.fdtrc"),
     "a rare value of few groups is tested": ("if is_grouped and 0 < marked < n and", "if False and"),
-    "conditions not matched": ("if columns and min(len(rows_r), len(rows_g)) > 1:", "if False:"),
-    "conditions that one sample lacks ignored": ("if lonely and (cell", "if False and (cell"),
+    "conditions not matched": ("keep[inside] = np.log(rng.random(len(inside))) < np.where(generated, -log_ratio, log_ratio)", "keep[inside] = True"),
+    "only products in the fit of the spectra": ("terms = [(axis[d], d < 4)", "terms = [(axis[d], d < 0)"),
+    "only the generated sample thinned": ("np.where(generated, -log_ratio, log_ratio)", "np.where(generated, -log_ratio, 0)"),
+    "no check after the matching": ("different = [c for c, p in seen.items() if p <= condition_level]", "different = []"),
+    "conditions that vary in groups accepted": ("        if not same_lists():\n", "        if False:\n"),
+    "spectra that hardly overlap accepted": ("if 2 * min((keep[inside] & generated).sum(), (keep[inside] & ~generated).sum()) < needed:", "if False:"),
+    "too few rows for the fit accepted": ("            if smaller < needed:\n", "            if False:\n"),
+    "a bin that was not compared gives findings": ('entry["comparable"] = entry["tested"] = not refused', 'entry["comparable"], entry["tested"] = not refused, True'),
+    "groups in one sample accepted": ("    one_grouped = (reference", "    one_grouped = False and (reference"),
+    "missing tail test without a reason": ("    if untested:\n        trouble[", "    if untested:\n        dict()["),
+    "bins without power not named": ("        if (X_r[:, j] == X_r[0, j]).all() and", "        if False and"),
+    "quantile of the floor from full simulation alone": ("moments = Moments(np.vstack([X_r, X_g]), dealt[0])", "moments = Moments(np.vstack([X_r, X_r[rng.integers(len(X_r), size=len(X_g))]]), dealt[0])"),
+    "dealt blocks cut groups": ("codes = np.concatenate([code_r, code_g + units_r])\n    total", "codes = np.arange(n_r + n_g)\n    total"),
+    "huge values accepted": ("        if (np.abs(sample[\"X\"]) > LARGEST_VALUE).any():", "        if False:"),
+    "conditions that one sample lacks ignored": ("                trouble.setdefault(f\"{lonely} are at", "                dict().setdefault(f\"{lonely} are at"),
     "floor without the size factor": ("scaled = values * (1 / n_r + 1 / n_g) / (1 / sizes_1 + 1 / sizes_2)", "scaled = values"),
     "plain distance instead of the jackknife": ("estimate -= (k - 1) * (float(left_out.mean()) - whole)", "pass"),
     "jackknife bias with the wrong sign": ("estimate -= (k - 1)", "estimate += (k - 1)"),
@@ -73,7 +86,7 @@ def try_variant(item):
                                 cwd=tree, capture_output=True, text=True).stdout.strip()
         if not loaded or Path(loaded).resolve() != (tree / SCRIPT).resolve():
             return name, {"caught": False, "tests": [], "problem": "the tests did not load the changed script"}
-        done = subprocess.run([sys.executable, "-B", "-m", "unittest", "tests.skills.hep_ml.test_generative_report"], cwd=tree, capture_output=True, text=True)
+        done = subprocess.run([sys.executable, "-B", "-m", "unittest", "-f", "tests.skills.hep_ml.test_generative_report"], cwd=tree, capture_output=True, text=True)
     return name, {"caught": done.returncode != 0, "tests": sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M))),
                   "ran": (re.findall(r"^Ran (\d+)", done.stderr, re.M) or ["0"])[0]}
 

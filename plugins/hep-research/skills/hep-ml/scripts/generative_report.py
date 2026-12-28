@@ -27,15 +27,16 @@ What decides, in every bin and in all bins together:
   tails        rows beyond the pooled 1% and 99% quantiles; energies: rows below the threshold and below 0 (Fisher's exact test)
   split test   a classifier trained on half of the groups and tested on the other half (split_test of domain_shift_report.py)
   Half of the error rate goes to the features, half to the split tests, each with Holm's correction over all bins.
-Before that the conditions are matched: a bin is cut into strata of its conditions, and the sample with too many rows in a stratum loses
-some at random (compared_rows). A different spectrum of the conditions is no fault of the generator. Shared events are looked for.
+Before that the conditions with edges are matched: the ratio of the two spectra is fitted in each bin, and rows are dropped at random until
+both samples have one spectrum (compared_rows). A bin where this fails is not compared, nor one with conditions that vary inside a group, unless
+both samples hold the same lists of them; nothing is compared if only one sample has groups. Shared events are looked for.
 Descriptive, without a verdict: separation power, Frechet and kernel distance with error and finite-sample floor, correlations.
 Power: fraction of repeated injections of a distortion, in one bin at a time, that the tests of this bin find. For each injection the rows
 of both files are dealt out at random to two samples of the present sizes, and one of them is distorted.
 
 Output: one JSON object on stdout, also in --out: status, status_label, verdict (difference-found, no-difference-found, inconclusive),
 reasons, notes, findings, cells, power, not_seen, defaults_used, and generative_validation for write_ml_artifact.py.
-Exit codes: 0 every test ran, found nothing and had the power; 1 difference found; 2 bad input; 3 inconclusive, or a package is missing.
+Exit codes: 0 every test ran, found nothing and had the power in the bins where the feature varies; 1 difference found; 2 bad input; 3 inconclusive, or a package is missing.
 Run: python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference FILE --generated FILE --config FILE
 """
 from __future__ import annotations

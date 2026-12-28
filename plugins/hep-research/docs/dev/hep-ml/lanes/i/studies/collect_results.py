@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 NULLS = {"plain-A": (200, 19), "plain-B": (200, 19), "few-rows-B": (400, 33), "ten-to-one": (400, 33), "cauchy": (400, 33), "rare-and-discrete": (400, 33),
-         "groups-A": (400, 33), "groups-B": (400, 33), "groups-in-one": (400, 33), "few-groups": (400, 33), "same-energies": (400, 33), "many-features": (400, 33),
+         "groups-A": (400, 33), "groups-B": (400, 33), "few-groups": (400, 33), "same-energies": (400, 33), "many-features": (400, 33),
          "other-spectrum": (200, 19), "trees": (100, 11)}
 FAULTS = ("only-correlation", "only-tail", "only-width", "only-zeros")
 POWERS = ("shift-A", "width-A", "decorrelate-A", "dropout-B", "tail-loss-A", "shift-B", "groups", "trees")
