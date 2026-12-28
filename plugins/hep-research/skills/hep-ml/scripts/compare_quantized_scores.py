@@ -121,8 +121,8 @@ def check_format(entry) -> dict | None:
         return {"minimum": -top if entry["signed"] else 0.0, "maximum": top - step, "step": step}
     check_keys(entry, ("minimum", "maximum", "step"), (), "number_format")
     if not all(is_number(v) for v in entry.values()) or not entry["minimum"] < entry["maximum"] or \
-            not 0 < entry["step"] <= entry["maximum"] - entry["minimum"]:
-        raise InputError("number_format: need minimum < maximum and a positive step not above their difference")
+            not (entry["maximum"] - entry["minimum"]) / 2.0 ** 64 <= entry["step"] <= entry["maximum"] - entry["minimum"]:
+        raise InputError("number_format: need minimum < maximum and a positive step not above their difference (at most 64 bits)")
     return {key: float(value) for key, value in entry.items()}
 
 
@@ -571,7 +571,7 @@ class Cell:
                 "relative_rejection_change": a / b - 1 if relative is not None and b > ROUNDING * self.sum_of_sizes else None}
 
     def limits(self, quantity: str, level: float, spread: dict | None) -> tuple[float, float] | None:
-        """One-sided limits at `level` on both sides, or None. spread: standard deviations over the replicas of a target."""
+        """One-sided limits at `level` on both sides, or None. spread: the values of the replicas of a target."""
         value = self.values()
         if quantity == "relative_rejection_change":
             found = self.limits("relative_efficiency_change", level, spread)
@@ -597,8 +597,13 @@ class Cell:
         if spread is not None:
             if spread[quantity] is None:
                 return None
-            half = normal_quantile(level) * spread[quantity]
-            low, high = min(low, value[quantity] - half), max(high, value[quantity] + half)
+            import numpy as np
+            # With tied scores the choice jumps between two cuts. The quantiles hold both where the width alone does not; they are
+            # taken at half the error, because the efficiency at the other cut fluctuates as well.
+            replicas, tail = spread[quantity], (1 - level) / 2
+            half = normal_quantile(level) * float(np.std(replicas, ddof=1))
+            low = min(low, value[quantity] - half, float(np.quantile(replicas, tail)))
+            high = max(high, value[quantity] + half, float(np.quantile(replicas, 1 - tail)))
         return (max(low, 0.0), min(high, 1.0)) if quantity == "migrated_fraction" else (low, high)
 
 
@@ -677,33 +682,46 @@ class Threshold:
         """(covered, passed by the reference, passed by the quantized model): one entry per event."""
         import numpy as np
         table = {side: np.array([*values, math.nan]) for side, values in cuts.items()}  # stratum -1: the last entry
-        covered = self.covered & ~np.isnan(table["reference"] + table["quantized"])[self.stratum]
+        covered = self.covered & ~(np.isnan(table["reference"]) | np.isnan(table["quantized"]))[self.stratum]
         return covered, *(covered & (self.events[side] >= table[side][self.stratum]) for side in ("reference", "quantized"))
 
     def spreads(self, cells: dict, config: dict) -> dict:
-        """Standard deviation of every quantity in every cell when the events fluctuate and both cuts are chosen again."""
+        """Every quantity in every cell for each replica: the events fluctuate and both cuts are chosen again. None: too few
+        replicas in which the quantity exists."""
         import numpy as np
         rng, events = np.random.default_rng(config["seed"]), self.events
         units = len(events["weight"]) if events["unit"] is None else int(events["unit"].max(initial=-1)) + 1
+        names, width = list(config["classes"]), int(events["bin"].max(initial=0)) + 2  # column 0: outside the bins
+        place = events["class"] * width + events["bin"] + 1
+        shape = (max(len(names), 1), width)
+
+        def sums(values) -> dict:
+            """The sum of the values in every cell."""
+            table = np.bincount(place, weights=values, minlength=shape[0] * width).reshape(shape)
+            found = {}
+            for name, b in cells:
+                own = table if name == EVERY else table[names.index(name)][None]
+                found[name, b] = float(own.sum() if b is None else own[:, b + 1].sum() if b + 1 < width else 0.0)
+            return found
         found = {key: {q: [] for q in AT_THRESHOLD} for key in cells}
         for _ in range(config["replicas"]):
             times = rng.poisson(1.0, units).astype(float)
             weight = events["weight"] * (times if events["unit"] is None else times[events["unit"]])
             covered, before, after = self.decisions(self.chosen_cuts(weight))
             sizes = np.abs(weight)
-            for key, rows in cells.items():
-                w, s, a, b, inside = weight[rows], sizes[rows], before[rows], after[rows], covered[rows]
-                net, size = float(w[inside].sum()), float(s[inside].sum())
-                accepted, other = float(w[a].sum()), float(w[b].sum())
-                usable = net > ROUNDING * size
-                values = {"migrated_fraction": float(s[a != b].sum()) / size if size > 0 else None,
-                          "efficiency_change": (other - accepted) / net if usable else None,
-                          "relative_efficiency_change": other / accepted - 1 if usable and accepted > ROUNDING * size else None}
+            nets, totals, moved = sums(weight * covered), sums(sizes * covered), sums(sizes * (before != after))
+            accepted, others = sums(weight * before), sums(weight * after)
+            for key in cells:
+                usable = nets[key] > ROUNDING * totals[key]
+                values = {"migrated_fraction": moved[key] / totals[key] if totals[key] > 0 else None,
+                          "efficiency_change": (others[key] - accepted[key]) / nets[key] if usable else None,
+                          "relative_efficiency_change": others[key] / accepted[key] - 1
+                          if usable and accepted[key] > ROUNDING * totals[key] else None}
                 for name, value in values.items():
                     if value is not None:
                         found[key][name].append(value)
         enough = 0.95 * config["replicas"]
-        return {key: {name: float(np.std(v, ddof=1)) if len(v) >= enough else None for name, v in values.items()}
+        return {key: {name: np.array(v) if len(v) >= enough else None for name, v in values.items()}
                 for key, values in found.items()}
 
 
@@ -982,7 +1000,7 @@ def main(argv=None) -> int:
         status, report = run(args)
     except table_reader.MissingDependency as exc:
         status, report = "missing-dependency", {"error": str(exc), "install": exc.install}
-    except (InputError, evaluation.InputError, table_reader.TableError) as exc:
+    except (InputError, evaluation.InputError, table_reader.TableError, OverflowError) as exc:
         status, report = "rejected", {"error": str(exc)}
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)

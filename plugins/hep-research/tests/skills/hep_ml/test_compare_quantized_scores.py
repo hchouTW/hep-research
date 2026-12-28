@@ -112,6 +112,29 @@ class ClosedForms(ComparisonCase):
             self.assertEqual(found, code, report)
             self.assertAlmostEqual(report["judged"][0]["limits"][1], -math.log(0.05) / n, places=9)
 
+    def test_limits_of_few_and_many_entries(self):
+        """Equal entries give the Poisson limits of their number; one small entry says nothing about the size of the next one."""
+        from scipy.stats import chi2
+        for count in (12, 100):
+            total, low, high = self.tool.scaled_limits(np.full(count, 0.5), 7.0, 0.95)
+            self.assertEqual(total, count / 2)
+            self.assertAlmostEqual(low, 0.25 * chi2.ppf(0.05, 2 * count), places=9)
+            self.assertAlmostEqual(high, 0.25 * chi2.ppf(0.95, 2 * count + 2), places=9)
+        self.assertAlmostEqual(self.tool.scaled_limits(np.array([0.1]), 2.0, 0.95)[2], 2.0 * chi2.ppf(0.95, 2.1) / 2, places=9)
+
+    def test_relative_change_against_a_bootstrap(self):
+        """Interval of the relative change against 1,000 replicas of the events, for a small and for a large change."""
+        rng, n = np.random.default_rng(37), 20_000
+        for shift in (0.0, 0.2):
+            scores = rng.random(n)
+            moved = scores + rng.normal(shift, 0.02, n)
+            _, report = self.compare(scores, moved, {"thresholds": [{"name": "t", "cut": 0.9}], "tolerances": ANY})
+            low, high = self.cell(report)["relative_efficiency_change"]["limits"]
+            before, after = (np.where(v >= 0.9, 1.0, 0.0) for v in (scores, moved))
+            times = [rng.poisson(1.0, n) for _ in range(1000)]
+            spread = np.std([(t @ after) / (t @ before) - 1 for t in times], ddof=1)
+            self.assertAlmostEqual((high - low) / 2 / 1.645 / spread, 1.0, delta=0.15)
+
     def test_quantile_limit_needs_299_events(self):
         for n, code in ((298, 3), (299, 0)):
             scores = (np.arange(n) + 0.5) / n
@@ -253,7 +276,7 @@ class NumberFormat(ComparisonCase):
         """1.0 says only that the logit is at least about 16.6: beyond an end at 8, not beyond one at 32."""
         for integer_bits, clipped in ((4, 2), (6, 0)):
             top = 2.0 ** (integer_bits - 1) - 1 / 64
-            _, report = self.compare([0.5, 1.0, 0.0], [0.0, min(top, 20.0), max(-top - 1 / 64, -20.0)], {
+            _, report = self.compare([0.5, 1.0, 0.0], [0.0, top, -top - 1 / 64], {
                 "quantized_transform": "sigmoid", "tolerances": ANY,
                 "number_format": {"total_bits": integer_bits + 6, "integer_bits": integer_bits, "signed": True}})
             self.assertEqual(report["number_format"]["cells"][0]["clipped"]["events"], clipped)
@@ -508,6 +531,19 @@ class Verdicts(ComparisonCase):
             code, report = self.compare([0.1, 0.9], [0.1, 0.9], document)
             self.assertEqual((code, report["status"]), (2, "rejected"), document)
             self.assertIn(text, report["error"])
+
+    def test_configuration_of_the_page_runs(self):
+        """The example of the reference page is accepted and judged as written."""
+        page = (ROOT / "skills/hep-ml/references/ml-analysis-validation-and-deployment.md").read_text(encoding="utf-8")
+        document = json.loads(page.split("```json\n")[1].split("```")[0])
+        rng, n = np.random.default_rng(41), 6000
+        label = np.arange(n) % 2
+        scores = 1 / (1 + np.exp(-rng.normal(6 * label - 3, 1)))
+        stored = np.minimum(np.round(scores * 2 ** 15) / 2 ** 15, 1 - 2.0 ** -15)
+        more = {"label": label, "weight": np.ones(n), "energy": rng.uniform(0, 100, n)}
+        code, report = self.compare(scores, stored, document, more=more)
+        self.assertIn(code, (0, 3), report.get("error"))
+        self.assertEqual({r["verdict"] for r in report["judged"] if r["quantity"] == "efficiency_change"}, {"pass"})
 
     def test_empty_cells_never_pass(self):
         """E2: an empty bin and a class without events; leave-out covers bins only."""

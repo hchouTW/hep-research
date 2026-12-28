@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 296997,
+   "bytes": 304226,
    "uncited": 0
   },
   "hep-review": {
@@ -4055,10 +4055,12 @@
     "skills/hep-detector/scripts/pileup_reweight.py",
     "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
     "skills/hep-measurement/references/histograms-efficiencies.md",
-    "skills/hep-measurement/references/weights-normalization.md"
+    "skills/hep-measurement/references/weights-normalization.md",
+    "skills/hep-ml/references/ml-analysis-validation-and-deployment.md"
    ],
    "cited_by_other_skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "a1267715b 2026-10-25"
   },
@@ -4902,8 +4904,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
    "owner": "hep-ml",
-   "bytes": 3348,
-   "lines": 48,
+   "bytes": 10577,
+   "lines": 148,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/detector-signal-ml.md",
@@ -4911,6 +4913,7 @@
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/serving-architecture.md",
     "skills/hep-ml/scripts/compare_quantized_scores.py",
+    "tests/skills/hep_ml/test_compare_quantized_scores.py",
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
