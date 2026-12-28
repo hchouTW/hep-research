@@ -665,6 +665,12 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   reasons for the observed data and for toys) and `status`: `failed` (exit 1) when a fit on the data failed,
   `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped, and toy p-values then
   carry the range `[k/N, (k+F)/N]`.
+- **Certified fits** (`scaled_fit.py`, helper, no CLI; `fit_diagnostics.resolved_fit`). The fits of `intervals.py`, of the
+  tools built on it and of the built-in toys accept an end only when the Hessian, measured again along its own principal axes
+  in steps of a fraction of one standard deviation, is the unit matrix within 0.1 and EDM is at most 1e-9. The verdict
+  does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
+  without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
+  step away from the bound, on any scale, lowers -ln L.
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the

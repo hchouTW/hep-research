@@ -12,8 +12,8 @@ Hessian are evaluated at the returned point and the fit is "converged" only if
 Otherwise it is "failed", with machine-readable reasons: invalid_domain, invalid_domain_nearby,
 hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled. The differences use the fixed
 step 1e-4 max(1, |x|). A minimum narrower than a few steps is not resolved: the difference quotient then vanishes beside
-it. FitResult.step_edm is the EDM of that error of the gradient; intervals.py refits or refuses above EDM_TOL, other
-callers see the number only. A minimum on a boundary of the
+it. FitResult.step_edm is the EDM of that error of the gradient. newton_fit only reports it; resolved_fit accepts an end only
+with a certificate measured in standard deviations (core/stats/scaled_fit.py) and repeats or refuses any other fit. A minimum on a boundary of the
 parameter space is not judged by this interior criterion: the caller checks it with the constrained (KKT) condition,
 see boundary_kkt().
 
@@ -101,9 +101,8 @@ MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (sim
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simulator_inference/fit.py)
 NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
 NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
+MAX_ENTRY = 1e150           # a larger entry of a Hessian overflows when it is squared
 STEP_WIDTH = 0.02           # finite-difference step of a refit, in conditional standard deviations
-STEP_REFITS = 4             # refits with a finer step
-STEP_TARGET = 1e-9          # step_edm above which a fit is repeated with a finer step (accepted up to EDM_TOL)
 COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
 _EPS = 2.220446049250313e-16
 
@@ -125,6 +124,7 @@ class FitResult:
     hessian: dict | None = None       # hessian_report() of the free parameters at x (None when not evaluated)
     step_edm: float | None = None     # expected NLL decrease for the step error of the gradient (converged fits only)
     curvature: list | None = None     # diagonal of the finite-difference Hessian that step_edm was computed with
+    matrix: list | None = None        # that Hessian (converged fits only)
 
     @property
     def ok(self) -> bool:
@@ -243,7 +243,7 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     if not free:
         return FitResult(list(x), fx, "converged", [], iterations, 0.0, stop)
     g, hess = _derivatives(f, x, free, fx)
-    if not all(math.isfinite(v) for v in g) or not all(math.isfinite(v) for r in hess for v in r):
+    if not all(math.isfinite(v) for v in g) or not all(abs(v) < MAX_ENTRY for r in hess for v in r):
         reasons.append("invalid_domain_nearby")
     edm = step_edm = None
     report = None
@@ -284,7 +284,7 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
             reasons.append("line_search_stalled")
     return FitResult(list(x), fx, "failed" if reasons else "converged", reasons, iterations, edm, stop,
                      warnings if not reasons else [], report, None if reasons else step_edm,
-                     None if reasons else [hess[a][a] for a in range(len(free))])
+                     None if reasons else [hess[a][a] for a in range(len(free))], None if reasons else hess)
 
 
 def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: float = EDM_TOL) -> FitResult:
@@ -354,36 +354,25 @@ def conditional_units(f, x, free, unit=None) -> list:
     return out
 
 
-def resolved_fit(f, x0) -> FitResult:
-    """newton_fit whose finite-difference step resolves the minimum. That step is 1e-4 max(1, |x|) whatever the width of
-    the minimum; where the width is comparable or smaller, the difference quotient vanishes beside the minimum and the
-    fit accepts that point, or stalls. A fit whose step_edm is above STEP_TARGET, or that failed, is repeated from its
-    end in conditional_units (a quarter of them when f was not defined at the doubled step), as long as they get finer.
-    Returned is the accepted fit with the smallest step_edm; one above EDM_TOL is refused. The target is tighter than
-    EDM_TOL because an end of an almost flat profile moves by many per cent with 1e-5 in f."""
-    r = best = newton_fit(f, x0)
-    free = range(len(r.x))
-    unit = [max(1.0, abs(v)) for v in r.x]
-    for _ in range(STEP_REFITS):
-        if not math.isfinite(r.fval) or r.ok and (r.step_edm is None or r.step_edm <= STEP_TARGET):
-            break
-        x1, finer = list(r.x), conditional_units(f, r.x, free, unit)
-        if r.ok and r.step_edm == math.inf:
-            finer = [0.25 * w for w in finer]
-        if finer == unit:
-            break
-        unit = finer
-
-        def scaled(u, _x=x1, _unit=unit):
-            return f([v + w * t for v, w, t in zip(_x, _unit, u)])
-        r = newton_fit(scaled, [0.0] * len(x1))
-        r.x = [v + w * t for v, w, t in zip(x1, unit, r.x)]
-        r.curvature = None if r.curvature is None else [c / (w * w) for c, w in zip(r.curvature, unit)]
-        if not best.ok or r.ok and (r.step_edm or 0.0) < (best.step_edm or 0.0):
-            best = r
-    if best.ok and best.step_edm is not None and best.step_edm > EDM_TOL:
-        best.status, best.reasons = "failed", ["step_too_coarse"]
-    return best
+def resolved_fit(f, x0, lower=None, upper=None) -> FitResult:
+    """newton_fit whose result does not depend on the units of the parameters. A fit that passes scaled_fit.certificate, a second
+    judgement in steps of one standard deviation along the principal axes of its Hessian, is returned as it is. Any other
+    fit is repeated by scaled_fit.minimum, within the bounds when they are given (lists; None for no bound), from x0 and then from
+    the end of the first search; without a certificate it is refused."""
+    from core.stats import scaled_fit
+    r = newton_fit(f, x0)
+    if not r.x or r.ok and scaled_fit.certificate(f, r.x, r.matrix, r.fval, lower, upper).ok:
+        return r
+    found = None
+    for start in (list(x0), r.x):
+        m = scaled_fit.minimum(f, start, lower, upper)
+        if m.ok:
+            return FitResult(m.x, m.fval, "converged", [], r.iterations + m.iterations, m.edm, "scaled_search", [], None, 0.0,
+                             [1.0 / max(math.fsum(axis[i] ** 2 for axis in m.axes), 1e-300) for i in range(len(m.x))])
+        found = found or m
+    if r.ok:
+        r.status, r.reasons, r.warnings = "failed", list(found.reasons), []
+    return r
 
 
 def bounded_minimum(f, x0, bounds) -> list:

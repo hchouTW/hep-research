@@ -738,10 +738,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return math.fsum(r[0][1]) + math.fsum(abs(c) for c in r[1])
 
     def conditional(th, aux):
-        """Nuisances at their conditional best fit on the observed data, POIs and fixed parameters held. resolved_fit
-        cannot leave a bound nor converge on one: a fit it does not accept is repeated within the bounds, in units of
-        the conditional widths."""
-        from core.stats.fit_diagnostics import FitError, bounded_minimum, conditional_units, resolved_fit
+        """Nuisances at their conditional best fit on the observed data, within their bounds, POIs and fixed parameters held."""
+        from core.stats.fit_diagnostics import resolved_fit
         from core.stats.toy_ensemble import EnsembleError
         free = [i for i, p in enumerate(params) if p.role == "nuisance"]
         if not free:
@@ -756,19 +754,11 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             return relative(z, {"observed": flat["observed"], "aux": aux})
         box = [(params[i].lower, params[i].upper) for i in free]
         start = [min(max(th[i], -math.inf if low is None else low), math.inf if up is None else up) for i, (low, up) in zip(free, box)]
-        r = resolved_fit(f, start)
-        best = r.x
+        r = resolved_fit(f, start, [low for low, _ in box], [up for _, up in box])
         if not r.ok:
-            try:
-                at = r.x if math.isfinite(r.fval) else start
-                unit = conditional_units(f, at, range(len(free)))
-                best_u = bounded_minimum(lambda u: f([v + w * t for v, w, t in zip(at, unit, u)]), [0.0] * len(at),
-                                         [tuple(None if b is None else (b - v) / w for b in pair)
-                                          for pair, v, w in zip(box, at, unit)])
-                best = [next((b for b in pair if b is not None and abs(v + w * t - b) <= 1e-12 * w), v + w * t)
-                        for pair, v, w, t in zip(box, at, unit, best_u)]
-            except FitError as exc:
-                raise EnsembleError(f"binned-poisson: conditional nuisances: {exc}: no toy is generated") from None
+            raise EnsembleError(f"binned-poisson: conditional nuisances: the fit within the bounds did not converge "
+                                f"({', '.join(r.reasons)}): no toy is generated")
+        best = r.x
         z = list(th)
         for a, i in enumerate(free):
             z[i] = best[a]

@@ -206,19 +206,24 @@ def rounded_sum():
 
 
 class Refusal(unittest.TestCase):
+    def test_a_card_of_two_billion_events(self):
+        """The saturated sum keeps the digits that the sum of nu - n ln nu loses."""
+        code, out = cli(card(HOPELESS))
+        self.assertEqual(code, 0)
+        self.assertLess(abs(out["sigma"] / large_sigma(HOPELESS) - 1.0), 1e-4)
+
     def test_no_sigma_above_the_limit(self):
         with rounded_sum():
             code, out = cli(card(HOPELESS))
         self.assertNotEqual(code, 0)
         self.assertIsNone(out.get("sigma"))
         self.assertIsNone(out.get("interval"))
-        self.assertEqual(out["status"], "refused")
-        item = next(i for i in out["assumption_ledger"] if i["name"] == "sigma-step-error")
-        self.assertEqual(item["result"], "fail")
+        self.assertEqual(out["status"], "failed")            # the fit itself has no certificate
+        self.assertEqual(out["global_fit"]["reasons"][-1], "no_certificate")
 
     def test_other_tools_name_the_reason(self):
         tool = load("multi_era_fit")
-        with rounded_sum():
+        with mock.patch.object(iv, "_step_error", side_effect=lambda at_scale, watch: (at_scale(1.0), math.inf)):
             out = tool.joint_fit(card(HOPELESS), ["mu"], [0.6827])
             engine = load("uncertainty_breakdown").Engine(ms.from_document(card(HOPELESS)))
             self.assertIsNone(engine.covariance(engine.fit().x)[0])
@@ -230,6 +235,22 @@ class Refusal(unittest.TestCase):
         """Hessians of one parameter whose sigmas are 1, 1.02 and 0.99."""
         hess = {1.0: [[1.0]], 2.0: [[1.02 ** -2]], 3.0: [[0.99 ** -2]]}
         self.assertAlmostEqual(iv._step_error(lambda scale: hess[scale], [0])[1], 0.04, delta=1e-12)
+
+    def test_a_wrong_hessian_that_is_stable_is_replaced(self):
+        """Rounding can spoil the Hessians of all three steps in the same way: the differences along the principal axes show it."""
+        def f(x):
+            return 0.5 * (x[0] ** 2 + x[1] ** 2) + 0.9 * x[0] * x[1]
+        wrong = [[1.0, 0.7], [0.7, 1.0]]
+        first = [True]
+
+        def stable(at_scale, watch, _own=iv._step_error):
+            if first[0]:
+                first[0] = False
+                return wrong, 0.0
+            return _own(at_scale, watch)
+        with mock.patch.object(iv, "_step_error", stable):
+            hess, _ = iv.checked_hessian(f, [0.0, 0.0], [0, 1], [0])
+        self.assertAlmostEqual(hess[0][1], 0.9, delta=1e-6)
 
     def test_no_step_error_is_no_number(self):
         with mock.patch.object(iv, "_step_error", side_effect=lambda at_scale, watch: (at_scale(1.0), math.inf)):

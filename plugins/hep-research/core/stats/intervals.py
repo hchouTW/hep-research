@@ -101,10 +101,10 @@ from core import trace
 from core.stats import applicability
 from core.stats import extension_points as xp
 from core.stats import model_spec as ms
+from core.stats import scaled_fit
 from core.stats import toy_ensemble as te
 from core.stats._linalg import LinAlgError, cholesky, jacobi_eigh, solve
-from core.stats.fit_diagnostics import (DNLL_TOL, EDM_TOL, STEP_WIDTH, FitLog, FitResult, boundary_minimum,
-                                        conditional_units, resolved_fit)
+from core.stats.fit_diagnostics import DNLL_TOL, FitLog, FitResult, boundary_minimum, conditional_units, newton_fit
 
 LABEL = "[General method]"
 ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
@@ -114,7 +114,6 @@ MIN_EXPECTED_COUNT = 10.0           # [Proposal] asymptotic-counts threshold (th
 BOUND_TOL = 1e-4                    # a fitted value within BOUND_TOL max(1, |bound|) of a bound is tested as on it
 SIGMA_STEP_TOL = 0.01               # [Proposal] largest estimated step error of a Hessian sigma
 STEP_REFUSAL = f"the estimated error of a sigma from the finite-difference step is above {SIGMA_STEP_TOL:.0%} of its value"
-HESSIAN_WIDTHS = (0.05, 0.2, 1.0)    # steps of the next Hessians, in conditional standard deviations
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
 MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
 MAX_GRID = 2001                     # grid values of a toy construction
@@ -213,9 +212,10 @@ class Fit:
     """One bounded fit: x (all parameters), nll, ok, reasons, the parameters stopped on a bound (name -> side) and
     whether that stop is a valid boundary minimum."""
 
-    def __init__(self, x, nll, ok, reasons=(), at_bound=None, boundary=None):
+    def __init__(self, x, nll, ok, reasons=(), at_bound=None, boundary=None, matrix=None):
         self.x, self.nll, self.ok, self.reasons = list(x), nll, ok, list(reasons)
         self.constant = 0.0      # nll + constant is the model's -ln L (ModelSpec.objective_constant)
+        self.matrix = matrix     # the search's Hessian of the parameters not on a bound
         self.at_bound = dict(at_bound or {})
         self.boundary = boundary
 
@@ -332,35 +332,80 @@ class _Verdict:
 
 
 def _bounded_fit(f, x0, free, lower, upper) -> Fit:
-    """The fit within bounds (_active_set_fit). Its bound tolerances and one-sided steps are absolute, so a fit that failed
-    or stopped on a bound is repeated in units of the conditional widths (fit_diagnostics.conditional_units) when a
-    parameter is known better than those steps assume, from a point one conditional width inside the bound."""
+    """The fit within bounds. The search of _active_set_fit is kept when scaled_fit's certificate confirms its end, in steps of
+    one standard deviation and, on a bound, by a probe of f from the bound inwards. Any other fit is repeated by scaled_fit.minimum,
+    whose steps and tolerances do not depend on the units, from x0 and then from the end of the first search; without a
+    certificate the fit fails. Every caller (wald, profile, lrt, cls, neyman, toys) therefore refuses the same fits."""
     r = _active_set_fit(f, x0, free, lower, upper)
-    if r.ok and not r.at_bound:
+    if r.ok and _certified(f, r, free, lower, upper):
         return r
-    unit = [1.0] * len(r.x)
-    for i, w in zip(free, conditional_units(f, r.x, free)):
-        unit[i] = w
-    if all(unit[i] >= max(1.0, abs(r.x[i])) for i in free):
-        return r
-    origin, start = list(r.x), [0.0] * len(r.x)
-    for i, side in r.at_bound.items():
-        start[i] = -0.005 if side == "upper" else 0.005      # one conditional width (1 / 200 of the unit)
-    lo, up = ([None if b is None else (b - c) / w for b, c, w in zip(side, origin, unit)] for side in (lower, upper))
+    if "invalid_domain_nearby" in r.reasons and all(w >= max(1.0, abs(r.x[i])) for w, i in zip(conditional_units(f, r.x, free), free)):
+        return r        # the edge of the domain is within a step that suits every parameter: f falls up to the edge
+    failed = None
+    for start in [x0] + [r.x] * (list(r.x) != list(x0)):
+        def inner(z, _x=start):
+            w = list(_x)
+            for i, v in zip(free, z):
+                w[i] = v
+            return f(w)
+        m = scaled_fit.minimum(inner, [start[i] for i in free], [lower[i] for i in free], [upper[i] for i in free])
+        x = list(start)
+        for i, v in zip(free, m.x):
+            x[i] = v
+        out = _bound_verdict(f, x, m, free, lower, upper) if m.ok else Fit(x, m.fval, False, m.reasons)
+        if out.ok:
+            return out
+        failed = failed or out
+    return failed if r.ok or not r.reasons else Fit(r.x, r.nll, False, r.reasons, r.at_bound, r.boundary)
 
-    def physical(u):
-        return [c + w * t for c, w, t in zip(origin, unit, u)]
-    if not math.isfinite(f(physical(start))):
-        start = [0.0] * len(start)
-    s = _active_set_fit(lambda u: f(physical(u)), start, free, lo, up)
-    x = physical(s.x)
-    for i, side in s.at_bound.items():
-        x[i] = upper[i] if side == "upper" else lower[i]
-    return Fit(x, f(x), s.ok, s.reasons, s.at_bound, s.boundary)
+
+def _certified(f, r: Fit, free, lower, upper) -> bool:
+    if r.at_bound and scaled_fit.rounding_of(r.nll) > scaled_fit.BOUND_NOISE:
+        return False
+    for i, side in r.at_bound.items():
+        if scaled_fit.descent_from_bound(f, r.x, r.nll, i, -1.0 if side == "upper" else 1.0)[0] is not None:
+            return False
+    sub = [i for i in free if i not in r.at_bound]
+
+    def inner(z):
+        w = list(r.x)
+        for i, v in zip(sub, z):
+            w[i] = v
+        return f(w)
+    return not sub or scaled_fit.certificate(inner, [r.x[i] for i in sub], r.matrix, r.nll, [lower[i] for i in sub],
+                                             [upper[i] for i in sub]).ok
+
+
+def _bound_verdict(f, x, m, free, lower, upper) -> Fit:
+    """The accepted scaled_fit.minimum m at x as a Fit; a stop on a bound is judged by boundary_minimum in units in which its fixed
+    steps are 0.02 standard deviations."""
+    if not m.pinned:
+        return Fit(x, m.fval, True)
+    sub = [i for a, i in enumerate(free) if a not in m.pinned]
+    sides = {free[a]: side for a, side in m.pinned.items()}
+    unit = {free[a]: 200.0 * w for a, w in m.widths.items()}
+
+    def scaled(u):
+        z = list(x)
+        for t, axis in zip(u[len(sides):], m.axes):
+            for i, v in zip(free, axis):
+                z[i] += 200.0 * t * v
+        for t, i in zip(u, sides):
+            z[i] = x[i] + unit[i] * t
+        return f(z)
+    k = len(sides)
+    br = boundary_minimum(scaled, [0.0] * (k + len(sub)), list(range(k)), [0.0] * k, free=list(range(k, k + len(sub))),
+                          upper=[side == "upper" for side in sides.values()], free_verified=True)
+    widths = [unit[i] for i in sides]
+    if isinstance(br.derivative, list):
+        br.derivative = [d / w for d, w in zip(br.derivative, widths)]
+    elif br.derivative is not None:
+        br.derivative = br.derivative / widths[0]
+    return Fit(x, m.fval, br.ok, [] if br.ok else ["boundary_not_a_minimum", *br.reasons], sides, br.as_dict())
 
 
 def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
-    """newton_fit (resolved_fit) on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
+    """newton_fit on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
     rest refitted (an active set), and the stop is then judged by boundary_minimum (first- and second-order KKT)."""
     x = list(x0)
     active: dict[int, tuple[float, bool]] = {}
@@ -375,7 +420,7 @@ def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
                 w[i] = z[a]
             return f(w)
         if sub:
-            r = resolved_fit(g, [x[i] for i in sub])
+            r = newton_fit(g, [x[i] for i in sub])
             for a, i in enumerate(sub):
                 x[i] = r.x[a]
         else:
@@ -403,7 +448,7 @@ def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
     if not math.isfinite(fx):
         return Fit(x, fx, False, ["invalid_domain"])
     if not active:
-        return Fit(x, fx, True)
+        return Fit(x, fx, True, matrix=r.matrix if r is not None else None)
     idx = list(active)
     br = boundary_minimum(f, x, idx, [active[i][0] for i in idx], free=sub, upper=[active[i][1] for i in idx])
     names = {i: ("upper" if active[i][1] else "lower") for i in idx}
@@ -419,7 +464,7 @@ def _active_set_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
             return again
     if not br.ok:
         return Fit(x, fx, False, ["boundary_not_a_minimum"] + list(br.reasons), names, br.as_dict())
-    return Fit(x, fx, True, [], names, br.as_dict())
+    return Fit(x, fx, True, [], names, br.as_dict(), r.matrix if r is not None else None)
 
 
 # ---------------------------------------------------------------------------------- statistics and p-values
@@ -486,39 +531,30 @@ def _step_error(at_scale, watch) -> tuple[list, float]:
 def checked_hessian(f, x, idx, watch=None) -> tuple[list | None, float | None]:
     """(Hessian of the parameters idx at x, step error of its sigmas), for the sigmas of the parameters watch (default:
     all of idx). The fixed step 1e-4 max(1, |x|) is too coarse for a parameter known better than a few of them, and too
-    fine where -ln L is large or two parameters are almost fully correlated: rounding then enters. A Hessian whose
-    step error (_step_error) is at most SIGMA_STEP_TOL is returned as it is. Otherwise the differences are taken at
-    HESSIAN_WIDTHS conditional standard deviations (a quarter of it, repeatedly, for a parameter whose steps leave the
-    domain), with their h^2 error removed, and checked in the same way; the wide steps are for large counts. (None,
-    error) when none passes. A Hessian that is not positive definite with any of the steps is returned with None."""
+    fine for a wide one, where -ln L is large or where two parameters are almost fully correlated: rounding then enters, and can
+    remove a correlation at every such step. A Hessian whose step error (_step_error) is at most SIGMA_STEP_TOL, and whose sigmas
+    change by no more along its own principal axes (scaled_fit.sigma_change), is returned as it is. Otherwise the differences are taken
+    along the principal axes, in standard deviations (scaled_fit.scaled_hessian), and three of their estimates must agree in the
+    same way. (None, error) when none passes. A Hessian that is not positive definite with any of the steps is returned with None."""
     at = range(len(idx)) if watch is None else [list(idx).index(i) for i in watch]
-    n = len(idx)
     fixed = [1e-4 * max(1.0, abs(x[i])) for i in idx]
     first, error = _step_error(lambda scale: _hessian(f, x, idx, [scale * h for h in fixed]), at)
-    refused, sigma = None, None
-    if _inverse_hessian(first) is None:      # a flat direction or a saddle, or a step wider than the minimum or its domain
-        units = conditional_units(f, x, idx)
-        if all(u >= max(1.0, abs(x[i])) for u, i in zip(units, idx)):
-            return first, None
-        refused, sigma = first, [u * 1e-4 / STEP_WIDTH for u in units]
-    if error <= SIGMA_STEP_TOL:
-        return first, error
 
-    def extrapolated(steps, scale):
-        one, two = (_hessian(f, x, idx, [m * scale * h for h in steps]) for m in (1.0, 2.0))
-        return [[(4.0 * one[r][c] - two[r][c]) / 3.0 for c in range(n)] for r in range(n)]
-    sigma = sigma or [1.0 / math.sqrt(first[k][k]) for k in range(n)]
-    for width in HESSIAN_WIDTHS:
-        steps = [width * w for w in sigma]
-        for k, i in enumerate(idx):
-            while steps[k] > 1e-3 * sigma[k] and not all(
-                    math.isfinite(f([v + m * steps[k] if j == i else v for j, v in enumerate(x)])) for m in (-6.0, 6.0)):
-                steps[k] *= 0.25
-        hess, again = _step_error(lambda scale, _steps=steps: extrapolated(_steps, scale), at)
+    def inner(z):
+        w = list(x)
+        for i, v in zip(idx, z):
+            w[i] = v
+        return f(w)
+    if error <= SIGMA_STEP_TOL:
+        error = max(error, scaled_fit.sigma_change(inner, [x[i] for i in idx], first, at))
+        if error <= SIGMA_STEP_TOL:
+            return first, error
+    for found in scaled_fit.scaled_hessian(inner, [x[i] for i in idx]):
+        _, again = _step_error(lambda scale, _found=found: _found[int(scale) - 1], at)
         if again <= SIGMA_STEP_TOL:
-            return hess, again
+            return found[0], again
         error = min(error, again)
-    return (None, error) if refused is None else (refused, None)
+    return (first, None) if _inverse_hessian(first) is None else (None, error)
 
 
 def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:

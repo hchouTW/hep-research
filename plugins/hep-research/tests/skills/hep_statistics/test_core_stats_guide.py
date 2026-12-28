@@ -44,6 +44,7 @@ HELPERS = (
     "decisions",
     "distributions",
     "fit_diagnostics",
+    "scaled_fit",
     "multiplicity",
     "distribution_tests",
     "tail_estimation",
