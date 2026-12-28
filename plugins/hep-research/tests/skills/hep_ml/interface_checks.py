@@ -326,8 +326,9 @@ def manifest_problems(manifest: dict) -> list[str]:
     record = manifest.get("assignment")
     if record is None:
         return problems
-    problems += assignment_problems(record)
-    if problems or record["mode"] != "hash":
+    faults = assignment_problems(record)
+    problems += faults
+    if faults or record["mode"] != "hash":
         return problems
     for split, ids in manifest.items():
         if split in RESERVED_KEYS:
