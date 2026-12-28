@@ -251,6 +251,35 @@ def _weights(points, model_logs, cov_log, asym):
     return solve(cov_log, ident, error=ValueError, what='covariance')
 
 
+def lafferty_wyatt_centre(log_flux, lo, hi):
+    """The energy where a flux model equals its mean over the bin [lo, hi] (Lafferty and Wyatt 1995), for a falling, a
+    rising or a flat model. Several solutions (a maximum inside the bin): the one nearest to the logarithmic centre. A
+    flat model (ln J changes by less than 1e-5 in the bin) equals its mean everywhere: the limit of a power law of index
+    -> 0, ln x = mean of ln E over the bin, is used."""
+    n = 200
+    logs = [math.log(lo) + math.log(hi / lo) * k / n for k in range(n + 1)]
+    lj = [log_flux(lo * (hi / lo) ** (k / n)) for k in range(n + 1)]
+    if max(lj) - min(lj) < 1e-5:
+        return math.exp((hi * math.log(hi) - lo * math.log(lo)) / (hi - lo) - 1.0)
+    vals = [math.exp(v) * lo * (hi / lo) ** (k / n) for k, v in enumerate(lj)]  # integrate in log E: dE = E dlogE
+    mean = math.log(hi / lo) / n / 3 * (vals[0] + vals[-1] + 4 * sum(vals[1:-1:2]) + 2 * sum(vals[2:-1:2])) / (hi - lo)
+    above = [math.exp(v) > mean for v in lj]
+    cross = [k for k in range(n) if above[k] != above[k + 1]]
+    if len(cross) == 1:
+        a, b = lo, hi
+    else:
+        k = min(cross, key=lambda c: abs(c + 0.5 - n / 2))
+        a, b = math.exp(logs[k]), math.exp(logs[k + 1])
+        above = above[k:k + 2]
+    for _ in range(100):  # bisection for J(x) = mean
+        mid = math.sqrt(a * b)
+        if (math.exp(log_flux(mid)) > mean) == above[0]:
+            a = mid
+        else:
+            b = mid
+    return math.sqrt(a * b)
+
+
 def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, covariance=None, pivot=None,
                  edges=None, bin_centre='log-centre'):
     """Fit a single or continuous broken power law (sharp or smooth) to (E, J) points.
@@ -338,18 +367,7 @@ def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, cov
         model_logs = [logj(p[0]) for p in raw]
         if edges is not None and bin_centre == 'lafferty-wyatt':
             for i, (lo, hi) in enumerate(edges):
-                xs = [lo * (hi / lo) ** (k / 200) for k in range(201)]
-                vals = [math.exp(logj(x)) * x for x in xs]  # integrate in log E: dE = E dlogE
-                h = math.log(hi / lo) / 200
-                mean = h / 3 * (vals[0] + vals[-1] + 4 * sum(vals[1:-1:2]) + 2 * sum(vals[2:-1:2])) / (hi - lo)
-                a, b = lo, hi
-                for _ in range(100):  # the model falls with E: bisection for J(x) = mean
-                    mid = math.sqrt(a * b)
-                    if math.exp(logj(mid)) > mean:
-                        a = mid
-                    else:
-                        b = mid
-                raw[i][0] = math.sqrt(a * b)
+                raw[i][0] = lafferty_wyatt_centre(logj, lo, hi)
             positions = [p[0] for p in raw]
             model_logs = [logj(p[0]) for p in raw]
     ndf = len(raw) - n_par

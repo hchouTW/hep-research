@@ -85,5 +85,83 @@ class BrokenPowerLawTests(unittest.TestCase):
         self.assertTrue(json.loads(p.stdout)['break_free'])
 
 
+def bin_mean(g, lo, hi):
+    """Mean of E^-g over [lo, hi], closed form."""
+    if g == 1.0:
+        return math.log(hi / lo) / (hi - lo)
+    return (hi ** (1 - g) - lo ** (1 - g)) / ((1 - g) * (hi - lo))
+
+
+def exact_centre(g, lo, hi):
+    """Lafferty-Wyatt energy of E^-g: x^-g = mean; its limit for g -> 0 is ln x = mean of ln E."""
+    if g == 0.0:
+        return math.exp((hi * math.log(hi) - lo * math.log(lo)) / (hi - lo) - 1)
+    return bin_mean(g, lo, hi) ** (-1 / g)
+
+
+class LaffertyWyattTests(unittest.TestCase):
+    """Bin centres of rising, flat, index-1 and falling spectra: the closed form of a power law, and SciPy for a peak."""
+    INDICES = (-3.0, -1.0, -0.2, -1e-3, 0.0, 1e-3, 0.5, 1 - 1e-9, 1.0, 1 + 1e-6, 2.0, 2.7, 4.0)
+    EDGES = [1.0, 1.2, 1.5, 2.0, 3.0, 5.0, 9.0]
+
+    def fit(self, g, unit=1.0):
+        bins = [[a * unit, b * unit] for a, b in zip(self.EDGES, self.EDGES[1:])]
+        points = [[math.sqrt(a * b), bin_mean(g, a, b), 0.01 * bin_mean(g, a, b)] for a, b in bins]
+        return fit_spectrum(points, 'single', edges=bins, bin_centre='lafferty-wyatt'), bins
+
+    def test_index_and_centres_closed_form(self):
+        for g in self.INDICES:
+            with self.subTest(index=g):
+                out, bins = self.fit(g)
+                self.assertAlmostEqual(out['index'], g, delta=1e-4)
+                self.assertLess(out['chi2'], 1e-3)
+                for got, (a, b) in zip(out['point_energies'], bins):
+                    self.assertAlmostEqual(got / exact_centre(round(g, 5) if abs(g - 1) < 1e-4 else g, a, b), 1.0, delta=1e-4)
+
+    def test_energy_unit_does_not_matter(self):
+        for g in (-1.0, 0.0, 2.7):
+            ref = self.fit(g)[0]['index']
+            for unit in (1e-6, 1e9):
+                with self.subTest(index=g, unit=unit):
+                    self.assertAlmostEqual(self.fit(g, unit)[0]['index'], ref, delta=1e-8)
+
+    def test_mirror_of_a_falling_spectrum(self):
+        # J(E) rising: the bin average equals J at a point inside the bin, never at an edge
+        out, bins = self.fit(-1.0)
+        for x, (a, b) in zip(out['point_energies'], bins):
+            self.assertAlmostEqual(x, (a + b) / 2, delta=1e-5 * b)  # J = E: the arithmetic mean
+
+    def test_peak_inside_a_bin_against_scipy(self):
+        # J rises as E^1.5 up to E = 3 and falls as E^-2.5 above; bin means by quadrature, centres by a root search
+        try:
+            from scipy import integrate, optimize
+        except ImportError:
+            self.skipTest('SciPy is needed')
+
+        def flux(e):
+            return (e / 3.0) ** (1.5 if e < 3.0 else -2.5)
+        edges = [1.0, 1.3, 1.7, 2.2, 3.6, 5.0, 7.0, 10.0]
+        bins = [[a, b] for a, b in zip(edges, edges[1:])]
+        means = [integrate.quad(flux, a, b, points=[3.0] if a < 3 < b else None, epsabs=0, epsrel=1e-12)[0] / (b - a) for a, b in bins]
+        out = fit_spectrum([[math.sqrt(a * b), m, 0.01 * m] for (a, b), m in zip(bins, means)], 'broken', break_energy=3.0,
+                           edges=bins, bin_centre='lafferty-wyatt')
+        self.assertAlmostEqual(out['index_below'], -1.5, delta=1e-3)
+        self.assertAlmostEqual(out['index_above'], 2.5, delta=1e-3)
+        for x, (a, b), m in zip(out['point_energies'], bins, means):
+            roots = [optimize.brentq(lambda e: flux(e) - m, lo, hi) for lo, hi in ((a, min(b, 3.0)), (max(a, 3.0), b))
+                     if lo < hi and (flux(lo) - m) * (flux(hi) - m) < 0]
+            want = min(roots, key=lambda v: abs(math.log(v) - 0.5 * math.log(a * b)))
+            self.assertAlmostEqual(x / want, 1.0, delta=1e-4)
+
+    def test_control_a_falling_bisection_ends_on_the_edge_of_a_rising_spectrum(self):
+        # negative control: the old rule "J above the mean: go up" on J = E in [1, 9]
+        a, b = 1.0, 9.0
+        for _ in range(100):
+            mid = math.sqrt(a * b)
+            a, b = (mid, b) if mid > 5.0 else (a, mid)
+        self.assertAlmostEqual(math.sqrt(a * b), 1.0, delta=1e-9)
+        self.assertGreater(exact_centre(-1.0, 1.0, 9.0), 4.9)
+
+
 if __name__ == '__main__':
     unittest.main()
