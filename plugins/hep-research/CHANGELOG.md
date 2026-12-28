@@ -130,10 +130,12 @@ Software checks establish contract consistency only, not physical validity.
   lost in rounding; both tests are now free of the unit. **Changed results**: fits refused for this reason can be repeated. Fits that were accepted
   keep their verdict in the units tested (x ranges 1e-3 to 1e7).
 - sci-fix SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (S1, advisory SFA-2026-183; affected since 0.14.0): spectrum_transform.py: with the constant
-  within-bin shape a source bin with zero flux lost its uncertainty when merged with a neighbour (0.05 instead of 0.255), because the
-  finite-difference step was scaled to its value; the derivative of this linear transform is now exact. **Changed results**: results to repeat:
-  within_bin_shape constant and an input bin with zero flux or below 1e-7 of the largest value. Repeat the transform with the fixed version. Other
-  errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change.
+  within-bin shape, and in the default mode (one isotope, no --to-edges: mapped edges), a source bin with zero or very small flux lost its
+  uncertainty (0.05 instead of 0.255 when merged with a neighbour; 0 instead of 0.433 with mapped edges, where rounding leaves a sliver of the
+  neighbour), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact. **Changed results**:
+  results to repeat: no --to-edges with one isotope (within_bin_shape "exact (mapped edges)"), or within_bin_shape constant; and an input bin with
+  zero flux or below 1e-7 of the largest value. Repeat the transform with the fixed version. Errors outside the rule are identical in the default
+  mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change.
 - sci-fix CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (S1, advisory SFA-2026-184; affected since 0.11.0): cr_spectrum_powerlaw_fit.py --free-break: a
   best break at an end of the search range (second lowest to second highest energy) was printed as fitted with an uncertainty and exit 0 (true break
   11, printed 14.14 with index_below 2.58 instead of 2.0, chi2 0). There the break and the index beyond it are degenerate; they are now null, with
@@ -148,10 +150,12 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix PYHF-NUISANCE-ERROR-FIXED-STEP (S1, advisory SFA-2026-186; affected since 0.3.0): pyhf_nuisance_diagnostics.py: the Hessian used the step
   1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large
   likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps
-  are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is refused. **Changed results**: results to repeat:
-  poi_sigma_hessian below 0.02 or above 10; or poi_hat equal to the start value of the POI; or a rho in poi_correlations above 0.9 in size; or a
-  nominal signal yield above 1e5. Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal
-  strength is of order 1. Otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5.
+  are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is continued with Newton steps, or refused. **Changed results**:
+  results to repeat: poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1 poi_sigma_hessian of the start value of the POI (1 unless the
+  workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal signal yield above 1e5; or more than 1e6 observed events in a
+  channel. Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1. A
+  signal strength at its bound is accepted, as before. Otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less
+  than 6e-5.
 - sci-fix ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (S1, advisory SFA-2026-187; affected since 0.81.0): isotope_fraction.py: the ends of the
   profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the
   isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit.
