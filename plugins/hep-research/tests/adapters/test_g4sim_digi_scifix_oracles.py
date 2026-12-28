@@ -125,8 +125,124 @@ class BinomialMoments(BinaryCase):
         self.assertGreaterEqual(rejected, 3)
 
 
+    def test_fourth_moment_follows_the_symbolic_binomial(self):
+        """The mean of z^4 against 3 + k4 / k2^2, with the cumulants k2 and k4 derived by SymPy: the generating function of one trial is
+        SymPy's own (sympy.stats, Bernoulli), and N_b independent trials multiply its logarithm. Tolerance five standard errors of
+        the mean of z^4, sqrt(E z^8 - (E z^4)^2) = sqrt(105 - 9) for one event at these N, fixed before the first run; another seed
+        than the test of the mean and variance."""
+        import sympy
+        from sympy import stats
+
+        n = BTPE_EVENTS
+        p, t, trials = sympy.symbols("p t trials", positive=True)
+        log_generating = trials * sympy.log(stats.moment_generating_function(stats.Bernoulli("trial", p))(t))
+        k2, k4 = (sympy.diff(log_generating, t, order).subs(t, 0) for order in (2, 4))
+        fourth = 3 + k4 / k2 ** 2
+        for mean, probability in BTPE_CASES:
+            with self.subTest(mean=mean, p=probability):
+                counts, totals = self.draws(mean, probability, seed=403)
+                expected = float(fourth.subs({p: sympy.Rational(str(probability)), trials: int(mean)}))
+                got = math.fsum(z ** 4 for z in standardized(counts, totals, probability)) / n
+                self.assertLess(abs(got - expected), 5.0 * math.sqrt(96.0 / n), (got, expected))
+
+    def test_exchanging_the_two_channels_exchanges_the_counts(self):
+        """Invariant: with the efficiencies p and 1 - p exchanged, channel 0 follows the distribution that channel 1 had. The
+        variances of the standardized counts agree within five standard errors of their difference, and no count leaves 0 to N_b."""
+        n = BTPE_EVENTS
+        for mean, probability in BTPE_CASES:
+            with self.subTest(mean=mean, p=probability):
+                variances = []
+                for efficiency, seed in ((probability, 404), (1.0 - probability, 405)):
+                    counts, totals = self.draws(mean, efficiency, seed)
+                    self.assertTrue(all(0 <= r <= total for r, total in zip(counts, totals)))
+                    variances.append(moments(standardized(counts, totals, efficiency))[1])
+                self.assertLess(abs(variances[0] - variances[1]), 5.0 * math.sqrt(4.0 / n), variances)
+
+
+def wrapped(value: int) -> int:
+    """The integer that 64-bit two's-complement arithmetic leaves of value: the released binary's sums (negative control)."""
+    return (value + INT64) % (2 * INT64) - INT64
+
+
+def first_double_from(numerator: int, parts: int) -> float:
+    """The smallest double a with parts * a >= numerator, in exact integers (numerator / parts is above 2^53)."""
+    a = numerator / parts
+    while int(a) * parts >= numerator:
+        a = math.nextafter(a, 0.0)
+    while int(a) * parts < numerator:
+        a = math.nextafter(a, math.inf)
+    return a
+
+
 class Int64Boundary(BinaryCase):
     """Integer ranges (entry G4SIM-DIGI-INT64-RANGE)."""
+
+    def noiseless_job(self, bins: int) -> dict:
+        """N_b = E^L exactly, every photon detected, no dark counts and no noise: the photoelectrons are the sum over the bins."""
+        job = support.base_job(seed=501, channels=1, light_yield_per_MeV=1.0, resolution_scale=0.0)
+        job["efficiencies"] = {str(b): [1.0] for b in range(bins)}
+        job["sensor"] = {**job["sensor"], "excess_noise": 0.0, "dark_rate_per_ns": 0.0}
+        job["electronics"] = {**job["electronics"], "noise_sigma": 0.0, "threshold": 0.0, "lsb": 1.0}
+        return job
+
+    def test_equal_bins_are_summed_exactly_up_to_the_closed_form_limit(self):
+        """Analytic: a signed type of width 64 holds -2^63 to 2^63 - 1 (C++ draft N4861, 6.8.1 paragraph 1), so m bins of a photons
+        each have a photoelectron number exactly when a < 2^63 / m. For m = 1 to 8: the last double below that limit gives m a, the
+        first one at or above it is refused, and so is the first one at or above 2^64 / m (m >= 3), where a wrapped sum is a
+        small number with nothing else to show the error (negative control: wrapped). digitize.py is not used."""
+        for m in range(1, 9):
+            limit = first_double_from(INT64, m)
+            values = [math.nextafter(limit, 0.0), limit] + ([first_double_from(2 * INT64, m)] if m >= 3 else [])
+            for a in values:
+                total = m * int(a)
+                with self.subTest(bins=m, a=a):
+                    self.assertEqual(wrapped(total) == total, total < INT64)
+                    if total >= 2 * INT64:
+                        self.assertTrue(0 <= wrapped(total) < INT64 / 1000)
+                    got = self.run_binary(self.noiseless_job(m), [(0, 3, b, a, 0.0, 0) for b in range(m)])
+                    if total < INT64:
+                        self.assertEqual(got.code, 0, got.stderr)
+                        self.assertEqual([row[3] for row in got.rows], [total])
+                    else:
+                        self.assertEqual(got.code, 2, f"C++ exit {got.code}, rows {got.rows}: {got.stderr}")
+                        self.assertIn("int64-range", got.stderr)
+
+    def test_negative_codes_scale_with_the_lsb_down_to_minus_2_63(self):
+        """Analytic: code = signal / lsb truncated toward zero, so with lsb = 2^-60 a signal of about -1 to -4 is an exact integer c, and
+        lsb = 2^-(60 + j) gives c 2^j, which a signed type of width 64 holds down to -2^63 (N4861, 6.8.1 paragraph 1); below
+        that the code is refused. The released binary gave -9e18 for every code below -9e18."""
+        job = self.noiseless_job(1)
+        job["electronics"] = {**job["electronics"], "noise_sigma": 1.0, "threshold": -1e9, "bits": 62}
+        rows = [(event, 3, 0, 0.0, 0.0, 0) for event in range(200)]
+        at_lsb = lambda j: {**job, "electronics": {**job["electronics"], "lsb": 2.0 ** -(60 + j)}}  # noqa: E731
+        got = self.run_binary(at_lsb(0), rows)
+        self.assertEqual(got.code, 0, got.stderr)
+        codes = {row[0]: row[5] for row in got.rows if row[5] is not None and -2 ** 62 < row[5] < -2 ** 60}
+        self.assertGreater(len(codes), 10)
+        outcomes = {"equal": 0, "refused": 0}
+        for event, code in codes.items():
+            for j in (1, 2, 3):
+                with self.subTest(event=event, j=j):
+                    one = self.run_binary(at_lsb(j), [rows[event]])
+                    if code * 2 ** j >= -INT64:
+                        self.assertEqual((one.code, one.rows and one.rows[0][5]), (0, code * 2 ** j), one.stderr)
+                        outcomes["equal"] += 1
+                    else:
+                        self.assertEqual(one.code, 2, f"C++ exit {one.code}, rows {one.rows}: {one.stderr}")
+                        self.assertIn("int64-range", one.stderr)
+                        outcomes["refused"] += 1
+        self.assertTrue(all(outcomes.values()), outcomes)
+
+    def test_order_and_partition_of_the_bins_do_not_matter(self):
+        """Invariant: the photoelectrons of a channel depend on the total only, not on the order of the bins or on how it is split."""
+        parts = (2 ** 61, 2 ** 60, 2 ** 53, 0)
+        totals = set()
+        for order in itertools.permutations(parts):
+            got = self.run_binary(self.noiseless_job(4), [(0, 3, b, float(a), 0.0, 0) for b, a in enumerate(order)])
+            self.assertEqual(got.code, 0, got.stderr)
+            totals.add(got.rows[0][3])
+        one = self.run_binary(self.noiseless_job(1), [(0, 3, 0, float(sum(parts)), 0.0, 0)])
+        self.assertEqual(totals, {one.rows[0][3]})
 
     def test_every_pair_of_boundary_photon_numbers(self):
         """Every ordered pair (a, b) of BOUNDARY as the photon numbers of two bins of one channel (36 jobs). With resolution_scale 0, light
