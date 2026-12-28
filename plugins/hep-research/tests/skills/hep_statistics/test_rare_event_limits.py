@@ -1047,10 +1047,12 @@ class Rolke(unittest.TestCase):
                 self.assertAlmostEqual(second.x[2] * s2 / (first.x[2] * s1), 1.0, delta=0.01)
 
     def test_pre_fix_emulation_prints_an_end_inside_the_interval(self):
-        """Negative control emulating the pre-fix code (no converged fit is replaced): OFF 200 at tau 0.5, 1 of 1 trials,
-        n 30000, CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
+        """Negative control emulating the pre-fix code (no converged fit is replaced, and the core fit accepts a point
+        beside a narrow minimum as before INTERVALS-PROFILE-STEP-TOO-COARSE): OFF 200 at tau 0.5, 1 of 1 trials, n 30000,
+        CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
         setup = R.RolkeSetup(30000, off=200, tau=0.5, eff_trials=1, eff_passed=1)
-        with mock.patch.object(R, "EDM_TOL", math.inf, create=True):
+        with mock.patch.object(R, "EDM_TOL", math.inf, create=True), \
+                mock.patch.object(R.iv, "_resolved_fit", R.iv.newton_fit):
             out, _ = R.rolke(setup, 0.99999, None)
         end = out["not_used"]["rolke_asymptotic"]["upper"]
         prob = R._RolkeProblem(setup.model(), setup)
