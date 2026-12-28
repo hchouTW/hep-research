@@ -263,12 +263,12 @@ class ClassicalTests(unittest.TestCase):
         self.assertEqual(len(fit["change_with_half_the_step"]["amplitude"]), 7)
 
     def test_delay_of_an_absent_second_pulse(self):
-        """W25: with all targets the default scan is never refused, although an absent pulse has no delay, and a scan that is
+        """W25: with all targets the default scan is never refused, although the fit may see no second pulse, and a scan that is
         too coarse always is. W26: the limit, with a derivative written here, and the pulses without a delay."""
-        for probability in (1.0, 0.5):
+        for probability in (0.5, 1.0):  # with 0.5 the delay is no target
             for noise in (wave.WHITE, {"sigma": 1.0, "correlation": 0.5}):
                 config = wave.read_config({"second_pulse": {"probability": probability}, "noise": noise,
-                                           "targets": ["amplitude", "second_amplitude", "second_delay"]})
+                                           "targets": ["amplitude", "second_amplitude", "second_delay"][:2 + (probability == 1)]})
                 for seed in range(3):
                     with self.subTest(probability=probability, noise=noise, seed=seed):
                         pulses = wave.generate_pulses(config, 3000, seed, (3, 1))
@@ -291,6 +291,10 @@ class ClassicalTests(unittest.TestCase):
             return values, step
         with unittest.mock.patch.object(wave, "_fitted", blind), self.assertRaisesRegex(wave.InputError, "RMS error of second_amplitude"):
             wave.classical_estimates({**only, "fit_grid": 61}, config, pulses, None)
+        for level, advice in ((14.0, "finer scan does not help: use the target amplitude only"), (1e6, "raise fit_grid$")):  # W29
+            cut = wave.saturated_samples(pulses["waveforms"], level)
+            with unittest.mock.patch.object(wave, "_fitted", blind), self.assertRaisesRegex(wave.InputError, advice):
+                wave.classical_estimates({**only, "fit_grid": 61}, config, pulses, cut)
         covariance = wave.noise_covariance(noise, 10)
         tau, u = 1.8, np.maximum((np.arange(10) - 1.2 - 2.0) / 1.8, 1e-300)  # a pulse that starts 2 later
         for usable in (np.arange(10), np.r_[0:4, 6:10]):
@@ -645,13 +649,13 @@ class NetworkTests(unittest.TestCase):
 
     def test_errors_of_the_delay(self):
         """W26: network and fit are compared on the pulses whose delay the fit can tell, and on no others."""
-        config = wave.read_config({"second_pulse": {"probability": 0.5}, "noise": wave.WHITE, "test_pulses": 3000, "bins": 5,
+        config = wave.read_config({"second_pulse": {}, "noise": wave.WHITE, "test_pulses": 3000, "bins": 5,
                                    "targets": ["second_delay", "amplitude"],
                                    "training": {"pulses": 3000, "validation_pulses": 500, "epochs": 1}})
         report, state, metadata = wave.run_study(config, 5)
         found, targets = report["samples"]["nominal"], report["samples"]["nominal"]["targets"]
         missing = found["fit"]["second_delay_undetermined"]["pulses"]
-        self.assertGreater(missing, 300)
+        self.assertGreater(missing, 10)
         self.assertEqual([targets[t]["without_classical_estimate"] for t in ("second_delay", "amplitude")], [missing, 0])
         pulses = wave.generate_pulses(config, 3000, 5, (3, 1))
         fitted = wave.classical_estimates(config, config, pulses, None)[0]["template_fit"]["second_delay"]
@@ -774,6 +778,20 @@ class RefusalTests(unittest.TestCase):
             with self.subTest(change=change):
                 with self.assertRaisesRegex(wave.InputError, word):
                     wave.read_config(change)
+
+    def test_delay_needs_a_second_pulse(self):
+        """W28: the target second_delay needs probability 1, in training and in every test sample."""
+        half, whole = {"probability": 0.5}, {"probability": 1.0}
+        for targets in (["second_delay"], ["amplitude", "second_amplitude", "second_delay"]):
+            for change, where in (({"second_pulse": half}, "^second_pulse"),
+                                  ({"second_pulse": half, "test_samples": {"a": {"second_pulse": whole}}}, "^second_pulse"),
+                                  ({"second_pulse": whole, "test_samples": {"a": {"second_pulse": half}}}, "^test_samples.a.second_pulse")):
+                with self.subTest(targets=targets, change=change):
+                    with self.assertRaisesRegex(wave.InputError, where + r"\.probability.*absent pulse is not defined; take probability 1, "
+                                                                         "or leave second_delay out"):
+                        wave.read_config({**change, "targets": targets})
+            wave.read_config({"second_pulse": whole, "targets": targets})
+        wave.read_config({"second_pulse": half, "targets": ["amplitude", "second_amplitude"]})
 
     def test_examples_and_printed_configuration(self):
         """Every example is valid, and its printed form gives the same configuration."""

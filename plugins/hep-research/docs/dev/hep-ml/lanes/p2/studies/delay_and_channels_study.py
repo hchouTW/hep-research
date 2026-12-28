@@ -2,7 +2,7 @@
 
   delay_and_channels_study.py run TASK OUT      tasks 0-9: fits for two seeds, one training with all targets, one with channels
   delay_and_channels_study.py collect FOLDER COMMIT    adds the files of the tasks and prints the rows
-Run from plugins/hep-research."""
+Run from plugins/hep-research, at commit 45210a10c: since review round 3 its cases with probability 0.5 are refused."""
 import json
 import sys
 from pathlib import Path

@@ -24,6 +24,12 @@ Free times: the reference must be converged, or the network seems to win. The fi
 with half that step; if an RMS error differs by more than a third of its statistical error, the comparison is refused.
 A second pulse that is fitted as absent, or too small to say anything about its delay, has no fitted delay: such pulses are
 left out of the errors of second_delay, for the network too, and counted in fit.second_delay_undetermined.
+With second_pulse.probability below 1 the target second_delay is refused, because the delay of an absent pulse is not defined:
+take probability 1, or leave the target out. second_amplitude is allowed, an absent pulse has amplitude 0. Its errors are then a
+mixture of small ones (no second pulse) and large ones, not Gaussian, so about 82% and not 68% of the pulses lie within one sigma
+(probability 0.5), and the warning on the coverage is no fault of sigma.
+Saturation with a second pulse: the unsaturated samples may not fix the second amplitude of some pulses. The fit then does not
+converge for second_amplitude and second_delay, and a finer scan does not help: use the target amplitude only.
 Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
 the extreme pulls, but they do not restore the coverage: on held-out channels of the example about 60% of the pulses lie
 within one sigma (55% to 73%, depending on the seed), and leaving flagged pulses out changes that by about one percent. Read the coverage
@@ -191,6 +197,7 @@ def read_config(changes: dict) -> dict:
     targets = config["targets"]
     if not isinstance(targets, list) or not targets or not all(t in free for t in targets) or len(set(targets)) != len(targets):
         raise InputError(f"targets: need different names out of {free} (what varies in this configuration), not {targets!r}")
+    _check_delay_defined(config, "")
     if not isinstance(config["test_samples"], dict) or not config["test_samples"]:
         raise InputError("test_samples: need an object with at least one name")
     for name, change in config["test_samples"].items():
@@ -201,7 +208,14 @@ def read_config(changes: dict) -> dict:
             raise InputError(f"{where}: the saturation level must be that of training, which the network is given")
         if any(t.startswith("second") for t in targets) and not sample["second_pulse"]:
             raise InputError(f"{where}: no second pulse, so no truth for the targets {targets}")
+        _check_delay_defined(sample, where + ".", targets)
     return config
+
+
+def _check_delay_defined(config: dict, where: str, targets=None) -> None:
+    if "second_delay" in (targets or config["targets"]) and config["second_pulse"]["probability"] < 1:
+        raise InputError(f"{where}second_pulse.probability: must be 1 for the target second_delay, because the delay of an absent "
+                         "pulse is not defined; take probability 1, or leave second_delay out of the targets")
 
 
 def sample_config(config: dict, name: str, change: dict) -> dict:
@@ -888,9 +902,13 @@ def classical_estimates(config: dict, sample: dict, pulses: dict, saturated) -> 
         for name, parts in facts["fit"]["change_with_half_the_step"].items():
             for part, (change, limit) in parts.items():
                 if not change <= limit:
+                    advice = "raise fit_grid"
+                    if name.startswith("second") and saturated is not None and saturated.any():
+                        advice = ("the unsaturated samples may not fix the second amplitude of some pulses, and then a finer scan does "
+                                  "not help: use the target amplitude only")
                     raise InputError(f"the template fit is not converged with fit_grid {steps}, so it is no fair reference: half the "
                                      f"step changes the RMS error of {name} ({part}) by {change:.2%}, more than {limit:.2%}; "
-                                     "raise fit_grid")
+                                     + advice)
         return {"template_fit": values}, facts
     value, error = filter_estimate(x, shape, covariance, saturated)
     out = {"optimal_filter_nominal_shape" if sample["channels"] else "optimal_filter": {"amplitude": value}}

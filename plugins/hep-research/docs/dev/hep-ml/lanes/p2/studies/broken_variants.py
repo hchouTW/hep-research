@@ -1,6 +1,6 @@
 """Broken variants of waveform_regressor.py: each must be caught by at least one test of the lane.
 
-  broken_variants.py TASK NTASKS OUT      runs every NTASKS-th variant on a copy of the plugin and writes OUT/variants-TASK.json
+  broken_variants.py TASK NTASKS OUT [FIRST]    runs every NTASKS-th variant, from number FIRST on, on a copy of the plugin and writes OUT/variants-TASK.json
 Run from plugins/hep-research."""
 import json
 import os
@@ -59,12 +59,16 @@ VARIANTS = {  # name: (text, replacement, test classes to run)
     "delay undetermined only at amplitude 0": ("* (high - low) > math.sqrt(12))", "> 0)", FAST),
     "limit of the delay counts saturated samples": ("in _patterns(saturated, *slope.shape)", "in _patterns(None, *slope.shape)", FAST),
     "pulse seen by one fit only not checked": ('"second_delay" in names and "second_amplitude" not in names', "False", FAST),
+    "delay of absent pulses trained": ('    _check_delay_defined(config, "")\n', "", FAST),
+    "delay of absent pulses tested": ('        _check_delay_defined(sample, where + ".", targets)\n', "", FAST),
+    "finer scan advised for saturated pulses": ("saturated is not None and saturated.any()", "False", FAST),
+    "saturation blamed without saturated samples": ("saturated is not None and saturated.any()", "saturated is not None", FAST),
 }
 
 
-def main(task, tasks, out):
+def main(task, tasks, out, first=0):
     results = {}
-    for name in list(VARIANTS)[task::tasks]:
+    for name in list(VARIANTS)[first:][task::tasks]:
         text, replacement, classes = VARIANTS[name]
         copy = Path(os.environ["TMPDIR"], f"variant-{task}")
         shutil.rmtree(copy, ignore_errors=True)
@@ -89,4 +93,4 @@ def main(task, tasks, out):
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]))
+    sys.exit(main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], int((sys.argv + [0])[4])))

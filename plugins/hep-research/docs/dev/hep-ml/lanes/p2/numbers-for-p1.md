@@ -23,7 +23,7 @@ Last bin of width sigma_F at the upper edge of the training range, in units of s
 - At least 3 sigma_F inside the range, and corrected for the slope of the response, network and filter have the same resolution: ratio
   1.000 (0.001). The information bound allows no value below 1.
 - The bias at the edge does not show in the pull of the whole sample: width 1.00 (0.00), 68% within one sigma.
-- With 60,000 training pulses instead of 200,000, the edge spread of the dense network was up to 0.14 sigma_F above the ideal, while
+- With 60,000 training pulses instead of 200,000, the edge spread of the dense network was up to 0.15 sigma_F above the ideal, while
   the resolution inside the range did not change: the edges need the most pulses.
 
 ## Noise (example `noise`: trained on white noise, tested on noise with correlation 0.7 per sample)
