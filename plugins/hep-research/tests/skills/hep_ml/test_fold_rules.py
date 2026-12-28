@@ -75,9 +75,10 @@ class PresentCodeTests(unittest.TestCase):
         for names, columns in ((["event"], [numbers]), (["event"], [texts]), (["run", "event"], [runs, numbers]),
                                (["run", "event"], [texts, numbers])):
             table = dict(zip(names, columns))
-            keys, _, folds = train_bdt.event_keys(table, {"event_number": names, "folds": 5}, 200)
+            keys, how, folds = train_bdt.event_keys(table, {"event_number": names, "folds": 5}, 200)
             got = rules.assign_event_folds(columns, 5)
-            self.assertEqual((got["keys"], got["folds"]), (keys, folds))
+            method = how["method"] if isinstance(how, dict) else how
+            self.assertEqual((got["keys"], got["method"], got["folds"]), (keys, method, folds))
             self.assertEqual([rules.is_validation(k, 0.25) for k in keys], [train_bdt.is_validation(k, 0.25) for k in keys])
 
 
