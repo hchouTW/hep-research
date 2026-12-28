@@ -20691,7 +20691,8 @@
    "id": "GATE-CORRECTION-SPELLING-NOT-READ",
    "title": "contracts/comparison/gate.py compared the effects of the data's corrections[], of the plan and of the prediction's included_corrections with each other in their exact spelling. The same effect in another case or with other separators (efficiency, Efficiency) was taken for another effect, so a correction applied twice gave 'comparable' without a message, also for unfolded data. The names are compared without case and separators now, as for the data's included_corrections",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.93.0",
     "detail": "comparison gate, spelling of corrections (review of PR #534)"
    },
    "severity": "S2",
@@ -20826,7 +20827,8 @@
    "id": "GATE-TOP-LEVELS-NOT-CORRECTED",
    "title": "contracts/comparison/gate.py did not count the levels top-of-instrument and top-of-atmosphere as corrected, although vocab/core.json defines both as corrected for detector effects or the atmosphere. For such data, the usual levels of published cosmic-ray fluxes, an effect in corrections[] that the plan applied to the prediction too gave 'comparable' without a message, and one in included_corrections only a note. Both are a mismatch now, and so is an effect in corrections[] that the prediction itself includes without a plan. At detector level and at a profile's own level an effect in corrections[] gives a note",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.93.0",
     "detail": "comparison gate, corrected levels (review of PR #534; maintainer decision 2026-12-27)"
    },
    "severity": "S2",
@@ -20982,7 +20984,8 @@
    "id": "GEANT4-LOSS-SE-OWN-MEAN",
    "title": "geant4_benchmarks.py divided the standard error of the stopping-power benchmark by the mean energy loss of the same run, not by the reference. The shift between a control and the nominal is (control - nominal) / reference, so the standard error of the shift and the detection limit were too small for positive controls and too large for negative ones. Both are in units of the reference now, as the program rule A1.10 says and as the range and most-probable-loss benchmarks did already",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.93.0",
     "detail": "Geant4 stopping-power benchmark, detection limit (found while raising the evidence of GEANT4-DETECTION-LIMIT)"
    },
    "severity": "S1",
