@@ -36772,6 +36772,235 @@
     "synthetic inputs only"
    ],
    "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-202. Not signed off."
+  },
+  {
+   "id": "CLS-ASYMPTOTIC-TAIL",
+   "title": "core/stats/likelihood_limits.py _cls_asymptotic: CLs = p_mu / (1 - p_b) was a ratio of two 1 - Phi, rounding noise where the data disfavour the tested signal by about 7 sigma more than the background-only Asimov data set does, and was set to 1 beyond 8.3 sigma. The search for the limit crosses such values also for ordinary data with shared nuisances: a card with its best fit at mu 0.84 gave 3.764 instead of 1.056. Two bins with 60 events each over 125 gave 0.19 instead of 2.81, n = 0 with b = 880 gave 158620 instead of 2.99, with status ok. Beyond 4 sigma the ratio is taken in closed form with erfcx",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_falls_with_the_signal",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_data_near_the_model_with_a_false_step_in_the_search",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_multibin_limit_far_below_the_background",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_negative_control_the_old_ratio",
+    "tests/core/test_intervals_cls_tail.py::TestTail::test_the_two_forms_agree_where_they_meet"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+     "basis": "third-party",
+     "detail": "the closed form of the count with a known background, with scipy.stats.norm.logsf and brentq",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+     "basis": "third-party",
+     "detail": "the definition of the normal tail: the ratio of the integrals of the density by mpmath's adaptive quadrature with 30 digits, 300 ordinary data sets and 100 in the tail",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "de022638fc3ee2d18a9f57975992a77405705ef5",
+    "fix": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf",
+    "follow_up": [
+     "8e58fdc43f5763952646062d3d4b4a05db2e5e0e",
+     "99eddb10be27cc997f02c6b9dd548caf6788ea8a"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_falls_with_the_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_data_near_the_model_with_a_false_step_in_the_search",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_multibin_limit_far_below_the_background",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_negative_control_the_old_ratio",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_cls_tail.py::TestTail::test_the_two_forms_agree_where_they_meet",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/likelihood_limits.py::_cls_asymptotic",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_falls_with_the_signal",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_data_near_the_model_with_a_false_step_in_the_search",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_multibin_limit_far_below_the_background"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_cls_asymptotic",
+     "mutation": "other",
+     "detail": "the closed form starts at 8.5 sigma only",
+     "killed_by": [
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_falls_with_the_signal",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_cls_asymptotic",
+     "mutation": "other",
+     "detail": "the exponent is q instead of q / 2",
+     "killed_by": [
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_multibin_limit_far_below_the_background",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_the_two_forms_agree_where_they_meet"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_cls_asymptotic",
+     "mutation": "other",
+     "detail": "both tails at the same point",
+     "killed_by": [
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_against_the_integrals_of_the_density",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_cls_within_the_mills_bounds",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_limit_far_below_the_background_against_scipy",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_multibin_limit_far_below_the_background",
+      "tests/core/test_intervals_cls_tail.py::TestTail::test_the_two_forms_agree_where_they_meet"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; the oracles were written by the assistant",
+    "the asymptotic formula itself is not a good approximation for a few events; only its evaluation is corrected"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-204."
   }
  ],
  "documentation_fixes": [

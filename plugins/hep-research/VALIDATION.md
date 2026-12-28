@@ -10300,6 +10300,39 @@ Open, not fixed:
 
 Not tested: real data; coverage. The random inputs are synthetic. Passing checks show software consistency, not physical validity.
 
+### Fifth part (branch fix/ninth-units)
+
+**CLS-ASYMPTOTIC-TAIL (S1, SFA-2026-204, `8c55a85ec`)**, ninth review, "Outside normal input", and F2 of the tenth review. The asymptotic CLs was a
+ratio of two 1 - Phi, whose rounding error is 1e-16 whatever their size. For q-tilde above the Asimov value and more than 4 sigma of deficit it is now
+exp(-q / 2) erfcx(x1 / sqrt 2) / erfcx(x2 / sqrt 2), since the squares of the two arguments differ by q.
+
+| Test in `tests/core/test_intervals_cls_tail.py` | Parent | Now |
+|---|---|---|
+| test_cls_against_the_integrals_of_the_density | fail (assertion) | pass |
+| test_cls_falls_with_the_signal | fail (assertion) | pass |
+| test_cls_within_the_mills_bounds | fail (assertion) | pass |
+| test_data_near_the_model_with_a_false_step_in_the_search | fail (assertion) | pass |
+| test_limit_far_below_the_background_against_scipy | fail (assertion) | pass |
+| test_multibin_limit_far_below_the_background | fail (assertion) | pass |
+| test_negative_control_the_old_ratio | pass | pass |
+| test_the_two_forms_agree_where_they_meet | pass | pass |
+
+Mutants, all killed: the parent's code; the closed form starts at 8.5 sigma only; the exponent is q instead of q / 2; both tails at the same point.
+
+Against mpmath with 60 digits, 600 random pairs (q, q_A) each: deficits below 3.99 sigma, all equal to the old value bit for bit, error at most 2e-12;
+4 to 1000 sigma, error at most 1e-13 (old: up to 1). End to end, 600 random runs of `cls`, `pcl` and `multibin-limit` with ordinary data against the
+parent: every compared output identical. 240 counts 3 to 12 sigma (Gaussian) below the background: 87 old limits were wrong by more than 1e-3, all
+above 7.5 sigma (likelihood). 160 random cards like the one of the tenth review (one or three background templates, two or three shared nuisances,
+pseudo-data at random nuisance values) that both versions accept: two old limits were 5.0 and 6.3 times too high, 154 are identical, the others agree
+within 1e-3. The rule of the advisory flags 46 of the 160, among them both wrong ones. 0.81.0 and 0.93.0 refuse the card of the review (exit 1): the
+fits of de022638f reach it. They print the wrong limits of the counts.
+
+Two smaller findings, no ledger entry: the warning for a missing CLs+b limit (B1) adds no number and changes no status; a limit beyond the POI's bound
+(B2) was refused before and is refused now with a reason. Tests: `tests/core/test_intervals_cls_range.py`.
+
+Not changed: `poisson_diagnostics.py cls-limit` ends in a traceback for a count whose P(N <= n | b) is below 1e-308 (n = 0, b = 800); `intervals.py
+lrt` prints p = 0 beyond 8.3 sigma (1 - Phi).
+
 ## STEP-SIZE-OTHER (2026-12-28, login node, E6; pyhf rows with pyhf 0.7.6): absolute steps and tolerances in the adapters and in hep-measurement and hep-computing scripts
 
 One audit, twelve corrections (advisories SFA-2026-180 to SFA-2026-189). Common cause but for the first and the break: a finite-difference step, a search resolution or a

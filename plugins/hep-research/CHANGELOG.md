@@ -13,6 +13,14 @@ Software checks establish contract consistency only, not physical validity.
   refused outside 1e-4 to 0.1 signal events. An empty interval has the status `incomplete` (exit 3), also when no signal value accepts the count. The
   default search ends at the POI's upper bound, where it was refused. `resonance_search.py interference-interval`: a grid value on the positivity
   bound moves by rounding only, for a `g_range` below 1e-9 too.
+- sci-fix CLS-ASYMPTOTIC-TAIL (S1, advisory SFA-2026-204; affected since 0.5.0, `intervals.py cls` since 0.81.0): the observed asymptotic CLs limit no
+  longer jumps to a false step of CLs. **Changed results**: 1.056 instead of 3.764 for ordinary data (three background templates that share three
+  nuisances), 2.81 instead of 0.19 (two bins, 60 events over 125 each), 2.99 instead of 158620 (0 events over 880). Repeat an observed limit of
+  `intervals.py cls`, `multibin-limit`, `shape-limit` or `expected_bands.py asymptotic-limit-bands` when its CLs+b limit lies below the median
+  expected CLs+b limit.
+- `intervals.py cls` and `pcl` (asymptotic): a CLs+b limit or band not found because `--poi-range` is short is named in the warning
+  `limit-beyond-grid`; the status does not change. A CLs limit beyond the POI's upper bound is named in the refusal (exit 2, before: `fit_failed`). A
+  `--poi-range` that ends below the limit no longer causes a refusal when the limits lie below the POI's upper bound.
 - sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
   `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
   "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`
