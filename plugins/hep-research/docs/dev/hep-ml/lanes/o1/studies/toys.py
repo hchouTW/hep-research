@@ -101,10 +101,10 @@ def planted(kind):
 
 
 def one_file_per_process(rng, folder):
-    process = np.repeat([0, 1, 2], 20)
-    columns = runs_table(rng, 60, 100, 0.3, (process == 0).astype(int))
-    columns["x2"] += 0.7 * (process == 1)[columns["run"]]
-    columns["process"] = columns["file"] = np.array(["signal", "top", "qcd"])[process][columns["run"]]
+    process_of_run = np.repeat([0, 1, 2], 20)
+    columns = runs_table(rng, 60, 100, 0.3, (process_of_run == 0).astype(int))
+    columns["x2"] += 0.7 * (process_of_run == 1)[columns["run"]]
+    columns["process"] = columns["file"] = np.array(["signal", "top", "qcd"])[process_of_run][columns["run"]]
     return short(examine(folder, {**columns, "part": split_by_run(rng, columns)}, *BASE, "--process-column", "process", "--source-column",
                          "file", "--split-column", "part"))
 
@@ -162,11 +162,11 @@ def split_toy(kind):
 
 def source_toy(kind):
     def make(rng, folder):
-        process = np.repeat([0, 1], 40)
-        columns = runs_table(rng, 80, 50, 0.3, process)
-        file = np.tile(np.repeat([0, 1], 20), 2) + 2 * process
+        process_of_run = np.repeat([0, 1], 40)
+        columns = runs_table(rng, 80, 50, 0.3, process_of_run)
+        file = np.tile(np.repeat([0, 1], 20), 2) + 2 * process_of_run
         columns["x4"] += 0.7 * (file == 1)[columns["run"]] * (kind != "clean")
-        columns.update(file=file[columns["run"]], process=process[columns["run"]])
+        columns.update(file=file[columns["run"]], process=process_of_run[columns["run"]])
         options = ("--source-column", "file", *(("--process-column", "process") if kind != "no-process" else ("--ignore-columns", "process")))
         return short(examine(folder, columns, *BASE, *options, "--skip", "sentinels,constant,features,keys,duplicates,permuted,split"))
     return make

@@ -337,11 +337,11 @@ class PermutedLabelTests(ToolCase):
         rng = np.random.default_rng(13)
         units = np.repeat(np.arange(200), rng.integers(1, 5, 200))
         of_unit = rng.integers(0, 3, 200)
-        new = tool.permuted_labels(np, of_unit[units], units, rng)
-        per_unit = [set(new[units == u].tolist()) for u in range(200)]
+        shuffled = tool.permuted_labels(np, of_unit[units], units, rng)
+        per_unit = [set(shuffled[units == u].tolist()) for u in range(200)]
         self.assertEqual({len(s) for s in per_unit}, {1})
         self.assertEqual(sorted(s.pop() for s in per_unit), sorted(of_unit.tolist()))
-        self.assertGreater((new != of_unit[units]).mean(), 0.5)
+        self.assertGreater((shuffled != of_unit[units]).mean(), 0.5)
         mixed = tool.permuted_labels(np, np.tile([0, 1], 100), np.repeat(np.arange(100), 2), rng)  # both classes in each event
         self.assertEqual(mixed.reshape(-1, 2).sum(axis=1).tolist(), [1] * 100)
         self.assertGreater(len(set(mixed[::2].tolist())), 1)  # the place in the event tells nothing
@@ -404,9 +404,9 @@ class RecognitionTests(ToolCase):
         rng = np.random.default_rng(16)
         run = np.repeat(np.arange(80), 25)
         file = np.array(["a", "b", "c", "d"])[run // 20]
-        process = np.where(run < 40, "top", "qcd")
-        x = rng.normal(size=2000) + 3.0 * (process == "top") + shift * (file == "b")
-        return {"label": (process == "top").astype(int), "run": run, "file": file, "process": process, "x": x}
+        process_names = np.where(run < 40, "top", "qcd")
+        x = rng.normal(size=2000) + 3.0 * (process_names == "top") + shift * (file == "b")
+        return {"label": (process_names == "top").astype(int), "run": run, "file": file, "process": process_names, "x": x}
 
     def test_source(self):
         options = (*self.ONLY, "--group-column", "run", "--source-column", "file", "--process-column", "process")
@@ -419,11 +419,11 @@ class RecognitionTests(ToolCase):
 
     def test_source_without_a_process_is_reported_only(self):
         columns = self.sources(shift=5.0)
-        process = columns.pop("process")
+        process_names = columns.pop("process")
         report = self.run_tool("--events", self.table(**columns), *self.ONLY, "--group-column", "run", "--source-column", "file", code=0)
         record = report["checks"]["source"]
         self.assertEqual((record["status"], len(record["findings"])), ("reported-only", 1))
-        paths = [self.table(f"{p}.npz", **{k: v[process == p] for k, v in columns.items()}) for p in ("top", "qcd")]
+        paths = [self.table(f"{p}.npz", **{k: v[process_names == p] for k, v in columns.items()}) for p in ("top", "qcd")]
         report = self.run_tool("--events", *paths, *self.ONLY, "--ignore-columns", "file,run", code=0)
         self.assertEqual((report["rows"], report["checks"]["source"]["status"]), (2000, "reported-only"))
 
