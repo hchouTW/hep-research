@@ -187,4 +187,5 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-28 T9 E-R2 paused by the user ("stop new jobs and stable finish current jobs"): the waiting reviews of array 9151248 are held, the running ones ended by themselves. Three reviews were cut by the usage limit on 2026-12-27 at about 23:59 UTC (window full with the first pacing); each has its one rerun left. Nothing is started before the user says so
 2026-12-28 T9 E-R2 resumed by the user ("resume E-R2, continue this task"): er2_pace.sh paces array 9151248 again and releases it when the five-hour window has reset (05:30 UTC). The three interrupted reviews are submitted again after the array has ended
 2026-12-28 T9 results of E-S1 and E-S2 written: docs/dev/hep-review/g4-report.md, scores in g4/results/. claims.json, VALIDATION and CHANGELOG wait for T10, after E-R2
+2026-12-28 | user: "use max agent number = 16" (was 8). E-R2 reviews and grading stay at 8 at a time, as frozen (protocol.md section 4, run-er2.sh); the new limit holds for all other work
 ```
