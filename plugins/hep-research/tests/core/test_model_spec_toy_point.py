@@ -62,10 +62,6 @@ def closed_form(case):
     return 2.0 * -c / (b + math.sqrt(b * b - 4.0 * a * c)) if b > 0 else (math.sqrt(b * b - 4.0 * a * c) - b) / (2.0 * a)
 
 
-def own_unit(f, x, free, unit=None):
-    return [max(1.0, abs(x[i])) for i in free] if unit is None else list(unit)
-
-
 class ToyPoint(unittest.TestCase):
     def check(self, expected, tol=0.01):
         """tol in conditional standard deviations of the factor."""
@@ -131,9 +127,10 @@ class ToyPoint(unittest.TestCase):
                     self.assertLess(abs(point(case, exact - distance * width(case, exact)) - exact) / width(case, exact), 1e-3)
 
     def test_negative_control_step_in_the_own_unit(self):
-        with mock.patch.object(fd, "resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(fd, "conditional_units", own_unit, create=True), \
-                mock.patch.object(fd, "bounded_minimum", fixed_step_minimum):
+        def in_own_unit(f, x0, lower=None, upper=None):
+            r = fd.newton_fit(f, x0)
+            return r if r.ok else fd.FitResult(fixed_step_minimum(f, x0, list(zip(lower, upper))), 0.0, "converged")
+        with mock.patch.object(fd, "resolved_fit", in_own_unit, create=True):
             for case in CASES:
                 with self.subTest(case):
                     try:
@@ -145,7 +142,7 @@ class ToyPoint(unittest.TestCase):
     def test_an_ordinary_point_keeps_its_value(self):
         got = point(ORDINARY)
         self.assertLess(abs(got / closed_form(ORDINARY) - 1.0), 1e-7)
-        with mock.patch.object(fd, "resolved_fit", fd.newton_fit):
+        with mock.patch.object(fd, "resolved_fit", lambda f, x0, *_: fd.newton_fit(f, x0)):
             self.assertEqual(point(ORDINARY), got)
 
 

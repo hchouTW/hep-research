@@ -9246,6 +9246,10 @@ Known limits: the wider limits are a method of our own, without a published sour
 nothing was computed. A declared weight that is too large was not studied above 0.95; one that is too small brings the failure back. At 0.95 the
 plain limits stay, with the limits stated above. Synthetic data only. Passing checks show software consistency, not physical validity.
 
+**Scope of H3.** The plan says "every interval evaluated". The study recorded the bit-for-bit comparison only in sets B and C; for sets A and D (`run_cells`)
+no comparison was recorded. By reading the code, the control levels take the same path in all four sets, so the verdict of H3 stands, but for A
+and D it rests on that reading and not on a run.
+
 ## BLINDING-SEARCH (2026-12-28, E6): two detectors for the advisory search of a hidden value
 
 Base 25826b22f. `contracts/hidden_value.py` reads a text with the patterns of the base and with a tokenizer (numbers in words, more
@@ -10911,3 +10915,213 @@ Limits: the oracle was written by the assistant; reached from Python only; no co
 
 `model_comparison.py _verdict` calls `newton_fit` in the same way and is open here (edited on another branch).
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INTERVAL-FITTER-DESIGN (2026-12-28, login node, E6): the interval fitter independent of units, rounding and one start
+
+Base `d477d843a`. Commits: `6a6c3582b` (INTERVALS-PROFILE-STEP-TOO-COARSE, follow-up, SFA-2026-146), `092ff5d37` (INTERVALS-WIDE-PARAMETER, SFA-2026-193), `3c5ae5d02`
+(INTERVALS-OTHER-MINIMUM, SFA-2026-194). This section replaces the change, the counts and the rules for older results in
+HEPSTATS-CONDITIONAL-WIDTH-STEPS. A fourth independent review had found accepted wrong results of that version; its findings 1 to 3 are reproduced below.
+
+### Design of the interval fitter (written 2026-12-28, before the code and before any measurement)
+
+Root causes. (1) The built-in likelihood was summed as nu - n ln nu, so its rounding grows with the counts (1e-6 in -ln L at 1e10) and hides
+the directions in which -ln L changes slowly. (2) The search, its verdict and the bound tests used the steps 1e-4 max(1, |x|) of the parameter's own
+unit; the earlier repairs only made them finer, so a parameter much wider than its unit looked flat, and a bound looked like a minimum.
+(3) The verdict was computed from the same differences as the search, so an error of the differences could not show. (4) A conditional fit
+had one start, the global best fit; a jump to another minimum was taken as the crossing. (5) Each caller had its own rule for what to refuse.
+
+Design.
+- Saturated sum. The model gives, besides the absolute -ln L, the same function minus its value at nu = n (a constant of the data set):
+  n (r - ln(1 + r)), r = (nu - n) / n, plus nu for an empty bin, and the same form for Poisson constraints. Fits use it; printed values add the constant back.
+- Certificate. Each accepted fit is judged again, by differences taken along the principal axes of its Hessian (one step is a fixed part of one standard
+  deviation in every direction). There the curvature must be 1 in every direction and the gradient must vanish. Noise, a step of the wrong size, a wide or a narrow parameter
+  change the curvature, so they cannot pass. A fit that passes keeps its value, so ordinary results do not change.
+- Fallback. A fit without certificate is repeated by a search that does not depend on the units: the first step of each parameter is found by
+  growing or shrinking it until -ln L changes by a small amount, later steps follow the principal axes, and a trust region in standard deviations limits
+  each move. Bounds are an active set in the same units. The start is the last point with a finite value. Without a certificate at its end the fit fails.
+- Bounds. A stop on a bound is accepted only after -ln L was probed from the bound inwards over all scales and nowhere falls below it.
+- Scan. Conditional fits start at the nearest accepted scan point and at the model's nominal start; the lower one counts. An end is accepted
+  only if its rise equals the level. A conditional fit below the best fit restarts the global fit, and the interval with it.
+- One verdict. The certificate belongs to the fit, so wald, profile, lrt, cls, neyman and all toys refuse the same fits.
+
+Not covered: another minimum that no start reaches (a local search cannot exclude it); a likelihood supplied by the user whose own rounding
+exceeds the curvature (refused, not repaired); likelihood_limits' own fits, which have their own code; discontinuous likelihoods.
+
+### Changes to the design after the first measurements
+
+- The first search stays the one of 0.93.0. Only a fit without a certificate is repeated, so most ordinary results keep every digit.
+- **Toys** take their second start only when the first fails, or when the two starts of the global fit on the data disagree. With two starts in each toy
+  the toy commands made twice the likelihood calls of 0.93.0; now 1.07 to 1.12 times. Not covered: a toy whose conditional fit ends in another
+  minimum although the data showed one minimum.
+- `lrt` far from the best fit (rise above 8) tries one more start for each nuisance, on the data only.
+- A fit that falls up to the edge of its domain, with no parameter narrower than its unit, fails at once as in 0.93.0.
+- A Hessian entry above 1e150 is a failed fit; it was an `OverflowError`.
+
+### The review's cases
+
+| Input | 0.93.0 | base | now | exact |
+|---|---|---|---|---|
+| one bin, n 556046903: best fit | failed | 0.70158, exit 0 | 0.783682 | 0.78368 |
+| 1.06e-5 events per unit, start at 0: `lrt` q | 0, p 0.5 | 0, p 0.5 | 39.7, 6.3 standard deviations | 39.7 |
+| the same: `cls` limit | 5.007e6 | 5.007e6 | 2.539e6 | 2.539e6 |
+| three bins, three nuisances: upper end at 0.95 | 1.5878 | 1.5878 | 2.21047 | 2.2105 |
+| `lrt-toys`, n 3902 and n 1185, 900 toys, two seeds: p | 0.017 (n 3902) | - | 0.156, 0.164; 0.174, 0.174 | 0.156; 0.174 |
+
+Its scripts were run on the new code: 49 random one-bin cards at 1e7 to 1e9 events, 1,500 cards with 1e-9 to 0.1 events per unit, 120 random problems of its
+generator (natural and random units) and 700 toy generation points: none wrong, none refused. `cls` with 100 toys at a factor of 3.3e-4
+and 4.2e-4 is complete, exit 0 (finding 6).
+
+### Acceptance
+
+Limits, problem sets and seeds (7101 to 7105) were written down before the first measurement. The generator and the reference (analytic gradients, saturated form,
+several starts) are new. "Wrong": accepted, and off by more than 1 % of the error or of the half-width.
+
+| Set | Judged | Accepted and wrong | Fits refused | Wald errors refused with the fit accepted | 0.93.0: accepted / wrong fit or end / wrong Wald error |
+|---|---|---|---|---|---|
+| ordinary, 20 to 1e6 events | 330 | 0 | 0 | 0 | 330 / 0 / 25 |
+| large, 1e6 to 1e11 events | 230 | 0 | 19 | 24 | 126 / 9 / 63 |
+| narrow parameters (1e-8 to 1e-2 per unit) | 229 | 0 | 0 | 0 | 22 / 17 / 2 |
+| wide parameters (1e2 to 1e8) | 230 | 0 | 0 | 0 | 71 / 6 / 12 |
+| starts on a bound | 115 | 0 | 0 | 0 | 87 / 2 / 6 |
+
+One more problem of the narrow set (77) ends with a `ModelEvaluationError`, because its own likelihood function overflows.
+
+| Limit | Result |
+|---|---|
+| no accepted result wrong by more than 1 % | met: 0 of 1,115 accepted |
+| ordinary: accepted by 0.93.0 and right stays accepted | met: none lost |
+| ordinary: such a result moves by at most 1e-6 relative | **not met**: 10 best fits and 128 Wald errors moved by more; no interval end did |
+| ordinary: likelihood calls at most 1.5 times those of 0.93.0 | met: 0.64 times (3,678,124 to 2,360,892) |
+
+The moved results are closer to the reference: in 9 of the 10 best fits (largest distance 1.7e-5 of the error, before 2.7e-4) and in all 153 moved Wald errors, the 25
+wrong ones included (5.0e-5 relative, before up to 0.147; those that were right to 1 % move by less than 1 %). The limit was not changed. This was the third run of these sets.
+The first two gave the same counts, except that one narrow problem stopped with an overflow in the first; afterwards the code was changed for that
+overflow and for the time of some resonance searches (a start exactly on a maximum now fails at once).
+
+### Rules for older results
+
+Rules: (146) a conditional width below 1e-3 max(1, |value|); (193) an uncertainty above 1e3 units, or a best fit at its start value or on a bound; (147) one of
+these, or sigma^2 |ln L| / max(1, value^2) above 300. The limit was 1e5; 300 was chosen on the acceptance sets and tested on new sets (seeds 7201 to 7205).
+
+| Results of 0.93.0 | Accepted | Wrong fit or end: all / by 146 / by 146 or 193 | Wrong Wald error: all / limit 1e5 / limit 300 | Marked by 147 |
+|---|---|---|---|---|
+| acceptance sets (choice of the limit) | 636 | 34 / 29 / 34 | 108 / 86 / 108 | 339 of 608 |
+| new sets | 448 | 24 / 23 / 24 | 74 / 55 / 74 | 200 of 418 |
+
+The earlier rule 147 missed 18 of the 25 wrong errors of ordinary problems (5e4 to 1e6 events, up to 15 % off). In the review's sets the rules miss the four results
+that came from another minimum; those have no mark in their numbers (SFA-2026-194). No rule shows that an unmarked older result is right.
+
+### Tests and mutants
+
+Each test below ran on the parent of its entry and passes at the last commit.
+
+| Test | On the parent |
+|---|---|
+| 146: test_a_minimum_beside_the_edge_of_the_domain_is_not_refused | error (a new name is missing) |
+| 146: test_a_refused_fit_gives_no_end | error (a new name is missing) |
+| 146: test_an_unresolved_fit_is_refused | error (a new name is missing) |
+| 146: test_negative_control_fits_without_the_step_check_give_a_wrong_end | pass |
+| 146: test_ordinary_ends_keep_their_values | error (a new name is missing) |
+| 146: test_step_error_of_the_gradient | error (a new name is missing) |
+| 146: test_ends_where_the_search_stalls_in_the_own_unit | fail (assertion) |
+| 146: test_matrix_element_interval_uses_the_same_fits | fail (assertion) |
+| 146: test_profile_at_the_end_against_sympy_stats | fail (assertion) |
+| 146: test_the_end_does_not_depend_on_the_unit_of_the_nuisance | fail (assertion) |
+| 146: test_upper_end_against_scipy_densities | fail (assertion) |
+| 146: test_upper_end_against_the_closed_form | fail (assertion) |
+| 146: test_shape_limit_does_not_depend_on_the_unit_of_the_strength | fail (assertion) |
+| 146: test_a_minimum_on_a_bound_in_a_small_unit | fail (assertion) |
+| 146: test_best_fit_and_both_ends_against_scipy_densities | fail (assertion) |
+| 146: test_ends_of_a_nearly_unbounded_profile | fail (assertion) |
+| 146: test_negative_control_steps_in_the_own_unit | pass |
+| 146: test_no_false_minimum_on_a_bound | fail (assertion) |
+| 146: test_the_wide_example | fail (assertion) |
+| 146: test_one_bin_closed_form | fail (assertion) |
+| 146: test_saturated_sum_is_the_likelihood_up_to_a_constant | error (a new name is missing) |
+| 146: test_the_printed_value_is_the_absolute_one | pass |
+| 147: test_negative_control_the_fixed_step_alone_is_wrong | pass |
+| 147: test_ordinary_sigmas_keep_their_values | error (a new name is missing) |
+| 147: test_a_card_of_two_billion_events | fail (assertion) |
+| 147: test_a_flat_direction_is_not_a_step_error | pass |
+| 147: test_a_wrong_hessian_that_is_stable_is_replaced | error (a new name is missing) |
+| 147: test_no_sigma_above_the_limit | fail (assertion) |
+| 147: test_no_step_error_is_no_number | error (a new name is missing) |
+| 147: test_other_tools_name_the_reason | error (a new name is missing) |
+| 147: test_steps_stay_inside_the_domain | error (a new name is missing) |
+| 147: test_the_step_error_is_twice_the_largest_change | error (a new name is missing) |
+| 147: test_multi_era_joint_fit | fail (assertion) |
+| 147: test_sigma_against_scipy_derivatives | fail (assertion) |
+| 147: test_sigma_against_the_closed_form | fail (assertion) |
+| 147: test_sigma_against_the_sympy_information | fail (assertion) |
+| 147: test_sigma_at_large_counts | fail (assertion) |
+| 147: test_sigma_does_not_depend_on_the_unit_of_the_nuisance | fail (assertion) |
+| 147: test_syst_templates | fail (assertion) |
+| 147: test_uncertainty_breakdown | fail (assertion) |
+| 149: test_a_bound_beside_the_minimum_does_not_hold_the_point | fail (assertion) |
+| 149: test_a_factor_on_its_bound | pass |
+| 149: test_against_scipy_densities | fail (assertion) |
+| 149: test_against_the_closed_form | fail (assertion) |
+| 149: test_against_the_root_sympy_finds | fail (assertion) |
+| 149: test_an_ordinary_point_keeps_its_value | pass |
+| 149: test_negative_control_step_in_the_own_unit | pass |
+| 149: test_the_point_does_not_depend_on_the_unit_of_the_factor | fail (assertion) |
+| 193: test_a_bound_is_left_only_for_a_lower_value | skip (scaled_fit is missing) |
+| 193: test_a_flat_direction_has_no_certificate | skip (scaled_fit is missing) |
+| 193: test_a_huge_curvature_is_a_failure_and_no_overflow | skip (scaled_fit is missing) |
+| 193: test_a_start_on_a_maximum_fails_at_once | skip (scaled_fit is missing) |
+| 193: test_accepts_the_minimum_and_nothing_beside_it | skip (scaled_fit is missing) |
+| 193: test_refuses_a_wrong_or_noisy_hessian | skip (scaled_fit is missing) |
+| 193: test_search_in_any_unit_and_from_a_bound | skip (scaled_fit is missing) |
+| 193: test_every_command_refuses_a_fit_without_a_certificate | skip (scaled_fit is missing) |
+| 193: test_a_parameter_that_belongs_on_its_bound_stays_there | fail (assertion) |
+| 193: test_a_stop_beside_the_minimum | pass |
+| 193: test_a_stop_on_a_bound_is_probed | pass |
+| 193: test_pre_fix_emulation_holds_the_signal_at_zero | skip (scaled_fit is missing) |
+| 193: test_test_statistic_and_interval_against_scipy_densities | fail (assertion) |
+| 193: test_the_test_statistic_against_sympy_stats | fail (assertion) |
+| 193: test_the_unit_of_the_signal_does_not_matter | fail (assertion) |
+| 194: test_a_jump_is_no_end | fail (assertion) |
+| 194: test_a_lower_conditional_fit_replaces_the_best_fit | error (a new name is missing) |
+| 194: test_far_from_the_best_fit_each_nuisance_is_tried | fail (assertion) |
+| 194: test_pre_fix_emulation_takes_the_jump_as_the_end | fail (assertion) |
+| 194: test_the_likelihood_rises_by_the_level_at_both_ends | fail (assertion) |
+| 194: test_the_upper_end_against_scipy_densities | fail (assertion) |
+| 194: test_the_upper_end_against_sympy_stats | fail (assertion) |
+
+Mutants, one at a time: 30 of 31 killed, a revert for each entry among them.
+The one that survives leaves out the step that puts a value beside its bound by rounding on the bound; no input was found that needs it.
+`CORE_VERSION` is not changed here.
+
+Open, not fixed:
+- A minimum that no start reaches is not found.
+- `likelihood_limits.py` has its own likelihood, still summed in full; at large counts its fits may be refused.
+- A likelihood function that raises an error of its own (one problem of the narrow set) stops the command with that error.
+- Synthetic inputs only.
+
+## HEPSTATS-TINY-BACKGROUND-ERROR (2026-12-28, login node, E6): a background error below the rounding of the background
+
+Parent `49352a9f6`, fix `c098c653b` (LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR, SFA-2026-201). The profiled background is rounded to about 1e-16 of its size; its
+penalty (b - b0)^2 / (2 sigma^2) is therefore meaningless for an error near or below that size. Below 1e-9 of the background the error is now taken as 0:
+the profiled background moves by at most n (sigma / b)^2 b, and -2 ln L by at most (n sigma / b)^2, 1.6e-13 at the largest count of 400.
+
+| Input, CL 0.95 | 0.93.0 | now | exact background |
+|---|---|---|---|
+| `multibin-limit`, n 3 and 2, b 2.3 and 0.9, s 1 and 2, errors 1e-18 | 0.2613 | 2.0189 | 2.0189 |
+| the same with `mc_stat` 1e-18 and a common scale of 20 % | 0.0013 | 2.0389 | 2.0389 |
+| `profile-cls`, n 3, b 2.3, error 1e-30, 100 toys | 10.300 | 6.442 | 6.442 |
+| `profile-cls`, n 5, b 1.7, error 1e-16, 100 toys | 6.999 | 9.724 | 9.724 |
+| expected +2 sigma limit, b 2.3, error 1e-18 | 5.574 | 10.660 | 10.660 |
+| any of these, error 1e-170 | division by zero | as above | as above |
+
+Errors of 1e-3 and 1e-8 give the same numbers in both versions. 0.3.0 was run too: 0.2613 for the first row.
+
+| Test | Parent |
+|---|---|
+| test_multibin_limit_against_mpmath | fail (assertion) |
+| test_multibin_limit_against_sympy | fail (assertion) |
+| test_a_tiny_error_is_no_error | fail (assertion) |
+| test_an_ordinary_error_is_unchanged | error (a new name) |
+| test_negative_control_rounding_divided_by_the_error | pass |
+
+Mutants, one at a time: 3 of 3 killed (the revert, the common scale left out, the limit 1e-3 instead of 1e-9). Not covered: a background of zero, which
+has no scale of its own. Synthetic inputs only.

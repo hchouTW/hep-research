@@ -24126,7 +24126,7 @@
   },
   {
    "id": "INTERVALS-PROFILE-STEP-TOO-COARSE",
-   "title": "core/stats: the steps and bound tolerances of the core fitter are absolute, so a parameter known to much less than about 1e-3 of its unit (max(1, |value|)) gave a wrong best fit, wrong interval ends or a false minimum on a bound with exit 0, or no fit at all (n 66226, efficiency 0.00688 +- 20 %, CL 0.95: best fit 58507 instead of 66226 and no upper end; n 18370, efficiency 0.38 +- 0.3797: upper end 8.58e6 instead of 6.30e7). A fit that failed, stopped on a bound or is not resolved is now repeated in units of the conditional widths, or refused. Affects intervals.py, likelihood_limits.py shape-limit, shape-significance and contour, and every tool on intervals.Problem or _bounded_fit",
+   "title": "core/stats: the steps and bound tolerances of the core fitter are absolute, so a parameter known to much less than about 1e-3 of its unit (max(1, |value|)) gave a wrong best fit, wrong interval ends or a false minimum on a bound with exit 0, or no fit at all (n 66226, efficiency 0.00688 +- 20 %, CL 0.95: best fit 58507 instead of 66226 and no upper end; n 18370, efficiency 0.38 +- 0.3797: upper end 8.58e6 instead of 6.30e7). A fit that failed, stopped on a bound or is not resolved is now repeated in standard deviations along the principal axes, or refused, and the built-in likelihood is summed relative to its saturated value. Affects intervals.py, likelihood_limits.py shape-limit, shape-significance and contour, and every tool on intervals.Problem or _bounded_fit",
    "changelog": {
     "kind": "unreleased"
    },
@@ -24150,7 +24150,10 @@
     "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
     "tests/core/test_intervals_flat_profile.py::SmallUnits::test_negative_control_steps_in_the_own_unit",
     "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound",
-    "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example"
+    "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example",
+    "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form",
+    "tests/core/test_saturated_likelihood.py::LargeCounts::test_saturated_sum_is_the_likelihood_up_to_a_constant",
+    "tests/core/test_saturated_likelihood.py::LargeCounts::test_the_printed_value_is_the_absolute_one"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -24210,7 +24213,9 @@
      "9633610d43128aa1645bbee55c8a8332bb51813e",
      "4c31ba3270dad84cb233af8fd91c3248a43d4133",
      "236aba9b87e5aabec8c6b781898dfde56dfa936d",
-     "7593381076b97dc9230e0e6094dc23b431069cf6"
+     "7593381076b97dc9230e0e6094dc23b431069cf6",
+     "6a6c3582b987244140811a0afd21eda3fb0bf0a1",
+     "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
     ]
    },
    "parent_records": [
@@ -24221,7 +24226,7 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24234,7 +24239,7 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24242,12 +24247,12 @@
     },
     {
      "test": "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
-     "parent": "fail",
+     "parent": "error",
      "fix": "pass",
-     "failure": "assertion",
+     "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24260,7 +24265,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24273,7 +24278,7 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24286,7 +24291,7 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24299,7 +24304,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24312,7 +24317,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -24328,7 +24333,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "sympy"
@@ -24343,7 +24348,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24356,7 +24361,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -24372,7 +24377,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24385,7 +24390,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24398,7 +24403,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24411,7 +24416,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -24427,7 +24432,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24440,7 +24445,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24453,7 +24458,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24466,7 +24471,46 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_saturated_likelihood.py::LargeCounts::test_saturated_sum_is_the_likelihood_up_to_a_constant",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_saturated_likelihood.py::LargeCounts::test_the_printed_value_is_the_absolute_one",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24475,18 +24519,20 @@
    ],
    "mutants": [
     {
-     "function": "core/stats/fit_diagnostics.py::resolved_fit",
+     "function": "core/stats/intervals.py::_bounded_fit",
      "mutation": "revert",
-     "detail": "the fit is not repeated or refused (the parent's behavior)",
+     "detail": "the fit is not judged again, repeated or refused (the parent's behavior)",
      "killed_by": [
+      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
       "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
       "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
       "tests/core/test_intervals_flat_profile.py::SmallUnits::test_best_fit_and_both_ends_against_scipy_densities",
       "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
       "tests/core/test_intervals_flat_profile.py::FlatProfile::test_ends_where_the_search_stalls_in_the_own_unit",
       "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
+      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound",
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form",
       "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
-      "tests/core/test_intervals_flat_profile.py::SignalStrengthUnit::test_shape_limit_does_not_depend_on_the_unit_of_the_strength",
       "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
       "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example",
       "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
@@ -24496,122 +24542,73 @@
     {
      "function": "core/stats/intervals.py::_bounded_fit",
      "mutation": "other",
-     "detail": "a failed fit or one on a bound is not repeated in the widths",
+     "detail": "a failed fit is not repeated",
      "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
+      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_best_fit_and_both_ends_against_scipy_densities",
       "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound"
-     ]
-    },
-    {
-     "function": "core/stats/intervals.py::_bounded_fit",
-     "mutation": "other",
-     "detail": "an accepted fit on a bound is kept as it is",
-     "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound"
+      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_ends_where_the_search_stalls_in_the_own_unit",
+      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound",
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form"
      ]
     },
     {
      "function": "core/stats/fit_diagnostics.py::resolved_fit",
      "mutation": "other",
-     "detail": "no refusal of an unresolved fit",
+     "detail": "the fit is not judged again, repeated or refused",
      "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
+      "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused",
+      "tests/core/test_intervals_flat_profile.py::SignalStrengthUnit::test_shape_limit_does_not_depend_on_the_unit_of_the_strength"
+     ]
+    },
+    {
+     "function": "core/stats/fit_diagnostics.py::resolved_fit",
+     "mutation": "other",
+     "detail": "a fit without a certificate is accepted",
+     "killed_by": [
       "tests/core/test_intervals_flat_profile.py::Controls::test_an_unresolved_fit_is_refused"
      ]
     },
     {
-     "function": "core/stats/fit_diagnostics.py::resolved_fit",
+     "function": "core/stats/model_spec.py::ModelSpec.objective",
      "mutation": "other",
-     "detail": "refinement stops at 1e-5 in -ln L",
+     "detail": "the likelihood is not summed relative to its saturated value",
      "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile"
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form",
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_saturated_sum_is_the_likelihood_up_to_a_constant",
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_the_printed_value_is_the_absolute_one"
      ]
     },
     {
-     "function": "core/stats/fit_diagnostics.py::resolved_fit",
+     "function": "core/stats/model_spec.py::_saturated_term",
      "mutation": "other",
-     "detail": "the refit's offsets are returned as coordinates",
+     "detail": "the term is computed as the difference of the large terms",
      "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
-      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_best_fit_and_both_ends_against_scipy_densities",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_ends_where_the_search_stalls_in_the_own_unit",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_matrix_element_interval_uses_the_same_fits",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
-      "tests/core/test_intervals_flat_profile.py::SignalStrengthUnit::test_shape_limit_does_not_depend_on_the_unit_of_the_strength",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_one_bin_closed_form"
      ]
     },
     {
-     "function": "core/stats/fit_diagnostics.py::resolved_fit",
+     "function": "core/stats/intervals.py::Fit.as_dict",
      "mutation": "other",
-     "detail": "the curvature is not converted back",
+     "detail": "the constant is not added back to the printed value",
      "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::Controls::test_a_minimum_beside_the_edge_of_the_domain_is_not_refused"
-     ]
-    },
-    {
-     "function": "core/stats/fit_diagnostics.py::conditional_units",
-     "mutation": "other",
-     "detail": "step of two standard deviations instead of 0.02",
-     "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_best_fit_and_both_ends_against_scipy_densities",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
-      "tests/core/test_intervals_flat_profile.py::SignalStrengthUnit::test_shape_limit_does_not_depend_on_the_unit_of_the_strength",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example"
-     ]
-    },
-    {
-     "function": "core/stats/fit_diagnostics.py::conditional_units",
-     "mutation": "other",
-     "detail": "no one-sided derivative beside a bound",
-     "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_a_minimum_on_a_bound_in_a_small_unit",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_no_false_minimum_on_a_bound"
-     ]
-    },
-    {
-     "function": "core/stats/fit_diagnostics.py::_verdict",
-     "mutation": "other",
-     "detail": "step error not computed",
-     "killed_by": [
-      "tests/core/test_intervals_flat_profile.py::Controls::test_a_refused_fit_gives_no_end",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_best_fit_and_both_ends_against_scipy_densities",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_ends_of_a_nearly_unbounded_profile",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_ends_where_the_search_stalls_in_the_own_unit",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_profile_at_the_end_against_sympy_stats",
-      "tests/core/test_intervals_flat_profile.py::SignalStrengthUnit::test_shape_limit_does_not_depend_on_the_unit_of_the_strength",
-      "tests/core/test_intervals_flat_profile.py::Controls::test_step_error_of_the_gradient",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_the_end_does_not_depend_on_the_unit_of_the_nuisance",
-      "tests/core/test_intervals_flat_profile.py::SmallUnits::test_the_wide_example",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_scipy_densities",
-      "tests/core/test_intervals_flat_profile.py::FlatProfile::test_upper_end_against_the_closed_form"
+      "tests/core/test_saturated_likelihood.py::LargeCounts::test_the_printed_value_is_the_absolute_one"
      ]
     }
    ],
    "gaps": [
     "synthetic inputs only; both oracles were written by the assistant on third-party densities",
-    "with three correlated nuisances 1 of 229 random fits still fails, with a message (84 of 300 before)",
-    "an accepted fit can lie up to 1e-9 in -ln L (estimated) above the minimum, and up to 1e-5 where rounding does not allow better",
+    "an accepted fit can lie up to 1e-9 in -ln L (estimated) above the minimum",
+    "above 1e6 events with almost degenerate parameters about 8 % of the fits are refused (19 of 230 random problems)",
+    "a likelihood given as a function keeps the rounding of its own sum; such fits are refused, not repaired",
     "shape-limit can still start in a false local minimum at a negative background factor when the signal per unit strength is above about 1,000 events and a background uncertainty is large (30 %); it then reports failed, as before",
-    "direct callers of newton_fit outside likelihood_limits, model_spec and intervals keep the fixed step; synthetic narrow minima show accepted points up to 0.13 in -ln L too high; no wrong number was found in their own commands except the ones other sessions fix (VALIDATION)",
-    "one mutant survives: without the reset of a value to its bound the values are equal in all tests (a safeguard against rounding)",
-    "the rule for older results (conditional width below 1e-3) comes from 2,777 compared inputs and the step of the fit; it is not proven"
+    "direct callers of newton_fit outside likelihood_limits, model_spec and intervals keep the fixed step",
+    "the rule for older results comes from compared inputs; it is not proven and does not show that an unmarked result is right"
    ],
-   "note": "S1: printed numbers (exit 0) were wrong with no message. Entry rewritten before its first release: the independent review of 2026-12-28 showed that the first fix covered only upper ends of flat profiles and that its rule (U > 2000 sqrt(n)) misses models with a luminosity or yield factor. CORE_VERSION is not changed here. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-146."
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Entry rewritten before its first release: the independent review of 2026-12-28 showed that the first fix covered only upper ends of flat profiles and that its rule (U > 2000 sqrt(n)) misses models with a luminosity or yield factor. CORE_VERSION is not changed here. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-146. Follow-up after the fourth independent review: with the finer steps, fits at 1e7 events and more passed the verdict beside the minimum, by rounding (n 556046903: 0.70158 instead of 0.78368, exit 0, where 0.93.0 failed). Never released. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN."
   },
   {
    "id": "INTERVALS-WALD-SIGMA-STEP",
-   "title": "core/stats/intervals.py wald: the finite-difference Hessian has the fixed step 1e-4 max(1, |x|) and was not checked, so sigma could be wrong with exit 0: for a nuisance known to less than about 1e-3 of its unit (n 657, efficiency 5.4e-4 +- 28 %: 99.2 instead of 185.7), and through rounding from thousands of events per bin when nuisances are almost degenerate (factors up to 7). The step is now checked at two and three times its size and, when sigma is not stable to 1 %, replaced by steps scaled to the widths, or no sigma is given (condition sigma-step-error). Same for uncertainty_breakdown, syst_templates, multi_era_fit and matrix_element",
+   "title": "core/stats/intervals.py wald: the finite-difference Hessian has the fixed step 1e-4 max(1, |x|) and was not checked, so sigma could be wrong with exit 0: for a nuisance known to less than about 1e-3 of its unit (n 657, efficiency 5.4e-4 +- 28 %: 99.2 instead of 185.7), and through rounding from about 5e4 events in all when nuisances are almost degenerate (factors up to 7). The step is now checked at two and three times its size and, when sigma is not stable to 1 %, replaced by differences along the principal axes in standard deviations, or no sigma is given (condition sigma-step-error). Same for uncertainty_breakdown, syst_templates, multi_era_fit and matrix_element",
    "changelog": {
     "kind": "unreleased"
    },
@@ -24619,11 +24616,14 @@
    "evidence_tests": [
     "tests/core/test_intervals_wald_step.py::Controls::test_negative_control_the_fixed_step_alone_is_wrong",
     "tests/core/test_intervals_wald_step.py::Controls::test_ordinary_sigmas_keep_their_values",
+    "tests/core/test_intervals_wald_step.py::Refusal::test_a_card_of_two_billion_events",
     "tests/core/test_intervals_wald_step.py::Refusal::test_a_flat_direction_is_not_a_step_error",
+    "tests/core/test_intervals_wald_step.py::Refusal::test_a_wrong_hessian_that_is_stable_is_replaced",
     "tests/core/test_intervals_wald_step.py::Refusal::test_no_sigma_above_the_limit",
     "tests/core/test_intervals_wald_step.py::Refusal::test_no_step_error_is_no_number",
     "tests/core/test_intervals_wald_step.py::Refusal::test_other_tools_name_the_reason",
     "tests/core/test_intervals_wald_step.py::Refusal::test_steps_stay_inside_the_domain",
+    "tests/core/test_intervals_wald_step.py::Refusal::test_the_step_error_is_twice_the_largest_change",
     "tests/core/test_intervals_wald_step.py::WaldStep::test_multi_era_joint_fit",
     "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_scipy_derivatives",
     "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_closed_form",
@@ -24673,7 +24673,10 @@
    "commits": {
     "parent": "975ae43c9b00e687d2d8ca8f8dcedc1ff4627895",
     "fix": "9014bedd55379fee03146777f66465ffbea1db40",
-    "follow_up": []
+    "follow_up": [
+     "6a6c3582b987244140811a0afd21eda3fb0bf0a1",
+     "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    ]
    },
    "parent_records": [
     {
@@ -24683,7 +24686,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24696,7 +24699,20 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_wald_step.py::Refusal::test_a_card_of_two_billion_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24709,7 +24725,20 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_wald_step.py::Refusal::test_a_wrong_hessian_that_is_stable_is_replaced",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24722,7 +24751,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24735,7 +24764,7 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24743,12 +24772,12 @@
     },
     {
      "test": "tests/core/test_intervals_wald_step.py::Refusal::test_other_tools_name_the_reason",
-     "parent": "fail",
+     "parent": "error",
      "fix": "pass",
-     "failure": "assertion",
+     "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24761,7 +24790,20 @@
      "failure": "error",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_intervals_wald_step.py::Refusal::test_the_step_error_is_twice_the_largest_change",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24774,7 +24816,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24787,7 +24829,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -24803,7 +24845,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24816,7 +24858,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "sympy"
@@ -24831,7 +24873,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24844,7 +24886,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24857,7 +24899,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -24873,7 +24915,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -24886,14 +24928,13 @@
      "mutation": "revert",
      "detail": "the fixed step without a check (the parent's behavior)",
      "killed_by": [
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_multi_era_joint_fit",
-      "tests/core/test_intervals_wald_step.py::Refusal::test_no_sigma_above_the_limit",
+      "tests/core/test_intervals_wald_step.py::Refusal::test_a_card_of_two_billion_events",
+      "tests/core/test_intervals_wald_step.py::Refusal::test_a_wrong_hessian_that_is_stable_is_replaced",
       "tests/core/test_intervals_wald_step.py::Refusal::test_no_step_error_is_no_number",
       "tests/core/test_intervals_wald_step.py::Refusal::test_other_tools_name_the_reason",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_scipy_derivatives",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_closed_form",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_sympy_information",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_at_large_counts",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_does_not_depend_on_the_unit_of_the_nuisance",
       "tests/core/test_intervals_wald_step.py::Refusal::test_steps_stay_inside_the_domain",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_syst_templates",
@@ -24905,7 +24946,6 @@
      "mutation": "other",
      "detail": "no sigma is refused",
      "killed_by": [
-      "tests/core/test_intervals_wald_step.py::Refusal::test_no_sigma_above_the_limit",
       "tests/core/test_intervals_wald_step.py::Refusal::test_no_step_error_is_no_number",
       "tests/core/test_intervals_wald_step.py::Refusal::test_other_tools_name_the_reason"
      ]
@@ -24915,12 +24955,21 @@
      "mutation": "other",
      "detail": "the error is a hundredth of the change",
      "killed_by": [
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_multi_era_joint_fit",
+      "tests/core/test_intervals_wald_step.py::Refusal::test_the_step_error_is_twice_the_largest_change"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::checked_hessian",
+     "mutation": "other",
+     "detail": "no Hessian along the principal axes",
+     "killed_by": [
+      "tests/core/test_intervals_wald_step.py::Refusal::test_a_card_of_two_billion_events",
+      "tests/core/test_intervals_wald_step.py::Refusal::test_a_wrong_hessian_that_is_stable_is_replaced",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_scipy_derivatives",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_closed_form",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_sympy_information",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_at_large_counts",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_does_not_depend_on_the_unit_of_the_nuisance",
+      "tests/core/test_intervals_wald_step.py::Refusal::test_steps_stay_inside_the_domain",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_syst_templates",
       "tests/core/test_intervals_wald_step.py::WaldStep::test_uncertainty_breakdown"
      ]
@@ -24928,47 +24977,9 @@
     {
      "function": "core/stats/intervals.py::checked_hessian",
      "mutation": "other",
-     "detail": "the h^2 error is not removed and the steps are wide",
+     "detail": "no comparison along the principal axes",
      "killed_by": [
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_scipy_derivatives",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_closed_form",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_against_the_sympy_information",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_does_not_depend_on_the_unit_of_the_nuisance",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_syst_templates",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_uncertainty_breakdown"
-     ]
-    },
-    {
-     "function": "core/stats/intervals.py::checked_hessian",
-     "mutation": "other",
-     "detail": "no wide step for large counts",
-     "killed_by": [
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_multi_era_joint_fit",
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_sigma_at_large_counts"
-     ]
-    },
-    {
-     "function": "core/stats/intervals.py::checked_hessian",
-     "mutation": "other",
-     "detail": "a step that leaves the domain is kept",
-     "killed_by": [
-      "tests/core/test_intervals_wald_step.py::Refusal::test_steps_stay_inside_the_domain"
-     ]
-    },
-    {
-     "function": "core/stats/intervals.py::checked_hessian",
-     "mutation": "other",
-     "detail": "a fixed step wider than the domain is not replaced",
-     "killed_by": [
-      "tests/core/test_intervals_wald_step.py::Refusal::test_steps_stay_inside_the_domain"
-     ]
-    },
-    {
-     "function": "core/stats/intervals.py::run_wald",
-     "mutation": "other",
-     "detail": "an error that cannot be estimated is printed as infinity",
-     "killed_by": [
-      "tests/core/test_intervals_wald_step.py::Refusal::test_no_step_error_is_no_number"
+      "tests/core/test_intervals_wald_step.py::Refusal::test_a_wrong_hessian_that_is_stable_is_replaced"
      ]
     },
     {
@@ -24993,7 +25004,6 @@
      "mutation": "other",
      "detail": "multi_era_fit keeps the fixed step",
      "killed_by": [
-      "tests/core/test_intervals_wald_step.py::WaldStep::test_multi_era_joint_fit",
       "tests/core/test_intervals_wald_step.py::Refusal::test_other_tools_name_the_reason"
      ]
     }
@@ -25001,11 +25011,11 @@
    "gaps": [
     "synthetic inputs only; both oracles were written by the assistant on third-party densities",
     "the limit of 1 % is a choice",
-    "the step error is an estimate from three step sizes: of 917 two-bin cards with large counts 2 printed sigmas are off by up to 2 %",
-    "from about 1e7 events per bin with almost degenerate nuisances no step passes and the tool gives no sigma (325 of 1,381 cards with a sigma before; 833 of the 917 checked old values were wrong by more than 1 %)",
-    "the oracles cover the narrow nuisance; the large counts are tested against a closed form at the best fit, and in the comparison against 50-digit derivatives"
+    "above 1e6 events with almost degenerate parameters no sigma is given in 24 of 211 accepted random fits",
+    "the oracles cover the narrow nuisance; the large counts are tested against a closed form at the best fit and against analytic second derivatives in the comparison",
+    "the rule for older results comes from compared inputs; it is not proven"
    ],
-   "note": "S1: a printed error was wrong with no message. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-147."
+   "note": "S1: a printed error was wrong with no message. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-147. The rule for older results was rewritten: the earlier one missed 18 of 25 wrong errors at ordinary counts. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN."
   },
   {
    "id": "PROPAGATION-PROFILE-BOUND-NOT-REACHED",
@@ -25231,11 +25241,11 @@
   },
   {
    "id": "MODEL-SPEC-TOY-POINT-STEP",
-   "title": "core/stats/model_spec.py: the built-in binned-poisson model fitted the nuisances of its toy generation point with the absolute step, so for a factor that is small in its own unit the toys of neyman and cls were generated beside the conditional best fit, or refused (background factor 7.65e-4 of a large simulated yield: 0.59 standard deviations off). The fit now uses units of the conditional widths, also within the bounds, and starts inside them",
+   "title": "core/stats/model_spec.py: the built-in binned-poisson model fitted the nuisances of its toy generation point with the absolute step, so for a factor that is small in its own unit the toys of neyman and cls were generated beside the conditional best fit, or refused (background factor 7.65e-4 of a large simulated yield: 0.59 standard deviations off; up to 6.3 in random cards, and a p-value of 0.017 instead of 0.156). The fit now uses units of the conditional widths, also within the bounds, and starts inside them",
    "changelog": {
     "kind": "unreleased"
    },
-   "severity": "S2",
+   "severity": "S1",
    "evidence_tests": [
     "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_bound_beside_the_minimum_does_not_hold_the_point",
     "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_factor_on_its_bound",
@@ -25286,7 +25296,9 @@
    "commits": {
     "parent": "236aba9b87e5aabec8c6b781898dfde56dfa936d",
     "fix": "975ae43c9b00e687d2d8ca8f8dcedc1ff4627895",
-    "follow_up": []
+    "follow_up": [
+     "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    ]
    },
    "parent_records": [
     {
@@ -25296,7 +25308,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25309,7 +25321,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25322,7 +25334,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "numpy",
@@ -25338,7 +25350,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25351,7 +25363,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [
        "sympy"
@@ -25366,7 +25378,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25379,7 +25391,7 @@
      "failure": null,
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25392,7 +25404,7 @@
      "failure": "assertion",
      "env": "E6",
      "adapted_parent": false,
-     "validation": "HEPSTATS-CONDITIONAL-WIDTH-STEPS",
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
      "requires": {
       "core": [],
       "backend": []
@@ -25401,11 +25413,12 @@
    ],
    "mutants": [
     {
-     "function": "core/stats/model_spec.py::_builtin_binned_poisson.conditional",
+     "function": "core/stats/fit_diagnostics.py::resolved_fit",
      "mutation": "revert",
-     "detail": "the first fit has the fixed step and the fit within the bounds the parameter's own unit (the parent's behavior)",
+     "detail": "the fit has the fixed step and is not repeated (the parent's behavior)",
      "killed_by": [
       "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_bound_beside_the_minimum_does_not_hold_the_point",
+      "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_factor_on_its_bound",
       "tests/core/test_model_spec_toy_point.py::ToyPoint::test_against_scipy_densities",
       "tests/core/test_model_spec_toy_point.py::ToyPoint::test_against_the_closed_form",
       "tests/core/test_model_spec_toy_point.py::ToyPoint::test_against_the_root_sympy_finds",
@@ -25415,18 +25428,18 @@
     {
      "function": "core/stats/model_spec.py::_builtin_binned_poisson.conditional",
      "mutation": "other",
-     "detail": "the fit within the bounds uses the parameter's own unit",
+     "detail": "the bounds are not given to the fit",
      "killed_by": [
-      "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_bound_beside_the_minimum_does_not_hold_the_point"
+      "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_bound_beside_the_minimum_does_not_hold_the_point",
+      "tests/core/test_model_spec_toy_point.py::ToyPoint::test_a_factor_on_its_bound"
      ]
     }
    ],
    "gaps": [
     "synthetic inputs only; both oracles were written by the assistant on third-party densities",
-    "the effect on a printed p-value or interval was not measured; S1 would need that",
-    "one mutant survives: without the reset of a value to its bound the values are equal in all tests (a safeguard against rounding)"
+    "printed p-values were compared for two cards, one of them with an exact Poisson probability far from the printed one"
    ],
-   "note": "S2 as proposed by the independent review; C3 and D3 would also carry S1. VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-149."
+   "note": "VALIDATION HEPSTATS-CONDITIONAL-WIDTH-STEPS. Advisory SFA-2026-149. S1 since the fourth independent review: 0.93.0 lrt-toys printed p 0.017 with exit 0, exact 0.156 (n 3902). VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN."
   },
   {
    "id": "BACKGROUND-YIELD-ERROR-ROUNDING",
@@ -34019,6 +34032,726 @@
    "regression_of": [
     "BUILTIN-CONDITIONAL-TOYS"
    ]
+  },
+  {
+   "id": "INTERVALS-WIDE-PARAMETER",
+   "title": "core/stats/intervals.py: a parameter much wider than its unit looks flat to the fixed steps of the core fitter, so a signal strength with few events per unit was held at its start or on its bound as a valid minimum, with exit 0 (1.06e-5 events per unit: mu_hat 0, q 0, p 0.5 instead of 20 events, q 39.7, 6.3 standard deviations; cls limit 5.0e6 instead of 2.5e6). Every accepted fit now has a certificate that does not depend on the units; the others are repeated in standard deviations, or refused. Affects every tool on intervals.Problem or _bounded_fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_scaled_fit.py::Certificate::test_a_bound_is_left_only_for_a_lower_value",
+    "tests/core/test_scaled_fit.py::Certificate::test_a_flat_direction_has_no_certificate",
+    "tests/core/test_scaled_fit.py::Certificate::test_a_huge_curvature_is_a_failure_and_no_overflow",
+    "tests/core/test_scaled_fit.py::Certificate::test_a_start_on_a_maximum_fails_at_once",
+    "tests/core/test_scaled_fit.py::Certificate::test_accepts_the_minimum_and_nothing_beside_it",
+    "tests/core/test_scaled_fit.py::Certificate::test_refuses_a_wrong_or_noisy_hessian",
+    "tests/core/test_scaled_fit.py::Certificate::test_search_in_any_unit_and_from_a_bound",
+    "tests/core/test_scaled_fit.py::OneVerdict::test_every_command_refuses_a_fit_without_a_certificate",
+    "tests/core/test_scaled_fit.py::WideParameter::test_a_parameter_that_belongs_on_its_bound_stays_there",
+    "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_beside_the_minimum",
+    "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_on_a_bound_is_probed",
+    "tests/core/test_scaled_fit.py::WideParameter::test_pre_fix_emulation_holds_the_signal_at_zero",
+    "tests/core/test_scaled_fit.py::WideParameter::test_test_statistic_and_interval_against_scipy_densities",
+    "tests/core/test_scaled_fit.py::WideParameter::test_the_test_statistic_against_sympy_stats",
+    "tests/core/test_scaled_fit.py::WideParameter::test_the_unit_of_the_signal_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_test_statistic_and_interval_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "best fit, q at zero signal and both ends from scipy.stats densities minimized by scipy.optimize, in signal events, for four units and two starts",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_the_test_statistic_against_sympy_stats",
+     "basis": "third-party",
+     "detail": "the background factor without signal is the root SymPy solves from the derivative of the sympy.stats Poisson log densities; q is twice the drop, for two inputs and three units",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "6a6c3582b987244140811a0afd21eda3fb0bf0a1",
+    "fix": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_a_bound_is_left_only_for_a_lower_value",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_a_flat_direction_has_no_certificate",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_a_huge_curvature_is_a_failure_and_no_overflow",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_a_start_on_a_maximum_fails_at_once",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_accepts_the_minimum_and_nothing_beside_it",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_refuses_a_wrong_or_noisy_hessian",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::Certificate::test_search_in_any_unit_and_from_a_bound",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::OneVerdict::test_every_command_refuses_a_fit_without_a_certificate",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_a_parameter_that_belongs_on_its_bound_stays_there",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_beside_the_minimum",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_on_a_bound_is_probed",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_pre_fix_emulation_holds_the_signal_at_zero",
+     "parent": "skip",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_test_statistic_and_interval_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_the_test_statistic_against_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_scaled_fit.py::WideParameter::test_the_unit_of_the_signal_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::_bounded_fit",
+     "mutation": "revert",
+     "detail": "the fit in the parameter's own unit is kept (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_parameter_that_belongs_on_its_bound_stays_there",
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_beside_the_minimum",
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_on_a_bound_is_probed",
+      "tests/core/test_scaled_fit.py::OneVerdict::test_every_command_refuses_a_fit_without_a_certificate",
+      "tests/core/test_scaled_fit.py::WideParameter::test_the_test_statistic_against_sympy_stats"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_certified",
+     "mutation": "other",
+     "detail": "a stop on a bound is not probed",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_on_a_bound_is_probed"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_certified",
+     "mutation": "other",
+     "detail": "a fit inside its bounds has no certificate",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_beside_the_minimum"
+     ]
+    },
+    {
+     "function": "core/stats/scaled_fit.py::certificate",
+     "mutation": "other",
+     "detail": "the curvature is not compared with the unit matrix",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::Certificate::test_refuses_a_wrong_or_noisy_hessian"
+     ]
+    },
+    {
+     "function": "core/stats/scaled_fit.py::certificate",
+     "mutation": "other",
+     "detail": "the expected decrease is not limited",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::WideParameter::test_a_stop_beside_the_minimum",
+      "tests/core/test_scaled_fit.py::Certificate::test_accepts_the_minimum_and_nothing_beside_it",
+      "tests/core/test_scaled_fit.py::Certificate::test_refuses_a_wrong_or_noisy_hessian"
+     ]
+    },
+    {
+     "function": "core/stats/scaled_fit.py::minimum",
+     "mutation": "other",
+     "detail": "a stop on a bound is not probed",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::Certificate::test_search_in_any_unit_and_from_a_bound"
+     ]
+    },
+    {
+     "function": "core/stats/scaled_fit.py::differences",
+     "mutation": "other",
+     "detail": "a huge curvature is accepted",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::Certificate::test_a_huge_curvature_is_a_failure_and_no_overflow"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_bounded_fit",
+     "mutation": "other",
+     "detail": "a fit without a certificate is accepted",
+     "killed_by": [
+      "tests/core/test_scaled_fit.py::OneVerdict::test_every_command_refuses_a_fit_without_a_certificate"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; both oracles were written by the assistant on third-party densities",
+    "a likelihood with rounding above its curvature is refused",
+    "the certificate shows a local minimum only",
+    "the rule for older results comes from compared inputs; it is not proven"
+   ],
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN. Advisory SFA-2026-193."
+  },
+  {
+   "id": "INTERVALS-OTHER-MINIMUM",
+   "title": "core/stats/intervals.py: each conditional fit started at the best fit alone; when it jumped to another minimum, the jump was taken as the end of the interval, with exit 0 (three bins, 39,000 events, three nuisances: upper end 1.5878 instead of 2.2105, where -ln L rises by 81 instead of 1.92), and a best fit could be another minimum too. Conditional fits now start at the nearest accepted point and at the initial values, an end needs a rise equal to the level, and a conditional fit below the best fit repeats the global fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_other_minimum.py::OtherMinimum::test_a_jump_is_no_end",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_a_lower_conditional_fit_replaces_the_best_fit",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_far_from_the_best_fit_each_nuisance_is_tried",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_pre_fix_emulation_takes_the_jump_as_the_end",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_the_likelihood_rises_by_the_level_at_both_ends",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
+    "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "the rise at the printed end from scipy.stats densities, minimized by scipy.optimize (Nelder-Mead) over the nuisances from two starts",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats",
+     "basis": "third-party",
+     "detail": "the stationary point of the sympy.stats log densities in the three nuisances, followed from the best fit to the printed end by Newton's method on SymPy's derivatives",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fix": "3c5ae5d026f955192b71f9c0737a7fff11ec104b",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_a_jump_is_no_end",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_a_lower_conditional_fit_replaces_the_best_fit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_far_from_the_best_fit_each_nuisance_is_tried",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_pre_fix_emulation_takes_the_jump_as_the_end",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_the_likelihood_rises_by_the_level_at_both_ends",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-INTERVAL-FITTER-DESIGN",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/intervals.py::Problem.profile",
+     "mutation": "revert",
+     "detail": "one start, and a jump is an end (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_other_minimum.py::OtherMinimum::test_a_jump_is_no_end",
+      "tests/core/test_other_minimum.py::OtherMinimum::test_pre_fix_emulation_takes_the_jump_as_the_end",
+      "tests/core/test_other_minimum.py::OtherMinimum::test_the_likelihood_rises_by_the_level_at_both_ends",
+      "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_scipy_densities",
+      "tests/core/test_other_minimum.py::OtherMinimum::test_the_upper_end_against_sympy_stats"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_crossing",
+     "mutation": "other",
+     "detail": "a jump is an end",
+     "killed_by": [
+      "tests/core/test_other_minimum.py::OtherMinimum::test_a_jump_is_no_end"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::_profile_ends",
+     "mutation": "other",
+     "detail": "a conditional fit below the best fit is not reported",
+     "killed_by": [
+      "tests/core/test_other_minimum.py::OtherMinimum::test_a_lower_conditional_fit_replaces_the_best_fit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem.fit",
+     "mutation": "other",
+     "detail": "the point below the best fit is not a further start",
+     "killed_by": [
+      "tests/core/test_other_minimum.py::OtherMinimum::test_a_lower_conditional_fit_replaces_the_best_fit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem.t_stat",
+     "mutation": "other",
+     "detail": "no start per nuisance far from the best fit",
+     "killed_by": [
+      "tests/core/test_other_minimum.py::OtherMinimum::test_far_from_the_best_fit_each_nuisance_is_tried"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; both oracles were written by the assistant on third-party densities",
+    "a minimum that no start reaches is not found: a local search cannot exclude it",
+    "toys take a second start only when the first fails or when the two starts on the data disagree",
+    "older results of this kind cannot be recognized from their numbers alone"
+   ],
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN. Advisory SFA-2026-194."
+  },
+  {
+   "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
+   "title": "core/stats/likelihood_limits.py: an error of the background far below its rounding, for example 1e-18 written for \"no error\", divided the rounding of the profiled background, so limits were wrong with exit 0 (multibin-limit 0.26 instead of 2.02; profile-cls 10.30 instead of 6.44). An error below 1e-9 of the background now counts as an exact background",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+    "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+    "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+    "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged",
+    "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+     "basis": "third-party",
+     "detail": "the likelihood ratio of two Poisson bins with exact backgrounds, best fit and end solved by mpmath with 40 digits, for three forms of the error and five sizes",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+     "basis": "third-party",
+     "detail": "best fit and end from the sympy.stats Poisson log densities, solved by SymPy with 30 digits, for the same inputs",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "49352a9f6181e59bac681064271dd6ff071a2a35",
+    "fix": "c098c653bc4887def9915f5b6b9a66ce145c3988",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [
+       "mpmath"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_exact_background.py::ExactBackground::test_negative_control_rounding_divided_by_the_error",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TINY-BACKGROUND-ERROR",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/likelihood_limits.py::_background_error",
+     "mutation": "revert",
+     "detail": "the error is used as given (the parent's behavior)",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy",
+      "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_load_model",
+     "mutation": "other",
+     "detail": "a tiny common scale error is kept",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_mpmath",
+      "tests/core/test_exact_background.py::ExactBackground::test_multibin_limit_against_sympy"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_background_error",
+     "mutation": "other",
+     "detail": "the limit is 1e-3 of the background instead of 1e-9",
+     "killed_by": [
+      "tests/core/test_exact_background.py::ExactBackground::test_a_tiny_error_is_no_error",
+      "tests/core/test_exact_background.py::ExactBackground::test_an_ordinary_error_is_unchanged"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; both oracles were written by the assistant on third-party densities",
+    "a background of zero keeps its error: it has no scale of its own"
+   ],
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by a random test case of the eleventh full run (a division by zero at an error whose square underflows); already in 0.3.0. VALIDATION HEPSTATS-TINY-BACKGROUND-ERROR. Advisory SFA-2026-201."
   },
   {
    "id": "MODEL-COMPARISON-P-AT-ZERO",

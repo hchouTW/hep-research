@@ -199,7 +199,9 @@ class SmallParameters(unittest.TestCase):
 
     def test_negative_control_fixed_step(self):
         """The previous function gives a wrong point, or none, for every example."""
-        with mock.patch.object(fd, "bounded_minimum", fixed_step_minimum):
+        def fixed_step_fit(f, x0, lower, upper):
+            return fd.FitResult(fixed_step_minimum(f, x0, list(zip(lower, upper))), 0.0, "converged")
+        with mock.patch.object(fd, "resolved_fit", fixed_step_fit):
             for case in CASES:
                 with self.subTest(case):
                     try:

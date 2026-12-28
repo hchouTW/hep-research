@@ -27,6 +27,11 @@ from core.stats import matrix_element as me  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 
 try:
+    from core.stats import scaled_fit  # noqa: E402
+except ImportError:      # the parent commit of the sci-fix entry
+    scaled_fit = None
+
+try:
     from scipy import optimize, stats
 except ImportError:
     optimize = stats = None
@@ -123,8 +128,14 @@ def unit_problem(case, top=None):
     return iv.Problem(ms.from_callable(nll, [{"name": "s", "role": "poi", "init": n * start_s, "lower": 0.0}, row]))
 
 
-def own_unit(f, x, free, unit=None):
-    return [max(1.0, abs(x[i])) for i in free] if unit is None else list(unit)
+def own_verdict():
+    """The search in the parameters' own units with its own verdict: no certificate, no second search (0.93.0's behavior)."""
+    patches = contextlib.ExitStack()
+    patches.enter_context(mock.patch.object(iv, "_certified", return_value=True, create=True))
+    if scaled_fit is not None:
+        patches.enter_context(mock.patch.object(scaled_fit, "minimum", side_effect=lambda f, x, *_: scaled_fit.Minimum(
+            list(x), math.inf, False, ["not_repeated"])))
+    return patches
 
 
 class SmallUnits(unittest.TestCase):
@@ -198,9 +209,7 @@ class SmallUnits(unittest.TestCase):
 
     def test_negative_control_steps_in_the_own_unit(self):
         """Without the units of the conditional widths the fits of UNIT_CASES fail or give a wrong best fit or end."""
-        with mock.patch.object(iv, "resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(iv, "_resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(iv, "conditional_units", own_unit, create=True):
+        with own_verdict():
             for case in UNIT_CASES:
                 with self.subTest(case):
                     prob = unit_problem(case)
@@ -305,34 +314,41 @@ class SignalStrengthUnit(unittest.TestCase):
         self.assertLess(abs(limit(3e4) / limit(1.0) - 1.0), 1e-6)
 
 
+@contextlib.contextmanager
+def refused_searches():
+    with mock.patch.object(scaled_fit, "certificate", return_value=scaled_fit.Certificate(False)), mock.patch.object(
+            scaled_fit, "minimum", side_effect=lambda f, x, *_: scaled_fit.Minimum(list(x), math.inf, False, ["no_certificate"])):
+        yield
+
+
 class Controls(unittest.TestCase):
     def test_negative_control_fits_without_the_step_check_give_a_wrong_end(self):
-        with mock.patch.object(iv, "resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(iv, "_resolved_fit", fd.newton_fit, create=True), \
-                mock.patch.object(iv, "conditional_units", own_unit, create=True):
+        with own_verdict():
             for case in CASES + STALLED:
                 with self.subTest(case):
-                    self.assertGreater(abs(math.log(printed_upper(case) / closed_form_upper(*case))), 2 * TOL)
+                    try:
+                        end = printed_upper(case)
+                    except KeyError:                 # no sigma for the scan either
+                        end = None
+                    if end is not None:
+                        self.assertGreater(abs(math.log(end / closed_form_upper(*case))), 2 * TOL)
 
     def test_an_unresolved_fit_is_refused(self):
-        real = fd.newton_fit
-
-        def unresolved(g, x0):
-            r = real(g, x0)
-            r.step_edm = 1.0
-            return r
+        """Neither the first search nor the one in standard deviations gives a certificate: no fit."""
         prob = problem(*ORDINARY[0][:4])
-        with mock.patch.object(fd, "newton_fit", side_effect=unresolved):
+        with refused_searches():
             r = prob.fit(None, None)
+            plain = fd.resolved_fit(lambda x: 0.5 * (x[0] - 1.0) ** 2, [0.0])
         self.assertFalse(r.ok)
-        self.assertEqual(r.reasons, ["step_too_coarse"])
+        self.assertEqual(r.reasons, ["no_certificate"])
+        self.assertEqual((plain.ok, plain.reasons), (False, ["no_certificate"]))
 
     def test_a_refused_fit_gives_no_end(self):
         prob = problem(*CASES[1][:4])
         best = prob.fit(None, None)
         cl = CASES[1][4]
         sigma = iv.wald_interval(prob, best, cl, "unified")["sigma"]
-        with mock.patch.object(fd, "STEP_REFITS", 0), mock.patch.object(iv, "conditional_units", own_unit):
+        with refused_searches():
             self.assertIsNone(iv.profile_interval(prob, best, cl, "unified", sigma)["upper"])
 
     def test_ordinary_ends_keep_their_values(self):
@@ -340,7 +356,7 @@ class Controls(unittest.TestCase):
             with self.subTest(case):
                 end = printed_upper(case)
                 self.assertLess(abs(math.log(end / closed_form_upper(*case))), 1e-5)
-                with mock.patch.object(iv, "resolved_fit", fd.newton_fit):
+                with mock.patch.object(iv, "_certified", return_value=True):
                     self.assertLess(abs(printed_upper(case) / end - 1.0), 1e-5)
 
     def test_step_error_of_the_gradient(self):

@@ -131,7 +131,8 @@ class SignalUnit(unittest.TestCase):
 
     def test_negative_control_fit_in_the_given_unit(self):
         """With mu fitted in the unit of the input, as before, the small signal gives a significance near 0."""
-        with mock.patch.object(ll._ShapeModel, "_mu_unit", lambda self, ns: 1.0, create=True):
+        with mock.patch.object(ll._ShapeModel, "_mu_unit", lambda self, ns: 1.0, create=True), \
+                mock.patch.object(ll, "resolved_fit", lambda f, x0, *_: ll.newton_fit(f, x0)):
             got = results(SMALL_SIGNAL)
             self.assertIsNone(results(LARGE_SIGNAL))
         self.assertTrue(got is None or got[2] < 0.1, got)

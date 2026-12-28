@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
+  `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
+  "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`
+  10.30 instead of 6.44). An error of exactly 0, and every ordinary error, gives the same result as before.
+- sci-fix INTERVALS-WIDE-PARAMETER (S1, advisory SFA-2026-193; affected since 0.81.0): a parameter much wider than its unit (a signal strength
+  with 1e-5 events per unit) is fitted. **Changed results**: it was held at its start value or on its bound with exit 0. Example: `lrt` p 0.5
+  instead of 6.3 standard deviations, `cls` limit 5.0e6 instead of 2.5e6. Affected: `intervals.py` and the tools that use its fits.
+- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): an end of an interval is accepted only where -ln L rises
+  by the level; conditional fits have more than one start, and a conditional fit below the best fit repeats the global fit (`multi_era_fit.py`:
+  `best_fit_replaced`). **Changed results**: a jump of the conditional fit to another minimum was printed as the end, with exit 0 (upper end
+  1.5878 instead of 2.2105 at CL 0.95, three bins, three nuisances).
 - sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
   data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
   Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed
@@ -287,28 +298,31 @@ Software checks establish contract consistency only, not physical validity.
   step up to 1000 times larger, or refused; before, the column could be 0.
 - sci-fix INTERVALS-WALD-SIGMA-STEP (S1, advisory SFA-2026-147; affected since 0.81.0): the Wald error of `intervals.py`, and the Hessian
   errors of `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py` and `matrix_element_likelihood.py`, are checked against their
-  finite-difference step. **Changed results**: errors were wrong with exit 0 for a parameter known to less than about 1e-3 of its unit (185.7
-  instead of 99.2 at n 657, efficiency 5.4e-4 +- 28 %), and by rounding for bins with thousands of events or more when nuisances are almost
-  degenerate (up to 27 % in `syst_templates.py`, a factor 7 in two-bin cards). When no step gives an error to 1 % (a choice), `wald` is refused
-  with the new condition `sigma-step-error`, and the other tools give no error and say why; use `profile`.
+  finite-difference step and against differences along the principal axes. **Changed results**: errors were wrong with exit 0 for a parameter
+  known to less than about 1e-3 of its unit (185.7 instead of 99.2 at n 657, efficiency 5.4e-4 +- 28 %), and by rounding from about 5e4 events
+  in all (up to 15 % in ordinary cards, 27 % in `syst_templates.py`, a factor 7 in two-bin cards with almost degenerate nuisances). When no
+  error is stable to 1 % (a choice), `wald` is refused with the new condition `sigma-step-error`, and the other tools give no error and say why.
 - sci-fix PROPAGATION-PROFILE-BOUND-NOT-REACHED (S1, advisory SFA-2026-148; affected since 0.43.0): `propagation_fit.py` gives a domain
   bound as `bound-without-crossing` only after it evaluated the bound. **Changed results**: a profile that is flat over more than about 2,000
   sigma printed the bound (1e12 instead of the crossing at 1.0e6 in the example); it now gives the crossing. **New output value**: an end that the
   scan does not reach has the kind `not-reached`, the value null and `scanned_to`.
-- sci-fix MODEL-SPEC-TOY-POINT-STEP (S2, advisory SFA-2026-149; affected since 0.81.0): toys of a built-in `binned-poisson` model
-  (`neyman`, `cls`) are generated at the conditional best fit also when a nuisance is small in its own unit. **Changed results**: the generation
-  point was up to 0.6 conditional standard deviations off, or the toys were refused.
+- sci-fix MODEL-SPEC-TOY-POINT-STEP (S1, advisory SFA-2026-149; affected since 0.81.0): toys of a built-in `binned-poisson` model
+  (`lrt-toys`, `neyman`, `cls`) are generated at the conditional best fit also when a nuisance is small in its own unit. **Changed results**: the
+  generation point was up to 6.3 conditional standard deviations off, or the toys were refused; `lrt-toys` could print p 0.017 with exit 0
+  where the exact value is 0.156 (n 3902).
 - `core/simulation`: the message for a Poisson mean above the limit gives enough digits (it could read "1e+12 is above 1e+12").
 - hep-statistics: the simulator-parameter row says to load hep-detector for detector types and their parameters. No description changes. The question `st-simcal-2` still
   opens hep-statistics alone in 9 of 24 runs; the answer reads the right page in those too.
 - sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0, `likelihood_limits.py` since 0.3.0):
-  the core fitter works in units of the conditional widths wherever its fixed steps and bound tolerances are too coarse. **Changed results**: a
-  parameter known to less than about 1e-3 of its unit, max(1, |value|) (an efficiency of 0.007, a luminosity or yield factor, a signal strength
-  in a large unit), can have given a wrong best fit, a wrong lower or upper end, or a false minimum on a bound with exit 0, or no fit. Examples:
-  best fit 66226 instead of 58507 (n 66226, efficiency 0.00688 +- 20 %); upper end 6.30e7 instead of 8.58e6 (n 18370, efficiency 0.38 +- 0.3797,
-  CL 0.6827). Affected: `intervals.py`, `matrix_element_likelihood.py`, `oscillation_stats.py`, `resonance_search.py`, `point_source.py`,
-  `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`, and `likelihood_limits.py` `shape-limit`, `shape-significance` and
-  `contour`. Run such older results again. Without such a parameter no result moved by more than 3.2e-6 relative (Wald errors: next item).
+  every fit of the core fitter is judged again in standard deviations along the principal axes of its Hessian, and repeated in these axes, or
+  refused, when it does not pass; the built-in likelihood is summed relative to its saturated value, so its rounding does not grow with the
+  counts (printed -ln L values keep their meaning). **Changed results**: a parameter known to less than about 1e-3 of its unit, max(1, |value|)
+  (an efficiency of 0.007, a luminosity or yield factor, a signal strength in a large unit), can have given a wrong best fit, a wrong lower or
+  upper end, or a false minimum on a bound with exit 0, or no fit. Examples: best fit 66226 instead of 58507 (n 66226, efficiency 0.00688
+  +- 20 %); upper end 6.30e7 instead of 8.58e6 (n 18370, efficiency 0.38 +- 0.3797, CL 0.6827). Affected: `intervals.py`,
+  `matrix_element_likelihood.py`, `oscillation_stats.py`, `resonance_search.py`, `point_source.py`, `uncertainty_breakdown.py`,
+  `syst_templates.py`, `multi_era_fit.py`, and `likelihood_limits.py` `shape-limit`, `shape-significance` and `contour`. Run such older results
+  again. New refusal: reason `no_certificate`, the same for `wald`, `profile`, `lrt`, `cls`, `neyman` and all toys.
 - `rare_event_limits.py rolke`: the tool contract declares the output `replaced_fits`.
 - sci-fix ROLKE-FLAT-PROFILE-END (S1, advisory SFA-2026-141; affected since 0.82.0): `rare_event_limits.py rolke` no longer
   accepts a fit beside the minimum of a flat profile; every fit takes the exact minimum. **Changed results**, also printed ones with status ok: a

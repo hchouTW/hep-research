@@ -316,6 +316,16 @@ def _rolke_ends(n, b, eff, cl):
     return asym["lower"], asym["upper"]
 
 
+@contextlib.contextmanager
+def own_verdict():
+    """The core fits as up to 0.93.0: the search in the parameters' own units with its own verdict. The search in standard
+    deviations, which finds most of the minima that this one misses, is switched off."""
+    from core.stats import scaled_fit
+    with mock.patch.object(R.iv, "_certified", return_value=True), mock.patch.object(scaled_fit, "minimum", side_effect=lambda f, x, *_: (
+            scaled_fit.Minimum(list(x), math.inf, False, ["not_repeated"]))):
+        yield
+
+
 class Rolke(unittest.TestCase):
     def test_known_background_endpoints(self):
         """Known b and efficiency: the ends solve 2 [(s + b) - n ln(s + b) - (n - n ln n)] = z^2 (z = 1.6449 at 90%)."""
@@ -808,9 +818,10 @@ class Rolke(unittest.TestCase):
     def test_toys_with_an_off_count_of_zero_have_no_failed_fit(self):
         """n 0, no OFF event at tau 2, 999 of 1000, 100 toys: before, 152 toys failed (invalid_domain: their fits
         started at b = 0) and the run ended incomplete. The replaced fits are counted as an event."""
-        code, out = main_in_process("rolke", "--n", "0", "--off", "0", "--tau", "2", "--eff-trials", "1000", "--eff-passed",
-                                    "999", "--cl", "0.9", "--toys", "100", "--seed", "990528", "--ensemble",
-                                    "unconditional-prior", "--poi-range", "0", "20", "--points", "11")
+        with own_verdict():
+            code, out = main_in_process("rolke", "--n", "0", "--off", "0", "--tau", "2", "--eff-trials", "1000", "--eff-passed",
+                                        "999", "--cl", "0.9", "--toys", "100", "--seed", "990528", "--ensemble",
+                                        "unconditional-prior", "--poi-range", "0", "20", "--points", "11")
         fits = out["engine"]["fit_diagnostics"]
         self.assertEqual((code, out["status"], fits["toy"]["failed"]), (0, "ok", 0), out.get("incomplete_reasons"))
         self.assertTrue(all(r["tests"]["two-sided"]["failed"] == 0 for r in out["engine"]["construction"]["rows"]))
@@ -881,7 +892,8 @@ class Rolke(unittest.TestCase):
         """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
         engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
         setup = R.RolkeSetup(1000, b=2e-4, eff=1e-4, sigma_eff=2e-5)
-        found = setup.limit_at_infinite_s()
+        with own_verdict():
+            found = setup.limit_at_infinite_s()
         self.assertAlmostEqual(found, 1000 - 1000 * math.log(1000) + math.lgamma(1001) + 12.5, delta=1e-6)
         self.assertEqual(setup.replaced["asymptotic_interval"], 1)   # the replaced fit is counted with the interval
 
@@ -926,7 +938,7 @@ class Rolke(unittest.TestCase):
             total.append(prob.log.events[R.EXACT_EVENT] - before)
             return found
         case = ("rolke", "--n", "3", "--off", "0", "--tau", "2", "--eff-trials", "50", "--eff-passed", "50")
-        with mock.patch.object(R._RolkeProblem, "fit", counted):
+        with own_verdict(), mock.patch.object(R._RolkeProblem, "fit", counted):
             _, out = main_in_process(*case, "--toys", "20", "--seed", "5", "--ensemble", "conditional-fixed-aux",
                                      "--poi-range", "0", "10", "--points", "3")
             count = out["replaced_fits"]
@@ -1101,13 +1113,7 @@ class Rolke(unittest.TestCase):
         beside a narrow minimum as before INTERVALS-PROFILE-STEP-TOO-COARSE): OFF 200 at tau 0.5, 1 of 1 trials, n 30000,
         CL 0.99999 gives an upper end where the exact profile is still far below z^2, so it is no end."""
         setup = R.RolkeSetup(30000, off=200, tau=0.5, eff_trials=1, eff_passed=1)
-        from core.stats.fit_diagnostics import newton_fit
-
-        def own_unit(f, x, free, unit=None):
-            return [max(1.0, abs(x[i])) for i in free]
-        with mock.patch.object(R._RolkeProblem, "exact_minimum", side_effect=ValueError, create=True), \
-                mock.patch.object(R.iv, "resolved_fit", newton_fit, create=True), \
-                mock.patch.object(R.iv, "conditional_units", own_unit, create=True):
+        with mock.patch.object(R._RolkeProblem, "exact_minimum", side_effect=ValueError, create=True), own_verdict():
             out, _ = R.rolke(setup, 0.99999, None)
         end = out["not_used"]["rolke_asymptotic"]["upper"]
         prob = R._RolkeProblem(setup.model(), setup)

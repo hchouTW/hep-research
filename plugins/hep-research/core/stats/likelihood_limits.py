@@ -175,6 +175,9 @@ def _lnl(n: float, mu: float) -> float:
 
 
 # ------------------------------------------------------------------- single bin
+NO_ERROR = 1e-9             # relative error of the background below which it counts as exact
+
+
 def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
     """Profiled background for Poisson(n | s + b) x Normal(b0 | b, sig), over b >= 0 and s + b >= 0 (a negative s,
     possible in a two-POI fit, cannot make the Poisson mean negative)."""
@@ -209,10 +212,18 @@ def _q0(n: float, b0: float, sig: float) -> float:
     return max(0.0, 2.0 * (ll_max - _ll1(n, 0.0, _b_hat(n, 0.0, b0, sig), b0, sig)))
 
 
+def _background_error(sigma_b, b: float, name: str = "sigma_b") -> float:
+    """sigma_b, or 0 when it is below NO_ERROR b: the profiled background then lies within n (sigma_b / b)^2 b of b, so -2 ln L
+    is that of an exact background to (n sigma_b / b)^2, while the rounding of the profiled background, divided by sigma_b, is not small."""
+    sig = _num(sigma_b, name, 0.0, 100.0)
+    return 0.0 if sig * sig == 0.0 or sig < NO_ERROR * b else sig
+
+
 def _inputs1(n, b, sigma_b):
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
         raise LikelihoodError(f"n must be a non-negative integer, got {n!r}")
-    return n, _num(b, "b", 0.0, 200.0), _num(sigma_b, "sigma_b", 0.0, 100.0)
+    b = _num(b, "b", 0.0, 200.0)
+    return n, b, _background_error(sigma_b, b)
 
 
 def _bisect(f, lo: float, hi: float, iters: int = 80) -> float:
@@ -549,7 +560,7 @@ def _load_model(doc):
                      "total counts above 400 are outside this script's range")
     mc = None
     if any("mc_stat" in x for x in raw):
-        mc = [_num(x.get("mc_stat", 0.0), f"bin {i} mc_stat", 0.0, 100.0) for i, x in enumerate(raw)]
+        mc = [_background_error(x.get("mc_stat", 0.0), bins[i]["b"], f"bin {i} mc_stat") for i, x in enumerate(raw)]
     unc = doc.get("background_uncertainty", {"kind": "none"})
     kind = unc.get("kind") if isinstance(unc, dict) else None
     if kind not in ("none", "independent", "common_scale"):
@@ -559,9 +570,11 @@ def _load_model(doc):
         sg = unc.get("sigma")
         if not isinstance(sg, list) or len(sg) != len(bins):
             raise LikelihoodError("independent needs one sigma per bin")
-        sigma = [_num(v, "sigma", 0.0, 100.0) for v in sg]
+        sigma = [_background_error(v, x["b"], "sigma") for v, x in zip(sg, bins)]
     elif kind == "common_scale":
         sigma = _num(unc.get("sigma"), "sigma", 0.0, 2.0, strict_low=True)
+        if sigma < NO_ERROR:
+            kind, sigma = "none", None
     return bins, kind, sigma, mc
 
 
@@ -2042,7 +2055,7 @@ def neyman_coverage(s_true: float, b_true: float, sigma_b: float, cl: float, bet
                     seed: int, points: int = 9) -> dict:
     s_true = _num(s_true, "s", 0.0, 100.0)
     b_true = _num(b_true, "b", 0.0, 200.0)
-    sig = _num(sigma_b, "sigma_b", 0.0, 100.0)
+    sig = _background_error(sigma_b, b_true)
     cl = _num(cl, "cl", 0.0, 1.0, strict_low=True)
     if cl >= 1.0:
         raise LikelihoodError("cl must lie strictly between 0 and 1")

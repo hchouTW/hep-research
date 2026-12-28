@@ -516,13 +516,14 @@ def _inverse(h: list):
         return None
 
 
-def joint_fit(doc: dict, pois: list, cls: list) -> dict:
+def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) -> dict:
     """Global fit, the Hessian covariance of the free parameters and the profile interval of every POI at every cl
-    (the intervals.py engines on the bound card). Returns the facts the conditions need and the results."""
+    (the intervals.py engines on the bound card). Returns the facts the conditions need and the results. When an interval
+    scan finds a point below the best fit, everything is repeated from there."""
     iv = _import("core.stats.intervals")
     model = _bind(doc)
     prob = iv.Problem(model, pois[0])
-    glob = prob.fit()
+    glob = prob.fit(None, None, starts)
     out: dict = {"model": model, "glob": glob, "names": list(model.names), "fit_log": prob.log}
     if not glob.ok:
         return out
@@ -551,7 +552,9 @@ def joint_fit(doc: dict, pois: list, cls: list) -> dict:
         for cl in list(dict.fromkeys(list(cls) + [DEFAULT_CL])):
             r = iv.profile_interval(p, glob, cl, "unified", sig[name] if sig[name] > 0 else 0.1)
             ok = r.get("lower_bracketed", True) and r.get("upper_bracketed", True)
-            bracketed = bracketed and ok
+            if r.get("best_fit_replaced") and restarts:
+                return joint_fit(doc, pois, cls, [glob.x], restarts - 1)
+            bracketed = bracketed and ok and not r.get("best_fit_replaced")
             ivs[_cl_key(cl)] = {"lower": r.get("lower"), "upper": r.get("upper"),
                                 "lower_at_bound": r.get("lower_at_bound", False)}
         one = ivs[_cl_key(DEFAULT_CL)]
