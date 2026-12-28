@@ -426,6 +426,15 @@ class LowestMinimum(unittest.TestCase):
 
 
 class Invariants(unittest.TestCase):
+    def test_negative_control_one_start_gives_the_higher_minimum(self):
+        """The fits as they were, from one start: q0 183.22 instead of 167.52 and the limit 2.0753 instead of 2.0371, status ok."""
+        from core.stats import likelihood_limits as ll
+        with mock.patch.object(ll._ShapeModel, "_others", lambda *_a, **_k: []), mock.patch.object(ll, "KNOWN_STARTS", 0):
+            q0, limit = ll.shape_significance(CARDS["templates"], 0, 1), ll.shape_limit(CARDS["templates"], 0.95, 0, 1)
+        self.assertEqual((q0["status"], limit["status"]), ("ok", "ok"))
+        self.assertAlmostEqual(q0["q0_observed"], 183.221, places=2)
+        self.assertAlmostEqual(limit["asymptotic_observed_upper_limit"], 2.0753, places=3)
+
     def test_shape_results_do_not_depend_on_the_order_of_the_nuisances(self):
         """Nor on which template is called up."""
         from core.stats import likelihood_limits as ll
