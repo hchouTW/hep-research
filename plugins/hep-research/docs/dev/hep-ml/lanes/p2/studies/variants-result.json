@@ -1,7 +1,19 @@
 {
  "commit": "45210a10ce1d82fd2c5bfe0dd7bd6f4ac6da6d91",
- "variants": 35,
- "caught": 35,
+ "run_again_or_new_at_09b732673": [
+  "channels seen by their set only",
+  "delay of absent pulses tested",
+  "delay of absent pulses trained",
+  "delay undetermined only at amplitude 0",
+  "finer scan advised for saturated pulses",
+  "limit of the delay counts saturated samples",
+  "pulse seen by one fit only not checked",
+  "saturation blamed without saturated samples",
+  "unconverged fit accepted",
+  "undetermined delays kept"
+ ],
+ "variants": 39,
+ "caught": 39,
  "failing_tests": {
   "filter ignores the covariance": [
    "test_filter_equals_the_one_of_hep_detector"
@@ -28,7 +40,6 @@
    "test_two_pulses"
   ],
   "unconverged fit accepted": [
-   "test_command_line",
    "test_delay_of_an_absent_second_pulse",
    "test_unconverged_fit_is_refused"
   ],
@@ -134,6 +145,18 @@
   ],
   "lower limit of sigma too high": [
    "test_warnings_of_the_report"
+  ],
+  "finer scan advised for saturated pulses": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "delay of absent pulses tested": [
+   "test_delay_needs_a_second_pulse"
+  ],
+  "delay of absent pulses trained": [
+   "test_delay_needs_a_second_pulse"
+  ],
+  "saturation blamed without saturated samples": [
+   "test_delay_of_an_absent_second_pulse"
   ]
  }
 }

@@ -17,5 +17,6 @@ Open points:
   factor per sample from calibration channels, and its own acceptance.
 - With `time_jitter` and `second_pulse` together the scan takes minutes per 1,000 pulses. No example uses both.
 - `assets/inference.py` does not know the model class of this example; the help says so.
-- With `second_pulse.probability` below 1 the generator draws a delay for absent pulses too, and training and the errors of `second_delay` count it where the fit sees a pulse. The network then gives
-  coverage warnings (63% to 64% for the delay, 82% for the second amplitude, probability 0.5). A loss and errors for present pulses only would be cleaner. No example uses it.
+- The target `second_delay` is refused for a `second_pulse.probability` below 1. A loss and errors for present pulses only, together with a probability that there is a second pulse, would allow it.
+- With saturation and a second pulse the unsaturated samples may not fix the second amplitude, and the comparison is then refused for the targets of the second pulse. Such pulses could be
+  treated as undetermined, like the delay of a small second pulse.

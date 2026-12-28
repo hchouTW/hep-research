@@ -54,3 +54,15 @@ The tolerances are those of the card, fixed before the first run; none was chang
     whenever the delay is a target. Study at commit 45210a10c: 0 of 60 refused, and 40 of 40 with a scan of 3 points.
 14. The first broken variant without that check of the second amplitude was not caught; a test was added before the study. Then 35 of 35.
 15. W13 and W21 are recorded as not met in `follow-ups.md`.
+
+## Review round 3 (1 major, 1 minor finding)
+
+16. R3-M1: with a probability below 1 the generator draws a delay for absent pulses too, and the errors of `second_delay` counted it. Reviewer, probability 0.5: network 1.28 and fit 1.89
+    reported, 0.67 and 0.75 for the pulses that have a second pulse. Item 13 and W26 had tested only that the undetermined pulses are left out, not that the true delay exists.
+    The target is now refused for a probability below 1, in training and in every test sample. The cases of round 2 with probability 0.5 and this target (W25, W26, half of
+    `studies/delay-and-channels-result.json`) are therefore refusals now; their RMS errors of the delay must not be used. The tests of round 2 use probability 1 for this target.
+17. The target `second_amplitude` stays allowed below probability 1. Coverage 82.2% at probability 0.5 with the targets amplitude and second_amplitude (one training of the full example,
+    seed 1); the first amplitude has 73.8%. The help says why.
+18. R3-m1: message and help name saturation together with a second pulse. With the reviewer's samples (level 14, seeds 100 to 103) 3 of 4 are refused with the new message, and none with the
+    target amplitude only.
+19. `numbers-for-p1.md`: the excess of the edge spread with 60,000 training pulses is 0.15 for both edges (0.14 was the upper edge only).
