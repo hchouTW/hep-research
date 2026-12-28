@@ -13,6 +13,9 @@ the baseline did not get. Test: `<plugin root>/skills/hep-ml/scripts/compare_mod
   correlated; without it the interval is too narrow. "Not supported" with the larger part from the test sample asks for
   more test events, otherwise for more seeds. Use at least 5 seeds: where the seeds dominate, equal models differ at the
   95% level in up to 13% of toys with 2 seeds and 8% with 3.
+- **Look at the score of each seed.** If one arm is skewed from seed to seed (hardly trained, or some trainings fail), 5 seeds
+  are too few: a 95% interval covered 90 to 93% in toys with small networks, and a stable baseline against an unstable variant of
+  equal mean AUC gave a false "better" in 8% instead of 2.5%. Train further or use 20 seeds (about 94%); 10 did not repair it.
 - **Seed scores alone** (one number per seed) carry only the first floor. An interval that excludes zero then reads
   `seed-difference-only`: a statement about this test sample, not about the models. Below 10 seeds it is a Student-t
   interval on the seed means, with the exact permutation p-value beside it.

@@ -215,6 +215,10 @@ each trained several times and compared by `compare_model_runs.py` on the unused
   large, this verdict is wrong with probability (1 - level)/2 (2.5% at the default level 0.95).
 - `inconclusive` (exit 3): it includes both, or fewer than 10 effective groups are unused. This is no sign that the two are equal.
 
+The interval is too narrow when the performance of one arm is skewed from replica to replica (hardly trained, or some trainings fail). Synthetic
+networks, 5 replicas: 90 to 93% coverage at 95%, and an unstable winner of equal mean AUC was called better in 8% of the toys instead of
+2.5%. Look at the `score_<replica>` of each training; train further or use 20 replicas, 10 did not repair it.
+
 Set `smallest_effect` from what matters to the analysis before the search, not from the result. `detectable_effect` is the true gain
 that is seen with 80% probability at `confirm.level`. It tells how many events a next test needs and decides nothing: a test that could have seen a
 gain has not excluded it when the interval contains it.
@@ -230,13 +234,14 @@ warning and count as a confirmation. A confirmation whose record and scores were
 label of a searched one. Values that repeat by chance (few possible values, rounding, no hits) do so inside the two tables too, so **copies are
 refused only when they clearly outnumber the values that repeat inside the tables**: the limit is a probability of 0.001 [Proposal]. With
 continuous features, ten copied events from ten groups reach it, or about 100 from one run. With 1% of 3,000 events written
-twice in both tables, 100 copied events passed. A table with several equal rows per event is not checked in practice: use an
-`id` column or the original group names. What passes is in `identical_rows` and `not_checked` and is yours to explain. A copied event with
+twice in both tables, 100 copied events passed. Not checked in practice: a table with several equal rows
+per event, or with one row for each channel of a run (at a noise of one count, one copied run of three passed). Use an `id` column or the original group names. What passes is in `identical_rows` and `not_checked` and is yours to explain. A copied event with
 other features (calibration, rounding) and other names is not noticed.
 
-Independent tables can be refused too: when more than ten rows follow from one discrete value of their group (give one row per
-group), and when a value occurs once per group at most (one row for each channel of a run, integer signal) but a few rows repeat
-inside a group. Without those the tables are accepted.
+Independent tables can be refused too. Known cases: more than ten rows follow from one discrete value of their group; one row for each
+channel of a run with an integer signal, when the runs have a common offset (pedestal, temperature) or a few rows repeat inside a run. An `id`
+column does not change that. If you know that the samples are independent, put both into one table and search with `nested: true`, or with
+`split_manifest`: `{"train": [ids], "test": [ids], "groups": {id: group}}`, the second sample as `test`. Contents are not compared there.
 
 The training samples of outer folds overlap, so their results vary together. The interval of a nested search is therefore widened by
 sqrt(1 + K/(K-1)) for K outer folds. The factor follows from the corrected resampled t-test (Nadeau and Bengio, NIPS 12, 1999, p. 310: the

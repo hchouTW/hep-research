@@ -16,6 +16,7 @@ BDT, REGRESSION, NETWORK = "test_join_search_bdt.ClassificationBdt", "test_join_
 CONFIRM, FOLDS, INFLUENCE, CHUNKS = (f".test_{n}" for n in (
     "confirmation_with_the_scores_of_each_event", "folds_follow_the_record_of_the_manifest",
     "events_of_an_outer_fold_do_not_influence_its_search", "chunks_and_local_run_give_the_same_table"))
+THREADS = "test_search_hyperparameters.SearchOfANetwork"
 DEFECTS = [
     # changed lines
     ("resample refused", SEARCH, 'not in bdt_weights.POLICIES:', 'not in ("reject", "abs-train-signed-eval", "drop"):', BDT + FOLDS),
@@ -29,7 +30,13 @@ DEFECTS = [
     ("repetition inside the other table ignored", SEARCH, '((searched_times > 1) | (times - searched_times > 1))', '(searched_times > 1)', RULES),
     ("repetition inside the searched table ignored", SEARCH, '((searched_times > 1) | (times - searched_times > 1))', '(times - searched_times > 1)', RULES),
     ("old message on copies", SEARCH, 'Independent rows do not explain so many', 'Chance does not explain so many', RULES),
-    ("no advice for rows that follow from their group", SEARCH, 'give one row "\n                         "for each group"', '"', RULES),
+    ("no way out in the refusal", SEARCH, 'or with nested: true; contents are not compared there', 'elsewhere', RULES),
+    ("test split not named as a way out", SEARCH, '"split_manifest, this sample as its test split, or with', '"', RULES),
+    ("threads of a network not recorded", SEARCH, 'record["threads"] = os.environ.get("OMP_NUM_THREADS", "1")', 'pass', THREADS),
+    ("another number of threads not noticed in run", SEARCH, '    if mixed := threads_warning(records):', '    if mixed := []:', THREADS),
+    ("another number of threads not noticed in collect", SEARCH, ' + threads_warning(report["trials"])', '', THREADS),
+    ("warning with one number of threads", SEARCH, 'if len(found) > 1 else []', 'if found else []', THREADS),
+    ("equal results refused for another number of threads", SEARCH, 'not in ("seconds", "threads")', 'not in ("seconds",)', RULES),
     ("old message on fewer copies", SEARCH, 'This rule cannot tell "\n                       "them from values that repeat inside the tables, so the number', 'Chance can explain it, so the number"\n                       "', RULES),
     ("detectable effect not widened", SEARCH, 'widening * result["minimum_detectable_effect"]', 'result["minimum_detectable_effect"]', RULES),
     ("detectable effect at 5% at every level", COMPARE, 'detectable = half + _t_quantile(0.80, dof) * error', 'detectable = (_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error', UNIT),

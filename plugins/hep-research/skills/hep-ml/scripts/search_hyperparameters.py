@@ -33,8 +33,8 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md,
   new table  --confirm-data is refused when a group or id is one of the searched table (compared by value: 007 is 7), or
              when rows with the features and label of searched ones clearly outnumber the values that repeat inside the
              tables (probability below 0.001; with continuous features ten copies from ten groups reach it, or about 100 from
-             one group). A table with several equal rows per event is in practice not checked by content: use an id or the
-             original group names. Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
+             one group). A table with several equal rows per event, or with one row for each channel of a run, is in practice
+             not checked by content: use an id or the original group names. Fewer are reported: identical_rows and not_checked. Case is ignored in names unless
              two names of one table differ only in case; not_checked says so.
 
 Input of plan, --config JSON (paths are relative to its folder):
@@ -66,7 +66,8 @@ Limits: a small budget favours points that learn fast (a small learning rate can
 here with --jobs trainings at a time; it is not split into chunks. With 300,000 searched and 300,000 unused events,
 10 features, 2 replicas and one core it took 3 to 4 minutes and 1.1 GB; a million events are not measured. A training
 has one thread (n_threads of the BDT) unless OMP_NUM_THREADS is set. A batch job does not inherit that setting, and a network
-trained with another number of threads is not identical: unset it before a local run that is compared with chunks. A resampled table repeats a group as a weight.
+trained with another number of threads is not identical: unset it before a local run that is compared with chunks. The
+trial record of a network holds the setting; run and collect warn when it differs between trials. A resampled table repeats a group as a weight.
 Exit codes: 0 ok; 1 failed (no trial of a search succeeded); 2 bad input; 3 incomplete (trials without a record, no unused
 events, a failed training in confirm, an inconclusive verdict) or a missing dependency.
 Run: python3 <plugin root>/skills/hep-ml/scripts/search_hyperparameters.py plan --config search.json --out-dir search_run
@@ -1126,6 +1127,8 @@ def run_trial(document: dict, folder: Path, trial: dict) -> dict:
     started = time.monotonic()
     record = {"format": TRIAL_FORMAT, "plan": document["plan"], **trial, "folds": folds, "status": "ok", "objective": None,
               "fold_objectives": None, "model_hashes": None, "reason": None}
+    if cfg["trainer"] == "train_classifier":  # its sums depend on it; a BDT has n_threads in its configuration
+        record["threads"] = os.environ.get("OMP_NUM_THREADS", "1")
     with tempfile.TemporaryDirectory(prefix="hpsearch-") as name:
         work = Path(name)
         try:
@@ -1191,6 +1194,8 @@ def run(args) -> tuple[str, dict]:
         done, _ = stored_records(document, folder, trials)
         records += done
     report = {"manifest": str(args.manifest), "rounds": list(rounds), "trials_run_now": trained, **counted(records, [])}
+    if mixed := threads_warning(records):
+        report["warnings"] = mixed
     if args.out is not None:  # the chunk is done when its trials are recorded, failed ones too
         write_whole(Path(args.out), {"format": "hep-ml-search-chunk/1", "plan": document["plan"], "round": args.round, "trials": records})
         return "ok", report
@@ -1244,7 +1249,13 @@ def take_campaign(document: dict, folder: Path, campaign: Path) -> dict:
 
 
 def without_time(record: dict) -> dict:
-    return {k: v for k, v in record.items() if k != "seconds"}
+    return {k: v for k, v in record.items() if k not in ("seconds", "threads")}
+
+
+def threads_warning(records: list[dict]) -> list[str]:
+    found = sorted({r["threads"] for r in records if r.get("threads")})
+    return [f"these networks were trained with different settings of OMP_NUM_THREADS ({', '.join(found)}): the same trial gives slightly "
+            "different models. A batch job does not inherit the setting"] if len(found) > 1 else []
 
 
 def summarize(document: dict, folder: Path) -> tuple[str, dict]:
@@ -1267,6 +1278,8 @@ def summarize(document: dict, folder: Path) -> tuple[str, dict]:
         for r in done:
             row = {k: r[k] for k in ("id", "search", "round", "point", "params", "budget", "seed", "folds", "status", "objective",
                                      "fold_objectives", "model_hashes", "reason")}
+            if r.get("threads"):
+                row["threads"] = r["threads"]
             table.append({**row, "eliminated": number + 1 < len(rounds) and r["status"] == "ok" and (r["search"], r["point"]) not in promoted})
     counts = counted(records, missing)
     counts["counts"]["eliminated"] = sum(r["eliminated"] for r in table)
@@ -1324,7 +1337,7 @@ def collect(args) -> tuple[str, dict]:
                         "--missing-as-failed", "seconds": None})
     status, report = summarize(document, folder)
     confirmations = confirmations_of(document, folder)
-    lost = lost_records_warning(without_record(document, folder))
+    lost = lost_records_warning(without_record(document, folder)) + threads_warning(report["trials"])
     return status, {"status_labels": list(dict.fromkeys([args.status, BIASED])),
                     "note": "the objective of a winner is the largest of many trials on the events that chose it: it is too good on "
                             "average and is not the performance of the model. confirm gives that, on events that no trial used",
@@ -1417,7 +1430,8 @@ def identical_rows(searched: dict, other: dict) -> tuple[int, int, float]:
     A value that a group can hold only once (one row for each channel of a run) has the groups as places, not the rows. That
     is assumed, and the larger of the two limits is taken, when no value repeats inside a group and many repeat inside a table:
     at least REPEATED_BY_GROUPS times the shared ones, which a copied group does not give. Known false refusals: such tables with a
-    few rows that do repeat inside a group, and more than 10 rows that all follow from one discrete value of their group."""
+    few rows that do repeat inside a group; such tables whose runs have a common offset (pedestal, temperature) or another
+    change that all rows of a group share; more than 10 rows that all follow from one discrete value of their group."""
     np = numpy()
     with np.errstate(over="ignore"):
         rows = np.concatenate([np.column_stack([e["x"], e["y"]]) for e in (searched, other)]).astype(np.float32)
@@ -1469,8 +1483,9 @@ def check_new_events(cfg: dict, path, searched: dict, other: dict) -> dict:
         raise InputError(f"{found} rows of {path} have the features and label of a searched row (single precision), {values} different values. "
                          f"Independent rows do not explain so many: values that repeat by chance do so inside the two tables as well, "
                          f"and the probability is below {max(probability, 1e-99):.1g}. Leave out the rows that are events of the search. If "
-                         "the rows of a group follow from one discrete value of it, the tables can be independent all the same: give one row "
-                         "for each group")
+                         "the rows of a group share something discrete (all follow from one value of it, or a run shifts all its channels), the "
+                         "tables can be independent all the same. If you know that they are, put both samples into one table and search with "
+                         "split_manifest, this sample as its test split, or with nested: true; contents are not compared there")
     if found:
         unknown.append(f"content: {found} rows have the features and label of a searched row ({values} different values). This rule cannot tell "
                        "them from values that repeat inside the tables, so the number proves no copy and excludes none: if the features are "

@@ -74,6 +74,7 @@ class SearchChain:
 
     def test_every_trial_succeeded_in_both_rounds(self):
         self.assertEqual(self.found["counts"]["ok"], self.found["counts"]["planned"], self.found["failures"])
+        self.assertNotIn("warnings", self.found)
         self.assertEqual({(t["search"], t["round"]) for t in self.found["trials"]}, {(s, r) for s in ("all", "outer0", "outer1") for r in (0, 1)})
 
     def test_folds_follow_the_record_of_the_manifest(self):

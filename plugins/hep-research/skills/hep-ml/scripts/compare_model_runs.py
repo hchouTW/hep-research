@@ -20,9 +20,11 @@ number of groups (of the smaller class for auc) minus one. Chance variation of s
 scores between seeds enters both parts, which widens the interval. With very few seeds
 whose spread dominates it is too narrow: in toys with equal models a 95% interval
 excluded zero in up to 13% of the cases with 2 seeds and 8% with 3; use 5 or more.
-With 5 seeds and a baseline that was hardly trained, so that its scores were skewed from
-seed to seed, it covered the true difference in 93% of the toys, and most misses
-understated it. The detectable effect is the true difference that the interval of --level
+With 5 seeds and one arm whose scores are skewed from seed to seed (hardly trained, or some
+trainings fail) a 95% interval covered the true difference in 90 to 93% of the toys, and
+nearly all misses favour that arm: a stable baseline and an unstable variant of equal mean
+AUC gave a false "better" in 8% of the toys instead of 2.5%. Look at the score of each seed.
+Train further or use 20 seeds (about 94%); 10 did not repair it. The detectable effect is the true difference that the interval of --level
 shows with 80% probability.
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
