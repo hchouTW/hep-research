@@ -138,7 +138,7 @@ REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit m
 EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
 REPLACED_USES = ("asymptotic_interval", "toy_generation", "toy_construction")   # the keys of replaced_fits
 IMPOSSIBLE_NLL = 1e300          # stands for +inf at probability 0 (n > 0, s = b = 0): the engine takes finite values only
-CONSTANT_AUX = 1e-6             # toys with equal auxiliary counts at least this probable do not decide the ensemble check
+CONSTANT_AUX = 1e-3             # toys with equal auxiliary counts at least this probable do not decide the ensemble check
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
@@ -558,6 +558,7 @@ class RolkeSetup:
         rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": min(e0, e_top),
                      "lower": 1e-9, "upper": e_top})
         self.rows = rows
+        self.generated: dict = {}   # signal -> (aux, generation point) of its first toys, for the ensemble check
         self.replaced = dict.fromkeys(REPLACED_USES, 0)   # fits replaced by the exact minimum, by use
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
@@ -576,23 +577,21 @@ class RolkeSetup:
         """True when n events have probability 0 at the signal s: no signal and a known background of 0."""
         return n > 0 and s == 0 and self.bkg[0] == "known" and self.bkg[1] == 0
 
-    def ensemble_undecidable(self, declared: str, aux, generation) -> str | None:
-        """Why toys of the declared kind cannot show it (the shared ensemble-consistency condition), or None when the check
-        decides. Where the generation points or the auxiliary counts vary between the toys, it always decides. Constant
-        ones are what conditional-fluctuated-aux gives when every toy has the same counts with a probability of at least
-        CONSTANT_AUX (e = 1 with k = m, a background of 0, nothing auxiliary), and unconditional-prior when no nuisance is
-        uncertain. Constant counts that the declared kind would not give still fail."""
+    def ensemble_undecidable(self, declared: str, aux, generation) -> float | None:
+        """The probability that toys of the declared kind show what these toys show, when it is too high to decide the shared
+        ensemble-consistency condition; None when the check decides. Where the generation points or the auxiliary counts vary
+        between the toys, it always decides. Constant ones are what conditional-fluctuated-aux gives when every toy draws the
+        same counts: undecided from a probability of CONSTANT_AUX on, so a correct run fails at most that often. With a known
+        background and efficiency unconditional-prior draws nothing and equals the other ensembles (probability 1), and one
+        toy cannot vary (probability 1)."""
         if not aux or not generation or any(r != aux[0] for r in aux) or any(r != generation[0] for r in generation):
             return None
-        if declared == "unconditional-prior" and self.bkg[0] == self.eff[0] == "known":
-            return ("the background and the efficiency are known: unconditional-prior draws nothing, and its toys cannot be "
-                    "told from those of the other ensembles")
+        if declared == "unconditional-prior" and (len(aux) < 2 or self.bkg[0] == self.eff[0] == "known"):
+            return 1.0
         if declared != "conditional-fluctuated-aux":
             return None
-        if len(aux) * self._ln_aux(aux[0], generation[0]) < math.log(CONSTANT_AUX):
-            return None
-        return ("the auxiliary counts of the toys do not vary at this generation point (for example an efficiency of 1 with "
-                "all trials passed): redrawn and fixed counts cannot be told apart")
+        p = 1.0 if len(aux) < 2 else math.exp(len(aux) * self._ln_aux(aux[0], generation[0]))
+        return p if p >= CONSTANT_AUX else None
 
     def _ln_aux(self, aux, th) -> float:
         """ln of the probability of the auxiliary counts of one toy at th = (s, b, e); -inf for a Gaussian one, which never
@@ -702,7 +701,11 @@ class RolkeSetup:
                         raise te.ToyFailure("generation_failed")
                 main = [float(ms.poisson_draw(rng, max(t[2] * t[0] + t[1], 0.0)))]
                 aux = draw_aux(rng, t) if kind in ("conditional-fluctuated-aux", "unconditional-prior") else aux0
-                return ms.Toy(main, tuple(aux), tuple(t))
+                toy = ms.Toy(main, tuple(aux), tuple(t))
+                seen = setup.generated.setdefault(th[0], [])
+                if len(seen) < iv.ENSEMBLE_SAMPLE_TOYS:
+                    seen.append((list(toy.aux), list(toy.theta_gen)))
+                return toy
             return generate
 
         doc = {"schema": ms.SCHEMA, "mode": "opaque", "parameters": [dict(r) for r in self.rows],
@@ -865,13 +868,32 @@ class _DomainRun(iv.Run):
         self.ensemble_sample = []
 
     def context(self, op: str) -> applicability.Context:
-        """intervals.Run.context whose ensemble check knows where the auxiliary counts cannot vary."""
+        """intervals.Run.context whose ensemble check knows how probable equal auxiliary counts are."""
         ctx = super().context(op)
         shared = ctx.ensemble
 
+        setup = self.prob.setup
+
         def ensemble(declared, aux=None, generation=None, conditional=None):
-            return shared(declared, aux, generation, conditional,
-                          undecidable=self.prob.setup.ensemble_undecidable(declared, aux, generation))
+            if setup.ensemble_undecidable(declared, aux, generation) is None:
+                return shared(declared, aux, generation, conditional)
+            # the engine inspects the first toys of the first grid value only: take the grid value whose toys tell most
+            least = None
+            for s, toys in setup.generated.items():
+                counts, points = [t[0] for t in toys], [t[1] for t in toys]
+                p = setup.ensemble_undecidable(declared, counts, points)
+                if p is None:
+                    return shared(declared, counts, points, conditional)
+                if least is None or p < least[0]:
+                    least = (p, s, len(toys))
+            p, s, count = least
+            item = shared(declared, aux, generation, conditional, undecidable=(
+                f"all {count} inspected toys at the signal {s:g}, and those at every other grid value, have the same auxiliary "
+                f"counts and generation point, which {declared} gives there with probability {p:.3g}: this ensemble cannot be "
+                "told from one with fixed counts"))
+            if item is not None:
+                item["evidence"].update(probability_equal_toys=p, inspected_toys=count, signal=s)
+            return item
         ctx.ensemble = ensemble   # type: ignore[method-assign]
         return ctx
 
