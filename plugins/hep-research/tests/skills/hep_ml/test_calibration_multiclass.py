@@ -353,6 +353,15 @@ class LogOdds(unittest.TestCase):
         # and a bin without this power forbids the verdict
         with mock.patch.object(cal, "TOLERATED_BIN_ODDS", math.exp(missed["detectable"]) - 1e-3):
             self.assertEqual(cal.log_odds_table(z, y, w, edges)["verdict"], "inconclusive")
+        with mock.patch.object(cal, "TOLERATED_ODDS", math.exp(table["detectable_offset"]) - 1e-3):
+            self.assertEqual(cal.log_odds_table(z, y, w, edges)["verdict"], "inconclusive")
+        # three looks: offset, largest bin, all bins together
+        table = cal.log_odds_table(z + 0.05, y, w, edges)
+        pulls = [r["bias"] / r["uncertainty"] for r in table["bins"]]
+        single = [math.erfc(abs(v) / math.sqrt(2)) for v in (table["offset"] / table["offset_uncertainty"], max(pulls, key=abs))]
+        looks = single[0], len(pulls) * single[1], cal.chi_square_tail(sum(v * v for v in pulls), len(pulls))
+        self.assertLess(3 * min(looks), 1)
+        self.assertAlmostEqual(table["p_value"], 3 * min(looks), places=12)
 
     def test_numbers_beyond_a_float(self):
         """[S7] detectable sizes above 709 ended the program."""
@@ -701,7 +710,7 @@ class CommandLine(unittest.TestCase):
         for basis in ("log-odds", "ece"):
             out = self.run_tool(*files, "--outcome-basis", basis)
             block, change = out["calibration"], out["log_odds"]["change"]
-            self.assertEqual((block["outcome"], block["worse_in"], out["verdict"]), ("worse", ["class rare"], "worse"))
+            self.assertEqual((block["outcome"], out["worse_in"], out["verdict"]), ("worse", ["class rare"], "worse"))
             self.assertIn("class rare worse", " ".join(block["warnings"]))
             self.assertEqual(change["a"]["verdict"], "better")
             self.assertLess(block["validation"]["after"], block["validation"]["before"])       # the mean hides it

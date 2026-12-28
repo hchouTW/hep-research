@@ -24,9 +24,25 @@ reliability diagram with the scalar, per slice. With event weights, compute all 
 
 **Rare signals and density ratios.** ECE is an absolute difference of probabilities and vanishes with the prior: odds
 wrong by a factor of 3 give about 0.16 at prior 0.5 and 2e-5 at 1e-5. There, judge the log-odds: `assets/calibration.py`
-reports their bias per bin and one common offset, with uncertainties, and says `inconclusive` when the sample has too few
-events (block `log_odds`). It bases its outcome on them below a class fraction of 1 % or with `--output-semantics
-density-ratio`. Its uncertainties take events as independent, and it judges the sample given, not the data.
+reports their bias per bin and one common offset, with uncertainties (block `log_odds`), and bases its outcome on them
+below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `verdict` first:
+
+- `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in
+  every bin. The comment names the range and what is lacking. The map is written all the same; exit 3 (new options, more
+  than two classes) does not mean that it is unusable, only that this sample does not show whether it is calibrated.
+- `compatible` covers average errors of a bin down to the stated size, not smaller ones and not errors that cancel inside it.
+- `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). With 1,000 signal
+  events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
+
+A rare signal (fraction of 1 % or less) and classes 2 to 4 standard deviations apart are a trap: a few heavy background
+events at high score determine a Platt fit, and with 10,000 events per class between 20 % and 90 % of the maps fitted to
+calibrated toy scores were really biased. If the scores before the map show no bias, keep them; otherwise enrich the
+background in the signal-like range (more events of smaller weight), or correct a known prior change alone.
+
+For a density ratio with more classes every pair is tested, because calibrated classes do not imply calibrated ratios.
+Uncertainties take events, or the groups of `--group-col`, as independent, and are too large for samples normalized to
+fixed class totals (about 2 times at a separation of 1.2 standard deviations, 1.2 times at 3). All this judges the sample
+given, not the data.
 
 ## Calibration and uncertainty methods
 

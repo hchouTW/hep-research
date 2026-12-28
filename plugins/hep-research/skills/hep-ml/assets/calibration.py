@@ -1636,7 +1636,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         "calibration": {
             "method": "temperature" if "temperature" in params else "vector", "classes": classes,
             "params": {**params, "input": "log-probability"}, "fit_sample": a.fit, "validation": validation,
-            "sample_check": prov, "outcome": outcome, **({"worse_in": worse} if worse else {}), "scope": "classwise", "warnings": warnings,
+            "sample_check": prov, "outcome": outcome, "scope": "classwise", "warnings": warnings,
         },
         **({"ratio_working_points": points} if points else {}),
         "fit_details": {"fitted_method": a.method, **extra},
@@ -1651,6 +1651,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
                         for when, r in (("before", rb), ("after", ra))},
         "outcome_basis": {"basis": basis, "reason": reason},
         **_verdict(a, outcome, [n for n, t in named.items() if t["after"]["verdict"] == "inconclusive"]),
+        "worse_in": worse,
         "log_odds": {"assumption": assumption, **_by_time(tests), **({"pairs": _by_time(pairs)} if pairs else {})},
         "warnings": [*warnings, *remarks],
     }

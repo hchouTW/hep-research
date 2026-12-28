@@ -69,7 +69,7 @@ DEFECTS = [
     ("offset that moves away not looked at", "        if moved > limit * unc and", "        if False and"),
     ("a class that gets worse is averaged away", "    if \"worse\" in found:\n        return \"worse\"\n    if \"better\"", "    if \"better\""),
     ("a worse class not seen beside the ECE", "    if worse:\n        outcome = \"worse\"", "    if worse:\n        outcome = outcome"),
-    ("worse class not named", "**({\"worse_in\": worse} if worse else {}), ", ""),
+    ("worse class not named", "        \"worse_in\": worse,\n", "        \"worse_in\": [],\n"),
     ("biased map called a no-op", "    if \"biased\" in verdicts:\n        return \"biased\"\n", ""),
     ("inconclusive called a no-op", "return \"no-op-within-floor\" if verdicts == {\"compatible\"} else \"inconclusive\"", "return \"no-op-within-floor\""),
     ("repair without a paired test forgotten", "        found.add(\"better\")\n", "        pass\n"),
