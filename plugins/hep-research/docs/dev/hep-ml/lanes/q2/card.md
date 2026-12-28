@@ -16,7 +16,6 @@ One command fits temperature or vector scaling for any number of classes and wri
 ### Out of Scope
 - Applying the map (`inference.py`, lane D2); the run through both with a trained network is JN-3.
 - Matrix scaling, isotonic maps for more classes, calibration of p_i / p_j pair by pair.
-- Uncertainties for events that are correlated in groups: the output says that events are taken as independent.
 
 ## Repository Context
 - `skills/hep-ml/assets/calibration.py`; users: `examples/ml-classifier-to-inference/run.py`, `skills/hep-ml/scripts/write_ml_artifact.py`, `skills/hep-ml/assets/inference.py`.
@@ -83,12 +82,23 @@ Rows of revision 2. T = 1,000 toys per case; a rate limit r is met when the coun
 | --- | --- | --- |
 | S1 | Calibrated input: separation 1.2, 2, 3, 4, 5, 6, 8; priors 0.5, 1e-2, 1e-3, 1e-5; 100, 1,000, 10,000 signal and 10,000 background events; weights of one sign and 15% negative (168 cases). Verdict `biased` before the map | 2% in each case, 1.2% on average |
 | S2 | The same, outcome after a Platt map from a fit sample of the same size, all five outcomes counted | `improved` 1%, `worse` 5%, `biased` 10% (the noise of the fit sample is a true error of the map) in each case |
+| S2b | S2, only toys whose map has no relevant true error. The error comes from the densities of the generator, no event enters: for the offset and each bin, the exact average of the log-odds after the map minus the exact log-odds, in units of the size that `compatible` promises to find: (limit + 1.28) times the exact uncertainty at this sample size, at most ln 1.25 (offset) and ln 2 (bin). Not relevant: offset, and root of the sum of squares over the bins, at most 0.2; this moves a pull by about 0.85, which raises the rate of a two-sided test at 0.0033 to 2% | outcome `biased`: 2% in each case |
+| S2c | S2, only toys whose map has an offset or bin error of at least 0.4 in the same unit (twice the limit) | `improved` or `no-op-within-floor` (all compatible) in at most the mean over the toys of Phi(c - (c + 1.28) e), the chance to miss the error e at the limit c, plus 0.5% for `improved`; `inconclusive` counted apart |
 | S3 | A common shift of the stated detectable size, and a factor in one bin (by the signal weights there) of its stated size, wherever at least half of the toys are judged | found in at least 85% |
 | S4 | Errors of the shape: odds wrong by 2 for the 10% most signal-like signal events (prior 1e-3, separation 1.2, 600, 1,000, 3,000 signal events); slope 0.67 (prior 0.5, separation 5) | `compatible` while the true average bias of a bin exceeds the size stated as detectable: at most 10% |
 | S5 | Odds wrong by 1.25, 1.5 and 3 (prior 1e-3, separation 1.2; 100, 1,000, 10,000 signal events), Platt | `improved`: at least 40% for 1.25 and 95% for 1.5 with 1,000 events; all numbers reported |
 | S6 | The files of the review: rare class made worse, pair ratios wrong, repeated ids, tied scores, separated samples | `worse` with the class named; not `compatible` and the pair named; no false `biased` in 200 toys beyond 2%; one bin; same exit code as the parent |
 | S7 | Comparison with the parent, extended by saturated and strongly separated samples | as C1, exit code included |
 | S8 | Several classes: calibrated input with 3 classes, fractions 0.6, 0.395, 0.005, and as density ratio, 500 toys | any class or pair `biased`: 2% |
+
+S2b and S2c need 100 toys in a case; fewer are reported as "too few toys", not as passed. S2 stays with its limit. In development (200 toys per case, no evidence) its limit for `biased` was exceeded in 13 cases with separation 2 to 4 and prior 1e-2 or below, 21% to 92%: few heavy background events determine the Platt fit, and the map is really wrong. The condition is disputed, S2 is reported as not met, and the re-review decides whether condition or code is wrong (orchestrator).
+
+Changed during development, before the recorded seeds; no limit was touched:
+- Step 13: the terms of the bias are planned with N >= 50, twice what step 11 needs; 120 is kept for each class. A bin must also be expected to find a factor of 2. A last range that is too small joins as many neighbours as it needs while two bins remain.
+- Step 14: the size a bin can find is computed for a class that is less frequent by a factor f, with its variance, for each class in turn, because the uncertainty at f = 1 promised too much. Without such a size nothing is promised.
+- Step 15: N of the paired test is the smaller of the values with the log-odds before and after the map.
+- Step 15: where the paired test has too few entries, `biased` before and `compatible` after counts as better.
+- Row S3 with a factor in one bin: the signal weights there are lowered until the average bias equals the stated size.
 
 - Every defect of the broken-variants study must be caught by at least one test.
 - Largest input: 1,000,000 rows with four classes; time and peak memory are reported, no limit.

@@ -35,6 +35,18 @@ def write(name, seed, prior, signed, as_json, first):
     return path
 
 
+def separated(name, seed, distance, events, kind, first):
+    """Row S7: classes far apart, scores that are exactly 0 or 1, and few events; unit weights."""
+    rng = np.random.default_rng([seed, events])
+    y = np.repeat([0, 1], events)
+    z = rng.normal(size=y.size) + distance * (y - 0.5)
+    p = 1 / (1 + np.exp(-z)) if kind == "logistic" else np.clip(0.5 + z / 2, 0, 1) if kind == "saturated" else np.round(1 / (1 + np.exp(-3 * z)), 2)
+    path = folder / f"{name}.csv"
+    with open(path, "w", newline="") as handle:
+        csv.writer(handle).writerows([["id", "label", "score"], *([f"e{first + i}", int(a), float(b)] for i, (a, b) in enumerate(zip(y, p)))])
+    return path
+
+
 def differences(before, now, where=""):
     if isinstance(before, dict) and isinstance(now, dict):
         return [d for k in before for d in (differences(before[k], now[k], f"{where}/{k}") if k in now else [f"{where}/{k} is gone"])]
@@ -61,6 +73,15 @@ for prior, signed, as_json in itertools.product((0.5, 0.05, 1e-3), (False, True)
         rows.append({"prior": prior, "signed": signed, "json": as_json, "method": method, "options": options, "exit": [code, now_code],
                      "new_fields": sorted(set(now) - set(before)), "allowed_differences": expected,
                      "differences": [d for d in found if d not in expected], "ok": code == now_code and found == expected})
+for kind, distance, events, seed in itertools.product(("logistic", "saturated", "rounded"), (0, 3, 6, 12, 60), (3, 40, 1000), (1, 2)):
+    files = separated("val", 2 * seed, distance, events, kind, 0), separated("test", 2 * seed + 1, distance, events, kind, 2 * events)
+    for method in ("temperature", "platt", "isotonic"):
+        answers = [subprocess.run([sys.executable, "-B", str(tool), "--fit", str(files[0]), "--eval", str(files[1]), "--id-col", "id", "--method",
+                                   method], capture_output=True, text=True) for tool in (old, root / script)]
+        codes = [a.returncode for a in answers]
+        found = differences(*(json.loads(a.stdout) for a in answers)) if codes == [0, 0] else []
+        rows.append({"kind": kind, "distance": distance, "events": events, "seed": seed, "method": method, "exit": codes, "differences": found,
+                     "ok": codes[0] == codes[1] and not found})
 report_file.write_text(json.dumps({"parent": parent, "cases": len(rows), "ok": all(r["ok"] for r in rows), "rows": rows}, indent=1))
 print(len(rows), "cases;", sum(r["exit"][0] == 0 for r in rows), "with exit 0; not ok:", [r for r in rows if not r["ok"]][:5])
 sys.exit(not all(r["ok"] for r in rows))

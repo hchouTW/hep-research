@@ -52,9 +52,16 @@ with --output-semantics density-ratio (--outcome-basis chooses), and validation.
 signal events, a common error of the odds by 1.25 is called improved in about half of the cases, one by 1.5 nearly always.
 The limits are proposals, not a published standard.
 
+Rare signal and good separation: do not trust a Platt map because it converged. For a signal fraction of 1 % or less and
+classes 2 to 4 standard deviations apart, with 10,000 events per class, between 20 % and 90 % of the Platt
+maps fitted to calibrated scores were found to be biased, because a few heavy background events determine the fit. Compare
+before and after: when the scores before the map are not biased, keep them. Otherwise enrich the background in the
+signal-like range (more events of smaller weight), or fit an offset alone with --prior-ratio-change from known fractions.
+
 Assumptions of these uncertainties. Events are independent, or the groups of --group-col are; rows that repeat an id are
 taken as one group, with a warning. The number of events per class fluctuates. In a sample normalized to fixed class
-totals it does not, and the uncertainty of the offset is then too large, @FIXED@.
+totals it does not, and the uncertainty of the offset is then too large: about 2 times at a
+separation of 1.2 standard deviations (1.3 to 3), 1.4 at 2, 1.2 at 3, and little above that.
 That makes the verdict inconclusive more often, not wrong.
 
 More than two classes. The files have one column score_<class> per class (as train_classifier.py writes them) and no
@@ -855,10 +862,13 @@ def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups
     return out, [w * np.where(y, *side) for side in loss]
 
 
-def log_odds_outcome(changes, after):
-    """worse, improved, biased, no-op-within-floor or inconclusive, from the changes (log_odds_change) and the tables after the
-    map, one of each per class or pair. One that got worse decides, whatever the others gain."""
+def log_odds_outcome(changes, before, after):
+    """worse, improved, biased, no-op-within-floor or inconclusive, from the changes (log_odds_change) and the tables before and
+    after the map, one of each per class or pair. One that got worse decides, whatever the others gain. Where the paired test
+    has too few entries (an isotonic map with p = 0 has a few huge losses), biased before and compatible after is better."""
     found, verdicts = {c["verdict"] for c in changes}, {t["verdict"] for t in after}
+    if any((c["verdict"], b["verdict"], a["verdict"]) == ("inconclusive", "biased", "compatible") for c, b, a in zip(changes, before, after)):
+        found.add("better")
     if "worse" in found:
         return "worse"
     if "better" in found:
@@ -1465,7 +1475,7 @@ def _judge_log_odds(tests, validation, warnings):
 
     tests: name to _log_odds_test. The loss is the mean over the tests; floor is the change that would be significant for one test.
     """
-    outcome = log_odds_outcome([t["change"] for t in tests.values()], [t["after"] for t in tests.values()])
+    outcome = log_odds_outcome(*([t[when] for t in tests.values()] for when in ("change", "before", "after")))
     if all(t["net"] > 0 for t in tests.values()):
         size = max(t["losses"][0].size for t in tests.values())
         before, after = (sum(t["losses"][k] / t["net"] for t in tests.values()) / len(tests) for k in (0, 1))

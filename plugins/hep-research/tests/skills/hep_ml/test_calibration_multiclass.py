@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -190,27 +191,55 @@ class Reliability(unittest.TestCase):
 
 class LogOdds(unittest.TestCase):
     def test_one_bin_by_hand(self):
-        """[R5] 20 signal and 30 background events with weights 2 and 3, all with p = 0.25."""
-        y = np.r_[np.ones(20), np.zeros(30)]
-        table = cal.log_odds_table(np.full(50, math.log(1 / 3)), y, np.where(y == 1, 2.0, 3.0))
+        """[R5] 40 signal and 60 background events with weights 2 and 3, all with p = 0.25."""
+        y = np.r_[np.ones(40), np.zeros(60)]
+        table = cal.log_odds_table(np.full(100, math.log(1 / 3)), y, np.where(y == 1, 2.0, 3.0))
         row = table["bins"][0]
-        self.assertAlmostEqual(row["bias"], math.log(1 / 3) - math.log(40 / 90), places=12)
-        self.assertAlmostEqual(row["uncertainty"], math.sqrt(1 / 20 + 1 / 30), places=12)    # p equal: 1/n1 + 1/n0
+        self.assertAlmostEqual(row["bias"], math.log(1 / 3) - math.log(80 / 180), places=12)
+        self.assertAlmostEqual(row["uncertainty"], math.sqrt(1 / 40 + 1 / 60), places=12)    # p equal: 1/n1 + 1/n0
         self.assertAlmostEqual(table["offset"], row["bias"], places=9)
         self.assertAlmostEqual(table["offset_uncertainty"], row["uncertainty"], places=9)
-        self.assertEqual((row["effective_signal"], row["effective_background"]), (20.0, 30.0))
+        self.assertAlmostEqual(row["effective_signal"], 40.0, places=9)
+        self.assertAlmostEqual(row["effective_background"], 60.0, places=9)
 
     def test_uncertainty_with_different_scores_by_hand(self):
-        """The spread of p inside the bin enters: influence of every event summed by hand."""
-        y = np.r_[np.ones(12), np.zeros(12)]
-        p = np.r_[np.full(6, 0.5), np.full(6, 0.2), np.full(6, 0.2), np.full(6, 0.1)]
-        w = np.r_[np.full(12, 1.0), np.full(12, 4.0)]
+        """The spread of p inside the bin enters: influence of every event summed by hand; 10 copies of 24 events."""
+        y = np.repeat(np.r_[np.ones(12), np.zeros(12)], 10)
+        p = np.repeat(np.r_[np.full(6, 0.5), np.full(6, 0.2), np.full(6, 0.2), np.full(6, 0.1)], 10)
+        w = np.where(y == 1, 1.0, 4.0) / 10
         p1, p0 = 6 * 0.5 + 6 * 0.2 + 24 * 0.2 + 24 * 0.1, 6 * 0.5 + 6 * 0.8 + 24 * 0.8 + 24 * 0.9
         terms = [(1, .5 / p1 - .5 / p0 - 1 / 12), (1, .2 / p1 - .8 / p0 - 1 / 12), (4, .2 / p1 - .8 / p0 + 1 / 48),
                  (4, .1 / p1 - .9 / p0 + 1 / 48)]
         row = cal.log_odds_table(cal.logit(p), y, w)["bins"][0]
         self.assertAlmostEqual(row["bias"], math.log(p1 / p0) - math.log(12 / 48), places=12)
-        self.assertAlmostEqual(row["uncertainty"], math.sqrt(sum(6 * (a * b) ** 2 for a, b in terms)), places=12)
+        self.assertAlmostEqual(row["uncertainty"], math.sqrt(sum(6 * (a * b) ** 2 for a, b in terms) / 10), places=12)
+
+    def test_entries_of_a_sum(self):
+        """[card, steps 11 and 12] equal terms count one by one, one large term counts alone, and events that must exist count."""
+        y = np.arange(400) % 2 == 0
+        z, w, one = np.zeros(400), np.full(400, 1e-200), np.ones(400)
+        self.assertAlmostEqual(cal.term_entries(z, y, w, (one, one)), 400, places=6)
+        heavy = w.copy()
+        heavy[0] = 1e-197
+        self.assertLess(cal.term_entries(z, y, heavy, (one, one)), 2)
+        self.assertAlmostEqual(cal.term_entries(z, y, w, (one, one), np.arange(400) // 4), 200, places=6)   # 100 groups, 2 classes
+        self.assertEqual(cal.term_entries(z, y, w, (0 * one, 0 * one)), 0.0)
+        # 100 signal events of weight 1 at z = 2, 100 background events of weight 50 at z = -9 and none at z = 2, where the
+        # signal implies a weight of 100 exp(-2), or 0.27 events; the background implies a signal of 5000 exp(-9) at z = -9.
+        # Terms: 1 for signal, exp(z) for background
+        z, y = np.repeat([2.0, -9.0], 100), np.repeat([True, False], 100)
+        w, size = np.where(y, 1.0, 50.0), (np.ones(200), np.exp(z))
+        expected = [5000 * math.exp(-9) + 100 * (50 * math.exp(-9)) ** k + 50 ** (k - 1) * 100 * math.exp(-2) * math.exp(2 * k) for k in (2, 3)]
+        self.assertAlmostEqual(cal.term_entries(z, y, w, size), (100 + expected[0]) ** 3 / (100 + expected[1]) ** 2, places=9)
+
+    def test_power_of_a_bin_by_hand(self):
+        """All scores equal: a loss of signal by f is a bias of -ln f with the variance 1 / (f n1) + 1 / n0."""
+        y = np.repeat([1, 0], [300, 20000]) == 1
+        found = cal._detectable_bias(np.full(y.size, -4.2), y, np.ones(y.size), 3.0)
+        need = lambda d: (3.0 + 1.2815515655) * math.sqrt(math.exp(d) / 300 + 1 / 20000)
+        self.assertGreaterEqual(found, need(found))
+        self.assertLess(found - 0.0101, need(found - 0.0101))
+        self.assertTrue(math.isinf(cal._detectable_bias(np.full(60, 0.0), np.arange(60) % 2 == 0, np.ones(60), 3.0)))
 
     def test_chi_square_tail(self):
         """[R5]"""
@@ -236,6 +265,7 @@ class LogOdds(unittest.TestCase):
             self.assertLess(table["offset_uncertainty"], 0.03)
             self.assertLess(abs(table["offset"] - math.log(3)), 4 * table["offset_uncertainty"])
             self.assertGreater(table["n_bins_used"], 5)
+            self.assertEqual(table["n_bins_not_judged"], 0)
             if prior < 0.1:                                              # in every bin, not only on average
                 for row in table["bins"]:
                     self.assertLess(abs(row["bias"] - math.log(3)), 4.5 * row["uncertainty"])
@@ -256,14 +286,105 @@ class LogOdds(unittest.TestCase):
 
     def test_edges_follow_the_fit_sample_and_the_size_of_the_other(self):
         fit = rare([15, 0], 1e-3)
-        many, few = cal.log_odds_edges(*fit, (10000, 10000)), cal.log_odds_edges(*fit, (100, 10000))
-        self.assertEqual(many.size, 14)
-        z, y, _ = fit
-        shares = np.bincount(np.searchsorted(many, z[y == 1]), minlength=15) / np.sum(y == 1)
-        self.assertLess(shares.max(), 0.15)             # equal shares of (signal + background) / 2: at most 2 / 15 of the signal
-        self.assertLessEqual(few.size, 3)
-        self.assertGreaterEqual(few.size, 1)
-        self.assertEqual(cal.log_odds_edges(*fit, (20, 10000)).size, 0)
+        many, few = cal.log_odds_edges(*fit, (10000, 10000)), cal.log_odds_edges(*fit, (1000, 10000))
+        self.assertGreaterEqual(many.size, 10)
+        z, y, w = fit
+        idx = np.searchsorted(many, z)
+        for c in (0, 1):
+            self.assertGreaterEqual(np.bincount(idx[y == c]).min(), 100)
+        self.assertLess(np.bincount(idx[y == 1])[:-1].max(), 0.15 * 10000)
+        self.assertLess(few.size, many.size)
+        self.assertGreaterEqual(few.size, 2)
+        self.assertEqual(cal.log_odds_edges(*fit, (50, 10000)).size, 0)
+
+    def test_range_without_enough_events_stays_apart(self):
+        """Separation 3, signal at 1e-3: the signal-like range has no background to judge it; the rest is still judged."""
+        rng = np.random.default_rng([20, 0])
+        samples = []
+        for _ in range(2):
+            y = np.repeat([1, 0], 10000)
+            z = 3 * (rng.normal(size=y.size) + 3 * y) - 4.5 + math.log(1e-3 / 0.999)
+            samples.append((z, y, np.where(y == 1, 1e-3, 0.999) / 10000))
+        table = self.judged(*samples[1], samples[0])
+        self.assertGreater(table["n_bins_used"], 2)
+        self.assertIsNone(table["bins"][-1]["bias"])
+        self.assertEqual(table["verdict"], "inconclusive")
+
+    def test_equal_scores_stay_together(self):
+        """[S6] one score, written with two last digits."""
+        z = np.repeat([-2.9444389791664407, -2.9444389791664403, -1.3], [2000, 2000, 4000])
+        y = np.random.default_rng(21).random(z.size) < cal.sigmoid(z)
+        edges = cal.log_odds_edges(z, y, np.ones(z.size), (1e4, 1e4))
+        self.assertEqual(edges.size, 1)
+        self.assertAlmostEqual(edges[0], (-2.9444389791664403 - 1.3) / 2, places=9)
+
+    def test_separated_rare_signal_gives_no_false_alarm(self):
+        """[S1] calibrated, prior 1e-5, separation 5: 45 % of such samples were called biased."""
+        for seed in range(12):
+            rng = np.random.default_rng([22, seed])
+            fit, evaluation = ((5 * (rng.normal(size=20000) + 5 * y) - 12.5 + math.log(1e-5), y, np.where(y == 1, 1e-5, 1) / 10000)
+                               for y in [np.repeat([1, 0], 10000)] * 2)
+            table = self.judged(*evaluation, fit)
+            self.assertEqual((table["verdict"], table["offset"]), ("inconclusive", None))
+            self.assertLess(table["offset_entries"], 25)
+        self.assertIn("effective terms", cal.log_odds_comment(table))
+
+    def test_one_bin_is_never_compatible(self):
+        """[S4] prior 0.5, separation 5, slope 0.67: everything is in one bin, where the errors cancel."""
+        rng = np.random.default_rng(23)
+        y = np.repeat([1, 0], 20000)
+        z = 0.67 * (5 * (rng.normal(size=y.size) + 5 * y) - 12.5)
+        table = cal.log_odds_table(z, y)
+        self.assertLess(table["detectable_offset"], math.log(1.25))
+        self.assertEqual(table["verdict"], "inconclusive")
+        self.assertIn("error of the shape", cal.log_odds_comment(table))
+
+    def test_compatible_names_what_could_be_missed(self):
+        table = self.judged(*rare([24, 1], 0.5), rare([24, 0], 0.5))
+        self.assertEqual(table["verdict"], "compatible")
+        missed = table["largest_bias_that_could_be_missed"]
+        self.assertEqual(missed["detectable"], max(r["detectable"] for r in table["bins"]))
+        self.assertIn(f"factor of {math.exp(missed['detectable']):.3g} could have been missed (log-odds", cal.log_odds_comment(table))
+        # an error of that size in that bin is found: the signal there is less frequent than the scores say
+        z, y, w = rare([24, 1], 0.5)
+        inside = (z > (missed["lo"] or -99)) & (z <= (missed["hi"] or 99)) & (y == 1)
+        edges = [r["hi"] for r in table["bins"][:-1]]
+        self.assertEqual(cal.log_odds_table(z, y, np.where(inside, 0.3 * w, w), edges)["verdict"], "biased")
+        # and a bin without this power forbids the verdict
+        with mock.patch.object(cal, "TOLERATED_BIN_ODDS", math.exp(missed["detectable"]) - 1e-3):
+            self.assertEqual(cal.log_odds_table(z, y, w, edges)["verdict"], "inconclusive")
+
+    def test_numbers_beyond_a_float(self):
+        """[S7] detectable sizes above 709 ended the program."""
+        self.assertEqual(cal._odds(800.0), "exp(800)")
+        rng = np.random.default_rng(25)
+        y = np.repeat([1, 0], 100)
+        with np.errstate(over="ignore"):
+            for stretch in (30, 1e3, 1e300):
+                z = stretch * (2 * y - 1) * rng.uniform(1, 2, y.size)
+                z[0] = -z[0]
+                table = cal.log_odds_table(z, y, None, [0.0])
+                self.assertNotEqual(table["verdict"], "compatible")
+                self.assertIsInstance(cal.log_odds_comment(table), str)
+
+    def test_correlated_groups(self):
+        """[S6] ten copies of every event with a tenth of the weight: with groups the same numbers, without them alarms."""
+        z, y, w = rare([26, 0], 1e-2, signals=2000, backgrounds=2000)
+        group = np.repeat(np.arange(z.size), 10)
+        edges = [-5.0, -4.0]
+        single = cal.log_odds_table(z, y, w, edges)
+        copies = [np.repeat(v, 10) for v in (z, y, w / 10)]
+        grouped, plain = cal.log_odds_table(*copies, edges, groups=group), cal.log_odds_table(*copies, edges)
+        for name in ("offset", "offset_uncertainty", "chi_square", "p_value", "offset_entries", "detectable_offset"):
+            self.assertAlmostEqual(grouped[name] / single[name], 1, places=6, msg=name)
+        for a, b in zip(grouped["bins"], single["bins"]):
+            self.assertAlmostEqual(a["uncertainty"], b["uncertainty"], places=9)
+            self.assertAlmostEqual(a["detectable"], b["detectable"], places=9)
+        self.assertAlmostEqual(plain["offset_uncertainty"] * math.sqrt(10), single["offset_uncertainty"], places=9)
+        change, expected = (cal.log_odds_change(1.1 * s[0], *s, groups=g)[0] for s, g in ((copies, group), ((z, y, w), None)))
+        self.assertAlmostEqual(change["loss_pull"], expected["loss_pull"], places=6)
+        np.testing.assert_allclose(cal.log_odds_edges(*copies, (1e4, 1e4), groups=group), cal.log_odds_edges(z, y, w, (1e4, 1e4)),
+                                   atol=0.01)
 
     def test_one_heavy_event_counts_as_one(self):
         """1,000 signal events, one of them with half of the weight: 4 effective entries, too few."""
@@ -280,7 +401,7 @@ class LogOdds(unittest.TestCase):
         self.assertEqual(cal.log_odds_table(z, y, w, [1.5])["verdict"], "compatible")
         table = cal.log_odds_table(z, y, w, [1.5, 50.0])
         self.assertEqual((table["n_bins_not_judged"], table["verdict"]), (1, "inconclusive"))
-        self.assertIn("1 of 3 bins", cal.log_odds_comment(table))
+        self.assertIn("log-odds 50 to inf: 0 effective signal entries", cal.log_odds_comment(table))
 
     def test_offset_with_signed_weights(self):
         """A root of the estimating equation, checked by inserting it."""
@@ -293,17 +414,41 @@ class LogOdds(unittest.TestCase):
         self.assertIsNone(cal.log_odds_offset(z, y, np.where(y == 1, -1.0, 1.0)))
 
     def test_outcome(self):
-        def table(verdict, error=1.0, floor=0.1):
-            return {"verdict": verdict, "mean_abs_bias": error, "mean_abs_bias_floor": floor}
-        for before, after, expected in (
-                (table("biased", 1.0), table("compatible", 0.1), "improved"), (table("biased", 1.0), table("biased", 0.3), "improved"),
-                (table("biased", 1.0), table("biased", 0.95), "biased"), (table("compatible", 0.1), table("biased", 0.9), "worse"),
-                (table("inconclusive", 0.9), table("inconclusive", 0.1), "inconclusive"),
-                (table("compatible", 0.1), table("compatible", 0.1), "no-op-within-floor"),
-                (table("compatible", 0.1), table("inconclusive", 0.1), "inconclusive"),
-                (table("inconclusive", None), table("compatible", 0.1), "inconclusive")):
-            self.assertEqual(cal.log_odds_outcome([before], [after]), expected, (before, after))
-        self.assertEqual(cal.log_odds_outcome([table("compatible", 0.1)] * 2, [table("compatible", 0.1), table("biased", 0.2)]), "biased")
+        verdict = lambda names: [{"verdict": v} for v in names]
+        for changes, after, expected in (
+                (["better"], ["compatible"], "improved"), (["better"], ["biased"], "improved"), (["none"], ["biased"], "biased"),
+                (["worse"], ["biased"], "worse"), (["better", "worse"], ["compatible"] * 2, "worse"), (["none"], ["compatible"], "no-op-within-floor"),
+                (["none"], ["inconclusive"], "inconclusive"), (["inconclusive"], ["compatible"], "no-op-within-floor"),
+                (["none"] * 2, ["compatible", "inconclusive"], "inconclusive"), (["none"] * 2, ["compatible", "biased"], "biased")):
+            before = verdict(["compatible"] * len(after))
+            self.assertEqual(cal.log_odds_outcome(verdict(changes), before, verdict(after)), expected, (changes, after))
+        self.assertEqual(cal.log_odds_outcome(*map(verdict, (["inconclusive"], ["biased"], ["compatible"]))), "improved")
+        self.assertEqual(cal.log_odds_outcome(*map(verdict, (["none"], ["biased"], ["compatible"]))), "no-op-within-floor")
+
+    def test_paired_change(self):
+        """[S5] the pull by hand; the map there and back; no change."""
+        z, y, w = rare([27, 0], 1e-3, signals=1000)
+        wrong = z + math.log(1.5)
+        change, losses = cal.log_odds_change(wrong, z, y, w)
+        p, q = 1 / (1 + np.exp(-wrong)), 1 / (1 + np.exp(-z))
+        gain = w * (np.where(y == 1, np.log(q), np.log1p(-q)) - np.where(y == 1, np.log(p), np.log1p(-p)))
+        self.assertAlmostEqual(change["loss_pull"], gain.sum() / math.sqrt(np.sum(gain ** 2)), places=6)
+        self.assertAlmostEqual(losses[1].sum(), -np.sum(w * np.where(y == 1, np.log(q), np.log1p(-q))), places=12)
+        self.assertAlmostEqual(change["pull_limit"], 2.807, places=3)                      # two-sided 0.005
+        self.assertEqual((change["verdict"], cal.log_odds_change(z, wrong, y, w)[0]["verdict"]), ("better", "worse"))
+        self.assertEqual(cal.log_odds_change(z, z, y, w)[0]["verdict"], "none")
+        few = np.r_[0:4, 1000:1100]
+        self.assertEqual(cal.log_odds_change(wrong[few], z[few], y[few], w[few])[0]["verdict"], "inconclusive")
+
+    def test_offset_that_moves_away_is_worse(self):
+        """[S6] the shape is repaired and the loss falls, but the odds are too high by more than before."""
+        z, y, w = rare([28, 0], 1e-2)
+        middle = math.log(1e-2 / 0.99)
+        sharp = 3 * (z - middle) + middle
+        change, _ = cal.log_odds_change(sharp + 0.3 - cal.log_odds_offset(sharp, y, w)[0], z + 0.6, y, w)
+        self.assertGreater(change["loss_pull"], change["pull_limit"])
+        self.assertAlmostEqual(change["offset_moved_away"], 0.3, delta=0.1)
+        self.assertEqual(change["verdict"], "worse")
 
 
 class WorkingPoints(unittest.TestCase):
@@ -358,16 +503,18 @@ class CommandLine(unittest.TestCase):
                                  "weight": list(np.ones(len(y)) if w is None else w), "score": list(cal.sigmoid(z))})
 
     def run_tool(self, fit, evaluation, *options, code=0):
+        """code None: 0 or 3, for tests that do not look at the verdict."""
         r = subprocess.run([sys.executable, "-B", str(ASSET), "--fit", str(fit), "--eval", str(evaluation), "--status", "synthetic",
                             *([] if "--no-id-check" in options else ["--id-col", "id"]), *map(str, options)],
                            capture_output=True, text=True, timeout=120)
-        self.assertEqual(r.returncode, code, r.stdout[-1500:] + r.stderr[-1500:])
+        self.assertIn(r.returncode, (0, 3) if code is None else (code,), r.stdout[-1500:] + r.stderr[-1500:])
         self.assertNotIn("Traceback", r.stderr)
         report = json.loads(r.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON constant {c}"))
         self.assertEqual(report["status_label"], "synthetic")
-        self.assertEqual(report["status"], {0: "ok", 1: "not-converged", 2: "rejected"}[code])
-        if code:
-            self.assertNotIn("calibration", report)
+        self.assertEqual(report["status"], {0: "ok", 1: "not-converged", 2: "rejected", 3: "incomplete"}[r.returncode])
+        self.assertEqual("calibration" in report, r.returncode in (0, 3))
+        if "calibration" in report:
+            self.assertEqual("warning:" in r.stderr, report["verdict"] == "inconclusive")
         return report
 
     def samples(self, block=VECTOR, events=8_000, w=None):
@@ -383,7 +530,7 @@ class CommandLine(unittest.TestCase):
         summary.write_text(json.dumps({"model_hash": "sha256:" + "ab" * 32, "labels": CLASSES}))
         for method in ("temperature", "vector"):
             out = self.run_tool(*files, "--method", method, "--run-summary", summary, "--working-point", "bottom/charm=0.7",
-                                "--working-point", "tau/light=0.5")
+                                "--working-point", "tau/light=0.5", code=None)
             self.assertEqual(checks.class_calibration_problems(out, CLASSES), [])
             block = out["calibration"]
             self.assertEqual((block["method"], block["scope"], out["model_hash"]), (method, "classwise", "sha256:" + "ab" * 32))
@@ -404,21 +551,21 @@ class CommandLine(unittest.TestCase):
     def test_labels_as_names_and_chosen_order(self):
         (val, evaluation), (p, y), (q, v) = self.samples(events=3_000)
         names = [self.class_file(n, s, [CLASSES[k] for k in t], first=f) for n, s, t, f in (("a.csv", p, y, 0), ("b.csv", q, v, 3000))]
-        plain, named = self.run_tool(val, evaluation), self.run_tool(*names)
+        plain, named = self.run_tool(val, evaluation, code=None), self.run_tool(*names, code=None)
         self.assertEqual(plain["calibration"]["params"], named["calibration"]["params"])
-        turned = self.run_tool(*names, "--method", "vector", "--classes", "tau,bottom,charm,light")
-        straight = self.run_tool(*names, "--method", "vector")
+        turned = self.run_tool(*names, "--method", "vector", "--classes", "tau,bottom,charm,light", code=None)
+        straight = self.run_tool(*names, "--method", "vector", code=None)
         self.assertEqual(turned["calibration"]["classes"], CLASSES[::-1])
         np.testing.assert_allclose(turned["calibration"]["params"]["scale"], straight["calibration"]["params"]["scale"][::-1], atol=1e-6)
         self.assertNotIn("whole-number labels", " ".join(turned["warnings"]))
-        self.assertIn("whole-number labels", " ".join(self.run_tool(val, evaluation, "--classes", "tau,bottom,charm,light")["warnings"]))
+        self.assertIn("whole-number labels", " ".join(self.run_tool(val, evaluation, "--classes", "tau,bottom,charm,light", code=None)["warnings"]))
 
     def test_logits_equal_probabilities(self):
         """A constant added to all logits of an event changes no probability, so it must not change the map."""
         files, (p, y), (q, v) = self.samples(events=3_000)
         move = np.random.default_rng(32).normal(0, 3, (3_000, 1))
         logits = [self.class_file(n, np.log(s) + move, t, first=f) for n, s, t, f in (("a.csv", p, y, 0), ("b.csv", q, v, 3000))]
-        first, second = self.run_tool(*files, "--method", "vector"), self.run_tool(*logits, "--method", "vector", "--score-kind", "logit")
+        first, second = self.run_tool(*files, "--method", "vector", code=None), self.run_tool(*logits, "--method", "vector", "--score-kind", "logit", code=None)
         for name in ("scale", "offset"):
             np.testing.assert_allclose(first["calibration"]["params"][name], second["calibration"]["params"][name], atol=1e-6)
         self.assertAlmostEqual(first["metrics"]["ece_after"], second["metrics"]["ece_after"], places=6)
@@ -433,7 +580,7 @@ class CommandLine(unittest.TestCase):
             y = draw(softmax((np.log(p) + np.log(ratio)) / 2), rng)
             parts.append(self.class_file(name, p, y, first=first))
         change = [o for c, r in zip(CLASSES, ratio) if r != 1 for o in ("--class-prior-change", f"{c}={r}")]
-        out = self.run_tool(*parts, *change)
+        out = self.run_tool(*parts, *change, code=None)
         self.assertEqual(checks.class_calibration_problems(out, CLASSES), [])
         self.assertEqual(out["calibration"]["method"], "vector")
         fitted = out["fit_details"]["fitted_temperature"]
@@ -441,7 +588,7 @@ class CommandLine(unittest.TestCase):
         np.testing.assert_allclose(checks.apply_class_calibration(p, out["calibration"]),
                                    softmax((np.log(p) + np.log(ratio)) / fitted), atol=1e-9)
         self.assertNotIn("prior_shift", out)                            # inference.py would refuse or repeat it
-        free, shifted = self.run_tool(*parts, "--method", "vector"), self.run_tool(*parts, "--method", "vector", *change)
+        free, shifted = self.run_tool(*parts, "--method", "vector", code=None), self.run_tool(*parts, "--method", "vector", *change, code=None)
         for name in ("scale", "offset"):                                # the offsets absorb the change
             np.testing.assert_allclose(free["calibration"]["params"][name], shifted["calibration"]["params"][name], atol=1e-6)
 
@@ -449,7 +596,7 @@ class CommandLine(unittest.TestCase):
         rng = np.random.default_rng(34)
         w = np.where(rng.random(8_000) < 0.15, -1.0, 1.0) * np.where(np.arange(8_000) % 2, 0.3, 1.7)
         files, (p, y), (q, v) = self.samples(w=w)
-        out = self.run_tool(*files, "--method", "vector")
+        out = self.run_tool(*files, "--method", "vector", code=None)
         res = cal.fit_vector_scaling(np.log(p), y, w)
         np.testing.assert_allclose(out["calibration"]["params"]["scale"], res["scale"], atol=1e-9)
         r = checks.apply_class_calibration(q, out["calibration"])
@@ -466,14 +613,14 @@ class CommandLine(unittest.TestCase):
             x = rng.normal(size=(y.size, 3)) + 1.2 * np.eye(3)[y]
             p = softmax(1.2 * x + np.log(fraction * [1, 1, 3]))
             files.append(self.class_file(name, p, y, fraction[y], ["a", "b", "rare"], first))
-        out = self.run_tool(*files, "--method", "vector")
+        out = self.run_tool(*files, "--method", "vector", code=None)
         self.assertEqual((out["outcome_basis"]["basis"], out["calibration"]["outcome"]), ("log-odds", "improved"))
-        self.assertEqual(out["calibration"]["validation"]["metric"], "mean-abs-log-odds-bias")
+        self.assertEqual(out["calibration"]["validation"]["metric"], "log-loss")
         self.assertEqual([c["verdict_before"] for c in out["per_class"]][2], "biased")
         self.assertAlmostEqual(out["log_odds"]["before"]["rare"]["offset"], math.log(3), delta=0.1)
         self.assertEqual(out["per_class"][2]["verdict_after"], "compatible")
         self.assertAlmostEqual(out["log_odds"]["after"]["rare"]["p_value_limit"], 0.01 / 3)
-        fixed = self.run_tool(*files, "--method", "temperature")           # one number cannot repair one class
+        fixed = self.run_tool(*files, "--method", "temperature", code=None)           # one number cannot repair one class
         self.assertEqual(fixed["per_class"][2]["verdict_after"], "biased")
         self.assertIn("class rare", " ".join(fixed["calibration"]["warnings"]))
 
@@ -510,19 +657,132 @@ class CommandLine(unittest.TestCase):
     def test_class_missing_in_the_evaluation_sample(self):
         files, _, (q, v) = self.samples(events=2_000)
         keep = v != 3
-        out = self.run_tool(files[0], self.class_file("three.csv", q[keep], v[keep], first=5000))
+        out = self.run_tool(files[0], self.class_file("three.csv", q[keep], v[keep], first=5000), code=3)
         self.assertEqual(out["per_class"][3]["verdict_after"], "inconclusive")
         self.assertIn("nothing is said", " ".join(out["calibration"]["warnings"]))
-        self.assertEqual((out["outcome_basis"]["basis"], out["calibration"]["outcome"]), ("log-odds", "inconclusive"))
+        self.assertEqual(out["outcome_basis"]["basis"], "log-odds")
+        self.assertIn("class tau", out["inconclusive_tests"])
+        self.assertEqual(out["verdict"], "inconclusive")
 
     def test_single_precision(self):
         """[C4]"""
         files, (p, y), (q, v) = self.samples(events=4_000)
         single = [self.class_file(n, s.astype(np.float32).astype(float), t, first=f) for n, s, t, f in (("a.csv", p, y, 0), ("b.csv", q, v, 4000))]
-        first, second = self.run_tool(*files, "--method", "vector"), self.run_tool(*single, "--method", "vector")
+        first, second = self.run_tool(*files, "--method", "vector", code=None), self.run_tool(*single, "--method", "vector", code=None)
         np.testing.assert_allclose(first["calibration"]["params"]["scale"], second["calibration"]["params"]["scale"], atol=1e-4)
 
+    def test_undecided_new_call_is_incomplete_and_complete_in_content(self):
+        """[card, step 19] exit 3 with a usable map; the old call keeps exit 0 and warns; worse and biased are results."""
+        few = self.rare_files(1e-3, 1.0, signals=60)
+        old = self.run_tool(*few, "--method", "platt")
+        self.assertEqual((old["verdict"], old["inconclusive_tests"]), ("inconclusive", ["signal against background"]))
+        for option in (("--outcome-basis", "auto"), ("--output-semantics", "probability"), ("--group-col", "id")):
+            new = self.run_tool(*few, "--method", "platt", *option, code=3)
+            self.assertEqual((new["verdict"], new["calibration"]["params"]), ("inconclusive", old["calibration"]["params"]))
+        common = self.rare_files(0.5, 1.0, signals=60)                  # the ECE decides, the test beside it is undecided
+        self.assertNotEqual(self.run_tool(*common, "--method", "platt")["verdict"], "inconclusive")
+        self.run_tool(*common, "--method", "platt", "--outcome-basis", "ece", code=3)
+        good, bad = rare([45, 1], 1e-3), rare([45, 2], 1e-3, 3.0)
+        files = self.binary_file("a.csv", *bad), self.binary_file("b.csv", *good, first=bad[0].size)
+        out = self.run_tool(*files, "--method", "platt", "--output-semantics", "density-ratio")
+        self.assertEqual((out["verdict"], out["calibration"]["outcome"]), ("worse", "worse"))
+
+    def unequal(self, events=60_000):
+        """Three classes, log-odds twice too sharp around the prior; one temperature then moves the rare class away."""
+        fraction = np.array([0.6, 0.395, 0.005])
+        for k, name in enumerate(("val.csv", "test.csv")):
+            rng, y = np.random.default_rng([46, k]), np.arange(events) % 3
+            p = softmax(2 * 1.5 * (rng.normal(size=(events, 3)) + 1.5 * np.eye(3)[y]) + np.log(fraction))
+            yield self.class_file(name, p, y, fraction[y] * 3 / events, ["a", "b", "rare"], first=k * events)
+
+    def test_class_that_gets_worse_decides(self):
+        """[S6]"""
+        files = list(self.unequal())
+        for basis in ("log-odds", "ece"):
+            out = self.run_tool(*files, "--outcome-basis", basis)
+            block, change = out["calibration"], out["log_odds"]["change"]
+            self.assertEqual((block["outcome"], block["worse_in"], out["verdict"]), ("worse", ["class rare"], "worse"))
+            self.assertIn("class rare worse", " ".join(block["warnings"]))
+            self.assertEqual(change["a"]["verdict"], "better")
+            self.assertLess(block["validation"]["after"], block["validation"]["before"])       # the mean hides it
+            self.assertGreater(out["log_odds"]["after"]["rare"]["offset"], out["log_odds"]["before"]["rare"]["offset"])
+
+    def test_ratio_of_two_classes_is_tested(self):
+        """[S6] every class is calibrated against the rest, p_a / p_b is wrong by factors of 2 to 4."""
+        told = np.array([[.05, .05, .9], [.05, .2, .75], [.2, .05, .75], [.2, .2, .6]])
+        true = np.array([[.08, .02, .9], [.02, .23, .75], [.17, .08, .75], [.23, .17, .6]])
+        files = []
+        for k, name in enumerate(("val.csv", "test.csv")):
+            rng = np.random.default_rng([47, k])
+            spread, group = np.exp(0.3 * rng.normal(size=(60_000, 2))), rng.integers(0, 4, 60_000)
+            p, q = (np.c_[table[group][:, :2] * spread, np.zeros(60_000)] for table in (told, true))
+            for v in (p, q):
+                v[:, 2] = 1 - v.sum(axis=1)
+            keep = np.minimum(p[:, 2], q[:, 2]) > 0.05
+            files.append(self.class_file(name, p[keep], draw(q[keep], rng), classes=["a", "b", "c"], first=k * 60_000))
+        out = self.run_tool(*files, "--method", "vector", "--output-semantics", "density-ratio")
+        pairs = out["log_odds"]["pairs"]["after"]
+        self.assertEqual(list(pairs), ["a/b", "a/c", "b/c"])
+        self.assertEqual(pairs["a/b"]["verdict"], "biased")
+        self.assertAlmostEqual(pairs["a/b"]["p_value_limit"], 0.01 / 3)
+        self.assertEqual(out["calibration"]["outcome"], "biased")
+        self.assertIn("pair a/b", " ".join(out["warnings"]))
+        # by hand: the events of the two classes, ln(p_a / p_b) as log-odds
+        with open(files[1], encoding="utf-8") as handle:
+            rows = [r for r in csv.DictReader(handle) if r["label"] in "01"]
+        z = np.array([math.log(float(r["score_a"]) / float(r["score_b"])) for r in rows])
+        d, unc = cal.log_odds_offset(z, [r["label"] == "0" for r in rows])
+        table = out["log_odds"]["pairs"]["before"]["a/b"]
+        self.assertAlmostEqual(table["offset"], d, places=6)
+        self.assertAlmostEqual(table["offset_uncertainty"], unc, places=6)
+        self.assertNotIn("pairs", self.run_tool(*files, "--method", "vector", code=None)["log_odds"])
+
+    def test_correlated_rows(self):
+        """[S6] ten rows per object: repeated ids are noticed, named groups are used, shared and empty groups refused."""
+        files, copies = [], []
+        for k, name in enumerate(("val", "test")):
+            z, y, w = rare([48, k], 0.5, signals=1000, backgrounds=1000)
+            table = {"id": [f"{name}{i}" for i in range(y.size)], "label": y, "score": cal.sigmoid(z)}
+            files.append(self.write(f"{name}.csv", table))
+            rows = {n: np.repeat(v, 10) for n, v in table.items()}
+            copies.append(self.write(f"{name}10.csv", {**rows, "object": rows["id"], "row": [f"{name}{i}" for i in range(10 * y.size)],
+                                                       "same": ["x"] * (10 * y.size), "blank": ["", *rows["id"][1:]]}))
+        options = ("--method", "platt")
+        single, repeated = self.run_tool(*files, *options), self.run_tool(*copies, *options)
+        self.assertIn("events are independent", single["log_odds"]["assumption"])
+        self.assertIn("same id are one group", repeated["log_odds"]["assumption"])
+        self.assertIn("18000 rows repeat the id", " ".join(repeated["warnings"]))
+        named = self.run_tool(*copies, *options, "--no-id-check", "--group-col", "object", code=None)
+        self.assertIn("'object'", named["log_odds"]["assumption"])
+        for out in (repeated, named):
+            self.assertAlmostEqual(out["log_odds"]["before"]["offset_uncertainty"], single["log_odds"]["before"]["offset_uncertainty"], places=6)
+        self.assertIn("1 groups", self.run_tool(*copies, "--no-id-check", "--group-col", "same", code=2)["error"])
+        self.assertIn("one group name per event", self.run_tool(*copies, "--no-id-check", "--group-col", "blank", code=2)["error"])
+        self.assertIn("one group name per event", self.run_tool(*copies, "--no-id-check", "--group-col", "none", code=2)["error"])
+
+    def test_groups_reach_the_working_points(self):
+        rng = np.random.default_rng(49)
+        p, y = np.repeat(softmax(rng.normal(size=(600, 3))), 10, axis=0), np.repeat(np.arange(600) % 3, 10)
+        sample = np.log(p), y, np.ones(6000)
+        single = tuple(v[::10] for v in sample)
+        plain, grouped = (cal.ratio_working_point(sample, sample, 0, 1, 0.6, g) for g in (None, np.arange(6000) // 10))
+        expected = cal.ratio_working_point(single, single, 0, 1, 0.6)
+        name = "numerator_efficiency_uncertainty"
+        self.assertAlmostEqual(grouped[name], expected[name], places=9)
+        self.assertAlmostEqual(plain[name] * math.sqrt(10), expected[name], places=9)
+
     # ---- two classes
+
+    def test_separated_samples_that_worked_before(self):
+        """[S7] saturated and strongly separated scores: a diagnostic must not end the call."""
+        for k, separation in enumerate((6, 12, 60)):
+            for method in ("platt", "temperature", "isotonic"):
+                files = []
+                for part in (0, 1):
+                    rng, y = np.random.default_rng([12, k, part]), np.repeat([0, 1], 1000)
+                    z = rng.normal(size=2000) + separation * (y - 0.5)
+                    files.append(self.binary_file(f"{part}.csv", z, y, first=part * 2000))
+                self.run_tool(*files, "--method", method)
 
     def rare_files(self, prior, factor=3.0, signals=10000):
         z, y, w = rare([40, signals], prior, factor, signals)
@@ -542,8 +802,9 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(out["outcome_basis"]["basis"], basis)
             self.assertAlmostEqual(out["outcome_basis"]["signal_fraction"], prior, delta=1e-9)
             validation = out["calibration"]["validation"]
-            self.assertEqual(validation["metric"], "ece" if prior == 0.5 else "mean-abs-log-odds-bias")
-            self.assertAlmostEqual(validation["after"], out["metrics"]["ece_after"] if prior == 0.5 else after["mean_abs_bias"])
+            self.assertEqual(validation["metric"], "ece" if prior == 0.5 else "log-loss")
+            self.assertAlmostEqual(validation["after"], out["metrics"]["ece_after" if prior == 0.5 else "nll_after"])
+            self.assertLess(validation["after"], validation["before"] - validation["floor"])
         # a prior correction in the wrong direction makes it a factor of 9, the right one repairs it before the fit
         out = self.run_tool(*files, "--prior-ratio-change", 3)
         self.assertAlmostEqual(out["log_odds"]["before"]["offset"], math.log(9), delta=0.12)
@@ -554,21 +815,21 @@ class CommandLine(unittest.TestCase):
         files = self.rare_files(0.5)
         for options, basis in ((("--output-semantics", "density-ratio"), "log-odds"), (("--outcome-basis", "log-odds"), "log-odds"),
                                (("--outcome-basis", "ece", "--output-semantics", "density-ratio"), "ece")):
-            self.assertEqual(self.run_tool(*files, "--method", "platt", *options)["outcome_basis"]["basis"], basis)
+            self.assertEqual(self.run_tool(*files, "--method", "platt", *options, code=None)["outcome_basis"]["basis"], basis)
         for prior, basis in ((0.0099, "log-odds"), (0.0101, "ece"), (0.995, "log-odds")):
-            self.assertEqual(self.run_tool(*self.rare_files(prior))["outcome_basis"]["basis"], basis)
+            self.assertEqual(self.run_tool(*self.rare_files(prior), code=None)["outcome_basis"]["basis"], basis)
 
     def test_too_few_events(self):
         """[R4] five signal events, then sixty: too few to say anything, too few to call it calibrated."""
         out = self.run_tool(*self.rare_files(1e-3, 1.0, signals=5), "--method", "platt")
         self.assertEqual((out["log_odds"]["after"]["verdict"], out["calibration"]["outcome"]), ("inconclusive", "inconclusive"))
         self.assertIsNone(out["log_odds"]["after"]["offset"])
-        self.assertIn("too small to judge the log-odds (5 effective signal", " ".join(out["calibration"]["warnings"]))
+        self.assertIn("not decide whether the log-odds are calibrated (5 effective signal", " ".join(out["calibration"]["warnings"]))
         self.assertIsInstance(out["calibration"]["validation"]["after"], float)       # contracts/validate.py needs a number
         out = self.run_tool(*self.rare_files(1e-3, 1.0, signals=60), "--method", "platt")
         self.assertEqual((out["log_odds"]["after"]["verdict"], out["calibration"]["outcome"]), ("inconclusive", "inconclusive"))
         self.assertGreater(out["log_odds"]["after"]["detectable_offset"], math.log(1.25))
-        self.assertIn("would have been found with about 90 % probability", " ".join(out["calibration"]["warnings"]))
+        self.assertIn("is found with 90 % probability above a factor of", " ".join(out["calibration"]["warnings"]))
 
     def test_isotonic_map_with_zero_probability(self):
         """Isotonic regression gives p = 0 below the first signal event: log-odds of minus infinity stay out of the output."""
