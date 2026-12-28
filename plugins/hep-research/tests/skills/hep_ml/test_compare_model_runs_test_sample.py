@@ -261,6 +261,12 @@ class Uncertainty(unittest.TestCase):
             self.assertTrue(cmr.verdict(r)[0].startswith("Supported"), metric)
             self.assertIn("better", cmr.verdict(r)[0])
 
+    def test_two_seeds_come_with_a_warning(self):
+        for seeds, warned in ((2, True), (3, False)):
+            base, var = pair(seed=8, seeds=seeds, shift=0.0)
+            text = " ".join(cmr.verdict(events(base, var)))
+            self.assertEqual("only 2 seeds" in text, warned, text)
+
     def test_size_with_equal_models_and_with_grouped_events(self):
         """Equal models on 400 events; in the second case 20 groups share an offset of the score. A 5% test claims a
         difference in more than 13 of 100 toys with probability 5e-4 (binomial). Without the group column the second
@@ -358,6 +364,7 @@ class CommandLine(unittest.TestCase):
             (b, put(v, "label", 0.0), "label"), (put(b, "label", 2.0), v, "0 or 1"),
             (b, {**v, "weight": np.full(n, 2.0)}, "weight"), (b, without(v, "group"), "group"),
             (b, put(v, "group", "g7"), "group"), (put(b, "group", ""), v, "empty"),
+            (put(b, "group", "NaN"), v, "nan"), (put(b, "id", "nan"), v, "nan"),
             (put(b, "score_1", math.nan), v, "finite"), (without(b, "score_1", "score_2", "score_3"), v, "two"),
             (without(b, "id"), v, "id"), (without(b, "label"), v, "label"),
             ({**b, "label": np.ones(n), }, {**v, "label": np.ones(n)}, "both classes"),
@@ -379,6 +386,14 @@ class CommandLine(unittest.TestCase):
                               ("u.csv", b"id,label\n1\n"), ("t.txt", b"id"), ("s.csv", b"\xff\xfe\x00")):
             Path(self.folder, name).write_bytes(content)
             self.refused("--baseline-events", Path(self.folder, name), *good[2:], says="")
+        encrypted = bytearray(Path(good[1]).read_bytes())            # the flag bit of encryption, in both zip headers
+        for mark, offset in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
+            start = encrypted.find(mark)
+            while start >= 0:
+                encrypted[start + offset] |= 1
+                start = encrypted.find(mark, start + 4)
+        Path(self.folder, "locked.npz").write_bytes(encrypted)
+        self.refused("--baseline-events", Path(self.folder, "locked.npz"), *good[2:], says="readable")
         self.refused("--baseline-events", Path(self.folder, "absent.npz"), *good[2:], says="absent")
 
     def test_no_verdict_is_exit_3_and_inconclusive(self):

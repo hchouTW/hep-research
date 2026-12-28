@@ -17,7 +17,9 @@ bootstrap over the test groups with the seeds fixed, and a seed part, from the s
 the seed differences (paired when both files name the same seeds). The interval is
 Student-t with Welch-Satterthwaite degrees of freedom; the test part has the effective
 number of groups (of the smaller class for auc) minus one. Chance variation of single
-scores between seeds enters both parts, so the interval is wide rather than narrow.
+scores between seeds enters both parts, which widens the interval. With very few seeds
+whose spread dominates it is too narrow: in toys with equal models a 95% interval
+excluded zero in up to 13% of the cases with 2 seeds and 8% with 3; use 5 or more.
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
 Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
@@ -317,8 +319,8 @@ def _texts(np, values, name):
     if values.dtype.kind not in "biufUS" or (values.dtype.kind == "f" and not np.isfinite(values).all()):
         raise ValueError(f"{name} must hold text or finite numbers")
     values = values.astype(str)
-    if (values == "").any():
-        raise ValueError(f"{name} has an empty value")
+    if (values == "").any() or (np.char.lower(values) == "nan").any():  # CSV writers spell a missing value either way
+        raise ValueError(f"{name} has an empty or nan value")
     return values
 
 
@@ -338,7 +340,7 @@ def read_events(path):
                     except ValueError as exc:
                         raise ValueError(f"column {name!r}: {exc}") from None
                 return columns
-        except (AttributeError, TypeError, EOFError, zipfile.BadZipFile, zlib.error) as exc:
+        except (AttributeError, TypeError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error) as exc:
             raise ValueError(f"{path} is not a readable .npz file: {exc}") from None
     if not str(path).endswith(".csv"):
         raise ValueError(f"{path}: a per-event score file ends in .npz or .csv")
@@ -582,6 +584,9 @@ def _event_verdict(result):
         lines.append(f"The larger part of the variance comes from the {larger}.")
     if not result["paired"]:
         lines.append("The files name different seeds, so the seed part is that of two independent arms.")
+    if result["uncertainty"]["n_seeds"] < 3:
+        lines.append("An arm has only 2 seeds: where the seeds dominate the variance, the 95% interval is too narrow "
+                     "(equal models differ in up to 13% of toys instead of 5%).")
     if result["ignored_columns"]:
         lines.append(f"Columns not used: {', '.join(result['ignored_columns'])}.")
     return lines

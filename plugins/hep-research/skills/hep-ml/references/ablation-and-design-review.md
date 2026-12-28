@@ -11,7 +11,8 @@ the baseline did not get. Test: `<plugin root>/skills/hep-ml/scripts/compare_mod
   events, differed "significantly" over the seeds in 57 of 60 synthetic trials. The tool adds both variances: a bootstrap
   over test groups, paired between the models, and the spread over the seeds. Give the `group` (run, event) when rows are
   correlated; without it the interval is too narrow. "Not supported" with the larger part from the test sample asks for
-  more test events, otherwise for more seeds.
+  more test events, otherwise for more seeds. Use at least 5 seeds: where the seeds dominate, equal models differ at the
+  95% level in up to 13% of toys with 2 seeds and 8% with 3.
 - **Seed scores alone** (one number per seed) carry only the first floor. An interval that excludes zero then reads
   `seed-difference-only`: a statement about this test sample, not about the models. Below 10 seeds it is a Student-t
   interval on the seed means, with the exact permutation p-value beside it.
