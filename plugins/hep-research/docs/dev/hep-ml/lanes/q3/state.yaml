@@ -1,18 +1,20 @@
 unit: Q3
-status: gates-passed        # waits for its review
+status: gates-passed        # after fix round 1; waits for its second review
 branch: task/hep-ml-q3
-base: 8442e027f             # integration branch taken in by hand after train 15 (one line of the workflow file conflicted); the lane started at 579ebe092
-head: 90ba8d1d5c97f727f58e3f1c1d5bc7fd829d5ee8     # product files; later commits change only this folder
-card_sha256: 52228663fa808415a6bdebae96122bf7b9e288c60b622bd3130a2028f635c2cd     # unchanged since the first commit
+base: 01572d486             # integration branch after train 17, taken in by hand; the lane started at 579ebe092
+head: 62e7b19411c671f479d1af7530fddda30778a561     # product files; later commits change only this folder
+card_sha256: 2cbdb78d90681bb126f26e0d9c8175bca3a35b5aa094cfba55c33f09e1adb67d     # revision 2, fixed before the runs of round 1
 interfaces: {uses: "sections of shared pages"}
 gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: na, G9: pass, ACC: pass}
 earlier_failures:           # at 7d7838c5f, fixed in the head
   - a script named without its path, list of skill scripts out of date (two tests of test_skill_scripts)
 studies:
-  label_study: {commit: da5851cf6, seeds: 20261228-20261237, rows: {R2: pass, R3: pass, R5: pass, W1: pass, W2: pass, W3: pass, P1: pass, P2: pass}}
-  check_records: {numbers: 23, phrases: 15, problems: 0}
-  broken_variants: {variants: 22, caught: 22}
-reviews: {rounds: 0}
-joins: {JN-6: "repeat the rates of the independence checks after N1, see follow-ups.md"}
-core_hours: 5.6             # card: 5; the backend tests ran 24 minutes
-next_action: review
+  label_study:              # trainings with 4 features from da5851cf6, everything else from b2dbf9109
+    seeds: {train: 20261228-20261237, checks: 20262228-20262237, features: 20263228-20263237}
+    rows: {R2: pass, R3: pass, R5: pass, R6: pass, R7: reported, W1: pass, W2: pass, W3: pass, W4: reported, W5: averaged weights are the default, P1: pass, P2: pass, P3: pass, P4: pass, P5: pass}
+  check_records: {numbers: 30, phrases: 15, problems: 0}
+  broken_variants: {variants: 46, caught: 46}
+reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 5, fixed: 8}}
+joins: {JN-6: "link to the section of Q1 only, see follow-ups.md"}
+core_hours: 8.1             # limit after round 1: 9
+next_action: review round 2
