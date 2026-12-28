@@ -34,10 +34,12 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
 - **State** the source class of the sample. `zero-bias` (random triggers on live time) has no bias and few events for selective
   paths. `enhanced-bias-weighted` mixes selective triggers with a random one; `w` undoes its prescales. `unbiased-stream` is a loose
   trigger with a prescale: it says nothing about events that this trigger misses. `simulation` gives `provisional` rates only.
+  `online-monitoring`, the counters of a running menu, holds for that menu only.
 - **Compute** by T1, event by event. A total comes from the OR (T2), never from the sum of the path rates; pairwise overlaps do not
   fix it for three or more paths. The unique rate, of events that no other path keeps, is what a path costs. Bandwidth is
   `sum(w size)/T`, with an event counted once per output stream it is written to.
-- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w/T`.
+- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w p/T`,
+  with `p` the largest probability that the prescales of the menu keep an event (1 without prescales). With unequal weights it is `unknown`.
 - **A sample holds only what its trigger could record.** A path that was off or not covered has no rate from it, nor has a total with
   that path, unless a seed or a path that always fires with it kept a chance for each event. Undo the prescales of all stages up to the
   one that wrote the events; such a sample gives no rate of an earlier stage.
@@ -73,9 +75,13 @@ gives 120 kHz (evaluated here).
 ## Budgets and prescale columns
 
 - **State** per stage a budget with `headroom`: `rate_hz`, `bandwidth_Bps`, `cpu_s_per_event` and `farm_cores`,
-  `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`.
+  `latency_s`, `buffer_s` or `buffer_bytes`, `storage_or_downlink_Bps`. A time per event for each thread needs `threads_per_core`. A limit
+  on the mean over time goes into `averaged_over_columns`, with the time of every column.
+- **A stage without paths** (buffer, event builder) passes on every event: its rates are those of the stages before it.
+  All rates are per live time of the stage; its dead time stands apart.
 - **Prescale columns** map intervals of the condition to one prescale per path. They cover the range without gaps
-  or overlaps; every column is checked against every budget. The contract and the tools take integer prescales only.
+  or overlaps; every column is checked against every budget. The contract takes 0 or any number of at least 1, the tools
+  take integers only.
 - **Mistake**: a budget checked at the peak only: relaxed prescales can use more.
 
 <!-- example: limits of four kinds of instruments -->
@@ -116,7 +122,9 @@ muons to about 20 Hz to fit its radio link (arXiv:1111.6764, pp. 10-11).
   Measure accidentals on unbiased data with one channel delayed by more than any correlation time, or correlate pairs of singles.
 - **Veto**: give two losses. The random loss (T9) follows the rate of the veto counters. The self-veto is the signal
   that fires the veto by its own secondaries, e.g. backsplash from a calorimeter; it grows with energy, and segmentation reduces
-  it. Measure both on events taken without the veto.
+  it. Measure both on events taken without the veto. A path of a later stage can veto what its seeds accept.
+- **Majority within one event** (2 of 3 clusters): no window and no accidentals; leave out `window_s`. The contract then warns, so that a
+  coincidence of signals is not written this way by mistake.
 - **Tool**: `coincidence_logic.py` takes the convention and reports `v`, flag and bound. Outside the validity range it gives the exact
   pulse-overlap rate, `sum_i R_i exp(-R_i tau_i) P(k-1 other gates up)` with `P(up) = 1 - exp(-R tau)`, and simulates the first-hit window.
 - **Mistake**: leaving out `C(n,k)`; the formula of one convention for hardware of the other.
@@ -144,6 +152,7 @@ veto is segmented for this reason (arXiv:0902.1089, pp. 5-6).
   The rate in the model is that of all accepts that block the stage, reference and calibration triggers included. Sum
   signal times live fraction over the conditions; the live fraction at the mean rate is biased. Periods of high rate:
   [operating conditions](operating-conditions-and-environmental-corrections.md#periods-of-high-rate-or-high-background).
+  Without a formula, the models `measured` and `throttled` take the live fraction of every condition bin from `live_time`.
 - **Mistake**: raising one signal's accept rate and ignoring the live time lost for all others.
 
 <!-- example: synthetic number; ATLAS, XENONnT, streaming at an electron beam -->
@@ -162,6 +171,8 @@ A buffer of 72 h at 10 GB/s and 60 % beam availability needs 1.6 PB (arXiv:2202.
 - **Compute** the fake rate of a sliding window by T10 for Poisson background. Count each burst once when it blocks or starts one
   readout; that lowers T10. Real background (spallation, radon chains, noise) comes in clusters: use measured background
   periods, or simulate the clusters; shuffled hit times hide them.
+- **Test** the prediction on a control sample: the counted over the predicted rate, with its uncertainty (`control-count`,
+  with the convention `sliding-window`).
 - **Efficiency** against the number of signal hits, then against distance (`1/D^2`) or fluence, for a stated time profile and spectrum.
 - **Mistake**: `P(N >= m)` per fixed window used for a sliding one: too low.
 
@@ -201,7 +212,9 @@ streaming test with electrons one software selection tagged every tenth event ab
   rate with a Clopper-Pearson interval; none in `n` events means below `3/n` (95 %). Quote it also for events that
   fired: a rare path agrees trivially elsewhere.
 - **Inputs**: compare online quantities in data and simulation on unbiased events, in bins of occupancy and time.
-- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`.
+- **Tool**: `trigger_emulation_check.py bits` and `online-inputs`. If it warns that the rounding step of a stored input is large, subtract a
+  constant in full precision before the values are stored, in both files. Never subtract it from the stored values: the lost digits do not
+  come back, and the rounding is flagged as a difference. Without the original values, state the step as the limit of the comparison.
 - **Mistake**: equal totals taken as agreement; events that the tested path selected; an emulator with other constants
   than online.
 
@@ -222,6 +235,9 @@ trigger, hardware and emulator counted 742 and 741 events but disagreed in 19 (a
 - **Events that fire both** the reference and a physics path: fix the rule. In `N(both)/N(reference)` they count in both. In
   `N_phys/(N_phys + d N_only)`, without physics prescales, `N_phys` counts only events that also meet the reference condition,
   `N_only` the kept reference events that fired no physics path; relative uncertainty about `(1 - eps)/sqrt(N_only)`.
+- **A looser reference** (3 of 4 planes for a path that needs 4 of 4) may cut on the same variables if every event of the path fires it.
+  It must accept other events, too. State `implied_reference` with the reference's own inefficiency and its uncertainty: the ratio does not contain them.
+- **Shared seeds**: events that a common seed rejects are in neither sample. Measure the seed with a plan of its own.
 - **Tool**: `reference_sizing.py`. The reference gets its own share of the budget.
 - **Mistake**: `(S + B)/S` as the inflation; a prescale from the total number of events.
 
@@ -234,7 +250,7 @@ trigger efficiency (arXiv:1402.0467, pp. 5-6). An event kept by two unbiased tri
 (arXiv:2006.13210, p. 95). Belle II tests calorimeter with drift-chamber triggers (arXiv:2407.00965, p. 6).
 <!-- /example -->
 
-**Check:** Every path has a reference with a bias check, a budget share, and a predicted width at the chosen integer prescale.
+**Check:** Every path has a reference with a bias check, a budget share, and a predicted width at the chosen prescale.
 
 ## Turn-on
 

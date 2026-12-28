@@ -1,4 +1,4 @@
-"""trigger-design/1-rc (contracts 3.39.0): rules TD0 to TD13, the trigger-rate-table/1 reader, the project check, the
+"""trigger-design/1 (contracts 3.40.0): rules TD0 to TD13, the trigger-rate-table/1 reader, the project check, the
 statuses illustrative and provisional, and the binding of a measurement-spec. Fixtures: trigger_design_fixtures.py."""
 from __future__ import annotations
 
@@ -262,12 +262,12 @@ class StatusAndBinding(unittest.TestCase):
     def test_an_older_specification_is_not_bound_by_the_new_rule(self):
         from make_fixtures import measurement_bound
         doc = measurement_bound(lambda d, e: e["corrections"][0].pop("trigger_plan_ref"))
-        doc["contract_version"] = doc["versions"]["contracts"] = "3.38.0"
+        doc["contract_version"] = doc["versions"]["contracts"] = "3.39.0"
         self.assertNotIn("measurement.trigger_plan_ref_missing", codes(validate_artifact(doc)))
 
     def test_a_specification_of_any_version_needs_the_capability(self):
         from make_fixtures import measurement_bound
-        for version in ("2.0.0", "2.5.0", "2.6.0", "3.38.0"):
+        for version in ("2.0.0", "2.5.0", "2.6.0", "3.39.0"):
             for keys in (("trigger_design_ref",), ("trigger_plan_ref",), ("trigger_design_ref", "trigger_plan_ref")):
                 def edit(doc, ext):
                     doc.update(required_capabilities=[], contract_version=version)

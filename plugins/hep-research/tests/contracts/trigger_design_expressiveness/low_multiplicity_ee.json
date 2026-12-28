@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "low-multiplicity-ee-structure",
  "artifact_type": "trigger-design",
  "objective": "Structure-only encoding of the published low-multiplicity triggers of an electron-positron experiment and of how their efficiency is measured; not a design and not a result.",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -42,7 +42,7 @@
   "efficiency_plan[5].combination.independence_test: the source multiplies the factors of the two levels and reports no test"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -600,7 +600,12 @@
     "notes": "The source requires that tested and reference triggers are independent, and that the reference is fully efficient for the offline selection.",
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
    },
    {
     "id": "software_dimuon_against_looser_reference",
@@ -616,7 +621,12 @@
     "notes": "The source requires that tested and reference triggers are independent, and that the reference is fully efficient for the offline selection.",
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    }
   ],
   "offline_binding": [
@@ -648,7 +658,12 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
    },
    {
     "id": "muon_energy",
@@ -673,7 +688,12 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "muon_calorimeter_deposit",
@@ -696,7 +716,12 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "cluster_polar_angle",
@@ -724,7 +749,15 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "polar_opening_angle",
@@ -750,7 +783,15 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "azimuthal_opening_angle",
@@ -775,7 +816,12 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "azimuthal_opening_angle_digamma",
@@ -796,7 +842,12 @@
     },
     "evidence_ids": [
      "arxiv:2407.00965"
-    ]
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
    },
    {
     "id": "subleading_energy",
@@ -828,7 +879,15 @@
     "evidence_ids": [
      "arxiv:2407.00965"
     ],
-    "notes": "The offline range starts at the threshold of ecl_two_cluster_bhabha and of software_dimuon."
+    "notes": "The offline range starts at the threshold of ecl_two_cluster_bhabha and of software_dimuon.",
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
    },
    {
     "id": "matched_cluster_energy_bhabha",

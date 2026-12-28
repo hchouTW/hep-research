@@ -116,8 +116,8 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
 - **Decay time** `t = L m / p`: with the reconstructed mass and light decay products a common momentum scale error
   cancels between m and p. With the nominal mass in its place it does not.
 - **Hide the value, not the calibration.** Fit with an unknown offset on the parameter until the calibration, the
-  model and the systematic uncertainties are fixed ([blinding](analysis-design.md#blinding)). The spec needs a mask for
-  this too ("In the spec" below).
+  model and the systematic uncertainties are fixed ([blinding](analysis-design.md#blinding)). The spec names what is
+  hidden ("In the spec" below).
 
 ### Distorted distributions and fit-model bias
 
@@ -134,9 +134,11 @@ and pitfalls](../../hep-detector/references/calibration-and-alignment.md#calibra
   bias ([injection](analysis-validation.md#injection-and-method-closure), `test` `signal-injection`, with values of
   the parameter as `injected_values`). Do the same with the nominal model: it shows a bias of the method itself.
 - **In the spec.** Calibration links go into `systematics[]`, one entry per link, with `applied_via` naming the refit
-  with the shifted calibration. `corrections[]` keeps only the efficiencies that depend on x or on the class. A blinded
-  spec without a mask is `blocked`, so name the hidden offset as a region (never its value):
-  `"blinding": {"blinded": true, "mask": {"regions": ["hidden constant offset on the fitted mass"]}}`. What to write for
+  with the shifted calibration. `corrections[]` keeps only the efficiencies that depend on x or on the class. For a
+  hidden offset write the mode and the name of the parameter, never the value of the offset:
+  `"blinding": {"blinded": true, "mode": "hidden-offset", "hidden_parameter": "fitted mass"}`. Without the name the spec
+  is `blocked`. The offset hides the result, not the data: whoever can run the fit on the data can compute the value, so
+  the protection of the data stays as it is. What to write for
   `level`, `normalization` and `bin_semantics` is in the
   [field guide](../assets/measurement_spec.template.md#normalization-kinds-by-domain).
 

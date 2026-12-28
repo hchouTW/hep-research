@@ -1,0 +1,19 @@
+{
+ "seeds": "[90210020, 0 to 239]",
+ "efficiency_only": {
+  "mean_relative_difference": 0.14727466956930704,
+  "spread_of_the_difference": 0.003276499736530273,
+  "mean_reported_uncertainty": 0.003091809023482546,
+  "mean_sigma": 48.14003626845051,
+  "spread_of_sigma": 5.5111796323103075,
+  "smallest_sigma": 33.185758122182975
+ },
+ "mean_rate": {
+  "mean_relative_difference": 0.0681400901892118,
+  "spread_of_the_difference": 0.01113458251817033,
+  "mean_reported_uncertainty": 0.010364269606455352,
+  "mean_sigma": 6.5499612854853195,
+  "spread_of_sigma": 0.8902148461418582,
+  "smallest_sigma": 3.6745863041941758
+ }
+}

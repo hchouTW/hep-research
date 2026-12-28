@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-27T23:06:43Z",
+ "updated": "2026-12-28T16:40:35Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -35,7 +35,7 @@
    "blocked_on": []
   },
   "T4": {
-   "state": "not-started",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T4",
    "branch": "trigsel/T4",
    "task_card": "tasks/T4.md",
@@ -43,7 +43,7 @@
    "blocked_on": []
   },
   "T5": {
-   "state": "not-started",
+   "state": "in-progress",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T5",
    "branch": "trigsel/T5",
    "task_card": "tasks/T5.md",
@@ -68,7 +68,11 @@
   "eaffbe616d3c7b69ac210596a53a346841856873",
   "422d0a05d",
   "2009eae38",
-  "4966fafb2"
+  "4966fafb2",
+  "406bb7707",
+  "c4c5798f6",
+  "33407bfa9",
+  "ce382dc5a"
  ],
  "upload_entries": {
   "E0": 3940,
@@ -80,7 +84,9 @@
   "T2_start": 3958,
   "T2_end": 3964,
   "T3_start": 3964,
-  "T3_end": 3964
+  "T3_end": 3964,
+  "T4_start": 3964,
+  "T4_end": 4013
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -429,6 +435,166 @@
    "commit": "8632ad950",
    "state": "COMPLETED",
    "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151124",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "406bb7707",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151202",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "02adb140b",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151282",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "02adb140b",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151203",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "02adb140b",
+   "state": "FAILED",
+   "result": "stopped at the start: the list of slow modules was missing; repeated as 9151282"
+  },
+  {
+   "id": "9152422",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "ef9c73854",
+   "state": "COMPLETED",
+   "result": "four tests failed (streaming and collider examples, subprocess timeouts), corrected afterwards"
+  },
+  {
+   "id": "9152423",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "ef9c73854",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9153480",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "644f8f3fd",
+   "state": "COMPLETED",
+   "result": "one test failed (verdict snapshot), corrected afterwards"
+  },
+  {
+   "id": "9153481",
+   "phase": "T4",
+   "kind": "slow tier 1-22",
+   "commit": "644f8f3fd",
+   "state": "COMPLETED",
+   "result": "22 of 22 pass"
+  },
+  {
+   "id": "9165058",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "53cc771a3",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9165059",
+   "phase": "T4",
+   "kind": "slow tier 1-22",
+   "commit": "53cc771a3",
+   "state": "COMPLETED",
+   "result": "22 of 22 pass"
+  },
+  {
+   "id": "9172241",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "78ba6d522",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9172242",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "78ba6d522",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9174726",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "537a739dc",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9174727",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "537a739dc",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9201015",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "3966b97d7",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9201016",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "3966b97d7",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9223412",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9223413",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9224917",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "630607a5c",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9224918",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "630607a5c",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
   }
  ],
  "decisions": [
@@ -637,6 +803,12 @@
    "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
   },
   {
+   "date": "2026-12-28",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main uses contracts 3.39.0 for blinding.mode (PR #536, 0.93.0); this task's provisional number is 3.40.0 from the merge in T4; the gate record of T3 names 3.39.0"
+  },
+  {
    "date": "2026-12-27",
    "by": "executor",
    "topic": "contracts version",
@@ -659,6 +831,24 @@
    "by": "user",
    "topic": "T3 review round 3",
    "decision": "one list of designs refused in their direct form, add the missing cases with tests, then close T3 without a fourth review; the review of T4 covers the list and its tests"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 1",
+   "decision": "fix the four major findings and the minor points; the registered collider study stays, its explanation is corrected"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 2",
+   "decision": "fix the six major and the 22 minor findings"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 3",
+   "decision": "one correction round beyond the three of the plan, for the six major findings, without a new rule"
   }
  ],
  "fact_check": {

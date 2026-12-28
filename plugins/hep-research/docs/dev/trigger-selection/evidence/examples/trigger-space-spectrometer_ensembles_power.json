@@ -1,0 +1,12 @@
+{
+ "weak": {
+  "mean_pull_units": 7.4905692983523675,
+  "power_of_mean_pull": 0.9999866877670883,
+  "bias_check_sigma": 0.13925360543889967
+ },
+ "strong": {
+  "mean_pull_units": 374.5284649176133,
+  "power_of_mean_pull": 1.0,
+  "bias_check_sigma": 6.962680271944911
+ }
+}

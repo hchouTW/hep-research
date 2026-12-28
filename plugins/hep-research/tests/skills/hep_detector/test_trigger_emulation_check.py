@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -537,6 +538,80 @@ class OnlineInputs(Folder):
         doubles = generator.normal(size=(2, 4000))  # nothing but the precision differs, and a real shift
         for shift, flagged in ((0.0, False), (0.2, True)):
             self.assertEqual(self.compare({"pt": doubles[0].astype(np.float32)}, {"pt": doubles[1] + shift}, "--input", "pt")[1]["tests"][0]["flagged"], flagged)
+
+    def test_the_warning_names_a_step_that_is_large_for_the_values(self):
+        """Multiples of 0.25 near 4e6 fit in float32: the other file is rounded to the same grid, and the test cannot see the grid."""
+        generator = np.random.default_rng(71)
+        first, second = generator.normal(size=(2, 4000))
+        for offset, told in ((4.0e6, True), (0.0, False)):
+            out = self.compare({"pt": first + offset}, {"pt": np.round(4 * (second + offset)) / 4}, "--input", "pt")[1]
+            self.assertEqual(any("subtract a constant" in w for w in out["warnings"]), told, out["warnings"])
+            self.assertEqual(out["tests"][0]["flagged"], not told)
+            if told:                                           # the spacing of float32 there, 2 ** -2
+                self.assertTrue(any("steps of 0.25 at 4e+06" in w for w in out["warnings"]), out["warnings"])
+
+    def test_most_values_equal(self):
+        """found in review: a division by zero where the central 68 % of the values are one number, such as an energy of 0 or a marker"""
+        generator = np.random.default_rng(72)
+        energy = generator.exponential(5.0, (2, 4000))
+        for marker in (0.0, -999.0, -999.9, 1e6 + 0.1):
+            first, second = np.where(generator.random((2, 4000)) < 0.9, marker, energy)
+            for files in ((first.astype(np.float32), second), (first, second.astype(np.float32))):
+                code, out = self.compare({"pt": files[0]}, {"pt": files[1]}, "--input", "pt")
+                self.assertEqual((code, out["status"], out["tests"][0]["flagged"]), (0, "ok", False))
+                told = [w for w in out["warnings"] if "only float32 precision" in w]
+                self.assertEqual((len(told), "subtract a constant" in told[0]), (1, False), told)
+                self.assertRegex(told[0], r"steps of 2\.4e-07 at 3\.\d")   # the spacing between 2 and 4, whatever the marker is
+        code, out = self.compare({"pt": np.full(50, 0.1, dtype=np.float32)}, {"pt": np.full(50, 0.1)}, "--input", "pt")     # one number only
+        self.assertEqual((code, out["tests"][0]["distance"]), (0, 0.0))
+
+    def test_the_step_is_that_of_typical_values(self):
+        """found in review: one outlier, or a heavy tail, gave the advice to subtract a constant, which does not help there"""
+        generator = np.random.default_rng(73)
+        outlier, tail = generator.exponential(10.0, (2, 4000)), 10 * (1 + generator.pareto(2.0, (2, 4000)))
+        outlier[:, 0] = 1e7 / 3
+        for (first, second), kind in ((outlier, np.float32), (tail, np.float16)):
+            out = self.compare({"pt": first.astype(kind)}, {"pt": second}, "--input", "pt")[1]
+            self.assertTrue(any("steps of" in w for w in out["warnings"]))
+            self.assertFalse(any("subtract a constant" in w for w in out["warnings"]), out["warnings"])
+        first, second = 3e4 + generator.normal(size=(2, 4000))     # steps of 16 for values of width 1: nearly all are equal after the rounding
+        out = self.compare({"pt": first.astype(np.float16)}, {"pt": second}, "--input", "pt")[1]
+        self.assertTrue(any("steps of 16 at 3e+04" in w and "subtract a constant" in w for w in out["warnings"]), out["warnings"])
+
+    def test_a_constant_is_subtracted_before_the_values_are_stored(self):
+        """found in review: the advice was to subtract a constant from both files; done with the stored values it makes two samples of one
+        distribution differ with p = 0, and the warning is gone. Subtracted before the storage, they agree."""
+        generator = np.random.default_rng(75)
+        for kind, offset, width in ((np.float32, 1e8, 1.0), (np.float32, 1e8, 30.0), (np.float16, 3e4, 20.0)):
+            first, second = generator.normal(0.0, width, (2, 4000))
+            stored = (first + offset).astype(kind)
+            pairs = {"stored": (stored, second + offset), "subtracted after": (stored.astype(float) - offset, second + offset - offset),
+                     "subtracted before": ((first + offset - offset).astype(kind), second + offset - offset)}
+            found = {name: self.compare({"pt": a}, {"pt": b}, "--input", "pt")[1] for name, (a, b) in pairs.items()}
+            self.assertEqual({name: out["tests"][0]["flagged"] for name, out in found.items()}, {"stored": False, "subtracted after": True, "subtracted before": False})
+            advice = [w for w in found["stored"]["warnings"] if "subtract a constant" in w]
+            self.assertEqual(len(advice), 1)
+            for text in (f"in full precision, before they are stored in {kind.__name__}", "Do not subtract it from the stored values", "state that differences below this step are not seen"):
+                self.assertIn(text, advice[0])
+            self.assertFalse(any("subtract a constant" in w for name in ("subtracted after", "subtracted before") for w in found[name]["warnings"]))
+        page = (Path(tool.__file__).parents[1] / "references" / "trigger-system-design.md").read_text(encoding="utf-8")
+        for place in (tool.__doc__, page):
+            self.assertRegex(" ".join(place.split()), "in full precision,? before the values are stored.*Never subtract it from the stored values.*state the step as the limit")
+
+    def test_a_narrow_peak_beside_other_values(self):
+        """found in review: 20 % of the values far away hid that the rounding removes the shape of the others; without the offset there is no advice"""
+        generator = np.random.default_rng(74)
+        for offset, told in ((1e8, True), (0.0, False)):
+            first, second = np.where(generator.random((2, 4000)) < 0.8, generator.normal(offset, 1.0, (2, 4000)), generator.random((2, 4000)))
+            out = self.compare({"pt": first.astype(np.float32)}, {"pt": second}, "--input", "pt")[1]
+            self.assertEqual(any("subtract a constant" in w for w in out["warnings"]), told, out["warnings"])
+
+    def test_the_largest_number_of_half_precision(self):
+        """found in review: the next number after 65504 is infinite; the spacing there is 32"""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            out = self.compare({"pt": np.full(50, 65504, dtype=np.float16)}, {"pt": np.linspace(65505, 65519, 50)}, "--input", "pt")[1]
+        self.assertTrue(any("steps of 32 at 6.55e+04" in w and "subtract a constant" in w for w in out["warnings"]), out["warnings"])
 
 
 class ContractBlock(Folder):

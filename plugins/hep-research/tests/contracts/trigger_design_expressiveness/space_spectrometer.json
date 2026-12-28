@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "expressiveness-space-spectrometer",
  "artifact_type": "trigger-design",
  "objective": "Structure-only encoding of a published trigger architecture of a magnetic spectrometer in orbit; not a design and not a result.",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -30,8 +30,6 @@
  "unresolved_inputs": [
   "graph.stages[1].budget.headroom: the sources state no reserve",
   "graph.stages[1].budget.storage_or_downlink_Bps: the sources give the average output and the limit of the link of the whole station (600 Mbit/s, arXiv:2007.08392, section 3.1, p. 42), not the share of the experiment",
-  "graph.stages[1].dead_time.model: the sources describe a busy time and a measured live fraction, no model",
-  "graph.stages[1].dead_time.tau_s: only the decision time, one part of the dead time, is given",
   "graph.streams[0].event_size_bytes: the source gives the size before the onboard reduction, not the size that is sent",
   "paths[3].logic.random_veto_loss: the sources do not separate the losses by the veto",
   "paths[3].logic.veto_self_inefficiency: the sources describe losses from the veto (tracks bent into the counters at low energy, backsplash from the calorimeter), without a number for the veto alone",
@@ -56,10 +54,22 @@
   "efficiency_plan[6].bias_check.result.difference: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
   "efficiency_plan[6].bias_check.result.uncertainty: one source gives no result of its studies, another calls the reference not fully efficient, without a number",
   "efficiency_plan[7].bias_check.result.difference: the comparison is shown in a figure only",
-  "efficiency_plan[7].bias_check.result.uncertainty: the comparison is shown in a figure only"
+  "efficiency_plan[7].bias_check.result.uncertainty: the comparison is shown in a figure only",
+  "efficiency_plan[0].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[0].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[1].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[1].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[2].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[2].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[3].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[3].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[4].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[4].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[5].implied_reference.inefficiency: the source says only that the efficiency of the unbiased paths is close to unity",
+  "efficiency_plan[5].implied_reference.uncertainty: the source says only that the efficiency of the unbiased paths is close to unity"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -212,9 +222,8 @@
       "notes": "The unbiased paths are prescaled to save downlink bandwidth. arXiv:2007.08392 (section 3.1, p. 42) gives the limit of the link of the whole station, 600 Mbit/s in August 2019, not the share of the experiment."
      },
      "dead_time": {
-      "model": "unknown",
-      "tau_s": "unknown",
-      "notes": "The detector is busy while the trigger decides (about 1 us, a significant part of the dead time); no dead-time model is given."
+      "model": "measured",
+      "notes": "The detector is busy while the trigger decides (about 1 us, a significant part of the dead time); the live fraction is measured."
      }
     }
    ],
@@ -851,6 +860,10 @@
     "path": "single_charge",
     "method": "unbiased-stream",
     "reference_path": "unbiased_time_of_flight",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
@@ -873,6 +886,10 @@
     "path": "fast_ion_veto_five",
     "method": "unbiased-stream",
     "reference_path": "unbiased_time_of_flight",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
@@ -892,6 +909,10 @@
     "path": "fast_ion_veto_eight",
     "method": "unbiased-stream",
     "reference_path": "unbiased_time_of_flight",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
@@ -911,6 +932,10 @@
     "path": "slow_ion",
     "method": "unbiased-stream",
     "reference_path": "unbiased_time_of_flight",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
@@ -930,6 +955,10 @@
     "path": "electron",
     "method": "unbiased-stream",
     "reference_path": "unbiased_time_of_flight",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",
@@ -950,6 +979,10 @@
     "path": "electron",
     "method": "unbiased-stream",
     "reference_path": "unbiased_calorimeter",
+    "implied_reference": {
+     "inefficiency": "unknown",
+     "uncertainty": "unknown"
+    },
     "both_fired_rule": "an event with any physics path counts in numerator and denominator; an event with an unbiased path only counts in the denominator, weighted by the prescale",
     "bias_check": {
      "status": "done",

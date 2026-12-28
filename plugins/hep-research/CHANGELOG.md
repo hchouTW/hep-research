@@ -5,11 +5,45 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
+  against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
+  charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
+  burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
+  what that comparison can and cannot find. The collider example shows that its gain comes from a first sequential step that ignores the plateau rule:
+  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. For a plateau on its bound 1, or closer to
+  it than 3 errors, `amplitude_lower_limit` gives the amplitude where the profile deviance is 1 higher (no fixed coverage), and a warning states this
+  distance in units of the quoted error, which can be too small or too large. The streaming example states the uncertainty of its fake-burst rates, computed
+  from the measured hits, with the rate of the background interactions taken as known, and its sensitivity to that rate. `trigger_emulation_check.py
+  online-inputs` gives the rounding step at a typical value, and says that a constant must be subtracted in full precision before the values are
+  stored: subtracted from stored values, it makes equal distributions look different.
+- trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
+  3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
+  (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
+  `purpose` of a path; budget `averaged_over_columns` and `threads_per_core`; dead-time models `measured` and `throttled`; source class
+  `online-monitoring`; plan method `simulation` and `result`; search methods `none` and `other`, `figure_of_merit_value`; prescales that are no
+  integers; `window_s` by channel; `veto` on a path with seeds; window convention `sliding-window` and test `control-count` for a window
+  multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
+  unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
+  and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
+  After an independent probe with 87 designs the rules were corrected once more, without a new field: reduction stages and plans of paths that accept
+  everything, required seeds that are off, implied references that are not looser (`reference_not_looser`, `reference_loses_all`), seeds shared by
+  subsystems, counts without named channels, window lists, checks in synthetic designs, and warnings for a stage that makes events smaller, a variation
+  taken from monitoring and an uncertainty of 0.
+  A second probe (126 designs, simulated logic pairs) led to a last round: number, window and thresholds of a count with terms are compared as one
+  condition (a reference with a tighter window passed before); one `accept` path that takes everything makes a stage unreduced; a seed with
+  its own plan ends its branch; seeds that are off ask for no plan; counts known only by their number are not compared between different `subsystems`.
+  After the second formal review: a veto is compared as a condition of its own; a rate-table file is checked like an inline table, and the budgets are
+  judged with its totals; a stage that accepts everything has the event rate of its inflow; a mean over the columns contains the live fraction; an unknown
+  read limit is unresolved where it decides, a reversed one is an error.
+  A stage that takes everything may state its rate with or without the dead time of the stage that feeds it; what is open in a variation that need not hold
+  is a warning, unless the variation has no numbers at all.
+  After the third formal review: a reference that misses events only for a mixture of its further conditions is unresolved, no longer accepted; an open
+  `wall_clock_s` no longer stops the check; `schema-decisions.md` and the known limits in `rule-inputs.md` advise only forms that the rules accept.
 - trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
   (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
   buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
   detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
-  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refuse today has a test.
+  (`docs/dev/trigger-selection/schema-gaps.md`), and each correct design that the rules refused then has a test.
 - trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
   event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
   `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
@@ -45,7 +79,7 @@ Software checks establish contract consistency only, not physical validity.
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
-  Contracts 3.39.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1-rc`, a release candidate) for a joint
+  Contracts 3.40.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
   trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
   efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
   disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
@@ -75,6 +109,61 @@ Software checks establish contract consistency only, not physical validity.
   scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
   The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
   `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
+
+## 0.93.0 (2026-12-28)
+
+Minor release (PR #536): contracts 3.39.0, three science corrections (one S1, two S2) and an optional blinding mode.
+**Changed results** in two places (details below): comparisons in which a correction is applied twice, and the detection limit of
+negative controls in the Geant4 stopping-power benchmark. The descriptions of hep-theory and hep-measurement change.
+`CORE_VERSION` 2.6.0, adapter and profile versions unchanged. The upload package ships the newest 30 release manifests. The
+release regenerates no committed output.
+
+Known limits: the Geant4 detection limit is too optimistic for a control with a larger standard error than the nominal run (study
+protocol), and the question `st-simcal-2` still opens hep-statistics in most runs.
+
+- sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
+  of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
+  applied twice under two spellings (`efficiency`, `Efficiency`) is not comparable; before, the gate said nothing. Signed off by the maintainer on 2026-12-28.
+- sci-fix GATE-TOP-LEVELS-NOT-CORRECTED (S2, advisory SFA-2026-133; affected since 0.14.0): data at `top-of-instrument` and
+  `top-of-atmosphere` count as corrected, as the core vocabulary defines them. **Changed results**: a plan that applies an effect
+  which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
+  note. The same holds without a plan, if the prediction itself lists in `included_corrections` an effect of the data's
+  `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+  Signed off by the maintainer on 2026-12-28.
+- sci-fix GEANT4-LOSS-SE-OWN-MEAN (S1, advisory SFA-2026-134; affected since 0.39.0): `geant4_benchmarks.py`, stopping-power benchmark, gives
+  the standard error in units of the reference, as the shift. **Changed results**: `relative_se`, `se_of_shift` and
+  `detection_limit_relative`; for example, the limit was 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (nominal
+  scatter 2 %, control scatter four times that). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
+  (limits change by at most 0.2 %). Signed off by the maintainer on 2026-12-28.
+- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. To stay
+  within the length limit, hep-theory no longer names event-generation physics (it still owns it) and hep-measurement drops "with
+  or without a profile".
+- hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
+  under `gate`. Results and exit codes are unchanged.
+- Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
+  measurement-spec, with the values `region`, `hidden-offset` and `salting`.
+  - `hidden-offset`: needs `blinding.hidden_parameter`, the name of the hidden parameter or offset
+    (`measurement.blinding_hidden_parameter_missing`). A mask is no longer needed for it. An offset named as a region of the
+    mask, the form used until now, stays valid.
+  - A spec that already had a `mode` key with another text, which no rule read before, is an error now (`schema.enum`).
+  - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
+    (`measurement.blinding_procedure_missing`), and still needs its mask.
+  - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
+    `measurement.blinding_value_given`. Messages, paths
+    and review lines are withheld where they repeat a value that was found. The search is partial: no finding is not proof.
+  - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
+- Science-correction ledger: evidence of 50 older entries raised to the minimum of their severity (23 S1, 27 S2) with new tests; no result
+  changes. The maintainer renewed the sign-off of the 23 S1 entries on 2026-12-28.
+- hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
+  parameter measurements, on salting and on the review describe the modes.
+
+## 0.92.1 (2026-12-27)
+
+Patch release (PR #534): one science correction of the comparison gate (S2) and the late record of another one from 0.92.0.
+**Changed results** only for data that list a correction in `observable.included_corrections` (details below). No skill
+description changes. `CORE_VERSION` 2.6.0, contracts 3.38.0, adapter and profile versions unchanged. The upload package ships
+the newest 30 release manifests. No committed output is regenerated by the release.
+
 - sci-fix GATE-INCLUDED-CORRECTIONS-NOT-READ (S2, advisory SFA-2026-130; affected since 0.3.0): the comparison gate compared the
   effects applied to the prediction only with `corrections[]` of the data, not with `observable.included_corrections`.
   **Changed results**, only for data that list a correction there:

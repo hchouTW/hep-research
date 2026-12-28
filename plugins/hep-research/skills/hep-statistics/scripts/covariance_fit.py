@@ -117,7 +117,8 @@ Input (fit, "model": "tabulated-grid"): a fit of parameters tabulated on a grid 
   combinations orthogonal to it get one (pseudo-inverse over the constrained directions).
   Output: "fits" (one per cross-section set: parameters, chi2, dof, fisher, degenerate_directions, combinations),
   "cross_section_uncertainty" {"mode": "none" | "nuisance" | "model-set" | "nuisance+model-set"}, "envelope" (model
-  set), "gate", "warnings", "carried_statuses".
+  set), "gate" (with "notes" when the gate has some: read them, for example on a correction that may be applied twice),
+  "warnings", "carried_statuses".
   A best fit on the grid edge with chi2 still falling outward (more than 1e-3 per cell) is refused: the minimum is not
   inside the grid and nothing is extrapolated.
 
@@ -1531,6 +1532,7 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
 
     # 1. gate every prediction against the measurement
     failures, statuses, gate_ok = [], set(), 0
+    gate_notes: dict[tuple, int] = {}
     for i, pr in enumerate(preds):
         ext = pr.get("extension") if isinstance(pr, dict) else None
         if not isinstance(ext, dict) or ext.get("representation") != "grid":
@@ -1548,6 +1550,8 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
                              "findings": res.get("findings", [])[:5]})
         else:
             gate_ok += 1
+            for note in {(n.get("field"), n.get("note")) for n in res.get("notes") or []}:
+                gate_notes[note] = gate_notes.get(note, 0) + 1
     if failures:
         raise CovFitError(f"{len(failures)} of {len(preds)} prediction(s) did not pass the comparison gate; they are not "
                           "fitted: " + json.dumps(failures[:3]))
@@ -1692,7 +1696,8 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
             "grid": {"parameters": [{"name": nm, "scale": sc} for nm, sc in zip(names, scales)],
                      "nodes_per_set": int(np.prod([len(a) for a in next(iter(grids.values()))[0].axes])),
                      "interpolation": "multilinear in the fit coordinates; no extrapolation"},
-            "gate": {"predictions_gated": len(preds), "comparable": gate_ok},
+            "gate": {"predictions_gated": len(preds), "comparable": gate_ok, **({"notes": [
+                {"field": field, "note": text, "predictions": n} for (field, text), n in sorted(gate_notes.items())]} if gate_notes else {})},
             "cross_section_uncertainty": {"mode": mode, "alternative_key": alt_key,
                                           "alternatives": [f["alternative"] for f in fits] if alt_key else None},
             "fits": fits, "envelope": envelope_out, "theory_spec_degenerate_directions": declared,

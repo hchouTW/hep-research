@@ -478,6 +478,10 @@ VALID = {
     "prediction_v26_binned_envelope.json": prediction_v26(uncertainties=envelope_unc(
         values=None, bounds={"lower": [0.9, 0.9, 0.9, 0.9], "upper": [1.1, 1.1, 1.1, 1.1]})),
     "measurement_v26.json": measurement_v26(),
+    "measurement_v339_hidden_offset.json": measurement_v26(lambda d, e: e.update(blinding={
+        "blinded": True, "mode": "hidden-offset", "hidden_parameter": "synthetic fitted parameter"})),
+    "measurement_v339_salting.json": measurement_v26(lambda d, e: e["blinding"].update(
+        mode="salting", procedure_ref="synthetic collaboration note")),
 }
 
 bad = {}
@@ -621,6 +625,18 @@ MEAS_INVALID = {
 }
 for _name, (_fn, _code) in MEAS_INVALID.items():
     bad[f"measurement_v26_{_name}.json"] = (measurement_v26(_fn), [_code])
+BLINDING_MODE_INVALID = {
+    "blinding_mode_unknown": (lambda d, e: e["blinding"].update(mode="offset"), "schema.enum"),
+    "hidden_offset_unnamed": (lambda d, e: e.update(blinding={"blinded": True, "mode": "hidden-offset"}),
+                              "measurement.blinding_hidden_parameter_missing"),
+    "hidden_offset_value_given": (lambda d, e: e.update(blinding={
+        "blinded": True, "mode": "hidden-offset", "hidden_parameter": "fitted mass", "offset": 3.2}), "measurement.blinding_value_given"),
+    "salting_no_mask": (lambda d, e: e.update(blinding={"blinded": True, "mode": "salting", "procedure_ref": "synthetic note"}),
+                        "measurement.blinding_mask_missing"),
+    "salting_no_procedure": (lambda d, e: e["blinding"].update(mode="salting"), "measurement.blinding_procedure_missing"),
+}  # contracts 3.39.0; an unknown mode is a schema error, so these are not among the rules that older contracts skip
+for _name, (_fn, _code) in BLINDING_MODE_INVALID.items():
+    bad[f"measurement_v339_{_name}.json"] = (measurement_v26(_fn), [_code])
 # contracts 2.6.0 statistical-result hardening (STH-T1): one fixture per new error code
 _COV = {"check": "toys", "method": "seeded toys (synthetic)", "n_toys": 1000, "coverage": 0.951, "cl": 0.95}
 bad["statres_v26_coverage_cl_mismatch.json"] = (statres_v26(coverage={**_COV, "cl": 0.68, "coverage": 0.69}), ["stats.coverage_cl_mismatch"])
@@ -955,7 +971,7 @@ def write_review_fixtures() -> None:
     (REVIEW_OUT / "cases.json").write_text(json.dumps(cases, indent=1) + "\n")
 
 
-# trigger-design (contracts 3.39.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
+# trigger-design (contracts 3.40.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
 from trigger_design_fixtures import INVALID as TRIGGER_INVALID, UNRESOLVED as TRIGGER_UNRESOLVED  # noqa: E402
 from trigger_design_fixtures import CAPABILITY, VALID as TRIGGER_VALID, WARNING as TRIGGER_WARNING  # noqa: E402
 VALID.update({f"{k}.json": d for k, d in TRIGGER_VALID.items()})

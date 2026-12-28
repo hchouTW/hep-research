@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "illustrative-collider-two-level",
  "artifact_type": "trigger-design",
  "objective": "Structure-only encoding of a published two-level collider trigger architecture with prescale columns, scouting and parking; it is not a design and not a result.",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -97,7 +97,6 @@
   "paths[27].prescale: the source gives no prescale value",
   "paths[28].prescale: the source gives no prescale value",
   "paths[29].prescale: the source gives no prescale value",
-  "rate_estimate.source_class: no class describes rates measured online",
   "rate_estimate.columns[0].stages[0].or_rate_hz: not given for this stage and column",
   "rate_estimate.columns[0].stages[0].bandwidth_Bps: not given for this stage and column",
   "rate_estimate.columns[0].stages[1].or_rate_hz: not given for this stage and column",
@@ -123,7 +122,7 @@
   "offline_binding[2].combination.independence_test: the source reports no test"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -372,6 +371,9 @@
       "buffer_bytes": 500000000000000.0,
       "buffer_s": "unknown",
       "storage_or_downlink_Bps": 3000000000.0,
+      "averaged_over_columns": [
+       "storage_or_downlink_Bps"
+      ],
       "evidence_ids": [
        "arxiv:2403.16134",
        "arxiv:2309.05466"
@@ -1153,11 +1155,14 @@
      "hw_single_jet",
      "hw_dijet_mass"
     ],
+    "logic": {
+     "op": "accept"
+    },
     "prescale": "unknown",
     "streams": [
      "scouting_particle_flow"
     ],
-    "notes": "The source lists no software threshold ('-'): every event of the seeds is kept. No logic node states this.",
+    "notes": "The source lists no software threshold ('-'): every event of the seeds is kept.",
     "evidence_ids": [
      "arxiv:2403.16134"
     ]
@@ -1378,7 +1383,7 @@
    }
   ],
   "rate_estimate": {
-   "source_class": "unknown",
+   "source_class": "online-monitoring",
    "columns": [
     {
      "column": "setting_1",
@@ -1544,7 +1549,7 @@
    "evidence_ids": [
     "arxiv:2403.16134"
    ],
-   "notes": "Peak rates of the enabled muon setting in a typical 2018 fill. They were measured online, which no source class describes."
+   "notes": "Peak rates of the enabled muon setting in a typical 2018 fill, measured online."
   },
   "efficiency_plan": [
    {

@@ -1,0 +1,111 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "trigger-space-spectrometer-binned-search-run",
+ "artifact_type": "computational-run",
+ "objective": "search of a trigger and offline selection",
+ "versions": {
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
+  "plugin_release": {
+   "release": "unreleased",
+   "digest": "unknown"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-detector",
+  "created": "2026-12-27T12:00:00Z",
+  "code_paths": [
+   "skills/hep-detector/scripts/trigger_selection_optimize.py"
+  ]
+ },
+ "inputs": [],
+ "outputs": [
+  {
+   "ref": "artifacts/pareto.json",
+   "sha256": "6ee8d998a8e91911b3b32d17aa1287d4d4a0fbe8829070a0d3871bcafec6237a"
+  },
+  {
+   "ref": "artifacts/cutflow.json",
+   "sha256": "039438d1fb42284c1aa4b4e1d56b89b9687fb336e865d0ee969e51e7289048a0"
+  },
+  {
+   "ref": "artifacts/cutflow_negative.csv",
+   "sha256": "52955d8e31abb2c86f4e9b390f6e83e6cb3001635e0d697bd0c8c4bea07dce28"
+  }
+ ],
+ "status": [
+  "synthetic"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "samples/trigger_selection_optimize.input.json",
+    "sha256": "980702668cc826f72978f3d7d3ed11377d4fad2a637fec25272269c8722a88f0"
+   },
+   {
+    "path": "samples/rate_optimization.npz",
+    "sha256": "68c80612342efecfecd972474d3683d0bd0774e8a7375a01399e839369357104"
+   },
+   {
+    "path": "samples/signal_optimization.npz",
+    "sha256": "8c66dff38b9ffcfda872d522449ec3565d74c1a3cfe9d9ea8b4efc62a62212f4"
+   },
+   {
+    "path": "samples/rate_evaluation.npz",
+    "sha256": "f5d6d59a31cee5ede3883e0fd4653e7f1d38e1271e9c2c74105d0e92d254eeda"
+   },
+   {
+    "path": "samples/signal_evaluation.npz",
+    "sha256": "23683933e82dd06f267272603fc9e3c18bcec881f210e7611a79fb6d21765c5f"
+   }
+  ],
+  "tools": [
+   {
+    "name": "trigger_selection_optimize",
+    "version": {
+     "release": "unreleased",
+     "digest": "unknown"
+    }
+   }
+  ],
+  "commands": [
+   "<python> <plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py --input <project>/samples/trigger_selection_optimize.input.json --out <project>/artifacts --root <project> --created 2026-12-27T12:00:00Z"
+  ],
+  "argv": [
+   "<python>",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py",
+   "--input",
+   "<project>/samples/trigger_selection_optimize.input.json",
+   "--out",
+   "<project>/artifacts",
+   "--root",
+   "<project>",
+   "--created",
+   "2026-12-27T12:00:00Z"
+  ],
+  "script_sha256": {
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "3720455bbbede6cb64609bf0ec70d47e7f7b3c29b83403a52f35d1835b10ce02",
+   "<plugin>/skills/hep-detector/scripts/design_search_lib/__init__.py": "6b8353b9b23ee7a6f7e3748cb0a49ad0bdcbbc2914dd87d92a904b64ec5b0b4f",
+   "<plugin>/skills/hep-detector/scripts/design_search_lib/hypervolume.py": "f585d79b8b9a680f045f043c18436aa1829c4071aa1756eb8990c750ce7d8ce1",
+   "<plugin>/skills/hep-detector/scripts/design_search_lib/nsga2.py": "f1105fc5409ac4ab8d269d42248a49d40955fed9c5e2750a3365bed2363da1fe",
+   "<plugin>/skills/hep-detector/scripts/trigger_rate.py": "9cbe8a2a06a714dc079734af3efc9ccdbc5d701b1e74e9a47447c852ae1d3e63",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_lib/__init__.py": "60cc652329ca800be82e41c54213d900bbfa045797a359bcbeacc11c9cbd3316",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_lib/model.py": "887906d4b35c73b52af6b303432f86df3a80bcb79ef70770c60112023776e513"
+  },
+  "environment": {
+   "python": "3",
+   "platform": "reproducible run (not recorded)",
+   "numpy": "reproducible run (not recorded)"
+  },
+  "seeds": {},
+  "tolerances": {},
+  "exit_status": 0,
+  "output_hashes": {
+   "artifacts/pareto.json": "6ee8d998a8e91911b3b32d17aa1287d4d4a0fbe8829070a0d3871bcafec6237a",
+   "artifacts/cutflow.json": "039438d1fb42284c1aa4b4e1d56b89b9687fb336e865d0ee969e51e7289048a0",
+   "artifacts/cutflow_negative.csv": "52955d8e31abb2c86f4e9b390f6e83e6cb3001635e0d697bd0c8c4bea07dce28"
+  },
+  "draft_sha256": "5d26bcb2d3c4973f7f97197c028f54e203bc2d5a76088d07e0eb21ec823b1e19"
+ }
+}

@@ -638,8 +638,7 @@ class ContractBlock(unittest.TestCase):
         def edit(_doc, ext):
             logic = designs.path(ext, "hw_coincidence")["logic"]
             logic.update(k=k, n=len(rates), accidentals=out["contract"]["accidentals"])
-            if out["contract"]["accidentals"]["window_s"] != "unknown":
-                logic["window_s"] = widths[0]
+            logic["window_s"] = widths[0] if len(set(widths)) == 1 else list(widths)
             if not own_test:
                 logic["channel_independence"] = out["contract"]["channel_independence"]
         listed = [f"{key}: $.extension.paths[1].logic.{key}" for key in unknown]
@@ -654,20 +653,21 @@ class ContractBlock(unittest.TestCase):
                     self.assertEqual(self.design([rate] * 8, [1e-6] * 8, 2, convention, *options), (set(), set(), {PROJECT_CHECK}))
 
     def test_what_the_tool_does_not_know_stays_unknown(self):
-        """unequal widths have no single window_s, and the independence is not tested here: listed as unresolved, no error"""
+        """the independence is not tested here: listed as unresolved, no error; unequal widths are given by channel"""
         independence = ("channel_independence.test.method", "channel_independence.test.result")
-        for last_width, unknown in ((1e-6, independence), (2e-6, ("accidentals.window_s", *independence))):
+        for last_width in (1e-6, 2e-6):
             arguments = ([100.0] * 8, [1e-6] * 7 + [last_width], 2, PULSE)
-            self.assertEqual(self.design(*arguments, own_test=False, unknown=unknown)[0], set())
+            self.assertEqual(self.design(*arguments, own_test=False, unknown=independence)[0], set())
             self.assertEqual(self.design(*arguments, own_test=False)[0], {"trigger_design.unresolved_not_listed"})
             for convention in tool.CONVENTIONS:
                 block = accidental_report(*arguments[:3], convention)[1]["contract"]["accidentals"]
-                self.assertEqual(block["window_s"], 1e-6 if last_width == 1e-6 else "unknown")
+                self.assertEqual(block["window_s"], 1e-6 if last_width == 1e-6 else arguments[1])
 
     def test_schema_names(self):
         schema = json.loads((PLUGIN / "contracts" / "schemas" / "ext_trigger_design.json").read_text())["$defs"]
         fields = schema["accidentals"]["properties"]
-        self.assertEqual(set(tool.CONVENTIONS) | {"unknown"}, set(fields["window_convention"]["enum"]))
+        # a sliding window counts hits and is no coincidence of channels, which is what the tool computes
+        self.assertEqual(set(tool.CONVENTIONS) | {"unknown", "sliding-window"}, set(fields["window_convention"]["enum"]))
         for keys in ({"rate_hz": 1.0}, {"rate_hz": "unknown"}):
             out = report("accidentals", {**keys, "width_s": 1e-6, "channels": 4, "required_channels": 2, "window_convention": PULSE})[1]
             self.assertLessEqual(set(out["contract"]["accidentals"]), set(fields))

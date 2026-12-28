@@ -1,0 +1,56 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "synthetic-streaming-reduction-search",
+ "artifact_type": "computational-run",
+ "objective": "SYNTHETIC: grid search over the energy threshold and the stored content",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-12-27T09:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "input_manifest": [],
+  "tools": [
+   {
+    "name": "trigger_selection_optimize.py",
+    "version": "3.40.0"
+   }
+  ],
+  "commands": [
+   "python3 examples/trigger-streaming-reduction/run.py"
+  ],
+  "environment": {
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
+  },
+  "seeds": {
+   "optimization": 11,
+   "evaluation": 12,
+   "recorded": 13,
+   "references": 14,
+   "front_end": 15,
+   "burst": 16
+  },
+  "tolerances": {},
+  "exit_status": 0,
+  "output_hashes": {
+   "summary.json": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
+  }
+ }
+}

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
@@ -64,6 +65,34 @@ class Diagnostics(unittest.TestCase):
         ess = bd.diagnose_param(z)["ess_bulk"]
         target = chains * n * (1 - rho) / (1 + rho)
         self.assertLess(abs(ess / target - 1), 0.15, (ess, target))
+
+    def test_periodic_chains_have_the_closed_form_ess(self):
+        """Analytic oracle, located: Vehtari et al., Bayesian Analysis 16 (2021) 667, arXiv:1903.08008v5, p. 8, eqs.
+        (12) and (13): ESS = N M / tau, tau = -1 + 2 (P_0 + ... + P_k) over the pairs P_t = rho_2t + rho_2t+1 before the
+        first one that is not positive, and "the average of truncated sum ending to usual odd lag and truncated sum
+        ending to the next even lag", which adds rho_2k+2 once (read 2026-12-27). A 0/1 chain that repeats a pattern has
+        rational autocorrelations, so tau is exact: for 0000010111 rho = 1, 1/6, 1/6, -1/4, one positive pair 7/6, tau =
+        -1 + 7/3 + 1/6 = 3/2. Without the last term it is 4/3 (ESS 12.5% high; 7.7% to 33% over the patterns). Rank
+        normalization is affine for two values, so bulk ESS and the ESS of the median indicator are this one.
+        Tolerance 0.5%: a chain that ends moves rho_t by at most about 2 t / N relative to the periodic value, 4e-4 for
+        t = 3 and half chains of 9000 draws or more, and tau >= 4/5 has at most four such terms."""
+        cases = {"1110101000": ("-1/5", "1/5", "-3/5", "4/5"), "0000010111": ("1/6", "1/6", "-1/4", "3/2"),
+                 "000010111": ("1/10", "1/10", "-7/20", "13/10"), "0000001111": ("7/12", "1/6", "-1/4", "7/3")}
+        for pattern, (r1, r2, r3, tau) in cases.items():
+            with self.subTest(pattern=pattern):
+                s, period = [int(c) for c in pattern], len(pattern)
+                mean = Fraction(sum(s), period)
+                rho = [(Fraction(sum(s[i] * s[(i + t) % period] for i in range(period)), period) - mean ** 2)
+                       / (mean * (1 - mean)) for t in (1, 2, 3)]
+                self.assertEqual(rho, [Fraction(r1), Fraction(r2), Fraction(r3)])  # the typed fractions are the pattern's
+                self.assertGreater(1 + rho[0], 0)
+                self.assertLess(rho[1] + rho[2], 0)
+                self.assertEqual(-1 + 2 * (1 + rho[0]) + rho[1], Fraction(tau))
+                chains = np.tile(np.array(s, float), (4, 18000 // period))
+                r = bd.diagnose_param(chains, (0.5,))
+                want = chains.size / float(Fraction(tau))
+                self.assertAlmostEqual(r["ess_bulk"] / want, 1.0, delta=0.005)
+                self.assertAlmostEqual(r["quantiles"]["0.5"]["ess"] / want, 1.0, delta=0.005)
 
     def test_too_few_chains_or_draws_incomplete(self):
         rng = np.random.default_rng(4)

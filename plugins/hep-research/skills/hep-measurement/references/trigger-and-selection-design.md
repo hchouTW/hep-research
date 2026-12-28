@@ -83,6 +83,11 @@ The mean rate selects the wrong trigger. Live fractions:
   requirements ([methods](analysis-design.md#trigger-efficiency-from-data)). Drop a condition without any possible reference, or
   carry it as a risk: its plan has the method `unknown`, listed in `unresolved_inputs`, a `planned` bias check, a sizing and the reason
   in `notes`. The design then stays unresolved.
+- **Seeds**: `seeds` says what may start a path. If the analysis asks for one of them, name it in `required_seeds` of the plan and of the
+  offline binding; its cuts then replace those of the other seeds.
+- **Special references**: a looser reference that every event of the path fires states `implied_reference` with its own inefficiency.
+  Method `subsystem-orthogonal` compares the `subsystems` of path and reference, with their seeds. Method `simulation` needs a bias check on `data`
+  (`bias_check.samples`). A path that takes every event (`accept`) is covered by the plans of its seeds.
 - **Artifact**: `graph.stages[].inputs`, `graph.streams[]` (`event_content`, `event_size_bytes`), `paths[]` (`logic`, `seeds`, `role`,
   `probed_variables`), `efficiency_plan[]` (`method`, `reference_path`, `bias_check`, `both_fired_rule`). While a bias check is only
   `planned`, the design is `unresolved`.
@@ -101,7 +106,8 @@ listed as unresolved.
 ## 3. Estimate rates on unbiased data
 
 - **Decide** which sample stands for each condition: `zero-bias`, `enhanced-bias-weighted` or `unbiased-stream` data. Rates from `simulation` make
-  the design `provisional`; replace them when data exist.
+  the design `provisional`; replace them when data exist. `online-monitoring` gives the rates of the running menu only, not of a new path.
+  An unbiased path that serves the rates and no efficiency has the `purpose` `rates`.
 - **Compute** rates and bandwidth event by event with `trigger_rate.py`: the total from the OR of all paths, the unique rate, and the table of
   fired patterns. Take signal efficiencies of an OR from the decisions of each event too: those of correlated paths do not multiply.
 - **Artifact**: `samples[]` (`origin`, `roles`, `release_id`, `observables_read`, `regions_read`), `rate_estimate` (`source_class`, `columns[]`,
@@ -122,9 +128,11 @@ listed as unresolved.
   weights, conditions and prescale columns, budgets, and the objective, which can come from a hep-statistics evaluator. Methods:
   `grid` for few parameters; `nsga2`, a genetic search, for many or categorical parameters and several objectives; `knapsack` to share
   bandwidth among many paths, with an upper limit of the gap to the best value; `user-candidates` to compare proposed menus.
-- **Prescale columns** map an interval of the condition to one integer prescale per path (0 switches it off). Every budget
-  holds in every column. A column can span several condition bins; compute the live fraction per bin. Give the reference paths
-  their share from the start.
+  A design made elsewhere states `other` with a `method_description`, or `none` if nothing was searched: then no evaluation sample, figure of
+  merit or objective is asked, only the samples that set the cuts.
+- **Prescale columns** map an interval of the condition to one prescale per path (0 switches it off; the tools take integers). Every budget
+  holds in every column, but for those in `averaged_over_columns`, which hold for the mean weighted with time.
+  A column can span several condition bins; compute the live fraction per bin. Give the reference paths their share from the start.
 - **Offline cuts on trigger variables** stay on the plateau: the whole selected range lies within `delta_plateau` of the plateau value, in every
   bin of the turn-on. To cut on the turn-on, set `turn_on_applied`, correct for the curve, and put its `shape_uncertainty` into the
   figure of merit. Fit: hep-statistics' `efficiency.py turn-on`.
@@ -184,7 +192,8 @@ it. Limits that the tool does not know had already restricted the search space. 
   part of a stream that is kept without reduction; a streaming or self-triggered stage needs one. Count probes after the offline
   selection, per prescale column, with their background. If the share of the references in the budget changes, return to step 4,
   with new evaluation events if the old ones were looked at (step 8).
-- **Artifact**: `efficiency_plan[].sizing`, `paths[].budget_share`, `graph.stages[].unreduced_sample`.
+- **Artifact**: `efficiency_plan[].sizing`, `paths[].budget_share`, `graph.stages[].unreduced_sample`; once measured, `efficiency_plan[].result`
+  (`value`, `uncertainty`, `process`), whose uncertainty is compared with the target.
 - **Mistake**: one prescale for all energies. The bin with the fewest probes decides, and a falling spectrum empties the last bins.
 
 <!-- example: synthetic numbers; AMS-02 -->
@@ -214,7 +223,7 @@ In an electron and positron analysis with AMS-02 data, unbiased triggers with pr
   budgets and the minimum live fraction on the mean over the folds and reports `feasible` as `not-evaluated`. Name an `event_key`;
   without it, copies of an event cannot be told from equal values.
 - **Artifact**: `optimization.evaluation_samples` or `cross_fitting` (`folds`, `minimum_effective_size`, `effective_size`), `optimism`,
-  `figure_of_merit_uncertainty`. A value from the sample that made the choice has the status
+  `figure_of_merit_value`, `figure_of_merit_uncertainty`. A value from the sample that made the choice has the status
   `optimization-biased` (in the optimizer's report it is a label).
 - **Mistake**: changing the design after a look at the evaluation sample, which is then an optimization sample. Events that give the
   final result are in neither.

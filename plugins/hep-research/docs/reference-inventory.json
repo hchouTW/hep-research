@@ -20,12 +20,12 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1530197,
+   "bytes": 1532358,
    "uncited": 0
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 238150,
+   "bytes": 240251,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 633681,
+   "bytes": 635255,
    "uncited": 0
   },
   "hep-theory": {
@@ -2830,8 +2830,8 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 51368,
-   "lines": 493,
+   "bytes": 51640,
+   "lines": 495,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
@@ -2855,7 +2855,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "53f6129bb 2026-12-05"
+   "last_commit": "8c1101d9e 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -3984,20 +3984,21 @@
   {
    "path": "skills/hep-detector/references/trigger-system-design.md",
    "owner": "hep-detector",
-   "bytes": 24714,
-   "lines": 314,
+   "bytes": 26603,
+   "lines": 330,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/SKILL.md",
     "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
     "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/triggers-luminosity-pileup.md",
-    "skills/hep-measurement/references/trigger-and-selection-design.md"
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
+    "tests/skills/hep_detector/test_trigger_emulation_check.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "68a656f46 2026-12-27"
+   "last_commit": "1a46f1323 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4307,8 +4308,8 @@
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
    "owner": "hep-measurement",
-   "bytes": 18820,
-   "lines": 217,
+   "bytes": 18995,
+   "lines": 219,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/charge-confusion.md",
@@ -4330,17 +4331,18 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "c5d4be4c1 2026-12-24"
+   "last_commit": "ee1df07d1 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
    "owner": "hep-measurement",
-   "bytes": 7318,
-   "lines": 100,
+   "bytes": 7742,
+   "lines": 104,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/non-collider-muon-detection.md",
     "skills/hep-measurement/README.md",
+    "skills/hep-measurement/assets/measurement_spec.template.md",
     "skills/hep-measurement/references/analysis-validation.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
@@ -4354,7 +4356,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "cc351b0bb 2026-12-17"
+   "last_commit": "ee1df07d1 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/rare-signal-efficiency.md",
@@ -4376,8 +4378,8 @@
   {
    "path": "skills/hep-measurement/references/review-and-artifacts.md",
    "owner": "hep-measurement",
-   "bytes": 11065,
-   "lines": 135,
+   "bytes": 11343,
+   "lines": 138,
    "linked_from_skill_md": true,
    "cited_by": [
     "README.md",
@@ -4393,7 +4395,7 @@
     "tests/skills/test_review_question_tables.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "db24ab996 2026-12-24"
+   "last_commit": "ee1df07d1 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/systematics.md",
@@ -4466,10 +4468,11 @@
   {
    "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
    "owner": "hep-measurement",
-   "bytes": 21580,
-   "lines": 259,
+   "bytes": 22804,
+   "lines": 268,
    "linked_from_skill_md": true,
    "cited_by": [
+    "examples/trigger-space-spectrometer/README.md",
     "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",
@@ -4481,7 +4484,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "de6590b22 2026-12-27"
+   "last_commit": "426d2b985 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5815,8 +5818,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 248589,
-   "lines": 2544,
+   "bytes": 250163,
+   "lines": 2557,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5865,7 +5868,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "489fd2e76 2026-12-27"
+   "last_commit": "1a46f1323 2026-12-28"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

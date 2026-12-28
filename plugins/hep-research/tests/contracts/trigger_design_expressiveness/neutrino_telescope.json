@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "expressiveness-neutrino-telescope",
  "artifact_type": "trigger-design",
  "objective": "Structure-only encoding of the published trigger and online-filter architecture of a neutrino telescope; not a design and not a result.",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.0",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -36,18 +36,15 @@
   "paths[1].logic.n: the source names the neighbours, not the number of modules of a group",
   "paths[4].logic.random_veto_loss: the source gives the signal efficiency of the filter as a whole",
   "paths[4].logic.veto_self_inefficiency: the source gives the signal efficiency of the filter as a whole",
-  "rate_estimate.source_class: the rates are those of the running triggers, which is none of the classes",
   "rate_estimate.columns[0].stages[0].bandwidth_Bps: the source gives rates of the triggers only",
   "rate_estimate.columns[0].stages[0].pattern_table: the source gives only an upper limit on the exclusive rate of one trigger (gap N10 of the encoding note), no table",
   "rate_estimate.columns[0].stages[1].or_rate_hz: the source gives the rate of one filter, not of all",
   "rate_estimate.columns[0].stages[1].bandwidth_Bps: the source gives the bandwidth of one filter, not of all",
   "rate_estimate.columns[0].stages[1].pattern_table: the source gives no overlaps of the filters",
-  "rate_estimate.columns[0].stages[1].usage.storage_or_downlink_Bps: the source gives the volume of one filter; the other filters use the same link",
-  "efficiency_plan[0].method: the efficiency comes from simulated events, for which the list has no method",
-  "efficiency_plan[1].method: the efficiency comes from simulated events, for which the list has no method"
+  "rate_estimate.columns[0].stages[1].usage.storage_or_downlink_Bps: the source gives the volume of one filter; the other filters use the same link"
  ],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "new",
   "conditions": {
    "variables": [
@@ -357,7 +354,7 @@
    }
   ],
   "rate_estimate": {
-   "source_class": "unknown",
+   "source_class": "online-monitoring",
    "columns": [
     {
      "column": "configuration_79_strings",
@@ -399,22 +396,22 @@
    "evidence_ids": [
     "arxiv:1109.6096"
    ],
-   "notes": "Annual average of recorded data. They are the rates of the triggers in operation, for which no source class exists."
+   "notes": "Annual average of recorded data: the rates of the triggers in operation."
   },
   "efficiency_plan": [
    {
     "id": "fiducial_multiplicity_from_simulation",
     "path": "multiplicity_fiducial",
-    "method": "unknown",
+    "method": "simulation",
     "evidence_ids": [
      "arxiv:1109.6096"
     ],
-    "notes": "The source takes the efficiency from simulated neutrino events; no method of the list says that."
+    "notes": "The source takes the efficiency from simulated neutrino events."
    },
    {
     "id": "veto_filter_from_simulation",
     "path": "surrounding_veto_filter",
-    "method": "unknown",
+    "method": "simulation",
     "evidence_ids": [
      "arxiv:1109.6096"
     ],

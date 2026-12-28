@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.40.0",
  "artifact_id": "fixture-synthetic-trigger-design",
  "artifact_type": "trigger-design",
  "objective": "SYNTHETIC structural fixture; values are placeholders, not physics",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.89.0",
-  "contracts": "3.39.0",
+  "contracts": "3.40.0",
   "profiles": {}
  },
  "provenance": {
@@ -25,7 +25,7 @@
  ],
  "unresolved_inputs": [],
  "extension": {
-  "schema": "trigger-design/1-rc",
+  "schema": "trigger-design/1",
   "mode": "incremental",
   "conditions": {
    "variables": [
@@ -148,8 +148,11 @@
       "latency_s": 4e-06,
       "buffer_s": 1.0,
       "buffer_bytes": 1000000.0,
-      "storage_or_downlink_Bps": 4000000.0,
-      "verdict": "ignored"
+      "storage_or_downlink_Bps": 2500000.0,
+      "verdict": "ignored",
+      "averaged_over_columns": [
+       "storage_or_downlink_Bps"
+      ]
      },
      "dead_time": {
       "model": "simulated",
@@ -170,7 +173,8 @@
       "rate_hz": 300.0,
       "bandwidth_Bps": 350000.0,
       "cpu_s_per_event": 0.03,
-      "farm_cores": 50.0
+      "farm_cores": 25.0,
+      "threads_per_core": 2.0
      },
      "streaming": false
     }
@@ -194,6 +198,7 @@
     "stage": "hardware",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "logic": {
      "op": "threshold",
      "variable": "online_muon_pt",
@@ -210,6 +215,7 @@
     "stage": "hardware",
     "class": "time-window-multiplicity",
     "role": "physics",
+    "prescale": 1,
     "streams": [
      "main"
     ],
@@ -253,6 +259,7 @@
     "stage": "hardware",
     "class": "periodic-random",
     "role": "unbiased",
+    "prescale": 1,
     "streams": [
      "monitor"
     ],
@@ -260,13 +267,15 @@
      "op": "random",
      "rate_hz": 10.0
     },
-    "budget_share": 0.01
+    "budget_share": 0.01,
+    "purpose": "efficiency"
    },
    {
     "id": "sw_muon",
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -282,6 +291,9 @@
     },
     "probed_variables": [
      "online_muon_pt"
+    ],
+    "subsystems": [
+     "muon_chambers"
     ]
    },
    {
@@ -289,6 +301,7 @@
     "stage": "software",
     "class": "event",
     "role": "physics",
+    "prescale": 1,
     "seeds": [
      "hw_muon"
     ],
@@ -331,9 +344,8 @@
     "stage": "software",
     "class": "event",
     "role": "reference",
-    "seeds": [
-     "hw_random"
-    ],
+    "prescale": 1,
+    "seeds": [],
     "streams": [
      "monitor"
     ],
@@ -344,7 +356,10 @@
      "value": 100.0,
      "unit": "GeV"
     },
-    "budget_share": 0.02
+    "budget_share": 0.02,
+    "subsystems": [
+     "calorimeter"
+    ]
    },
    {
     "id": "sw_score",
@@ -373,7 +388,24 @@
        "window_s": 1e-06,
        "cut_variables": [
         "hit_count"
-       ]
+       ],
+       "accidentals": {
+        "rate_hz": 0.1,
+        "treatment": "simulated",
+        "window_convention": "sliding-window"
+       },
+       "channel_independence": {
+        "assumption": "Poisson hits",
+        "test": {
+         "method": "control-count",
+         "result": 1.02,
+         "uncertainty": 0.03,
+         "file": {
+          "ref": "files/control_count.json",
+          "sha256": "cbaf66881c0954b789d68ac9b45e0590063ed7b61197994e35b5910b371def0a"
+         }
+        }
+       }
       }
      ]
     },
@@ -768,7 +800,7 @@
    {
     "id": "muon_orthogonal",
     "path": "sw_muon",
-    "method": "orthogonal-reference",
+    "method": "subsystem-orthogonal",
     "reference_path": "sw_jet",
     "both_fired_rule": "counted once, in the reference sample",
     "bias_check": {
@@ -797,6 +829,14 @@
        "signal_probes": 10000.0,
        "required_reference_events": 5000
       }
+     ]
+    },
+    "required_seeds": {
+     "sw_jet": [
+      "hw_random"
+     ],
+     "sw_muon": [
+      "hw_muon"
      ]
     }
    },
@@ -967,6 +1007,81 @@
     "combination": {
      "built_from": "event-level-measurement"
     }
+   },
+   {
+    "id": "tight_from_looser",
+    "path": "sw_muon_tight",
+    "method": "unbiased-stream",
+    "reference_path": "sw_muon_loose",
+    "both_fired_rule": "counted once, in the reference sample",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "6dcccf334cbb15f585c42a7ac4cae27bb163ba904b8621bca4fa23dcf974e5e8"
+     }
+    },
+    "sizing": {
+     "samples": [
+      "sample_a"
+     ],
+     "prescale": 20,
+     "weight_inflation": 1.0,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.9,
+       "signal_probes": 400000.0
+      }
+     ]
+    },
+    "implied_reference": {
+     "inefficiency": 0.01,
+     "uncertainty": 0.002
+    }
+   },
+   {
+    "id": "coincidence_simulation",
+    "path": "hw_coincidence",
+    "method": "simulation",
+    "bias_check": {
+     "status": "done",
+     "method": "comparison with the randomly triggered sample",
+     "result": {
+      "difference": 0.001,
+      "uncertainty": 0.002
+     },
+     "file": {
+      "ref": "files/bias_check.json",
+      "sha256": "6dcccf334cbb15f585c42a7ac4cae27bb163ba904b8621bca4fa23dcf974e5e8"
+     },
+     "samples": [
+      "sample_b"
+     ]
+    },
+    "sizing": {
+     "samples": "not-applicable",
+     "unreduced_fraction": 0.01,
+     "bins": [
+      {
+       "bin": "all",
+       "target_sigma": 0.005,
+       "efficiency": 0.9,
+       "signal_probes": 1000000.0
+      }
+     ]
+    },
+    "result": {
+     "value": 0.9,
+     "uncertainty": 0.004,
+     "process": "signal"
+    }
    }
   ],
   "offline_binding": [
@@ -1051,6 +1166,11 @@
       "ref": "files/independence_test.json",
       "sha256": "aa3539847db6d8a00893672ae47c9869e45fe88f2ac07bf86511b6e6c3462153"
      }
+    },
+    "required_seeds": {
+     "sw_muon": [
+      "hw_muon"
+     ]
     },
     "plateau_end": {
      "value": 190.0,
@@ -1168,7 +1288,7 @@
      ]
     }
    ],
-   "method": "grid",
+   "method": "other",
    "evaluations": 11,
    "optimization_samples": [
     "sample_a"
@@ -1193,7 +1313,9 @@
     "description": "yield 1 GeV from the optimum, relative to the optimum",
     "value": 0.99
    },
-   "figure_of_merit_uncertainty": 0.01
+   "figure_of_merit_value": 1.0,
+   "figure_of_merit_uncertainty": 0.01,
+   "method_description": "gradient search with restarts"
   },
   "online_inputs": {
    "data_model_agreement": [
