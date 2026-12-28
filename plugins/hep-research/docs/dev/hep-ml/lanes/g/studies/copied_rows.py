@@ -47,7 +47,7 @@ def is_refused(searched, other):
     try:
         search.check_new_events({"id": None, "group": ["event"]}, "table", searched, other)
     except search.InputError as exc:
-        assert "Chance does not explain" in str(exc)
+        assert "Independent rows do not explain" in str(exc)
         return True
     return False
 
