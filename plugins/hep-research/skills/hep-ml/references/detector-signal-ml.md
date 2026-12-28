@@ -112,10 +112,9 @@ splits with `make_grouped_splits.py`:
 
 Report both results side by side, next to a filter with the nominal shape and one with the constants of each channel.
 Channels count as single trials: the uncertainty of the result on new channels, and of any result with few training
-channels, comes from the number of channels, not of pulses. How much depends on the choice of the training channels shows only when
-the training is repeated with other channels. On channels not seen in training the predicted σ was
-too small in a synthetic test ([Predicted uncertainty](#predicted-uncertainty)). Calibrate gain and shape per channel
-first.
+channels, comes from the number of channels, not of pulses. How much depends on the choice of the training channels
+shows only when the training is repeated with other channels. On channels not seen in training the predicted σ was too
+small in a synthetic test ([Predicted uncertainty](#predicted-uncertainty)). Calibrate gain and shape per channel first.
 
 <!-- numbers pending: example `channels`, mixed channels next to held-out channels, with uncertainties over channels -->
 
@@ -152,8 +151,8 @@ the amplitude A, spread `k σ_F`, so spread / slope = σ_F at every amplitude. T
 
 <!-- example: source citation -->
 A calibration by squared-error regression depends on the training spectrum and can be biased even if the test sample has
-the same spectrum; resolutions are to be compared only after calibration (R. Gambhir, B. Nachman, J. Thaler, Phys. Rev. D 106 (2022) 036011, arXiv:2205.05084v2,
-eqs. 2-8 and sec. III.A, read 2026-12-28).
+the same spectrum; resolutions are to be compared only after calibration (R. Gambhir, B. Nachman, J. Thaler, Phys. Rev.
+D 106 (2022) 036011, arXiv:2205.05084v2, eqs. 2-8 and sec. III.A, read 2026-12-28).
 <!-- /example -->
 
 ### Predicted uncertainty
@@ -165,8 +164,8 @@ for saturated and overlapping pulses. A width of 1 for the whole sample can hide
 **This σ describes pulses like those of training.** Outside the training domain it can be far too small, and no single
 check finds every case:
 
-- **Other noise:** pull width 1.54 (0.01) in the example under [Noise](#noise). What shows
-  it is the autocorrelation of random-trigger data at the present pile-up, not the domain check and not a pedestal run.
+- **Other noise:** pull width 1.54 (0.01) in the example under [Noise](#noise). What shows it is the autocorrelation of
+  random-trigger data at the present pile-up, not the domain check and not a pedestal run.
 - **Channels not seen in training:** flagging pulses outside the training domain removes the extreme pulls but does not
   restore the coverage. In one synthetic training 57.6% of the pulses that were **not** flagged lay within one σ (57.0% of
   all pulses, in single channels between 14% and 90%), instead of 68%. Measure the coverage on held-out channels, and quote
@@ -189,9 +188,10 @@ there. Its correlation with the actual error is weak: it cannot be used directly
 ### Overlapping pulses
 
 Here a network may win. The reference is a template fit with two pulses, whose amplitudes and times are free within the
-ranges of training. Check that the fit finds its global minimum: a poor search makes any network look good. Show RMS error and bias against the time difference, and state the
-training spectrum, because the network knows it and an unconstrained fit does not. Next to it, show how often one pulse
-is called two: a network that always finds a second pulse has a perfect separation curve.
+ranges of training. Check that the fit finds its global minimum: a poor search makes any network look good. Show RMS
+error and bias against the time difference, and state the training spectrum, because the network knows it and an
+unconstrained fit does not. Next to it, show how often one pulse is called two: a network that always finds a second
+pulse has a perfect separation curve.
 
 <!-- numbers pending: example `two-pulses`, network against template fit in bins of the delay; time against the time fit -->
 
@@ -260,12 +260,12 @@ material between tag and sensor, or before the sensor, looks like leakage; estim
 ([feed-down](../../hep-detector/references/nuclear-interactions-in-detector-material.md#feed-down)).
 
 **Limits.** The network learns the charge sharing of its simulation. Radiation damage, a new bias voltage or another
-sensor type changes it: hold out sensors and periods as for channels above, and retrain with the conditions. Do not trust
-the predicted uncertainty outside these conditions. In data the split rate can be measured on isolated tracks, where one
-particle is most likely, and the merged rate by a fit of charge templates for one and two particles, not by a cut on the
-charge: charge is an input of the network, so a cut picks the pairs that are easy to split and gives too low a merged rate, and
-the Landau tail of one particle reaches the charge of two. For calorimeters, overlay two
-recorded single showers at a known distance, before zero suppression.
+sensor type changes it: hold out sensors and periods as for channels above, and retrain with the conditions. Do not
+trust the predicted uncertainty outside these conditions. In data the split rate can be measured on isolated tracks,
+where one particle is most likely, and the merged rate by a fit of charge templates for one and two particles, not by a
+cut on the charge: charge is an input of the network, so a cut picks the pairs that are easy to split and gives too low
+a merged rate, and the Landau tail of one particle reaches the charge of two. For calorimeters, overlay two recorded
+single showers at a known distance, before zero suppression.
 
 <!-- example: source citation -->
 Pixel clusters in ATLAS, connected-component clusters followed by ten small networks (ATLAS Collaboration, JINST 9 (2014)
