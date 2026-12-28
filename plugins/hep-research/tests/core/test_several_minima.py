@@ -295,6 +295,27 @@ class LowestMinimum(unittest.TestCase):
         self.assertAlmostEqual(out["statistic"], 2.0 * (least - saturated), delta=2e-3)
         self.assertAlmostEqual(out["statistic"], 1.5735, delta=1e-3)
 
+    def test_one_bin_with_a_kinked_template_against_the_exact_minima(self):
+        """Oracle: SymPy's roots of the derivative of -ln L, a quadratic on each side of theta = 0, where the background is 100 + 10 theta
+        or 100 - 4 theta. The fit stopped at the kink, statistic 21.64."""
+        import sympy
+        from core.stats import likelihood_limits as ll
+        t = sympy.symbols("t", real=True)
+        for up, down in ((110, 104), (104, 110), (120, 110)):
+            minima = []
+            for mean, side in ((100 + (up - 100) * t, 1), (100 + (100 - down) * t, -1)):
+                half = mean - 150 * sympy.log(mean) + t ** 2 / 2
+                for root in sympy.solve(sympy.numer(sympy.together(sympy.diff(half, t))), t):
+                    if root * side > 0 and mean.subs(t, root) > 0:
+                        minima.append((float(2 * (half.subs(t, root) - 150 + 150 * sympy.log(150))), float(root)))
+            self.assertEqual(len(minima), 2)
+            out = ll.shape_gof({"bins": [{"n": 150, "b": 100.0, "s": 1.0}], "nuisances": [
+                {"name": "one", "kind": "background_shape", "interpolation": "code0", "up": [float(up)], "down": [float(down)]}]}, 0, 1, 0.0)
+            self.assertEqual(out["status"], "ok")
+            self.assertAlmostEqual(out["statistic"], min(minima)[0], places=6)
+            self.assertAlmostEqual(out["best_fit_nuisances"]["one"], min(minima)[1], places=5)
+            self.assertTrue(out["warnings"][0].startswith("several-minima"))
+
     def test_likelihood_ratio_takes_the_lowest_conditional_fit(self):
         """Oracle: the second likelihood. The old t at 0.25 was 16.2, above the one at 0.30."""
         second, t = Second(CARDS["lrt"]), []
