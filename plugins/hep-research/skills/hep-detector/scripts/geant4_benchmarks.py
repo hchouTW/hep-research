@@ -15,8 +15,9 @@ published measurement of the same configuration (target hash equal to the measur
 only validation evidence; `sanity` benchmarks are plausibility checks; `interface` hands a comparison to hep-statistics.
   stopping-power    (reference) mean energy loss of transmitted primaries (E_in - E_exit), as linear dE/dx, against
                     the Bethe mean rate (PDG RPP 2024 eq. 34.5, valid 0.1 <~ beta gamma <~ 1000 to a few percent)
-                    at the mean energy in the slab; non-transmitted primaries and primaries that ended in a process
-                    other than Transportation are excluded and counted. Deposit is not energy loss. Heavy charged
+                    at the mean energy in the slab (not applicable when the particle loses more than 0.30 of its energy
+                    in the slab, thin_slab_approximation.limit_thickness_mm); non-transmitted primaries and
+                    primaries that ended in a process other than Transportation are excluded and counted. Deposit is not energy loss. Heavy charged
                     particles only (mu+-, pi+-, proton, deuteron, alpha): e- and e+ are refused here and in
                     thin-layer-mpv, thin-layer-width and the reference command (their collision stopping power is
                     RPP eqs. 34.23-34.24, and their mean loss includes bremsstrahlung).
@@ -114,8 +115,11 @@ per-event CSV. Columns (A2.6, D9): the code names semantic columns only (primary
 layered_sim from adapter 0.2.0) or, for runs before 0.2.0, through assets/geant4-columns-legacy.json. Verdict: |G4 - ref| / ref <= tolerance, tolerance = reference accuracy + k x SE, plus a stated binning
 term for the MPV. Negative controls (A1.10, core/stats/decisions.py): every reference or setup-matched benchmark reruns
 on its controls (Geant4 runs with an error of known size injected on the Geant4 side, the reference unchanged); a
-control is judged on the observable: shift = (control - nominal) / reference with the SE of both runs, caught when the
-control's verdict is fail; detection limit DL = tolerance + |relative difference| + t_0.977(nu) SE_shift (Welch nu);
+control is judged on the observable: shift = control / reference - nominal / reference with the SE of both runs (the
+stopping-power reference is taken at the mean energy of each run, so it moves with the measured loss, and the SE of the
+ratio includes that: thin_slab_approximation.loss_ratio_response), caught when the
+control's verdict is fail; detection limit DL = tolerance + |relative difference| + t_0.977(nu) SE_shift (Welch nu;
+the tolerance is the larger one of the nominal and the control, because a control is judged with its own);
 a control is at the claimed limit when caught and |shift| <= 1.1 DL. Controls in both directions validate the claim;
 one direction narrows it to that sign (scope.detection_limit_sign). Gross controls (msc off) do not count.
 
@@ -155,7 +159,7 @@ a study declares (field configuration, reco spec, geometry and realization-profi
 Control rules (per benchmark, control_rule): shift-window/1 (default) counts a caught control whose |shift| <= 1.1 DL;
 declared-size/1 (multiple-scattering-reference, stopping-power, thin-layer-mpv, hadronic-response; for new studies)
 fixes each control's size before the runs: its expected shift follows from injected_relative through the benchmark's
-own reference (Lynch and Dahl's theta0; Bethe at the shifted mid-slab energy; Landau-Vavilov Delta_p; for
+own reference (Lynch and Dahl's theta0; for stopping-power the areal-density change itself; Landau-Vavilov Delta_p; for
 hadronic-response the MIP sampling fraction A / (A + (1 + d) P), A and P the active and absorber copies x density x
 thickness x Bethe minimum per layer from absorber_volumes and active_volumes [{volume, material, thickness_mm,
 copies}], approximate; every declared entry needs a finite, non-boolean thickness_mm and an integer copies, with or
@@ -246,6 +250,10 @@ R_E_CM = K.constant("classical_electron_radius", unit="m").value * 100
 N_A = K.constant("avogadro_constant").value
 K_BETHE = 4 * math.pi * N_A * R_E_CM ** 2 * ME  # MeV mol^-1 cm^2 (PDG Table 34.1: 0.307075)
 J_LANDAU = 0.200  # PDG RPP 2024 eq. 34.12
+# stopping-power: the largest fraction of its energy the particle may lose in the slab. Bethe at the mean energy differs
+# from the mean over the slab by at most 0.05 % at 0.14, 0.3 % at 0.30, 1 % at 0.5 and 7 % at 0.9 (dE/S integrated;
+# mu, pi, p, d, alpha in water, Al, Si and Pb): 0.30 keeps it below a tenth of the usual 3 % reference accuracy.
+MEAN_ENERGY_LOSS_LIMIT = 0.30
 PATH_LENGTH = "primary_path_length"  # element_sim's semantic name (column map) of the per-element primary path
 # RMS of a unit Gaussian truncated to its central 98 %: sqrt(1 - 2 z phi(z) / (2 Phi(z) - 1)), z = Phi^-1(0.99),
 # 0.93459 (its square, the truncated variance, is 0.87346)
@@ -536,6 +544,25 @@ def bethe(ekin: float, mass: float, z: int, mat: dict) -> float:
                                                          - density_effect(bg, mat["sternheimer"]) / 2)
 
 
+def loss_ratio_response(loss: float, ekin: float, mass: float, z: int, mat: dict) -> float:
+    """d ln(ratio) / d ln(loss) of ratio = loss / (t S(E_mid)), E_mid = ekin - loss / 2: 1 + loss S'(E_mid) / (2
+    S(E_mid)). The Bethe reference S is taken at the mean energy of the run, so a larger loss moves it too: below
+    minimum ionization the ratio, which is compared with 1, varies less than the loss (0.94 at loss / ekin = 0.14,
+    0.89 at 0.25, protons of 100 MeV)."""
+    e_mid = ekin - loss / 2
+    h = 1e-4 * e_mid
+    slope = (bethe(e_mid + h, mass, z, mat) - bethe(e_mid - h, mass, z, mat)) / (2 * h)
+    return 1 + loss * slope / (2 * bethe(e_mid, mass, z, mat))
+
+
+def thickness_of_loss(fraction: float, ekin: float, mass: float, z: int, mat: dict, steps: int = 100) -> float:
+    """The areal density (g/cm^2) in which the mean energy falls from ekin to (1 - fraction) ekin: Simpson's rule for
+    the integral of dE / S(E)."""
+    h = fraction * ekin / steps
+    return h / 3 * math.fsum((1 if i in (0, steps) else 4 if i % 2 else 2) / bethe(ekin - i * h, mass, z, mat)
+                             for i in range(steps + 1))
+
+
 def landau_mpv(ekin: float, mass: float, z: int, mat: dict, thickness_mm: float) -> dict:
     gamma, beta2, bg = kinematics(ekin, mass)
     x = mat["density_g_cm3"] * thickness_mm / 10  # g/cm^2
@@ -658,6 +685,8 @@ def material(study: dict, name: str, need: tuple = FULL_INPUTS) -> dict:
 
 
 def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float]:
+    """The total tolerance on |value - reference| / reference, its parts, and total + 2 se_rel. se_rel is the SE in
+    units of the reference, as the difference it is compared with, never of the run's own value."""
     t = b.get("tolerance", {})
     acc = t.get("reference_accuracy_relative")
     k = t.get("k_sigma", 3.0)
@@ -727,16 +756,29 @@ def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
     ref = bethe(e_mid, mass, z, mat) * mat["density_g_cm3"]
     ref_in = bethe(b["energy_MeV"], mass, z, mat) * mat["density_g_cm3"]
     _, _, bg = kinematics(b["energy_MeV"], mass)
-    applicable = 0.1 <= bg <= 1000
+    reason = limit_mm = None
+    if not 0.1 <= bg <= 1000:
+        reason = f"beta gamma = {bg:.4g} is outside 0.1 to 1000"
+    else:  # from the spec alone: the same for the nominal and its controls
+        limit_mm = 10 * thickness_of_loss(MEAN_ENERGY_LOSS_LIMIT, b["energy_MeV"], mass, z, mat) / mat["density_g_cm3"]
+    if limit_mm is not None and b["thickness_mm"] > limit_mm:
+        reason = (f"the particle loses more than {MEAN_ENERGY_LOSS_LIMIT} of its energy in {b['thickness_mm']:g} mm "
+                  f"(that fraction is lost in {limit_mm:.4g} mm): Bethe at the mean energy is not the mean over so thick "
+                  "a slab; use a thinner slab, or the range benchmark")
     rel = (g4 - ref) / ref
-    tol, parts, _ = _tol(b, e["se"] / mean_loss)
+    response = loss_ratio_response(mean_loss, b["energy_MeV"], mass, z, mat)
+    se_rel = e["se"] / t_cm / ref * response  # SE of g4 / ref: ref moves with the measured loss
+    tol, parts, _ = _tol(b, se_rel)
     return {"statistic": "mean energy loss of transmitted primaries / thickness (MeV/cm); deposit is not energy loss",
             "geant4": g4, "geant4_se": e["se"] / t_cm, "geant4_dof": e["dof"], "reference_value": ref,
-            "relative_difference": rel, "relative_se": e["se"] / t_cm / ref, "tolerance": {"total": tol, "parts": parts},
-            "verdict": ("pass" if abs(rel) <= tol else "fail") if applicable else "not-applicable",
+            "relative_difference": rel, "relative_se": se_rel, "tolerance": {"total": tol, "parts": parts},
+            "verdict": "not-applicable" if reason else "pass" if abs(rel) <= tol else "fail",
+            **({"reason": reason} if reason else {}),
             "selection": summ.selection(o), "beta_gamma": bg, "estimator": e["method"],
             "thin_slab_approximation": {"bethe_at_entry": ref_in, "bethe_at_mean_energy": ref,
-                                        "relative_change": (ref - ref_in) / ref_in},
+                                        "relative_change": (ref - ref_in) / ref_in,
+                                        "loss_fraction": mean_loss / b["energy_MeV"], "loss_ratio_response": response,
+                                        "loss_fraction_limit": MEAN_ENERGY_LOSS_LIMIT, "limit_thickness_mm": limit_mm},
             "reference": {"source": f"Bethe mean rate, {RPP}, eq. 34.5, with I, Z/A, density and Sternheimer "
                                     f"parameters from the study spec ({mat['reference_source']})",
                           "version": "RPP 2024", "validity": "0.1 <~ beta gamma <~ 1000, accuracy a few percent"}}
@@ -763,7 +805,7 @@ def bench_range(b: dict, summ: Summary, study: dict, cfg_dir: Path) -> dict:
     scale = mat["density_g_cm3"] / 10
     g4, se = (est["value"] - x0) * scale, est["se"] * scale
     rel = (g4 - ref) / ref
-    tol, parts, _ = _tol(b, se / g4)
+    tol, parts, _ = _tol(b, se / ref)
     return {"statistic": "mean projected stopping depth (g/cm^2) of primaries that stopped without a hadronic process",
             "geant4": g4, "geant4_se": se, "geant4_dof": est["dof"], "reference_value": ref,
             "relative_difference": rel, "relative_se": se / ref, "tolerance": {"total": tol, "parts": parts},
@@ -1056,7 +1098,7 @@ def bench_profile(b: dict, summ: Summary) -> dict:
         raise BenchmarkError("longitudinal-profile: systematic_relative must be a nonnegative number")
     b = {**b, "tolerance": {**b.get("tolerance", {}), "reference_accuracy_relative": ref_se / ref + syst}}
     rel = (est["value"] - ref) / ref
-    tol, parts, _ = _tol(b, est["se"] / est["value"])
+    tol, parts, _ = _tol(b, est["se"] / ref)
     parts["published_uncertainty"], parts["systematic"] = ref_se / ref, syst
     return {"statistic": "shower maximum t_max = (alpha - 1) / beta of the Gamma fit to the per-layer mean deposits "
                          "(layer units)",
@@ -2065,6 +2107,18 @@ def control_rule(b: dict) -> str:
     return rule
 
 
+def control_detection_limit(res: dict, nres: dict) -> tuple[float, float]:
+    """(SE of the shift, detection limit) of a control nres of the nominal res: DL = tol + |rel| + t_0.977(nu)
+    se_shift (A1.10). A control is caught by its own tolerance, so tol is the larger one of the two runs: a true shift
+    of DL is then caught with probability 0.977 also when the control has the larger SE, and a control with a smaller
+    SE than the nominal does not lower the limit below what the nominal's own tolerance can resolve."""
+    se_n, se_c = res["relative_se"], nres["relative_se"]
+    se_shift = math.hypot(se_n, se_c)
+    tol = max(res["tolerance"]["total"], nres["tolerance"]["total"])
+    return se_shift, detection_limit(tol, res["relative_difference"], se_shift,
+                                     welch_dof(se_n, res["geant4_dof"], se_c, nres["geant4_dof"]))["value"]
+
+
 def planned_detection_limit(res: dict) -> float:
     """The detection limit planned from the nominal run alone: DL = tol + |rel| + t_0.977 sqrt(2) se, nu = 2 dof (a
     control with the nominal's SE), known before any control runs."""
@@ -2090,10 +2144,10 @@ def ms_expected_shift(b: dict, study: dict, injected_relative: float) -> float:
 
 def slab_expected_shift(b: dict, study: dict, injected_relative: float) -> float:
     """The expected shift of a slab benchmark's observable when the slab's areal density changes by injected_relative
-    on the Geant4 side (the reference keeping the spec): stopping-power, mean loss / spec thickness = (1 + d) x Bethe
-    at the shifted mid-slab energy over Bethe at the nominal one; thin-layer-mpv, Delta_p of the scaled areal density
-    over the nominal (xi ~ x, plus its log term). The density effect stays at the spec density's Sternheimer
-    parameters (a second-order change for thin slabs)."""
+    on the Geant4 side (the reference keeping the spec): stopping-power, the change itself, because the mean loss over
+    (spec thickness x Bethe at the mean energy of the same run) is the areal density over the spec's; thin-layer-mpv,
+    Delta_p of the scaled areal density over the nominal (xi ~ x, plus its log term). The density effect stays at the
+    spec density's Sternheimer parameters (a second-order change for thin slabs)."""
     d = float(injected_relative)
     if not -1.0 < d:
         raise BenchmarkError("injected_relative must be above -1")
@@ -2101,8 +2155,7 @@ def slab_expected_shift(b: dict, study: dict, injected_relative: float) -> float
     mass, z = heavy_particle_props(b["particle"], b["benchmark"])
     e, t = float(b["energy_MeV"]), float(b["thickness_mm"])
     if b["benchmark"] == "stopping-power":
-        loss = bethe(e, mass, z, mat) * mat["density_g_cm3"] * t / 10
-        return (1 + d) * bethe(e - (1 + d) * loss / 2, mass, z, mat) / bethe(e - loss / 2, mass, z, mat) - 1
+        return d
     if b["benchmark"] == "thin-layer-mpv":
         return landau_mpv(e, mass, z, mat, t * (1 + d))["delta_p_MeV"] / landau_mpv(e, mass, z, mat, t)["delta_p_MeV"] - 1
     raise BenchmarkError(f"{b['benchmark']}: no modelled response to an areal-density injection")
@@ -2158,15 +2211,13 @@ def run_detector_benchmark(b: dict, study: dict, cfg_dir: Path) -> dict:
             caught = nres["verdict"] == "fail" and injected is not None and isinstance(nc.get("injected_relative"), (
                 int, float)) and abs(injected - nc["injected_relative"]) <= 1e-6 * max(1.0, abs(injected))
             shift = (nres["geant4"] - res["geant4"]) / res["reference_value"]
-            se_shift = math.hypot(res["relative_se"], nres["relative_se"])
-            dl = detection_limit(res["tolerance"]["total"], res["relative_difference"], se_shift,
-                                 welch_dof(res["relative_se"], res["geant4_dof"], nres["relative_se"],
-                                           nres["geant4_dof"]))["value"]
+            se_shift, dl = control_detection_limit(res, nres)
             dls.append(dl)
             ctl.append({"status": "caught" if caught else "not-caught", "injected": nc.get("injected"),
                         "injection_in_run": injected,
                         "injected_relative": nc.get("injected_relative"), "shift": shift, "se_of_shift": se_shift,
                         "sign": "+" if shift > 0 else "-", "detection_limit_relative": dl,
+                        "tolerance_total": nres["tolerance"]["total"],
                         "at_claimed_detection_limit": bool(caught and abs(shift) <= 1.1 * dl),
                         "crossings": nc["crossings"], "run_record": nc.get("run_record")})
             if rule == "declared-size/1":
@@ -2236,10 +2287,10 @@ def source(b: dict, cfg_dir: Path, entry: dict | None = None):
 
 
 def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
-    """D3 (A1.10): each negative control is judged on the observable: shift = (control - nominal)/reference, its SE
-    combined from the two runs, caught when the control's benchmark verdict is fail; at the claimed detection limit
-    DL = tol + |rel| + t_0.977(nu) se_shift when caught and |shift| <= 1.1 DL. Both directions validate the claim;
-    one direction narrows it to that sign (detection_limit_sign)."""
+    """D3 (A1.10): each negative control is judged on the observable: shift = control/reference - nominal/reference,
+    its SE combined from the two runs, caught when the control's benchmark verdict is fail; at the claimed detection
+    limit DL (control_detection_limit) when caught and |shift| <= 1.1 DL. Both directions validate the claim; one
+    direction narrows it to that sign (detection_limit_sign)."""
     entries = b.get("negative_controls") or ([b["negative_control"]] if b.get("negative_control") else [])
     rule = control_rule(b)
     se_n, dof_n = res.get("relative_se"), res.get("geant4_dof")
@@ -2248,16 +2299,17 @@ def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
     for nc in entries:
         nres = evaluate(b, source(b, cfg_dir, nc), study, cfg_dir)
         caught = nres["verdict"] == "fail"
-        shift = (nres["geant4"] - res["geant4"]) / res["reference_value"] if nres.get("geant4") is not None else None
+        # each run over its own reference: the same number unless the reference moves with the run (stopping-power)
+        shift = nres["relative_difference"] - rel if nres.get("relative_difference") is not None else None
         se_c, dof_c = nres.get("relative_se"), nres.get("geant4_dof")
         if None in (se_n, se_c, dof_n, dof_c):
             raise BenchmarkError(f"{b['benchmark']}: the control and the nominal need batch-means SEs")
-        se_shift = math.hypot(se_n, se_c)
-        dl = detection_limit(tol, rel, se_shift, welch_dof(se_n, dof_n, se_c, dof_c))["value"]
+        se_shift, dl = control_detection_limit(res, nres)
         dls.append(dl)
         out.append({"status": "caught" if caught else "not-caught", "injected": nc.get("injected"),
                     "injected_relative": nc.get("injected_relative"), "shift": shift, "se_of_shift": se_shift,
                     "sign": "+" if shift and shift > 0 else "-", "detection_limit_relative": dl,
+                    "tolerance_total": nres["tolerance"]["total"],
                     "at_claimed_detection_limit": bool(caught and shift is not None and abs(shift) <= 1.1 * dl),
                     "relative_difference": nres.get("relative_difference"), "verdict_on_control": nres["verdict"],
                     "summary": nc.get("summary"), "csv": nc.get("csv"), "run_record": nc.get("run_record")})
@@ -2453,6 +2505,9 @@ def cmd_plan_controls(args) -> tuple[str, dict]:
         raise BenchmarkError(f"hadronic-response: {classification_gap(b)}")
     res = bench_ms_reference(b, study, cfg_dir) if args.benchmark == "multiple-scattering-reference" else \
         evaluate(b, source(b, cfg_dir), study, cfg_dir)
+    if res["verdict"] == "not-applicable":
+        raise BenchmarkError(f"{args.benchmark}: not applicable ({res.get('reason', 'outside validity')}); no "
+                             "controls to plan")
     dlp = planned_detection_limit(res)
     target = DECLARED_TARGET_FACTOR * dlp
     plans = []

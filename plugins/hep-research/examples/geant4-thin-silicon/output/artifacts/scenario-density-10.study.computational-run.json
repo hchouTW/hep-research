@@ -19,7 +19,7 @@
    },
    {
     "path": "output/scenarios/density-10.benchmarks.json",
-    "sha256": "d94f7a416df420b556f2cb01ecec3b3b452cff06a5f575fe5d821193c4d42b13"
+    "sha256": "a557a49b4b611026c069b00134a435253af1ba12f6982546364faf49173bdece"
    },
    {
     "path": "output/convergence-sp.json",
@@ -48,7 +48,7 @@
       "sha256": "3df4a381c6b1d0538b6c71d537a8592e5df557fd03ea1493466b4a4aa2eca048"
      },
      "configuration_gap": null,
-     "detection_limit_relative": 0.1338039337790409,
+     "detection_limit_relative": 0.13412457446670162,
      "estimator": "batch means of block means",
      "geant4": 14.956526848479669,
      "geant4_dof": 15,
@@ -67,35 +67,37 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.13357111489637238,
+        "detection_limit_relative": 0.1338919621506126,
         "injected": "silicon density x 1.038 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": 0.038,
         "relative_difference": 0.036212073161258074,
         "run_record": "../../recorded/runs/sp-control.computational-run.json",
-        "se_of_shift": 0.0014552655586837823,
-        "shift": -0.06097505689043007,
+        "se_of_shift": 0.0014529067869500608,
+        "shift": -0.06088033949237942,
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control.json",
+        "tolerance_total": 0.03222997023402549,
         "verdict_on_control": "fail"
        },
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.1338039337790409,
+        "detection_limit_relative": 0.13412457446670162,
         "injected": "silicon density x 0.960 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": -0.04,
         "relative_difference": -0.04156097251946652,
         "run_record": "../../recorded/runs/sp-control-minus.computational-run.json",
-        "se_of_shift": 0.0015769889689564312,
-        "shift": -0.1388528578836146,
+        "se_of_shift": 0.0015745172501850564,
+        "shift": -0.13865338517310402,
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control-minus.json",
+        "tolerance_total": 0.032878587362009805,
         "verdict_on_control": "fail"
        }
       ],
-      "detection_limit_relative": 0.1338039337790409,
+      "detection_limit_relative": 0.13412457446670162,
       "detection_limit_sign": "-",
       "status": "caught"
      },
@@ -106,9 +108,9 @@
      },
      "reference_value": 13.632877846910775,
      "relative_difference": 0.0970924126536375,
-     "relative_se": 0.0012504190374127682,
+     "relative_se": 0.0012483623022651294,
      "scope": {
-      "detection_limit_relative": 0.1338039337790409,
+      "detection_limit_relative": 0.13412457446670162,
       "detection_limit_sign": "-",
       "energy_MeV": 100.0,
       "material": "Si_study",
@@ -131,16 +133,20 @@
      "thin_slab_approximation": {
       "bethe_at_entry": 13.610500974233627,
       "bethe_at_mean_energy": 13.632877846910775,
+      "limit_thickness_mm": 19.519724353774848,
+      "loss_fraction": 0.0044869580545439,
+      "loss_fraction_limit": 0.3,
+      "loss_ratio_response": 0.9983551632803876,
       "relative_change": 0.0016440888340194116
      },
      "tolerance": {
       "parts": {
        "binning": 0.0,
        "k_sigma": 3,
-       "mc_statistics": 0.003419271766874039,
+       "mc_statistics": 0.0037450869067953882,
        "reference_accuracy": 0.03
       },
-      "total": 0.03341927176687404
+      "total": 0.03374508690679539
      },
      "validation_evidence": false,
      "verdict": "fail",
@@ -214,7 +220,7 @@
    "evidence_overlap_version": 1,
    "gaps": [
     "stopping-power: negative controls in one direction only: the detection limit is claimed for sign - only",
-    "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03342 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
+    "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03375 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
     "no reference benchmark is validation evidence for this study (R5 not met)"
    ],
    "highest_usable_label": "unvalidated",
@@ -306,7 +312,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "654549c64b30b2c4"
+    "version": "f7375585a2065bd9"
    }
   ]
  },
@@ -444,7 +450,7 @@
  "unresolved_inputs": [],
  "versions": {
   "contracts": "3.39.0",
-  "plugin": "0.92.1",
+  "plugin": "0.93.0",
   "profiles": {}
  }
 }

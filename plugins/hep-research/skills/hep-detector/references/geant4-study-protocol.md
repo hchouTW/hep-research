@@ -191,7 +191,7 @@ material dump; constants from `core/constants`.
 
 | Benchmark | Grade | Reference |
 |---|---|---|
-| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; density effect Eq. 34.7 (p. 9) |
+| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; not applicable when the particle loses more than 0.30 of its energy there (the mean energy then no longer stands for the slab: 1 % off at 0.5, up to 7 % at 0.9), use a thinner slab or `range`; density effect Eq. 34.7 (p. 9) |
 | `range` | reference | user-supplied PSTAR/ASTAR projected range (no nuclear interactions) |
 | `thin-layer-mpv` | reference | Delta_p, RPP 2026 Eq. 34.12 (j = 0.200, p. 12), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
 | `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2026, p. 14) |
@@ -235,32 +235,37 @@ mismatch. Limits: J14's recorded CSVs are reduced, so their hashes are not the r
 configuration describes the run record the setting names; the geometry of negative-control runs is not checked
 separately.
 
-Each reference or setup-matched benchmark has a tolerance (reference accuracy + k SE + binning, SE by batch means)
-and a detection limit DL = tolerance + |observed offset| + t_0.977(nu) SE of the shift, and reruns on negative
-controls: Geant4 runs with an error of that size injected on the Geant4 side (for example the density raised and
-lowered by the detection limit while the reference keeps the spec density). A control is judged on the observable:
-shift = (control - nominal) / reference; it is caught when its benchmark verdict fails and at the claimed limit when
-|shift| <= 1.1 DL. Controls in both directions are needed for a two-sided claim; one direction narrows it
-(`detection_limit_sign`). DL uses the tolerance of the nominal run, but a control is judged with its own: run the control
-with a standard error no larger than the nominal's, otherwise a shift equal to DL is caught less often than the 0.977
-suggests (toys: about 80 % at twice the nominal's error). A single miss is recorded, never rerun with another seed; gross controls (multiple
-scattering off) do not count. A benchmark whose control is not caught is not evidence for its scope.
+Each reference or setup-matched benchmark has a tolerance (reference accuracy + k SE + binning, SE by batch means and,
+like the difference it is compared with, in units of the reference) and a detection limit DL = tolerance + |observed
+offset| + t_0.977(nu) SE of the shift, and reruns on negative controls: Geant4 runs with an error of that size
+injected on the Geant4 side (for example the density raised and lowered by the detection limit while the reference
+keeps the spec density). The stopping-power reference is Bethe's value at the mean energy of each run, so it moves
+with the measured loss; the standard error and the shift include that (`thin_slab_approximation.loss_ratio_response`:
+1 in a thin slab, 0.89 for 100 MeV protons that lose a quarter of their energy). A control is judged on the
+observable: shift = control / reference - nominal / reference; it is caught when its benchmark verdict fails and at
+the claimed limit when |shift| <= 1.1 DL. Controls in both directions are needed for a two-sided claim; one direction
+narrows it (`detection_limit_sign`). A control is judged with its own tolerance, so DL takes the larger tolerance of
+the two runs; a true shift of DL is then caught with probability 0.977 for any standard error of the control. The
+planned DL assumes a control with the nominal's standard error: a noisier control has a larger DL than planned, and a
+shift of the planned size can miss it, so give each control at least the nominal's events. A single miss is recorded,
+never rerun with another seed; gross controls (multiple scattering off) do not count. A benchmark whose control is not
+caught is not evidence for its scope.
 
 New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare
-`control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power and MPV respond
-about linearly to an areal-density change (Bethe at the shifted mid-slab energy, the Landau-Vavilov Delta_p; checked
-against J14's recorded controls); the hadronic response falls with the absorber's areal density through the MIP
-sampling fraction (approximate); use `plan-controls --benchmark NAME`. The injection must be visible in the control's
-run record, so records without an effective config, such as J14's, cannot use the rule. The window above is narrow compared with the scatter of a measured shift, so a correctly
-sized control is refused often; the declared rule fixes the size before the runs instead. Run the nominal, then
-`geant4_benchmarks.py plan-controls --config C`: it prints the planned DL (from the nominal alone) and the +- areal-
-density changes whose expected shift, through Lynch and Dahl's formula, is 1.25 x that DL (the width scales about as
-the square root of the density, so a density change of DL would move it only about DL/2). Write those
-`injected_relative` values and the rule into the config, then make the control runs. A control counts when it is
-caught and its expected shift is at most 1.5 x the planned DL (by construction for planned controls; a gross control
-fails it), and the benchmark claims the largest detection limit a caught control demonstrated, max(DL, |shift|): never
-less than a control showed. The rule applies to studies run under it; a study recorded under the window rule keeps
-that rule and its outcome (J15 at 100 GV and J16 at 1 TV stay refused).
+`control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power shifts by the
+areal-density change itself, the MPV about linearly (the Landau-Vavilov Delta_p; both checked against J14's recorded
+controls); the hadronic response falls with the absorber's areal density through the MIP sampling fraction
+(approximate); use `plan-controls --benchmark NAME`. The injection must be visible in the control's run record, so
+records without an effective config, such as J14's, cannot use the rule. The window above is narrow compared with the
+scatter of a measured shift, so a correctly sized control is refused often; the declared rule fixes the size before
+the runs instead. Run the nominal, then `geant4_benchmarks.py plan-controls --config C`: it prints the planned DL
+(from the nominal alone) and the +- areal- density changes whose expected shift, through Lynch and Dahl's formula, is
+1.25 x that DL (the width scales about as the square root of the density, so a density change of DL would move it only
+about DL/2). Write those `injected_relative` values and the rule into the config, then make the control runs. A
+control counts when it is caught and its expected shift is at most 1.5 x the planned DL (by construction for planned
+controls; a gross control fails it), and the benchmark claims the largest detection limit a caught control
+demonstrated, max(DL, |shift|): never less than a control showed. The rule applies to studies run under it; a study
+recorded under the window rule keeps that rule and its outcome (J15 at 100 GV and J16 at 1 TV stay refused).
 
 **The multiple-scattering core estimator.** Lynch and Dahl's theta0 is the width of a Gaussian fitted to the central
 98 % of the angles, which is what `multiple-scattering-reference` computes (truncated-normal maximum likelihood in the

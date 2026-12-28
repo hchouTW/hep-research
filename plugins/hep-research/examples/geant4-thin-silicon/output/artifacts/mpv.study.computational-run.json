@@ -19,7 +19,7 @@
    },
    {
     "path": "output/benchmarks-mpv.json",
-    "sha256": "5c01355894c6d9000a6d544d3d6f73ddbd27b2352ca208f2def415e51b938e9d"
+    "sha256": "5b48469f12720c634c735104e164178a71463b691ea47fd4dcc89ff3d129d0e6"
    },
    {
     "path": "output/convergence-mpv.json",
@@ -47,7 +47,7 @@
       "sha256": "0a38ffe25f9b22b28da05e39f260b010c453e3d777d25756417faa2404ae40de"
      },
      "configuration_gap": null,
-     "detection_limit_relative": 0.06995854203702802,
+     "detection_limit_relative": 0.07202068497283656,
      "estimator": "mean of the three-point parabola modes of the K block histograms (bin width 0.002 MeV, bins from the observable declaration), batch-means SE",
      "geant4": 0.08493246265845779,
      "geant4_dof": 15,
@@ -81,16 +81,17 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.06995854203702802,
+        "detection_limit_relative": 0.07202068497283656,
         "injected": "silicon density x 1.069 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": 0.069,
         "relative_difference": 0.08606803226563212,
         "run_record": "../recorded/runs/mpv-control.computational-run.json",
         "se_of_shift": 0.004583493094079355,
-        "shift": 0.07120529062223731,
+        "shift": 0.0712052906222373,
         "sign": "+",
         "status": "caught",
         "summary": "../recorded/blocks/mpv-control.json",
+        "tolerance_total": 0.047598095223017674,
         "verdict_on_control": "fail"
        },
        {
@@ -106,10 +107,11 @@
         "sign": "-",
         "status": "caught",
         "summary": "../recorded/blocks/mpv-control-minus.json",
+        "tolerance_total": 0.043416888077284076,
         "verdict_on_control": "fail"
        }
       ],
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "status": "caught"
      },
@@ -122,7 +124,7 @@
      "relative_difference": 0.014862741643394815,
      "relative_se": 0.002879053887669904,
      "scope": {
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "energy_MeV": 10000.0,
       "material": "Si_study",
@@ -310,7 +312,7 @@
     {
      "benchmark": "thin-layer-mpv",
      "scope": {
-      "detection_limit_relative": 0.06995854203702802,
+      "detection_limit_relative": 0.07202068497283656,
       "detection_limit_sign": "+-",
       "energy_MeV": 10000.0,
       "material": "Si_study",
@@ -456,7 +458,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "654549c64b30b2c4"
+    "version": "f7375585a2065bd9"
    }
   ]
  },
@@ -603,7 +605,7 @@
  "unresolved_inputs": [],
  "versions": {
   "contracts": "3.39.0",
-  "plugin": "0.92.1",
+  "plugin": "0.93.0",
   "profiles": {}
  }
 }
