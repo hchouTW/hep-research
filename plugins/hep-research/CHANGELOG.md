@@ -55,18 +55,15 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
-- hep-ml, in preparation: ten new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
+- hep-ml, in preparation: seven new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
   `reason: not-implemented` (exit 3).
   - `scripts/apply_bdt.py`: scores a systematic variation, another background or data with the fold models and the fold rule of a training run.
   - `scripts/score_systematics.py`: turns variations scored by one frozen model into templates with signed weights.
   - `scripts/check_training_inputs.py`: looks for sentinel values, leakage and duplicated events.
   - `scripts/search_hyperparameters.py`: plans the trials of a search as shell commands and collects their records.
   - `scripts/correct_inputs.py`: corrects simulated features to a control sample in data.
-  - `scripts/omnifold_train.py`: trains the reweighting steps and writes per-event weights.
   - `scripts/generative_report.py`: compares a generated sample with full simulation and states the power of the comparison.
   - `scripts/sbi_diagnostics.py`: checks the posterior samples or ratio estimates of any framework.
-  - `scripts/weak_supervision_tests.py`: tests whether the selection makes a bump, and what it can find.
-  - `scripts/compare_quantized_scores.py`: compares the scores of a model and its quantized version.
   - `references/detector-signal-ml.md`: machine learning on waveforms, clusters and particle identification, with the asset
     `assets/waveform_regressor.py`.
 - hep-ml: `assets/calibration.py` calibrates more than two classes and judges rare signals on the log-odds.

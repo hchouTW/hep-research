@@ -1194,13 +1194,6 @@
    ]
   },
   {
-   "path": "skills/hep-ml/scripts/compare_quantized_scores.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
    "path": "skills/hep-ml/scripts/correct_inputs.py",
    "depth": 3,
    "skills": [
@@ -1264,13 +1257,6 @@
    ]
   },
   {
-   "path": "skills/hep-ml/scripts/omnifold_train.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
    "path": "skills/hep-ml/scripts/profile_dataloader.py",
    "depth": 3,
    "skills": [
@@ -1315,13 +1301,6 @@
   },
   {
    "path": "skills/hep-ml/scripts/train_emulator.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
-   "path": "skills/hep-ml/scripts/weak_supervision_tests.py",
    "depth": 3,
    "skills": [
     "hep-ml"
@@ -2816,7 +2795,7 @@
   }
  ],
  "counts": {
-  "scripts": 289,
+  "scripts": 286,
   "unresolved": 109,
   "named_without_main": 51
  }

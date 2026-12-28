@@ -269,11 +269,3 @@ that tool and your approval, and the search folder must be visible from the node
 without output counts as `missing` until it is run again or `--missing-as-failed` declares it failed. `confirm` is one call, or one job: with
 300,000 searched and 300,000 unused events, 10 features, 2 replicas and one core 3 to 4 minutes and 1.1 GB; one million is not measured.
 Ctrl-C and SIGTERM end the running trainings too; repeat the command to go on.
-
-## Null and injection tests
-
-In preparation: `<plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py` tests whether a selection makes a bump, and what it can find. Until it is built, a valid call returns `incomplete`.
-
-## OmniFold training tool
-
-In preparation: `<plugin root>/skills/hep-ml/scripts/omnifold_train.py` trains the two reweighting steps and writes per-event weights. Until it is built, a valid call returns `incomplete`.

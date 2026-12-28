@@ -183,13 +183,12 @@ class LaneP1Tests(unittest.TestCase):
         cls.pages = {path.relative_to(DETECTOR).as_posix(): path.read_text(encoding="utf-8") for path in DETECTOR.rglob("*.md")}
 
     def test_sections_and_links(self):
-        """The headings that other pages link to, and the two links that WP-I and WP-L need."""
+        """The headings that other pages link to, and the link to the validation report."""
         for heading in ("Waveforms", "Cluster and hit splitting", "Learned particle identification", "Learned digitization",
                         "Deployment"):
             self.assertIn(f"\n## {heading}\n", self.text)
         self.assertNotIn("numbers pending", self.text)
         self.assertIn("(fast-simulation-validation.md#validation-report)", self.text)
-        self.assertIn("(ml-analysis-validation-and-deployment.md#comparing-a-quantized-model)", self.text)
 
     def test_every_handoff_reaches_a_section_that_treats_it(self):
         self.assertEqual(handoff_problems(self.pages, self.text), [])

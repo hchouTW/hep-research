@@ -4,6 +4,7 @@ only the fixture was checked."""
 import copy
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -118,34 +119,17 @@ class InterfaceTests(unittest.TestCase):
                       {"fold_rule": {**record["fold_rule"], **fallback}, "fallback_rows": 0}):
             self.assertIn("fallback", " ".join(checks.fold_rule_problems({**record, **wrong})))
 
-    def test_i3_one_template_set_and_a_quantized_model(self):
-        """Lane E wants one model; lane L compares two models event by event, also with a file of another tool."""
+    def test_i3_one_template_set(self):
+        """Lane E wants one model for all samples of a set."""
         first = FIXTURES / "scored_sample.csv"
-        other = FIXTURES / "scored_sample_other_tool.csv"  # no sidecar
-        self.assertEqual(checks.score_pair_problems(first, other), [])
         with tempfile.TemporaryDirectory() as folder:
-            second = Path(folder) / "quantized.csv"
+            second = Path(folder) / "variation.csv"
             shutil.copy(first, second)
             side = checks.strict_json(f"{first}.json")
-
-            def write(**changes):
-                Path(f"{second}.json").write_text(json.dumps({**side, **changes}))
-            write()
+            Path(f"{second}.json").write_text(json.dumps(side))
             self.assertEqual(checks.template_set_problems([first, second]), [])
-            write(model_hash="sha256:" + "d4" * 32, calibration={"sha256": "sha256:" + "e5" * 32, "method": "temperature"})
-            self.assertEqual(checks.score_pair_problems(first, second), [])
+            Path(f"{second}.json").write_text(json.dumps({**side, "model_hash": "sha256:" + "d4" * 32}))
             self.assertIn("model_hash", " ".join(checks.template_set_problems([first, second])))
-            write(score_kind="value")
-            self.assertIn("score_kind", " ".join(checks.score_pair_problems(first, second)))
-            write(rows=3)
-            self.assertIn("rows", " ".join(checks.score_pair_problems(first, second)))
-            Path(f"{second}.json").unlink()
-            text = other.read_text()
-            for wrong, message in ((text.replace("1-9007199254740993", "9-1"), "different ids"),
-                                   (text.replace("id,score", "id,output"), "id and score"),
-                                   (text + text.splitlines()[1] + "\n", "not unique")):
-                second.write_text(wrong)
-                self.assertIn(message, " ".join(checks.score_pair_problems(first, second)))
 
     def test_i4_split_manifest(self):
         path = FIXTURES / "split_manifest_hash.json"
@@ -290,6 +274,32 @@ class InterfaceTests(unittest.TestCase):
         self.assertAlmostEqual(out[0, 0] / out[0, 1], 4.0, places=12)
         self.assertAlmostEqual(out.sum(), 1.0, places=12)
 
+
+class ShippedFiles(unittest.TestCase):
+    """What is registered or named on a page exists, and no script only pretends to be a tool."""
+
+    def test_no_script_is_a_stub(self):
+        scripts = sorted(SCRIPTS.glob("*.py"))
+        self.assertGreater(len(scripts), 20)
+        self.assertEqual([s.name for s in scripts if "not-implemented" in s.read_text(encoding="utf-8")], [])
+
+    def test_every_script_named_by_the_skill_exists(self):
+        """Scripts and assets that a page, the README or a script of hep-ml names with their folder."""
+        named = {}
+        for path in sorted([*checks.ML.rglob("*.md"), *checks.ML.rglob("*.py")]):
+            for name in re.findall(r"skills/hep-ml/((?:scripts|assets)/\w+\.py)", path.read_text(encoding="utf-8")):
+                named.setdefault(name, path.name)
+        self.assertGreater(len(named), 20)
+        self.assertEqual({n: p for n, p in named.items() if not (checks.ML / n).is_file()}, {})
+
+    def test_every_script_of_a_route_exists(self):
+        """Bare script names in the entry pages: `name.py` belongs to the scripts or assets of some skill."""
+        known = {p.name for p in (ROOT / "skills").glob("*/*/**/*.py")}
+        for page in ("SKILL.md", "README.md", "references/ml-analysis.md"):
+            names = set(re.findall(r"`(?:scripts/|assets/)?(\w+\.py)`", (checks.ML / page).read_text(encoding="utf-8")))
+            with self.subTest(page=page):
+                self.assertTrue(names)
+                self.assertEqual({n for n in names if n not in known and not n.startswith("test_")}, set())
 
 if __name__ == "__main__":
     unittest.main()
