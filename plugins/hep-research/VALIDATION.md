@@ -10114,8 +10114,7 @@ random inputs: 1,824 p-values changed, 0 missed; the 14 with a spread above 1e-7
 ### TWO-SAMPLE-DISTANCE-OFFSET (S1, SFA-2026-195, `e57767044`)
 
 Cause: the product form of the distance loses everything below 1e-16 of the square of the values, and the tie tolerance was 1e-12 of the statistic.
-Change: `difference_distances` for all statistics that use distances (`pairwise_distances` is removed); the tolerance is at least the rounding of the
-coordinates.
+Change: `difference_distances` for all statistics that use distances (`pairwise_distances` is removed); the tolerance was at least the rounding of the coordinates (replaced in the third part).
 Before and after: 5,500 random inputs against 0.93.0, 199 permutations each: below 100 times the spread every p is identical; above 1e7 times most
 change, by up to 0.98. Against exact enumeration with integer distances (reviewer's script): 0 of 500 differ, offsets 0 to 1e8. 3,000 events, 256
 permutations: 0.7 s before and after.
@@ -10129,7 +10128,7 @@ Rule for old results: largest |value| above 100 (scale none) or 1e4 (pooled-std)
 | test_the_p_value_does_not_depend_on_the_offset | error | pass |
 | test_two_dimensions_against_scipy_distances | fail (assertion) | pass |
 
-Mutants: 2 of 2 killed (the parent's code; the tie tolerance leaves out the rounding of the coordinates). Grade C3 D3; S1 proposed.
+Mutants: 2 of 2 killed (the parent's code; the tie tolerance leaves out the rounding of the coordinates, which the third part replaces). Grade C3 D3; S1 proposed.
 
 ### SHAPE-LIMIT-SIGNAL-UNIT (S1, SFA-2026-196, `4d36e2a53`, `69f826321`)
 
@@ -10166,6 +10165,85 @@ Rule for old results: a free parameter with an error below 1e-3 in its unit: 0 o
 | test_the_minimum_follows_the_unit | fail (assertion) | pass |
 
 Mutants: 2 of 2 killed (the parent's code; the step is never made smaller). Grade C3 D3; S1 proposed.
+
+### Third part (branch fix/review-seventh-core)
+
+After the seventh review; its scripts were run again on the branch.
+
+**BACKGROUND-YIELD-ERROR-ROUNDING, follow-up `a609cf584`** (`test_background_fit_scale.py`): the second part had made a regression: with 3e8 events
+and more the search left the yield, in events, at its start beside logarithms known to 1e-4, and accepted that point (spurious-signal, Bernstein of
+degree 3: 0, 0 and -2e-5 instead of -269.5, 1169.1 and -234.9, with below-threshold). The fit now takes Newton steps with the derivatives of the
+means, then runs in units of the errors on the differences of ln L in each bin, and is accepted only when the expected decrease from the derivatives
+is at most the usual tolerance. A Landau mean that underflows to 0 no longer bounds the search. Paired runs against 0.93.0: 355 fits of all families
+up to 3e8 events, 984 with 10 to 3,000 events, 144 with 1e6 to 1e10 and 168 with a Landau background: no fit that converged is refused, 65 of the 144
+converge that did not; yields agree within 3e-5 errors except in 2 fits with 7e8 and 7e9 events, where 0.93.0 stopped at a yield near 0. Time: equal
+for large, 1.5 times for small samples, 1.3 times for Landau.
+
+| Test in `tests/core/test_background_fit_scale.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_landau_whose_lower_tail_vanishes | fail (assertion) | fail (assertion) | pass |
+| test_signal_at_other_masses_against_least_squares | fail (assertion) | fail (assertion) | pass |
+| test_yield_beside_the_background_with_many_events | fail (assertion) | fail (assertion) | pass |
+
+**TWO-SAMPLE-DISTANCE-OFFSET, follow-up `38bb77945`** (`test_energy_offset.py`): the second part had made a regression: a tie tolerance that grew with
+N and the offset made every arrangement a tie (2 x 700 times with a spread of 0.1 ms near 1.7e9: p 1.0 instead of 0.006). Distances are now
+differences of whole numbers of steps where a coordinate lies on a grid (`resample.common_grid`), else of the given coordinates, scaled afterwards;
+the tolerance is 1e-12 of the statistic. No refusal is needed: the differences are exact for data on one scale. The nearest-neighbour test, which the
+changelog called unaffected, misses no ties now. 2,100 and 1,500 random inputs (plain, shifted by up to 1e10, large to 1e15, tiny to 1e-16) against
+the same data as whole numbers or without the offset: 0 wrong (0.93.0: 138 and 61), none that was right before. Rule for the nearest-neighbour test:
+754 inputs, 236 changed, the smallest at 286 times the spread. 4,000 events in three dimensions: 0.46 s for the matrix, 0.34 s before.
+
+| Test in `tests/core/test_energy_offset.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_large_samples_with_a_small_spread | error | fail (assertion) | pass |
+| test_neighbours_at_equal_distance | fail (assertion) | fail (assertion) | pass |
+
+**RESAMPLE-PERMUTATION-TIE-TOLERANCE, follow-up `188544471`** (`test_permutation_ties.py`): the same mistake: 1e-14 of the largest value as tolerance
+made nearby arrangements ties for unix times with a spread of 0.1 ms. Values on a common step are compared as whole numbers, others after their
+smallest value is taken out. 2,100 random inputs: 0 wrong (0.93.0: 307), none that was right before.
+
+| Test in `tests/core/test_permutation_ties.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_the_tolerance_does_not_grow_with_the_offset | fail (assertion) | fail (assertion) | pass |
+
+**TEMPLATE-FIT-HESSIAN-ROUNDING, follow-up `d7ad5680d`** (`test_template_fit_unstable_errors.py`): the error of a yield on its floor has no meaning
+and is no longer compared: 0 of 90 three-template fits with such a yield are flagged, 8 before; all their other errors agree with the exact second
+derivatives.
+
+| Test in `tests/core/test_template_fit_unstable_errors.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_a_yield_on_its_floor_does_not_spoil_the_others | pass | fail (assertion) | pass |
+
+**TEMPLATE-FIT-NAIVE-STALLED, follow-up `056dfdba0`** (`test_template_fit_naive_maximum.py`): `_polish` and the second Hessian run only when the
+slopes, which come with the Hessian, promise a rise of ln L above 1e-4; the other starts of a naive fit without nuisances only when its exact slopes
+do not prove the maximum (ln L is concave); a start that ends at the known maximum stops there. Evaluations against 0.93.0: 90 fits that had converged
+there, median 1.06, total 1.21, largest 2.35; all 354 random fits, median 1.07, total 1.6 (before this change 3.3 and 3.5 to 3.8); 80 weighted fits,
+median 1.08, total 1.44; toys 0.98. Time: 1.07 (median, ordinary fits). Against independent maxima: 0 of 354 naive and 1 of 354 Barlow-Beeston fits
+lower by more than 0.002 (0.003, reported as covariance-warning); 0.93.0: 52 and 54.
+
+| Test in `tests/core/test_template_fit_naive_maximum.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_an_ordinary_fit_costs_what_one_start_costs | pass | fail (assertion) | pass |
+
+**FISHER-JACOBIAN-STEP, follow-up `0f532b58d`** (`test_fisher_jacobian_step.py`): a column of 0 is tried with 10 to 1e5 times the step. When the
+function then changes by a slope that the step could not show, the slope is taken if it is stable, else refused; a parameter without effect, a
+stationary point and a threshold beyond the step keep 0. 4,000 extreme random functions: 14 wrong (96 before, 1,200 in 0.93.0). 20 that 0.93.0 had
+within 2% are refused, 19 of them because the column changes by more than 1% with the step.
+
+| Test in `tests/core/test_fisher_jacobian_step.py` | Parent of the first fix | Parent of the follow-up | Now |
+|---|---|---|---|
+| test_a_slope_below_the_rounding | fail (assertion) | fail (assertion) | pass |
+| test_a_slope_lost_in_a_large_mean | fail (assertion) | fail (assertion) | pass |
+
+**SHAPE-LIMIT-SIGNAL-UNIT, rule**: signal yields that sum to more than 1e3 per unit strength are added. 1,060 random inputs with units from 1e-10 to
+1e6: 14 results of 0.93.0 wrong, 0 missed (9 by the old rule), the smallest large sum 2.4e4; 322 flagged.
+
+**TEMPLATE-FIT-NAIVE-STALLED, rule**: it is kept; it misses about one changed yield in 20, by 0.02 to 0.07 errors (the review: 4 of 72 and, weighted,
+3 of 17; here 6 of 121, at most 0.04).
+
+**The same two mistakes elsewhere**: no other tolerance of these entries grows with N or an offset. `resolved_fit` in `data_driven_background.py` was
+run for ABCD counts of 1e4 to 1e10 against the closed form (agreement to 2e-7 errors); `likelihood_limits.py` refuses backgrounds above 1e4 per bin.
+`model_spec.py` was not run at such counts.
 
 Open, not fixed:
 - `bounded_minimum` still refuses 14 of 5,338 random models in which a factor is fixed only by one channel with counts.
