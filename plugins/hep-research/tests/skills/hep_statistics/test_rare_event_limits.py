@@ -830,8 +830,10 @@ class Rolke(unittest.TestCase):
     def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
         """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
         engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
-        found = R.RolkeSetup(1000, b=2e-4, eff=1e-4, sigma_eff=2e-5).limit_at_infinite_s()
+        setup = R.RolkeSetup(1000, b=2e-4, eff=1e-4, sigma_eff=2e-5)
+        found = setup.limit_at_infinite_s()
         self.assertAlmostEqual(found, 1000 - 1000 * math.log(1000) + math.lgamma(1001) + 12.5, delta=1e-6)
+        self.assertEqual(setup.replaced["asymptotic_interval"], 1)   # the replaced fit is counted with the interval
 
     def test_fit_without_a_finite_minimum_stays_failed_and_counted(self):
         """Negative: where the NLL is infinite everywhere (mocked) the fit fails, and the log counts it once as failed and
@@ -1284,6 +1286,10 @@ class Rolke(unittest.TestCase):
         point = [[0.0, 1.0, 1.0]] * 50
         self.assertIsNotNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, point))
         self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 199.0]] * 50, point))
+        for same, undecided in ((3e-3, True), (3e-4, False)):   # on both sides of the limit
+            at = [[0.0, 1.0, same ** (1 / 10000)]] * 50
+            found = setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, at)
+            self.assertEqual(found is not None, undecided, (same, found))
         drawn = [[0.0, 1.0, 1.0 - 1e-12 * i] for i in range(50)]   # points drawn from a prior: the check decides (a mismatch)
         self.assertIsNone(setup.ensemble_undecidable("conditional-fluctuated-aux", [[0.0, 200.0]] * 50, drawn))
 
