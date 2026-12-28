@@ -1,20 +1,20 @@
 unit: P1
 status: gates-passed        # waits for the check of review 1
 branch: task/hep-ml-p1
-base: 6cb09cb14fdfe088fa6e4f4a3332f91c56afaa7e
-head: c055f4afe6db831846ad7c30f56a25ca3b5f7e4b     # product files; later commits change only this folder
+base: ed6cc5966b6ecc90fb771a81ddcc5c7ba76c9a81     # integration branch taken in; the lane started at 6cb09cb14
+head: 137283f255710c04d5954509db71cb4e78508829     # product files; later commits change only this folder
 card_sha256: d67668eb8edb55ab368044ce6dfa75e3ced69ad2bdb43c8db73b151905479040
 interfaces:
-  uses: "numbers-for-p1.md of lane P2 at 1d023035d663c8f4feff61c87a7ebcfc406291a4 (numbers-used.json); headings of the page from S1"
+  uses: "numbers-for-p1.md of lane P2 at 3c28f0329f9862dcfad618db6ece42a34261abb2 (numbers-used.json); headings of the page from S1"
   gives: "sections of detector-signal-ml.md, linked from seven pages of hep-detector"
 studies:
-  broken_variants: {variants: 23, caught: 23}
-  check_records: {sources: 8, phrases: 80, numbers: 18, pages_compared: 7, problems: 0}
-joins: {JN-5: open}         # numbers of P2 (review 1, m1), three marked places
+  broken_variants: {variants: 27, caught: 27}
+  check_records: {sources: 8, phrases: 80, numbers: 67, pages_compared: 7, problems: 0}
+joins: {JN-5: filled}         # compared with P2 at 3c28f0329 and as merged in train 12 (b05833ace)
 gates: {G1: pass, G2: pass, G3: na, G4: pass, G5: pass, G6: pass, G7: na, G8: na, G9: pass, ACC: pass}
 earlier_failures:           # at eefe3395d, fixed in the head
   - stale reference inventory (G1, and two tests of tests/tools)
   - subprocess call without a time limit in test_lane_p1.py (test_subprocess_timeouts)
-reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 12, answered: 14, open: [m1]}}     # review-dispositions.md
-core_hours: 3.1
-next_action: check of the answers to review 1; numbers of P2 when its head is reviewed
+reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 12, answered: 15}}     # review-dispositions.md
+core_hours: 4.2
+next_action: check of the answers to review 1, then the train
