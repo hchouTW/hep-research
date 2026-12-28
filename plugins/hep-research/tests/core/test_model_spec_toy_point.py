@@ -62,10 +62,6 @@ def closed_form(case):
     return 2.0 * -c / (b + math.sqrt(b * b - 4.0 * a * c)) if b > 0 else (math.sqrt(b * b - 4.0 * a * c) - b) / (2.0 * a)
 
 
-def own_unit(f, x, free, unit=None):
-    return [max(1.0, abs(x[i])) for i in free] if unit is None else list(unit)
-
-
 class ToyPoint(unittest.TestCase):
     def check(self, expected, tol=0.01):
         """tol in conditional standard deviations of the factor."""
@@ -133,9 +129,7 @@ class ToyPoint(unittest.TestCase):
     def test_negative_control_step_in_the_own_unit(self):
         def in_own_unit(f, x0, lower=None, upper=None):
             r = fd.newton_fit(f, x0)
-            if not r.ok:
-                r.x, r.status = fd.bounded_minimum(f, x0, list(zip(lower, upper))), "converged"
-            return r
+            return r if r.ok else fd.FitResult(fixed_step_minimum(f, x0, list(zip(lower, upper))), 0.0, "converged")
         with mock.patch.object(fd, "resolved_fit", in_own_unit, create=True):
             for case in CASES:
                 with self.subTest(case):

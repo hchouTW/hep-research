@@ -103,6 +103,8 @@ NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a fin
 NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
 MAX_ENTRY = 1e150           # a larger entry of a Hessian overflows when it is squared
 STEP_WIDTH = 0.02           # finite-difference step of a refit, in conditional standard deviations
+STEP_REFITS = 4             # refits with a finer step (calorimeter_resolution.py)
+STEP_TARGET = 1e-9          # step_edm above which core-newton and calorimeter_resolution.py repeat a fit with a finer step
 COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
 _EPS = 2.220446049250313e-16
 
