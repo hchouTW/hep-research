@@ -21687,7 +21687,7 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "a float column with numbers above 2^53 has already merged neighbouring events; the tool cannot restore them"
+    "a float column with numbers above 2^53 (float32: 2^24) has already merged neighbouring events; the tool cannot restore them and does not warn. All rows of a merged number share a fold, so the folds stay valid; with 2 or 4 folds the run ends as incomplete or with uneven folds"
    ],
    "note": "Present since the script exists (f3e0ff6d4, 0.14.0). For K > 2 the fold assignment, and with it the scores, change for event numbers above 2^53; the old assignment was valid too. Keys of integer type below 2^53 keep their folds and validation parts; float-typed keys and text with a zero fraction change. The input normalisation is that of check_split_integrity.py (canonical_key, case kept); no other script calls the changed function event_keys. The prefix (sci-fix or robust-fix) is the maintainer's choice. That integer keys keep their folds is shown by two regression tests, which pass on the parent too and are therefore not listed as evidence. Key columns of a wrong shape are the separate entries BDT-KEY-COLUMN-LENGTH and BDT-KEY-COLUMN-SCALAR. VALIDATION BDT-EVENT-KEY-FORM.",
    "independence": [
