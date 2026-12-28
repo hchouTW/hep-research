@@ -1,0 +1,255 @@
+{
+ "commit": "369ce142f",
+ "variants": 30,
+ "caught": 30,
+ "control_passes": true,
+ "results": {
+  "control, unchanged": {
+   "exit": 0,
+   "tests": []
+  },
+  "no correction for the number of tests": {
+   "exit": 1,
+   "tests": [
+    "test_all_tests_are_corrected_for",
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_false_alarms_of_the_whole_report",
+    "test_power_is_that_of_the_input",
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "columns from draws or truth accepted": {
+   "exit": 1,
+   "tests": [
+    "test_columns_that_are_not_data"
+   ]
+  },
+  "dependence ignored": {
+   "exit": 1,
+   "tests": [
+    "test_draws_that_are_not_independent_are_noticed"
+   ]
+  },
+  "average only without a word": {
+   "exit": 1,
+   "tests": [
+    "test_local_fault_and_prior"
+   ]
+  },
+  "missing values accepted": {
+   "exit": 1,
+   "tests": [
+    "test_bad_input_is_rejected"
+   ]
+  },
+  "strict ranks, equal values never counted": {
+   "exit": 1,
+   "tests": [
+    "test_equal_values_get_uniform_ranks"
+   ]
+  },
+  "correction without the data bins": {
+   "exit": 1,
+   "tests": [
+    "test_all_tests_are_corrected_for",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_false_alarms_of_the_whole_report",
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "power for 2,000 simulations": {
+   "exit": 1,
+   "tests": [
+    "test_all_tests_are_corrected_for",
+    "test_chains_are_thinned",
+    "test_columns_that_are_not_data",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_different_numbers_of_draws",
+    "test_draws_that_are_not_independent_are_noticed",
+    "test_false_alarms_of_the_whole_report",
+    "test_honest_draws_are_not_refused",
+    "test_known_faults_have_the_right_shape",
+    "test_local_fault_and_prior",
+    "test_one_row_per_draw_gives_the_same_ranks",
+    "test_power_is_that_of_the_input",
+    "test_shared_parameter_points_are_mentioned",
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "expected autocorrelation taken as zero": {
+   "exit": 1,
+   "tests": [
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_honest_draws_are_not_refused",
+    "test_known_faults_have_the_right_shape",
+    "test_local_fault_and_prior",
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "identity tested in spite of the tail": {
+   "exit": 1,
+   "tests": [
+    "test_a_tail_seen_only_in_the_other_sample_counts",
+    "test_rare_large_ratios_give_no_verdict"
+   ]
+  },
+  "equal values counted in full": {
+   "exit": 1,
+   "tests": [
+    "test_equal_values_get_uniform_ranks"
+   ]
+  },
+  "smaller of two p-values not calibrated": {
+   "exit": 1,
+   "tests": [
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_p_value_is_valid_for_few_simulations"
+   ]
+  },
+  "power without equal values": {
+   "exit": 1,
+   "tests": [
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "first draws instead of a random choice": {
+   "exit": 1,
+   "tests": [
+    "test_different_numbers_of_draws"
+   ]
+  },
+  "tail from the own sample only": {
+   "exit": 1,
+   "tests": [
+    "test_a_tail_seen_only_in_the_other_sample_counts"
+   ]
+  },
+  "nominal level k/L": {
+   "exit": 1,
+   "tests": [
+    "test_nominal_levels_and_shares_count_ranks"
+   ]
+  },
+  "ranks against sample quantiles": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_different_numbers_of_draws",
+    "test_equal_values_get_uniform_ranks",
+    "test_false_alarms_of_the_whole_report",
+    "test_known_faults_have_the_right_shape",
+    "test_power_is_that_of_the_input",
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "low power not in the verdict": {
+   "exit": 1,
+   "tests": [
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "shapes exchanged": {
+   "exit": 1,
+   "tests": [
+    "test_known_faults_have_the_right_shape"
+   ]
+  },
+  "p0 and p1 exchanged": {
+   "exit": 1,
+   "tests": [
+    "test_exact_ratio",
+    "test_faulty_ratios_and_mixed_up_columns",
+    "test_rare_large_ratios_give_no_verdict"
+   ]
+  },
+  "distance curve against k/L": {
+   "exit": 1,
+   "tests": [
+    "test_nominal_levels_and_shares_count_ranks"
+   ]
+  },
+  "box from the true values alone": {
+   "exit": 1,
+   "tests": [
+    "test_box_does_not_single_out_the_true_value"
+   ]
+  },
+  "shift of the power in the wrong place": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_different_numbers_of_draws",
+    "test_local_fault_and_prior",
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "narrow and wide exchanged": {
+   "exit": 1,
+   "tests": [
+    "test_known_faults_have_the_right_shape"
+   ]
+  },
+  "one-sided binomial": {
+   "exit": 1,
+   "tests": [
+    "test_binomial_bound",
+    "test_rare_large_ratios_give_no_verdict"
+   ]
+  },
+  "equal expected counts": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_different_numbers_of_draws",
+    "test_nominal_levels_and_shares_count_ranks",
+    "test_power_is_that_of_the_input"
+   ]
+  },
+  "bins of the true value": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned",
+    "test_command_line",
+    "test_correct_posterior_passes",
+    "test_coverage_in_bins_of_the_true_value_has_no_verdict",
+    "test_different_numbers_of_draws",
+    "test_false_alarms_of_the_whole_report",
+    "test_small_samples_are_inconclusive"
+   ]
+  },
+  "chains not thinned": {
+   "exit": 1,
+   "tests": [
+    "test_chains_are_thinned"
+   ]
+  },
+  "width of the prior ignored": {
+   "exit": 1,
+   "tests": [
+    "test_correct_posterior_passes"
+   ]
+  },
+  "zero ratio in p1 accepted": {
+   "exit": 1,
+   "tests": [
+    "test_faulty_ratios_and_mixed_up_columns"
+   ]
+  }
+ }
+}

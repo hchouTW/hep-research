@@ -106,9 +106,11 @@ simulation; some frameworks return the draws first.
 
 **Ratios.** r = p1/p0 is tested through the probability of p1 that it implies, which is bounded, in bins of r. E0[r] = 1 and E1[1/r] = 1 are listed with
 their errors and tested only when the error of the mean means something: with rare large ratios the mean lies below 1 in most samples even
-for an exact ratio, and the report is then inconclusive and gives the effective number of events. Two samples whose separation makes that
-unavoidable need a ratio in steps between intermediate hypotheses, or a check on the final interval. Events count once: weighted events and several ratios
-from one simulation are outside the method. A ratio that depends on parameters is checked at one pair of points per call.
+for an exact ratio, and the report is then inconclusive and gives the effective number of events. If the two samples are too far
+apart for that, check the ratio between closer hypotheses, or the final interval. Events count once: weighted events and several ratios
+from one simulation are outside the method. A ratio that depends on parameters is checked
+at one pair of points per call, or over the prior: label 1 for pairs (θ, x) simulated together, label 0 for pairs whose θ comes from
+another draw of the prior, with different simulations for the two labels.
 
 The output has the block `sbi_validation` for `write_ml_artifact.py` (posteriors only). It covers the trained estimator on its simulator; the coverage of the
 final interval belongs to hep-statistics, and a wrong simulator is not seen here.

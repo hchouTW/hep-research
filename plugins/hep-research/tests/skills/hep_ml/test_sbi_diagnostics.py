@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 try:
@@ -340,6 +341,20 @@ class Files(unittest.TestCase):
             code, report = call_file(path, *BINNED, "--simulation-column", "id")
         self.assertEqual((code, report["draws_per_simulation"]), (0, 40))  # sorted draws: the first 40 would be a biased choice
         self.assertIn("chosen at random", report["notes"][0])
+
+    def test_list_columns(self):
+        """List columns of Parquet and ROOT come from the reader as one array per row; two parameters keep their joint draws."""
+        d = normal(24, 1500, 30)
+        rows = np.empty(1500, dtype=object)
+        other = np.empty(1500, dtype=object)
+        for i, row in enumerate(d["draws"]):
+            rows[i], other[i] = row[: 25 + i % 6], row[: 25 + i % 6] + 1
+        table = {"truth": d["truth"], "second": d["truth"] + 1, "x": d["x"], "draws": rows, "second_draws": other}
+        with mock.patch.object(tool.table_reader, "read_table", lambda path, names, **_: {n: table[n].copy() for n in names}):
+            code, report = call({"nothing": np.zeros(1)}, *BINNED, "--truth-columns", "truth,second", "--draw-columns", "draws,second_draws")
+        self.assertEqual((code, report["draws_per_simulation"]), (0, 25))
+        first, second = (t["p_value"] for t in report["tests"][:2])
+        self.assertEqual(first, second)
 
     def test_bad_input_is_rejected(self):
         d = normal(22, 100, 20)

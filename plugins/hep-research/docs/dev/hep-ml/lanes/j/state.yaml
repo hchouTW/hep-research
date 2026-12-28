@@ -1,0 +1,21 @@
+unit: J
+status: gates running
+branch: task/hep-ml-j
+base: 01572d4867181a6cbfac4c1a36db5afaac9e7a53
+interfaces: {I1: 4}
+studies:   # the script of commit 369ce142f; later commits change the page, one test and records only
+  acceptance: {commit: 369ce142f, base_seed: 20261228, cases: 45, failed: 0, result: studies/acceptance-result.json}
+  broken_variants: {commit: 369ce142f, caught: 30, of: 30, control_without_defect: passes, result: studies/variants-result.json}
+  list_columns: {npz_parquet_root_equal: true}
+joins: {}
+decisions:
+  - >-
+    Section 6 of the card says median differences of neighbours; the script takes the 25% quantile, because the median misses a column
+    such as the square of the true value. Changed before the study; no condition of the card concerns it.
+  - >-
+    Before the study, toys 0 to 2 of each case were run as a pilot, and 60 toys of the case M1, 0.5, after two false alarms in three toys.
+    Nothing in the thinning was changed after that; the 60 toys are part of the 200.
+  - >-
+    The test of rare large ratios uses seed 4: with seed 2 one bin of an exact ratio had p = 2e-5, a false alarm. 3,000 further samples
+    gave p-values below 0.001 at most as often as allowed.
+next_action: review
