@@ -309,6 +309,12 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
 list and are not standardized; `standardize` names only the features.
 
+**Values of the domain check.** Event-level values, of a table and of the event features of a set model, enter `domain_record` (D1) and
+the domain check (D2) after the step `missing-values`, with the sentinel replaced by its fill value and without the indicator columns, and
+before `standardize`. So a sentinel never widens the training domain. Particle values enter as stored (below). Because a filled value
+looks like an ordinary one, the step `missing-values` may carry the optional field `training_missing_rate` (object, feature to unweighted
+fraction of training rows with the sentinel; written by D1); D2 reports the rate of its sample beside it, and says so when it is absent.
+
 **Set models** (`inputs.kind` is `sets`). `training_data.py` has the functions, so that D1 and D2 compute the same numbers.
 
 - **Stored particles.** One table column per name of `particle_features`: an `.npz` array `[N, P]`, or a list column of a Parquet or ROOT
@@ -327,7 +333,7 @@ list and are not standardized; `standardize` names only the features.
 - **Model types** of `build_model`: `PFN` (`n_feat`, `hidden`, `latent`, `pool`, `n_out`) and `ParTLite` (`n_feat`, `dim`, `heads`, `depth`,
   `ff`, `dropout`, `n_out`), wrapped so that the output is `[N, C]`. `n_feat` is F, `n_out` is C. For event features D1 adds the keyword
   `n_event` (default 0), the number of columns of the third input; until then a configuration with it is refused.
-- **Closed list of summary features** for `domain_features`; the raw values before the cut and before any preprocessing are used, so
+- **Closed list of summary features** for `domain_features`; the raw particle values before the cut and before any preprocessing are used (event features: see "Values of the domain check"), so
   that an event with too many particles is seen:
 
 | Name | Formula |
