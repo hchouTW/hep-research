@@ -73,8 +73,9 @@ class NetworkTemplates(base.Workdir):
             manifest["groups"] = dict(zip(table["id"].tolist(), map(str, table["run"].tolist())))
             splits = cls.shared / f"{name}_splits.json"
             splits.write_text(json.dumps(manifest))
-            data = write_table(cls.shared / f"{name}_all.csv", table)
-            call(ASSETS / "train_classifier.py", "--data", data, "--split-manifest", splits, "--weight-col", "weight", "--features", "pt,eta", "--label-names", ",".join(labels), "--epochs", 3, "--hidden-dim", 16,
+            events = write_table(cls.shared / f"{name}_all.csv", table)
+            call(ASSETS / "train_classifier.py", "--data", events, "--split-manifest", splits, "--weight-col", "weight",
+                 "--features", "pt,eta", "--label-names", ",".join(labels), "--epochs", 3, "--hidden-dim", 16,
                  "--grouping-key", "run", "--device", "cpu", "--status", "synthetic", "--output-dir", cls.shared / name)
             model_hash = json.loads((cls.shared / name / "run_summary.json").read_text())["model_hash"]
             block = {"method": "temperature", "params": {"temperature": 1.4}}

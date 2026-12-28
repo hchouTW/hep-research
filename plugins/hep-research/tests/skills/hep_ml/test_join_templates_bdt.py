@@ -108,21 +108,30 @@ def fit(document, counts, centre, sources=("scale",)):
     return (found.x[0], covariance[0, 0] ** 0.5), dict(zip(sources, found.x[1:]))
 
 
-def setUpModule():
-    if importlib.util.find_spec("xgboost") and np is not None:
-        unittest.addModuleCleanup(RealScores.prepare().cleanup)
-
-
 @unittest.skipUnless(importlib.util.find_spec("xgboost"), "xgboost not installed")
 class RealScores(base.Workdir):
     """One training for all tests, and its scored samples: the training events themselves (their own fold never saw them),
     the same events with a moved scale, and an independent sample."""
     working_points = {}
 
+    shared = None
+
+    @classmethod
+    def setUpClass(cls):
+        if np is None:
+            raise unittest.SkipTest("numpy not installed")
+        if RealScores.shared is None:
+            RealScores.prepare()
+
     @classmethod
     def prepare(cls):
         holder = tempfile.TemporaryDirectory()
         cls.shared = Path(holder.name)
+
+        def discard():
+            cls.shared = None
+            holder.cleanup()
+        unittest.addModuleCleanup(discard)
         cls.tables = {"nominal": toy(5, 1000)}
         cls.run_file = cls.train("run", cls.tables["nominal"])
         for name, theta in (("scale_up", 1), ("scale_down", -1)):
@@ -131,7 +140,6 @@ class RealScores(base.Workdir):
         for name, table in cls.tables.items():
             for label, kind in ((1, "signal"), (0, "background")):
                 cls.score(cls.run_file, part_of(table, label), f"{name}_{kind}")
-        return holder
 
     @classmethod
     def call(cls, script, *arguments, code=0):
@@ -143,9 +151,9 @@ class RealScores(base.Workdir):
 
     @classmethod
     def train(cls, name, table, **changed):
-        data = write_table(cls.shared / f"{name}_events.csv", table)
+        events = write_table(cls.shared / f"{name}_events.csv", table)
         (cls.shared / f"{name}.json").write_text(json.dumps({**SETTINGS, **changed}))
-        printed = cls.call("train_bdt.py", "--data", data, "--config", cls.shared / f"{name}.json", "--negative-weights",
+        printed = cls.call("train_bdt.py", "--data", events, "--config", cls.shared / f"{name}.json", "--negative-weights",
                            "abs-train-signed-eval", "--out-dir", cls.shared / name, "--status", "synthetic")
         cls.working_points[name] = printed["working_points"]
         return cls.shared / name / "run_summary.json"
@@ -348,7 +356,7 @@ class RefusalTests(RealScores):
         self.refused(self.files("other"), [average], "differ in fold_rule")
         self.refused([average], self.files("other"), "differ in fold_rule")
 
-    def test_data(self):
+    def test_measured_events_are_refused(self):
         table = self.tables["other"]
         for region in ("control", "unblinded"):
             path = self.score(self.run_file, table, f"data_{region}", "--region", region, kind="data")

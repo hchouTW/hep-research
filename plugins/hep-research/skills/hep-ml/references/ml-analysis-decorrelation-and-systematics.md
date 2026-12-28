@@ -99,8 +99,8 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    No event may be scored by a model that was trained on it, in the nominal or in a varied sample. `apply_bdt.py` with
    `own-fold` ensures this, so the training events of a cross-trained BDT can be used. A network of `inference.py` has one
    model and the tool does not look for its training events: score the test part of the split, or an independent sample, and
-   normalize the weights to it. Choose the bin edges on the nominal scores: scores
-   follow the class ratio of the training weights and may fill only a small part of 0 to 1.
+   normalize the weights to it. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
+   weights and may fill only a small part of 0 to 1.
 2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
    `independent`: another production, such as a second generator. There is no default, because two productions often
    number their events alike, and equal ids would then pass for shared events. A shared event must keep its label and its

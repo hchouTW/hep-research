@@ -13,6 +13,9 @@
 **Setup of the tests changed after the first run, no tolerance changed:** class balancing of the toy; bin edges of the calibrated score and of
 the network; the moved samples are stored in the opposite order, so that matching by row fails.
 
+**First run of G1 (f4a3e48a3): failed** in the naming check, on four names in the two new test modules (`setUpModule`, `data`, `test_data`).
+They are renamed or gone; every gate is repeated on the new head.
+
 **Follow-ups**
 
 - D2, JN-3: `inference.py` knows the split manifest (`--split-manifest`) and could count the scored events of the training part. Today nothing
