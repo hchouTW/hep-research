@@ -638,10 +638,11 @@ class Condition(str):
     words: str
     kind: str | None
 
-    def __new__(cls, text: str, words: str, kind: str | None = None) -> "Condition":
-        out = super().__new__(cls, text)
-        out.words, out.kind = words, kind
-        return out
+
+def condition(text: str, words: str, kind: str | None = None) -> Condition:
+    out = Condition(text)
+    out.words, out.kind = words, kind
+    return out
 
 
 def in_words(node: dict) -> str:
@@ -658,15 +659,15 @@ def in_words(node: dict) -> str:
     return text + (f" within {node['window_s']} s" if "window_s" in node else "") + (" with a veto" if "veto" in node else "")
 
 
-def opaque(condition, nodes: list, place: str, words: str | None = None) -> list:
+def opaque(stated, nodes: list, place: str, words: str | None = None) -> list:
     """The region of a condition that is no threshold. The same condition in two paths is the same key, unless it holds an
     unknown value: two unknown values need not be equal."""
-    text = json.dumps(plain(condition), sort_keys=True)
+    text = json.dumps(plain(stated), sort_keys=True)
     is_open = '"unknown"' in text
     hidden = any(is_opaque(n) for n in nodes)
     variables = None if hidden else frozenset(v for n in nodes for v in cut_variables(n))
-    words = words or (condition if isinstance(condition, str) else in_words(nodes[0]))
-    return [{("opaque", Condition(f"{place} {text}" if is_open else text, words), variables, is_open): (1, math.inf)}]
+    words = words or (stated if isinstance(stated, str) else in_words(nodes[0]))
+    return [{("opaque", condition(f"{place} {text}" if is_open else text, words), variables, is_open): (1, math.inf)}]
 
 
 def both(first: dict, second: dict) -> dict | None:
@@ -761,7 +762,7 @@ def one_condition(node: dict, stated: dict, place: str) -> list:
     nodes = [dict(node, op="and"), *(n for t in terms for n in logic_nodes(t)), *logic_nodes(stated.get("veto"))]
     names = None if any(map(is_opaque, nodes)) else frozenset(v for n in nodes for v in cut_variables(n))
     words = in_words({k: v for k, v in node.items() if k in stated or k not in ("veto", "window_s")})
-    return [{("node", Condition(text, words), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
+    return [{("node", condition(text, words), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
 
 
 def stricter(first: tuple, second: tuple) -> bool:
@@ -857,9 +858,9 @@ def settled(first: list, second: list) -> tuple[list, list]:
             alike = {k for k, _ in found if k[0] == "parts" and (k[2] & key[2] or (not k[2] and not key[2] and k[1] == key[1]))}
             others = [k for k in alike if k[3] != key[3] and not (k[4] and key[4] and k[3] & key[3])]
             words = f"the stated subsystems differ, so it may be another detector (here {sorted(key[3])})"
-            return [("opaque", Condition(f"count of {sorted(key[2])} {key[1]} in {sorted(key[3])}", words), key[2], False)] if others else []
+            return [("opaque", condition(f"count of {sorted(key[2])} {key[1]} in {sorted(key[3])}", words), key[2], False)] if others else []
         if key[0] == "node":
-            return [("opaque", Condition(f"{k[1]} {k[3]}", k[1].words, str(k[1])), k[2], False) for k, _ in found
+            return [("opaque", condition(f"{k[1]} {k[3]}", k[1].words, str(k[1])), k[2], False) for k, _ in found
                     if k[:2] == key[:2] and k[0] == "node" and stricter(key[3], k[3])]
         out = []
         for other, limit in counts:
@@ -867,7 +868,7 @@ def settled(first: list, second: list) -> tuple[list, list]:
                 op, n, names, _, width = json.loads(other[1])
                 width = width if isinstance(width, list) else other[3]
                 stated = {"op": op, "k": limit, "n": int(n or 0), "cut_variables": names} | ({} if width is None else {"window_s": width})
-                out.append(("opaque", Condition(f"at least {limit} in {other[3] and float(other[3])} s: {other[1]}", in_words(stated)), other[2], False))
+                out.append(("opaque", condition(f"at least {limit} in {other[3] and float(other[3])} s: {other[1]}", in_words(stated)), other[2], False))
         return out
 
     def settle(box: dict) -> dict:
@@ -904,7 +905,7 @@ def on_grid(first: list, second: list) -> tuple[list, list]:
                 continue
             words = f"{key[1]} " + " and ".join(f"{sign} {x}" for sign, x in ((">=", low), ("<=", high)) if not math.isinf(x))
             words += f" in {key[3]} of {key[2]} channels" if key[0] == "channel" else ""
-            out["opaque", Condition(f"{key} {(low, high)}", words), frozenset({key[1]}), False] = 1, math.inf
+            out["opaque", condition(f"{key} {(low, high)}", words), frozenset({key[1]}), False] = 1, math.inf
         return out
     first, second = [separate(b) for b in first], [separate(b) for b in second]
     values: dict = {}
@@ -1738,7 +1739,7 @@ class DesignRules:
         bindings = [b for b in self.ext.get("offline_binding", []) if path_id in self.bound_paths(b)]
         views = [self.narrowed(b) for b in plans + bindings] if plans and bindings else [self]
         out = {}
-        for k in set().union(*(view.claimed(path_id) for view in views)):
+        for k in sorted(set().union(*(view.claimed(path_id) for view in views))):
             if k == path_id or self.paths[k]["role"] != "physics":
                 own = set(self.paths[k].get("probed_variables", [])) if k in planned else set()
                 out[k] = {v for n in self.cuts(k, own=True) for v in cut_variables(n)} - probed - own
