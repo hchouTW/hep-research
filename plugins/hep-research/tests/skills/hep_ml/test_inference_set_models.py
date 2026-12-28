@@ -854,7 +854,7 @@ class TableModelTests(InferenceCase):
                       {"ece": (0.019, 0.01)}, {"ece": (None, 0.01)}, {"ece": ("x", 0.01)}, {"offset": True}, {"offset": "1"}):
             self.assertEqual(said(**quiet), [], quiet)
         for size, part in (({"offset": 0.25}, "too high by a factor of 1.28"), ({"offset": -0.25}, "too low by a factor of 1.28"),
-                           ({"bins": [(0.1, 0.01), (-0.8, 0.1), (None, None)]}, "too low by a factor of 2.23 for log-odds up to 0.5"),
+                           ({"bins": [(0.1, 0.01), (0.7, 0.1), (-0.8, 0.1), (None, None)]}, "too low by a factor of 2.23 for log-odds up to 0.5"),
                            ({"offset": 0.1, "ece": (0.021, 0.01)}, "ECE 0.021"), ({"offset": None, "error": None, "ece": (0.021, 0.01)}, "ECE 0.021")):
             found = said(**size)
             self.assertEqual(len(found), 1, size)

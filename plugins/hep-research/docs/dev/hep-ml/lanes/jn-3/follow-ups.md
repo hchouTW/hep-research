@@ -83,12 +83,20 @@ they give the same lists. That table can serve both sides.
 
 - Recovery: test AUC 0.7416 filled with the mean, 0.7410 with the sentinel declared as the check found it, 0.6406 undeclared.
 - Multiclass: temperature 1.672 for a true value of 1.7 (tolerance 0.06), 20,000 events in the fit sample.
+- Maps, run 0764, commit fb5903cfb. Good maps with any text that says the map is wrong, of 300 each (limit 15): Platt 0, temperature 0 and 0
+  (three classes), isotonic 5, vector 6. The 5 are the new warning (by its ECE condition); the 6 are "worse" from
+  `calibration.py` itself, all with 4,000 events; the new warning never came for a parametric map. A significant bias, without a look at the
+  size, would have warned for 71 isotonic, 21 vector and 15 Platt maps. "Does not decide" (not counted): 36 and 25 maps with three
+  classes. Biased maps: 20 of 20 warned in each of the 10 cells (3 times and 1.5 times the signal).
 - Compatibility: mean test AUC of 5 seeds differs from the parent 33407bfa9 by 0.00006, spread over seeds 0.0043; score files are identical;
   `test_training_pipeline.py` is the file of the parent and passes.
 - Overtrained network: background shape 0.55/0.27/0.13/0.05 on training events, 0.34/0.21/0.25/0.20 on test events and 0.32/0.20/0.24/0.24 on new ones;
   warnings for the first only.
 
 **What failed on the way**
+
+- Second round: one of 32 variants survived in run 0764 ("the smallest bin is named"); the test has two large bins now and catches it. The
+  tests first looked for the tables under "class NAME", as the review says; the real files have the plain name.
 
 - First gates (6ad0311d9): G2 failed on a subprocess call without a time limit in the new test and on the generated script list. Both corrected.
 - Broken variants: two survived (a warning stored as one text; the largest float32 as limit). The tests are stricter now. Two runs of
