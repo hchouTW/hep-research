@@ -205,7 +205,7 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `calibration` | null or object | `{"sha256": hash of the calibration file, "method": string}` |
 | `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null, "fallback": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model`. `fallback`: see below |
 | `fallback_rows` | integer, optional | Rows that got their fold from the fallback; present exactly when `fallback` is set, 0 when no row needed it |
-| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared (`inference.py`) |
+| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared |
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
 | `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
