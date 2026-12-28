@@ -1215,9 +1215,66 @@ class TimeFitUnits(unittest.TestCase):
                     self.assertAlmostEqual(got["total"][name] / size / ref["total"][name], 1.0, delta=0.01)
 
     def test_negative_control_in_seconds_without_units(self):
-        with mock.patch.object(aa, "UNIT_SPANS", (0.0, math.inf), create=True):
+        refined = aa._refined
+        with mock.patch.object(aa, "_refined", lambda f, x0, units=None: refined(f, x0)):
             code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1e-12))
         self.assertNotEqual((code, out["status"]), (0, "ok"))
+
+
+def decays(tau, dm, s, c, n, seed, wrong=0.2, end=8.0):
+    """n tagged decays from exp(-t / tau) (1 + q (1 - 2 wrong) (C cos dm t - S sin dm t)) up to end tau."""
+    rng = np.random.default_rng(seed)
+    t, q = rng.exponential(tau, 8 * n), rng.choice([-1, 1], 8 * n)
+    rate = 1 + q * (1 - 2 * wrong) * (c * np.cos(dm * t) - s * np.sin(dm * t))
+    keep = (t < end * tau) & (rng.uniform(0, 2, 8 * n) < rate)
+    return t[keep][:n], q[keep][:n]
+
+
+class TimeFitDegenerate(unittest.TestCase):
+    """TIME-FIT-ZERO-ERROR: where only the product dm S is measured, neither has an error; 0.0 is not one."""
+    UNITS = (1.0, 1e-3, 1e-12, 1e12)
+
+    @staticmethod
+    def doc(t, q, u, start, end):
+        return {"t": (t * u).tolist(), "tag": q.tolist(), "calibration": {"p0": 0.2, "covariance": [[1e-6]]}, "range": [0, end * u],
+                "physics": {"tau": start[0] * u, "dm": start[1] / u, "S": start[2], "C": start[3]}, "free": ["tau", "dm", "S", "C"],
+                "resolution": {"sigma_t": 0.0}}
+
+    @staticmethod
+    def sample(seed):
+        """A few hundred decays within 6 of a slow oscillation; the best fit of these seeds is at dm = 0."""
+        rng = np.random.default_rng([31, seed])
+        n, dm, s = int(rng.integers(100, 400)), float(rng.uniform(0.02, 0.25)), float(rng.uniform(-0.8, 0.8))
+        t, q = rng.exponential(1.5, 9 * n), rng.choice([-1, 1], 9 * n)
+        keep = (t < 6) & (rng.uniform(0, 2, 9 * n) < 1 - q * 0.6 * s * np.sin(dm * t))
+        return t[keep][:n], q[keep][:n], (1.5, dm, s, 0.0)
+
+    def test_a_parameter_on_a_ridge_has_no_error(self):
+        # sin(dm t) = dm t to 1e-4: twice dm with half S has the same -ln L, so the error of dm is above dm itself
+        for seed in (3, 22, 28, 48):
+            t, q, start = self.sample(seed)
+            for u in self.UNITS:
+                with self.subTest(seed=seed, unit=u):
+                    code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, u, start, 6.0))
+                    if "parameters" not in out:
+                        self.assertEqual((code, out["status"]), (1, "failed"))
+                        continue
+                    p, errors = out["parameters"], out["uncertainty"]["statistical"]
+
+                    def nll(k):
+                        dm, s = k * p["dm"] * u, p["S"] / k
+                        return -float(np.sum(np.log(1 + q * 0.6 * (p["C"] * np.cos(dm * t) - s * np.sin(dm * t)))))
+                    self.assertLess(abs(nll(2.0) - nll(1.0)), 0.01)
+                    if code == 0:
+                        self.assertGreater(errors["dm"] or 0.0, abs(p["dm"]))
+                    else:
+                        self.assertEqual((code, out["status"], set(errors.values())), (1, "failed", {None}))
+
+    def test_a_measured_oscillation_keeps_its_errors(self):
+        t, q = decays(1.5, 0.9, -0.7, 0.0, 900, 5)
+        code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 0.9, -0.7, 0.0), 12.0))
+        self.assertEqual(code, 0)
+        self.assertTrue(all(v > 0 for v in out["uncertainty"]["statistical"].values()))
 
 
 class CombinedLikelihoodUnits(unittest.TestCase):
