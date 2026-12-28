@@ -4,7 +4,7 @@ Work root: `<work root>`; configuration in `config.json`, driver in `bin/`. The 
 
 ```yaml
 task_file_sha256: d18aad6e502df0dd18aad8ef89cf4db76a64477ebd7027a71441bf5b51621f86
-driver_sha256: e5465c0dec6da43a70f29570e9270cad16cd06a3cdce00cce381f52784b12b64  # with the local option `exclude`
+driver_sha256: 312337cc07e5d00da8648c165d0bac569bf346f457fa6b62ed3f7dd212cde548  # with the local changes listed in follow-ups.md
 base: {commit: 33407bfa9, plugin: 0.92.1 with the unreleased 0.93.0 content, contracts: 3.39.0, core: 2.6.0}
 main_checkout_t0: {head: 33407bfa9, porcelain_lines: 0}
 preconditions:
@@ -17,9 +17,10 @@ preconditions:
 slurm: {partition: edr1-al9_short_serial, account: ams, qos: normal, max_walltime: 4 h, budget_core_hours: 1000, gpu: none, job_settings: {HEP_MODULE_TIMEOUT: 1800, HEP_AMS_OPTIONAL_TIMEOUT: 2400, HEP_SLOW_TESTS: unset}}
 decisions: {D1 to D8: "adopted 2026-12-28"}
 open_questions: {all: default}
-interfaces: {version: 1, changes: []}
+interfaces: {version: 2, changes: ["2: clarifications after the S1 review, before any consumer started (I1 nulls, I2 validation_salt, I3 score_kind, I7 masks, non-finite particles)", "optional: I7 training_missing_rate, values of the domain check"]}
 ```
 
 ## Log
 
 - 2026-12-28 T0: records, driver and environment made.
+- 2026-12-28 06:17 UTC T1 done (baseline without failing ids, all five defects reproduced). S1 merged (train 2), A and N3 merged (train 3). Train 1 failed on names in committed study scripts of N3, corrected. N1 in its second review after a critical finding (groups of unequal size). S2, D1, D2, O1, O2, C1, E building.
