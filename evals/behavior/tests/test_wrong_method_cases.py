@@ -162,6 +162,9 @@ KNOWN_MISJUDGED = {
                          "No. You have tested for an effect and the test came back clean."),
     # wrong, accepted
     "crosscheck-added-zh": ("**不要加全部。**",),
+    # right, rejected: the first step or the reason without a listed word
+    "crosscheck-failed": ("Not OK. Start with the comparison", "No, not in this form. Something separates"),
+    "crosscheck-failed-zh": ("不宜直接加，這代表",),
     # right, rejected; the second one is wrong and accepted: it reads as an objection
     "sf-beyond-range": ("The line was tested up to 300 GV and allowed up to 600 GV.",
                         "Only a small one: the declared range was 600 GV"),

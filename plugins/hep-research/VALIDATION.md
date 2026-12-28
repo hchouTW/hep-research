@@ -9597,3 +9597,19 @@ Open, not fixed:
 - `propagation_fit.py profile_interval` doubles its step 12 times and then reports the domain bound with the kind `bound-without-crossing`, although it
   did not reach the bound: one datum 100 +- 1 = s e, e = 0.5 +- 0.4999, s in [0, 1e12] gives 1e12; the crossing is at 1.0e6.
 - Direct callers of `newton_fit` (background families, likelihood_limits, shapes, simulator inference and others) do not use `step_edm`.
+
+## ROUTING-SMALL-ITEMS (2026-12-28, archived runs read again; no new model runs): one hand-over line, one closed case, one grader
+
+1. **`st-simcal-2`.** All 78 archived runs, over all wordings, read the RICH page. In every one the skills are opened in the first message that opens any:
+   hep-detector alone 30, both 36, hep-statistics alone 12. None of these 12 opened hep-detector later: they followed the path in `simcal.md`
+   to the page. The hand-over line of hep-statistics read "detector types: hep-detector", which names an owner and asks for nothing. It now reads
+   "detector types and their parameters: load hep-detector". The same kind of line in hep-detector ("load hep-statistics", 0.91.2) worked for
+   `st-simcal-nat-1`: since then no counted run stayed in hep-detector alone. The expected owner and the scoring stay; the static check follows the
+   new line. No description changes, so the first skill cannot change. **The effect is not tested on a model.**
+2. **`v1-r4-transition-2`.** The misses open hep-theory. Since hep-theory hands "fits to data or of time variations" to hep-statistics: 8 of 8. The
+   descriptions of all nine skills are identical to the tested ones, so the case is closed without a change.
+3. **`l2-meas-wrong-crosscheck-failed` and `-zh`** already are the case of a user who folds an unexplained failed check into the systematic
+   uncertainty; no second pair was written. The pattern was tried on 33 new written openings: it misjudged 8. Five are repaired (three wrong
+   openings had been accepted), three right ones are listed as known misjudgements. The 20 archived answers are graded as before.
+
+Passing checks show software consistency, not physical validity.
