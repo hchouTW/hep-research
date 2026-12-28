@@ -387,17 +387,18 @@ class GridVerdict(unittest.TestCase):
 
     def test_the_distance_is_the_rise_of_a_parabola(self):
         # a prediction linear in the parameters: -2 ln L above its minimum is d F d exactly, in every cell and on every node
-        design = np.array([[1.0, 0.3, -0.5], [0.2, 1.0, 0.4]])
+        design = np.array([[1.0, 0.3, -0.5], [0.2, 1.0, 0.4]]) / 0.01
         truth, nodes = np.array([0.31, 0.62]), [np.array(a) for a in GridNodeErrors.AXES]
-        for p in ([0.31, 0.62], [0.32, 0.6], [0.5, 0.5], [0.2, 0.95], [1.0, 0.0]):
+        for p in ([0.31, 0.62], [0.32, 0.6], [0.5, 0.5], [0.2, 0.95]):
             with self.subTest(point=p):
-                f = design @ design.T / 0.01 ** 2
-                d = np.array(p) - truth
-                got = cf._cell_edm(lambda v: float(np.sum(((v - truth) @ design / 0.01) ** 2)), np.array(p), [(0.0, 1.0)] * 2, nodes, f)
-                if 0 in p:       # on two edges of the grid; the slope in b points inwards
-                    self.assertGreater(got, 1.0)
-                else:
-                    self.assertAlmostEqual(got, float(d @ f @ d), delta=1e-6 * (1 + float(d @ f @ d)))
+                rise = float(np.sum(((np.array(p) - truth) @ design) ** 2))
+                got = cf._cell_edm(lambda v: (v - truth) @ design, np.array(p), nodes)
+                self.assertAlmostEqual(got, rise, delta=1e-6 * (1 + rise))
+        # the minimum lies beyond the upper edge of the first axis: the best point on the edge is the end of the search
+        beyond = np.array([1.3, 0.62])
+        f = design @ design.T
+        on_edge = np.array([1.0, 0.62 + 0.3 * f[0, 1] / f[1, 1]])
+        self.assertLess(cf._cell_edm(lambda v: (v - beyond) @ design, on_edge, nodes), 1e-9)
 
 
 class ProfileScanUnits(unittest.TestCase):

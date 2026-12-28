@@ -1403,38 +1403,34 @@ def _monomial(text, names):
     return {k: v for k, v in out.items() if v != 0} or None
 
 
-def _cell_edm(m2ll, p, bounds, nodes, fisher):
-    """The estimated distance of p to the minimum of an interpolated -2 ln L with the Hessian 2 fisher: the largest over
-    the grid cells that p touches. In a cell -2 ln L is a parabola in each parameter, so differences are exact; a gradient
-    that points out of the cell is judged in the next one, or is no distance at an edge of the grid."""
-    m2 = m2ll(p)
-    if not (np.isfinite(m2) and np.all(np.isfinite(fisher))):
+def _cell_edm(residuals, p, nodes):
+    """The estimated distance of p to the minimum of -2 ln L = sum of residuals(p) ** 2, interpolated on a grid: the largest
+    over the cells that p touches. In a cell the prediction is linear in each parameter, so differences give its exact
+    derivatives; a mean over the cell on both sides would not do for strongly correlated parameters. Where p is on a side of
+    the cell and -2 ln L falls outwards, the next cell judges, or it is no distance at an edge of the grid."""
+    res = residuals(p)
+    if not np.all(np.isfinite(res)):
         return float("inf")
-    with np.errstate(divide="ignore"):      # steps: the error of each parameter, at most the axis width
-        errors = np.minimum(1.0 / np.sqrt(np.diag(fisher)), [np.inf if a is None else a[-1] - a[0] for a in nodes])
-    inverse = np.linalg.pinv(fisher * np.outer(errors, errors), rcond=1e-12)
-    cells = [[bd] if a is None else [(a[i], a[i + 1]) for i in _deg.touched(a, v)] for a, v, bd in zip(nodes, p, bounds)]
+    cells = [[None] if a is None else [(a[i], a[i + 1]) for i in _deg.touched(a, v)] for a, v in zip(nodes, p)]
     worst = 0.0
     for cell in itertools.product(*cells):
-        g = np.zeros(len(p))
-        for j, (lo, hi) in enumerate(cell):
-            def at(step, j=j):
-                q = p.copy()
-                q[j] += step
-                return m2ll(q)
-            if lo is None:
-                g[j] = (at(errors[j]) - at(-errors[j])) / 2.0
-                continue
-            h = min(errors[j], 0.25 * (hi - lo))
-            down, up = p[j] - lo, hi - p[j]
-            if min(down, up) >= h:
-                slope = (at(h) - at(-h)) / (2.0 * h)
-            else:
-                s = h if up > down else -h
-                slope = (4.0 * at(s) - at(2.0 * s) - 3.0 * m2) / (2.0 * s)
-            edge = _deg.NEAR * (nodes[j][-1] - nodes[j][0])
-            g[j] = 0.0 if (down <= edge and slope > 0) or (up <= edge and slope < 0) else slope * errors[j]
-        worst = max(worst, float(0.25 * g @ inverse @ g))
+        jac, side = np.zeros((len(res), len(p))), np.zeros(len(p))
+        for j, borders in enumerate(cell):
+            step = 1.0
+            if borders:
+                down, up = p[j] - borders[0], borders[1] - p[j]
+                step = up if up > down else -down           # to the farther side of the cell
+                near = _deg.NEAR * (nodes[j][-1] - nodes[j][0])
+                side[j] = -1.0 if down <= near else (1.0 if up <= near else 0.0)
+            q = p.copy()
+            q[j] += step
+            jac[:, j] = (residuals(q) - res) / step
+        g = 2.0 * jac.T @ res
+        free = ~((side < 0) & (g > 0) | (side > 0) & (g < 0))
+        size = np.sqrt(np.sum(jac ** 2, axis=0))
+        free &= size > 0
+        jac, g = jac[:, free] / size[free], g[free] / size[free]
+        worst = max(worst, float(0.25 * g @ np.linalg.pinv(jac.T @ jac, rcond=1e-12) @ g))
     return worst if np.isfinite(worst) else float("inf")
 
 
@@ -1493,6 +1489,10 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
             pred = pred * (1.0 + p[k] * u)
         r = solve_triangular(chol, y - pred, lower=True)
         return float(r @ r) + (float(p[k]) ** 2 if nz else 0.0)
+
+    def residuals(p):
+        r = solve_triangular(chol, y - grid(p[:k]) * ((1.0 + p[k] * u) if nz else 1.0), lower=True)
+        return np.append(r, p[k:])
 
     # chi2 at the nodes, the nuisance at its best value there
     white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
@@ -1605,7 +1605,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         convergence["converged_by"] = "optimizer"
     else:
         # EDM in -2 ln L units at the final point, where the search in the cells ended (not where the optimizer stopped)
-        edm = _cell_edm(m2ll, p, bounds, nodes, fisher)
+        edm = _cell_edm(residuals, p, nodes)
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)
