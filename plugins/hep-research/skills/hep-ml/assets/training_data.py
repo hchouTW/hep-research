@@ -1,17 +1,21 @@
-"""Data side of the classifier trainer: events, splits, training weights, preprocessing and training domain (NumPy only).
+"""Data side of the trainer: events, splits, training weights, preprocessing and training domain (NumPy only).
 
   read_events, make_synthetic   events as one dictionary: ids, x, y, w, features, labels, units, manifest, ...
+                                (every format of table_reader.py; particles of set models; a class or a target)
+  stored_particles              particle columns of a table as particles [N, P, F] and mask [N, P]
   run_split_check               check_split_integrity.py --strict on the manifest
   assign_splits                 row indices of train, val and test, matched by id
   training_weights              training weights from the signed evaluation weights, with a record
-  fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
+  draw_background_parameters    parameter columns of background events, drawn from the signal of the same split
+  fit_missing_values, fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
+  fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
+  first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
   domain_record                 the training domain stored in the checkpoint
 No function takes a command-line namespace, and none needs PyTorch. Bad input raises InputError (exit 2 in a script).
 """
 from __future__ import annotations
 
 import contextlib
-import csv
 import json
 import math
 import re
@@ -25,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))  # check_surrogate_domain.DomainModel: one domain method (PML-WP0.7)
 from hep_metrics import cell_resample  # noqa: E402
+from table_reader import TableError, read_table, table_columns  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
@@ -94,55 +99,151 @@ def make_synthetic(output_dir: Path, *, sizes=(8000, 2000, 2000), n_features=32,
             "grouping_key": "synthetic_group", "manifest": path}
 
 
-def read_events(path, manifest, *, id_column="id", label_column="label", weight_column=None, features=None,
-                label_names=None, units_file=None, grouping_key=None) -> dict:
-    """Read the CSV: ids, features (float64), integer labels, signed weights (1.0 without a weight column).
-
-    features and label_names are lists (default: every other column; background and signal, or class_<i>). Returns
-    {"ids", "x" [N, F], "y" [N], "w" [N], "features", "labels", "units", "weight_source", "grouping_key", "manifest"}.
-    """
-    with open(path, newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        header = reader.fieldnames or []
-        rows = list(reader)
-    if not rows:
-        raise InputError(f"{path}: no rows")
-    for col in filter(None, (id_column, label_column, weight_column)):
-        if col not in header:
-            raise InputError(f"{path}: column {col!r} not found")
-    reserved = {id_column, label_column, weight_column}
-    features = list(features) if features else [c for c in header if c not in reserved]
-    missing = [f for f in features if f not in header]
-    if missing or not features:
-        raise InputError(f"{path}: feature columns missing: {missing or 'none selected'}")
-    ids = [row[id_column] for row in rows]
-    if len({canonical_key(value) for value in ids}) != len(ids):
-        raise InputError(f"{path}: duplicate ids in column {id_column!r} (after stripping whitespace, "
-                         "folding case and writing 1.0 as 1, as the split tools compare them)")
+def _class_indices(path, values: list, label_names) -> np.ndarray:
+    """Class indices from the stored labels: names of label_names, or whole numbers."""
+    if label_names and not all(str(v).lstrip("-").isdigit() for v in values):
+        unknown = sorted({str(v) for v in values} - set(label_names))
+        if unknown:
+            raise InputError(f"{path}: label(s) {unknown[:5]} are not among the label names {label_names}")
+        return np.array([label_names.index(str(v)) for v in values])
     try:
-        x = np.array([[float(row[f]) for f in features] for row in rows])
-        raw_labels = [row[label_column] for row in rows]
-        if label_names and not all(v.lstrip("-").isdigit() for v in raw_labels):
-            y = np.array([label_names.index(v) for v in raw_labels])
-        else:
-            y = np.array([int(float(v)) for v in raw_labels])
-        w = np.array([float(row[weight_column]) for row in rows]) if weight_column else np.ones(len(rows))
+        numbers = np.array([float(v) for v in values])
     except ValueError as exc:
         raise InputError(f"{path}: {exc}") from exc
-    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(w)):
+    if not np.all(np.isfinite(numbers)) or np.any(numbers != np.floor(numbers)):
+        raise InputError(f"{path}: labels must be whole numbers or the names given with the label names")
+    return numbers.astype(int)
+
+
+def _padded(path, name: str, lists: np.ndarray, lengths: np.ndarray) -> np.ndarray:
+    """A list column (one array per row) as [N, P], zero behind the last entry."""
+    out = np.zeros((len(lists), max(int(lengths.max(initial=0)), 1)))
+    if lengths.sum():
+        try:
+            out[np.arange(out.shape[1]) < lengths[:, None]] = np.concatenate([np.asarray(v, dtype=np.float64) for v in lists])
+        except (TypeError, ValueError) as exc:
+            raise InputError(f"{path}: particle column {name!r}: {exc}") from exc
+    return out
+
+
+def stored_particles(table: dict, particle_features: list[str], mask_column: str | None = None,
+                     path="table") -> tuple[np.ndarray, np.ndarray]:
+    """(particles [N, P, F], boolean mask [N, P]) from the columns of a table as table_reader gives them.
+
+    A column is an array [N, P], or a list column: an object array with one array per row, where every entry is a real
+    particle and all columns have the same length in a row. mask_column names an array [N, P] of 0/1 or booleans, True for
+    a real particle; without it every entry of an array [N, P] is a real particle. Read the mask with as_stored."""
+    columns = [table[name] for name in particle_features]
+    as_lists = [c.dtype == object for c in columns]
+    if any(as_lists):
+        if not all(as_lists) or mask_column:
+            raise InputError(f"{path}: list columns of particles need no mask and cannot be mixed with arrays")
+        if any(value is None for c in columns for value in c):
+            raise InputError(f"{path}: a particle column has a row without a list; write an empty list")
+        counts = [np.array([len(v) for v in c], dtype=int) for c in columns]
+        if any((n != counts[0]).any() for n in counts):
+            raise InputError(f"{path}: the particle columns {particle_features} differ in length within a row")
+        mask = np.arange(max(int(counts[0].max(initial=0)), 1)) < counts[0][:, None]
+        return np.stack([_padded(path, f, c, counts[0]) for f, c in zip(particle_features, columns)], axis=2), mask
+    shapes = {c.shape for c in columns}
+    if len(shapes) != 1 or columns[0].ndim != 2:
+        raise InputError(f"{path}: the particle columns {particle_features} need one common shape [rows, particles], not "
+                         f"{sorted(shapes)}")
+    mask = _boolean_mask(table[mask_column]) if mask_column else np.ones(columns[0].shape, dtype=bool)
+    if mask.shape != columns[0].shape:
+        raise InputError(f"{path}: mask {mask_column!r} has the shape {mask.shape}, the particles {columns[0].shape}")
+    return np.stack(columns, axis=2).astype(np.float64), mask
+
+
+def _numbers_per_event(path, table: dict, names: list[str]) -> np.ndarray:
+    wrong = [name for name in names if table[name].ndim != 1 or table[name].dtype == object]
+    if wrong:
+        raise InputError(f"{path}: column(s) {wrong} hold several values per row; name them as particle features")
+    return np.stack([table[name] for name in names], axis=1) if names else np.zeros((len(next(iter(table.values()))), 0))
+
+
+def read_events(path, manifest, *, id_column="id", label_column="label", weight_column=None, features=None,
+                label_names=None, units_file=None, grouping_key=None, task="classification", particle_features=None,
+                mask_column=None, protected_column=None, parameter_columns=None, tree=None) -> dict:
+    """Read a table (CSV, .npz, and what else table_reader.py knows): ids, features (float64), integer labels, signed
+    weights (1.0 without a weight column).
+
+    features and label_names are lists (default: every other column; background and signal, or class_<i>). Returns
+    {"ids", "x" [N, F], "y" [N], "w" [N], "features", "labels", "units", "weight_source", "grouping_key", "manifest",
+    "task"}. task "regression": label_column is the numeric target, "y" is float64 and "labels" holds its name.
+    particle_features: particle columns of a set model (stored_particles), with "particles" and "mask" in the result;
+    features are then the event features, none by default. protected_column: read into "protected", not a feature unless
+    features names it. parameter_columns: features whose value may be anything finite or not in background events, because
+    draw_background_parameters replaces it. tree: the tree of a ROOT file.
+    """
+    regression = task == "regression"
+    parameters, particle_names = list(parameter_columns or []), list(particle_features or [])
+    try:
+        header = table_columns(path, tree=tree)
+        for col in filter(None, (id_column, label_column, weight_column, protected_column, mask_column)):
+            if col not in header:
+                raise InputError(f"{path}: column {col!r} not found")
+        reserved = {id_column, label_column, weight_column, protected_column, mask_column}
+        if features is None and not particle_names:
+            features = [c for c in header if c not in reserved]
+        features = list(features or [])
+        features += [c for c in parameters if c not in features]
+        missing = [f for f in features + particle_names if f not in header]
+        if missing or not features + particle_names:
+            raise InputError(f"{path}: feature columns missing: {missing or 'none selected'}")
+        repeated = sorted({f for f in features + particle_names if (features + particle_names).count(f) > 1})
+        leaked = sorted({id_column, label_column} & set(features + particle_names))
+        if repeated or leaked:
+            raise InputError(f"{path}: {'repeated features' if repeated else 'the id or label is among the features'}: "
+                             f"{repeated or leaked}")
+        stored = [c for c in (id_column, None if regression else label_column, mask_column) if c]
+        wanted = [id_column, label_column, *filter(None, (weight_column, protected_column, mask_column)), *features,
+                  *particle_names]
+        table = read_table(path, wanted, as_stored=stored, tree=tree)
+    except TableError as exc:
+        raise InputError(str(exc)) from exc
+    ids = table[id_column].tolist()
+    if not ids:
+        raise InputError(f"{path}: no rows")
+    try:
+        distinct = len({canonical_key(value) for value in ids})
+    except ValueError as exc:
+        raise InputError(f"{path}: column {id_column!r}: {exc}") from None
+    if distinct != len(ids):
+        raise InputError(f"{path}: duplicate ids in column {id_column!r} (after stripping whitespace, "
+                         "folding case and writing 1.0 as 1, as the split tools compare them)")
+    x = _numbers_per_event(path, table, features)
+    w = _numbers_per_event(path, table, [weight_column])[:, 0] if weight_column else np.ones(len(ids))
+    if regression:
+        y, labels = _numbers_per_event(path, table, [label_column])[:, 0], [label_column]
+        if not np.all(np.isfinite(y)):
+            raise InputError(f"{path}: non-finite value of the target {label_column!r}")
+    else:
+        y = _class_indices(path, table[label_column].tolist(), label_names)
+        n_classes = len(label_names) if label_names else int(y.max()) + 1
+        if y.min() < 0 or y.max() >= n_classes or n_classes < 2:
+            raise InputError(f"{path}: labels must be class indices 0..{n_classes - 1}, with at least two classes")
+        labels = label_names or (["background", "signal"] if n_classes == 2 else [f"class_{i}" for i in range(n_classes)])
+    checked = np.isfinite(x)
+    checked[np.ix_(y == 0, [f in parameters for f in features])] = True
+    if not np.all(checked) or not np.all(np.isfinite(w)):
         raise InputError(f"{path}: non-finite feature or weight values")
-    n_classes = len(label_names) if label_names else int(y.max()) + 1
-    if y.min() < 0 or y.max() >= n_classes or n_classes < 2:
-        raise InputError(f"{path}: labels must be class indices 0..{n_classes - 1}, with at least two classes")
-    labels = label_names or (["background", "signal"] if n_classes == 2 else [f"class_{i}" for i in range(n_classes)])
     units = {}
     if units_file:
         with open(units_file, encoding="utf-8") as handle:
             units = json.load(handle)
-    return {"ids": ids, "x": x, "y": y, "w": w, "features": features, "labels": labels,
-            "units": {f: str(units.get(f, "unspecified")) for f in features},
-            "weight_source": f"column:{weight_column}" if weight_column else "none (unit weights)",
-            "grouping_key": grouping_key or "manifest groups", "manifest": Path(manifest)}
+    events = {"ids": ids, "x": x, "y": y, "w": w, "features": features, "labels": labels, "task": task,
+              "units": {f: str(units.get(f, "unspecified")) for f in features + particle_names},
+              "weight_source": f"column:{weight_column}" if weight_column else "none (unit weights)",
+              "grouping_key": grouping_key or "manifest groups", "manifest": Path(manifest) if manifest else None}
+    if protected_column:
+        events["protected"] = _numbers_per_event(path, table, [protected_column])[:, 0]
+        if not np.all(np.isfinite(events["protected"])):
+            raise InputError(f"{path}: non-finite value of the protected column {protected_column!r}")
+    if particle_names:
+        events["particles"], events["mask"] = stored_particles(table, particle_names, mask_column, path)
+        _particle_arrays(events["particles"], events["mask"], particle_names)  # refuses non-finite particles
+    return events
 
 
 def run_split_check(manifest: Path, output_dir: Path) -> dict:
@@ -182,7 +283,7 @@ def assign_splits(events: dict) -> dict:
         out[split] = np.array([position[value] for value in keys], dtype=int)
         if out[split].size == 0:
             raise InputError(f"{events['manifest']}: split {split!r} is empty")
-    n_classes = len(events["labels"])
+    n_classes = len(events["labels"]) if events.get("task") != "regression" else 0  # a target has no classes
     for split in SPLITS:
         present = set(np.unique(events["y"][out[split]]).tolist())
         missing = [events["labels"][c] for c in range(n_classes) if c not in present]
@@ -236,6 +337,74 @@ def training_weights(y: np.ndarray, w: np.ndarray, n_classes: int, *, negative_w
     return keep, wt, record
 
 
+def draw_background_parameters(x: np.ndarray, y: np.ndarray, w: np.ndarray, columns: list[int], seed) -> np.ndarray:
+    """A copy of the features x of one split whose background events (y == 0) have parameter values of the signal events.
+
+    Whole parameter points are drawn, with a probability proportional to the net signal weight at the point, so that the
+    weighted distribution of the parameters is the same for signal and background on average: the parameters alone then say
+    nothing about the class. w: the weights that the split is used with. seed: any seed of numpy.random.default_rng."""
+    signal = y == 1
+    points, at = np.unique(x[signal][:, columns], axis=0, return_inverse=True)
+    net = np.bincount(at.ravel(), weights=w[signal], minlength=len(points))
+    if not len(points) or np.any(net < 0) or not net.sum() > 0:
+        raise InputError("parameter values for background need signal events with a net weight >= 0 at every parameter "
+                         "point; use --negative-weights abs, or coarser parameter values")
+    drawn = np.random.default_rng(seed).choice(len(points), size=int((~signal).sum()), p=net / net.sum())
+    out = x.copy()
+    out[np.ix_(~signal, columns)] = points[drawn]
+    return out
+
+
+def _is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
+    """Equal to a sentinel, also when the table stored it in single precision."""
+    return np.isin(values, [v for s in sentinels for v in (float(s), float(np.float32(s)))])
+
+
+def fit_missing_values(x_train: np.ndarray, sentinels: dict, features: list[str]) -> dict:
+    """The preprocessing step "missing-values" from the training split only. sentinels: feature -> list of numbers that
+    stand for "no value". They become the mean of the other training values (unweighted), and an indicator column says
+    where. Every feature named needs a sentinel in the training split: otherwise its indicator would never be trained."""
+    fill, rate = {}, {}
+    names = [f for f in features if f in sentinels]
+    if len(names) != len(sentinels):
+        raise InputError(f"missing values declared for unknown feature(s) {sorted(set(sentinels) - set(features))}")
+    for name in names:
+        values = x_train[:, features.index(name)]
+        absent = _is_sentinel(values, sentinels[name])
+        if absent.all() or not absent.any():
+            raise InputError(f"feature {name!r}: {'every' if absent.all() else 'no'} training value is one of the declared "
+                             f"missing values {sentinels[name]}")
+        fill[name], rate[name] = float(values[~absent].mean()), float(absent.mean())
+    indicators = [f"{name}_missing" for name in names]
+    if set(indicators) & set(features):
+        raise InputError(f"the indicator names {indicators} are taken by features")
+    return {"step": "missing-values", "features": {f: [float(v) for v in sentinels[f]] for f in names}, "fill": fill,
+            "indicators": indicators, "training_missing_rate": rate}
+
+
+def _filled(x: np.ndarray, step: dict, features: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """x with the fill values, and the indicator columns."""
+    x = np.array(x, dtype=np.float64)
+    indicators = np.zeros((len(x), len(step["features"])))
+    for k, (name, sentinels) in enumerate(step["features"].items()):
+        if name not in features:
+            raise InputError(f"the step missing-values names {name!r}, which is no feature")
+        column = features.index(name)
+        absent = _is_sentinel(x[:, column], sentinels)
+        x[absent, column] = step["fill"][name]
+        indicators[:, k] = absent
+    return x, indicators
+
+
+def fill_missing(x: np.ndarray, steps: list[dict], features: list[str]) -> np.ndarray:
+    """The event-level values that the domain check sees: sentinels replaced by their fill value, no indicator columns, not
+    standardized. Without a step "missing-values" x itself."""
+    for step in steps:
+        if step["step"] == "missing-values":
+            return _filled(x, step, features)[0]
+    return x
+
+
 def fit_standardization(x_train: np.ndarray, features: list[str]) -> dict:
     """The preprocessing step "standardize" from the training split only."""
     mean = x_train.mean(axis=0)
@@ -247,22 +416,37 @@ def fit_standardization(x_train: np.ndarray, features: list[str]) -> dict:
 
 
 def apply_preprocessing(x: np.ndarray, steps: list[dict], features: list[str]) -> np.ndarray:
-    """The model inputs from the features, with the steps of a checkpoint in their order."""
+    """The event-level model inputs from the features, with the steps of a checkpoint in their order. The indicator columns
+    of missing values follow the features and are not standardized."""
+    indicators = None
     for step in steps:
         if step["step"] == "standardize-particles":
             continue  # apply_particle_preprocessing
+        if step["step"] == "missing-values" and indicators is None:
+            x, indicators = _filled(x, step, features)
+            continue
         if step["step"] != "standardize" or step["features"] != features:
             raise InputError(f"unsupported preprocessing step {step['step']!r}")
         x = (x - np.asarray(step["mean"])) / np.asarray(step["std"])
-    return x
+    return x if indicators is None else np.concatenate([x, indicators], axis=1)
 
 
 # ---------------------------------------------------------------- sets of particles
 
+def _boolean_mask(mask) -> np.ndarray:
+    """A stored mask as booleans: booleans or the integers 0 and 1, True (1) for a real particle; anything else is refused."""
+    mask = np.asarray(mask)
+    if mask.dtype.kind in "iu" and np.isin(mask, (0, 1)).all():
+        return mask.astype(bool)
+    if mask.dtype != bool:
+        raise InputError(f"a particle mask holds booleans or the integers 0 and 1, not other values or the type {mask.dtype}")
+    return mask
+
+
 def _particle_arrays(particles, mask, particle_features) -> tuple[np.ndarray, np.ndarray]:
-    particles, mask = np.asarray(particles, dtype=np.float64), np.asarray(mask)
-    if mask.dtype != bool or particles.shape != (*mask.shape, len(particle_features)) or mask.ndim != 2:
-        raise InputError("need particles [N, P, F] with one column per particle feature and a boolean mask [N, P]")
+    particles, mask = np.asarray(particles, dtype=np.float64), _boolean_mask(mask)
+    if particles.shape != (*mask.shape, len(particle_features)) or mask.ndim != 2:
+        raise InputError("need particles [N, P, F] with one column per particle feature and a mask [N, P]")
     if not np.all(np.isfinite(particles[mask])):
         raise InputError("non-finite feature of a real particle")
     return particles, mask
@@ -271,7 +455,7 @@ def _particle_arrays(particles, mask, particle_features) -> tuple[np.ndarray, np
 def first_particles(particles, mask, max_particles: int) -> tuple[np.ndarray, np.ndarray]:
     """Particles and mask cut to the first max_particles real particles of each row, which move to the front in their stored
     order; the rest is zero. mask: True for a real particle."""
-    particles, mask = np.asarray(particles, dtype=np.float64), np.asarray(mask, dtype=bool)
+    particles, mask = np.asarray(particles, dtype=np.float64), _boolean_mask(mask)
     if max_particles < 1:
         raise InputError("max_particles must be at least 1")
     order = np.argsort(~mask, axis=1, kind="stable")[:, :max_particles]
@@ -303,8 +487,8 @@ def apply_particle_preprocessing(particles, mask, steps: list[dict], particle_fe
 
 def summary_features(names: list[str], particles, mask, particle_features: list[str], event_values=None,
                      event_features: list[str] | None = None) -> np.ndarray:
-    """The columns [N, len(names)] of the domain check of a set model, from the stored values: before preprocessing and
-    before the cut to max_particles. Defined names; F is a particle feature:
+    """The columns [N, len(names)] of the domain check of a set model, from the stored particles: before preprocessing and
+    before the cut to max_particles. event_values: the event features after fill_missing. Defined names; F is a particle feature:
 
       multiplicity    number of real particles
       sum:F, max:F    sum and largest value of F over the real particles; 0 for a row without particles
