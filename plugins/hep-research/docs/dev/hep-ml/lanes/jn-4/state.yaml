@@ -1,0 +1,16 @@
+unit: JN-4
+status: acceptance-failed    # row C1 of the card in one of four cells; every other row and gate passes; decision of the coordinator
+branch: task/hep-ml-jn4
+base: c2b9a48cd  # task/hep-ml with lane G
+head: 8ac3f68c761fb5b88c0804d699562585dd330a1d  # commit of the gates; later commits change only this folder
+card_sha256: 9da2dea05e8c962e5bf8615af7d850ada9a02605dd9d296b71064d7b61fe63d3  # unchanged since before the first run
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: fail}
+earlier_rounds:
+  - {commit: 3b183e06d, G1: fail (inventory not written again, page above 24 KB)}
+  - {commit: 59b270af0, G1: pass, G2: pass, G3: fail (number of threads of a batch job)}
+studies:
+  interval_coverage: {commit: b5f6bddbc, met: false, coverage_95: {bdt_class: 0.958, bdt_regr: 0.934, network_class: 0.9193, network_regr: 0.946}}
+  replica_shape: {commit: 59b270af0, kind: after the result, new_toys: 13500, coverage_95_network_class: 0.927}
+  broken_variants: {commit: e3c89f5eb, variants: 29, caught: 29}
+core_hours: 11.8
+next_action: decision on C1, then review
