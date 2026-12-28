@@ -1,0 +1,21 @@
+status: building            # G1 and G2 have to be repeated for the head; the core-hours of the lane are used up
+branch: task/hep-ml-l
+base: 01572d486
+head: 9b6996e34f5c0c763460a2562b2f24bae4f2fca6                    # later commits change only this folder
+card_sha256: 71672cb15a030e803e1defa0cc1fc7525d9a25896d57d9eeccff998e75e6f176
+gates:
+  {G1: open, G2: open, G3: na, G4: pass, G5: open, G6: open, G7: open, G8: pass, G9: open, ACC: open}
+gates_before_the_last_fix:  # commit d98024ca8; the script and the page are the same as in the head
+  G1: static checks passed
+  G2: >-
+    three of four parts finished; one failure, test_every_call_is_bounded, caused by this lane (three child processes without a time
+    limit), fixed in the head and passed there locally. The fourth part wrote a result without failures but ran into its time limit
+    of 12 minutes, so it does not count.
+studies:                    # run at d98024ca8, the head adds only time limits to them
+  interval_toys: {seed: 20261228, tasks: 4, conditions: 12, met: 12}
+  broken_variants: {variants: 47, as_expected: 47}     # one of them is the unchanged script, which passes
+  large_input: {events: 1000000, seconds: 20.5, peak_memory_mb: 512}
+card_change: the interval for a chosen cut was widened after a pilot with other seeds and before the official run; no tolerance was changed
+core_hours: {budget: 4, used: 6.04}      # over the budget: the job arrays were submitted twice with a full set of gates
+reviews: {rounds: 0}
+next_action: core-hours for G1 and G2 at the head (about 2), then G5 to G7, G9, ACC and the first review
