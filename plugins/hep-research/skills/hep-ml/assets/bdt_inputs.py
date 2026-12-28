@@ -401,8 +401,11 @@ def removes_new_files(out_dir, patterns):
     """When the run ends without a result, the files of the patterns that it added are removed, and the folders that it made. Files
     of an earlier run stay (the run may have replaced them). A run that ends with a split report keeps it and its manifest."""
     out_dir = Path(out_dir)
-    before = {p.name for p in out_dir.iterdir()} if out_dir.is_dir() else set()
-    made = [folder for folder in (out_dir, *out_dir.parents) if not folder.exists()]
+    try:
+        before = {p.name for p in out_dir.iterdir()} if out_dir.is_dir() else set()
+        made = [folder for folder in (out_dir, *out_dir.parents) if not folder.exists()]
+    except OSError as exc:
+        raise InputError(f"cannot read the output folder {out_dir}: {exc}") from exc
     try:
         yield
     except BaseException as exc:

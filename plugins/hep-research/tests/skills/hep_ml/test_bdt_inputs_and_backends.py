@@ -261,6 +261,11 @@ class FilesOfAFailedRun(InFolder):
         self.fails(ValueError("x"))
         self.assertEqual([p.name for p in self.folder.rglob("*") if p.is_file()], ["notes.txt"])
 
+    def test_a_folder_that_cannot_be_read_is_refused(self):
+        with unittest.mock.patch.object(Path, "iterdir", side_effect=PermissionError("no")), self.assertRaisesRegex(bdt_inputs.InputError, "output folder"):
+            with bdt_inputs.removes_new_files(self.folder, ("scores.csv",)):
+                self.fail("the run must not start")
+
     def test_a_split_report_stays(self):
         folder = self.fails(bdt_inputs.Stop("incomplete", reason="x", split_report="here"))
         self.assertTrue((folder / "scores.csv").exists())
